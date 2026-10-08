@@ -1,0 +1,10 @@
+code	a_before_0925	a_0925_first_sec	a_0925_0930	a_0930_first_sec	first_after_0925
+000001	5194	0	0	502	2026-09-21 09:30:00.000
+300750	7960	0	0	3122	2026-09-21 09:30:00.000
+600000	3605	0	0	510	2026-09-21 09:30:00.020
+688981	3975	0	0	833	2026-09-21 09:30:00.000
+code	side	t_plus_a_orders	a_time_eq_first_trade	a_time_before_first_trade	a_time_after_first_trade	residual_beyond_last_exec_limit_proven	residual_at_last_exec_price	residual_inside_exec_price_conflict	pre_0930
+600000	B	146	146	0	0	0	146	0	0
+600000	S	135	135	0	0	0	135	0	0
+688981	B	2896	2896	0	0	550	2346	0	0
+688981	S	3060	3060	0	0	435	2625	0	0

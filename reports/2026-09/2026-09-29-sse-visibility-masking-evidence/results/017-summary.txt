@@ -1,0 +1,90 @@
+stock-days 300, computed 300, errors 0
+
+masking counts (all sampled stock-days, pre-09:35 events)
+orders                          2118747
+aggressive                       594054
+hidden_remainder                     10
+unpublished_zero_fill               260
+execution_only_limit_changed     331453
+execution_only                   563786
+type_changed                       6595
+share of aggressive orders that are execution-only: 0.949
+share of execution-only orders whose true limit/type differs from the convention: 0.5879
+
+per-column agreement across dates (Spearman across sampled stocks, per date)
+                                                                                                                                                      min_spearman  mean_spearman  equal_share  nan_mismatch  median_diff_std
+column                                                                                                                                                                                                                       
+depth:dm04_price_cap_sell                                                                                                                                   0.9289         0.9532       0.2033             0           0.2574
+depth:dm04_price_cap_buy                                                                                                                                    0.9414         0.9561       0.2200             0           0.2329
+depth:dm09_two_level_buy                                                                                                                                    0.9863         0.9952       0.9500             0           0.0000
+depth:dm09_two_level_sell                                                                                                                                   0.9932         0.9977       0.9767             0           0.0000
+depth:dm11_recent_buy                                                                                                                                       0.9997         0.9999       0.9067             0           0.0000
+depth:dm06_soft_under_buy                                                                                                                                   0.9998         0.9999       0.9133             0           0.0000
+depth:dm01_exact_buy                                                                                                                                        0.9998         0.9999       0.9133             0           0.0000
+depth:dm05_lot_floor_buy                                                                                                                                    0.9998         0.9999       0.9167             0           0.0000
+depth:dm07_fresh_match_buy                                                                                                                                  0.9999         1.0000       0.9833             0           0.0000
+depth:dm12_persistent_buy                                                                                                                                   0.9999         0.9999       0.9067             0           0.0000
+depth:dm02_confirmed_buy                                                                                                                                    0.9999         0.9999       0.9133             0           0.0000
+depth:dm05_lot_floor_sell                                                                                                                                   0.9999         1.0000       0.9367             0           0.0000
+depth:dm08_adaptive_repeat_sell                                                                                                                             0.9999         1.0000       0.9867             0           0.0000
+depth:dm06_soft_under_sell                                                                                                                                  0.9999         1.0000       0.9367             0           0.0000
+depth:dm02_confirmed_sell                                                                                                                                   0.9999         1.0000       0.9400             0           0.0000
+depth:dm01_exact_sell                                                                                                                                       0.9999         1.0000       0.9367             0           0.0000
+depth:dm08_adaptive_repeat_buy                                                                                                                              1.0000         1.0000       0.9867             0           0.0000
+depth:dm12_persistent_sell                                                                                                                                  1.0000         1.0000       0.9333             0           0.0000
+depth:dm11_recent_sell                                                                                                                                      1.0000         1.0000       0.9333             0           0.0000
+buy:cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935                     1.0000         1.0000       0.9933             0           0.0000
+buy:cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935                     1.0000         1.0000       0.9933             0           0.0000
+depth:dm07_fresh_match_sell                                                                                                                                 1.0000         1.0000       0.9833             0           0.0000
+buy:cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935                  1.0000         1.0000       1.0000             0           0.0000
+buy:cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935                  1.0000         1.0000       1.0000             0           0.0000
+buy:cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935                    1.0000         1.0000       0.9933             0           0.0000
+buy:cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935                    1.0000         1.0000       0.9933             0           0.0000
+buy:cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_event_pairs__win_0930_0935                                     1.0000         1.0000       1.0000             0           0.0000
+buy:cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_event_pairs__win_0930_0935                                     1.0000         1.0000       1.0000             0           0.0000
+buy:cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935                       1.0000         1.0000       1.0000             0           0.0000
+buy:cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935                       1.0000         1.0000       1.0000             0           0.0000
+buy:cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_event_pairs__win_0930_0935                                      1.0000         1.0000       1.0000             0           0.0000
+buy:cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_event_pairs__win_0930_0935                                      1.0000         1.0000       1.0000             0           0.0000
+buy:cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935                   1.0000         1.0000       1.0000             0           0.0000
+buy:cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935                   1.0000         1.0000       1.0000             0           0.0000
+buy:cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935                    1.0000         1.0000       1.0000             0           0.0000
+buy:cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935                    1.0000         1.0000       1.0000             0           0.0000
+buy:cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935                           1.0000         1.0000       1.0000             0           0.0000
+buy:cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935                            1.0000         1.0000       1.0000             0           0.0000
+buy:cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935         1.0000         1.0000       1.0000             0           0.0000
+buy:cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935          1.0000         1.0000       1.0000             0           0.0000
+buy:cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935                        1.0000         1.0000       1.0000             0           0.0000
+buy:cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935                        1.0000         1.0000       1.0000             0           0.0000
+buy:cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935                 1.0000         1.0000       1.0000             0           0.0000
+buy:cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935                 1.0000         1.0000       1.0000             0           0.0000
+sell:cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_event_pairs__win_0930_0935                                    1.0000         1.0000       1.0000             0           0.0000
+sell:cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_event_pairs__win_0930_0935                                    1.0000         1.0000       1.0000             0           0.0000
+sell:cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_event_pairs__win_0930_0935                                     1.0000         1.0000       1.0000             0           0.0000
+sell:cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_event_pairs__win_0930_0935                                     1.0000         1.0000       1.0000             0           0.0000
+sell:cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935                 1.0000         1.0000       1.0000             0           0.0000
+sell:cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935                 1.0000         1.0000       1.0000             0           0.0000
+sell:cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935                      1.0000         1.0000       1.0000             0           0.0000
+sell:cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935                      1.0000         1.0000       1.0000             0           0.0000
+sell:cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935                       1.0000         1.0000       1.0000             0           0.0000
+sell:cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935                       1.0000         1.0000       1.0000             0           0.0000
+sell:cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935                1.0000         1.0000       1.0000             0           0.0000
+sell:cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935                1.0000         1.0000       1.0000             0           0.0000
+sell:cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935                    1.0000         1.0000       0.9967             0           0.0000
+sell:cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935                    1.0000         1.0000       0.9967             0           0.0000
+sell:cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935                   1.0000         1.0000       0.9967             0           0.0000
+sell:cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935                   1.0000         1.0000       0.9967             0           0.0000
+sell:cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935                  1.0000         1.0000       1.0000             0           0.0000
+sell:cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935                  1.0000         1.0000       1.0000             0           0.0000
+sell:cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935                   1.0000         1.0000       1.0000             0           0.0000
+sell:cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935                   1.0000         1.0000       1.0000             0           0.0000
+sell:cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935        1.0000         1.0000       1.0000             0           0.0000
+sell:cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935         1.0000         1.0000       1.0000             0           0.0000
+sell:cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935                          1.0000         1.0000       1.0000             0           0.0000
+sell:cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935                           1.0000         1.0000       1.0000             0           0.0000
+depth:dm10_excess_cancel_buy                                                                                                                                1.0000         1.0000       0.9933             0           0.0000
+depth:dm10_excess_cancel_sell                                                                                                                               1.0000         1.0000       1.0000             0           0.0000
+depth:dm03_price_room_buy                                                                                                                                      NaN            NaN       0.2233             0           0.4705
+depth:dm03_price_room_sell                                                                                                                                     NaN            NaN       0.2033             0           0.6343
+
+written D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\reports\2026-09\2026-09-29-sse-visibility-masking-evidence\results\017-masking-column-summary.csv

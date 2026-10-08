@@ -1,0 +1,9 @@
+dt	code	cls	ord_type	aggressive_orders	fully_filled	residual_then_cancel_next	residual_other	overfilled	order_time_eq_first_trade	order_time_before_first_trade	open5m	open5m_submitted_before_0930
+2026-09-21	000001	level_cleared	L	1296	379	29	888	0	1296	0	103	0
+2026-09-21	000001	level_remains	L	37661	37661	0	0	0	37661	0	2213	0
+2026-09-21	000001	level_remains	M	456	456	0	0	0	456	0	77	0
+dt	code	cls	ord_type	aggressive_orders	fully_filled	residual_then_cancel_next	residual_other	overfilled	order_time_eq_first_trade	order_time_before_first_trade	open5m	open5m_submitted_before_0930
+2026-09-21	300750	level_cleared	L	19195	13610	344	5241	0	19195	0	1480	0
+2026-09-21	300750	level_cleared	M	63	44	11	8	0	63	0	14	0
+2026-09-21	300750	level_remains	L	102841	102841	0	0	0	102841	0	7044	0
+2026-09-21	300750	level_remains	M	383	383	0	0	0	383	0	52	0

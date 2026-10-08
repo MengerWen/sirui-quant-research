@@ -1,0 +1,10 @@
+dt	code	side	cls	orders	qty	open5m_orders	multi_level	star_buy_lt200	main_buy_oddlot	negative_passive_remaining
+2026-09-21	688981	B	level_cleared	1113	1074600	109	61	24	0	0
+2026-09-21	688981	B	level_remains_filled_proven	13705	8538722	1350	2107	0	0	0
+2026-09-21	688981	S	level_cleared	1199	832512	82	39	0	0	0
+2026-09-21	688981	S	level_remains_filled_proven	21909	11137912	1503	2566	0	0	0
+dt	code	side	cls	orders	qty	open5m_orders	multi_level	star_buy_lt200	main_buy_oddlot	negative_passive_remaining
+2026-09-21	600000	B	level_cleared	45	1373900	6	0	0	0	0
+2026-09-21	600000	B	level_remains_filled_proven	9704	23351100	764	16	0	0	0
+2026-09-21	600000	S	level_cleared	51	1827821	8	0	0	0	0
+2026-09-21	600000	S	level_remains_filled_proven	14118	34974762	1115	28	0	0	0

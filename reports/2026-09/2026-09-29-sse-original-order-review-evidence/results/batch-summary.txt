@@ -1,0 +1,57 @@
+SSE stock-days 50
+        pop_w  a_born_w  ta_w    pt_w  pt_w_share  pt_w_proven  pt_w_proven_rate  pt_w_cleared_single  amb_single_w_share_pop  pt_w_cleared_multi  amb_multi_w_share_pop
+board                                                                                                                                                                   
+Main   350794    250859  5424   94511    0.269420        88551          0.936939                 5477                0.015613                 483               0.001377
+STAR   153519    110675  4149   38695    0.252053        36059          0.931878                 2530                0.016480                 106               0.000690
+ALL    504313    361534  9573  133206    0.264134       124610          0.935468                 8007                0.015877                 589               0.001168
+        pt_all  pt_all_proven  pt_all_proven_rate  pt_all_cleared  pt_all_star_buy_lt200  pt_all_star_buy_lt200_in_proven  pt_all_main_buy_oddlot  pt_all_main_buy_oddlot_in_proven  pt_with_cancel  neg_rem
+board                                                                                                                                                                                                       
+Main   1524808        1431666            0.938916           93142                      0                                0                      52                                 0               0        0
+STAR    498543         455871            0.914407           42672                    803                                0                       0                                 0               0        0
+ALL    2023351        1887537            0.932877          135814                    803                                0                      52                                 0               0        0
+       ta_all  ta_time_eq  ta_time_ne  ta_limit_proven  ta_limit_proven_rate  ta_at_last_exec  ta_conflict
+board                                                                                                     
+Main    69810       69810           0             5444              0.077983            64366            0
+STAR    71928       71928           0            17091              0.237613            54837            0
+ALL    141738      141738           0            22535              0.158991           119203            0
+per stock-day ambiguous single-level share of window pop: min 0.0004 median 0.0142 max 0.0990
+code
+600000    0.003990
+601899    0.005475
+688981    0.008239
+601318    0.010340
+600036    0.010400
+688041    0.020470
+603259    0.021677
+688111    0.025495
+688256    0.025662
+600519    0.083660
+
+SZ stock-days 25
+aggr                           1452433
+remains_n                      1290356
+remains_violations                   0
+remains_M                        16826
+cleared_n                       162077
+cleared_filled                  102206
+cleared_resid_next_cancel         3587
+cleared_resid_next_cancel_M         35
+cleared_resid_rest               56284
+cleared_M                         1135
+overfilled                           0
+time_eq                        1452433
+time_ne                              0
+rest_beyond_last                  5836
+rest_at_last                     50426
+rest_at_last_nonL                    0
+exact_single_limit_beyond_p      40699
+exact_single_limit_at_p          54941
+exact_single_nonL                  667
+cleared filled share 0.6306015042233013 cleared resid_next_cancel 0.022131456036328413
+exact single-level limit orders with limit beyond execution price 0.42554370556252613
+code
+000001    0.064828
+000858    0.386578
+002594    0.472790
+300059    0.134033
+300750    0.474681
