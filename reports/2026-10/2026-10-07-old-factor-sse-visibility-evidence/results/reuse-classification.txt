@@ -1,0 +1,122 @@
+model 258 {"A_reuse": 217, "B_reuse_after_event_scale_calibration": 9, "C_reuse_with_measured_bias": 22, "D_not_reusable_as_is": 10}
+category      A_reuse  B_reuse_after_event_scale_calibration  C_reuse_with_measured_bias  D_not_reusable_as_is
+layer                                                                                                         
+consensus           8                                      0                           0                     0
+context            70                                      0                           8                     0
+purpose            51                                      1                           2                     2
+source             82                                      8                          12                     6
+window_state        6                                      0                           0                     2
+formal_all 284 {"A_reuse": 243, "B_reuse_after_event_scale_calibration": 9, "C_reuse_with_measured_bias": 22, "D_not_reusable_as_is": 10}
+category      A_reuse  B_reuse_after_event_scale_calibration  C_reuse_with_measured_bias  D_not_reusable_as_is
+layer                                                                                                         
+consensus           8                                      0                           0                     0
+context            70                                      0                           8                     0
+purpose            63                                      1                           2                     2
+source             82                                      8                          12                     6
+window_state       20                                      0                           0                     2
+model factors by worst column category {'A_reuse': 85, 'B_reuse_after_event_scale_calibration': 5, 'C_reuse_with_measured_bias': 9, 'D_not_reusable_as_is': 4} factors 103
+model columns whose code depends on cancel events or original quantity (STAR caveat): 108
+factor        layer                                        logic dependencies  columns  info_min  clock73  clock62                                                category
+   f02       source                              cancel_fraction            C        2    1.0000   1.0000   1.0000                                                 A_reuse
+   f03       source                               cancel_urgency           CE        2    0.9997   0.9980   0.9961                                                 A_reuse
+   f04       source                      subhuman_latency_cancel            C        4    0.9997   0.9997   0.9997                                                 A_reuse
+   f05       source                            fleeting_unfilled           CE        2    0.9997   0.9980   0.9961                                                 A_reuse
+   f06       source                          near_touch_fleeting           CE        2    1.0000   0.9989   0.9977                                                 A_reuse
+   f07       source                            partial_fill_exit           CE        2    0.9984   0.9971   0.9953                                                 A_reuse
+   f10       source                                  soft_repost          QCE        6    0.9997   0.9996   0.9991                                                 A_reuse
+   f11       source                                urgent_repost         PQCE        2    0.9999   0.9981   0.9962                                                 A_reuse
+   f12       source                         residual_size_repost          QCE        2    0.9999   0.9996   0.9992                                                 A_reuse
+   f13       source                           same_level_refresh         PQCE        2    0.9990   0.9982   0.9974                                                 A_reuse
+   f14       source                          price_saving_repost         PQCE        2    0.9998   0.9997   0.9994                                                 A_reuse
+   f15       source                            aggressive_repost         PQCE        2    0.9985   0.9993   0.9992                                                 A_reuse
+   f16       source                     queue_priority_component         PQCE        8    0.9256   0.9314   0.9307                            A_reuse/D_not_reusable_as_is
+   f19       source                         cancel_to_marketable         PQCE        2    1.0000   0.9996   0.9992                                                 A_reuse
+   f26       source                             aggressive_burst           QE        2    0.9995   0.9570   0.9506                   B_reuse_after_event_scale_calibration
+   f27       source                     child_execution_sequence           QE        2    0.9997   0.9573   0.9503                   B_reuse_after_event_scale_calibration
+   f28       source                    liquidity_switching_cycle         PQCE        2    0.9999   0.9994   0.9990                                                 A_reuse
+   f29       source                          soft_run_membership          QCE        2    0.9999   0.9996   0.9992                                                 A_reuse
+   f30       source                          long_run_saturation          QCE        2    0.9998   0.9818   0.9728                   B_reuse_after_event_scale_calibration
+   f31       source                          high_confidence_run          QCE        2    0.9993   0.9627   0.9436                   B_reuse_after_event_scale_calibration
+   f32       source                                repricing_run         PQCE        2    0.9977   0.9983   0.9981                                                 A_reuse
+   f33       source                            bbo_following_run         PQCE        2    0.9869   0.9813   0.9790                              C_reuse_with_measured_bias
+   f34       source                         queue_optimizing_run          QCE        2    0.9983   0.9978   0.9973                                                 A_reuse
+   f35       source                              cost_saving_run         PQCE        2    0.9876   0.9787   0.9711                              C_reuse_with_measured_bias
+   f36       source                    aggressive_escalation_run         PQCE        2    0.9985   0.9981   0.9979                                                 A_reuse
+   f37       source                     execution_completing_run          QCE        2    1.0000   0.9991   0.9984                                                 A_reuse
+   f38       source                           state_adaptive_run          QCE        2    0.9971   0.9972   0.9967                                                 A_reuse
+   f40       source                   iceberg_like_replenishment          PQE        2    0.9984   0.9983   0.9980                                                 A_reuse
+   f41       source                     reactive_nonperiodic_run          QCE        2    0.9968   0.9961   0.9955                                                 A_reuse
+   f42       source               best_quote_response / template         PQCE       12    0.9459   0.9441   0.9429 A_reuse/C_reuse_with_measured_bias/D_not_reusable_as_is
+   f43       source           queue_dilution_response / template         PQCE        4    0.9988   0.9993   0.9989                                                 A_reuse
+   f44       source depletion_or_large_trade_response / template         PQCE        4    0.9832   0.9867   0.9857                      A_reuse/C_reuse_with_measured_bias
+   f45       source            spread_regime_response / template         PQCE        8    0.9958   0.9956   0.9947                                                 A_reuse
+   f46       source           imbalance_flip_response / template         PQCE        4    0.9975   0.9980   0.9976                                                 A_reuse
+   f47       source          volatility_jump_response / template         PQCE        4    0.9842   0.9880   0.9874                              C_reuse_with_measured_bias
+   f51       source                        active_revision_cycle         PQCE        2    0.9954   0.9961   0.9956                                                 A_reuse
+   f54    consensus                                                         U        2    0.9996   0.9993   0.9992                                                 A_reuse
+   f55    consensus                                                         U        2    0.9999   0.9998   0.9997                                                 A_reuse
+   f56    consensus                                                         U        2    0.9999   0.9997   0.9994                                                 A_reuse
+   f57    consensus                                                         U        2    0.9998   0.9994   0.9990                                                 A_reuse
+   f58      context                                                         U        2    0.9999   0.9999   0.9998                                                 A_reuse
+   f59      context                                                         U        2    0.9998   0.9997   0.9995                                                 A_reuse
+   f60      context                                                         U        2    0.9998   0.9998   0.9997                                                 A_reuse
+   f61      context                                                         U        2    0.9998   0.9996   0.9994                                                 A_reuse
+   f62      context                                                         U        2    0.9997   0.9995   0.9994                                                 A_reuse
+   f63      context                                                         U        2    0.9999   0.9998   0.9997                                                 A_reuse
+   f64      context                                                         U        2    0.9992   0.9984   0.9976                                                 A_reuse
+   f65      context                                                         U        2    0.9989   0.9979   0.9970                                                 A_reuse
+   f66      context                                                         U        4    0.9995   0.9993   0.9990                                                 A_reuse
+   f67      context                                                         U        4    0.9995   0.9992   0.9991                                                 A_reuse
+   f68      context                                                         U        4    0.9995   0.9993   0.9990                                                 A_reuse
+   f69      context                                                         U        4    0.9993   0.9991   0.9989                                                 A_reuse
+   f70      context                                                         U        4    0.9992   0.9987   0.9982                                                 A_reuse
+   f71      context                                                         U        4    0.9963   0.9956   0.9947                                                 A_reuse
+   f72      context                                                         U        2    0.9990   0.9984   0.9981                                                 A_reuse
+   f73      context                                                         U        2    0.9989   0.9982   0.9977                                                 A_reuse
+   f74      context                                                         U        2    0.9973   0.9958   0.9950                                                 A_reuse
+   f75      context                                                         U        2    0.9995   0.9983   0.9976                                                 A_reuse
+   f76      context                                                         U        4    0.9873   0.9867   0.9863                      A_reuse/C_reuse_with_measured_bias
+   f77      context                                                         U        4    0.9878   0.9876   0.9875                      A_reuse/C_reuse_with_measured_bias
+   f78      context                                                         U        4    0.9955   0.9951   0.9949                                                 A_reuse
+   f79      context                                                         U        4    0.9918   0.9914   0.9912                                                 A_reuse
+   f80      context                                                         U        2    0.9771   0.9772   0.9773                              C_reuse_with_measured_bias
+   f81      context                                                         U        4    0.9796   0.9834   0.9833                      A_reuse/C_reuse_with_measured_bias
+   f82      context                                                         U        2    0.9996   0.9992   0.9988                                                 A_reuse
+   f83      context                                                         U        2    0.9994   0.9993   0.9992                                                 A_reuse
+   f84      context                                                         U        2    0.9991   0.9986   0.9984                                                 A_reuse
+   f85      context                                                         U        2    0.9998   0.9996   0.9993                                                 A_reuse
+   f91 window_state                                                         U        2    0.7918   0.8524   0.8524                                    D_not_reusable_as_is
+   f92 window_state                                                         U        2    0.9955   0.9958   0.9957                                                 A_reuse
+   f96 window_state                                                         U        2    0.9999   0.9998   0.9996                                                 A_reuse
+   f97 window_state                                                         U        2    0.9997   0.9995   0.9993                                                 A_reuse
+   f98      purpose                                                         U        2    0.9999   0.9999   0.9999                                                 A_reuse
+   f99      purpose                                                         U        2    0.9996   0.9987   0.9979                                                 A_reuse
+  f100      purpose                                                         U        2    0.9981   0.9964   0.9950                                                 A_reuse
+  f101      purpose                                                         U        2    0.9997   0.9996   0.9995                                                 A_reuse
+  f103      purpose                                                         U        2    0.9999   0.9999   0.9999                                                 A_reuse
+  f104      purpose                                                         U        2    0.9974   0.9968   0.9956                                                 A_reuse
+  f105      purpose                                                         U        2    0.9985   0.9977   0.9971                                                 A_reuse
+  f106      purpose                                                         U        2    0.9990   0.9984   0.9981                                                 A_reuse
+  f107      purpose                                                         U        2    0.9989   0.9982   0.9977                                                 A_reuse
+  f108      purpose                                                         U        2    0.9973   0.9958   0.9950                                                 A_reuse
+  f109      purpose                                                         U        2    0.9970   0.9914   0.9900                                                 A_reuse
+  f110      purpose                                                         U        1    0.9995   0.9990   0.9988                                                 A_reuse
+  f111      purpose                                                         U        1    0.9997   0.9995   0.9994                                                 A_reuse
+  f112      purpose                                                         U        1    0.9968   0.9960   0.9956                                                 A_reuse
+  f113      purpose                                                         U        1    0.9976   0.9971   0.9967                                                 A_reuse
+  f114      purpose                                                         U        1    0.9993   0.9995   0.9993                                                 A_reuse
+  f115      purpose                                                         U        1    0.9996   0.9995   0.9994                                                 A_reuse
+  f118      purpose                                                         U        2    0.9993   0.9976   0.9954                                                 A_reuse
+  f119      purpose                                                         U        2    0.9823   0.9825   0.9806                              C_reuse_with_measured_bias
+  f120      purpose                                                         U        2    0.9982   0.9981   0.9971                                                 A_reuse
+  f121      purpose                                                         U        2    0.9231   0.9181   0.9127                                    D_not_reusable_as_is
+  f122      purpose                                                         U        2    0.9916   0.9905   0.9888           A_reuse/B_reuse_after_event_scale_calibration
+  f123      purpose                                                         U        2    0.9993   0.9995   0.9995                                                 A_reuse
+  f124      purpose                                                         U        2    0.9987   0.9996   0.9995                                                 A_reuse
+  f125      purpose                                                         U        2    0.9996   0.9995   0.9995                                                 A_reuse
+  f126      purpose                                                         U        2    0.9994   0.9978   0.9955                                                 A_reuse
+  f127      purpose                                                         U        2    0.9987   0.9985   0.9983                                                 A_reuse
+  f128      purpose                                                         U        2    0.9993   0.9995   0.9994                                                 A_reuse
+  f131      purpose                                                         U        2    0.9916   0.9926   0.9924                                                 A_reuse
+  f132      purpose                                                         U        2    0.9946   0.9944   0.9907                                                 A_reuse
+  f133      purpose                                                         U        2    0.9990   0.9983   0.9980                                                 A_reuse

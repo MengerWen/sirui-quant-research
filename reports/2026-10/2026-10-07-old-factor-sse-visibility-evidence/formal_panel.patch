@@ -1,0 +1,19 @@
+--- a/因子/algobench/src/algobench/formal_panel.py
++++ b/因子/algobench/src/algobench/formal_panel.py
+@@ -1608,10 +1608,13 @@
+         )
+ 
+         event_started = time.perf_counter()
++        from .sse_visibility_mask import mask_from_environment
++        order_frame, trade_frame, cancel_frame = mask_from_environment(
++            item.order, item.trade, item.cancel, date=item.date, code=item.code)
+         events = events_from_tables(
+-            item.order,
+-            item.trade,
+-            item.cancel,
++            order_frame,
++            trade_frame,
++            cancel_frame,
+             self.cfg,
+             continuous_only=False,
+             passthrough_vendor_side=True,

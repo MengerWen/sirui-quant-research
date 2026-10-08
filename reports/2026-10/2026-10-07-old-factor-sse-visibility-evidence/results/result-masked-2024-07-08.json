@@ -1,0 +1,60 @@
+{
+ "benchmark_parameters": false,
+ "business_revision": "240d5736cc79ed7c0dc962acae21dab3273a2c89",
+ "complete_manifest_path": "/home/wenjie/hdd-store/outputs/sirui/old-factor-sse-visibility-20261007/masked-2024-07-08/formal_multiwindow/formal_multiwindow_runner_v2/complete_2024-07-08_2024-07-08.json",
+ "dates": [
+  "2024-07-08"
+ ],
+ "diagnostic_column_count": 4,
+ "diagnostic_stock": null,
+ "execution_variant": "optimized",
+ "f40_matching_cache": "/home/wenjie/hdd-store/outputs/sirui/old-factor-sse-visibility-20261007/masked-2024-07-08/f40_matches",
+ "f40_matching_references_checked": 1,
+ "f40_reuse_roots": [],
+ "formal_column_count": 284,
+ "full_factor_bank_benchmark": true,
+ "labels_built": false,
+ "output_files": [
+  {
+   "columns": 288,
+   "finite_values": 748464,
+   "path": "/home/wenjie/hdd-store/outputs/sirui/old-factor-sse-visibility-20261007/masked-2024-07-08/panel_win0930_0935/shards/date=2024-07-08.parquet",
+   "rows": 2847,
+   "sha256": "58271e230f107021965b0e8c04d3fd713e101b1c34472144c9eab78091814719"
+  }
+ ],
+ "passed": true,
+ "performance_limit_seconds": 300.0,
+ "processed_dates": [
+  "2024-07-08"
+ ],
+ "profile_instrumented": false,
+ "profile_stock": null,
+ "registry_sha256": "4c11186ccf556a3a183da60f513defbd0f6a8cbdbb2864aabad8a9a5ef929c4b",
+ "resources": {
+  "compute_memory_budget_gib": 80,
+  "compute_memory_bytes_per_input_row": 20000,
+  "compute_queue_depth": 24,
+  "compute_workers": 16,
+  "extract_workers": 8,
+  "materialized_day_limit": 1,
+  "parser_threads": 1,
+  "publication_workers": 16,
+  "release_worker_memory": true,
+  "streaming_dispatch_after_extraction": true,
+  "worker_reclaim_threshold_mib": 1536
+ },
+ "reused_dates": [],
+ "runner_body_300s_pass": true,
+ "runner_phase_seconds": {
+  "compute_panel": 203.51529187336564,
+  "post_compute_validation": 7.736203300766647,
+  "startup_validation": 2.0715848999097943
+ },
+ "runtime_content_sha256": "40513893b34f31abf82ea5c7e54aa5d3be15456169e05ef0a52cd84f68826f27",
+ "runtime_parameters": "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-b086eab-r19/runtime_parameters.json",
+ "schema_version": "open5m-raw-bank-run-v1",
+ "single_day_300s_pass": null,
+ "timing_scope": "runner body; process startup/import and guard resource evidence require post-exit acceptance",
+ "wall_seconds": 213.3230917043984
+}
