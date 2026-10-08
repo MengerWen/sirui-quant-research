@@ -270,10 +270,18 @@ def plots(tables, out):
             sub = data[data.kernel == kernel]
             key = "scheme_id" if name == "stock_curves" else "feature"
             y = "stock_equal__abs_e_median" if name == "stock_curves" else "quarter_loo_abs_log_error"
-            for label, group in sub.groupby(key, sort=False):
+            grouping = [key, "mode"] if name == "stock_curves" else key
+            for label, group in sub.groupby(grouping, sort=False):
                 if name == "stock_curves":
-                    group = group[group["mode"] == "equal_frequency"]
-                ax.plot(group.requested_k, group[y], marker=".", label=label)
+                    scheme, mode = label
+                    if mode == "reference":
+                        ax.axhline(group[y].iloc[0], linestyle=":", label=scheme)
+                    else:
+                        ax.plot(group.requested_k, group[y], marker=".",
+                                linestyle="--" if mode == "prediction_equal_width" else "-",
+                                label=scheme + " / " + mode)
+                else:
+                    ax.plot(group.requested_k, group[y], marker=".", label=label)
             ax.set_title(kernel); ax.set_xlabel("K"); ax.set_ylabel(y); ax.legend(fontsize=6)
         fig.tight_layout(); fig.savefig(out / (name + ".png"), dpi=130); plt.close(fig)
     for kernel in KERNELS:
