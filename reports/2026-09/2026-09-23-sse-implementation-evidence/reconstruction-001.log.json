@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-09-22T16:36:17.710895+00:00",
+  "command": [
+    "C:\\Python313\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "因子/algobench/tests/test_sse_reconstruction.py",
+    "因子/algobench/tests/test_sse_replay.py",
+    "因子/algobench/tests/test_sse_factor_dependencies.py",
+    "-q",
+    "--tb=short"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 120.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 53056,
+  "exit_code": 1,
+  "wall_seconds": 11.135018999999375
+}

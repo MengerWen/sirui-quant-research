@@ -1,0 +1,43 @@
+{"console_isolated": true, "console_pids": [53056], "pid": 53056, "console_signal_audit": true}
+....FF.............................F..F.......                           [100%]
+================================== FAILURES ===================================
+___ test_unknown_cancel_origin_does_not_publish_phase_values_for_that_side ____
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_sse_reconstruction.py:99: in test_unknown_cancel_origin_does_not_publish_phase_values_for_that_side
+    result = compute_cancel_phase_directions_stock_day(residual(),day="2026-06-30",code="600000")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\cancel_phase_panel.py:109: in compute_cancel_phase_directions_stock_day
+    values, diagnostics, telemetry = compute_phase_from_lifecycle(lifecycle, canonical.frame, direction=direction)
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\cancel_phase_panel.py:40: in compute_phase_from_lifecycle
+    values[:] = np.nan
+    ^^^^^^^^^
+E   ValueError: assignment destination is read-only
+_______ test_execution_only_origin_only_masks_phase_population_columns ________
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_sse_reconstruction.py:112: in test_execution_only_origin_only_masks_phase_population_columns
+    result = compute_cancel_phase_directions_stock_day(frame,day="2026-06-30",code="600000")["buy"][0]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\cancel_phase_panel.py:109: in compute_cancel_phase_directions_stock_day
+    values, diagnostics, telemetry = compute_phase_from_lifecycle(lifecycle, canonical.frame, direction=direction)
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\cancel_phase_panel.py:45: in compute_phase_from_lifecycle
+    values[i] = np.nan
+    ^^^^^^^^^
+E   ValueError: assignment destination is read-only
+______ test_submission_consumers_require_original_sse_attributes[phase] _______
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_sse_replay.py:204: in test_submission_consumers_require_original_sse_attributes
+    with pytest.raises(ValueError, match="original submission"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: Regex pattern did not match.
+E     Expected regex: 'original submission'
+E     Actual message: 'SSE cancel-phase input evidence unavailable: submit_ts: 1 orders [10]'
+______ test_submission_consumers_require_original_sse_attributes[depth] _______
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_sse_replay.py:204: in test_submission_consumers_require_original_sse_attributes
+    with pytest.raises(ValueError, match="original submission"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE ValueError
+=========================== short test summary info ===========================
+FAILED 因子\algobench\tests\test_sse_reconstruction.py::test_unknown_cancel_origin_does_not_publish_phase_values_for_that_side
+FAILED 因子\algobench\tests\test_sse_reconstruction.py::test_execution_only_origin_only_masks_phase_population_columns
+FAILED 因子\algobench\tests\test_sse_replay.py::test_submission_consumers_require_original_sse_attributes[phase]
+FAILED 因子\algobench\tests\test_sse_replay.py::test_submission_consumers_require_original_sse_attributes[depth]
+4 failed, 42 passed in 9.89s

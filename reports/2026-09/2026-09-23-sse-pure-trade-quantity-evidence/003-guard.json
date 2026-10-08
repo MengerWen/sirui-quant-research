@@ -1,0 +1,189 @@
+{
+  "argv": [
+    "mysql",
+    "--login-path=l2",
+    "--batch",
+    "--raw",
+    "-e",
+    "SET query_timeout=90;\nWITH all_buys AS (\n SELECT channel_no,bid_id AS oid,SUM(qty) AS all_qty,COUNT(*) AS trade_messages,\n SUM(IF(side='B',qty,0)) AS active_qty,SUM(IF(side='B',0,1)) AS nonactive_messages,\n MIN(data_time) AS first_ts,MAX(data_time) AS last_ts,COUNT(DISTINCT price) AS price_levels\n FROM l2.trade WHERE date='2026-09-21' AND code='688981'\n GROUP BY channel_no,bid_id\n), adds AS (\n SELECT DISTINCT channel_no,order_id FROM l2.`order` WHERE date='2026-09-21' AND code='688981'\n), cancels AS (\n SELECT DISTINCT channel_no,order_id FROM l2.cancel WHERE date='2026-09-21' AND code='688981'\n), candidates AS (\n SELECT t.*,IF(d.order_id IS NULL,0,1) AS has_cancel\n FROM all_buys t LEFT JOIN adds a ON t.channel_no=a.channel_no AND t.oid=a.order_id\n LEFT JOIN cancels d ON t.channel_no=d.channel_no AND t.oid=d.order_id\n WHERE a.order_id IS NULL AND t.all_qty<200 AND t.first_ts>='2026-09-21 09:30:00' AND t.last_ts<'2026-09-21 14:57:00'\n)\nSELECT all_qty,COUNT(*) AS orders,SUM(trade_messages) AS trade_messages,SUM(nonactive_messages) AS nonactive_messages,\n SUM(has_cancel) AS with_cancel,SUM(IF(first_ts<'2026-09-21 09:35:00',1,0)) AS open5m_orders,\n MIN(price_levels) AS min_price_levels,MAX(price_levels) AS max_price_levels,\n SUM(IF(first_ts=last_ts,1,0)) AS same_timestamp_orders\nFROM candidates GROUP BY all_qty ORDER BY all_qty;\nSELECT market,event,source_rows,target_rows,status FROM l2.ingest_manifest\nWHERE source_date='2026-09-21' AND market='sh' ORDER BY event;\r"
+  ],
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "100%",
+  "end_ts": "2026-09-23T07:48:15.358050Z",
+  "exit_code": 0,
+  "git_revision": "c60af4a172f1a76b1591eccdb2d21c53ea6dcf21",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "sse-pure-t-quantity-20260923-003",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 20338012,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 20338012,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 47696879616
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=4088544669\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=4040135038",
+    "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=4088544669\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=4040135038"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.015967152848781835,
+    "cpu_system_seconds": 0.004776,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 0.010803,
+    "cpu_user_seconds": 0.006028,
+    "io_read_bytes": 0,
+    "io_read_operations": 59,
+    "io_write_bytes": 2,
+    "io_write_operations": 11,
+    "memory_current_end_bytes": 11419648,
+    "memory_peak_bytes": 18128896,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 0.6765764756128192
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 18128896,
+  "scope_unit": "guard-sse-pure-t-quantity-20260923-003-329f7cbc.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-09-23T07:48:12.701805Z",
+  "termination_reason": null,
+  "watchdog": {
+    "check_interval_seconds": 60.0,
+    "cpu_progress": {
+      "enabled": false,
+      "last_observed_delta_usec": null,
+      "marks": 0,
+      "min_delta_usec": null,
+      "usage_baseline_usec": null
+    },
+    "enabled": true,
+    "idle_seconds": 1.4972474351525307,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-09-23T07:48:13.844837Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 7200.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

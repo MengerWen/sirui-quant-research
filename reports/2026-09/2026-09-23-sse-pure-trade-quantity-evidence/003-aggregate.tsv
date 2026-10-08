@@ -1,0 +1,30 @@
+Running as unit: guard-sse-pure-t-quantity-20260923-003-329f7cbc.scope; invocation ID: 1a994f8bd71545e7bfd5c366a7c3eb18
+all_qty	orders	trade_messages	nonactive_messages	with_cancel	open5m_orders	min_price_levels	max_price_levels	same_timestamp_orders
+11	1	1	0	0	0	1	1	1
+15	1	1	0	0	0	1	1	1
+17	1	1	0	0	0	1	1	1
+18	1	1	0	0	0	1	1	1
+19	1	1	0	0	0	1	1	1
+22	1	1	0	0	0	1	1	1
+28	1	1	0	0	0	1	1	1
+36	1	1	0	0	0	1	1	1
+39	1	1	0	0	0	1	1	1
+43	1	1	0	0	0	1	1	1
+77	1	1	0	0	0	1	1	1
+78	1	1	0	0	0	1	1	1
+85	1	1	0	0	0	1	1	1
+100	1	1	0	0	0	1	1	1
+103	1	1	0	0	0	1	1	1
+111	1	1	0	0	0	1	1	1
+152	1	1	0	0	0	1	1	1
+155	1	1	0	0	0	1	1	1
+165	1	1	0	0	0	1	1	1
+176	1	1	0	0	0	1	1	1
+182	1	1	0	0	0	1	1	1
+191	1	1	0	0	0	1	1	1
+195	1	1	0	0	0	1	1	1
+199	1	1	0	0	1	1	1	1
+market	event	source_rows	target_rows	status
+sh	A	86611227	86611227	loaded
+sh	D	42816734	42816734	loaded
+sh	T	66769228	66769228	loaded

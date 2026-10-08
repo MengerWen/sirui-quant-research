@@ -1,0 +1,189 @@
+{
+  "argv": [
+    "mysql",
+    "--login-path=l2",
+    "--batch",
+    "--raw",
+    "-e",
+    "SET query_timeout=90;\nWITH active AS (\n SELECT code,channel_no,side,IF(side='B',bid_id,ask_id) AS oid,SUM(qty) AS executed_qty,COUNT(*) AS trades\n FROM l2.trade\n WHERE date='2026-09-21' AND code IN ('600000','688981') AND side IN ('B','S')\n AND data_time>='2026-09-21 09:30:00' AND data_time<'2026-09-21 14:57:00'\n GROUP BY code,channel_no,side,IF(side='B',bid_id,ask_id)\n), adds AS (\n SELECT DISTINCT code,channel_no,order_id FROM l2.`order` WHERE date='2026-09-21' AND code IN ('600000','688981')\n), cancels AS (\n SELECT DISTINCT code,channel_no,order_id FROM l2.cancel WHERE date='2026-09-21' AND code IN ('600000','688981')\n)\nSELECT t.code,t.side,COUNT(*) AS active_orders_without_A,\n SUM(IF(d.order_id IS NULL,1,0)) AS pure_T_without_A_or_D,\n MIN(t.executed_qty) AS min_executed_qty,MAX(t.executed_qty) AS max_executed_qty,\n SUM(IF(t.side='B' AND t.code='600000' AND MOD(t.executed_qty,100)<>0,1,0)) AS main_buy_non100,\n SUM(IF(t.side='B' AND t.code='688981' AND t.executed_qty<200,1,0)) AS star_buy_below200\nFROM active t LEFT JOIN adds a ON t.code=a.code AND t.channel_no=a.channel_no AND t.oid=a.order_id\nLEFT JOIN cancels d ON t.code=d.code AND t.channel_no=d.channel_no AND t.oid=d.order_id\nWHERE a.order_id IS NULL GROUP BY t.code,t.side ORDER BY t.code,t.side;\r"
+  ],
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "100%",
+  "end_ts": "2026-09-23T07:47:27.763278Z",
+  "exit_code": 0,
+  "git_revision": "c60af4a172f1a76b1591eccdb2d21c53ea6dcf21",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "sse-pure-t-quantity-20260923-002",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 20338012,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 20338012,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 47700213760
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=4088544669\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=4040135038",
+    "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=4088544669\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=4040135038"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.009127714644440468,
+    "cpu_system_seconds": 0.005145,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 0.010328,
+    "cpu_user_seconds": 0.005183,
+    "io_read_bytes": 0,
+    "io_read_operations": 116,
+    "io_write_bytes": 2,
+    "io_write_operations": 18,
+    "memory_current_end_bytes": 10973184,
+    "memory_peak_bytes": 17252352,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 1.1314990008249879
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 17252352,
+  "scope_unit": "guard-sse-pure-t-quantity-20260923-002-3633ede6.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-09-23T07:47:25.773715Z",
+  "termination_reason": null,
+  "watchdog": {
+    "check_interval_seconds": 60.0,
+    "cpu_progress": {
+      "enabled": false,
+      "last_observed_delta_usec": null,
+      "marks": 0,
+      "min_delta_usec": null,
+      "usage_baseline_usec": null
+    },
+    "enabled": true,
+    "idle_seconds": 0.8427863987162709,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-09-23T07:47:26.905613Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 7200.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

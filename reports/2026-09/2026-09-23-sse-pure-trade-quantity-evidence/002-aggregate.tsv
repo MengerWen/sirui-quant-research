@@ -1,0 +1,6 @@
+Running as unit: guard-sse-pure-t-quantity-20260923-002-3633ede6.scope; invocation ID: 13d443d9fd624222933cf8d945725c66
+code	side	active_orders_without_A	pure_T_without_A_or_D	min_executed_qty	max_executed_qty	main_buy_non100	star_buy_below200
+600000	B	9749	9749	100	450800	0	0
+600000	S	14169	14169	1	1000000	0	0
+688981	B	14818	14818	11	43400	0	24
+688981	S	23108	23108	1	100000	0	0

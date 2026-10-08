@@ -1,0 +1,92 @@
+{
+  "data_kind": "synthetic_kernel_inputs",
+  "scope": "Only R2 varies; quantity, marketability, time, book, execution and population are assumed known. No market-data or full-bank acceptance.",
+  "cases": [
+    {
+      "quantity": 1000,
+      "fixed_opponent_depth": 1000,
+      "uncertain_attribute": "R2; B1=1-R2",
+      "invariant_order_score_count": 10,
+      "changed_order_scores": [
+        "dm03_price_room",
+        "dm04_price_cap"
+      ],
+      "scores_by_reach": {
+        "0": {
+          "dm01_exact": 1.0,
+          "dm02_confirmed": 1.0,
+          "dm03_price_room": 0.0,
+          "dm04_price_cap": 1.0,
+          "dm05_lot_floor": 1.0,
+          "dm06_soft_under": 1.0,
+          "dm07_fresh_match": 1.0,
+          "dm08_adaptive_repeat": 0.0,
+          "dm09_two_level": 0.0,
+          "dm10_excess_cancel": 0.0,
+          "dm11_recent": 0.0625,
+          "dm12_persistent": 1.0
+        },
+        "1": {
+          "dm01_exact": 1.0,
+          "dm02_confirmed": 1.0,
+          "dm03_price_room": 1.0,
+          "dm04_price_cap": 0.0,
+          "dm05_lot_floor": 1.0,
+          "dm06_soft_under": 1.0,
+          "dm07_fresh_match": 1.0,
+          "dm08_adaptive_repeat": 0.0,
+          "dm09_two_level": 0.0,
+          "dm10_excess_cancel": 0.0,
+          "dm11_recent": 0.0625,
+          "dm12_persistent": 1.0
+        }
+      }
+    },
+    {
+      "quantity": 995,
+      "fixed_opponent_depth": 1000,
+      "uncertain_attribute": "R2; B1=1-R2",
+      "invariant_order_score_count": 12,
+      "changed_order_scores": [],
+      "scores_by_reach": {
+        "0": {
+          "dm01_exact": 0.0,
+          "dm02_confirmed": 0.0,
+          "dm03_price_room": 0.0,
+          "dm04_price_cap": 0.0,
+          "dm05_lot_floor": 0.0,
+          "dm06_soft_under": 0.5,
+          "dm07_fresh_match": 0.0,
+          "dm08_adaptive_repeat": 0.0,
+          "dm09_two_level": 0.0,
+          "dm10_excess_cancel": 0.0,
+          "dm11_recent": 0.0,
+          "dm12_persistent": 0.0
+        },
+        "1": {
+          "dm01_exact": 0.0,
+          "dm02_confirmed": 0.0,
+          "dm03_price_room": 0.0,
+          "dm04_price_cap": 0.0,
+          "dm05_lot_floor": 0.0,
+          "dm06_soft_under": 0.5,
+          "dm07_fresh_match": 0.0,
+          "dm08_adaptive_repeat": 0.0,
+          "dm09_two_level": 0.0,
+          "dm10_excess_cancel": 0.0,
+          "dm11_recent": 0.0,
+          "dm12_persistent": 0.0
+        }
+      }
+    }
+  ],
+  "source_event_distance": {
+    "original": 2.0,
+    "after_one_inserted_message": 3.0
+  },
+  "source_sha256": {
+    "因子/algobench/src/algobench/depth_match_factors.py": "86184051a396c2de3b46c0a645a651d952843ef269ca5b876e55ca4eae5f09e9",
+    "因子/algobench/src/algobench/depth_match_registry.py": "56121ec0b076d2e68e4b7903bccbf7939a4c3b59ad4a994a050416467dc2a964",
+    "因子/algobench/src/algobench/formal_primitives.py": "e9a4fb984ab6de683848045ffcbb89a61d3af59b30e4b883753545c6d889f781"
+  }
+}

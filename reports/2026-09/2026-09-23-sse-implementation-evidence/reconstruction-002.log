@@ -1,0 +1,15 @@
+{"console_isolated": true, "console_pids": [44660], "pid": 44660, "console_signal_audit": true}
+.....F.......................................                            [100%]
+================================== FAILURES ===================================
+_______ test_execution_only_origin_only_masks_phase_population_columns ________
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_sse_reconstruction.py:115: in test_execution_only_origin_only_masks_phase_population_columns
+    assert np.isnan(result[column]) == spec.family_id.startswith("cph04_")
+E   AssertionError: assert np.True_ == False
+E    +  where np.True_ = <ufunc 'isnan'>(nan)
+E    +    where <ufunc 'isnan'> = np.isnan
+E    +  and   False = <built-in method startswith of str object at 0x00000200FC54FC80>('cph04_')
+E    +    where <built-in method startswith of str object at 0x00000200FC54FC80> = 'cph01_cancel_phase_kernel_energy'.startswith
+E    +      where 'cph01_cancel_phase_kernel_energy' = CancelPhaseFactorSpec(family_id='cph01_cancel_phase_kernel_energy', age_token='1000_10000ms', period_ms=500, kernel='heat_20ms', denominator='event_pairs', window_token='win_0930_0935').family_id
+=========================== short test summary info ===========================
+FAILED 因子\algobench\tests\test_sse_reconstruction.py::test_execution_only_origin_only_masks_phase_population_columns
+1 failed, 44 passed in 9.75s
