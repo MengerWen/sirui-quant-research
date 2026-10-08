@@ -149,3 +149,44 @@ def test_panel_join_preserves_pool_missing_exposure_and_counts():
     l2.loc[0, "theta_events__positive_count"] = 6
     with pytest.raises(ValueError, match="conservation"):
         assemble_panel(l2, features, pd.DataFrame({"date": ["2024-01-03"]}), rq, inst, {"2024-01-03": "2024-01-02"})
+
+
+def test_analysis_canary_emits_all_diagnostic_tables(tmp_path):
+    import yaml
+    from algobench.grouped_calibration_precheck import KERNELS
+    from run_grouped_calibration_precheck_analysis import run_analysis
+    from fetch_grouped_calibration_precheck_rqdata import STYLES
+    conf = yaml.safe_load((ROOT / "因子/algobench/configs/grouped_calibration_precheck_szse_v1.yaml").read_text(encoding="utf-8"))
+    conf["stock_k"] = [1, 2]
+    conf["market_k"] = [1, 2]
+    conf["cell_stock_k"] = [2]
+    conf["cell_market_k"] = [1, 2]
+    conf["regression"]["full_alphas"] = [0, .01]
+    rng = np.random.default_rng(43)
+    f = pd.DataFrame([{"date": d, "code": f"{i:06d}", "candidate_edge_count": 100, "board": "GEM" if i % 2 else "MainBoard",
+                       "rq_industry": "A" if i % 2 else "B", "log_prev_close": float(np.log(2 + i))}
+                      for d in ["2024-12-30", "2025-04-02"] for i in range(10)])
+    features = ["log_specific_risk", "raw_beta", "log_tick_move", "log_price_above_5", "log_lots_per_trade_20d"]
+    features += ["rq_" + s for s in STYLES] + conf["market_features"]
+    features += sum([conf["regression"][key] for key in ["slim_activity", "slim_price", "slim_qty", "daily_activity"]], [])
+    for name in dict.fromkeys(features):
+        if name not in f:
+            f[name] = rng.uniform(.1, 1, len(f))
+    for name in conf["market_features"]:
+        f[name] = f.date.map({"2024-12-30": .2, "2025-04-02": .4})
+    for kernel in KERNELS:
+        f[kernel + "__median"] = rng.uniform(.1, 2, len(f))
+        f["y_" + kernel] = np.log(f[kernel + "__median"])
+        for name, n in [("positive_count", 70), ("zero_count", 20), ("missing_count", 10)]:
+            f[kernel + "__" + name] = n
+    result = run_analysis(f, conf, tmp_path, "a" * 40, canary=True)
+    assert result["status"] == "canary_complete"
+    assert result["date_count"] == 2 and result["baseline_consistency"]["compared_dates"] == 2
+    required = ["stock_curves", "group_support", "stock_errors", "boundaries", "annual_centers", "coefficients", "coefficient_stability",
+                "prediction_fits", "prediction_scores", "predictions", "distributions", "variance", "mechanism_correlations", "mechanism_bins",
+                "quantity_atoms", "price_slopes", "daily_centers", "market_correlations", "market_curves", "cell_support", "cell_errors"]
+    for name in required:
+        assert (tmp_path / "tables" / (name + ".parquet")).is_file()
+        assert (tmp_path / "tables" / (name + ".csv")).is_file()
+    assert len(list((tmp_path / "plots").glob("*.png"))) == 9
+    assert all(c in result for c in ["revision", "checks", "input_coverage", "defaults", "performance"])

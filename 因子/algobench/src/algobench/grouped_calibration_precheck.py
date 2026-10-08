@@ -105,26 +105,32 @@ def hierarchical_centers(frame, value="median", group="group", leave_one=True):
     f = f[np.isfinite(f[value]) & (f[value] > 0) & f[group].notna()]
     rows, centers = [], []
     for label, gf in f.groupby(group, sort=True, observed=True):
-        medians, deletions = [], {}
-        for _, day in gf.groupby("date", sort=True):
-            ordered = day.sort_values(value, kind="stable")
-            x = ordered[value].to_numpy(float)
-            j = len(medians)
-            medians.append(float(np.median(x)))
-            for code, deleted in zip(ordered.code, _deletion_medians(x)):
-                deletions.setdefault(code, []).append((j, deleted))
+        medians, deleted_values, deleted_codes, deleted_days = [], [], [], []
+        code_ids, codes = pd.factorize(gf.code, sort=True)
+        date_ids, dates = pd.factorize(gf.date, sort=True)
+        x = gf[value].to_numpy(float)
+        order = np.lexsort((x, date_ids))
+        sorted_dates = date_ids[order]
+        bounds = np.r_[0, np.flatnonzero(np.diff(sorted_dates)) + 1, len(order)]
+        for j, (a, b) in enumerate(zip(bounds[:-1], bounds[1:])):
+            indices = order[a:b]
+            values = x[indices]
+            medians.append(float(np.median(values)))
+            deleted_values.append(_deletion_medians(values))
+            deleted_codes.append(code_ids[indices])
+            deleted_days.append(np.full(len(indices), j, dtype=int))
         medians = np.array(medians)
         center = float(np.median(medians))
         centers.append({group: label, "center": center, "stock_count": gf.code.nunique(),
                         "stock_days": len(gf), "days": len(medians)})
         if leave_one:
-            for code, changed in deletions.items():
-                other = medians.copy()
-                for j, deleted in changed:
-                    other[j] = deleted
-                other = other[np.isfinite(other)]
-                rows.append({group: label, "code": code,
-                             "loo_center": float(np.median(other)) if len(other) else np.nan})
+            other = np.tile(medians, (len(codes), 1))
+            other[np.concatenate(deleted_codes), np.concatenate(deleted_days)] = np.concatenate(deleted_values)
+            valid = np.isfinite(other).any(axis=1)
+            centers_loo = np.full(len(codes), np.nan)
+            centers_loo[valid] = np.nanmedian(other[valid], axis=1)
+            rows.extend({group: label, "code": code, "loo_center": center_loo}
+                        for code, center_loo in zip(codes, centers_loo))
     return (pd.DataFrame(centers, columns=[group, "center", "stock_count", "stock_days", "days"]),
             pd.DataFrame(rows, columns=[group, "code", "loo_center"]))
 
@@ -167,10 +173,10 @@ def evaluation_metrics(codes, medians, centers):
     metrics = {"valid_stocks": len(stocks), "valid_stock_days": len(f)}
     for label, w in (("stock_equal", np.ones(len(stocks))), ("stock_day_weighted", stocks.valid_days)):
         e, v = np.abs(stocks.e_i.to_numpy()), np.abs(stocks.v_i.to_numpy())
-        metrics[label] = {"abs_e_median": float(weighted_quantiles(e, w, [.5])[0]),
+        metrics[label] = {"abs_e_median": float(np.median(e)) if label == "stock_equal" and len(e) else float(weighted_quantiles(e, w, [.5])[0]),
                           "abs_e_mean": float(np.average(e, weights=w)) if len(e) else np.nan,
-                          "abs_e_p90": float(weighted_quantiles(e, w, [.9])[0]),
-                          "abs_v_median": float(weighted_quantiles(v, w, [.5])[0]),
+                          "abs_e_p90": float(np.quantile(e, .9)) if label == "stock_equal" and len(e) else float(weighted_quantiles(e, w, [.9])[0]),
+                          "abs_v_median": float(np.median(v)) if label == "stock_equal" and len(v) else float(weighted_quantiles(v, w, [.5])[0]),
                           "v_zero_fraction": float(np.average(v == 0, weights=w)) if len(v) else np.nan}
     return stocks, metrics
 
