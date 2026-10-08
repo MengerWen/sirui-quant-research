@@ -55,6 +55,28 @@ def test_full_period_dates_equal_all_601_archived_days():
     assert selected[0] == "2024-01-02" and selected[-1] == "2026-06-30"
 
 
+def test_foreground_ssh_preserves_server_paths_and_stdin_authorization(monkeypatch, capsys):
+    import fetch_grouped_calibration_precheck_rqdata as fetch
+    from types import SimpleNamespace
+    captured = {}
+    monkeypatch.setenv("RQDATAC_CONF", "test-stdin-only-value")
+    monkeypatch.setattr(sys, "argv", ["fetch", "--ssh", "--run-root", "/home/wangly/results",
+                                    "--calendar", "/home/wangly/calendar.parquet", "--days", "2025-04-02",
+                                    "--pycache-prefix", "/tmp/wangly-test-pycache"])
+    def run(argv, **kwargs):
+        captured.update(argv=argv, **kwargs)
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+    monkeypatch.setattr(fetch.subprocess, "run", run)
+    assert fetch.main() == 0
+    payload = json.loads(captured["input"])
+    assert payload["conf"] == "test-stdin-only-value"
+    assert payload["argv"][2] == "/home/wangly/results"
+    assert payload["argv"][4] == "/home/wangly/calendar.parquet"
+    assert "PYTHONPYCACHEPREFIX=/tmp/wangly-test-pycache" in captured["argv"][-1]
+    assert "test-stdin-only-value" not in " ".join(captured["argv"])
+    assert "test-stdin-only-value" not in capsys.readouterr().out
+
+
 def test_exact_leave_one_matches_brute_force_with_changing_groups():
     rng = np.random.default_rng(31)
     rows = [{"date": day, "code": str(code), "group": rng.integers(0, 3), "median": rng.integers(1, 12)}

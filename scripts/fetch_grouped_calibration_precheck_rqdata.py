@@ -122,10 +122,10 @@ def main():
             raise SystemExit("RQDATAC_CONF is unavailable")
         remote = "import json,os,sys,runpy; p=json.load(sys.stdin); os.environ['RQDATAC_CONF']=p.pop('conf'); sys.argv=p['argv']; runpy.run_path(sys.argv[0],run_name='__main__')"
         argv = ["/home/wangly/src/sirui-quant-research/scripts/" + Path(__file__).name,
-                "--run-root", str(args.run_root), "--calendar", str(args.calendar), "--days", *args.days]
+                "--run-root", args.run_root.as_posix(), "--calendar", args.calendar.as_posix(), "--days", *args.days]
         prefix = ""
         if args.pycache_prefix:
-            cache = str(args.pycache_prefix)
+            cache = args.pycache_prefix.as_posix()
             if not cache.startswith("/tmp/wangly-") or ".." in Path(cache).parts:
                 raise SystemExit("bytecode cache must be a task-owned /tmp/wangly-* path")
             prefix = "PYTHONPYCACHEPREFIX=" + shlex.quote(cache) + " "
