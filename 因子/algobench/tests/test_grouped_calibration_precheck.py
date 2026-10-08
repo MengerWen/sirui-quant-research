@@ -99,6 +99,19 @@ def test_integer_ties_half_integer_and_v_condition():
     assert stocks.v_i.iloc[0] == .25
 
 
+def test_shared_leave_one_reuse_preserves_missing_and_sparse_group_results():
+    from algobench.grouped_calibration_precheck import evaluate_scheme, shared_leave_one_centers
+    f = pd.DataFrame({"date": [0, 0, 0, 1, 1, 2], "code": ["a", "b", "c", "a", "b", "c"],
+                      "theta_events__median": [1., 2., 3., 2., np.nan, 4.],
+                      "theta_events__positive_count": [10, 20, 30, 20, 0, 40]})
+    groups = [0, 1, 1, -1, 1, 2]
+    direct = evaluate_scheme(f, groups, "theta_events")
+    reused = evaluate_scheme(f, groups, "theta_events", shared_leave_one_centers(f, "theta_events"))
+    assert direct[0] == reused[0]
+    for expected, actual in zip(direct[1:], reused[1:]):
+        pd.testing.assert_frame_equal(expected, actual, check_exact=True)
+
+
 def test_equal_boundary_lower_and_duplicate_edges_merge():
     edges = bucket_boundaries([1, 1, 1, 2, 2, 2], ["a"] * 3 + ["b"] * 3, 8)
     assert edges.tolist() == [1, 2]

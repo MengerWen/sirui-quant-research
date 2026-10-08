@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 from algobench.grouped_calibration_precheck import (
     KERNELS, INTEGER_KERNELS, assign_buckets, bucket_boundaries, crossfit_prediction,
     evaluate_scheme, evaluation_metrics, hierarchical_centers, market_bucket_error,
-    selected_dates, sha256, stock_weights, validate_panel, validate_l2_counts,
+    selected_dates, sha256, shared_leave_one_centers, stock_weights, validate_panel, validate_l2_counts,
     validate_analysis_acceptance, variance_decomposition)
 from fetch_grouped_calibration_precheck_rqdata import STYLES
 
@@ -46,7 +46,7 @@ def flatten_metrics(metrics):
     return out
 
 
-def reference_metrics(f, kernel, ordinal, fixed_price=False):
+def reference_metrics(f, kernel, ordinal, fixed_price=False, shared_loo=None):
     value = kernel + "__median"
     base = f[["date", "code", value]].rename(columns={value: "median"}).copy()
     base["group"] = base.code.astype(str)
@@ -62,7 +62,7 @@ def reference_metrics(f, kernel, ordinal, fixed_price=False):
         evaluated = base[base.parity == held].merge(center, on="group", how="left")
         centers.append(evaluated)
     joined = pd.concat(centers, ignore_index=True)
-    _, shared = hierarchical_centers(base.assign(group=0))
+    shared = shared_loo if shared_loo is not None else shared_leave_one_centers(f, kernel)
     joined = joined.merge(shared[["code", "loo_center"]], on="code", how="left")
     absent = joined.center.isna()
     joined["center"] = joined.center.fillna(joined.loo_center)
@@ -129,11 +129,13 @@ def scheme_groups(f, kernel, scheme, k, mode):
 
 
 _ANALYSIS_CONTEXT = None
+_SHARED_CENTERS = {}
 
 
 def _analysis_context(frame, conf, ordinal):
-    global _ANALYSIS_CONTEXT
+    global _ANALYSIS_CONTEXT, _SHARED_CENTERS
     _ANALYSIS_CONTEXT = (frame, conf, ordinal)
+    _SHARED_CENTERS = {}
 
 
 def _parallel_jobs(function, jobs, frame, conf, ordinal=None):
@@ -149,11 +151,12 @@ def _parallel_jobs(function, jobs, frame, conf, ordinal=None):
 def _stock_kernel(kernel, context=None):
     f, conf, ordinal = context if context is not None else _ANALYSIS_CONTEXT
     curves, support, errors, boundaries, annual = [], [], [], [], []
+    shared = shared_leave_one_centers(f, kernel)
     for reference in ["shared", "single_stock"] + (["single_stock_price"] if kernel in KERNELS[2:5] else []):
         if reference == "shared":
-            metrics, _, stocks, _ = evaluate_scheme(f, np.zeros(len(f)), kernel)
+            metrics, _, stocks, _ = evaluate_scheme(f, np.zeros(len(f)), kernel, shared)
         else:
-            metrics, stocks = reference_metrics(f, kernel, ordinal, reference == "single_stock_price")
+            metrics, stocks = reference_metrics(f, kernel, ordinal, reference == "single_stock_price", shared)
         tag = dict(kernel=kernel, scheme_id=reference, requested_k=1, mode="reference")
         curves.append({**tag, **flatten_metrics(metrics)})
         errors.append(stocks.assign(**tag))
@@ -162,7 +165,7 @@ def _stock_kernel(kernel, context=None):
         for mode in (["equal_frequency", "prediction_equal_width"] if scheme.startswith("pred_") else ["equal_frequency"]):
             for k in ([1] if categorical else conf["stock_k"]):
                 groups, edges = scheme_groups(f, kernel, scheme, k, mode)
-                metrics, centers, stocks, rows = evaluate_scheme(f, groups, kernel)
+                metrics, centers, stocks, rows = evaluate_scheme(f, groups, kernel, shared)
                 tag = dict(kernel=kernel, scheme_id=scheme, registration=registration, requested_k=k, mode=mode)
                 curves.append({**tag, "actual_k": len(np.unique(groups[groups >= 0])), **flatten_metrics(metrics)})
                 support.append(centers.assign(**tag))
@@ -239,10 +242,17 @@ def market_analysis(f, conf):
     return {"daily_centers": centers, "market_correlations": pd.DataFrame(correlations), "market_curves": pd.DataFrame(curves)}
 
 
-def _cell_scheme(job, context=None):
+def _cell_scheme(job, context=None, shared_loo=None):
     f, conf, _ = context if context is not None else _ANALYSIS_CONTEXT
     kernel, scheme, mode, k = job
     rows, errors = [], []
+    if shared_loo is None:
+        if context is not None:
+            shared_loo = shared_leave_one_centers(f, kernel)
+        else:
+            if kernel not in _SHARED_CENTERS:
+                _SHARED_CENTERS[kernel] = shared_leave_one_centers(f, kernel)
+            shared_loo = _SHARED_CENTERS[kernel]
     stocks, _ = scheme_groups(f, kernel, scheme, k, mode)
     market = ["log_trades_t1"] if kernel in KERNELS[:2] else conf["market_features"]
     for variable in market:
@@ -251,7 +261,7 @@ def _cell_scheme(job, context=None):
             edges = bucket_boundaries(day_features[variable], day_features.date, km)
             markets = assign_buckets(f[variable], edges)
             groups = np.where((stocks >= 0) & (markets >= 0), stocks * (len(edges) + 1) + markets, -1)
-            metrics, centers, stock_errors, evaluated = evaluate_scheme(f, groups, kernel)
+            metrics, centers, stock_errors, evaluated = evaluate_scheme(f, groups, kernel, shared_loo)
             tag = dict(kernel=kernel, scheme_id=scheme, requested_k=k, mode=mode, market_feature=variable, market_k=km)
             errors.append({**tag, **flatten_metrics(metrics)})
             positive = evaluated[np.isfinite(evaluated["median"]) & (evaluated["median"] > 0) & evaluated.group.notna()]

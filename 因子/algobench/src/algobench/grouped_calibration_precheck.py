@@ -164,14 +164,20 @@ def hierarchical_centers(frame, value="median", group="group", leave_one=True):
             pd.DataFrame(rows, columns=[group, "code", "loo_center"]))
 
 
-def evaluate_scheme(frame, groups, kernel):
+def shared_leave_one_centers(frame, kernel):
+    f = frame[["date", "code", f"{kernel}__median"]].rename(columns={f"{kernel}__median": "median"})
+    _, centers = hierarchical_centers(f.assign(group=0))
+    return centers[["code", "loo_center"]]
+
+
+def evaluate_scheme(frame, groups, kernel, shared_loo=None):
     f = frame[["date", "code", f"{kernel}__median", f"{kernel}__positive_count"]].rename(
         columns={f"{kernel}__median": "median", f"{kernel}__positive_count": "positive_count"}).copy()
     f["group"] = np.asarray(groups)
     f.loc[f.group == -1, "group"] = np.nan
     centers, loo = hierarchical_centers(f)
-    shared = f.assign(group=0)
-    _, shared_loo = hierarchical_centers(shared)
+    if shared_loo is None:
+        shared_loo = shared_leave_one_centers(frame, kernel)
     f = f.merge(loo, on=["group", "code"], how="left", validate="many_to_one")
     f = f.merge(shared_loo[["code", "loo_center"]].rename(columns={"loo_center": "shared_center"}),
                 on="code", how="left", validate="many_to_one")
