@@ -1,0 +1,110 @@
+from pathlib import Path
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from algobench.grouped_calibration_precheck import (
+    assign_buckets, bucket_boundaries, crossfit_prediction, evaluation_metrics,
+    hierarchical_centers, market_bucket_error, previous_dates, selected_dates,
+    sha256, validate_panel, variance_decomposition)
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def test_dates_contract_and_previous_trading_day(tmp_path):
+    p = tmp_path / "dates.txt"
+    p.write_text("2024-01-03\n2024-01-05\n")
+    calendar = ["2024-01-02", "2024-01-03", "2024-01-04", "2024-01-05"]
+    h = sha256(p)
+    assert selected_dates(p, h, calendar, 2) == calendar[1::2]
+    assert previous_dates(calendar[1::2], calendar) == {"2024-01-03": "2024-01-02", "2024-01-05": "2024-01-04"}
+    for text, digest, count, frozen in [
+        ("2024-01-03\n2024-01-04\n", h, 2, calendar),
+        ("2024-01-03\n", None, 2, calendar),
+        ("2024-01-05\n2024-01-03\n", None, 2, calendar),
+        ("2024-01-03\n2024-01-03\n", None, 2, calendar),
+        ("2024-01-03\n2024-01-05\n", None, 2, calendar[:-1]),
+    ]:
+        p.write_text(text)
+        with pytest.raises(ValueError):
+            selected_dates(p, digest or sha256(p), frozen, count)
+
+
+def test_frozen_dates_have_200_days_in_archived_calendar():
+    import yaml
+    conf = yaml.safe_load((ROOT / "因子/algobench/configs/grouped_calibration_precheck_szse_v1.yaml").read_text(encoding="utf-8"))
+    archive = json.loads((ROOT / conf["baseline"]).read_text(encoding="utf-8"))
+    days = [row["date"] for row in archive["daily_values"]]
+    assert len(days) == 601
+    assert len(selected_dates(ROOT / conf["dates"]["path"], conf["dates"]["sha256"], days)) == 200
+
+
+def test_exact_leave_one_matches_brute_force_with_changing_groups():
+    rng = np.random.default_rng(31)
+    rows = [{"date": day, "code": str(code), "group": rng.integers(0, 3), "median": rng.integers(1, 12)}
+            for day in range(9) for code in range(7) if rng.random() > .2]
+    rows.append({"date": 20, "code": "solo", "group": 99, "median": 2})
+    f = pd.DataFrame(rows)
+    centers, loo = hierarchical_centers(f)
+    for row in loo.itertuples():
+        other = f[(f.group == row.group) & (f.code != row.code)]
+        brute = other.groupby("date")["median"].median().median()
+        assert row.loo_center == pytest.approx(brute, nan_ok=True)
+    assert centers.loc[centers.group == 99, "center"].iloc[0] == 2
+
+
+def test_integer_ties_half_integer_and_v_condition():
+    stocks, _ = evaluation_metrics(["a"] * 4 + ["b"] * 2,
+                                   [1, 1.5, 2, 1.5, 2, 2], [1.5] * 4 + [2] * 2)
+    assert stocks.v_i.tolist() == [0, 0]
+    stocks, _ = evaluation_metrics(["a"] * 4, [1, 1, 1, 2], [1.5] * 4)
+    assert stocks.v_i.iloc[0] == .25
+
+
+def test_equal_boundary_lower_and_duplicate_edges_merge():
+    edges = bucket_boundaries([1, 1, 1, 2, 2, 2], ["a"] * 3 + ["b"] * 3, 8)
+    assert edges.tolist() == [1, 2]
+    assert assign_buckets([1, 2, 3, np.nan], edges).tolist() == [0, 1, 2, -1]
+
+
+@pytest.mark.parametrize("name", ["ret_1d", "label", "future_value", "rank_IC", "target", "returns"])
+def test_panel_rejects_leaking_columns(name):
+    with pytest.raises(ValueError, match="forbidden"):
+        validate_panel(pd.DataFrame({"date": ["2024-01-03"], "code": ["000001"], name: [1]}))
+
+
+def test_market_error_matches_all_601_day_archived_curves():
+    evidence = ROOT / "reports/2026-10/2026-10-08-market-layer-precheck-evidence"
+    market = pd.read_csv(evidence / "szse_market_daily.tsv", sep="\t", parse_dates=["date"]).sort_values("date").reset_index(drop=True)
+    archive = json.loads((ROOT / "reports/2026-08/2026-08-31-旧因子时间尺度定标证据.json").read_text(encoding="utf-8"))
+    centers = pd.DataFrame(archive["daily_values"])
+    centers.date = pd.to_datetime(centers.date)
+    for name, source in [("log_trades", "trades"), ("log_amount", "amount"), ("log_range", "med_range"), ("log_gap", "med_abs_gap")]:
+        market[name + "_t1"] = np.log(market[source]).shift(1)
+        market[name + "_mean5_t1"] = np.log(market[source]).rolling(5).mean().shift(1)
+    f = centers.merge(market, on="date", validate="one_to_one")
+    blocks = f.date.dt.to_period("Q").astype(str)
+    expected = json.loads((evidence / "market_layer_precheck.json").read_text(encoding="utf-8"))
+    for label, kernel in [("wall", "theta_wall_seconds"), ("seq", "theta_events")]:
+        y = np.log(f[kernel + "__median"])
+        f["proxy_" + label + "_t1"] = y.shift(1)
+        for feature, curves in expected["kernels"][label]["bucket_error"].items():
+            for cv, key in [(True, "leave_quarter_out"), (False, "in_sample")]:
+                values = [round(market_bucket_error(f[feature], y, blocks, k, cv), 4) for k in expected["bucket_counts"]]
+                assert values == curves[key]
+
+
+def test_crossfit_stock_exclusion_and_sample_cap():
+    f = pd.DataFrame([{"code": str(i), "x": float(i + j), "y": float(2 * (i + j) + 1)} for i in range(10) for j in range(3)])
+    preds, coef, fits = crossfit_prediction(f, "y", ["x"], max_train=15)
+    np.testing.assert_allclose(preds["0"], f.y, atol=1e-8)
+    assert all(row["train_used"] <= 15 and row["train_stocks"] <= 8 for row in fits if row["fold"] >= 0)
+    assert all(row["coefficient"] == pytest.approx(2) for row in coef if row["feature"] == "x")
+
+
+def test_variance_records_covariance_remainder():
+    f = pd.DataFrame({"date": [0, 0, 1, 1], "code": ["a", "b", "a", "b"], "y": [0, 2, 1, 3]})
+    for row in variance_decomposition(f, "y"):
+        assert row["date_effect_share"] + row["stock_effect_share"] + row["residual_share"] + row["covariance_remainder_share"] == pytest.approx(1)
