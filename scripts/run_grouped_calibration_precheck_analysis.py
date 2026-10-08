@@ -266,11 +266,16 @@ def _cell_scheme(job, context=None, shared_loo=None):
             errors.append({**tag, **flatten_metrics(metrics)})
             positive = evaluated[np.isfinite(evaluated["median"]) & (evaluated["median"] > 0) & evaluated.group.notna()]
             grouped = positive.groupby(["group", "date"], observed=True).agg(stocks=("code", "nunique"), pairs=("positive_count", "sum"))
+            eligible = {m: f.loc[markets == m, "date"].unique() for m in range(len(edges) + 1)}
+            support_by_group = {g: sub.droplevel("group") for g, sub in grouped.groupby(level="group", sort=False)}
+            evaluated_by_group = dict(tuple(evaluated.groupby("group", observed=True, sort=False)))
+            empty_support = pd.DataFrame(columns=["stocks", "pairs"])
+            empty_evaluation = evaluated.iloc[:0]
             for g in range(max(int(stocks.max()) + 1, 1) * (len(edges) + 1)):
-                eligible_days = f.loc[markets == g % (len(edges) + 1), "date"].unique()
-                sub = grouped.loc[g] if g in grouped.index.get_level_values(0) else pd.DataFrame(columns=["stocks", "pairs"])
+                eligible_days = eligible[g % (len(edges) + 1)]
+                sub = support_by_group.get(g, empty_support)
                 values = sub.reindex(eligible_days, fill_value=0)
-                er = evaluated[evaluated.group == g]
+                er = evaluated_by_group.get(g, empty_evaluation)
                 _, cell_metrics = evaluation_metrics(er.code, er["median"], er.evaluation_center)
                 rows.append({**tag, "group": g, "selected_days": len(eligible_days), "supported_days": len(sub),
                              "unsupported_cell_days": len(eligible_days) - len(sub),
