@@ -105,6 +105,19 @@ def test_equal_boundary_lower_and_duplicate_edges_merge():
     assert assign_buckets([1, 2, 3, np.nan], edges).tolist() == [0, 1, 2, -1]
 
 
+def test_boundaries_equal_weight_each_stock_over_finite_feature_days():
+    edges = bucket_boundaries([1, np.nan, np.nan, 2, 3, 4], ["a"] * 3 + ["b"] * 3, 2)
+    assert edges.tolist() == [1]
+
+
+def test_conditional_variance_preserves_physical_stock_weight():
+    f = pd.DataFrame({"date": [0, 1, 0], "code": ["a", "a", "b"],
+                      "stock_price": ["a:0", "a:1", "b:0"], "y": [0., 2., 4.]})
+    result = variance_decomposition(f, "y", "stock_price")
+    assert result[0]["total_variance"] == pytest.approx(2.75)
+    assert result[1]["total_variance"] == pytest.approx(8 / 3)
+
+
 @pytest.mark.parametrize("name", ["ret_1d", "label", "future_value", "rank_IC", "target", "returns"])
 def test_panel_rejects_leaking_columns(name):
     with pytest.raises(ValueError, match="forbidden"):

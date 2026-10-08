@@ -404,6 +404,8 @@ def run_analysis(panel, conf, output, revision, canary=False, acceptance=None, c
                            "cell_market_boundaries": "day equal weighted inverted CDF", "full_alpha_selection": "highest outer OOF fit; smaller alpha on ties", "seed": conf["seed"], "analysis_workers": int(os.environ.get("SIRUI_PRECHECK_ANALYSIS_WORKERS", "1")),
                            "fit_workers": int(os.environ.get("SIRUI_PRECHECK_FIT_WORKERS", "1")),
                            "standardization": "complete training fold before sampling", "stock_folds": "all L2 pool stocks",
+                           "stock_equal_boundaries": "each stock has total weight one over finite feature days",
+                           "conditional_variance_weighting": "physical stock code; effects may use stock by price",
                            "quantity_zero_fraction": "zero/(positive+zero); missing pairs excluded"},
               "tables": list(tables), "performance": {"stages": stages, "total_seconds": time.perf_counter() - start}, "config_sha256": sha256(config_path or ROOT / "因子/algobench/configs/grouped_calibration_precheck_szse_v1.yaml")}
     (output / "RESULT.json").write_text(json.dumps(result, ensure_ascii=False, indent=2, default=lambda x: int(x) if isinstance(x, np.integer) else str(x)) + "\n")

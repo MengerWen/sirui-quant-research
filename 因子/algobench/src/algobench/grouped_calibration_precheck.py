@@ -95,6 +95,9 @@ def weighted_quantiles(values, weights, probabilities):
 
 
 def bucket_boundaries(values, codes, k, mode="equal_frequency"):
+    values = np.asarray(values, float)
+    keep = np.isfinite(values)
+    values, codes = values[keep], np.asarray(codes)[keep]
     weights = stock_weights(codes)
     if k < 1:
         raise ValueError("K must be positive")
@@ -208,13 +211,13 @@ def evaluation_metrics(codes, medians, centers):
 
 
 def variance_decomposition(frame, value, stock_key="code"):
-    f = frame[["date", stock_key, value]].dropna().copy()
+    f = frame[list(dict.fromkeys(["date", "code", stock_key, value]))].dropna().copy()
     f = f[np.isfinite(f[value])]
     f["date_effect"] = f.groupby("date")[value].transform("median")
     f["stock_effect"] = (f[value] - f.date_effect).groupby(f[stock_key]).transform("mean")
     f["residual"] = f[value] - f.date_effect - f.stock_effect
     rows = []
-    for label, w in (("stock_equal", stock_weights(f[stock_key])), ("stock_day_equal", np.ones(len(f)))):
+    for label, w in (("stock_equal", stock_weights(f.code)), ("stock_day_equal", np.ones(len(f)))):
         def var(x):
             return float(np.average((x - np.average(x, weights=w)) ** 2, weights=w)) if len(x) else np.nan
         variances = {name: var(f[name]) for name in ("date_effect", "stock_effect", "residual")}
