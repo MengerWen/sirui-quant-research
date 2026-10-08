@@ -1,0 +1,123 @@
+"""Run frozen selected dates with one imported L2 engine and durable daily progress."""
+from __future__ import annotations
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+NORMAL = "2025-04-02"
+EXTREME = "2024-12-30"
+
+
+def phase_dates(phase, selected, gate=None):
+    if phase == "normal":
+        return [NORMAL]
+    if phase == "extreme":
+        if not gate or gate.get("normal_passed") is not True:
+            raise ValueError("ordinary-day timing gate must pass before the extreme day")
+        return [EXTREME]
+    if phase == "remaining":
+        required = ["normal_passed", "extreme_passed", "l2_extrapolation_passed", "rq_extrapolation_passed",
+                    "analysis_extrapolation_passed", "canary_correctness_passed"]
+        if not gate or any(gate.get(k) is not True for k in required):
+            raise ValueError("all canary gates must pass before remaining dates")
+        return [day for day in selected if day not in [NORMAL, EXTREME]]
+    raise ValueError("unknown phase")
+
+
+def atomic_json(path, value):
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(path)
+
+
+def execute_days(days, call, run_root, revision, runtime):
+    perf_path = run_root / "performance/l2_stage.json"
+    performance = json.loads(perf_path.read_text()) if perf_path.exists() else {"revision": revision, "runtime": runtime, "days": []}
+    if performance["revision"] != revision or performance["runtime"] != runtime:
+        raise ValueError("L2 revision or runtime drift")
+    for day in days:
+        started = datetime.now(timezone.utc).isoformat()
+        before = time.perf_counter()
+        code = call(day)
+        if code not in [None, 0]:
+            raise RuntimeError(f"L2 failed for {day}: {code}")
+        receipt_path = run_root / "l2/completed_dates" / f"date={day}.json"
+        receipt = json.loads(receipt_path.read_text())
+        if receipt.get("status") != "complete" or receipt.get("revision") != revision:
+            raise ValueError("invalid completed-date receipt")
+        progress = json.loads((run_root / "l2/progress.json").read_text())
+        performance["days"] = [row for row in performance["days"] if row["date"] != day]
+        performance["days"].append({"date": day, "started_at": started,
+            "finished_at": datetime.now(timezone.utc).isoformat(), "business_call_wall_seconds": time.perf_counter() - before,
+            "runner_wall_seconds": progress["end_to_end_wall_seconds"], "stage_wall_seconds": progress["stage_wall_seconds"],
+            "stage_cpu_seconds": progress["stage_cpu_seconds"], "workload": progress["workload"],
+            "receipt_sha256": hashlib.sha256(receipt_path.read_bytes()).hexdigest()})
+        atomic_json(perf_path, performance)
+        complete = sorted(row["date"] for row in performance["days"])
+        atomic_json(run_root / "progress.json", {"stage": "l2", "completed_date_count": len(complete),
+                    "completed_dates": complete, "updated_at": datetime.now(timezone.utc).isoformat()})
+        print(json.dumps({"date": day, "completed_dates": len(complete), "seconds": performance["days"][-1]["business_call_wall_seconds"]}), flush=True)
+    return performance
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--run-root", type=Path, required=True)
+    p.add_argument("--scratch-root", type=Path, required=True)
+    p.add_argument("--reference-root", type=Path, required=True)
+    p.add_argument("--revision", required=True)
+    p.add_argument("--phase", choices=["normal", "extreme", "remaining"], required=True)
+    p.add_argument("--parser-threads", type=int, default=8)
+    args = p.parse_args()
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    dirty = subprocess.check_output(["git", "status", "--porcelain=v1", "--untracked-files=all"], cwd=ROOT, text=True)
+    if revision != args.revision or dirty:
+        raise ValueError("L2 requires a clean exact-revision checkout")
+    manifest = json.loads((args.run_root / "run_manifest.json").read_text())
+    if manifest["revision"] != revision:
+        raise ValueError("run manifest revision mismatch")
+    gate_path = args.run_root / "performance/timing_gate.json"
+    gate = json.loads(gate_path.read_text()) if gate_path.exists() else None
+    if gate and gate.get("revision") != revision:
+        raise ValueError("timing gate revision mismatch")
+    selected = manifest["selected_dates"]
+    date_file = ROOT / "因子/algobench/configs/open5m_calibration_dates_l1_regime_2024_2026q2_v1.txt"
+    if hashlib.sha256(date_file.read_bytes()).hexdigest() != manifest["date_sha256"]:
+        raise ValueError("frozen selected-date hash mismatch")
+    if selected != date_file.read_text(encoding="utf-8").splitlines() or len(selected) != 200:
+        raise ValueError("selected-date manifest mismatch")
+    days = phase_dates(args.phase, selected, gate)
+    runtime = {"extract_workers": int(os.environ.get("SIRUI_EXTRACT_WORKERS", "2")),
+               "compute_workers": int(os.environ.get("SIRUI_COMPUTE_WORKERS", "16")),
+               "compute_queue_depth": int(os.environ.get("SIRUI_COMPUTE_QUEUE_DEPTH", "32")),
+               "parser_threads": args.parser_threads,
+               "materialized_day_limit": int(os.environ.get("SIRUI_MATERIALIZED_DAY_LIMIT", "2")),
+               "candidate_retention": "none", "python_pycache_prefix": os.environ.get("PYTHONPYCACHEPREFIX")}
+    if gate and gate.get("runtime") != runtime:
+        raise ValueError("timing gate runtime mismatch")
+    path = ROOT / "scripts/run_open5m_kernel_calibration_szse_history.py"
+    spec = importlib.util.spec_from_file_location("precheck_l2_engine", path)
+    engine = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = engine
+    spec.loader.exec_module(engine)
+    def call(day):
+        return engine.main(["--config", str(ROOT / "因子/algobench/configs/formal_kernel_calibration_open5m_2024_2026q2_v1.yaml"),
+            "--start-date", day, "--end-date", day, "--output-root", str(args.run_root / "l2"),
+            "--scratch-root", str(args.scratch_root / "l2"), "--reference-root", str(args.reference_root),
+            "--revision", revision, "--candidate-retention", "none", "--parser-threads", str(args.parser_threads),
+            "--extract-workers", str(runtime["extract_workers"]), "--compute-workers", str(runtime["compute_workers"]),
+            "--compute-queue-depth", str(runtime["compute_queue_depth"]), "--materialized-day-limit", str(runtime["materialized_day_limit"])])
+    args.run_root.joinpath("performance").mkdir(exist_ok=True)
+    execute_days(days, call, args.run_root, revision, runtime)
+
+
+if __name__ == "__main__":
+    main()

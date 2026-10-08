@@ -1,0 +1,1124 @@
+{
+ "stock_days": 50,
+ "aggressors": 2165089,
+ "overall": {
+  "star": {
+   "ratio_estimate": {
+    "rare_stop": 790,
+    "rare_visible": 34217,
+    "hidden_rate": 0.022566915188390893,
+    "common_stop": 19267,
+    "common_visible": 47627,
+    "estimated_hidden_in_common_stop": 1099.6092585556887,
+    "estimated_hidden_share_of_common_stop": 0.057072157500165505,
+    "estimated_hidden_share_of_all_stop": 0.09421195884507597,
+    "rare_buckets": {
+     "1-49": {
+      "stop": 234,
+      "visible": 8925,
+      "rate": 0.025548640681297086
+     },
+     "50-99": {
+      "stop": 191,
+      "visible": 7851,
+      "rate": 0.023750310867943297
+     },
+     "100-149": {
+      "stop": 216,
+      "visible": 10058,
+      "rate": 0.021023943936149505
+     },
+     "150-199": {
+      "stop": 149,
+      "visible": 7383,
+      "rate": 0.01978226234731811
+     }
+    },
+    "window": {
+     "rare_stop": 56,
+     "rare_visible": 2264,
+     "common_stop": 1167,
+     "common_visible": 3570
+    }
+   },
+   "provable_hidden": {
+    "n": 803,
+    "single_level": 0.9838107098381071,
+    "levels_ge5": 0.0,
+    "next_missing": 0.0,
+    "next_gap_1tick": 0.28393524283935245,
+    "next_gap_le2": 0.40224159402241594,
+    "next_gap_pct_q": [
+     4.676919666099799e-05,
+     0.00027932960893854746,
+     0.001259663690140116
+    ],
+    "stop_with_next_within_5_levels_and_2pct": 1.0
+   },
+   "not_provable": {
+    "n": 20235,
+    "single_level": 0.9521620953792933,
+    "levels_ge5": 0.002619224116629602,
+    "next_missing": 0.0,
+    "next_gap_1tick": 0.3829009142574747,
+    "next_gap_le2": 0.4926118112181863,
+    "next_gap_pct_q": [
+     2.7058180575784503e-05,
+     0.00012601600403251212,
+     0.0008137307708469425
+    ],
+    "stop_with_next_within_5_levels_and_2pct": 0.9973807758833704
+   },
+   "exhausted_single_level_buys": 20057,
+   "provable_hidden_single_level": 790,
+   "all_pure_trade_buys": 236849,
+   "window_exhausted_pure_trade_buys": 1261
+  },
+  "main": {
+   "ratio_estimate": {
+    "rare_stop": 39,
+    "rare_visible": 1635,
+    "hidden_rate": 0.023297491039426525,
+    "common_stop": 41367,
+    "common_visible": 68379,
+    "estimated_hidden_in_common_stop": 1631.0587155963303,
+    "estimated_hidden_share_of_common_stop": 0.0394289824158467,
+    "estimated_hidden_share_of_all_stop": 0.040333737033191576,
+    "rare_buckets": {
+     "below_100": {
+      "stop": 5,
+      "visible": 499,
+      "rate": 0.00992063492063492
+     },
+     "above_100_odd": {
+      "stop": 34,
+      "visible": 1136,
+      "rate": 0.02905982905982906
+     }
+    },
+    "window": {
+     "rare_stop": 2,
+     "rare_visible": 139,
+     "common_stop": 2600,
+     "common_visible": 6785
+    }
+   },
+   "provable_hidden": {
+    "n": 52,
+    "single_level": 0.75,
+    "levels_ge5": 0.038461538461538464,
+    "next_missing": 0.0,
+    "next_gap_1tick": 0.7307692307692307,
+    "next_gap_le2": 0.8846153846153846,
+    "next_gap_pct_q": [
+     6.006123533688075e-05,
+     0.0001877568679556175,
+     0.0006239832921347396
+    ],
+    "stop_with_next_within_5_levels_and_2pct": 0.9615384615384616
+   },
+   "not_provable": {
+    "n": 43849,
+    "single_level": 0.9433966567082488,
+    "levels_ge5": 0.002280553718442838,
+    "next_missing": 0.0,
+    "next_gap_1tick": 0.5707313735775046,
+    "next_gap_le2": 0.6845310041278022,
+    "next_gap_pct_q": [
+     8.47436082133505e-06,
+     0.00014486455164421265,
+     0.0004853215339327437
+    ],
+    "stop_with_next_within_5_levels_and_2pct": 0.9977194462815572
+   },
+   "exhausted_single_level_buys": 41406,
+   "provable_hidden_single_level": 39,
+   "all_pure_trade_buys": 754920,
+   "window_exhausted_pure_trade_buys": 2824
+  }
+ },
+ "by_day": {
+  "2024-01-02": {
+   "star": {
+    "ratio_estimate": {
+     "rare_stop": 11,
+     "rare_visible": 3231,
+     "hidden_rate": 0.003392967304133251,
+     "common_stop": 1493,
+     "common_visible": 6047,
+     "estimated_hidden_in_common_stop": 20.587124729186012,
+     "estimated_hidden_share_of_common_stop": 0.013789098947880786,
+     "estimated_hidden_share_of_all_stop": 0.021002077612490698,
+     "rare_buckets": {
+      "1-49": {
+       "stop": 3,
+       "visible": 863,
+       "rate": 0.003464203233256351
+      },
+      "50-99": {
+       "stop": 2,
+       "visible": 771,
+       "rate": 0.00258732212160414
+      },
+      "100-149": {
+       "stop": 5,
+       "visible": 891,
+       "rate": 0.005580357142857143
+      },
+      "150-199": {
+       "stop": 1,
+       "visible": 706,
+       "rate": 0.0014144271570014145
+      }
+     },
+     "window": {
+      "rare_stop": 1,
+      "rare_visible": 215,
+      "common_stop": 103,
+      "common_visible": 299
+     }
+    },
+    "provable_hidden": {
+     "n": 11,
+     "single_level": 1.0,
+     "levels_ge5": 0.0,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.09090909090909091,
+     "next_gap_le2": 0.2727272727272727,
+     "next_gap_pct_q": [
+      0.00014798372179060303,
+      0.00045571927692541396,
+      0.0011822077730161075
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 1.0
+    },
+    "not_provable": {
+     "n": 1536,
+     "single_level": 0.9720052083333334,
+     "levels_ge5": 0.0,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.4342447916666667,
+     "next_gap_le2": 0.5546875,
+     "next_gap_pct_q": [
+      3.290772676987359e-05,
+      0.00015243345626994863,
+      0.001029336078229542
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 1.0
+    },
+    "exhausted_single_level_buys": 1504,
+    "provable_hidden_single_level": 11,
+    "all_pure_trade_buys": 21764,
+    "window_exhausted_pure_trade_buys": 105
+   },
+   "main": {
+    "ratio_estimate": {
+     "rare_stop": 1,
+     "rare_visible": 222,
+     "hidden_rate": 0.004484304932735426,
+     "common_stop": 4527,
+     "common_visible": 7018,
+     "estimated_hidden_in_common_stop": 31.61261261261261,
+     "estimated_hidden_share_of_common_stop": 0.006983126267420502,
+     "estimated_hidden_share_of_all_stop": 0.0072024321140928904,
+     "rare_buckets": {
+      "below_100": {
+       "stop": 0,
+       "visible": 76,
+       "rate": 0.0
+      },
+      "above_100_odd": {
+       "stop": 1,
+       "visible": 146,
+       "rate": 0.006802721088435374
+      }
+     },
+     "window": {
+      "rare_stop": 0,
+      "rare_visible": 8,
+      "common_stop": 242,
+      "common_visible": 488
+     }
+    },
+    "provable_hidden": {
+     "n": 1,
+     "single_level": 1.0,
+     "levels_ge5": 0.0,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.0,
+     "next_gap_le2": 1.0,
+     "next_gap_pct_q": [
+      0.00028392958546280523,
+      0.00028392958546280523,
+      0.00028392958546280523
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 1.0
+    },
+    "not_provable": {
+     "n": 4747,
+     "single_level": 0.9536549399620813,
+     "levels_ge5": 0.0033705498209395408,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.5032652201390352,
+     "next_gap_le2": 0.6256583105119022,
+     "next_gap_pct_q": [
+      5.940111792903942e-06,
+      0.00014194464158978,
+      0.0005293556247859191
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 0.9966294501790605
+    },
+    "exhausted_single_level_buys": 4528,
+    "provable_hidden_single_level": 1,
+    "all_pure_trade_buys": 89575,
+    "window_exhausted_pure_trade_buys": 255
+   }
+  },
+  "2024-07-08": {
+   "star": {
+    "ratio_estimate": {
+     "rare_stop": 274,
+     "rare_visible": 3260,
+     "hidden_rate": 0.07753254102999434,
+     "common_stop": 1511,
+     "common_visible": 4621,
+     "estimated_hidden_in_common_stop": 388.3907975460122,
+     "estimated_hidden_share_of_common_stop": 0.25704222206883665,
+     "estimated_hidden_share_of_all_stop": 0.37108728153838216,
+     "rare_buckets": {
+      "1-49": {
+       "stop": 83,
+       "visible": 902,
+       "rate": 0.08426395939086294
+      },
+      "50-99": {
+       "stop": 63,
+       "visible": 755,
+       "rate": 0.07701711491442542
+      },
+      "100-149": {
+       "stop": 84,
+       "visible": 880,
+       "rate": 0.08713692946058091
+      },
+      "150-199": {
+       "stop": 44,
+       "visible": 723,
+       "rate": 0.05736636245110821
+      }
+     },
+     "window": {
+      "rare_stop": 20,
+      "rare_visible": 276,
+      "common_stop": 138,
+      "common_visible": 409
+     }
+    },
+    "provable_hidden": {
+     "n": 275,
+     "single_level": 0.9963636363636363,
+     "levels_ge5": 0.0,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.46545454545454545,
+     "next_gap_le2": 0.6181818181818182,
+     "next_gap_pct_q": [
+      0.00010320343487412076,
+      0.0002144082332761578,
+      0.0008654699010868461
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 1.0
+    },
+    "not_provable": {
+     "n": 1601,
+     "single_level": 0.943785134291068,
+     "levels_ge5": 0.0012492192379762648,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.44222361024359774,
+     "next_gap_le2": 0.5877576514678327,
+     "next_gap_pct_q": [
+      5.145885864251531e-05,
+      0.0001545037853427409,
+      0.0007053180984624065
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 0.9987507807620237
+    },
+    "exhausted_single_level_buys": 1785,
+    "provable_hidden_single_level": 274,
+    "all_pure_trade_buys": 23754,
+    "window_exhausted_pure_trade_buys": 161
+   },
+   "main": {
+    "ratio_estimate": {
+     "rare_stop": 1,
+     "rare_visible": 265,
+     "hidden_rate": 0.0037593984962406013,
+     "common_stop": 6211,
+     "common_visible": 8812,
+     "estimated_hidden_in_common_stop": 33.25283018867925,
+     "estimated_hidden_share_of_common_stop": 0.005353860922344107,
+     "estimated_hidden_share_of_all_stop": 0.0055139778153057385,
+     "rare_buckets": {
+      "below_100": {
+       "stop": 1,
+       "visible": 84,
+       "rate": 0.011764705882352941
+      },
+      "above_100_odd": {
+       "stop": 0,
+       "visible": 181,
+       "rate": 0.0
+      }
+     },
+     "window": {
+      "rare_stop": 0,
+      "rare_visible": 48,
+      "common_stop": 369,
+      "common_visible": 1305
+     }
+    },
+    "provable_hidden": {
+     "n": 2,
+     "single_level": 0.5,
+     "levels_ge5": 0.5,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.5,
+     "next_gap_le2": 0.5,
+     "next_gap_pct_q": [
+      2.511679724066534e-05,
+      9.741636066374062e-05,
+      0.00016971592408681588
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 0.5
+    },
+    "not_provable": {
+     "n": 6445,
+     "single_level": 0.9636927851047323,
+     "levels_ge5": 0.0012412723041117144,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.4642358417377812,
+     "next_gap_le2": 0.5570209464701319,
+     "next_gap_pct_q": [
+      7.026883450788982e-06,
+      0.00012656269775421523,
+      0.0005390835579514825
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 0.9987587276958882
+    },
+    "exhausted_single_level_buys": 6212,
+    "provable_hidden_single_level": 1,
+    "all_pure_trade_buys": 106530,
+    "window_exhausted_pure_trade_buys": 390
+   }
+  },
+  "2025-06-30": {
+   "star": {
+    "ratio_estimate": {
+     "rare_stop": 114,
+     "rare_visible": 5751,
+     "hidden_rate": 0.019437340153452685,
+     "common_stop": 2939,
+     "common_visible": 6905,
+     "estimated_hidden_in_common_stop": 136.8753260302556,
+     "estimated_hidden_share_of_common_stop": 0.046572074185183936,
+     "estimated_hidden_share_of_all_stop": 0.08217337898141355,
+     "rare_buckets": {
+      "1-49": {
+       "stop": 35,
+       "visible": 1403,
+       "rate": 0.024339360222531293
+      },
+      "50-99": {
+       "stop": 34,
+       "visible": 1356,
+       "rate": 0.02446043165467626
+      },
+      "100-149": {
+       "stop": 26,
+       "visible": 1778,
+       "rate": 0.014412416851441241
+      },
+      "150-199": {
+       "stop": 19,
+       "visible": 1214,
+       "rate": 0.015409570154095702
+      }
+     },
+     "window": {
+      "rare_stop": 26,
+      "rare_visible": 360,
+      "common_stop": 216,
+      "common_visible": 597
+     }
+    },
+    "provable_hidden": {
+     "n": 114,
+     "single_level": 1.0,
+     "levels_ge5": 0.0,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.24561403508771928,
+     "next_gap_le2": 0.3684210526315789,
+     "next_gap_pct_q": [
+      3.36160561048517e-05,
+      0.00031111746843376744,
+      0.0014253544268461983
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 1.0
+    },
+    "not_provable": {
+     "n": 3043,
+     "single_level": 0.9658232007886953,
+     "levels_ge5": 0.003286230693394676,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.4245810055865922,
+     "next_gap_le2": 0.5461715412421952,
+     "next_gap_pct_q": [
+      1.689708760506256e-05,
+      0.00011287955751213455,
+      0.0006396498187458912
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 0.9967137693066053
+    },
+    "exhausted_single_level_buys": 3053,
+    "provable_hidden_single_level": 114,
+    "all_pure_trade_buys": 40915,
+    "window_exhausted_pure_trade_buys": 253
+   },
+   "main": {
+    "ratio_estimate": {
+     "rare_stop": 12,
+     "rare_visible": 326,
+     "hidden_rate": 0.03550295857988166,
+     "common_stop": 7280,
+     "common_visible": 13706,
+     "estimated_hidden_in_common_stop": 504.51533742331293,
+     "estimated_hidden_share_of_common_stop": 0.06930155733836717,
+     "estimated_hidden_share_of_all_stop": 0.07083315104543514,
+     "rare_buckets": {
+      "below_100": {
+       "stop": 2,
+       "visible": 82,
+       "rate": 0.023809523809523808
+      },
+      "above_100_odd": {
+       "stop": 10,
+       "visible": 244,
+       "rate": 0.03937007874015748
+      }
+     },
+     "window": {
+      "rare_stop": 1,
+      "rare_visible": 25,
+      "common_stop": 543,
+      "common_visible": 1427
+     }
+    },
+    "provable_hidden": {
+     "n": 12,
+     "single_level": 1.0,
+     "levels_ge5": 0.0,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.75,
+     "next_gap_le2": 0.8333333333333334,
+     "next_gap_pct_q": [
+      0.000144952784931576,
+      0.00047050320783132197,
+      0.0007091767881241566
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 1.0
+    },
+    "not_provable": {
+     "n": 7583,
+     "single_level": 0.9600421996571278,
+     "levels_ge5": 0.0009231174996703152,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.644731636555453,
+     "next_gap_le2": 0.7539232493735989,
+     "next_gap_pct_q": [
+      7.116688064233117e-06,
+      0.00017699115044247788,
+      0.000513347022587269
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 0.9990768825003297
+    },
+    "exhausted_single_level_buys": 7292,
+    "provable_hidden_single_level": 12,
+    "all_pure_trade_buys": 142356,
+    "window_exhausted_pure_trade_buys": 576
+   }
+  },
+  "2026-06-30": {
+   "star": {
+    "ratio_estimate": {
+     "rare_stop": 293,
+     "rare_visible": 14179,
+     "hidden_rate": 0.020245992260917636,
+     "common_stop": 8195,
+     "common_visible": 20883,
+     "estimated_hidden_in_common_stop": 431.53388814443895,
+     "estimated_hidden_share_of_common_stop": 0.0526581925740621,
+     "estimated_hidden_share_of_all_stop": 0.08535978889543343,
+     "rare_buckets": {
+      "1-49": {
+       "stop": 80,
+       "visible": 3568,
+       "rate": 0.021929824561403508
+      },
+      "50-99": {
+       "stop": 74,
+       "visible": 3243,
+       "rate": 0.022309315646668677
+      },
+      "100-149": {
+       "stop": 75,
+       "visible": 4355,
+       "rate": 0.016930022573363433
+      },
+      "150-199": {
+       "stop": 64,
+       "visible": 3013,
+       "rate": 0.020799480012999676
+      }
+     },
+     "window": {
+      "rare_stop": 4,
+      "rare_visible": 737,
+      "common_stop": 289,
+      "common_visible": 1179
+     }
+    },
+    "provable_hidden": {
+     "n": 303,
+     "single_level": 0.966996699669967,
+     "levels_ge5": 0.0,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.16501650165016502,
+     "next_gap_le2": 0.2376237623762376,
+     "next_gap_pct_q": [
+      2.7050572439283296e-05,
+      0.00044416243654822336,
+      0.0016887194807045055
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 1.0
+    },
+    "not_provable": {
+     "n": 8615,
+     "single_level": 0.951247823563552,
+     "levels_ge5": 0.0024376088218224026,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.3403366221706326,
+     "next_gap_le2": 0.43401044689495066,
+     "next_gap_pct_q": [
+      2.676602218227372e-05,
+      0.00012758356723653993,
+      0.001017860779651618
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 0.9975623911781776
+    },
+    "exhausted_single_level_buys": 8488,
+    "provable_hidden_single_level": 293,
+    "all_pure_trade_buys": 106345,
+    "window_exhausted_pure_trade_buys": 303
+   },
+   "main": {
+    "ratio_estimate": {
+     "rare_stop": 17,
+     "rare_visible": 501,
+     "hidden_rate": 0.032818532818532815,
+     "common_stop": 13244,
+     "common_visible": 22296,
+     "estimated_hidden_in_common_stop": 756.5508982035929,
+     "estimated_hidden_share_of_common_stop": 0.05712404849015349,
+     "estimated_hidden_share_of_all_stop": 0.058332772656933325,
+     "rare_buckets": {
+      "below_100": {
+       "stop": 2,
+       "visible": 157,
+       "rate": 0.012578616352201259
+      },
+      "above_100_odd": {
+       "stop": 15,
+       "visible": 344,
+       "rate": 0.04178272980501393
+      }
+     },
+     "window": {
+      "rare_stop": 1,
+      "rare_visible": 19,
+      "common_stop": 630,
+      "common_visible": 1723
+     }
+    },
+    "provable_hidden": {
+     "n": 26,
+     "single_level": 0.6538461538461539,
+     "levels_ge5": 0.038461538461538464,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.6923076923076923,
+     "next_gap_le2": 0.8846153846153846,
+     "next_gap_pct_q": [
+      8.019912073617763e-05,
+      0.00020621298307926691,
+      0.0006017026309168822
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 0.9615384615384616
+    },
+    "not_provable": {
+     "n": 14255,
+     "single_level": 0.9290775166608207,
+     "levels_ge5": 0.002525429673798667,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.573132234303753,
+     "next_gap_le2": 0.6935110487548228,
+     "next_gap_pct_q": [
+      8.48474358271079e-06,
+      0.00015909633282952827,
+      0.0004153686396677051
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 0.9974745703262013
+    },
+    "exhausted_single_level_buys": 13261,
+    "provable_hidden_single_level": 17,
+    "all_pure_trade_buys": 244144,
+    "window_exhausted_pure_trade_buys": 688
+   }
+  },
+  "2026-09-21": {
+   "star": {
+    "ratio_estimate": {
+     "rare_stop": 98,
+     "rare_visible": 7796,
+     "hidden_rate": 0.01241449201925513,
+     "common_stop": 5129,
+     "common_visible": 9171,
+     "estimated_hidden_in_common_stop": 115.28450487429451,
+     "estimated_hidden_share_of_common_stop": 0.022476994516337397,
+     "estimated_hidden_share_of_all_stop": 0.040804382030666636,
+     "rare_buckets": {
+      "1-49": {
+       "stop": 33,
+       "visible": 2189,
+       "rate": 0.01485148514851485
+      },
+      "50-99": {
+       "stop": 18,
+       "visible": 1726,
+       "rate": 0.010321100917431193
+      },
+      "100-149": {
+       "stop": 26,
+       "visible": 2154,
+       "rate": 0.011926605504587157
+      },
+      "150-199": {
+       "stop": 21,
+       "visible": 1727,
+       "rate": 0.012013729977116704
+      }
+     },
+     "window": {
+      "rare_stop": 5,
+      "rare_visible": 676,
+      "common_stop": 421,
+      "common_visible": 1086
+     }
+    },
+    "provable_hidden": {
+     "n": 100,
+     "single_level": 0.98,
+     "levels_ge5": 0.0,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.21,
+     "next_gap_le2": 0.36,
+     "next_gap_pct_q": [
+      4.080084209656414e-05,
+      0.00018794106355733144,
+      0.0008102359381245542
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 1.0
+    },
+    "not_provable": {
+     "n": 5440,
+     "single_level": 0.9428308823529412,
+     "levels_ge5": 0.003676470588235294,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.39503676470588234,
+     "next_gap_le2": 0.5099264705882353,
+     "next_gap_pct_q": [
+      4.061078622482131e-05,
+      8.275576707793793e-05,
+      0.0005803894960768985
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 0.9963235294117647
+    },
+    "exhausted_single_level_buys": 5227,
+    "provable_hidden_single_level": 98,
+    "all_pure_trade_buys": 44071,
+    "window_exhausted_pure_trade_buys": 439
+   },
+   "main": {
+    "ratio_estimate": {
+     "rare_stop": 8,
+     "rare_visible": 321,
+     "hidden_rate": 0.0243161094224924,
+     "common_stop": 10105,
+     "common_visible": 16547,
+     "estimated_hidden_in_common_stop": 412.386292834891,
+     "estimated_hidden_share_of_common_stop": 0.04081012299207234,
+     "estimated_hidden_share_of_all_stop": 0.04156890070551676,
+     "rare_buckets": {
+      "below_100": {
+       "stop": 0,
+       "visible": 100,
+       "rate": 0.0
+      },
+      "above_100_odd": {
+       "stop": 8,
+       "visible": 221,
+       "rate": 0.034934497816593885
+      }
+     },
+     "window": {
+      "rare_stop": 0,
+      "rare_visible": 39,
+      "common_stop": 816,
+      "common_visible": 1842
+     }
+    },
+    "provable_hidden": {
+     "n": 11,
+     "single_level": 0.7272727272727273,
+     "levels_ge5": 0.0,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.9090909090909091,
+     "next_gap_le2": 1.0,
+     "next_gap_pct_q": [
+      5.988023952095808e-05,
+      6.1020258725897e-05,
+      0.0002457606291472106
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 1.0
+    },
+    "not_provable": {
+     "n": 10819,
+     "single_level": 0.9340049912191515,
+     "levels_ge5": 0.003050189481467788,
+     "next_missing": 0.0,
+     "next_gap_1tick": 0.608743876513541,
+     "next_gap_le2": 0.7258526666050467,
+     "next_gap_pct_q": [
+      1.5976227373667983e-05,
+      0.00011968164681946024,
+      0.0003599107423431635
+     ],
+     "stop_with_next_within_5_levels_and_2pct": 0.9969498105185323
+    },
+    "exhausted_single_level_buys": 10113,
+    "provable_hidden_single_level": 8,
+    "all_pure_trade_buys": 172315,
+    "window_exhausted_pure_trade_buys": 915
+   }
+  }
+ },
+ "progress": [
+  {
+   "day": "2024-01-02",
+   "code": "600000",
+   "aggressors": 9945,
+   "seconds": 3.4
+  },
+  {
+   "day": "2024-01-02",
+   "code": "600036",
+   "aggressors": 29567,
+   "seconds": 4.2
+  },
+  {
+   "day": "2024-01-02",
+   "code": "600519",
+   "aggressors": 15979,
+   "seconds": 3.9
+  },
+  {
+   "day": "2024-01-02",
+   "code": "601318",
+   "aggressors": 38816,
+   "seconds": 4.5
+  },
+  {
+   "day": "2024-01-02",
+   "code": "601899",
+   "aggressors": 40271,
+   "seconds": 4.0
+  },
+  {
+   "day": "2024-01-02",
+   "code": "603259",
+   "aggressors": 59614,
+   "seconds": 5.9
+  },
+  {
+   "day": "2024-01-02",
+   "code": "688041",
+   "aggressors": 22868,
+   "seconds": 4.2
+  },
+  {
+   "day": "2024-01-02",
+   "code": "688111",
+   "aggressors": 8967,
+   "seconds": 1.3
+  },
+  {
+   "day": "2024-01-02",
+   "code": "688256",
+   "aggressors": 11770,
+   "seconds": 1.2
+  },
+  {
+   "day": "2024-01-02",
+   "code": "688981",
+   "aggressors": 16191,
+   "seconds": 3.6
+  },
+  {
+   "day": "2024-07-08",
+   "code": "600000",
+   "aggressors": 19696,
+   "seconds": 1.4
+  },
+  {
+   "day": "2024-07-08",
+   "code": "600036",
+   "aggressors": 34540,
+   "seconds": 2.6
+  },
+  {
+   "day": "2024-07-08",
+   "code": "600519",
+   "aggressors": 23008,
+   "seconds": 2.4
+  },
+  {
+   "day": "2024-07-08",
+   "code": "601318",
+   "aggressors": 39775,
+   "seconds": 3.2
+  },
+  {
+   "day": "2024-07-08",
+   "code": "601899",
+   "aggressors": 67460,
+   "seconds": 4.4
+  },
+  {
+   "day": "2024-07-08",
+   "code": "603259",
+   "aggressors": 35457,
+   "seconds": 3.1
+  },
+  {
+   "day": "2024-07-08",
+   "code": "688041",
+   "aggressors": 13542,
+   "seconds": 2.5
+  },
+  {
+   "day": "2024-07-08",
+   "code": "688111",
+   "aggressors": 13234,
+   "seconds": 1.4
+  },
+  {
+   "day": "2024-07-08",
+   "code": "688256",
+   "aggressors": 9794,
+   "seconds": 1.0
+  },
+  {
+   "day": "2024-07-08",
+   "code": "688981",
+   "aggressors": 21348,
+   "seconds": 1.4
+  },
+  {
+   "day": "2025-06-30",
+   "code": "600000",
+   "aggressors": 33661,
+   "seconds": 2.8
+  },
+  {
+   "day": "2025-06-30",
+   "code": "600036",
+   "aggressors": 66531,
+   "seconds": 3.7
+  },
+  {
+   "day": "2025-06-30",
+   "code": "600519",
+   "aggressors": 16375,
+   "seconds": 2.2
+  },
+  {
+   "day": "2025-06-30",
+   "code": "601318",
+   "aggressors": 49617,
+   "seconds": 4.3
+  },
+  {
+   "day": "2025-06-30",
+   "code": "601899",
+   "aggressors": 73153,
+   "seconds": 4.4
+  },
+  {
+   "day": "2025-06-30",
+   "code": "603259",
+   "aggressors": 63422,
+   "seconds": 4.9
+  },
+  {
+   "day": "2025-06-30",
+   "code": "688041",
+   "aggressors": 24906,
+   "seconds": 2.8
+  },
+  {
+   "day": "2025-06-30",
+   "code": "688111",
+   "aggressors": 8439,
+   "seconds": 1.2
+  },
+  {
+   "day": "2025-06-30",
+   "code": "688256",
+   "aggressors": 19087,
+   "seconds": 1.5
+  },
+  {
+   "day": "2025-06-30",
+   "code": "688981",
+   "aggressors": 37836,
+   "seconds": 3.7
+  },
+  {
+   "day": "2026-06-30",
+   "code": "600000",
+   "aggressors": 20945,
+   "seconds": 1.6
+  },
+  {
+   "day": "2026-06-30",
+   "code": "600036",
+   "aggressors": 80941,
+   "seconds": 5.0
+  },
+  {
+   "day": "2026-06-30",
+   "code": "600519",
+   "aggressors": 21406,
+   "seconds": 2.0
+  },
+  {
+   "day": "2026-06-30",
+   "code": "601318",
+   "aggressors": 80580,
+   "seconds": 6.0
+  },
+  {
+   "day": "2026-06-30",
+   "code": "601899",
+   "aggressors": 174072,
+   "seconds": 10.9
+  },
+  {
+   "day": "2026-06-30",
+   "code": "603259",
+   "aggressors": 137542,
+   "seconds": 10.1
+  },
+  {
+   "day": "2026-06-30",
+   "code": "688041",
+   "aggressors": 71524,
+   "seconds": 7.6
+  },
+  {
+   "day": "2026-06-30",
+   "code": "688111",
+   "aggressors": 19282,
+   "seconds": 1.9
+  },
+  {
+   "day": "2026-06-30",
+   "code": "688256",
+   "aggressors": 39815,
+   "seconds": 3.4
+  },
+  {
+   "day": "2026-06-30",
+   "code": "688981",
+   "aggressors": 114269,
+   "seconds": 13.8
+  },
+  {
+   "day": "2026-09-21",
+   "code": "600000",
+   "aggressors": 24199,
+   "seconds": 3.4
+  },
+  {
+   "day": "2026-09-21",
+   "code": "600036",
+   "aggressors": 62498,
+   "seconds": 5.6
+  },
+  {
+   "day": "2026-09-21",
+   "code": "600519",
+   "aggressors": 14147,
+   "seconds": 3.2
+  },
+  {
+   "day": "2026-09-21",
+   "code": "601318",
+   "aggressors": 79279,
+   "seconds": 6.7
+  },
+  {
+   "day": "2026-09-21",
+   "code": "601899",
+   "aggressors": 87631,
+   "seconds": 7.7
+  },
+  {
+   "day": "2026-09-21",
+   "code": "603259",
+   "aggressors": 94491,
+   "seconds": 10.0
+  },
+  {
+   "day": "2026-09-21",
+   "code": "688041",
+   "aggressors": 41799,
+   "seconds": 5.9
+  },
+  {
+   "day": "2026-09-21",
+   "code": "688111",
+   "aggressors": 10825,
+   "seconds": 1.0
+  },
+  {
+   "day": "2026-09-21",
+   "code": "688256",
+   "aggressors": 21093,
+   "seconds": 2.1
+  },
+  {
+   "day": "2026-09-21",
+   "code": "688981",
+   "aggressors": 43882,
+   "seconds": 5.5
+  }
+ ]
+}

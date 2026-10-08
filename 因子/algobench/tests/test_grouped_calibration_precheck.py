@@ -208,3 +208,27 @@ def test_analysis_requires_all_preconditions_and_rejects_invalid_counts():
         bad = f.copy(); bad["theta_qty__positive_count"] = value
         with pytest.raises(ValueError):
             validate_l2_counts(bad)
+
+
+def test_l2_phase_gate_and_progress_preserve_previous_day(tmp_path):
+    from run_grouped_calibration_precheck_l2 import phase_dates, execute_days
+    dates = ["2024-01-03", "2024-12-30", "2025-04-02"]
+    assert phase_dates("normal", dates) == ["2025-04-02"]
+    with pytest.raises(ValueError, match="ordinary"):
+        phase_dates("extreme", dates)
+    with pytest.raises(ValueError, match="all canary"):
+        phase_dates("remaining", dates, {"normal_passed": True})
+    gate = {name: True for name in ["normal_passed", "extreme_passed", "l2_extrapolation_passed", "rq_extrapolation_passed", "analysis_extrapolation_passed", "canary_correctness_passed"]}
+    assert phase_dates("remaining", dates, gate) == ["2024-01-03"]
+    (tmp_path / "l2/completed_dates").mkdir(parents=True)
+    (tmp_path / "performance").mkdir()
+    def fake(day):
+        (tmp_path / "l2/completed_dates" / f"date={day}.json").write_text(json.dumps({"status": "complete", "revision": "a" * 40}))
+        (tmp_path / "l2/progress.json").write_text(json.dumps({"end_to_end_wall_seconds": 1, "stage_wall_seconds": {}, "stage_cpu_seconds": {}, "workload": {}}))
+        return 0
+    execute_days([dates[0]], fake, tmp_path, "a" * 40, {"parser_threads": 8})
+    result = execute_days([dates[1]], fake, tmp_path, "a" * 40, {"parser_threads": 8})
+    assert [row["date"] for row in result["days"]] == dates[:2]
+    assert json.loads((tmp_path / "progress.json").read_text())["completed_date_count"] == 2
+    with pytest.raises(ValueError, match="drift"):
+        execute_days([dates[2]], fake, tmp_path, "b" * 40, {"parser_threads": 8})
