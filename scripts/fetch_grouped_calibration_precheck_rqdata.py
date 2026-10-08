@@ -51,11 +51,14 @@ def fetch(run_root, days, calendar):
     out = run_root / "inputs/rq"
     out.mkdir(parents=True, exist_ok=True)
     # Library diagnostics may contain connection details; only sanitized receipts are persisted.
+    init_start = time.perf_counter()
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
         rq.init()
+    initialization_seconds = time.perf_counter() - init_start
     mapping = previous_dates(days, calendar)
     receipts = []
     for day in days:
+        day_start = time.perf_counter()
         codes = pd.read_parquet(run_root / "l2/stock_day_medians" / f"date={day}.parquet", columns=["code"]).code.astype(str).str.zfill(6).tolist()
         prior = mapping[day]
         date_root = out / f"date={prior}"
@@ -98,11 +101,13 @@ def fetch(run_root, days, calendar):
             merged = merged.merge(normalized, on=["rq_date", "code"], how="left", validate="one_to_one")
         merged.to_parquet(date_root / "normalized.parquet", index=False)
         receipts.append({"date": day, "t1": prior, "queries": day_receipts,
-                         "normalized_sha256": sha256(date_root / "normalized.parquet")})
+                         "normalized_sha256": sha256(date_root / "normalized.parquet"),
+                         "seconds": time.perf_counter() - day_start})
         (out / "rq_fetch_manifest.json").write_text(json.dumps({"status": "running", "dates": receipts}, ensure_ascii=False, indent=2) + "\n")
         print(json.dumps({"date": day, "completed": len(receipts), "total": len(days)}), flush=True)
     manifest = {"status": "complete", "date_count": len(days), "model": "v2trd", "industry_mapping": "sws_2021",
                 "market": "cn", "styles": STYLES, "dates": receipts, "seconds": time.perf_counter() - start,
+                "initialization_seconds": initialization_seconds,
                 "credential_transport": "SSH stdin to foreground process memory; no persisted credentials",
                 "python_bytecode_cache": os.environ.get("PYTHONPYCACHEPREFIX")}
     (out / "rq_fetch_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
