@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 import json
+import os
 from pathlib import Path
 import signal
 import sys
@@ -209,3 +210,15 @@ def test_frozen_scope_cleanup_kills_before_stop(tmp_path, monkeypatch):
     monkeypatch.setattr(guard, "_wait_scope_empty", lambda *a, **k: True)
     assert guard._cleanup_scope("guard-test.scope", scope)["scope_kill_escalated"]
     assert order == ["kill", "stop"]
+
+
+def test_explicit_local_journal_root_is_preserved(tmp_path, monkeypatch):
+    monkeypatch.setenv("SIRUI_GUARD_RUNTIME_ROOT", str(tmp_path))
+    assert guard._trading_journal_path("guard-test.scope", tmp_path) == tmp_path / "trading-events/guard-test.scope.jsonl"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX user runtime path")
+def test_default_journal_uses_local_user_runtime(tmp_path, monkeypatch):
+    monkeypatch.delenv("SIRUI_GUARD_RUNTIME_ROOT", raising=False)
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "user-runtime"))
+    assert guard._trading_journal_path("guard-test.scope", tmp_path / "scratch") == tmp_path / "user-runtime/sirui-trading-events/guard-test.scope.jsonl"

@@ -1225,9 +1225,15 @@ def _trading_remaining(args, moment=None):
 
 def _wait_trading_start(args, *, now=now_beijing, sleep=time.sleep):
     began = now()
-    while (remaining := _trading_remaining(args, now())) > 0:
-        sleep(min(remaining, 30.0))
-    args._trading_start_wait_seconds = getattr(args, "_trading_start_wait_seconds", 0.0) + max(0.0, (now()-began).total_seconds())
+    announced = False
+    try:
+        while (remaining := _trading_remaining(args, now())) > 0:
+            if not announced:
+                print(f"guard waiting for trading window to end ({remaining:.0f}s)", file=sys.stderr, flush=True)
+                announced = True
+            sleep(min(remaining, 30.0))
+    finally:
+        args._trading_start_wait_seconds = getattr(args, "_trading_start_wait_seconds", 0.0) + max(0.0, (now()-began).total_seconds())
 
 
 def _stop_trading_timers(unit):
@@ -1238,6 +1244,15 @@ def _stop_trading_timers(unit):
         except (OSError, subprocess.TimeoutExpired):
             pass
     _systemctl_stop(f"trading-immediate-{unit.removesuffix('.scope')}.service")
+
+
+def _trading_journal_path(unit, runtime_root):
+    if os.name == "posix" and not os.environ.get("SIRUI_GUARD_RUNTIME_ROOT"):
+        base = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "sirui-trading-events"
+    else:
+        base = runtime_root / "trading-events"
+    base.mkdir(parents=True, exist_ok=True)
+    return base / f"{unit}.jsonl"
 
 
 def _schedule_trading_timers(args, unit, log):
@@ -1327,7 +1342,7 @@ def _run_systemd(
         else scratch / "guard-tmp"
     )
     temporary_root.mkdir(parents=True, exist_ok=True)
-    trading_log = temporary_root / "trading-events" / f"{unit}.jsonl"
+    trading_log = _trading_journal_path(unit, temporary_root)
     args._trading_log = trading_log
     paths = [*event_log_paths(), str(trading_log)]
     watchdog.clock = lambda: active_monotonic(paths)
@@ -2067,14 +2082,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 3
 
     try:
-        systemd_available = _probe_systemd()
-        if not systemd_available and not args.allow_fallback:
-            print(
-                "systemd scope probe failed; refusing to run without --allow-fallback",
-                file=sys.stderr,
-            )
-            return 2
-        mode = "systemd" if systemd_available else "fallback"
+        mode = "pending"
         unique = uuid.uuid4().hex
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         manifest_path = (
@@ -2088,6 +2096,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         manifest = _manifest_base(args, command, parent_snapshot, start_ts)
         previous_handlers = _install_signal_handlers()
         try:
+            _wait_trading_start(args)
+            systemd_available = _probe_systemd()
+            if not systemd_available and not args.allow_fallback:
+                print(
+                    "systemd scope probe failed; refusing to run without --allow-fallback",
+                    file=sys.stderr,
+                )
+                return 2
+            mode = "systemd" if systemd_available else "fallback"
             if mode == "systemd":
                 outcome = _run_systemd(args, command, parent, scratch)
             else:
