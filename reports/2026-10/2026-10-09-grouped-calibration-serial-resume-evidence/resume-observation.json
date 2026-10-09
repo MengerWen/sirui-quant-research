@@ -1,0 +1,27 @@
+{
+  "observed_at": "2026-10-09T02:28:14.030651+00:00",
+  "completed_dates": 183,
+  "preserved_pre_pause_timing_rows": 180,
+  "pre_pause_timing_rows_equal": true,
+  "active_scope": "guard-gc-remaining-01c7e85b-serial-resume-20261009T022624Z-4fdd25f8.scope",
+  "memory_events": {
+    "low": 0,
+    "high": 0,
+    "max": 0,
+    "oom": 0,
+    "oom_kill": 0,
+    "oom_group_kill": 0,
+    "sock_throttled": 0
+  },
+  "memory_current_bytes": 3382259712,
+  "memory_peak_bytes": 9609461760,
+  "cpu_stat": {
+    "usage_usec": 766223534,
+    "user_usec": 717907066,
+    "system_usec": 48316467,
+    "nice_usec": 0,
+    "core_sched.force_idle_usec": 0
+  },
+  "server_head": "53bb0b4099eeeb38d901a65918e597dd504047df",
+  "server_clean": true
+}

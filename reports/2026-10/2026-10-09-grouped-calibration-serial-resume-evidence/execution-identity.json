@@ -1,0 +1,19 @@
+{
+  "scientific_revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+  "checkout_revision": "53bb0b4099eeeb38d901a65918e597dd504047df",
+  "scientific_git_objects": {
+    "因子/algobench/src": "2570ec578f4cd554f411736272336f7d37416db3",
+    "因子/algobench/configs": "9b9cd58ad1571d3901ba893484f096807f152de6",
+    "因子/lowlat/src": "b2ac2358a3a36f95d22f9df99fb71e33851919d1",
+    "lv2_snapshot_workspace/src": "a690de8ffe58526ca42a0e6302cf2c05ce99e695",
+    "reports/2026-08": "9f879944cd5317eab137b7d67430796c5b5afd49",
+    "scripts/calibrate_kernel_scales.py": "26436f8675e8712008c18ee986d9448896dd47da",
+    "scripts/run_open5m_kernel_calibration_szse_history.py": "0f2aef0449b2acf2b094c1bc33bff75df7639bbf",
+    "scripts/fetch_grouped_calibration_precheck_rqdata.py": "7dcabbf2d1336f0a7a4f1e33347f1e6622714082",
+    "scripts/build_grouped_calibration_precheck_panel.py": "2f9d2bc629e0544d031d01160a5795236bb3402d",
+    "scripts/run_grouped_calibration_precheck_analysis.py": "744ddf82d6b83da38d4f774e274be071f7487460",
+    "scripts/run_guarded.py": "e72d8a5027e1ac045345c74f3c77249e5367aaea",
+    "scripts/_guard_sentinel.py": "7afb8d4b3f225d3525c5b5ffd29dc5f953c2ac91",
+    "scripts/server-env.sh": "ffddfbd57c03e40660e8288f6ce13d047230fb7c"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "instruction": "继续之前的计算，现在需要实现串行",
+  "recorded_at": "2026-10-09T02:26:28.140217+00:00",
+  "execution_mode": "serial",
+  "business_revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+  "checkout_revision": "53bb0b4099eeeb38d901a65918e597dd504047df",
+  "completed_dates_before_resume": 180,
+  "remaining_dates": 421,
+  "budgets": {
+    "l2_seconds": 32454,
+    "rq_seconds": 7200,
+    "analysis_seconds": 18000,
+    "basis": "researcher-authorized full601 thresholds"
+  },
+  "scientific_parameters": "frozen",
+  "guard_memory_max": "100G",
+  "history": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/serial-resume-20261009T022624Z"
+}

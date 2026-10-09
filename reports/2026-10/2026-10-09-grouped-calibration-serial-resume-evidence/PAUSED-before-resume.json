@@ -1,0 +1,15 @@
+{
+  "status": "paused_by_user",
+  "paused_at": "2026-10-09T01:10:41.127368+00:00",
+  "business_revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+  "automatic_continuation_disabled": true,
+  "verification": {
+    "local_controller_exited": true,
+    "wangly_calculation_processes": 0,
+    "wangly_scope_exists": false,
+    "wenjie_calculation_processes": 0
+  },
+  "results_preserved": true,
+  "completed_date_count": 180,
+  "progress_updated_at": "2026-10-09T01:08:15.502814+00:00"
+}
