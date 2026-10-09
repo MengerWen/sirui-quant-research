@@ -211,3 +211,12 @@ def test_observation_tracks_each_day_of_a_long_lived_scope(tmp_path):
     helper.append_event(backup.log, {"event": "freeze_requested", "epoch": clock[0].timestamp()})
     backup.tick()
     assert helper.read_events(backup.log)[-1]["event"] == "thaw_observed"
+
+
+def test_synthetic_clock_probe_runs_and_emits_readable_samples(tmp_path):
+    import subprocess
+    from validate_trading_window_hardening import child_program
+    path = tmp_path / "clock.jsonl"
+    subprocess.run([sys.executable, "-c", child_program(path, 0.01)], check=True, timeout=10)
+    sample = json.loads(path.read_text().splitlines()[0])
+    assert sample["mono"] >= sample["active"] > 0

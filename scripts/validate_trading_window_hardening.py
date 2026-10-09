@@ -18,6 +18,22 @@ from run_guarded import _stop_trading_timers
 from validate_trading_window_integration import run, units_for, scope_path, cpu_usage, wait_until
 
 
+def child_program(clock_log, cpu_seconds=18):
+    return f"""import json, sys, time
+from pathlib import Path
+sys.path.insert(0, {str(ROOT / 'lv2_snapshot_workspace/src')!r})
+from sirui_trading_window import active_monotonic
+path = Path({str(clock_log)!r})
+stop = time.process_time() + {cpu_seconds!r}
+last = 0
+while time.process_time() < stop:
+    if time.monotonic() - last > 0.15:
+        last = time.monotonic()
+        with path.open('a') as stream:
+            stream.write(json.dumps({{'mono': last, 'active': active_monotonic()}}) + '\\n')
+"""
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
@@ -33,14 +49,7 @@ def main():
         clock_log = args.output / f"{case}.clock.jsonl"
         freeze = now_beijing() + timedelta(seconds=5)
         thaw = freeze + timedelta(seconds=7 if case == "orphan_pause_cap" else 15)
-        child = ("import json,sys,time;from pathlib import Path;"
-                 f"sys.path.insert(0,{str(ROOT / 'lv2_snapshot_workspace/src')!r});"
-                 "from sirui_trading_window import active_monotonic;"
-                 f"path=Path({str(clock_log)!r});stop=time.process_time()+18;last=0;"
-                 "exec('while time.process_time()<stop:\n"
-                 " if time.monotonic()-last>0.15:\n"
-                 "  last=time.monotonic()\n"
-                 "  with path.open(\"a\") as f: f.write(json.dumps({\"mono\":last,\"active\":active_monotonic()})+\"\\n\")')")
+        child = child_program(clock_log)
         argv = [sys.executable, "scripts/run_guarded.py", "--name", name, "--memory-max", "128M",
                 "--lock-name", name, "--manifest-out", str(pointer), "--poll-interval", "0.1",
                 "--watchdog-timeout", "8", "--watchdog-check-interval", "1", "--watchdog-cpu-progress",
