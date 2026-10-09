@@ -50,7 +50,7 @@ def compare_tables(reference, optimized, *, atol):
     for name in names:
         a = pd.read_parquet(reference / "tables" / (name + ".parquet"))
         b = pd.read_parquet(optimized / "tables" / (name + ".parquet"))
-        if name == "prediction_fits":
+        if name in ("prediction_fits", "prediction_scores"):
             a, b = a.drop(columns="seconds"), b.drop(columns="seconds")
         pd.testing.assert_frame_equal(a, b, check_exact=False, atol=atol, rtol=0)
         numeric = a.select_dtypes(include="number").columns
