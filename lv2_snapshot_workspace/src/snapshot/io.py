@@ -144,6 +144,10 @@ class StreamMetrics:
     first_row_seconds: float = 0.0
     elapsed_seconds: float = 0.0
     peak_rss_bytes: int = 0
+    query_count: int = 0
+    drain_seconds: float = 0.0
+    parse_seconds: float = 0.0
+    grouping_seconds: float = 0.0
 
 
 def validate_date(value: str) -> str:
