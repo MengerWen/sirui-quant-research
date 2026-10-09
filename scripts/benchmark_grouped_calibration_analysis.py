@@ -81,6 +81,7 @@ def main():
     columns += sum([conf["regression"][key] for key in ["slim_activity", "slim_price", "slim_qty", "daily_activity"]], [])
     columns += [kernel + suffix for kernel in current_core.KERNELS
                 for suffix in ("__median", "__positive_count", "__zero_count", "__missing_count")]
+    columns += ["y_" + kernel for kernel in current_core.KERNELS]
     panel = pd.read_parquet(args.run_root / "panel/precheck_panel.parquet", columns=list(dict.fromkeys(columns)),
                             filters=[("date", "in", args.dates)]).reset_index(drop=True)
     if sorted(panel.date.unique()) != sorted(args.dates):
