@@ -161,9 +161,15 @@ def run(args, repo_root=ROOT, workers=3):
     config = load_config(args.config, root)
     if output.exists() and any(output.iterdir()):
         # The launcher and guard may already have created their own evidence.
-        allowed = {"launcher.sh", "launcher.log", "launcher.pid", "formal.log", "guard_manifest.json"}
+        allowed = {"launcher.sh", "launcher.log", "launcher.pid", "formal.log", "guard_manifest.json",
+                   "canary-2d", "canary-61d", "timing_gate.json"}
         if any(path.name not in allowed for path in output.iterdir()):
             raise ValueError("output root contains business results")
+        for name in ["canary-2d", "canary-61d"]:
+            if (output / name).exists():
+                seal = json.loads((output / name / "SEALED.json").read_text(encoding="utf-8"))
+                if seal.get("status") != "canary_complete" or seal.get("execution_revision") != revision:
+                    raise ValueError("run root canaries must be sealed at the execution revision")
     output.mkdir(parents=True, exist_ok=True)
     for name in ["pack", "models", "acceptance", "evidence"]:
         (output / name).mkdir(exist_ok=True)
@@ -255,6 +261,9 @@ def run(args, repo_root=ROOT, workers=3):
             part = cells[cells.kernel == kernel]
             full = resolve_parameters(sb, mb, part, config["fallback"], boundary["has_market_layer"])
             usage = full.groupby(["level", "reason"], sort=True).size().rename("stock_days").reset_index()
+            missing_levels = [level for level in LEVELS if level not in set(usage.level)]
+            if missing_levels:
+                usage = pd.concat([usage, pd.DataFrame({"level": missing_levels, "reason": "not_used", "stock_days": 0})], ignore_index=True)
             usages.append(usage.assign(kernel=kernel))
             conservation[kernel] = {"panel_stock_days": len(frame), "resolved_stock_days": len(full),
                                     "level_stock_days": {level: int((full.level == level).sum()) for level in LEVELS},

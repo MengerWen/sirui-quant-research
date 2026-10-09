@@ -74,6 +74,8 @@ def finalize(root, check_processes=True):
     files = sorted({*required, "guard_manifest.json", "RESULT.json"})
     if (root / "evidence/guard_manifest.actual.json").is_file():
         files.append("evidence/guard_manifest.actual.json")
+    if (root / "timing_gate.json").is_file():
+        files.append("timing_gate.json")
     checksums = root / "evidence/SHA256SUMS"
     checksums.write_text("".join(f"{file_sha256(root / item)}  {item}\n" for item in files), encoding="utf-8")
     for item in files:

@@ -207,6 +207,8 @@ def test_end_to_end_outputs_acceptance_and_guard_sealing(tmp_path, config, canar
     from algobench.grouped_kernel_calibration import CELL_COLUMNS
     assert list(cells.columns) == CELL_COLUMNS and set(cells.level) == set(LEVELS)
     assert len(pd.read_csv(output / "acceptance/tracking_error.csv")) == 24
+    usage = pd.read_csv(output / "pack/fallback_usage.csv")
+    assert usage.groupby("kernel")["level"].nunique().eq(4).all()
     pack = json.loads((output / "pack/grouped_kernel_scales_szse_v1.json").read_text(encoding="utf-8"))
     assert pack["canary"] == canary and "definitions" in pack["feature_definitions"]
     for name in ["launcher.sh", "launcher.log", "formal.log"]:
@@ -228,6 +230,13 @@ def test_end_to_end_outputs_acceptance_and_guard_sealing(tmp_path, config, canar
     assert (output / "evidence/guard_manifest.actual.json").is_file()
     with pytest.raises(ValueError, match="already sealed"):
         finalize(output, check_processes=False)
+    # The full run shares a root with the sealed, same-revision canary children.
+    if not canary:
+        nested = tmp_path / "parent"
+        (nested / "canary-2d").mkdir(parents=True)
+        write_json(nested / "canary-2d/SEALED.json", {"status": "canary_complete", "execution_revision": revision})
+        args.output_root = nested
+        assert run(args, workers=1)["calculation_passed"]
 
 
 def test_acceptance_detects_modified_shared_and_stock_reference(tmp_path, config):
