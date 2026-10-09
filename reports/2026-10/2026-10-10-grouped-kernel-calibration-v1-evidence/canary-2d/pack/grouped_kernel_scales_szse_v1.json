@@ -1,0 +1,549 @@
+{
+  "schema_version": "grouped_kernel_calibration_szse_v1",
+  "parameter_pack": "grouped_kernel_scales_szse_v1",
+  "canary": true,
+  "execution_revision": "5e1b5cf9f0587597522adfb58eb07a9ff5f0e220",
+  "science_revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+  "config_sha256": "52f3ca20631928afcc6df3915b08a98903b9af65718335ec09531f39b8d79c27",
+  "panel_sha256": "1c1700c32d440c5c2b18387ac20143242254ae866bd3ae774759474a2b96ee9e",
+  "input": {
+    "account": "wangly",
+    "precheck_run_root": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+    "panel": "panel/precheck_panel.parquet",
+    "panel_sha256": "1c1700c32d440c5c2b18387ac20143242254ae866bd3ae774759474a2b96ee9e",
+    "stock_days": 1719612,
+    "dates": {
+      "path": "因子/algobench/configs/open5m_calibration_dates_full_2024_2026q2_v1.txt",
+      "sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+      "count": 601
+    },
+    "science_revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+    "precheck_config": {
+      "path": "因子/algobench/configs/grouped_calibration_precheck_szse_601_v1.yaml",
+      "sha256": "7aaf8b6ed4471ebecd104b91792bd12f55f9613059387f5300a3c1fd81bcaa43"
+    },
+    "precheck_tables": {
+      "group_support": "tables/group_support.parquet",
+      "coefficients": "tables/coefficients.parquet"
+    }
+  },
+  "feature_definitions": {
+    "market_layer": {
+      "feature": "log_trades_t1",
+      "definition": "log of t-1 total num_trades over XSHE ordinary A shares (code [03]\\d{5}) in l1.daily_bar, taken from the precheck panel",
+      "boundary": "day_equal_inverted_cdf",
+      "equal_to_edge": "lower_bucket"
+    },
+    "spec_path": "reports/2026-10/2026-10-09-grouped-kernel-calibration-spec.md",
+    "spec_sha256": "3e873e1f80c85d2f278996080c5deb81209bfe3db5c34ccbab326bbf3d4ce813",
+    "definitions": "全部特征直接取自预检面板，定义如下（t 为计算日，t−1 为前一交易日）：\n\n| 特征 | 定义 |\n|---|---|\n| `log_prev_close` | log(第 t 日 `l1.daily_bar.prev_close`) |\n| `log_price_above_5` | max(`log_prev_close` − log 5, 0) |\n| `log_specific_risk` | log(t−1 米筐 v2trd `get_specific_risk(horizon='daily')`)，单位未确认，只作相对比较 |\n| `rq_size` | t−1 米筐 v2trd `size` 风格暴露，申万 2021 行业口径 |\n| `rq_one_month_share_turnover`、`rq_daily_standard_deviation` | t−1 米筐 v2trd 同名描述子 |\n| `log_trades_20d` | t−1 往前 20 个交易日 log(`num_trades`) 的均值，有效日少于 10 天时缺失 |\n| `log_lots_per_trade_20d` | 同一窗口内 log(`volume`/`num_trades`/100) 的均值，有效日少于 10 天时缺失 |\n| `log_trades_t1` | log(t−1 日深市普通 A 股，代码 `[03]\\d{5}`，`num_trades` 合计) |\n\n面板缺失：米筐三项及特异风险各 109 个股票日，20 日特征 3,184 个（多为上市不足的新股），前收盘价 54 个，`log_trades_t1` 无缺失。"
+  },
+  "models": {
+    "activity_slim": {
+      "features": [
+        "rq_size",
+        "rq_one_month_share_turnover",
+        "rq_daily_standard_deviation",
+        "log_prev_close"
+      ],
+      "target": "y_theta_wall_seconds",
+      "intercept": 0.2234427046109548,
+      "coefficients": [
+        -0.0037137890834711773,
+        0.020952936408689747,
+        -0.011189893044370132,
+        0.021849645555489575
+      ],
+      "standardized_coefficients": [
+        -0.0033785862917810124,
+        0.019731838912492958,
+        -0.011136264676121737,
+        0.01894433679993374
+      ],
+      "standardized_intercept": 0.3040323775861623,
+      "train_mean": [
+        -1.809128662040465,
+        1.2899886697609566,
+        0.8237500819900351,
+        2.565697246872283
+      ],
+      "train_std": [
+        0.9097410261713462,
+        0.9417218917492458,
+        0.9952074279856162,
+        0.8670317672578494
+      ],
+      "train_stock_days": 5684,
+      "train_stocks": 2862,
+      "fit_seconds": 0.2505018590018153,
+      "peak_rss_bytes": 204767232
+    },
+    "price_slim": {
+      "features": [
+        "log_prev_close",
+        "log_price_above_5",
+        "log_specific_risk",
+        "rq_daily_standard_deviation",
+        "rq_one_month_share_turnover"
+      ],
+      "target": "y_theta_price_ticks",
+      "intercept": 0.5767736960117785,
+      "coefficients": [
+        -0.05412429817274439,
+        0.7779924008680561,
+        0.03353902189143278,
+        0.1758370843395213,
+        0.02357025192498277
+      ],
+      "standardized_coefficients": [
+        -0.046881263488175,
+        0.6128686133596312,
+        0.014002223428092755,
+        0.17500755939592177,
+        0.02218242005499215
+      ],
+      "standardized_intercept": 1.361455571221396,
+      "train_mean": [
+        2.5682615767160675,
+        1.0095408565893873,
+        -1.09870383545957,
+        0.8229883129720313,
+        1.29017298877376
+      ],
+      "train_std": [
+        0.8661777625004513,
+        0.7877565547887284,
+        0.4174905121985531,
+        0.995282423234465,
+        0.941119345079226
+      ],
+      "train_stock_days": 5664,
+      "train_stocks": 2860,
+      "fit_seconds": 0.2483127936720848,
+      "peak_rss_bytes": 209186816
+    },
+    "bbo_slim": {
+      "features": [
+        "log_prev_close",
+        "log_price_above_5",
+        "log_specific_risk",
+        "rq_daily_standard_deviation",
+        "rq_one_month_share_turnover"
+      ],
+      "target": "y_theta_bbo_ticks",
+      "intercept": 0.3720109310979691,
+      "coefficients": [
+        -0.1772055195708926,
+        1.12943884453238,
+        0.12888910646892246,
+        0.07086423540169125,
+        -0.009716829777277879
+      ],
+      "standardized_coefficients": [
+        -0.15356503297620808,
+        0.8898488147607252,
+        0.053795708085377654,
+        0.07052208933841903,
+        -0.009153927295892438
+      ],
+      "standardized_intercept": 0.9606965556321323,
+      "train_mean": [
+        2.567379395576888,
+        1.0088917579024044,
+        -1.0986306038825904,
+        0.8224752688938535,
+        1.288967854821857
+      ],
+      "train_std": [
+        0.8665928315780992,
+        0.7878680807451316,
+        0.4173797891782948,
+        0.9951718090044607,
+        0.942069327724383
+      ],
+      "train_stock_days": 5668,
+      "train_stocks": 2861,
+      "fit_seconds": 0.2749329172074795,
+      "peak_rss_bytes": 217419776
+    }
+  },
+  "model_fit": {
+    "estimator": "sklearn.linear_model.QuantileRegressor",
+    "quantile": 0.5,
+    "alpha": 0,
+    "solver": "highs-ipm",
+    "sample": "all_stock_days_with_finite_target_and_features",
+    "subsample": "none",
+    "sample_weight": "one_over_stock_days_in_training_sample",
+    "standardize": "full_training_sample_mean_std",
+    "stored_coefficients": "raw_scale",
+    "excluded_features": "market_layer"
+  },
+  "kernels": {
+    "theta_wall_seconds": {
+      "stock_layer": {
+        "feature": "model.activity_slim",
+        "mode": "equal_frequency",
+        "k": 3
+      },
+      "market_layer": {
+        "k": 4
+      }
+    },
+    "theta_events": {
+      "stock_layer": {
+        "feature": "log_trades_20d",
+        "mode": "equal_frequency",
+        "k": 3
+      },
+      "market_layer": {
+        "k": 4
+      }
+    },
+    "theta_qty": {
+      "stock_layer": {
+        "feature": "log_lots_per_trade_20d",
+        "mode": "equal_frequency",
+        "k": 6
+      },
+      "market_layer": null
+    },
+    "theta_price_ticks": {
+      "stock_layer": {
+        "feature": "model.price_slim",
+        "mode": "prediction_equal_width",
+        "k": 12
+      },
+      "market_layer": {
+        "k": 3
+      }
+    },
+    "theta_bbo_ticks": {
+      "stock_layer": {
+        "feature": "model.bbo_slim",
+        "mode": "prediction_equal_width",
+        "k": 12
+      },
+      "market_layer": {
+        "k": 2
+      }
+    },
+    "theta_marketability_ticks": {
+      "stock_layer": {
+        "feature": "log_prev_close",
+        "mode": "equal_frequency",
+        "k": 4
+      },
+      "market_layer": null
+    }
+  },
+  "boundaries": {
+    "theta_wall_seconds": {
+      "stock_edges": [
+        0.29568836134968723,
+        0.31445916409680097
+      ],
+      "stock_requested_k": 3,
+      "stock_actual_k": 3,
+      "market_edges": [
+        17.790819337670214,
+        17.959297278110885
+      ],
+      "market_actual_k": 3,
+      "has_market_layer": true
+    },
+    "theta_events": {
+      "stock_edges": [
+        9.24267643266589,
+        9.968094175439445
+      ],
+      "stock_requested_k": 3,
+      "stock_actual_k": 3,
+      "market_edges": [
+        17.790819337670214,
+        17.959297278110885
+      ],
+      "market_actual_k": 3,
+      "has_market_layer": true
+    },
+    "theta_qty": {
+      "stock_edges": [
+        1.3857611962088392,
+        1.6708558299045404,
+        1.9635806294019393,
+        2.2599068589365356,
+        2.6542903232814563
+      ],
+      "stock_requested_k": 6,
+      "stock_actual_k": 6,
+      "market_edges": [],
+      "market_actual_k": 1,
+      "has_market_layer": false
+    },
+    "theta_price_ticks": {
+      "stock_edges": [
+        0.5516359865374971,
+        0.7736637868322432,
+        0.9956915871269894,
+        1.2177193874217354,
+        1.4397471877164816,
+        1.6617749880112276,
+        1.8838027883059738,
+        2.10583058860072,
+        2.3278583888954656,
+        2.549886189190212,
+        2.771913989484958
+      ],
+      "stock_requested_k": 12,
+      "stock_actual_k": 12,
+      "market_edges": [
+        17.790819337670214,
+        17.959297278110885
+      ],
+      "market_actual_k": 3,
+      "has_market_layer": true
+    },
+    "theta_bbo_ticks": {
+      "stock_edges": [
+        0.09276719992852367,
+        0.35432326261133695,
+        0.6158793252941502,
+        0.8774353879769635,
+        1.138991450659777,
+        1.4005475133425902,
+        1.6621035760254035,
+        1.9236596387082168,
+        2.18521570139103,
+        2.4467717640738433,
+        2.7083278267566566
+      ],
+      "stock_requested_k": 12,
+      "stock_actual_k": 12,
+      "market_edges": [
+        17.790819337670214
+      ],
+      "market_actual_k": 2,
+      "has_market_layer": true
+    },
+    "theta_marketability_ticks": {
+      "stock_edges": [
+        1.9242486522741338,
+        2.558002204858551,
+        3.165896900077314
+      ],
+      "stock_requested_k": 4,
+      "stock_actual_k": 4,
+      "market_edges": [],
+      "market_actual_k": 1,
+      "has_market_layer": false
+    }
+  },
+  "market_boundaries": {
+    "2": [
+      17.790819337670214
+    ],
+    "3": [
+      17.790819337670214,
+      17.959297278110885
+    ],
+    "4": [
+      17.790819337670214,
+      17.959297278110885
+    ]
+  },
+  "boundary_rules": {
+    "equal_frequency": "stock_equal_weighted_inverted_cdf",
+    "prediction_equal_width": {
+      "lower_quantile": 0.01,
+      "upper_quantile": 0.99,
+      "weights": "stock_equal",
+      "open_ends": true
+    },
+    "stock_weight": "one_over_finite_feature_days",
+    "equal_to_edge": "lower_bucket",
+    "duplicate_edges": "merge"
+  },
+  "estimator": {
+    "levels": [
+      "stock_day_positive_median",
+      "cell_day_median",
+      "cell_period_median"
+    ],
+    "positive_distance_only": true,
+    "median_rule": "exact_sample_median_even_mean",
+    "theta": "m_over_ln2",
+    "minimum_support": "none"
+  },
+  "fallback": {
+    "levels": [
+      "cell",
+      "stock_only",
+      "market_only",
+      "shared"
+    ],
+    "missing_stock_feature": "market_only",
+    "missing_market_feature": "stock_only",
+    "missing_both": "shared",
+    "empty_cell": [
+      "market_only",
+      "shared"
+    ],
+    "empty_stock_only": [
+      "shared"
+    ],
+    "empty_market_only": [
+      "shared"
+    ]
+  },
+  "fallback_usage": [
+    {
+      "level": "cell",
+      "reason": "cell",
+      "stock_days": 5709,
+      "kernel": "theta_wall_seconds"
+    },
+    {
+      "level": "market_only",
+      "reason": "missing_stock_feature",
+      "stock_days": 2,
+      "kernel": "theta_wall_seconds"
+    },
+    {
+      "level": "stock_only",
+      "reason": "not_used",
+      "stock_days": 0,
+      "kernel": "theta_wall_seconds"
+    },
+    {
+      "level": "shared",
+      "reason": "not_used",
+      "stock_days": 0,
+      "kernel": "theta_wall_seconds"
+    },
+    {
+      "level": "cell",
+      "reason": "cell",
+      "stock_days": 5700,
+      "kernel": "theta_events"
+    },
+    {
+      "level": "market_only",
+      "reason": "missing_stock_feature",
+      "stock_days": 11,
+      "kernel": "theta_events"
+    },
+    {
+      "level": "stock_only",
+      "reason": "not_used",
+      "stock_days": 0,
+      "kernel": "theta_events"
+    },
+    {
+      "level": "shared",
+      "reason": "not_used",
+      "stock_days": 0,
+      "kernel": "theta_events"
+    },
+    {
+      "level": "cell",
+      "reason": "cell",
+      "stock_days": 5700,
+      "kernel": "theta_qty"
+    },
+    {
+      "level": "shared",
+      "reason": "missing_stock_feature",
+      "stock_days": 11,
+      "kernel": "theta_qty"
+    },
+    {
+      "level": "stock_only",
+      "reason": "not_used",
+      "stock_days": 0,
+      "kernel": "theta_qty"
+    },
+    {
+      "level": "market_only",
+      "reason": "not_used",
+      "stock_days": 0,
+      "kernel": "theta_qty"
+    },
+    {
+      "level": "cell",
+      "reason": "cell",
+      "stock_days": 5709,
+      "kernel": "theta_price_ticks"
+    },
+    {
+      "level": "market_only",
+      "reason": "missing_stock_feature",
+      "stock_days": 2,
+      "kernel": "theta_price_ticks"
+    },
+    {
+      "level": "stock_only",
+      "reason": "not_used",
+      "stock_days": 0,
+      "kernel": "theta_price_ticks"
+    },
+    {
+      "level": "shared",
+      "reason": "not_used",
+      "stock_days": 0,
+      "kernel": "theta_price_ticks"
+    },
+    {
+      "level": "cell",
+      "reason": "cell",
+      "stock_days": 5709,
+      "kernel": "theta_bbo_ticks"
+    },
+    {
+      "level": "market_only",
+      "reason": "missing_stock_feature",
+      "stock_days": 2,
+      "kernel": "theta_bbo_ticks"
+    },
+    {
+      "level": "stock_only",
+      "reason": "not_used",
+      "stock_days": 0,
+      "kernel": "theta_bbo_ticks"
+    },
+    {
+      "level": "shared",
+      "reason": "not_used",
+      "stock_days": 0,
+      "kernel": "theta_bbo_ticks"
+    },
+    {
+      "level": "cell",
+      "reason": "cell",
+      "stock_days": 5711,
+      "kernel": "theta_marketability_ticks"
+    },
+    {
+      "level": "stock_only",
+      "reason": "not_used",
+      "stock_days": 0,
+      "kernel": "theta_marketability_ticks"
+    },
+    {
+      "level": "market_only",
+      "reason": "not_used",
+      "stock_days": 0,
+      "kernel": "theta_marketability_ticks"
+    },
+    {
+      "level": "shared",
+      "reason": "not_used",
+      "stock_days": 0,
+      "kernel": "theta_marketability_ticks"
+    }
+  ],
+  "files": {
+    "cells.parquet": "75002776c4320ffb0918227a401ee2f262fe47252ac535549585b3c1362c3b23",
+    "cells.csv": "5fe9378560b404beb49a927b73b44e1df9cdaf97ce3d10ef5a973900c7298589",
+    "fallback_usage.csv": "d8184d0dfd017ad9bd0e5560f61cc8b27e1c266ace8a18902725a8b41cbb7e5a"
+  }
+}

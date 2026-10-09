@@ -1,0 +1,13 @@
+{
+  "sealed": true,
+  "status": "canary_complete",
+  "canary": true,
+  "execution_revision": "5e1b5cf9f0587597522adfb58eb07a9ff5f0e220",
+  "panel_sha256": "1c1700c32d440c5c2b18387ac20143242254ae866bd3ae774759474a2b96ee9e",
+  "config_sha256": "52f3ca20631928afcc6df3915b08a98903b9af65718335ec09531f39b8d79c27",
+  "checked_file_count": 21,
+  "sha256sums_sha256": "d0a1af67810a034c7136f17014e8a3593339bb14a8ed10598ccfdcd97ec91c69",
+  "hash_check_exit_code": 0,
+  "sealed_at_utc": "2026-10-09T16:12:17.671089+00:00",
+  "policy": "run root immutable after sealing"
+}

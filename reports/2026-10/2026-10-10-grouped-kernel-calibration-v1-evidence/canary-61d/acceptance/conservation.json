@@ -1,0 +1,68 @@
+{
+  "theta_wall_seconds": {
+    "panel_stock_days": 174541,
+    "resolved_stock_days": 174541,
+    "level_stock_days": {
+      "cell": 174521,
+      "stock_only": 0,
+      "market_only": 20,
+      "shared": 0
+    },
+    "passed": true
+  },
+  "theta_events": {
+    "panel_stock_days": 174541,
+    "resolved_stock_days": 174541,
+    "level_stock_days": {
+      "cell": 174209,
+      "stock_only": 0,
+      "market_only": 332,
+      "shared": 0
+    },
+    "passed": true
+  },
+  "theta_qty": {
+    "panel_stock_days": 174541,
+    "resolved_stock_days": 174541,
+    "level_stock_days": {
+      "cell": 174209,
+      "stock_only": 0,
+      "market_only": 0,
+      "shared": 332
+    },
+    "passed": true
+  },
+  "theta_price_ticks": {
+    "panel_stock_days": 174541,
+    "resolved_stock_days": 174541,
+    "level_stock_days": {
+      "cell": 174521,
+      "stock_only": 0,
+      "market_only": 20,
+      "shared": 0
+    },
+    "passed": true
+  },
+  "theta_bbo_ticks": {
+    "panel_stock_days": 174541,
+    "resolved_stock_days": 174541,
+    "level_stock_days": {
+      "cell": 174521,
+      "stock_only": 0,
+      "market_only": 20,
+      "shared": 0
+    },
+    "passed": true
+  },
+  "theta_marketability_ticks": {
+    "panel_stock_days": 174541,
+    "resolved_stock_days": 174541,
+    "level_stock_days": {
+      "cell": 174535,
+      "stock_only": 0,
+      "market_only": 0,
+      "shared": 6
+    },
+    "passed": true
+  }
+}

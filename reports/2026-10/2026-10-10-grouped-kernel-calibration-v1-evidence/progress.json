@@ -1,0 +1,30 @@
+{
+  "status": "complete",
+  "stage": "accepted",
+  "stages": {
+    "read_and_validate": {
+      "wall_seconds": 5.275436374358833,
+      "peak_tree_rss_bytes": 1235587072
+    },
+    "fit_models": {
+      "wall_seconds": 929.4186232211068,
+      "peak_tree_rss_bytes": 20613713920
+    },
+    "boundaries_and_assignment": {
+      "wall_seconds": 4.265300806611776,
+      "peak_tree_rss_bytes": 1397772288
+    },
+    "level_and_annual_centers": {
+      "wall_seconds": 13.109654649160802,
+      "peak_tree_rss_bytes": 1882927104
+    },
+    "resolve_and_tracking": {
+      "wall_seconds": 6.392382185906172,
+      "peak_tree_rss_bytes": 2188812288
+    },
+    "write_outputs": {
+      "wall_seconds": 1.8927438035607338,
+      "peak_tree_rss_bytes": 1813762048
+    }
+  }
+}

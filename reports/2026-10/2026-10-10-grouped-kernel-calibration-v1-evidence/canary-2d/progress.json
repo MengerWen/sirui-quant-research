@@ -1,0 +1,30 @@
+{
+  "status": "canary_complete",
+  "stage": "accepted",
+  "stages": {
+    "read_and_validate": {
+      "wall_seconds": 12.05060647893697,
+      "peak_tree_rss_bytes": 1246752768
+    },
+    "fit_models": {
+      "wall_seconds": 5.808341615833342,
+      "peak_tree_rss_bytes": 1342808064
+    },
+    "boundaries_and_assignment": {
+      "wall_seconds": 0.23995220195502043,
+      "peak_tree_rss_bytes": 704532480
+    },
+    "level_and_annual_centers": {
+      "wall_seconds": 0.5434211008250713,
+      "peak_tree_rss_bytes": 706191360
+    },
+    "resolve_and_tracking": {
+      "wall_seconds": 0.37543408013880253,
+      "peak_tree_rss_bytes": 709029888
+    },
+    "write_outputs": {
+      "wall_seconds": 0.8545489041134715,
+      "peak_tree_rss_bytes": 389824512
+    }
+  }
+}

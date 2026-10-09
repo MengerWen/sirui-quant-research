@@ -1,0 +1,122 @@
+{
+  "execution_revision": "5e1b5cf9f0587597522adfb58eb07a9ff5f0e220",
+  "science_revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+  "config_sha256": "52f3ca20631928afcc6df3915b08a98903b9af65718335ec09531f39b8d79c27",
+  "command": [
+    "scripts/run_grouped_kernel_calibration.py",
+    "--config",
+    "因子/algobench/configs/grouped_kernel_calibration_szse_v1.yaml",
+    "--precheck-run-root",
+    "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+    "--output-root",
+    "/home/wangly/hdd-store/outputs/sirui/published/grouped-kernel-calibration/szse-v1-5e1b5cf9-20261009T160920Z/canary-2d",
+    "--expected-revision",
+    "5e1b5cf9f0587597522adfb58eb07a9ff5f0e220",
+    "--progress-path",
+    "/home/wangly/hdd-store/outputs/sirui/published/grouped-kernel-calibration/szse-v1-5e1b5cf9-20261009T160920Z/canary-2d/progress.json",
+    "--dates",
+    "2024-12-30",
+    "2025-04-02"
+  ],
+  "started_at_utc": "2026-10-09T16:10:04.966021+00:00",
+  "stages": {
+    "read_and_validate": {
+      "wall_seconds": 12.05060647893697,
+      "peak_tree_rss_bytes": 1246752768
+    },
+    "fit_models": {
+      "wall_seconds": 5.808341615833342,
+      "peak_tree_rss_bytes": 1342808064
+    },
+    "boundaries_and_assignment": {
+      "wall_seconds": 0.23995220195502043,
+      "peak_tree_rss_bytes": 704532480
+    },
+    "level_and_annual_centers": {
+      "wall_seconds": 0.5434211008250713,
+      "peak_tree_rss_bytes": 706191360
+    },
+    "resolve_and_tracking": {
+      "wall_seconds": 0.37543408013880253,
+      "peak_tree_rss_bytes": 709029888
+    },
+    "write_outputs": {
+      "wall_seconds": 0.8545489041134715,
+      "peak_tree_rss_bytes": 389824512
+    }
+  },
+  "defaults": {
+    "fit_workers": 3,
+    "internal_threads": 1,
+    "rss_sample_interval_seconds": 0.1,
+    "zero_std_scale": 1.0,
+    "canary_scientific_acceptance": "report_only_A2_A3",
+    "market_boundary_nesting_canary": "required"
+  },
+  "scratch": {
+    "path": "/home/wangly/hdd-store/scratch/sirui/grouped-kernel-calibration/szse-v1-5e1b5cf9-20261009T160920Z/canary-2d",
+    "purpose": "Python bytecode and task-local temporary files",
+    "retention": "retain through sealing and hash-verified evidence return"
+  },
+  "panel_sha256": "1c1700c32d440c5c2b18387ac20143242254ae866bd3ae774759474a2b96ee9e",
+  "panel_path": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/panel/precheck_panel.parquet",
+  "full_stock_days": 1719612,
+  "dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+  "precheck_config_sha256": "7aaf8b6ed4471ebecd104b91792bd12f55f9613059387f5300a3c1fd81bcaa43",
+  "input_seal_sha256": "db2aef683474eef7f82a59d9820884798de7570860ee9166b7cfe52b4d8ec72e",
+  "stock_days": 5711,
+  "dates": [
+    "2024-12-30",
+    "2025-04-02"
+  ],
+  "canary": true,
+  "precheck_table_sha256": {
+    "group_support": "e39467352effdd69d8a938fdc40b28acc892146c1107d415dfed478f2e7d07b7",
+    "coefficients": "3b776326f474ff60a33d37500c7b6ffdc336c73ab987cf2cd6fc42cf9fb36a7c"
+  },
+  "model_fits": {
+    "activity_slim": {
+      "fit_seconds": 0.2505018590018153,
+      "peak_rss_bytes": 204767232,
+      "train_stock_days": 5684,
+      "train_stocks": 2862
+    },
+    "price_slim": {
+      "fit_seconds": 0.2483127936720848,
+      "peak_rss_bytes": 209186816,
+      "train_stock_days": 5664,
+      "train_stocks": 2860
+    },
+    "bbo_slim": {
+      "fit_seconds": 0.2749329172074795,
+      "peak_rss_bytes": 217419776,
+      "train_stock_days": 5668,
+      "train_stocks": 2861
+    }
+  },
+  "finished_at_utc": "2026-10-09T16:10:27.861945+00:00",
+  "guard_acceptance": {
+    "exit_code": 0,
+    "scope_memory_peak_bytes": 1496707072,
+    "scope_events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "parent_events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "process_references": [],
+    "processes_checked": true
+  }
+}
