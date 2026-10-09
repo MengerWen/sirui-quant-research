@@ -341,6 +341,27 @@ def test_analysis_canary_emits_all_diagnostic_tables(tmp_path):
     assert all(c in result for c in ["revision", "checks", "input_coverage", "defaults", "performance"])
 
 
+def test_full_industry_models_keep_the_coefficient_solver(monkeypatch):
+    import run_grouped_calibration_precheck_analysis as analysis
+    monkeypatch.setenv("SIRUI_PRECHECK_FIT_SOLVER", "highs-ipm")
+    frame = pd.DataFrame({"date": ["2024-12-30"], "code": ["000001"], "industry__A": [1.]})
+    conf = {"seed": 43, "regression": {"full_alphas": [0, .001, .01, .1], "max_train": 20000, "folds": 5,
+                                       "slim_activity": ["a"], "daily_activity": ["d"],
+                                       "slim_price": ["p"], "slim_qty": ["q"]}}
+    calls = []
+
+    def fitted(f, outcome, features, alphas, *args, solver, **kwargs):
+        calls.append((features, solver))
+        return {str(alpha): np.array([0.]) for alpha in alphas}, [], [
+            {"fold": -1, "alpha": alpha, "oof_fit": 0.} for alpha in alphas]
+
+    monkeypatch.setattr(analysis, "crossfit_prediction", fitted)
+    analysis.fit_predictions(frame, conf)
+    full = [(features, solver) for features, solver in calls if "industry__A" in features]
+    assert len(full) == 4 and all(solver == "highs" for _, solver in full)
+    assert all(solver == "highs-ipm" for features, solver in calls if "industry__A" not in features)
+
+
 def test_analysis_requires_all_preconditions_and_rejects_invalid_counts():
     from algobench.grouped_calibration_precheck import KERNELS, validate_l2_counts, validate_analysis_acceptance
     complete = dict(l2_complete=True, timing_gate=True, counts_conserved=True, rq_dates_verified=True)

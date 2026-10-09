@@ -90,7 +90,8 @@ def fit_predictions(f, conf):
                 alphas = [0]
             predictions, coefs, fit_rows = crossfit_prediction(f, "y_" + kernel, features, alphas,
                 conf["seed"], conf["regression"]["max_train"], conf["regression"]["folds"], workers=int(os.environ.get("SIRUI_PRECHECK_FIT_WORKERS", "1")),
-                solver=os.environ.get("SIRUI_PRECHECK_FIT_SOLVER", "highs"))
+                # 完整行业哑变量与截距共线；系数审计需要固定同一求解器选解。
+                solver="highs" if model == "full" else os.environ.get("SIRUI_PRECHECK_FIT_SOLVER", "highs"))
             for row in coefs:
                 row.update(kernel=kernel, model=model)
             for row in fit_rows:
@@ -497,6 +498,7 @@ def run_analysis(panel, conf, output, revision, canary=False, acceptance=None, c
                            "cell_market_boundaries": "day equal weighted inverted CDF", "full_alpha_selection": "highest outer OOF fit; smaller alpha on ties", "seed": conf["seed"], "analysis_workers": int(os.environ.get("SIRUI_PRECHECK_ANALYSIS_WORKERS", "1")),
                            "fit_workers": int(os.environ.get("SIRUI_PRECHECK_FIT_WORKERS", "1")),
                            "fit_solver": os.environ.get("SIRUI_PRECHECK_FIT_SOLVER", "highs"),
+                           "full_fit_solver": "highs",
                            "mechanism_solver": os.environ.get("SIRUI_PRECHECK_MECHANISM_SOLVER", "highs"),
                            "cached_preprocessing": os.environ.get("SIRUI_PRECHECK_CACHE", "1") == "1",
                            "standardization": "complete training fold before sampling", "stock_folds": "all L2 pool stocks",
