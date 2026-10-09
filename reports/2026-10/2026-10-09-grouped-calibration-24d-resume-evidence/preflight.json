@@ -1,0 +1,4327 @@
+{
+  "status": "passed",
+  "checked_at": "2026-10-09T07:24:29.374565+00:00",
+  "scientific_execution_identity": {
+    "scientific_revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+    "checkout_revision": "8040e8b7d35fa9aa95956944c4f00407abd30251",
+    "scientific_git_objects": {
+      "因子/algobench/src": "2570ec578f4cd554f411736272336f7d37416db3",
+      "因子/algobench/configs": "9b9cd58ad1571d3901ba893484f096807f152de6",
+      "因子/lowlat/src": "b2ac2358a3a36f95d22f9df99fb71e33851919d1",
+      "lv2_snapshot_workspace/src": "a690de8ffe58526ca42a0e6302cf2c05ce99e695",
+      "reports/2026-08": "9f879944cd5317eab137b7d67430796c5b5afd49",
+      "scripts/calibrate_kernel_scales.py": "26436f8675e8712008c18ee986d9448896dd47da",
+      "scripts/run_open5m_kernel_calibration_szse_history.py": "0f2aef0449b2acf2b094c1bc33bff75df7639bbf",
+      "scripts/fetch_grouped_calibration_precheck_rqdata.py": "7dcabbf2d1336f0a7a4f1e33347f1e6622714082",
+      "scripts/build_grouped_calibration_precheck_panel.py": "2f9d2bc629e0544d031d01160a5795236bb3402d",
+      "scripts/run_grouped_calibration_precheck_analysis.py": "744ddf82d6b83da38d4f774e274be071f7487460",
+      "scripts/run_guarded.py": "e72d8a5027e1ac045345c74f3c77249e5367aaea",
+      "scripts/_guard_sentinel.py": "7afb8d4b3f225d3525c5b5ffd29dc5f953c2ac91",
+      "scripts/server-env.sh": "ffddfbd57c03e40660e8288f6ce13d047230fb7c"
+    },
+    "data_access_changes": [
+      "lv2_snapshot_workspace/src/snapshot/io.py",
+      "lv2_snapshot_workspace/src/snapshot/query_plan.py",
+      "lv2_snapshot_workspace/src/snapshot/scheduler.py",
+      "scripts/run_open5m_kernel_calibration_szse_history.py",
+      "scripts/build_grouped_calibration_precheck_panel.py"
+    ]
+  },
+  "paused": {
+    "status": "paused_by_user",
+    "instruction": "再暂停当前计算",
+    "paused_at": "2026-10-09T06:22:49.995737+00:00",
+    "paused_stage": "l2",
+    "resume_id": "serial-resume-20261009T022624Z",
+    "business_revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+    "checkout_revision": "53bb0b4099eeeb38d901a65918e597dd504047df",
+    "automatic_continuation_disabled": true,
+    "results_preserved": true,
+    "completed_date_count": 577,
+    "total_date_count": 601,
+    "remaining_date_count": 24,
+    "last_completed_date": "2026-05-26",
+    "progress_updated_at": "2026-10-09T06:20:03.282663+00:00",
+    "verification": {
+      "local_controller_exited": true,
+      "local_controller_pid": 10616,
+      "wangly_task_processes": 0,
+      "scope": "guard-gc-remaining-01c7e85b-serial-resume-20261009T022624Z-4fdd25f8.scope",
+      "scope_state": {
+        "ActiveState": "inactive",
+        "SubState": "dead",
+        "ControlGroup": ""
+      }
+    },
+    "history": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/pause-20261009T062249Z",
+    "snapshot_sha256": {
+      "PAUSED-before-pause.json": "129b3d7193f286f6dc7cfbd0bb1cf986834aeb8bad74d391998038f2aa3b31d1",
+      "RESUMED-before-pause.json": "267e03a903df71bc3572d26591ce2f81519b66d9d5927def1b4a291bd65c203d",
+      "progress.json": "32614bca37cc891d964c8e3b2d1fd85b8ec88f753ea158f6cf5cf81dcdff5a67",
+      "l2_stage.json": "c1b93aa7d87a03baf3054568082b233558ef384526f399c3684cf3aaf29d9b67",
+      "run_manifest.json": "c97913357ec3e088b32624e63f56717c24eef7bd0d3e6e9dce305f8a1fc584e1",
+      "execution-identity.json": "a42727f4ea416bc9cbacfde6a43849ed41af298522a53c39812305af1695cb53"
+    }
+  },
+  "runtime": {
+    "SIRUI_COMPUTE_WORKERS": "16",
+    "SIRUI_COMPUTE_QUEUE_DEPTH": "32",
+    "SIRUI_EXTRACT_WORKERS": "2",
+    "SIRUI_PARSER_THREADS_PER_STREAM": "8",
+    "SIRUI_MATERIALIZED_DAY_LIMIT": "2",
+    "SIRUI_CPU_QUOTA": "16",
+    "PYTHONPYCACHEPREFIX": "/tmp/wangly-gc-bf500fe2-20261008T155000Z-pycache",
+    "SIRUI_PRECHECK_ANALYSIS_WORKERS": "16",
+    "SIRUI_PRECHECK_FIT_WORKERS": "16",
+    "SIRUI_CALIBRATION_HOT_ROOT": "/tmp/wangly-gc-serial-resume-20261009T022624Z-hot"
+  },
+  "scratch": {
+    "path": "/home/wangly/hdd-store/scratch/sirui/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+    "recovery_use": "resumable L2 calibration working material",
+    "retention": "retain after acceptance; cleanup requires separate authorization"
+  },
+  "remaining_phase": {
+    "launcher": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/launcher-remaining-serial-resume-20261009T022624Z.sh",
+    "launcher_log": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/launcher-remaining.log",
+    "formal_log": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/remaining-formal.log",
+    "guard_manifest_pointer": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/serial-resume-20261009T022624Z-remaining-guard.pointer",
+    "progress": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/progress.json",
+    "guard_manifest": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/serial-resume-20261009T022624Z-remaining-guard.json"
+  },
+  "timing_budget_defaults": {
+    "l2_seconds": 32454,
+    "rq_seconds": 7200,
+    "analysis_seconds": 18000,
+    "basis": "researcher-authorized full601 thresholds"
+  },
+  "saved_date_count": 577,
+  "saved_stock_days": 1650180,
+  "saved_dates": [
+    "2024-01-02",
+    "2024-01-03",
+    "2024-01-04",
+    "2024-01-05",
+    "2024-01-08",
+    "2024-01-09",
+    "2024-01-10",
+    "2024-01-11",
+    "2024-01-12",
+    "2024-01-15",
+    "2024-01-16",
+    "2024-01-17",
+    "2024-01-18",
+    "2024-01-19",
+    "2024-01-22",
+    "2024-01-23",
+    "2024-01-24",
+    "2024-01-25",
+    "2024-01-26",
+    "2024-01-29",
+    "2024-01-30",
+    "2024-01-31",
+    "2024-02-01",
+    "2024-02-02",
+    "2024-02-05",
+    "2024-02-06",
+    "2024-02-07",
+    "2024-02-08",
+    "2024-02-19",
+    "2024-02-20",
+    "2024-02-21",
+    "2024-02-22",
+    "2024-02-23",
+    "2024-02-26",
+    "2024-02-27",
+    "2024-02-28",
+    "2024-02-29",
+    "2024-03-01",
+    "2024-03-04",
+    "2024-03-05",
+    "2024-03-06",
+    "2024-03-07",
+    "2024-03-08",
+    "2024-03-11",
+    "2024-03-12",
+    "2024-03-13",
+    "2024-03-14",
+    "2024-03-15",
+    "2024-03-18",
+    "2024-03-19",
+    "2024-03-20",
+    "2024-03-21",
+    "2024-03-22",
+    "2024-03-25",
+    "2024-03-26",
+    "2024-03-27",
+    "2024-03-28",
+    "2024-03-29",
+    "2024-04-01",
+    "2024-04-02",
+    "2024-04-03",
+    "2024-04-08",
+    "2024-04-09",
+    "2024-04-10",
+    "2024-04-11",
+    "2024-04-12",
+    "2024-04-15",
+    "2024-04-16",
+    "2024-04-17",
+    "2024-04-18",
+    "2024-04-19",
+    "2024-04-22",
+    "2024-04-23",
+    "2024-04-24",
+    "2024-04-25",
+    "2024-04-26",
+    "2024-04-29",
+    "2024-04-30",
+    "2024-05-06",
+    "2024-05-07",
+    "2024-05-08",
+    "2024-05-09",
+    "2024-05-10",
+    "2024-05-13",
+    "2024-05-14",
+    "2024-05-15",
+    "2024-05-16",
+    "2024-05-17",
+    "2024-05-20",
+    "2024-05-21",
+    "2024-05-22",
+    "2024-05-23",
+    "2024-05-24",
+    "2024-05-27",
+    "2024-05-28",
+    "2024-05-29",
+    "2024-05-30",
+    "2024-05-31",
+    "2024-06-03",
+    "2024-06-04",
+    "2024-06-05",
+    "2024-06-06",
+    "2024-06-07",
+    "2024-06-11",
+    "2024-06-12",
+    "2024-06-13",
+    "2024-06-14",
+    "2024-06-17",
+    "2024-06-18",
+    "2024-06-19",
+    "2024-06-20",
+    "2024-06-21",
+    "2024-06-24",
+    "2024-06-25",
+    "2024-06-26",
+    "2024-06-27",
+    "2024-06-28",
+    "2024-07-01",
+    "2024-07-02",
+    "2024-07-03",
+    "2024-07-04",
+    "2024-07-05",
+    "2024-07-08",
+    "2024-07-09",
+    "2024-07-10",
+    "2024-07-11",
+    "2024-07-12",
+    "2024-07-15",
+    "2024-07-16",
+    "2024-07-17",
+    "2024-07-18",
+    "2024-07-19",
+    "2024-07-22",
+    "2024-07-23",
+    "2024-07-24",
+    "2024-07-25",
+    "2024-07-26",
+    "2024-07-29",
+    "2024-07-30",
+    "2024-07-31",
+    "2024-08-01",
+    "2024-08-02",
+    "2024-08-05",
+    "2024-08-06",
+    "2024-08-07",
+    "2024-08-08",
+    "2024-08-09",
+    "2024-08-12",
+    "2024-08-13",
+    "2024-08-14",
+    "2024-08-15",
+    "2024-08-16",
+    "2024-08-19",
+    "2024-08-20",
+    "2024-08-21",
+    "2024-08-22",
+    "2024-08-23",
+    "2024-08-26",
+    "2024-08-27",
+    "2024-08-28",
+    "2024-08-29",
+    "2024-08-30",
+    "2024-09-02",
+    "2024-09-03",
+    "2024-09-04",
+    "2024-09-05",
+    "2024-09-06",
+    "2024-09-09",
+    "2024-09-10",
+    "2024-09-11",
+    "2024-09-12",
+    "2024-09-13",
+    "2024-09-18",
+    "2024-09-19",
+    "2024-09-20",
+    "2024-09-23",
+    "2024-09-24",
+    "2024-09-25",
+    "2024-09-26",
+    "2024-09-27",
+    "2024-09-30",
+    "2024-10-08",
+    "2024-10-09",
+    "2024-10-10",
+    "2024-10-11",
+    "2024-10-14",
+    "2024-10-15",
+    "2024-10-16",
+    "2024-10-17",
+    "2024-10-18",
+    "2024-10-21",
+    "2024-10-22",
+    "2024-10-23",
+    "2024-10-24",
+    "2024-10-25",
+    "2024-10-28",
+    "2024-10-29",
+    "2024-10-30",
+    "2024-10-31",
+    "2024-11-01",
+    "2024-11-04",
+    "2024-11-05",
+    "2024-11-06",
+    "2024-11-07",
+    "2024-11-08",
+    "2024-11-11",
+    "2024-11-12",
+    "2024-11-13",
+    "2024-11-14",
+    "2024-11-15",
+    "2024-11-18",
+    "2024-11-19",
+    "2024-11-20",
+    "2024-11-21",
+    "2024-11-22",
+    "2024-11-25",
+    "2024-11-26",
+    "2024-11-27",
+    "2024-11-28",
+    "2024-11-29",
+    "2024-12-02",
+    "2024-12-03",
+    "2024-12-04",
+    "2024-12-05",
+    "2024-12-06",
+    "2024-12-09",
+    "2024-12-10",
+    "2024-12-11",
+    "2024-12-12",
+    "2024-12-13",
+    "2024-12-16",
+    "2024-12-17",
+    "2024-12-18",
+    "2024-12-19",
+    "2024-12-20",
+    "2024-12-23",
+    "2024-12-24",
+    "2024-12-25",
+    "2024-12-26",
+    "2024-12-27",
+    "2024-12-30",
+    "2024-12-31",
+    "2025-01-02",
+    "2025-01-03",
+    "2025-01-06",
+    "2025-01-07",
+    "2025-01-08",
+    "2025-01-09",
+    "2025-01-10",
+    "2025-01-13",
+    "2025-01-14",
+    "2025-01-15",
+    "2025-01-16",
+    "2025-01-17",
+    "2025-01-20",
+    "2025-01-21",
+    "2025-01-22",
+    "2025-01-23",
+    "2025-01-24",
+    "2025-01-27",
+    "2025-02-05",
+    "2025-02-06",
+    "2025-02-07",
+    "2025-02-10",
+    "2025-02-11",
+    "2025-02-12",
+    "2025-02-13",
+    "2025-02-14",
+    "2025-02-17",
+    "2025-02-18",
+    "2025-02-19",
+    "2025-02-20",
+    "2025-02-21",
+    "2025-02-24",
+    "2025-02-25",
+    "2025-02-26",
+    "2025-02-27",
+    "2025-02-28",
+    "2025-03-03",
+    "2025-03-04",
+    "2025-03-05",
+    "2025-03-06",
+    "2025-03-07",
+    "2025-03-10",
+    "2025-03-11",
+    "2025-03-12",
+    "2025-03-13",
+    "2025-03-14",
+    "2025-03-17",
+    "2025-03-18",
+    "2025-03-19",
+    "2025-03-20",
+    "2025-03-21",
+    "2025-03-24",
+    "2025-03-25",
+    "2025-03-26",
+    "2025-03-27",
+    "2025-03-28",
+    "2025-03-31",
+    "2025-04-01",
+    "2025-04-02",
+    "2025-04-03",
+    "2025-04-07",
+    "2025-04-08",
+    "2025-04-09",
+    "2025-04-10",
+    "2025-04-11",
+    "2025-04-14",
+    "2025-04-15",
+    "2025-04-16",
+    "2025-04-17",
+    "2025-04-18",
+    "2025-04-21",
+    "2025-04-22",
+    "2025-04-23",
+    "2025-04-24",
+    "2025-04-25",
+    "2025-04-28",
+    "2025-04-29",
+    "2025-04-30",
+    "2025-05-06",
+    "2025-05-07",
+    "2025-05-08",
+    "2025-05-09",
+    "2025-05-12",
+    "2025-05-13",
+    "2025-05-14",
+    "2025-05-15",
+    "2025-05-16",
+    "2025-05-19",
+    "2025-05-20",
+    "2025-05-21",
+    "2025-05-22",
+    "2025-05-23",
+    "2025-05-26",
+    "2025-05-27",
+    "2025-05-28",
+    "2025-05-29",
+    "2025-05-30",
+    "2025-06-03",
+    "2025-06-04",
+    "2025-06-05",
+    "2025-06-06",
+    "2025-06-09",
+    "2025-06-10",
+    "2025-06-11",
+    "2025-06-12",
+    "2025-06-13",
+    "2025-06-16",
+    "2025-06-17",
+    "2025-06-18",
+    "2025-06-19",
+    "2025-06-20",
+    "2025-06-23",
+    "2025-06-24",
+    "2025-06-25",
+    "2025-06-26",
+    "2025-06-27",
+    "2025-06-30",
+    "2025-07-01",
+    "2025-07-02",
+    "2025-07-03",
+    "2025-07-04",
+    "2025-07-07",
+    "2025-07-08",
+    "2025-07-09",
+    "2025-07-10",
+    "2025-07-11",
+    "2025-07-14",
+    "2025-07-15",
+    "2025-07-16",
+    "2025-07-17",
+    "2025-07-18",
+    "2025-07-21",
+    "2025-07-22",
+    "2025-07-23",
+    "2025-07-24",
+    "2025-07-25",
+    "2025-07-28",
+    "2025-07-29",
+    "2025-07-30",
+    "2025-07-31",
+    "2025-08-01",
+    "2025-08-04",
+    "2025-08-05",
+    "2025-08-06",
+    "2025-08-07",
+    "2025-08-08",
+    "2025-08-11",
+    "2025-08-12",
+    "2025-08-13",
+    "2025-08-14",
+    "2025-08-15",
+    "2025-08-18",
+    "2025-08-19",
+    "2025-08-20",
+    "2025-08-21",
+    "2025-08-22",
+    "2025-08-25",
+    "2025-08-26",
+    "2025-08-27",
+    "2025-08-28",
+    "2025-08-29",
+    "2025-09-01",
+    "2025-09-02",
+    "2025-09-03",
+    "2025-09-04",
+    "2025-09-05",
+    "2025-09-08",
+    "2025-09-09",
+    "2025-09-10",
+    "2025-09-11",
+    "2025-09-12",
+    "2025-09-15",
+    "2025-09-16",
+    "2025-09-17",
+    "2025-09-18",
+    "2025-09-19",
+    "2025-09-22",
+    "2025-09-23",
+    "2025-09-24",
+    "2025-09-25",
+    "2025-09-26",
+    "2025-09-29",
+    "2025-09-30",
+    "2025-10-09",
+    "2025-10-10",
+    "2025-10-13",
+    "2025-10-14",
+    "2025-10-15",
+    "2025-10-16",
+    "2025-10-17",
+    "2025-10-20",
+    "2025-10-21",
+    "2025-10-22",
+    "2025-10-23",
+    "2025-10-24",
+    "2025-10-27",
+    "2025-10-28",
+    "2025-10-29",
+    "2025-10-30",
+    "2025-10-31",
+    "2025-11-03",
+    "2025-11-04",
+    "2025-11-05",
+    "2025-11-06",
+    "2025-11-07",
+    "2025-11-10",
+    "2025-11-11",
+    "2025-11-12",
+    "2025-11-13",
+    "2025-11-14",
+    "2025-11-17",
+    "2025-11-18",
+    "2025-11-19",
+    "2025-11-20",
+    "2025-11-21",
+    "2025-11-24",
+    "2025-11-25",
+    "2025-11-26",
+    "2025-11-27",
+    "2025-11-28",
+    "2025-12-01",
+    "2025-12-02",
+    "2025-12-03",
+    "2025-12-04",
+    "2025-12-05",
+    "2025-12-08",
+    "2025-12-09",
+    "2025-12-10",
+    "2025-12-11",
+    "2025-12-12",
+    "2025-12-15",
+    "2025-12-16",
+    "2025-12-17",
+    "2025-12-18",
+    "2025-12-19",
+    "2025-12-22",
+    "2025-12-23",
+    "2025-12-24",
+    "2025-12-25",
+    "2025-12-26",
+    "2025-12-29",
+    "2025-12-30",
+    "2025-12-31",
+    "2026-01-05",
+    "2026-01-06",
+    "2026-01-07",
+    "2026-01-08",
+    "2026-01-09",
+    "2026-01-12",
+    "2026-01-13",
+    "2026-01-14",
+    "2026-01-15",
+    "2026-01-16",
+    "2026-01-19",
+    "2026-01-20",
+    "2026-01-21",
+    "2026-01-22",
+    "2026-01-23",
+    "2026-01-26",
+    "2026-01-27",
+    "2026-01-28",
+    "2026-01-29",
+    "2026-01-30",
+    "2026-02-02",
+    "2026-02-03",
+    "2026-02-04",
+    "2026-02-05",
+    "2026-02-06",
+    "2026-02-09",
+    "2026-02-10",
+    "2026-02-11",
+    "2026-02-12",
+    "2026-02-13",
+    "2026-02-24",
+    "2026-02-25",
+    "2026-02-26",
+    "2026-02-27",
+    "2026-03-02",
+    "2026-03-03",
+    "2026-03-04",
+    "2026-03-05",
+    "2026-03-06",
+    "2026-03-09",
+    "2026-03-10",
+    "2026-03-11",
+    "2026-03-12",
+    "2026-03-13",
+    "2026-03-16",
+    "2026-03-17",
+    "2026-03-18",
+    "2026-03-19",
+    "2026-03-20",
+    "2026-03-23",
+    "2026-03-24",
+    "2026-03-25",
+    "2026-03-26",
+    "2026-03-27",
+    "2026-03-30",
+    "2026-03-31",
+    "2026-04-01",
+    "2026-04-02",
+    "2026-04-03",
+    "2026-04-07",
+    "2026-04-08",
+    "2026-04-09",
+    "2026-04-10",
+    "2026-04-13",
+    "2026-04-14",
+    "2026-04-15",
+    "2026-04-16",
+    "2026-04-17",
+    "2026-04-20",
+    "2026-04-21",
+    "2026-04-22",
+    "2026-04-23",
+    "2026-04-24",
+    "2026-04-27",
+    "2026-04-28",
+    "2026-04-29",
+    "2026-04-30",
+    "2026-05-06",
+    "2026-05-07",
+    "2026-05-08",
+    "2026-05-11",
+    "2026-05-12",
+    "2026-05-13",
+    "2026-05-14",
+    "2026-05-15",
+    "2026-05-18",
+    "2026-05-19",
+    "2026-05-20",
+    "2026-05-21",
+    "2026-05-22",
+    "2026-05-25",
+    "2026-05-26"
+  ],
+  "remaining_dates": [
+    "2026-05-27",
+    "2026-05-28",
+    "2026-05-29",
+    "2026-06-01",
+    "2026-06-02",
+    "2026-06-03",
+    "2026-06-04",
+    "2026-06-05",
+    "2026-06-08",
+    "2026-06-09",
+    "2026-06-10",
+    "2026-06-11",
+    "2026-06-12",
+    "2026-06-15",
+    "2026-06-16",
+    "2026-06-17",
+    "2026-06-18",
+    "2026-06-22",
+    "2026-06-23",
+    "2026-06-24",
+    "2026-06-25",
+    "2026-06-26",
+    "2026-06-29",
+    "2026-06-30"
+  ],
+  "saved_receipts": [
+    {
+      "date": "2025-04-02",
+      "stock_days": 2863,
+      "receipt_sha256": "6c457bd5fd2aaa6f4fa5a562035d38ad5629410ef2bc57eca4aa8bcb8f3aa600"
+    },
+    {
+      "date": "2024-12-30",
+      "stock_days": 2848,
+      "receipt_sha256": "fc2aaf00029d37da127740ab1b041416b1531f26b6bd1b22ad1b37bb037d347d"
+    },
+    {
+      "date": "2024-01-02",
+      "stock_days": 2839,
+      "receipt_sha256": "f86d3ea6c8ce3c26a09e9522870db9fe1e4524c4c7907bc9ef7d49e38f507569"
+    },
+    {
+      "date": "2024-01-03",
+      "stock_days": 2839,
+      "receipt_sha256": "0a0b418cfa5b4695f385498849a4ca4e3580a5a59054f96ebc773ead3450e4b4"
+    },
+    {
+      "date": "2024-01-04",
+      "stock_days": 2839,
+      "receipt_sha256": "29ddcd96c8b43abc79f253a8d9b4299d7171a65937fac30341980f772b6bce71"
+    },
+    {
+      "date": "2024-01-05",
+      "stock_days": 2839,
+      "receipt_sha256": "b36542f99289950e830e476f59cd75e9ef560c2c09bb18b9c80d6f55fa81b2a9"
+    },
+    {
+      "date": "2024-01-08",
+      "stock_days": 2839,
+      "receipt_sha256": "9f6258e86f6592a9a13bf39cb5ff5cf7fd91425e6c64a5be212c646834cf4af0"
+    },
+    {
+      "date": "2024-01-09",
+      "stock_days": 2839,
+      "receipt_sha256": "6c8ef9aec414826c6ec35dabfe49e68e6c6a16f30c2d116bb07d2113e34ed824"
+    },
+    {
+      "date": "2024-01-10",
+      "stock_days": 2839,
+      "receipt_sha256": "fd68da382d7726c08b69929291b5df1c4148ff262b2dd0ddc53d80180d2e054c"
+    },
+    {
+      "date": "2024-01-11",
+      "stock_days": 2840,
+      "receipt_sha256": "e0e879aec0c694df36355475f32f33cd47961366dea464f8a71a0b0922ad8689"
+    },
+    {
+      "date": "2024-01-12",
+      "stock_days": 2840,
+      "receipt_sha256": "50e7592a6c20d3041d2933850dd43f548b63c255d99462e7663a41a5d16e2bb3"
+    },
+    {
+      "date": "2024-01-15",
+      "stock_days": 2840,
+      "receipt_sha256": "83ecacf46cd2fd41e8b64b914182d59590c1fd6dd37b74ba01c392e0ddcb896e"
+    },
+    {
+      "date": "2024-01-16",
+      "stock_days": 2841,
+      "receipt_sha256": "3d812e0cc647b3928334c97c9cddec82bd51ac5ae4489537f5f90298831d5ef7"
+    },
+    {
+      "date": "2024-01-17",
+      "stock_days": 2841,
+      "receipt_sha256": "6bd58a6b869e0a6d81d74514988b07b9e2242a5ecafa4ad2ef2262ee57e38d61"
+    },
+    {
+      "date": "2024-01-18",
+      "stock_days": 2841,
+      "receipt_sha256": "845afb52d84992c59e98cee1d13ac8a7b813c30954756ce867c2fcff055cf910"
+    },
+    {
+      "date": "2024-01-19",
+      "stock_days": 2842,
+      "receipt_sha256": "72c79bf0621514077efd0db6c6e1707dd53de493cc6a9a6214ca9e4f967507f5"
+    },
+    {
+      "date": "2024-01-22",
+      "stock_days": 2842,
+      "receipt_sha256": "b1dbd71015ffc1e92c5b36edf9842976349fe172108befd89300df68eeda6144"
+    },
+    {
+      "date": "2024-01-23",
+      "stock_days": 2842,
+      "receipt_sha256": "ec3954a87c0d78108d68de8e1b245d6460b53b291c07ec644a4db4b60d1c6dfa"
+    },
+    {
+      "date": "2024-01-24",
+      "stock_days": 2843,
+      "receipt_sha256": "28d4f99429807db4a21216e25f6da8a746d80cc5b85a9a2a93edf8bb0284fe90"
+    },
+    {
+      "date": "2024-01-25",
+      "stock_days": 2843,
+      "receipt_sha256": "c9442b06c4adddf1785db1f0693616425fc77d3d0f409473cde83c537421d49f"
+    },
+    {
+      "date": "2024-01-26",
+      "stock_days": 2842,
+      "receipt_sha256": "f7a80520a3c503afa7301eb511bae2e8f6538f8fd281d78597ed7a70a1d1c905"
+    },
+    {
+      "date": "2024-01-29",
+      "stock_days": 2842,
+      "receipt_sha256": "dbcac1827b09f86ba99d6ffe18d53250bb0d05b35e322701d25ceee531555e6f"
+    },
+    {
+      "date": "2024-01-30",
+      "stock_days": 2842,
+      "receipt_sha256": "f472f699c7baa354cd3dd7754f0e975ea5721c743309568b1e2cd5a6e22fdd56"
+    },
+    {
+      "date": "2024-01-31",
+      "stock_days": 2842,
+      "receipt_sha256": "282a943753b733866f0b4ef1338abe6ce87062a66be7437bf9abda8da3ebb786"
+    },
+    {
+      "date": "2024-02-01",
+      "stock_days": 2842,
+      "receipt_sha256": "1398d00caa719d4dc558cbd494a722f407b5ab1d36d6f3b5788a8f46bcf9a8ba"
+    },
+    {
+      "date": "2024-02-02",
+      "stock_days": 2843,
+      "receipt_sha256": "d52d9e3cb7af6537b999b35a0e81cdebf8b5530ebb770c35769c2cfd58a8a632"
+    },
+    {
+      "date": "2024-02-05",
+      "stock_days": 2843,
+      "receipt_sha256": "2f8bb1e78e5c5c379f54aa387cff204c588e8ca8cb7d4afc9bba3171ea6f721e"
+    },
+    {
+      "date": "2024-02-06",
+      "stock_days": 2843,
+      "receipt_sha256": "361376c82291317d83dcb274256ce81fbff4caa55f7d5e148645c7a984de75f4"
+    },
+    {
+      "date": "2024-02-07",
+      "stock_days": 2843,
+      "receipt_sha256": "59546f5e9660dd3acd85fd6240f60814b2ae91ae8d3570e6dad39db10c2d86d4"
+    },
+    {
+      "date": "2024-02-08",
+      "stock_days": 2843,
+      "receipt_sha256": "a0794fc4e5ad81d380ee91684e4c1f06312404cba60e98756439a1c256cc36ae"
+    },
+    {
+      "date": "2024-02-19",
+      "stock_days": 2843,
+      "receipt_sha256": "e2ea26386c56831464ed9836948fc641b1a7460ea438ecc30a84a64d2ee5a0c7"
+    },
+    {
+      "date": "2024-02-20",
+      "stock_days": 2843,
+      "receipt_sha256": "54b8fc31a86f783c4d05692a302a597bf448486f9b28af0c90cd4f2091c54c6b"
+    },
+    {
+      "date": "2024-02-21",
+      "stock_days": 2843,
+      "receipt_sha256": "6bd8af6b7ddcc27831b03ea69814d02b9fbbff6398d6764a0b3470181e623235"
+    },
+    {
+      "date": "2024-02-22",
+      "stock_days": 2843,
+      "receipt_sha256": "c033dda8e45b16781eef8e28ee052caa4caeb7aa0c58e850264acd926e461931"
+    },
+    {
+      "date": "2024-02-23",
+      "stock_days": 2843,
+      "receipt_sha256": "3fb599b4fc379d1a12a89bdf587aae85411956c9cba3f662cb2b99c8253e3284"
+    },
+    {
+      "date": "2024-02-26",
+      "stock_days": 2843,
+      "receipt_sha256": "3fa9b4f981af2024c976ebe63b8618c1cf0434d20b7abdc719f7b82f46a75f00"
+    },
+    {
+      "date": "2024-02-27",
+      "stock_days": 2843,
+      "receipt_sha256": "d48f64c0217a5dead3660aa79256bdcd65d33bcf1146f77724196678dd777a5b"
+    },
+    {
+      "date": "2024-02-28",
+      "stock_days": 2844,
+      "receipt_sha256": "424ae0498e9d497430a1d48c672eabeabb195533bb463de67293ce0ba70e84b6"
+    },
+    {
+      "date": "2024-02-29",
+      "stock_days": 2844,
+      "receipt_sha256": "276c5f69bbf6003650a0235f6d15aa69390f1119b9f75b9ffac8e11c6254e495"
+    },
+    {
+      "date": "2024-03-01",
+      "stock_days": 2844,
+      "receipt_sha256": "d2815a430cb39d0f23e4bb26e89526171f4ba244d5dd7ca6a5978bacfda5319e"
+    },
+    {
+      "date": "2024-03-04",
+      "stock_days": 2844,
+      "receipt_sha256": "fb60f4b52e84aa8d1cbc914bc0c03d5cb8a1a2fedb87a5f9c9a966b74b9c2e05"
+    },
+    {
+      "date": "2024-03-05",
+      "stock_days": 2843,
+      "receipt_sha256": "27c0ac9c981d11e3bec2fde4ac8f39476d85eb69d53ad6e6383fff5568d25bf4"
+    },
+    {
+      "date": "2024-03-06",
+      "stock_days": 2843,
+      "receipt_sha256": "11c5819041613ec0e13aa06bc440f30908bf0ab3b24e6adf59cb5dd36aa258ae"
+    },
+    {
+      "date": "2024-03-07",
+      "stock_days": 2843,
+      "receipt_sha256": "b61163f12e2f64446639a14b46fd5059cb95dac29bc0ed594a047b33066e2c0e"
+    },
+    {
+      "date": "2024-03-08",
+      "stock_days": 2843,
+      "receipt_sha256": "0ec33e4d201a450f51f134bc205e1bfc649378a9f7016a82907876bc27223a28"
+    },
+    {
+      "date": "2024-03-11",
+      "stock_days": 2843,
+      "receipt_sha256": "059e6fed352dfe6369484701a07987e6dbbe5b735347c561286bcf7f64c920ee"
+    },
+    {
+      "date": "2024-03-12",
+      "stock_days": 2843,
+      "receipt_sha256": "0b2522daf156d1edbe85237dd06b0143eb5be5c89b4da8652f53c3bdf553b114"
+    },
+    {
+      "date": "2024-03-13",
+      "stock_days": 2844,
+      "receipt_sha256": "1630cefcdd56a3757254c0746c32cfa66044626a4af04eb49463f2cff3fb11af"
+    },
+    {
+      "date": "2024-03-14",
+      "stock_days": 2844,
+      "receipt_sha256": "37727d83f84847abb9ed754c7c967fd69125cec74bcc48068d718ef15b6ec63d"
+    },
+    {
+      "date": "2024-03-15",
+      "stock_days": 2844,
+      "receipt_sha256": "ae1a5d977ec6597911a96bc4e7b9f665d54e903a31d6ee88becdab0cb3fad38a"
+    },
+    {
+      "date": "2024-03-18",
+      "stock_days": 2844,
+      "receipt_sha256": "ca450c51fa6c6d8230e32bde3d625d37163974efc31c9319053d5e84a7c9550c"
+    },
+    {
+      "date": "2024-03-19",
+      "stock_days": 2843,
+      "receipt_sha256": "68d55eaf0dcd623db8ee59c0b5c2560a7bbc2e1e3633cc846dbfd63f914299a7"
+    },
+    {
+      "date": "2024-03-20",
+      "stock_days": 2844,
+      "receipt_sha256": "6355bbdd29291a1693d54279c44c12b9b4755cb502387690db81a140329b9f5e"
+    },
+    {
+      "date": "2024-03-21",
+      "stock_days": 2844,
+      "receipt_sha256": "fac65cc123c76151889f8b52c300c2f7b11e6802e3033f279334a138508c25d3"
+    },
+    {
+      "date": "2024-03-22",
+      "stock_days": 2844,
+      "receipt_sha256": "964ce3b6e51c842745855f04ce7209f78d0476a5af289cb783697be997508272"
+    },
+    {
+      "date": "2024-03-25",
+      "stock_days": 2844,
+      "receipt_sha256": "3bf5af404271db27b211c6bddcd71cf1ed56b56f2ecbe445c4346ba491b9d7b5"
+    },
+    {
+      "date": "2024-03-26",
+      "stock_days": 2844,
+      "receipt_sha256": "fb16a45a8f7775856885b1669cc81661a6e7934e8d6821d1c6b7b4fb29ffe9dc"
+    },
+    {
+      "date": "2024-03-27",
+      "stock_days": 2844,
+      "receipt_sha256": "e581545ea2024c271c5619b388b237989be7042801db8c2d47105f17765bbd22"
+    },
+    {
+      "date": "2024-03-28",
+      "stock_days": 2846,
+      "receipt_sha256": "92c4d89ae241a5d548d4c9fd21d0f4d1c837e7401aeae03b65e404f148cc3ce7"
+    },
+    {
+      "date": "2024-03-29",
+      "stock_days": 2846,
+      "receipt_sha256": "b697411172f389a3e3c9fee942c16a01be6c4eb7b6fb83d1830590c229e8efeb"
+    },
+    {
+      "date": "2024-04-01",
+      "stock_days": 2846,
+      "receipt_sha256": "37584f063767442934f71c146f3fc08735631a132f1220856b2e2c40a81a71eb"
+    },
+    {
+      "date": "2024-04-02",
+      "stock_days": 2847,
+      "receipt_sha256": "9ca7f2f9794c75069cb3689e347a65864d311c7e7274c6cfeecbf3d46d63c516"
+    },
+    {
+      "date": "2024-04-03",
+      "stock_days": 2847,
+      "receipt_sha256": "a00718e35a194943cbb0f9b15de8c8aea83817de0dcd2f5e14c958d456befb5c"
+    },
+    {
+      "date": "2024-04-08",
+      "stock_days": 2848,
+      "receipt_sha256": "28ff15bba5487eca56f1d0071f6e5c32cbd3a057e5e35e8a26707d7368185afd"
+    },
+    {
+      "date": "2024-04-09",
+      "stock_days": 2848,
+      "receipt_sha256": "8d880defb38a0379bb58328b70412fe17c5cdef25cd152295a921eea9f3ba24f"
+    },
+    {
+      "date": "2024-04-10",
+      "stock_days": 2848,
+      "receipt_sha256": "48407f9488c6b17d31d4cf71c0a6cda0b7d696ba714b44c800e1e6bd2fbdde3d"
+    },
+    {
+      "date": "2024-04-11",
+      "stock_days": 2848,
+      "receipt_sha256": "8b9a6f60894dece3a8479720012bd446916fcfcdc8dc8d6b31a9d538deae4764"
+    },
+    {
+      "date": "2024-04-12",
+      "stock_days": 2848,
+      "receipt_sha256": "ec846a9ba670720ab8cdf5421a585523aa2a3ccf140c4c0240d3e33f39a5068b"
+    },
+    {
+      "date": "2024-04-15",
+      "stock_days": 2849,
+      "receipt_sha256": "eb081403ebadf5c767254cf4991b422c16b0a442cd2ef109cf5aa232b8219590"
+    },
+    {
+      "date": "2024-04-16",
+      "stock_days": 2849,
+      "receipt_sha256": "8453d30c1cde71c8adc9bb2d67d1e7269935571610aaf2b9b7ca69516d8144fc"
+    },
+    {
+      "date": "2024-04-17",
+      "stock_days": 2849,
+      "receipt_sha256": "3cebaed052cb7868adc79a553a89bd33d8524e6d73191c0a5f7a38d8737d217d"
+    },
+    {
+      "date": "2024-04-18",
+      "stock_days": 2849,
+      "receipt_sha256": "a426d380716c4aa9843e4f94f3cebb8265b3b3ccadedba12712633ec8e52c2c9"
+    },
+    {
+      "date": "2024-04-19",
+      "stock_days": 2848,
+      "receipt_sha256": "d244bd674edf5dd1b2dbf34d91c415053e072267b1890a18e9c248d3627504b8"
+    },
+    {
+      "date": "2024-04-22",
+      "stock_days": 2848,
+      "receipt_sha256": "4f0966bd917687ce89ed705ab0e0fe7f3e6556bbb186195ae7a1aef7b8bc28ce"
+    },
+    {
+      "date": "2024-04-23",
+      "stock_days": 2848,
+      "receipt_sha256": "16d9078760bff91e82f390408804c63d13d5002c477a423a3c14b7ca3a4928e4"
+    },
+    {
+      "date": "2024-04-24",
+      "stock_days": 2848,
+      "receipt_sha256": "1988d7342ee4b8757cfa08888c7fbbc2470825249c4e5d90eb02d0dfc1a6ad1b"
+    },
+    {
+      "date": "2024-04-25",
+      "stock_days": 2848,
+      "receipt_sha256": "c3dea34e491d72f7807a4557907a71d1ce319bd6337109e1dc4e5049d8c7bab7"
+    },
+    {
+      "date": "2024-04-26",
+      "stock_days": 2848,
+      "receipt_sha256": "a0a5bdbf33029c7e2999465958c9515a57b626581048af083395e34219b63344"
+    },
+    {
+      "date": "2024-04-29",
+      "stock_days": 2847,
+      "receipt_sha256": "0ab3a90f9ef2b7b799ab781f1a237b2bb7e1fe5cda4c8bd3c8e61702dbca5561"
+    },
+    {
+      "date": "2024-04-30",
+      "stock_days": 2847,
+      "receipt_sha256": "c5cfcb2006feb4138bd367c368acc759834f9892ce060b3842082be48b805616"
+    },
+    {
+      "date": "2024-05-06",
+      "stock_days": 2847,
+      "receipt_sha256": "6719fd166cebea2229bc7271e2d51d37323d247c6e2fa7705fdce12347bc5aee"
+    },
+    {
+      "date": "2024-05-07",
+      "stock_days": 2847,
+      "receipt_sha256": "2ea00e142600845519592eda434fbeee1dd179606f3f8e6b72cf3aa3c2bbb14d"
+    },
+    {
+      "date": "2024-05-08",
+      "stock_days": 2847,
+      "receipt_sha256": "4d5d5e88f9c18a621d89e0af061a97197f89df6e7216fa7a2c58dae7141fee12"
+    },
+    {
+      "date": "2024-05-09",
+      "stock_days": 2847,
+      "receipt_sha256": "9f724c93af6d0361d98147135013866a69e28d1ca799b8b860ff78c91118f0fa"
+    },
+    {
+      "date": "2024-05-10",
+      "stock_days": 2847,
+      "receipt_sha256": "582cbb14d9244427499efc54cc3a25413b91638799f4f894202f3ed586709923"
+    },
+    {
+      "date": "2024-05-13",
+      "stock_days": 2848,
+      "receipt_sha256": "eb9a01218cbd8fec5abaafcc4d11c11cffe51e420ddb84c36706937d49c28b6f"
+    },
+    {
+      "date": "2024-05-14",
+      "stock_days": 2848,
+      "receipt_sha256": "fa45169f868faa35127b2a2c7e10b03d68b33a8749a1209681ab47799abb4fe7"
+    },
+    {
+      "date": "2024-05-15",
+      "stock_days": 2848,
+      "receipt_sha256": "9546a91f7f1ff503adbac600005a5e8833041ea87502e16a1bdf35fb18a78c3c"
+    },
+    {
+      "date": "2024-05-16",
+      "stock_days": 2848,
+      "receipt_sha256": "feaf28e2df215dc31848018b768e7a6983cba772c46745cbb165cc465bad4ece"
+    },
+    {
+      "date": "2024-05-17",
+      "stock_days": 2848,
+      "receipt_sha256": "3b8c793fc21c1bd6943fc9e4c1b81f00480b0d70f318673e58afcf74f0d89427"
+    },
+    {
+      "date": "2024-05-20",
+      "stock_days": 2848,
+      "receipt_sha256": "8c4e39f99b7f43583f5d3dfcc1cc7f7dd53e1cd3054dd57b36d50e4269062d10"
+    },
+    {
+      "date": "2024-05-21",
+      "stock_days": 2848,
+      "receipt_sha256": "6d468c46d29b65f346e5d44c77641d32c1ca263c23c7d936f820dab84dfea084"
+    },
+    {
+      "date": "2024-05-22",
+      "stock_days": 2848,
+      "receipt_sha256": "0cc110521ad948ee0719ff323d1b26f4e67534e0721d303e5c38c6cae77f4dde"
+    },
+    {
+      "date": "2024-05-23",
+      "stock_days": 2848,
+      "receipt_sha256": "54d57ecc53bff9c5ba7941f64ed95eabc491f51afd6ed205184aed601de5f669"
+    },
+    {
+      "date": "2024-05-24",
+      "stock_days": 2848,
+      "receipt_sha256": "1a2bb005a00675ead938a3aacd34c7878cfe11f4e843587580325a1915497572"
+    },
+    {
+      "date": "2024-05-27",
+      "stock_days": 2848,
+      "receipt_sha256": "bff82312e372bb51062dca364018f8a56f89b7c071f153acec04c203738762f8"
+    },
+    {
+      "date": "2024-05-28",
+      "stock_days": 2848,
+      "receipt_sha256": "8a6174265404562edc0d79eab286c16bd6f3d236c8fd01fdd9fcb47eebb464ac"
+    },
+    {
+      "date": "2024-05-29",
+      "stock_days": 2848,
+      "receipt_sha256": "2c2caacecc204998dd8e03322197edfab787b7edb4d3a0156199ef4a96f6ea6c"
+    },
+    {
+      "date": "2024-05-30",
+      "stock_days": 2848,
+      "receipt_sha256": "6b1636cce9641e17af2a8f4d848d0b79efc73caca5557a830e132fb90ce23741"
+    },
+    {
+      "date": "2024-05-31",
+      "stock_days": 2848,
+      "receipt_sha256": "65bb9d4fc68dc9f54b7ce74fb4c6a6bd5f7304381a2821d35d9efc4eed194bae"
+    },
+    {
+      "date": "2024-06-03",
+      "stock_days": 2848,
+      "receipt_sha256": "f1a8ec175ac5a0718625fe7a5b82bd468741c22087d57c289ea1b3d395e84891"
+    },
+    {
+      "date": "2024-06-04",
+      "stock_days": 2848,
+      "receipt_sha256": "c9c3844a91b6d58a1de95526443a6e59ff46733b46fc84993ac3696da92468fb"
+    },
+    {
+      "date": "2024-06-05",
+      "stock_days": 2849,
+      "receipt_sha256": "b7cbfebcbf7d28a9e24a903a4fcfe157b96e221659296a148b7f5fb4e589a7e8"
+    },
+    {
+      "date": "2024-06-06",
+      "stock_days": 2847,
+      "receipt_sha256": "ee56733d4106dd291432d60fbd48e9695fe9bc5a20d35d87c609f552334c2737"
+    },
+    {
+      "date": "2024-06-07",
+      "stock_days": 2848,
+      "receipt_sha256": "ee777a4c5fb3260a6398edfc72e758c6d9d0fd5bd6664ac64f324792dadef20d"
+    },
+    {
+      "date": "2024-06-11",
+      "stock_days": 2848,
+      "receipt_sha256": "58940a4166c757560f38965da4ad0fc578c277d661aa8e3a6608053b83bdcb67"
+    },
+    {
+      "date": "2024-06-12",
+      "stock_days": 2848,
+      "receipt_sha256": "b3b9f1b5f436530c13a5d4136dabc3cf14ba62e155f5d0b79010a142c7a73cd7"
+    },
+    {
+      "date": "2024-06-13",
+      "stock_days": 2848,
+      "receipt_sha256": "fa79990767dd9e60891b2b13309ba051c085a481b2b90a395498389d7fca324b"
+    },
+    {
+      "date": "2024-06-14",
+      "stock_days": 2848,
+      "receipt_sha256": "84542f88be1516082e7ecca24ea1e2f880999acef10f265a126666f6592b9cdd"
+    },
+    {
+      "date": "2024-06-17",
+      "stock_days": 2848,
+      "receipt_sha256": "53d1cd43400fb6bd99a0135ff69edeba619c05c2c633c5cede5f61456ced3703"
+    },
+    {
+      "date": "2024-06-18",
+      "stock_days": 2848,
+      "receipt_sha256": "d029146a671218675b3bc1a9574441f847906343f15e84b4bfaacf0fd71ab85b"
+    },
+    {
+      "date": "2024-06-19",
+      "stock_days": 2848,
+      "receipt_sha256": "e3d4e24ad1f61db055ca0cd3a63c02fb1f471d783c0531a13c0281d9636046e3"
+    },
+    {
+      "date": "2024-06-20",
+      "stock_days": 2849,
+      "receipt_sha256": "59fc8e3a9e7335b527000e3f0a30b4fb4468ba9f5427b6adeef0940b4ddd4bb1"
+    },
+    {
+      "date": "2024-06-21",
+      "stock_days": 2849,
+      "receipt_sha256": "8cef77a71c047ff6220e5d9803413d4ec51011ddd68009b4d87c9d602622ee3f"
+    },
+    {
+      "date": "2024-06-24",
+      "stock_days": 2849,
+      "receipt_sha256": "4ae12a9c31332167a4c8c193cc7d6d10201ee7473425b548618fc4a460ecd731"
+    },
+    {
+      "date": "2024-06-25",
+      "stock_days": 2849,
+      "receipt_sha256": "eeec976c22155a470bfb3dbeb2abc6dd21faf75ba01e6ca143e9d77c98e7c0a0"
+    },
+    {
+      "date": "2024-06-26",
+      "stock_days": 2850,
+      "receipt_sha256": "0f0b0839408fb8c722e24ce73a0b999edc5acd6f71765acd142e6d151117661b"
+    },
+    {
+      "date": "2024-06-27",
+      "stock_days": 2850,
+      "receipt_sha256": "aeafdc16ebd01be8eb1b352b62f666df7d1620af57f399e1cba634619060e056"
+    },
+    {
+      "date": "2024-06-28",
+      "stock_days": 2850,
+      "receipt_sha256": "8f88083c1c6c5f3ced8b181ece505848eaafa02c316ce496ac936d22ed95a7aa"
+    },
+    {
+      "date": "2024-07-01",
+      "stock_days": 2848,
+      "receipt_sha256": "3122df18c166408e5b157c8544b12869645fcc20c0b6799823aee687527dd82f"
+    },
+    {
+      "date": "2024-07-02",
+      "stock_days": 2848,
+      "receipt_sha256": "ecf0b3bedd200bfc1f341b95c5795fcd6f2a457a2d62dbf89ffffae869b714a2"
+    },
+    {
+      "date": "2024-07-03",
+      "stock_days": 2848,
+      "receipt_sha256": "799b39fdd7e695a26ce80b778e1452bd6c4e48209661c8e52c673f1512347dae"
+    },
+    {
+      "date": "2024-07-04",
+      "stock_days": 2848,
+      "receipt_sha256": "77bbd80b4babd1015059dae7cd7303500357c7c708508092df4f693f9d85c1aa"
+    },
+    {
+      "date": "2024-07-05",
+      "stock_days": 2848,
+      "receipt_sha256": "735372948b67b93db5fc807b47d71f77e142a4ac4c14d79ec843b231f880a024"
+    },
+    {
+      "date": "2024-07-08",
+      "stock_days": 2847,
+      "receipt_sha256": "f0a97dc26138fcc95d11017824d4d2793095230073b75d0ceecd0786a8ee7138"
+    },
+    {
+      "date": "2024-07-09",
+      "stock_days": 2847,
+      "receipt_sha256": "250f01f70707813e8b0ce51acef82de8db35e390ce3695a77091bfa0ba28a1a6"
+    },
+    {
+      "date": "2024-07-10",
+      "stock_days": 2848,
+      "receipt_sha256": "5f6b086482e67ae5903407faf0d91ab52a97250de72b4102d2a379d4cbc15e4d"
+    },
+    {
+      "date": "2024-07-11",
+      "stock_days": 2848,
+      "receipt_sha256": "96144da284f5bb4136c38cb5c3e003f305917f750023fd0cfd2926634352e174"
+    },
+    {
+      "date": "2024-07-12",
+      "stock_days": 2847,
+      "receipt_sha256": "72aca4378707f2c5aa2dde1f871d2ec41696288de64b9e5cf8b6a78c95c9eb05"
+    },
+    {
+      "date": "2024-07-15",
+      "stock_days": 2847,
+      "receipt_sha256": "a521659d7c7858a43c7612206cdaa4c2b45813e3bae1fbcaf06b3d3575968d12"
+    },
+    {
+      "date": "2024-07-16",
+      "stock_days": 2847,
+      "receipt_sha256": "1d23ececc7c883b6c86a427d72e6a6c499a055a8186387e8f404f0fee808e3d0"
+    },
+    {
+      "date": "2024-07-17",
+      "stock_days": 2847,
+      "receipt_sha256": "1322afcb67c3a7ad4ac5bba06da22e6594d03a1bcac6ce1965132274e084fb3c"
+    },
+    {
+      "date": "2024-07-18",
+      "stock_days": 2847,
+      "receipt_sha256": "b4d92bf680f16394f22a18111fdfef7b16cf64d8007cda7226a81cddd692a178"
+    },
+    {
+      "date": "2024-07-19",
+      "stock_days": 2846,
+      "receipt_sha256": "451b1a3b3a4d199a8c4fb92f9a2ef3c1f72974e29dbb107846fb2b7da80e1793"
+    },
+    {
+      "date": "2024-07-22",
+      "stock_days": 2847,
+      "receipt_sha256": "944852b40774520b8f7ef58cb0c43e876f1792312ef536345fdc9402e7b607a7"
+    },
+    {
+      "date": "2024-07-23",
+      "stock_days": 2846,
+      "receipt_sha256": "c071a9ec9d0def1b6e82a9fef610fb42ae3d235a51df99791deb5ec153825a75"
+    },
+    {
+      "date": "2024-07-24",
+      "stock_days": 2846,
+      "receipt_sha256": "554eb967fac47018a0b26a813aff5d8485bed4c6381a717c9e405bcb3b045f9a"
+    },
+    {
+      "date": "2024-07-25",
+      "stock_days": 2845,
+      "receipt_sha256": "7e9f47080e5de6cc1d108c34e07264aaef99f0f5ec935df1b1cbbc1820b35e2a"
+    },
+    {
+      "date": "2024-07-26",
+      "stock_days": 2845,
+      "receipt_sha256": "f4ac0a9e883ca8d200fc91a46ecb4640ecb1b269a6041426bb2a1dcf0b485bac"
+    },
+    {
+      "date": "2024-07-29",
+      "stock_days": 2845,
+      "receipt_sha256": "58330acec74a2cae037f885b55d382bbc2a442871ac14f0ecd6522524316d61d"
+    },
+    {
+      "date": "2024-07-30",
+      "stock_days": 2844,
+      "receipt_sha256": "e7f22baa5ebf8d114a2f657016c22cec726fc64dd2ca3e88b15c4957256d9314"
+    },
+    {
+      "date": "2024-07-31",
+      "stock_days": 2844,
+      "receipt_sha256": "31798691efe452bded71eb427d437dda191f7422f02c4d507669882592da9074"
+    },
+    {
+      "date": "2024-08-01",
+      "stock_days": 2845,
+      "receipt_sha256": "404a56c42035d4ea29cab7d619c7c20aeaf98193b6a51ae0e7dd25169d7e833f"
+    },
+    {
+      "date": "2024-08-02",
+      "stock_days": 2845,
+      "receipt_sha256": "96146efd1214c69c3c407e573ab0a462b50474b00674e85368dbedc2df016da9"
+    },
+    {
+      "date": "2024-08-05",
+      "stock_days": 2845,
+      "receipt_sha256": "71f185393f4348c8734d81bf8bb4cfa43df0bc7141b6244adfa873b31aa8f1af"
+    },
+    {
+      "date": "2024-08-06",
+      "stock_days": 2844,
+      "receipt_sha256": "8156911a7e1921606e941027c624be1b3d41f3708d09f13659680de817bfbf75"
+    },
+    {
+      "date": "2024-08-07",
+      "stock_days": 2844,
+      "receipt_sha256": "77cfb34e2087b646b55233bfd6d484b4bd6dd42bcfd6d5da7bb3e5668487fbf6"
+    },
+    {
+      "date": "2024-08-08",
+      "stock_days": 2844,
+      "receipt_sha256": "1217482033d69a981ed787d3a20b677c48f470e829e0e7a0369579b93502e252"
+    },
+    {
+      "date": "2024-08-09",
+      "stock_days": 2844,
+      "receipt_sha256": "2991be65cd166b01f6f0cc88d4aefc437f180063dab502376aef4fbb84b4d623"
+    },
+    {
+      "date": "2024-08-12",
+      "stock_days": 2844,
+      "receipt_sha256": "521b7ab9b30f55057079bd0c80526af6521d30af495c840b848e7c7d3219f7d3"
+    },
+    {
+      "date": "2024-08-13",
+      "stock_days": 2841,
+      "receipt_sha256": "66a5252ec7bb4c716fb25efd2a044867e62e54c959d79bce641d46933d84033c"
+    },
+    {
+      "date": "2024-08-14",
+      "stock_days": 2841,
+      "receipt_sha256": "2c8ebb50588a8c62e7fc6182bdb1574299631f638c6af7b39e6ec88739ed0b37"
+    },
+    {
+      "date": "2024-08-15",
+      "stock_days": 2841,
+      "receipt_sha256": "c5190485188bc6ecc1cde4a67bdbaa2a3ddd428e80d586ef3122e4669f2d39d0"
+    },
+    {
+      "date": "2024-08-16",
+      "stock_days": 2840,
+      "receipt_sha256": "bea8d44fbea9b0fc053f0f1a910ba83687aac90805fd3096518d04474eb594a3"
+    },
+    {
+      "date": "2024-08-19",
+      "stock_days": 2839,
+      "receipt_sha256": "aae80dce62f8b4b6635d3b2d2aa70072553ef31ebc2a6b0b8747e84f647c63c1"
+    },
+    {
+      "date": "2024-08-20",
+      "stock_days": 2837,
+      "receipt_sha256": "9e29cc2e351fb28fc394cfcb1bef6b664f8ab3dd1aae90009fc2890c047cc630"
+    },
+    {
+      "date": "2024-08-21",
+      "stock_days": 2838,
+      "receipt_sha256": "61efc7ae8b2fb47d70b4ed8dc3a1bec2e77c61bcfc52ddd303b60565c607ecac"
+    },
+    {
+      "date": "2024-08-22",
+      "stock_days": 2838,
+      "receipt_sha256": "9f5f309f95dad1ad7b91a109e9cee5856d7812d4d992a8b4d6fb95e2fb4c412c"
+    },
+    {
+      "date": "2024-08-23",
+      "stock_days": 2838,
+      "receipt_sha256": "faf4143dcd5e7f938a8333c9c4f0751753227ae118e64ff697e903d454a50630"
+    },
+    {
+      "date": "2024-08-26",
+      "stock_days": 2837,
+      "receipt_sha256": "a1a9b42089c300c185341fa669a710c6377e0a8c4542c22ed29318f4cec42bb2"
+    },
+    {
+      "date": "2024-08-27",
+      "stock_days": 2836,
+      "receipt_sha256": "62a4569e42e20a9e44681e4c2a0d2596b26e2e1a32543eb6b399a823d29d491f"
+    },
+    {
+      "date": "2024-08-28",
+      "stock_days": 2836,
+      "receipt_sha256": "0918ca4fa7ffc5d9678eccc6a374af4bac79ce60b5e796c29be01e3fcdc85e82"
+    },
+    {
+      "date": "2024-08-29",
+      "stock_days": 2836,
+      "receipt_sha256": "b330d700139bd50d3c9b3aad547e3ceb2e704681239fcd18cd45aa7660732eb9"
+    },
+    {
+      "date": "2024-08-30",
+      "stock_days": 2836,
+      "receipt_sha256": "eea085bc4ca735ae0307c3563cb8fc4c923f9812979eb59d65f07859c3434e90"
+    },
+    {
+      "date": "2024-09-02",
+      "stock_days": 2835,
+      "receipt_sha256": "8b2d4a83f4f34e88571542b9085adf1d9be722ad852652b5e5c0276299ca2098"
+    },
+    {
+      "date": "2024-09-03",
+      "stock_days": 2835,
+      "receipt_sha256": "dd39d7169f522540c5dc40e160432545f0b900fd124fb09ba476ec03b2f49097"
+    },
+    {
+      "date": "2024-09-04",
+      "stock_days": 2836,
+      "receipt_sha256": "4e981c99e29e004738e88464b54786736b5434759560efd64dbad1b5ff39adfe"
+    },
+    {
+      "date": "2024-09-05",
+      "stock_days": 2836,
+      "receipt_sha256": "3fc8cb31af41507ffb30c27cd76b3f41a82e94b8c28410ed4873dd4b7b337c41"
+    },
+    {
+      "date": "2024-09-06",
+      "stock_days": 2835,
+      "receipt_sha256": "c514cd8af2ba1fae2e0af650e8fa3d4800bc5ec213acc58b4d1abc2580802f0a"
+    },
+    {
+      "date": "2024-09-09",
+      "stock_days": 2835,
+      "receipt_sha256": "43defa83247c9f71bf3d3f75a5e1bc4d1b3392d316526f993dbd73fd7e836450"
+    },
+    {
+      "date": "2024-09-10",
+      "stock_days": 2835,
+      "receipt_sha256": "3a5f67c93cd2ab11a1ec5c48a478052fb6ae6b361015308120a0f162a6e157f9"
+    },
+    {
+      "date": "2024-09-11",
+      "stock_days": 2836,
+      "receipt_sha256": "252cb81383b6f7a0ad7dc8cf66d6d0e8d04a80dda09e1cb8d00aee64cb29e95d"
+    },
+    {
+      "date": "2024-09-12",
+      "stock_days": 2836,
+      "receipt_sha256": "8b8dc09f3ec8196732df716bc4e4df7682ad3e75f8a84894e769d5b79173d2ba"
+    },
+    {
+      "date": "2024-09-13",
+      "stock_days": 2836,
+      "receipt_sha256": "fc59e2527b01e426d1178aa163834074b358e74b9f165f0c23322698f6e5bceb"
+    },
+    {
+      "date": "2024-09-18",
+      "stock_days": 2836,
+      "receipt_sha256": "84602617523f90a7ca4ef44d0139387ecdfaf4e281c01beef2dc252fac5c560a"
+    },
+    {
+      "date": "2024-09-19",
+      "stock_days": 2835,
+      "receipt_sha256": "b84f100e89ce344625f963adb287f9a81a91b4af627d25b8245f5195091efa4f"
+    },
+    {
+      "date": "2024-09-20",
+      "stock_days": 2835,
+      "receipt_sha256": "46f4c89529b360fecd8c278bf3e8d05b13bc9b7fd66521c23200972e8aa79b60"
+    },
+    {
+      "date": "2024-09-23",
+      "stock_days": 2834,
+      "receipt_sha256": "b6ada368e71dd5f5412c1088b891779f695050343e6aa2075df894eea432c3ac"
+    },
+    {
+      "date": "2024-09-24",
+      "stock_days": 2834,
+      "receipt_sha256": "4b2fc4ac5b981955a51924752ec1eea411783f461b5953e1e8cb158da037e932"
+    },
+    {
+      "date": "2024-09-25",
+      "stock_days": 2834,
+      "receipt_sha256": "1d7c4fcd848fb2cb062ecb8c1176b56ff33ffaf18b278a4b73e6ff81528d77c6"
+    },
+    {
+      "date": "2024-09-26",
+      "stock_days": 2835,
+      "receipt_sha256": "677ac21c277838cbeccb71b4554539f77eacd7fd4c94d49879f29870078b1caa"
+    },
+    {
+      "date": "2024-09-27",
+      "stock_days": 2835,
+      "receipt_sha256": "0c807c0a57a3e9881ddad13bfa4069151a2ff5d9625c0f4b527482429b5cb75d"
+    },
+    {
+      "date": "2024-09-30",
+      "stock_days": 2835,
+      "receipt_sha256": "784bfb8218699b16c2d015a64bb61cf7b2d45af22ef60b2df6caff7a1dd0457a"
+    },
+    {
+      "date": "2024-10-08",
+      "stock_days": 2835,
+      "receipt_sha256": "00327fc1b5740975b5b4be09de2a5ed59252264074af8de527cbe48e72f8b176"
+    },
+    {
+      "date": "2024-10-09",
+      "stock_days": 2835,
+      "receipt_sha256": "8020859ab308c539915621de149d6d6faa0faaeac638ca94692e6dab6b855259"
+    },
+    {
+      "date": "2024-10-10",
+      "stock_days": 2835,
+      "receipt_sha256": "5aefd96d64a3edaad2a50c198f161a4550c72f5c96404e627114c585860f2f61"
+    },
+    {
+      "date": "2024-10-11",
+      "stock_days": 2836,
+      "receipt_sha256": "86f31a615ea0c5dfb35b8bc540ef21eda2d39e2393eaf103ac1182040dd48991"
+    },
+    {
+      "date": "2024-10-14",
+      "stock_days": 2835,
+      "receipt_sha256": "6eaf6bc46b1c263c3a80e30aec1aca055a2ca018bd324f4e9fd780574875ae5e"
+    },
+    {
+      "date": "2024-10-15",
+      "stock_days": 2835,
+      "receipt_sha256": "cf7e8aa0f9cde0bb9da21a81717d3b05a6ab3389bc1578013ceb87ebc8caa7b8"
+    },
+    {
+      "date": "2024-10-16",
+      "stock_days": 2836,
+      "receipt_sha256": "5f01110d0d40c02778c49057ef490c56698503c419b74794ae0782481ac365c0"
+    },
+    {
+      "date": "2024-10-17",
+      "stock_days": 2837,
+      "receipt_sha256": "0280e87537394506da4a49b9b41c6c9cefb486bde10e9c2c9b13477a884dc1df"
+    },
+    {
+      "date": "2024-10-18",
+      "stock_days": 2837,
+      "receipt_sha256": "7c4a65f4b135d19afec8d83082c2f9c44932ce09728b0d2a28e286298fcb7aef"
+    },
+    {
+      "date": "2024-10-21",
+      "stock_days": 2837,
+      "receipt_sha256": "6be4bb0d6b9c35199ea11ce824e50ae379e92f06cec007caca51aab2e1721b4e"
+    },
+    {
+      "date": "2024-10-22",
+      "stock_days": 2837,
+      "receipt_sha256": "d940c00eed119a060586951b7cf23374e7fa3c70fd56a8095ee241b1c771e9a8"
+    },
+    {
+      "date": "2024-10-23",
+      "stock_days": 2837,
+      "receipt_sha256": "b5ca3ca6149fa8f818f7d248026e7a0ddda937c34018ab2dd6bdd2c860c54dea"
+    },
+    {
+      "date": "2024-10-24",
+      "stock_days": 2839,
+      "receipt_sha256": "09154afa07d9e229baec714551f8ab92f52c01a2ae13e4b761387f40f080b806"
+    },
+    {
+      "date": "2024-10-25",
+      "stock_days": 2840,
+      "receipt_sha256": "9102c004721c53764ad5ece4ea852c050c93647942c6ffb6ca367fd3ee67e2d5"
+    },
+    {
+      "date": "2024-10-28",
+      "stock_days": 2840,
+      "receipt_sha256": "593c9ca38f52e608774c827d524ee68c4d566b8198cb6ec3c7d25528f7a158ea"
+    },
+    {
+      "date": "2024-10-29",
+      "stock_days": 2840,
+      "receipt_sha256": "9b17446fb15aae2a91f1f5065de3bf60a8abc7ab3284529d689cf282769a6f6b"
+    },
+    {
+      "date": "2024-10-30",
+      "stock_days": 2840,
+      "receipt_sha256": "82081317a6442a470b3af57d1c6d7fdeb482477ed8b60cdc01cfc21cf79ebc27"
+    },
+    {
+      "date": "2024-10-31",
+      "stock_days": 2841,
+      "receipt_sha256": "8ada59ee5f43f14da0ac349c0fe0f41d757f7972f111f4dfab81fe8b2df5ef33"
+    },
+    {
+      "date": "2024-11-01",
+      "stock_days": 2841,
+      "receipt_sha256": "92783a2a5370164957c94db427963285aeaa2507a96f2832694b7f24b3da8dfe"
+    },
+    {
+      "date": "2024-11-04",
+      "stock_days": 2841,
+      "receipt_sha256": "a0febe0473971b773bc4a8b08b151f8e372f31e0be268e9d28b913547fb74f82"
+    },
+    {
+      "date": "2024-11-05",
+      "stock_days": 2841,
+      "receipt_sha256": "abef532ff87d86b73107dddfb742a10a9c52f85bc67e38ec5c847b1d3263d1b3"
+    },
+    {
+      "date": "2024-11-06",
+      "stock_days": 2841,
+      "receipt_sha256": "d3559c42e9c76b5f36b5a3def449b36d117062756fd97b15167c6a5f38d526be"
+    },
+    {
+      "date": "2024-11-07",
+      "stock_days": 2842,
+      "receipt_sha256": "48b8456dbc7ba0e8c470e28488ca09dacb665fe452574130d618a649ba5d17ec"
+    },
+    {
+      "date": "2024-11-08",
+      "stock_days": 2842,
+      "receipt_sha256": "4f7431a4788c2c961ef48183093a79be83e966fb2720316e18a6fc8a2ac1e663"
+    },
+    {
+      "date": "2024-11-11",
+      "stock_days": 2842,
+      "receipt_sha256": "059b38b9f4edeaa325d6cc7d7d221ccd1393bdb549b2fa72e57f2361e8ce68a3"
+    },
+    {
+      "date": "2024-11-12",
+      "stock_days": 2842,
+      "receipt_sha256": "11e33234dd286b55b24903355f6ca34f5e36e11b01d53869d8fb6a1de050d56b"
+    },
+    {
+      "date": "2024-11-13",
+      "stock_days": 2842,
+      "receipt_sha256": "cab87e20605aac62658e4a25466422420bf5fd50d12b66b0df5f5813ad658ba2"
+    },
+    {
+      "date": "2024-11-14",
+      "stock_days": 2842,
+      "receipt_sha256": "1fb8a9e896d7fe3f9c7d3d2371dc0fbe5280e8217a1dc4a164be6be8d0ff08d8"
+    },
+    {
+      "date": "2024-11-15",
+      "stock_days": 2842,
+      "receipt_sha256": "5df1b259fa05fe78aec8f03d024b10d2a2b8119c2f56c3da9ea09799c24ecc8e"
+    },
+    {
+      "date": "2024-11-18",
+      "stock_days": 2842,
+      "receipt_sha256": "0172828a241954af8e2e97edcd850c6d7e78a1a1a632248895ebe208b96683c9"
+    },
+    {
+      "date": "2024-11-19",
+      "stock_days": 2842,
+      "receipt_sha256": "68994e67b5764f9685690d663fcd93e1ee7e990f2255ef7e265f31a761c837c6"
+    },
+    {
+      "date": "2024-11-20",
+      "stock_days": 2842,
+      "receipt_sha256": "a6dbc5e5765378d7f7e3b9a81f355e2994ea6635f3bc0e89bebd671221294eea"
+    },
+    {
+      "date": "2024-11-21",
+      "stock_days": 2842,
+      "receipt_sha256": "96c33bfeee852093510a6ca76ebd442542123ab6f526ca87568ebc934acacd3b"
+    },
+    {
+      "date": "2024-11-22",
+      "stock_days": 2843,
+      "receipt_sha256": "21b78fb79a9f2d7be594d49f52ca6f7eeb9c41d2108c6f95c4f2bfb560ae1c99"
+    },
+    {
+      "date": "2024-11-25",
+      "stock_days": 2843,
+      "receipt_sha256": "54fecccb154091d1ceb0ee214e1423b2c58bde9cddf2466095f7e59544361ebd"
+    },
+    {
+      "date": "2024-11-26",
+      "stock_days": 2843,
+      "receipt_sha256": "9a2e63e367fc4130cfd4caca16ac45ce56785dcd1b6737360715f6f5b7a4c362"
+    },
+    {
+      "date": "2024-11-27",
+      "stock_days": 2843,
+      "receipt_sha256": "501fc9ccd483a498f6c52cb7df41cde16b71928a5a1c651481a3686d9bd69644"
+    },
+    {
+      "date": "2024-11-28",
+      "stock_days": 2843,
+      "receipt_sha256": "e7793aaf9348d979f488970b41b2dff809b9a08b13ee9acd91cf210b926ebc74"
+    },
+    {
+      "date": "2024-11-29",
+      "stock_days": 2843,
+      "receipt_sha256": "541b1f6a0b4fd736a8ea8eaf1f076b93630d372af763724dd404b4014057d5e7"
+    },
+    {
+      "date": "2024-12-02",
+      "stock_days": 2843,
+      "receipt_sha256": "b93ebc775f4e03b4bf4c8b4b00383ef9875c822df777c35b591b1e09d2e9e678"
+    },
+    {
+      "date": "2024-12-03",
+      "stock_days": 2843,
+      "receipt_sha256": "4a0a2414157e765b475ac9c5ede942a453d96d27b312509cbfb1a2e63ac76925"
+    },
+    {
+      "date": "2024-12-04",
+      "stock_days": 2844,
+      "receipt_sha256": "f5364fe49a85869e89600310843f5679194457e0c52dc9234850517d36b7b2a3"
+    },
+    {
+      "date": "2024-12-05",
+      "stock_days": 2844,
+      "receipt_sha256": "3d9363bfe7c4775b12212eba16897a3037a9a03fbbfe5a2bd7917808b3a1a486"
+    },
+    {
+      "date": "2024-12-06",
+      "stock_days": 2844,
+      "receipt_sha256": "767b59980b51b44d5d4dd6a68c2efc722596a221026dcd202448505d5fcbb5a6"
+    },
+    {
+      "date": "2024-12-09",
+      "stock_days": 2844,
+      "receipt_sha256": "699b966eb9bad0110ff115e333e374bc3ef4c279e3058cc31ea55277723b9918"
+    },
+    {
+      "date": "2024-12-10",
+      "stock_days": 2844,
+      "receipt_sha256": "7ac1456cd40aa79dec78aab190c237e767c1da02e3b4ff58720041c3ec2087de"
+    },
+    {
+      "date": "2024-12-11",
+      "stock_days": 2845,
+      "receipt_sha256": "0ab8b27ccb20d2011dbaf263613c66e2365e5a82bbe41a0febe90ca21a352e0c"
+    },
+    {
+      "date": "2024-12-12",
+      "stock_days": 2845,
+      "receipt_sha256": "df974663f8d536fce533253282b9124db310a9a9c494abadcb80748abbaa582f"
+    },
+    {
+      "date": "2024-12-13",
+      "stock_days": 2845,
+      "receipt_sha256": "af817e4d6fcebabf959de0a07b5b111fd3f9201ef896128db2ef2ace95dddd5c"
+    },
+    {
+      "date": "2024-12-16",
+      "stock_days": 2845,
+      "receipt_sha256": "4933f56f87729934c410db509855f4434309f836ef5839abf59506e465e349aa"
+    },
+    {
+      "date": "2024-12-17",
+      "stock_days": 2845,
+      "receipt_sha256": "2ef2711f4933b16a2a16b317c8355a5ded5bfb6606ddcb3683161a8e034c9563"
+    },
+    {
+      "date": "2024-12-18",
+      "stock_days": 2845,
+      "receipt_sha256": "18d47dfc643aca6ef718979c4250cf1d93e52cd4708ec0ccdb149672e00555f9"
+    },
+    {
+      "date": "2024-12-19",
+      "stock_days": 2845,
+      "receipt_sha256": "8f8512f5617fded63255b9c51c9a8ed71a66d6e2197e58f67b223094433d2c44"
+    },
+    {
+      "date": "2024-12-20",
+      "stock_days": 2847,
+      "receipt_sha256": "2357a1ffd512bded7f3b0d7c72c05500d778c923227d6507e91536f11d55bb87"
+    },
+    {
+      "date": "2024-12-23",
+      "stock_days": 2847,
+      "receipt_sha256": "70f7e7eb793e05e53d6c8c466a9de4c76e272f70fe9336bae7f5d7571f4bd7cc"
+    },
+    {
+      "date": "2024-12-24",
+      "stock_days": 2847,
+      "receipt_sha256": "d69817dd7f62df36b0910bd77537c989e6332e2362f3c118cb6c1d858abdbce5"
+    },
+    {
+      "date": "2024-12-25",
+      "stock_days": 2847,
+      "receipt_sha256": "942eceb21df8c70cc4fd15393c7f7c25b1d09d96a5c3147359185e8c42044f81"
+    },
+    {
+      "date": "2024-12-26",
+      "stock_days": 2847,
+      "receipt_sha256": "81d4e0e57013faca93819485da49ef67475aee6ae83a30f7fea792e4c34a011c"
+    },
+    {
+      "date": "2024-12-27",
+      "stock_days": 2847,
+      "receipt_sha256": "1f4a9a9ec87a744498a28886eb2e5553e3bf7d78537298e98ae9c478253f751c"
+    },
+    {
+      "date": "2024-12-31",
+      "stock_days": 2848,
+      "receipt_sha256": "501a40eba95879314192578d0ed37c4016a8cdbc2480151bdb0e6adec806b282"
+    },
+    {
+      "date": "2025-01-02",
+      "stock_days": 2848,
+      "receipt_sha256": "359ced0e9e4b98e7c87383cee20a9a1a424dbdc9eb92edbac9a00d448ba9559b"
+    },
+    {
+      "date": "2025-01-03",
+      "stock_days": 2849,
+      "receipt_sha256": "fece3883a5cd4e1b9361ec768ed9d18cdecb2d8bf0b2c661250fbcf2ea8b93bb"
+    },
+    {
+      "date": "2025-01-06",
+      "stock_days": 2849,
+      "receipt_sha256": "12ecd1c0be19376b702322a551e0de153427535ac7a405e83d01b1c26b3b5061"
+    },
+    {
+      "date": "2025-01-07",
+      "stock_days": 2849,
+      "receipt_sha256": "91e9e8a50df57f0e2aa46bbff4f453c8e15f9ec37890e506535c426262f802db"
+    },
+    {
+      "date": "2025-01-08",
+      "stock_days": 2849,
+      "receipt_sha256": "61d8bb2343dd51976aaef67ef8e1f501cdd55086d5daf0266f54c04019b75d2c"
+    },
+    {
+      "date": "2025-01-09",
+      "stock_days": 2849,
+      "receipt_sha256": "21a6f71938ad262453be796adff73b4ffd5a03c5bbf25ab39b55a222d5fab295"
+    },
+    {
+      "date": "2025-01-10",
+      "stock_days": 2850,
+      "receipt_sha256": "1a4234c7d4c32d5c268669f71da63c2df5a45844d9fd2c554d2988e70825bf6e"
+    },
+    {
+      "date": "2025-01-13",
+      "stock_days": 2850,
+      "receipt_sha256": "3a141c2f1c104bfbbe74ee81e99ba66393879df736166891d482f9c123bf3cdf"
+    },
+    {
+      "date": "2025-01-14",
+      "stock_days": 2850,
+      "receipt_sha256": "f0a37ab714edecdf4ac5bcdeb2f37bc2eefe407bb8f9f76b343243d9cc5dfca5"
+    },
+    {
+      "date": "2025-01-15",
+      "stock_days": 2851,
+      "receipt_sha256": "d9b06e5eda83a76cc34e1fad611b70fcd0943d27fecef4e4555b544de67ab227"
+    },
+    {
+      "date": "2025-01-16",
+      "stock_days": 2851,
+      "receipt_sha256": "94e4b960e97b323dcfb52d4b5fbc34fe64b884f97ff34c7ae1727448b1293f10"
+    },
+    {
+      "date": "2025-01-17",
+      "stock_days": 2851,
+      "receipt_sha256": "c1e6610848b13cbada85e5dcb0ffa0a33dbd03d528dfea2da9284f6a7b92f719"
+    },
+    {
+      "date": "2025-01-20",
+      "stock_days": 2851,
+      "receipt_sha256": "741e36928fef91df4d48b671de29db7325f0f1a986ed663ed83f61d3c2c3cec4"
+    },
+    {
+      "date": "2025-01-21",
+      "stock_days": 2851,
+      "receipt_sha256": "def90ea8d9209e4bdea34849cef67910e0d7f68cdfa76022f7845f32f8203d3d"
+    },
+    {
+      "date": "2025-01-22",
+      "stock_days": 2852,
+      "receipt_sha256": "05cba8a5ac7cd1259e96c5fc33ed8a5a51f0e097148bd0f9df6f1f68fb394eaa"
+    },
+    {
+      "date": "2025-01-23",
+      "stock_days": 2853,
+      "receipt_sha256": "191fb6f4fa51699cba7a526e917d4614a4e53bc2bee0807ed6f46b2805a05bf2"
+    },
+    {
+      "date": "2025-01-24",
+      "stock_days": 2853,
+      "receipt_sha256": "ffbd63db8107d9700242cfdafcef69f636e76ee716fcf11e76af03f5e28ab1d4"
+    },
+    {
+      "date": "2025-01-27",
+      "stock_days": 2854,
+      "receipt_sha256": "04fb9319f73f0aa1b05148115740fa4a5701916feec7757a2f6047054b386518"
+    },
+    {
+      "date": "2025-02-05",
+      "stock_days": 2854,
+      "receipt_sha256": "8e5038c815b97260f77ada344f45dff913534abd30c9686800e60d2fec307999"
+    },
+    {
+      "date": "2025-02-06",
+      "stock_days": 2854,
+      "receipt_sha256": "a5f588acfd0eada28b2c5cd0382464316a069bddd401763094cafcb2dc4787c9"
+    },
+    {
+      "date": "2025-02-07",
+      "stock_days": 2854,
+      "receipt_sha256": "5e735b289c7d6e93945bcec35bbcad61711c7df7fb199c1bdf2ea181b701b710"
+    },
+    {
+      "date": "2025-02-10",
+      "stock_days": 2854,
+      "receipt_sha256": "e0095252c14d02aed0402bb6a6348dc1d9e15974d325b0570fe552b150f9216a"
+    },
+    {
+      "date": "2025-02-11",
+      "stock_days": 2854,
+      "receipt_sha256": "4534b09cbc0db56b98b48d20fbd6e172bb4fe469685041dda4b2817ea6e82787"
+    },
+    {
+      "date": "2025-02-12",
+      "stock_days": 2854,
+      "receipt_sha256": "ce95ebedbd7f0ce0e55f2e714311da7d910a92cf246f31814bb3d2b740412645"
+    },
+    {
+      "date": "2025-02-13",
+      "stock_days": 2854,
+      "receipt_sha256": "643074304bf1ae73b0d941c61eb5f36042ec52ca166dc8025c17416803f6b684"
+    },
+    {
+      "date": "2025-02-14",
+      "stock_days": 2854,
+      "receipt_sha256": "87b28988136acf62aeb18964f1b015950047cc5316f545b89f844236cc054486"
+    },
+    {
+      "date": "2025-02-17",
+      "stock_days": 2854,
+      "receipt_sha256": "c2aa9d37cd89df20c411315917d8533762665099e5c66d41f4afd0e1f6952efe"
+    },
+    {
+      "date": "2025-02-18",
+      "stock_days": 2853,
+      "receipt_sha256": "55b86174e9d1fc78e0f6413deebe100b4d05c8203652a87c818002d3913f263a"
+    },
+    {
+      "date": "2025-02-19",
+      "stock_days": 2853,
+      "receipt_sha256": "9789bbb8ef5752ad491ae7dd5a597886494faec852f1c7bcf2c5019b587461e2"
+    },
+    {
+      "date": "2025-02-20",
+      "stock_days": 2853,
+      "receipt_sha256": "27fbaddd05bd02200905ce3628bca78ae7e55299b52bc4856689fcd6ec5478e2"
+    },
+    {
+      "date": "2025-02-21",
+      "stock_days": 2853,
+      "receipt_sha256": "766e3a96f16b7a006734cfe770d5a833e4b148febba197437aa12cc7fb905027"
+    },
+    {
+      "date": "2025-02-24",
+      "stock_days": 2853,
+      "receipt_sha256": "f2a86649f71bb3af33a7356acff1662df8565dfa7922cd0f42f26271836e1447"
+    },
+    {
+      "date": "2025-02-25",
+      "stock_days": 2853,
+      "receipt_sha256": "35c24d10147e40fa25c459356840a13e155627160dd1516a00b9cbfe81dc7155"
+    },
+    {
+      "date": "2025-02-26",
+      "stock_days": 2853,
+      "receipt_sha256": "019415572c91c1ff0f8ede2a95fbb23f3c2171a82ab07f64ca4545109b834475"
+    },
+    {
+      "date": "2025-02-27",
+      "stock_days": 2853,
+      "receipt_sha256": "59bde1943f562957ca695b05ab2dc1110dc6b06d45743c52f8fecfc0132531fc"
+    },
+    {
+      "date": "2025-02-28",
+      "stock_days": 2853,
+      "receipt_sha256": "03d628e9d0ec1676a24545fc5db56cb3720566dfa72f9a5b282f27c86892985d"
+    },
+    {
+      "date": "2025-03-03",
+      "stock_days": 2854,
+      "receipt_sha256": "1c246d42e11fdf76363869ea4c18a443045b1da15d66c5fb56b842c5eb813d9d"
+    },
+    {
+      "date": "2025-03-04",
+      "stock_days": 2855,
+      "receipt_sha256": "c63f826db1928407292f781e0d5cdc780165e4e8921c64e2c6a7da18d6ad6d3f"
+    },
+    {
+      "date": "2025-03-05",
+      "stock_days": 2855,
+      "receipt_sha256": "f060b9f1c873ec6b3e5d2a98860b2d403378936aa1faf77df402a9b8f73a2f06"
+    },
+    {
+      "date": "2025-03-06",
+      "stock_days": 2855,
+      "receipt_sha256": "e73bdf4ee543131bab270fb0d4e346b30b469ea1bfb7f748a38305432b5f7feb"
+    },
+    {
+      "date": "2025-03-07",
+      "stock_days": 2855,
+      "receipt_sha256": "63d0466d9883695bbfd6082e795a237b08077fd520cd8980922f5440ca530bb9"
+    },
+    {
+      "date": "2025-03-10",
+      "stock_days": 2855,
+      "receipt_sha256": "7fcd8f9210771ccd293717bc2752152ef08940255fdf4e34ca8d8987b6e18ae8"
+    },
+    {
+      "date": "2025-03-11",
+      "stock_days": 2856,
+      "receipt_sha256": "3b79baf0cfcca95c28f77714b0be4d0ddb935d031e79b346de622362a8339d2a"
+    },
+    {
+      "date": "2025-03-12",
+      "stock_days": 2856,
+      "receipt_sha256": "5a9902a51529dfc28c22967b3d0b86e758c99abce1ee2395e14be151bb629702"
+    },
+    {
+      "date": "2025-03-13",
+      "stock_days": 2856,
+      "receipt_sha256": "3233c3c69e0b2d9de9d405f453f21cfe92ce2024533672f9417e70a7fb1e8e1d"
+    },
+    {
+      "date": "2025-03-14",
+      "stock_days": 2856,
+      "receipt_sha256": "439c08ef9e66e051cb0d063eecee41c373ba37e3d6014332cc110b79d2dc6d1f"
+    },
+    {
+      "date": "2025-03-17",
+      "stock_days": 2856,
+      "receipt_sha256": "db8f1b5d69c2c43c1b7947b4c8e3657648dd65890c2b5e1981010aa394c5141e"
+    },
+    {
+      "date": "2025-03-18",
+      "stock_days": 2857,
+      "receipt_sha256": "91cfaa0adfa52832a34c866a39e4ff7358e546825b061decd725cd6ef85d2020"
+    },
+    {
+      "date": "2025-03-19",
+      "stock_days": 2858,
+      "receipt_sha256": "a2d8cbf55d89df4b0c8d836cd871a3cfe94b80a16b24dd57bb80d895dfa78d92"
+    },
+    {
+      "date": "2025-03-20",
+      "stock_days": 2858,
+      "receipt_sha256": "2e4ba380f425eee32d32ad45fed3c692683702b242be0e1c9b2a97bf73b96c8f"
+    },
+    {
+      "date": "2025-03-21",
+      "stock_days": 2859,
+      "receipt_sha256": "37006f770150365134808b205a6c5a6b660cb0b57e9518c0c832237a5ec29a49"
+    },
+    {
+      "date": "2025-03-24",
+      "stock_days": 2860,
+      "receipt_sha256": "24d435fa832693a9c5a86dcfba196af0d77a94b368f7d8ba3e85cbd1434d1a2e"
+    },
+    {
+      "date": "2025-03-25",
+      "stock_days": 2860,
+      "receipt_sha256": "c37a7a4f58265accbf0471f25a85c77e677081a84c5768e4af4162ab8463db27"
+    },
+    {
+      "date": "2025-03-26",
+      "stock_days": 2860,
+      "receipt_sha256": "3ac033010baaf6ce1bfd168ee4caef3312a018b417d395b85815e1da2a531bd4"
+    },
+    {
+      "date": "2025-03-27",
+      "stock_days": 2862,
+      "receipt_sha256": "f49e3e7cd393da56b37a1e58b924e1f799ba22730758a62a9f3296e84ca16706"
+    },
+    {
+      "date": "2025-03-28",
+      "stock_days": 2862,
+      "receipt_sha256": "de8d3d178fcb56732884f6f2b41325f87f95a9c16516a59a135baf1f9df86485"
+    },
+    {
+      "date": "2025-03-31",
+      "stock_days": 2862,
+      "receipt_sha256": "3ac517fe92ad9c3404bee51f7841ee0e689bb7921f686f0700bf5fbd4b7e44ba"
+    },
+    {
+      "date": "2025-04-01",
+      "stock_days": 2862,
+      "receipt_sha256": "8a585f7910c3ab7252a1fb90af19a79c3ec9a6f3703384c469693a8aba8e94ee"
+    },
+    {
+      "date": "2025-04-03",
+      "stock_days": 2863,
+      "receipt_sha256": "222c890a7af00d3d2bb40e6fafaf275c5943eed4191bc3bbdf85b228fcc06e8e"
+    },
+    {
+      "date": "2025-04-07",
+      "stock_days": 2863,
+      "receipt_sha256": "f746a72eef4d7d66632a11b38e3d9cb0e05063bbf32071dcbb180f0f3ca18017"
+    },
+    {
+      "date": "2025-04-08",
+      "stock_days": 2863,
+      "receipt_sha256": "85515867f6f0de2b36b3c4c8ba111e5306e34779985c373a2807bd8d4c3ac700"
+    },
+    {
+      "date": "2025-04-09",
+      "stock_days": 2863,
+      "receipt_sha256": "96df40d7b14143dad36f392af101ae0be9c652d5235ff14325fb4ed0769f11c0"
+    },
+    {
+      "date": "2025-04-10",
+      "stock_days": 2863,
+      "receipt_sha256": "9afd3ee32cc186bf7eebb4b625fd3fee3e5bc60a71125d40837d1d4346ab44f9"
+    },
+    {
+      "date": "2025-04-11",
+      "stock_days": 2864,
+      "receipt_sha256": "60fb65717a9bad6b2b1c27ab0526264ec2592c758a53b2fbf2b5f8e307458719"
+    },
+    {
+      "date": "2025-04-14",
+      "stock_days": 2864,
+      "receipt_sha256": "92a304b090d688126b07955ab281f18025ce981767074995f7b649f71a80c82c"
+    },
+    {
+      "date": "2025-04-15",
+      "stock_days": 2865,
+      "receipt_sha256": "e4a63cfb7c88788953c6529db09f440a1368a758058b7cd1fdfa9935b60e8a37"
+    },
+    {
+      "date": "2025-04-16",
+      "stock_days": 2865,
+      "receipt_sha256": "856d5d7209549b8dd7761f81ca6197ba27814d1ab1e21b647d5a488fb079affd"
+    },
+    {
+      "date": "2025-04-17",
+      "stock_days": 2866,
+      "receipt_sha256": "24002d0e5376d6584e04f881a4ab854a17c1adb54876aaa9a0d7ba24cd196c3d"
+    },
+    {
+      "date": "2025-04-18",
+      "stock_days": 2866,
+      "receipt_sha256": "9f551b174153148b4dbefe1f4926f8de17c070f9a6c622c46448b828cffe4b70"
+    },
+    {
+      "date": "2025-04-21",
+      "stock_days": 2866,
+      "receipt_sha256": "fe49122dd4dda4c6bc83dbc7999b0646b0c77f63aaca3da16736fe26b46aed25"
+    },
+    {
+      "date": "2025-04-22",
+      "stock_days": 2866,
+      "receipt_sha256": "a70d78b74740368ddcc125a4681cbb528ffd483fbba1e7afce533bcfc572f325"
+    },
+    {
+      "date": "2025-04-23",
+      "stock_days": 2866,
+      "receipt_sha256": "c00ddff3826a1fa0f4ae40ff67e71880ba24b1b40d06d2758853cbc3eb3380f8"
+    },
+    {
+      "date": "2025-04-24",
+      "stock_days": 2867,
+      "receipt_sha256": "546c7b4dedcf470c69471c568c6b77fc7210fd27018a1496a903aadb725b4161"
+    },
+    {
+      "date": "2025-04-25",
+      "stock_days": 2868,
+      "receipt_sha256": "70b9321c9737b5c45c1d437025a3b107a7f53e67bf220ecfbf21997a5a614be8"
+    },
+    {
+      "date": "2025-04-28",
+      "stock_days": 2868,
+      "receipt_sha256": "e06cfd4e111a370210c612989f94f9b531cb0955ab6498a947db58b0264af467"
+    },
+    {
+      "date": "2025-04-29",
+      "stock_days": 2868,
+      "receipt_sha256": "5335f4e809e1b070252bd428b928428ae18bc0dd0f0e4bd9c7cec9edebd7c5a8"
+    },
+    {
+      "date": "2025-04-30",
+      "stock_days": 2868,
+      "receipt_sha256": "6f98ad2fec0740a573e3ed58b0e37d668d0eea83f8b387deea16137e94ae98f7"
+    },
+    {
+      "date": "2025-05-06",
+      "stock_days": 2866,
+      "receipt_sha256": "81d7bd7cf88adceb700b4edee72b042e80522123b70a1e1f6db1dd426857fda5"
+    },
+    {
+      "date": "2025-05-07",
+      "stock_days": 2866,
+      "receipt_sha256": "c6a9bab95e60972cec79a8c7bc9777c3083620962d6cc91d2091124141a2dcfc"
+    },
+    {
+      "date": "2025-05-08",
+      "stock_days": 2866,
+      "receipt_sha256": "82f140d7159f40c3222ea18fb54dda5f5add5b853d854a5a91208874749a8ff6"
+    },
+    {
+      "date": "2025-05-09",
+      "stock_days": 2866,
+      "receipt_sha256": "f15c106161659862fae5ad2f671eb8aeb2139ecbe59dcd43b0297785d652067a"
+    },
+    {
+      "date": "2025-05-12",
+      "stock_days": 2866,
+      "receipt_sha256": "2e96b155ef7902d661fcf8c28d8e04c8400498095a6ca3720350dec7708751c0"
+    },
+    {
+      "date": "2025-05-13",
+      "stock_days": 2866,
+      "receipt_sha256": "555fad86f7f2affd5de8aa425535cf6db7f03131050109e5cac45db4769a0f9f"
+    },
+    {
+      "date": "2025-05-14",
+      "stock_days": 2866,
+      "receipt_sha256": "ce35b3c5eaebf099566487199f6fc7d8d6fa6b3b71d6487ee104f86203d2dc53"
+    },
+    {
+      "date": "2025-05-15",
+      "stock_days": 2866,
+      "receipt_sha256": "b7c4793fa2f8fec40b15e6b20e96520c7915eb4c346d5dc00d0766ec6d922123"
+    },
+    {
+      "date": "2025-05-16",
+      "stock_days": 2867,
+      "receipt_sha256": "c06c6bac77b55812aba74132c9029d6e4cbe074ec7645c7d76d52f8c19a56eb9"
+    },
+    {
+      "date": "2025-05-19",
+      "stock_days": 2868,
+      "receipt_sha256": "6ac7591b6a8f6b6c0be74e0311c96cd3604ad9d65946cdb11d27fc88e440008a"
+    },
+    {
+      "date": "2025-05-20",
+      "stock_days": 2868,
+      "receipt_sha256": "06b52285a1943ed6970aa7d10a3f2bddf56af7c18b406404e9d2d14fdd99b723"
+    },
+    {
+      "date": "2025-05-21",
+      "stock_days": 2868,
+      "receipt_sha256": "28e29057e48be58853c91e6dbf2364d1cd246ef2899c656b63d400299549f846"
+    },
+    {
+      "date": "2025-05-22",
+      "stock_days": 2868,
+      "receipt_sha256": "adb3628bae72fa19268e7633c9f4c9a95c40c000d1d12cacc860aaeaf28c886a"
+    },
+    {
+      "date": "2025-05-23",
+      "stock_days": 2867,
+      "receipt_sha256": "77b31268e6b3e0d086120f151d255a4ce75ede219094bb2585aa40a71dc1297d"
+    },
+    {
+      "date": "2025-05-26",
+      "stock_days": 2867,
+      "receipt_sha256": "349296297eb366a1a795372582ab96c11d34c7a1e9d9b3a7342f88bd2b561702"
+    },
+    {
+      "date": "2025-05-27",
+      "stock_days": 2867,
+      "receipt_sha256": "0e6213b0716a7709f7f5a79d17736a7d0bc4bde2a624270de166e1bd87a975aa"
+    },
+    {
+      "date": "2025-05-28",
+      "stock_days": 2867,
+      "receipt_sha256": "1f1c0c15429ba17e42582facfd72b30c30ddb97726c2f18e64392ae9704d92cf"
+    },
+    {
+      "date": "2025-05-29",
+      "stock_days": 2868,
+      "receipt_sha256": "9a17dc2d1787825c892f8b72b27c0ee605a9346194646cde581e3df6edecc4b2"
+    },
+    {
+      "date": "2025-05-30",
+      "stock_days": 2867,
+      "receipt_sha256": "b88c883f968900651e47a1279dd69bdc1fe3cf25407f5095f8d3fc3f5714a9d7"
+    },
+    {
+      "date": "2025-06-03",
+      "stock_days": 2867,
+      "receipt_sha256": "7fc7038cf46082ea644d115693d4b795479258cfab427590f22dfa144d407e74"
+    },
+    {
+      "date": "2025-06-04",
+      "stock_days": 2867,
+      "receipt_sha256": "57f72ad3823dff81fbf84253c10df8e57e713125d6959821919088a20208f1aa"
+    },
+    {
+      "date": "2025-06-05",
+      "stock_days": 2868,
+      "receipt_sha256": "919f54676d16a3d442b1c6a9997fb92e9a59342c3e4b454996965ccee1a86cd2"
+    },
+    {
+      "date": "2025-06-06",
+      "stock_days": 2868,
+      "receipt_sha256": "b1ebeb5ea4d3caf300e7a6e61f8fa30e42cfc6d4fac46a72b0e01f8649097e79"
+    },
+    {
+      "date": "2025-06-09",
+      "stock_days": 2868,
+      "receipt_sha256": "6ebc25c48a7a37ed9482b3c75a1af647960649b9b217444aafb4d997854949e6"
+    },
+    {
+      "date": "2025-06-10",
+      "stock_days": 2868,
+      "receipt_sha256": "75d9f273882fd41873c64d0451abdaaa7b3ce08204eeecc20cf68408a62b8ec8"
+    },
+    {
+      "date": "2025-06-11",
+      "stock_days": 2868,
+      "receipt_sha256": "01146b69d565248f8edab2afb6de9d1c8db21cb9059f7815e2a4a83496868118"
+    },
+    {
+      "date": "2025-06-12",
+      "stock_days": 2868,
+      "receipt_sha256": "3b053e1236e2f3e07af8b534e02c31a20329bd6864c119c98bea4f4cc3338d66"
+    },
+    {
+      "date": "2025-06-13",
+      "stock_days": 2868,
+      "receipt_sha256": "16f9d5db82acd3e2c12ab3368f10badb14d01a8a9936c5873f73342d1f126ebf"
+    },
+    {
+      "date": "2025-06-16",
+      "stock_days": 2868,
+      "receipt_sha256": "154f39f5be8016d0171de932b492be0539383258a30b09157cb61467fb9286a3"
+    },
+    {
+      "date": "2025-06-17",
+      "stock_days": 2868,
+      "receipt_sha256": "70dc59d5fb3d38ef349add7ad834441e98aa2e1aa5fb2b2647c25c9ecb4b82a6"
+    },
+    {
+      "date": "2025-06-18",
+      "stock_days": 2868,
+      "receipt_sha256": "c350258eb358c1e30636d5bfcf44c024bf8f017af320277103b39474fe8f31f7"
+    },
+    {
+      "date": "2025-06-19",
+      "stock_days": 2868,
+      "receipt_sha256": "7420ab04a7944b5c0d9bcf8f9fc756f44d2d72dba9ea743ade78de71bd1dfd89"
+    },
+    {
+      "date": "2025-06-20",
+      "stock_days": 2869,
+      "receipt_sha256": "5e6d2bd9e1fa1e8f73e89c7b58984f73f370813707092cec4ac7373f708191f4"
+    },
+    {
+      "date": "2025-06-23",
+      "stock_days": 2869,
+      "receipt_sha256": "583046261095d515c4923c7dabb7d69dd950e18d0386e549837963c881444a07"
+    },
+    {
+      "date": "2025-06-24",
+      "stock_days": 2869,
+      "receipt_sha256": "28f88ba0bf002b193411f71101a97fc4c61787aab2206971ccf46c60f899cc60"
+    },
+    {
+      "date": "2025-06-25",
+      "stock_days": 2869,
+      "receipt_sha256": "1dad93137d3492578e268aa248d85182f33192fe7400d12318f85a1d756acb53"
+    },
+    {
+      "date": "2025-06-26",
+      "stock_days": 2869,
+      "receipt_sha256": "1855e94172653a2e92c0a818e78ac5c366c30f5e5dec9d490c33f81d715f6eb8"
+    },
+    {
+      "date": "2025-06-27",
+      "stock_days": 2869,
+      "receipt_sha256": "8d8901501fab448ac33570a50c03400025cd30c42a874556e16aed733137dc4e"
+    },
+    {
+      "date": "2025-06-30",
+      "stock_days": 2868,
+      "receipt_sha256": "4ed2eb456a697fc277f131606ff932281b7b2bc5af0155ace5a6fb015b0470ec"
+    },
+    {
+      "date": "2025-07-01",
+      "stock_days": 2869,
+      "receipt_sha256": "760283e7c277f7b5fd41b13606078e7c50eb71f7050e6dd09c5e5f268ad4efbf"
+    },
+    {
+      "date": "2025-07-02",
+      "stock_days": 2869,
+      "receipt_sha256": "6e61b9aa00cffcf1bf2147abbd84513ee471cda48c1ceacfd1b775f6f24545ef"
+    },
+    {
+      "date": "2025-07-03",
+      "stock_days": 2869,
+      "receipt_sha256": "37a33c6fc3ae10858bb8b01c03bad44f78c8ea044f06c5c5602b71cfdc6f95e9"
+    },
+    {
+      "date": "2025-07-04",
+      "stock_days": 2869,
+      "receipt_sha256": "6656178a49b996fcacb7edfb317d0acb25a588cb4266e4716b10ba76fd718cbe"
+    },
+    {
+      "date": "2025-07-07",
+      "stock_days": 2868,
+      "receipt_sha256": "3fa2a74e638cb57653c7cec401c13547ca6b964243aeb64e42a1fa65c8d9e26c"
+    },
+    {
+      "date": "2025-07-08",
+      "stock_days": 2868,
+      "receipt_sha256": "21cc20db82e8fc329ef952af7e3ffdc8daebbdb6352469b6692699cc264bc975"
+    },
+    {
+      "date": "2025-07-09",
+      "stock_days": 2868,
+      "receipt_sha256": "060d003c4f6eb33abd4c8598e3a45524c2bb37e1903f404a7c6ca595886f8f67"
+    },
+    {
+      "date": "2025-07-10",
+      "stock_days": 2869,
+      "receipt_sha256": "49b1e832d1ea068b4b141b6c0ed3c7c79bd60f0625bfe6c96b350c08805e9c42"
+    },
+    {
+      "date": "2025-07-11",
+      "stock_days": 2869,
+      "receipt_sha256": "d9cf3815c4a1f6984ba06b138865e8358760bf916a4e63632d638465e359d83f"
+    },
+    {
+      "date": "2025-07-14",
+      "stock_days": 2868,
+      "receipt_sha256": "b6cf9cd10aec1f54a97aae106e2a748d9746734cfdf428f7506ad9dc4ee28e83"
+    },
+    {
+      "date": "2025-07-15",
+      "stock_days": 2868,
+      "receipt_sha256": "958ea9424a7254937590eec9b85f8759184107b843c652beda35d234de03d51c"
+    },
+    {
+      "date": "2025-07-16",
+      "stock_days": 2868,
+      "receipt_sha256": "7558a15a5697bd00f5da295024e62d5a75cac8710258313f49c57ccd503cf139"
+    },
+    {
+      "date": "2025-07-17",
+      "stock_days": 2867,
+      "receipt_sha256": "3cc7205a8859f0171c192e13a623c28809816d161c2b8171fd02ee2d30656107"
+    },
+    {
+      "date": "2025-07-18",
+      "stock_days": 2867,
+      "receipt_sha256": "108a3a85bdfe330c58a0bc965c52d64486090dc63fa008d2c3f7c9e88041b8ad"
+    },
+    {
+      "date": "2025-07-21",
+      "stock_days": 2867,
+      "receipt_sha256": "a3c4de7c5bb4d7d46264ca5db1ac91da52a6454fb8bed94f51b1d9215e1c6ce6"
+    },
+    {
+      "date": "2025-07-22",
+      "stock_days": 2866,
+      "receipt_sha256": "417c84b79f63e13626ef29c17876fa23ed675c44cf299d23fc5f0b6d12f5cbdc"
+    },
+    {
+      "date": "2025-07-23",
+      "stock_days": 2867,
+      "receipt_sha256": "f2df4bc0afd927b269c73b22bf85450bacc324597a96384d0aa7dde8795b45c2"
+    },
+    {
+      "date": "2025-07-24",
+      "stock_days": 2867,
+      "receipt_sha256": "58f0ee5e59a45e37f0965c83654c5e06ca298ab14df8e7e8f71b29951dc69d33"
+    },
+    {
+      "date": "2025-07-25",
+      "stock_days": 2867,
+      "receipt_sha256": "dec2515bb51d53c17fe9ed8157285877300b536fdc34143cfb01c1e08d01ea87"
+    },
+    {
+      "date": "2025-07-28",
+      "stock_days": 2867,
+      "receipt_sha256": "d3b6f990b989faba21e40337f17c79340bf8e6d295130bc56c07469886ea6773"
+    },
+    {
+      "date": "2025-07-29",
+      "stock_days": 2867,
+      "receipt_sha256": "ca6e9335176f65d0d1b8285bd772c10b5a50dd2895ece421723c92b64aa01344"
+    },
+    {
+      "date": "2025-07-30",
+      "stock_days": 2868,
+      "receipt_sha256": "8cfa890b39dbcedd40c1477a5364575c3d372c37531a7a50a25c9083d0f97a8f"
+    },
+    {
+      "date": "2025-07-31",
+      "stock_days": 2868,
+      "receipt_sha256": "b3af91d712f8d0e780847f63656d84dea96d03c0d12b27e32c17b69cc820f79b"
+    },
+    {
+      "date": "2025-08-01",
+      "stock_days": 2868,
+      "receipt_sha256": "1c30ae6842f6b252d6bc76fe6ed1036bd51eba98bc2113e9a19de8790e8d0372"
+    },
+    {
+      "date": "2025-08-04",
+      "stock_days": 2868,
+      "receipt_sha256": "5d8fcfd955390884442b2fb09b3180f36456c56ef9717c2746caa7b891b73852"
+    },
+    {
+      "date": "2025-08-05",
+      "stock_days": 2868,
+      "receipt_sha256": "c6dcf95bb1c20187e806022008e4d1eb2b3a4e035438097118f5b710333212a5"
+    },
+    {
+      "date": "2025-08-06",
+      "stock_days": 2869,
+      "receipt_sha256": "f0b5475155d01cd3fd0a9af98204d3ba1181a9fad199b76f6f1134dfc540b1d2"
+    },
+    {
+      "date": "2025-08-07",
+      "stock_days": 2869,
+      "receipt_sha256": "b2c3e1ee7939a16b5497471ccb4f75f0cbf18ea2ef0dba934c1ff230f36a6f2e"
+    },
+    {
+      "date": "2025-08-08",
+      "stock_days": 2869,
+      "receipt_sha256": "3fad57246b12de745fb7bb95742d76b15bd945af7a68f8762334b981bef0c2c7"
+    },
+    {
+      "date": "2025-08-11",
+      "stock_days": 2869,
+      "receipt_sha256": "a75291d09f88911e55d883102612fdeb5cca8f67071ac81fe8fefdcebfc0e50d"
+    },
+    {
+      "date": "2025-08-12",
+      "stock_days": 2870,
+      "receipt_sha256": "602542f9d898019e58b36c429fc639be5c650d31a719289e70f043fe5705eb63"
+    },
+    {
+      "date": "2025-08-13",
+      "stock_days": 2870,
+      "receipt_sha256": "3c3f8e83d6ae65d931ec3e6dcf021e24b4b04ad25fb26df2b57d11623a057bd0"
+    },
+    {
+      "date": "2025-08-14",
+      "stock_days": 2870,
+      "receipt_sha256": "2a69fbb14862d97042e4e89e388566443f00c5077852d83263830de59cf4f4b1"
+    },
+    {
+      "date": "2025-08-15",
+      "stock_days": 2870,
+      "receipt_sha256": "2d75fc2f3bf1cfb72c1ad4a44523367bc4577e82bc0ab3246959bdbeb5f744af"
+    },
+    {
+      "date": "2025-08-18",
+      "stock_days": 2870,
+      "receipt_sha256": "0c06a49eecfaa35bf59c12b25c696f4660519fda8d2dd5a30f6dc63b15cba919"
+    },
+    {
+      "date": "2025-08-19",
+      "stock_days": 2870,
+      "receipt_sha256": "43c39a76c419ac070b5c02e20814b469932c331e8228b8248e889391eb3e1a7c"
+    },
+    {
+      "date": "2025-08-20",
+      "stock_days": 2870,
+      "receipt_sha256": "6c94029c76de6efc2c539cc23b2dab29d7aaa3c764c03bb1b9c451bbc9e27cd0"
+    },
+    {
+      "date": "2025-08-21",
+      "stock_days": 2870,
+      "receipt_sha256": "b898f456ddb5354b28dccf4c48b3349eba1e689757200b963b5085435d0b902a"
+    },
+    {
+      "date": "2025-08-22",
+      "stock_days": 2870,
+      "receipt_sha256": "f2c843b22e329b857d795979806ae183e1b00b0492d88aabb97d059aad86e5ff"
+    },
+    {
+      "date": "2025-08-25",
+      "stock_days": 2870,
+      "receipt_sha256": "1fa6ca0ca4a7bd11f7e584ee8107d2b8875accc17eb7556091836ad7855131b3"
+    },
+    {
+      "date": "2025-08-26",
+      "stock_days": 2870,
+      "receipt_sha256": "eab6897654b12e774b128dce467844a92065400c0a5e6c0dd4a9165582d66add"
+    },
+    {
+      "date": "2025-08-27",
+      "stock_days": 2870,
+      "receipt_sha256": "05648a84369dd0b868cff3f93d54b3d78049287bf2ed3aaf311d34fc18495f30"
+    },
+    {
+      "date": "2025-08-28",
+      "stock_days": 2870,
+      "receipt_sha256": "3912d2587763cfc0271c654f606cfb77f39fc73dd7eb282d9b4b2862366686bb"
+    },
+    {
+      "date": "2025-08-29",
+      "stock_days": 2870,
+      "receipt_sha256": "1424ef0e1f3c3e526a7996cb74d55c5d7ab202ffb82169c6d818efc328ccf07a"
+    },
+    {
+      "date": "2025-09-01",
+      "stock_days": 2870,
+      "receipt_sha256": "9bbf28944ca68b162b713efbac0e794683b22c7c66d07134850bde8a41097b9a"
+    },
+    {
+      "date": "2025-09-02",
+      "stock_days": 2870,
+      "receipt_sha256": "620db288e28e45472730bf8e9506d83125d21ff66e663311a5a1682ce4a81263"
+    },
+    {
+      "date": "2025-09-03",
+      "stock_days": 2870,
+      "receipt_sha256": "eb053f416b27560217f06608998a3a569d0ed06293067cd237892933915e0500"
+    },
+    {
+      "date": "2025-09-04",
+      "stock_days": 2870,
+      "receipt_sha256": "3784bc7ccbc1894d3ec4ef4b76b673e556c045fb965d6c5ee4200fa3a594e421"
+    },
+    {
+      "date": "2025-09-05",
+      "stock_days": 2870,
+      "receipt_sha256": "bbd92cbfab38c5ea2fc4c68b1d433c9dea6434a141c47994fcf0c9cc51538feb"
+    },
+    {
+      "date": "2025-09-08",
+      "stock_days": 2870,
+      "receipt_sha256": "dd61bf86481859603429b69d496c372943020d6d9c27ab76921d918fb7dd057f"
+    },
+    {
+      "date": "2025-09-09",
+      "stock_days": 2870,
+      "receipt_sha256": "dc9d4a33d6c1ac17d71c66e0ef1ba712168f7fc6984328e38247bf310c41311c"
+    },
+    {
+      "date": "2025-09-10",
+      "stock_days": 2871,
+      "receipt_sha256": "9921d94381266a358ddbec4fda85d88eb40f620b270bc49871be32d0eec73758"
+    },
+    {
+      "date": "2025-09-11",
+      "stock_days": 2871,
+      "receipt_sha256": "d99e03cf9ac22448c55bd3b317275f623d8f6d3859c29dd22d4ae63ef4c43b29"
+    },
+    {
+      "date": "2025-09-12",
+      "stock_days": 2871,
+      "receipt_sha256": "ef4f6aa24968787eefae684a8491029ccebc804b09d4ed7c0fceb23acc503930"
+    },
+    {
+      "date": "2025-09-15",
+      "stock_days": 2871,
+      "receipt_sha256": "0fe04ac1f4791de5634b3a276f09e18aa2a2731fdb2d04cee8cc63c394acdead"
+    },
+    {
+      "date": "2025-09-16",
+      "stock_days": 2871,
+      "receipt_sha256": "2d77266ae631406329c14c37f89a527301b03881e66838175e868913f2d71080"
+    },
+    {
+      "date": "2025-09-17",
+      "stock_days": 2871,
+      "receipt_sha256": "cdff69cf54c2e4815934ef91ffbb103806f7ec0c372701da3ad14b8ffd8f1a29"
+    },
+    {
+      "date": "2025-09-18",
+      "stock_days": 2871,
+      "receipt_sha256": "1b1cf3a5098c61c8dc23cec23f59f4dfcbc83f37a4866e7659e50fdd933d0ffd"
+    },
+    {
+      "date": "2025-09-19",
+      "stock_days": 2871,
+      "receipt_sha256": "deccc7898ac426381c1daffc67f449740b1b20e13cf46065a67534994fec654d"
+    },
+    {
+      "date": "2025-09-22",
+      "stock_days": 2871,
+      "receipt_sha256": "f25beb211053c86061c43d6cc2d8c64ef76a1ceadddbf3c4ef5dcaa7d7baf16d"
+    },
+    {
+      "date": "2025-09-23",
+      "stock_days": 2871,
+      "receipt_sha256": "f2b49c2dd7aba8ac9f3cb2011811efdacb766b872b2f2737486060361ddf59cd"
+    },
+    {
+      "date": "2025-09-24",
+      "stock_days": 2871,
+      "receipt_sha256": "a2038aef62bfba4ef075aa38710c59839d8551c5ec0e6a5ef0bf15cdf5eddd5c"
+    },
+    {
+      "date": "2025-09-25",
+      "stock_days": 2873,
+      "receipt_sha256": "1089b50d1052ee9f158ff6ea38c73a1d2a3de47e480404d50a73cd58b76eeeb5"
+    },
+    {
+      "date": "2025-09-26",
+      "stock_days": 2874,
+      "receipt_sha256": "60b8b1d591ccf8fefd01f72ad46e9eeb1441fa9013bf47aac210fe3363c51b43"
+    },
+    {
+      "date": "2025-09-29",
+      "stock_days": 2874,
+      "receipt_sha256": "c4058b41f0e3e58aba7a0a703f0bd8db1300b15118ddd8f87e856f2a64991958"
+    },
+    {
+      "date": "2025-09-30",
+      "stock_days": 2876,
+      "receipt_sha256": "4a7aeee81d8df3cce69fbf2d38574d63053b2a80df704075759d90671e64b83e"
+    },
+    {
+      "date": "2025-10-09",
+      "stock_days": 2875,
+      "receipt_sha256": "6d5ddc201c8255f79dc17e604625fce1dcedcef7ee18d37cff8290d6d994ffdb"
+    },
+    {
+      "date": "2025-10-10",
+      "stock_days": 2875,
+      "receipt_sha256": "0cce4a617ffc4f0aadf642305f78e909c3474b3e1427c9c908cd2777bf7e55e0"
+    },
+    {
+      "date": "2025-10-13",
+      "stock_days": 2875,
+      "receipt_sha256": "15da7d5d94908232e70b86781f9d555a779bc77edbadb0f00657856b72fd579e"
+    },
+    {
+      "date": "2025-10-14",
+      "stock_days": 2875,
+      "receipt_sha256": "b01ab67a7b487e0834b386d337b001bf49352815806b5b1abf45fefe070d09d4"
+    },
+    {
+      "date": "2025-10-15",
+      "stock_days": 2874,
+      "receipt_sha256": "a4ec8ced4fdca046b47fbe9aa15619e3bb4aeb26850a0c05b4fad73ce55b57cc"
+    },
+    {
+      "date": "2025-10-16",
+      "stock_days": 2874,
+      "receipt_sha256": "887ead3eb6ba326217f9aea353a45be937cde0a81da0eace4a98a8f58a9b93b5"
+    },
+    {
+      "date": "2025-10-17",
+      "stock_days": 2874,
+      "receipt_sha256": "7fc2277b775e60084bfdb3ef496b89c44a6cf300e24608621d934e4a2e4a7d7c"
+    },
+    {
+      "date": "2025-10-20",
+      "stock_days": 2874,
+      "receipt_sha256": "2d50b24eda8f8223565df270178920193331847e939685b39c653e0aa66c969d"
+    },
+    {
+      "date": "2025-10-21",
+      "stock_days": 2874,
+      "receipt_sha256": "4d09e69e32d8b0480346d68c4d1c0e1477e432dcc6fb316d9e6ad4537573b532"
+    },
+    {
+      "date": "2025-10-22",
+      "stock_days": 2875,
+      "receipt_sha256": "592b7aca8a052e78345cc13713cb511b1cd83a2900877ad88b5b92eda91b51a8"
+    },
+    {
+      "date": "2025-10-23",
+      "stock_days": 2875,
+      "receipt_sha256": "58d7a0f039c2c1c2e04bee0885340e336b001b5a222cb95b50d56e91d332a4a4"
+    },
+    {
+      "date": "2025-10-24",
+      "stock_days": 2875,
+      "receipt_sha256": "9b05c06a4a5d2aa85a760a52004b7cd7f89af35491600d9fca1ae5fef6fcd1eb"
+    },
+    {
+      "date": "2025-10-27",
+      "stock_days": 2875,
+      "receipt_sha256": "c9a9aa37d92ed5eb20b2e3f4382c251be16ddcd04b0c0c18cbabeaae9c365a85"
+    },
+    {
+      "date": "2025-10-28",
+      "stock_days": 2875,
+      "receipt_sha256": "cc970c2e454a7357568d1b67858b460478227ef1f03a3af9c397f1e4fe790f9e"
+    },
+    {
+      "date": "2025-10-29",
+      "stock_days": 2875,
+      "receipt_sha256": "65d01d837751734d5da9aa18f200d08b846e1013ca673c0902bbf0bfd4e88f32"
+    },
+    {
+      "date": "2025-10-30",
+      "stock_days": 2875,
+      "receipt_sha256": "1100d2c9aba9114594a0988bcf752ab91d3e879e96dfb2a5c19fa13205c267db"
+    },
+    {
+      "date": "2025-10-31",
+      "stock_days": 2875,
+      "receipt_sha256": "07e02d3b0802c3900c859e3c60534c64281434f6b652d17f9a1b646f6e220428"
+    },
+    {
+      "date": "2025-11-03",
+      "stock_days": 2875,
+      "receipt_sha256": "79bd7e0d1a8db2e6f7bc37da5a8257ebf9cc7fda77fbfe3c6de5905b96ddc8ab"
+    },
+    {
+      "date": "2025-11-04",
+      "stock_days": 2875,
+      "receipt_sha256": "579d3256fc3c8a6aba2867f6adf1744f5fb8bbc21c766ee7ce76e29bcdff591a"
+    },
+    {
+      "date": "2025-11-05",
+      "stock_days": 2875,
+      "receipt_sha256": "09b5ad91df34d573020bd3a91d14e32eadff65bdcc2fe747fdf0c65868d85bea"
+    },
+    {
+      "date": "2025-11-06",
+      "stock_days": 2875,
+      "receipt_sha256": "053c5ea17e832ea298fd4c8d7175fe64322ffe3a43fa13423dff9de983e5c38f"
+    },
+    {
+      "date": "2025-11-07",
+      "stock_days": 2875,
+      "receipt_sha256": "e0beed49ae4b8c67376e761eb030046ff681b0790930cd78ad12532f90ce8ce7"
+    },
+    {
+      "date": "2025-11-10",
+      "stock_days": 2875,
+      "receipt_sha256": "9dfa1a9225233193c23c7e22f6098923bd20d1201b6f88cfe799c739c2f35adf"
+    },
+    {
+      "date": "2025-11-11",
+      "stock_days": 2875,
+      "receipt_sha256": "ff577b72110114587c9ed01fede44830d0899cb40e6fc742192a20f0e2269cf9"
+    },
+    {
+      "date": "2025-11-12",
+      "stock_days": 2874,
+      "receipt_sha256": "03cb6d5a6545185c733de7568af68260c4d092fa4e0ef7a41de8bc3e97f1b91f"
+    },
+    {
+      "date": "2025-11-13",
+      "stock_days": 2874,
+      "receipt_sha256": "576d72127cf580a4b7db72844a12a814ea51dee8ceea9452eaf44b68bddc56e7"
+    },
+    {
+      "date": "2025-11-14",
+      "stock_days": 2874,
+      "receipt_sha256": "9450ae8a1b135eee520f221b94208c54c0efc434f1af4b9158a2fc980c0fbf8f"
+    },
+    {
+      "date": "2025-11-17",
+      "stock_days": 2874,
+      "receipt_sha256": "4b1f1cb17a7d8ee0d8a11fd30cc63e53944b10229fe6d41d7b9a0fd26718fcd3"
+    },
+    {
+      "date": "2025-11-18",
+      "stock_days": 2875,
+      "receipt_sha256": "8f131d729d61288cfe0e4a3beba863a25a6f85fd60d0ef2415dc622e576b0eb4"
+    },
+    {
+      "date": "2025-11-19",
+      "stock_days": 2875,
+      "receipt_sha256": "b5760817c9f20d7261d26ee3a8b25efde461a79a9fb4e8eec60b877c24d71b64"
+    },
+    {
+      "date": "2025-11-20",
+      "stock_days": 2875,
+      "receipt_sha256": "e06253c693fe15eebcb47a4c208dcc6ddd1b2c2ae6f0dba3c64150a3c167407e"
+    },
+    {
+      "date": "2025-11-21",
+      "stock_days": 2875,
+      "receipt_sha256": "e103541ea0a1bf5ad890a3295a1deadaeaa6ad7b8472ddfa8edefa386152df83"
+    },
+    {
+      "date": "2025-11-24",
+      "stock_days": 2875,
+      "receipt_sha256": "36e8644674c05c94d2028c6772aefbfb11cd846cf116047b4b18c3d5fab25f52"
+    },
+    {
+      "date": "2025-11-25",
+      "stock_days": 2876,
+      "receipt_sha256": "20cd226c6a1a3c7c8a03834bce0160eae14bfd0b4793cb60ae16399c999018e9"
+    },
+    {
+      "date": "2025-11-26",
+      "stock_days": 2876,
+      "receipt_sha256": "99c03b309989e8311338462496463d4bb167dc236965124cec4d88b179bcfa65"
+    },
+    {
+      "date": "2025-11-27",
+      "stock_days": 2876,
+      "receipt_sha256": "f7582f024255dc98a430844a5cf15d580c5c903fa17be3787e2519513ff4dcf6"
+    },
+    {
+      "date": "2025-11-28",
+      "stock_days": 2876,
+      "receipt_sha256": "fe63040ea3fe15355a4dbaefff4cc435c515b05c590d68ebd07e0b96c0b139c0"
+    },
+    {
+      "date": "2025-12-01",
+      "stock_days": 2876,
+      "receipt_sha256": "bea36e64ba3be4ee3fb7769c5204c29b32ffd3e2c17476f8327e7b6d24806368"
+    },
+    {
+      "date": "2025-12-02",
+      "stock_days": 2876,
+      "receipt_sha256": "7f31844d6c11dfd23c5694d60f30ad7e716738cc73314f0e26aac8df4859e20b"
+    },
+    {
+      "date": "2025-12-03",
+      "stock_days": 2877,
+      "receipt_sha256": "d535e5318624d3b0d61b04c9280e7588fb9b418944415f98b1776c7d0420e01b"
+    },
+    {
+      "date": "2025-12-04",
+      "stock_days": 2877,
+      "receipt_sha256": "cac184d39d67201ac273286f503a23c58bca18a2ca174cc8367d397c3e3220e0"
+    },
+    {
+      "date": "2025-12-05",
+      "stock_days": 2877,
+      "receipt_sha256": "dad93c36619b65f1ef60b6605b10769ffe584fd4629af407e3a58a66f5de3ff7"
+    },
+    {
+      "date": "2025-12-08",
+      "stock_days": 2877,
+      "receipt_sha256": "62cc0dbb9cd03d7a40ce1f0fea8027ea56c5ceaa610e6dd3912d7b09bcb26a59"
+    },
+    {
+      "date": "2025-12-09",
+      "stock_days": 2877,
+      "receipt_sha256": "a77ca447daa2c37f8f10e059ed45fb2daa83924e1d1a3a7d584d54f382858e46"
+    },
+    {
+      "date": "2025-12-10",
+      "stock_days": 2877,
+      "receipt_sha256": "1b49d39c4d104a455bd8ec598280a3790381c689cdad53e4adbff2d17881a0b9"
+    },
+    {
+      "date": "2025-12-11",
+      "stock_days": 2877,
+      "receipt_sha256": "45b3ab70fef6097a864a2df795c39ff7c8c762b7c7c2379c44781aa18bbece98"
+    },
+    {
+      "date": "2025-12-12",
+      "stock_days": 2877,
+      "receipt_sha256": "a28dabd58c7adff9fbd698e6746a34f4886a9e226282385a34a93e5401bcc897"
+    },
+    {
+      "date": "2025-12-15",
+      "stock_days": 2877,
+      "receipt_sha256": "94400606f454aaccb07667445fe8d4ca8d1a605eba44cf8dfeab62af13c1a662"
+    },
+    {
+      "date": "2025-12-16",
+      "stock_days": 2877,
+      "receipt_sha256": "43fc7a41a3ff5a19926f2630f483d644b005d7033d0d4da0a82ba08e61d07def"
+    },
+    {
+      "date": "2025-12-17",
+      "stock_days": 2877,
+      "receipt_sha256": "0de0f502827535e6bec65ad8cb4a2eaf85fda7e6666c643aae2d518cdf9e9919"
+    },
+    {
+      "date": "2025-12-18",
+      "stock_days": 2878,
+      "receipt_sha256": "a8b2eee20e6d569d46f02e9a148c4cd03bfb92a7f1314808a38733117cb3474b"
+    },
+    {
+      "date": "2025-12-19",
+      "stock_days": 2878,
+      "receipt_sha256": "7bffd1b689f34dbeb6ba884e3de90dbfcd1c2b723ceb2a82a7d0c81cae26ddb5"
+    },
+    {
+      "date": "2025-12-22",
+      "stock_days": 2878,
+      "receipt_sha256": "9b19d280f6a681c28079d9017ae700127cf947d82eae133838755df21164cf6f"
+    },
+    {
+      "date": "2025-12-23",
+      "stock_days": 2880,
+      "receipt_sha256": "bf27178e096f3db37b311816ba108920d52b771f73afb13ac1c0a59073047230"
+    },
+    {
+      "date": "2025-12-24",
+      "stock_days": 2880,
+      "receipt_sha256": "dc27bbc2c8ffcd00f3c55cab225668f36b219fef9a2b14ea6a688f26483045e4"
+    },
+    {
+      "date": "2025-12-25",
+      "stock_days": 2880,
+      "receipt_sha256": "40191cea8f544d293e0e8690b4ab9f42db22530991f268030da4200bf9858a46"
+    },
+    {
+      "date": "2025-12-26",
+      "stock_days": 2880,
+      "receipt_sha256": "679b3a9200d69d6bee2ad669f0adc68191c4eacd40d819bdcd8555d0fa48baa1"
+    },
+    {
+      "date": "2025-12-29",
+      "stock_days": 2880,
+      "receipt_sha256": "2a3acebf9bd110116de38891a3cbb298e36154cdf80adada0ef3db3ad24bbf8b"
+    },
+    {
+      "date": "2025-12-30",
+      "stock_days": 2882,
+      "receipt_sha256": "8da86907ae6111ca668ec6b62625b622b1641c57b15ac5ac4a4265ae6129031c"
+    },
+    {
+      "date": "2025-12-31",
+      "stock_days": 2883,
+      "receipt_sha256": "60ed7aa13ecad0781f12191e4d6d52195a9d2543f4babc3dfae270710eb2edcb"
+    },
+    {
+      "date": "2026-01-05",
+      "stock_days": 2883,
+      "receipt_sha256": "5cf43bc0ac5320be4122aeba785057769448bad4ef9b3c496a9c761fd1ccc6eb"
+    },
+    {
+      "date": "2026-01-06",
+      "stock_days": 2883,
+      "receipt_sha256": "e6607d57c1a72c4d65076bd6dfebf833c50402272fdacd3a2b3e2833e9527b5c"
+    },
+    {
+      "date": "2026-01-07",
+      "stock_days": 2883,
+      "receipt_sha256": "30ad9208b4cfffed53003d466029a0bc41e614cab7938ba97bd0368cab868018"
+    },
+    {
+      "date": "2026-01-08",
+      "stock_days": 2883,
+      "receipt_sha256": "54dedc951661f6b3a923a82fca81dd90b3ddc474998f9f562a98aa6df06aab99"
+    },
+    {
+      "date": "2026-01-09",
+      "stock_days": 2883,
+      "receipt_sha256": "2a46029f4b03673aaca25b8fd991e4e8c2ec359149f786d5c41e5b47ef55d1e4"
+    },
+    {
+      "date": "2026-01-12",
+      "stock_days": 2883,
+      "receipt_sha256": "25df830c087405a65fbf33426d4551eda24b566a96182d5f9a8c111b17d11f63"
+    },
+    {
+      "date": "2026-01-13",
+      "stock_days": 2883,
+      "receipt_sha256": "d97027f10fb8bf981ec41099941b4a590e8218f0b43b58da01a9d784097398fe"
+    },
+    {
+      "date": "2026-01-14",
+      "stock_days": 2883,
+      "receipt_sha256": "5e9432b9d677b5790c3f1dc8feadf127dad043c56390eb5409e78d6d296f55e5"
+    },
+    {
+      "date": "2026-01-15",
+      "stock_days": 2883,
+      "receipt_sha256": "c4eeff9798026d1a3fed9c919d068b351df751cdef80dab6e7ddf560d68ebb6b"
+    },
+    {
+      "date": "2026-01-16",
+      "stock_days": 2883,
+      "receipt_sha256": "bf1862dd5cf03a0795afacb3afe600bbf021717c0e85ca9b374b0e4c5b742d1c"
+    },
+    {
+      "date": "2026-01-19",
+      "stock_days": 2883,
+      "receipt_sha256": "cd8398fec420a4e72872ab9a4813c31ad72f946471348f0b27e64a1ce172959a"
+    },
+    {
+      "date": "2026-01-20",
+      "stock_days": 2883,
+      "receipt_sha256": "18400a0bcc3b7de97bbee310fd15dcd96d234cb326f1f5dd46afe65e7f001dc7"
+    },
+    {
+      "date": "2026-01-21",
+      "stock_days": 2883,
+      "receipt_sha256": "6ceef7e5a568cf74080a8d43f04e10de83e6baca61b00427a57897358028ea65"
+    },
+    {
+      "date": "2026-01-22",
+      "stock_days": 2883,
+      "receipt_sha256": "2e4967d883f7900bd173e519b10fa0cc7f649aa9a28b8a1d40e00f5e5e471f56"
+    },
+    {
+      "date": "2026-01-23",
+      "stock_days": 2882,
+      "receipt_sha256": "99811911da02de90588abca5b5f78b3add463482ad72e3245aa1b76ce0b4b52a"
+    },
+    {
+      "date": "2026-01-26",
+      "stock_days": 2882,
+      "receipt_sha256": "86b294a99a16994e61e88c0780786702557752192ef3908926b922a4a5579c83"
+    },
+    {
+      "date": "2026-01-27",
+      "stock_days": 2882,
+      "receipt_sha256": "95c04d47cebceb26c9a2fa635ed9500744ba6dab0031f761313bb4a94259b907"
+    },
+    {
+      "date": "2026-01-28",
+      "stock_days": 2882,
+      "receipt_sha256": "641adb081deca1e946998db96261caa65d714dc32fe12e3e6c0a3c847aa5d059"
+    },
+    {
+      "date": "2026-01-29",
+      "stock_days": 2882,
+      "receipt_sha256": "4cb51af748fd8ce0d9298a6023c4df08b4e9b24a093db046dad60b0be29f64bf"
+    },
+    {
+      "date": "2026-01-30",
+      "stock_days": 2882,
+      "receipt_sha256": "8bb5fc36e2db01e6f4f019550b18b4ff5ed9c62e33308197bc5ae265975b6402"
+    },
+    {
+      "date": "2026-02-02",
+      "stock_days": 2882,
+      "receipt_sha256": "bd4671003b8818a2f965629e54b15ced840a49a053b9510d2c4efaf3d98578ae"
+    },
+    {
+      "date": "2026-02-03",
+      "stock_days": 2883,
+      "receipt_sha256": "f409806e6afcb7eb09ed34adc1f903101343eb5bc53b4b561aedc4a836a11d3f"
+    },
+    {
+      "date": "2026-02-04",
+      "stock_days": 2883,
+      "receipt_sha256": "c7251903e4fbbf2992a92c44ee1a49dc5c5779cc342652f84e9b7f470fcb6341"
+    },
+    {
+      "date": "2026-02-05",
+      "stock_days": 2883,
+      "receipt_sha256": "7ed8ec7d75cdacb02b8318e0b02c883f9030e8451580feb37084e07095f09e45"
+    },
+    {
+      "date": "2026-02-06",
+      "stock_days": 2883,
+      "receipt_sha256": "b6ab0a8f182fe86a44ffe789b5f93eb4969fa50bed0ec821bc86b6c523fd7164"
+    },
+    {
+      "date": "2026-02-09",
+      "stock_days": 2883,
+      "receipt_sha256": "5a4eb139014471d5482e5cdbfc5be53eb83fbe4c579110ada19af7f3c8830c82"
+    },
+    {
+      "date": "2026-02-10",
+      "stock_days": 2883,
+      "receipt_sha256": "9c2d6bfc26eb480327d6154b32a77c52c2628f2dff9157bedb0e36efb3735094"
+    },
+    {
+      "date": "2026-02-11",
+      "stock_days": 2883,
+      "receipt_sha256": "3d525e00c285a1e1a88cc0027b55fa1b679b902dd53362533f2d70034980a178"
+    },
+    {
+      "date": "2026-02-12",
+      "stock_days": 2883,
+      "receipt_sha256": "7aa195bc39d95a3d7e72a56d4ce8a1003bc3c66ea947e30f88ac8bdad8b18bd8"
+    },
+    {
+      "date": "2026-02-13",
+      "stock_days": 2883,
+      "receipt_sha256": "16d30553232d1e1ff0bd858df22562155ae14cfbb663a644545cfca912deba81"
+    },
+    {
+      "date": "2026-02-24",
+      "stock_days": 2883,
+      "receipt_sha256": "637fcfb5ad2f751b650e39f88305498c8fea11cb880c693ac258f3f6787c9ba4"
+    },
+    {
+      "date": "2026-02-25",
+      "stock_days": 2883,
+      "receipt_sha256": "c14862dac29bfbc3f7f81f02486a4f34af9dfb382d76b707227234bc8efc754d"
+    },
+    {
+      "date": "2026-02-26",
+      "stock_days": 2883,
+      "receipt_sha256": "eef9dbafcf35b75e93421567e5b452f40c6fc34cc1ebd38b173d81e70358a648"
+    },
+    {
+      "date": "2026-02-27",
+      "stock_days": 2883,
+      "receipt_sha256": "66e378271df197d1e6be0b52696c9f7799a458461d0c38cb15e0365aaed0f472"
+    },
+    {
+      "date": "2026-03-02",
+      "stock_days": 2883,
+      "receipt_sha256": "e601568e4501e51bd4abb07be2d58e3e24dd23157a3e4dcc386c93f1cecca4a7"
+    },
+    {
+      "date": "2026-03-03",
+      "stock_days": 2883,
+      "receipt_sha256": "46bf54b431f27406ca0d6cb10774c65b7721f9d5043241572caad47c3ed80faf"
+    },
+    {
+      "date": "2026-03-04",
+      "stock_days": 2883,
+      "receipt_sha256": "9dc01a64267fe661e690578d952a32c6664f078da98494aca2339c596b727b6d"
+    },
+    {
+      "date": "2026-03-05",
+      "stock_days": 2883,
+      "receipt_sha256": "e408992be2ccbba40a50c88d7fb6b4238b5b57ad909aa87db4d6e61bd4a7b13b"
+    },
+    {
+      "date": "2026-03-06",
+      "stock_days": 2884,
+      "receipt_sha256": "ac2e454e6a9f8c35c554a0e03112448f627f5d55e2d9a1206da4975a827bd350"
+    },
+    {
+      "date": "2026-03-09",
+      "stock_days": 2884,
+      "receipt_sha256": "35b9932ae0b0498d6e20588b36913e5f0e770ea79865641c19f15798f72fc36e"
+    },
+    {
+      "date": "2026-03-10",
+      "stock_days": 2884,
+      "receipt_sha256": "4d4ab1aa20cf932b9c4acdb8ce38705fc8fdda452032e401403cad8219af20e3"
+    },
+    {
+      "date": "2026-03-11",
+      "stock_days": 2884,
+      "receipt_sha256": "68904f5f94e8667f198c1b964162250557d36e6677e0ff811557c8cb4c1a73b2"
+    },
+    {
+      "date": "2026-03-12",
+      "stock_days": 2884,
+      "receipt_sha256": "780e8922b50daa48c23a4d3f60e84e5ca3ea752dcb24fe5a66b21d3b77370203"
+    },
+    {
+      "date": "2026-03-13",
+      "stock_days": 2884,
+      "receipt_sha256": "5c138754fe58d737c82716af8c93745dea9dc1bbb0b68b53e144717f65c1f639"
+    },
+    {
+      "date": "2026-03-16",
+      "stock_days": 2884,
+      "receipt_sha256": "9f696b13054f70e19aef9ee36cadd0144957322d978ff6b1d6cec7295bd7d403"
+    },
+    {
+      "date": "2026-03-17",
+      "stock_days": 2884,
+      "receipt_sha256": "e41157ef2ff27c3bb953e3f5c28050b8ab2516bbde22e01c106f4a9b07c9a335"
+    },
+    {
+      "date": "2026-03-18",
+      "stock_days": 2884,
+      "receipt_sha256": "bd90b0423822f51e89458c8b6632583853f3e4991a9a6325f29b37fbe599f3df"
+    },
+    {
+      "date": "2026-03-19",
+      "stock_days": 2884,
+      "receipt_sha256": "34ccef8a1595bb177e35d55471e01b8dc127c857965ab369047d3e70abc1b613"
+    },
+    {
+      "date": "2026-03-20",
+      "stock_days": 2884,
+      "receipt_sha256": "088440e7d15be824c77e2b7b199c08943cf9b4ddd2f4dcb22800f9e0e6fe0ade"
+    },
+    {
+      "date": "2026-03-23",
+      "stock_days": 2884,
+      "receipt_sha256": "e4e9ed0f813782c77b0249acc415cf42dc9bf60e0c3e77e320c76f9cc0cfae52"
+    },
+    {
+      "date": "2026-03-24",
+      "stock_days": 2884,
+      "receipt_sha256": "4b0f73fbcfd722b5d61f91f0a782211c9db287021c67e8dfa372093cabae08a9"
+    },
+    {
+      "date": "2026-03-25",
+      "stock_days": 2885,
+      "receipt_sha256": "d78d446168c4963943c33a83cb2728d7da48e97fdb0e41a3fc829554a64ae4f3"
+    },
+    {
+      "date": "2026-03-26",
+      "stock_days": 2885,
+      "receipt_sha256": "1c35f985eb8c07a28d0e507e973c8eabc119d1212abfeb9f6741e1fac0ae7f80"
+    },
+    {
+      "date": "2026-03-27",
+      "stock_days": 2885,
+      "receipt_sha256": "9e5cf91c6e1019faee9827e128fba39d56eed6b8fa5d8783cb684e316feaccc5"
+    },
+    {
+      "date": "2026-03-30",
+      "stock_days": 2884,
+      "receipt_sha256": "d411ef769a865d7ad51c04ca5e9dbe3b0327bda44cb067792427275ce79b1484"
+    },
+    {
+      "date": "2026-03-31",
+      "stock_days": 2885,
+      "receipt_sha256": "4b15e37d12b27ca9b768eb05810bc37d9758677b2750d9a527d48bbeff1d3b5b"
+    },
+    {
+      "date": "2026-04-01",
+      "stock_days": 2886,
+      "receipt_sha256": "03b7dd9b399c81b3c14023d3eb426f2ddd337c0de34a04072e390d8cd89394fc"
+    },
+    {
+      "date": "2026-04-02",
+      "stock_days": 2886,
+      "receipt_sha256": "f9c3ca44beed44429676f119320d14ed9285ac7bb67ee7ea8b624444502c1557"
+    },
+    {
+      "date": "2026-04-03",
+      "stock_days": 2886,
+      "receipt_sha256": "8f11ebc883b3323642de7a822187f3359e1d4b28d5ea557ef0dbfacbd20c780a"
+    },
+    {
+      "date": "2026-04-07",
+      "stock_days": 2886,
+      "receipt_sha256": "eb70fe65b6e9e8aa683bad8857a9b2570dfca1de20cfd4e6366b78f8c0d92b2f"
+    },
+    {
+      "date": "2026-04-08",
+      "stock_days": 2886,
+      "receipt_sha256": "74ed30c26dbb03f3ddba3b5007586760fa03a308a1060e59f01d8b13c4825f70"
+    },
+    {
+      "date": "2026-04-09",
+      "stock_days": 2886,
+      "receipt_sha256": "c9547f832b8887e3c188ff2484414be89ed84d627184ee3d93126913e646b0fa"
+    },
+    {
+      "date": "2026-04-10",
+      "stock_days": 2887,
+      "receipt_sha256": "9bd63668465c3a73e190bc48dc6d8d473af49625f8b6ee83e30a718f9615ed2f"
+    },
+    {
+      "date": "2026-04-13",
+      "stock_days": 2887,
+      "receipt_sha256": "0ee28f41998650ce0622c9019305692afc38929faaedba0c5b1c82d2dd86874b"
+    },
+    {
+      "date": "2026-04-14",
+      "stock_days": 2886,
+      "receipt_sha256": "8d1398a7e921f184fb55287bc804862e58a6c5d58f6df8d78790eb07c5006c9c"
+    },
+    {
+      "date": "2026-04-15",
+      "stock_days": 2886,
+      "receipt_sha256": "a21aa1487c44719cd90ffdbd3d8a622b881960d1bfa9626a413b8b3c02274c86"
+    },
+    {
+      "date": "2026-04-16",
+      "stock_days": 2887,
+      "receipt_sha256": "81f1ba54eec5cfc458f2bdf94237db6ae559ce2e8afafe8354b47b72c73f0838"
+    },
+    {
+      "date": "2026-04-17",
+      "stock_days": 2888,
+      "receipt_sha256": "5270940187b09e0021478b410f5cbfc4a95d02d2b0190eb613307cc4c3878584"
+    },
+    {
+      "date": "2026-04-20",
+      "stock_days": 2888,
+      "receipt_sha256": "5cdd574d69f637d5a26739ea374655d1f1a8f45abd1b9408b956fd2cc105ba6a"
+    },
+    {
+      "date": "2026-04-21",
+      "stock_days": 2889,
+      "receipt_sha256": "629f8eae064f30f4489c4e05f9abf63a345b547edf85213f83f6b42d72ba0ef8"
+    },
+    {
+      "date": "2026-04-22",
+      "stock_days": 2889,
+      "receipt_sha256": "125ebf650df1dc6567c61d1a6b8cc8e20caef906dfb225b447b5af3757331ace"
+    },
+    {
+      "date": "2026-04-23",
+      "stock_days": 2888,
+      "receipt_sha256": "f02fcb4ff1567b803ad184f755a74e801a0edb22c37240fed1b6d53398ea4739"
+    },
+    {
+      "date": "2026-04-24",
+      "stock_days": 2888,
+      "receipt_sha256": "861d5fc004023e87ecdcfe0bf3a4cddb95b8ba14d3d7df62ca07a0a993a152c4"
+    },
+    {
+      "date": "2026-04-27",
+      "stock_days": 2888,
+      "receipt_sha256": "73478f566534597adbf54637dc4fb956ebee81d3aeab8e2bb32d3acde4005545"
+    },
+    {
+      "date": "2026-04-28",
+      "stock_days": 2888,
+      "receipt_sha256": "109dc9360c894f45ddca73c5676b1295cdbbd02eb44f3b0c2cebe046f3ae9ce1"
+    },
+    {
+      "date": "2026-04-29",
+      "stock_days": 2888,
+      "receipt_sha256": "5d8bde9c23c3d7d78aaa93c8c7ed99509dbe6ddca3fde877f66aff59bc4d0e77"
+    },
+    {
+      "date": "2026-04-30",
+      "stock_days": 2889,
+      "receipt_sha256": "35a1b91010fd9b44d4c265b23685643af58a5aa8bc8f64d4b8140e4f11200b5c"
+    },
+    {
+      "date": "2026-05-06",
+      "stock_days": 2889,
+      "receipt_sha256": "f334ca2f87c6c08488034cee3c35609251216867d2699c48d07bd7c327f57626"
+    },
+    {
+      "date": "2026-05-07",
+      "stock_days": 2889,
+      "receipt_sha256": "524ba24338ed223f6280600b8ed61e7b6521d73c66a18409f499ee62f76f606c"
+    },
+    {
+      "date": "2026-05-08",
+      "stock_days": 2889,
+      "receipt_sha256": "d5a837fed3b1eb7c1a0a4f114ff36fdfa5e46d02e74d1907b95eaf0a3b0d70cb"
+    },
+    {
+      "date": "2026-05-11",
+      "stock_days": 2890,
+      "receipt_sha256": "9ffb43c1f8598fc2c4cfdd16ba235b07851649ed44e9cc2ce2bc2104f21a898c"
+    },
+    {
+      "date": "2026-05-12",
+      "stock_days": 2890,
+      "receipt_sha256": "b8d2349b86b3aa25aae2ca59531621c102e2b903003389f2424ae01dd02042b7"
+    },
+    {
+      "date": "2026-05-13",
+      "stock_days": 2890,
+      "receipt_sha256": "9cafa0d5904875d9b512fb61093cfa53a932d7cb5e1a74ba328954f254f26b79"
+    },
+    {
+      "date": "2026-05-14",
+      "stock_days": 2890,
+      "receipt_sha256": "ab0f199fd9f9de0cad0048faf12b51664394294b96647f48507973dcedcbebfb"
+    },
+    {
+      "date": "2026-05-15",
+      "stock_days": 2891,
+      "receipt_sha256": "9f75f49b7c3cf633be84844670bd0062cac8bdddb39e2a47385cd591f32bd3e1"
+    },
+    {
+      "date": "2026-05-18",
+      "stock_days": 2892,
+      "receipt_sha256": "a4cb73e7c00d488f0e4a4039d01ee1be002aa792de4c43a961db14d4445bc384"
+    },
+    {
+      "date": "2026-05-19",
+      "stock_days": 2892,
+      "receipt_sha256": "b358e93bead25be2b5ef892d1d28cf983856a9e8dc15539fa1f7d53e3f61273b"
+    },
+    {
+      "date": "2026-05-20",
+      "stock_days": 2892,
+      "receipt_sha256": "99edfd524b0445b83bf57db515bd7fd6310b16fcda390b5151d297d0c6916289"
+    },
+    {
+      "date": "2026-05-21",
+      "stock_days": 2892,
+      "receipt_sha256": "234dda9e9b52df2ab17690408a75efbe1a00d32b9936e613d62e71bbccf7b64a"
+    },
+    {
+      "date": "2026-05-22",
+      "stock_days": 2893,
+      "receipt_sha256": "58dd3d05aa3cebaef037a2e00156ace9d327c31a471648794c07f634fe5cd9c2"
+    },
+    {
+      "date": "2026-05-25",
+      "stock_days": 2893,
+      "receipt_sha256": "2145f5c441d59b8729144fcbff3238da8dc9b6ff2e3e1297b52848b12b71315a"
+    },
+    {
+      "date": "2026-05-26",
+      "stock_days": 2893,
+      "receipt_sha256": "8391d76ca582c199de866bc858475362f973936493cf024b24cf34991b733104"
+    }
+  ],
+  "unfinished_date": {
+    "receipt": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/l2/completed_dates/date=2026-05-27.json",
+      "exists": false
+    },
+    "summary": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/l2/stock_day_medians/date=2026-05-27.parquet",
+      "exists": false
+    },
+    "date_median": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/l2/date_medians/date=2026-05-27.parquet",
+      "exists": false
+    },
+    "previous_hot_root": "/tmp/wangly-gc-serial-resume-20261009T022624Z-hot/aa8c2f051c51e3016b46a4d7",
+    "hot_date_files": [
+      "/tmp/wangly-gc-serial-resume-20261009T022624Z-hot/aa8c2f051c51e3016b46a4d7/stock-days/completed/date=2026-05-27",
+      "/tmp/wangly-gc-serial-resume-20261009T022624Z-hot/aa8c2f051c51e3016b46a4d7/stock-days/stock_day_medians/date=2026-05-27",
+      "/tmp/wangly-gc-serial-resume-20261009T022624Z-hot/aa8c2f051c51e3016b46a4d7/candidate-fragments/calibration_01c7e85b812f_988702569319/date=2026-05-27"
+    ]
+  },
+  "processes": [],
+  "heavy_task_lock": "free",
+  "frozen_inputs_hashes_verified": true,
+  "run_manifest_sha256": "c97913357ec3e088b32624e63f56717c24eef7bd0d3e6e9dce305f8a1fc584e1",
+  "performance_sha256": "c1b93aa7d87a03baf3054568082b233558ef384526f399c3684cf3aaf29d9b67",
+  "comparison_root": "/home/wangly/hdd-store/outputs/sirui/doris-query-shapes-20261009T071158Z",
+  "comparison_files": [
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/doris-query-shapes-20261009T071158Z/RESULT.json",
+      "sha256": "bf8097751d18de91398c29fa4e93d5dc816dbb1b1da587298510315258b90e36",
+      "bytes": 9849
+    }
+  ],
+  "comparison_values": {
+    "RESULT.json": {
+      "run_id": "20261009T071227Z",
+      "started_at": "2026-10-09T15:12:27.777856+08:00",
+      "git": {
+        "head": "8040e8b7d35fa9aa95956944c4f00407abd30251",
+        "dirty": false
+      },
+      "script_sha256": "fe5eeb17106034f6a55e0e5cba8c5be43f07540001c0e5c8d0b1a2294f1759d5",
+      "settings": {
+        "dates": [
+          "2025-04-02",
+          "2024-12-30"
+        ],
+        "variants": [
+          "legacy",
+          "code_range"
+        ],
+        "pause_seconds": 1.0,
+        "query_timeout": 600.0,
+        "mysql_command": [
+          "mysql",
+          "--login-path=l2",
+          "--database=l2",
+          "--batch",
+          "--raw",
+          "--quick",
+          "--skip-column-names",
+          "--default-character-set=utf8mb4",
+          "--comments"
+        ]
+      },
+      "dates": {
+        "2025-04-02": {
+          "universe_count": 2863,
+          "code_range_pages": 10,
+          "variant_order": [
+            "legacy",
+            "code_range"
+          ],
+          "production": {
+            "source_universe_sha256": "ad3d175d86f192b0c1ca3747a441e56069b8b87c6a76722e1509fdbb447a0fa9",
+            "tables": {
+              "order": {
+                "query_count": 2,
+                "code_count": 2858,
+                "rows": 7040675,
+                "bytes_read": 475803014,
+                "first_row_seconds": 0.5721868686378002,
+                "elapsed_seconds": 6.882011892274022
+              },
+              "trade": {
+                "query_count": 2,
+                "code_count": 2858,
+                "rows": 4075181,
+                "bytes_read": 290498808,
+                "first_row_seconds": 0.5165661945939064,
+                "elapsed_seconds": 4.083627932704985
+              },
+              "cancel": {
+                "query_count": 1,
+                "code_count": 2858,
+                "rows": 1388064,
+                "bytes_read": 77580184,
+                "first_row_seconds": 0.5487016467377543,
+                "elapsed_seconds": 3.125820872373879
+              }
+            }
+          },
+          "variants": {
+            "legacy": {
+              "order": {
+                "queries": 2,
+                "rows": 7040675,
+                "discarded_rows": 0,
+                "sha256": "0332c6004fded741b0b96ed321b61282111af8042d8ad29a53f9a051d44fb508",
+                "bytes": 475803014,
+                "elapsed_seconds_sum": 6.285572892054915,
+                "first_query_first_byte_seconds": 3.369358900934458,
+                "max_lines_per_query": 3597813,
+                "max_elapsed_seconds": 4.375664064660668
+              },
+              "trade": {
+                "queries": 2,
+                "rows": 4075181,
+                "discarded_rows": 0,
+                "sha256": "9e6d8cc4f7f519ee7e382fd039c7de1fdfeb938c2a10e44dd45ea47b3f32e8e1",
+                "bytes": 290498808,
+                "elapsed_seconds_sum": 5.354854788631201,
+                "first_query_first_byte_seconds": 3.692325091920793,
+                "max_lines_per_query": 2109990,
+                "max_elapsed_seconds": 4.330359662882984
+              },
+              "cancel": {
+                "queries": 1,
+                "rows": 1388064,
+                "discarded_rows": 0,
+                "sha256": "4ab9d41452e4404b9e0bb0f1c1716e6bf9236607dbd29ccbd535cb7d5dbfa769",
+                "bytes": 77580184,
+                "elapsed_seconds_sum": 2.781603017821908,
+                "first_query_first_byte_seconds": 2.4624440437182784,
+                "max_lines_per_query": 1388064,
+                "max_elapsed_seconds": 2.781603017821908
+              }
+            },
+            "code_range": {
+              "order": {
+                "queries": 10,
+                "rows": 7040675,
+                "discarded_rows": 0,
+                "sha256": "0332c6004fded741b0b96ed321b61282111af8042d8ad29a53f9a051d44fb508",
+                "bytes": 475803014,
+                "elapsed_seconds_sum": 4.25810538418591,
+                "first_query_first_byte_seconds": 0.26868034061044455,
+                "max_lines_per_query": 914922,
+                "max_elapsed_seconds": 0.527235833927989
+              },
+              "trade": {
+                "queries": 10,
+                "rows": 4075181,
+                "discarded_rows": 0,
+                "sha256": "9e6d8cc4f7f519ee7e382fd039c7de1fdfeb938c2a10e44dd45ea47b3f32e8e1",
+                "bytes": 290498808,
+                "elapsed_seconds_sum": 3.893556347116828,
+                "first_query_first_byte_seconds": 0.19672273099422455,
+                "max_lines_per_query": 537693,
+                "max_elapsed_seconds": 0.4888107171282172
+              },
+              "cancel": {
+                "queries": 10,
+                "rows": 1388064,
+                "discarded_rows": 0,
+                "sha256": "4ab9d41452e4404b9e0bb0f1c1716e6bf9236607dbd29ccbd535cb7d5dbfa769",
+                "bytes": 77580184,
+                "elapsed_seconds_sum": 2.63065027911216,
+                "first_query_first_byte_seconds": 0.1841549426317215,
+                "max_lines_per_query": 165217,
+                "max_elapsed_seconds": 0.42421314492821693
+              }
+            }
+          },
+          "comparison": {
+            "order": {
+              "rows_legacy": 7040675,
+              "rows_code_range": 7040675,
+              "identical": true,
+              "per_code_differences": []
+            },
+            "trade": {
+              "rows_legacy": 4075181,
+              "rows_code_range": 4075181,
+              "identical": true,
+              "per_code_differences": []
+            },
+            "cancel": {
+              "rows_legacy": 1388064,
+              "rows_code_range": 1388064,
+              "identical": true,
+              "per_code_differences": []
+            }
+          }
+        },
+        "2024-12-30": {
+          "universe_count": 2848,
+          "code_range_pages": 10,
+          "variant_order": [
+            "code_range",
+            "legacy"
+          ],
+          "production": {
+            "source_universe_sha256": "8000ca760afd6e31b3c2635e37ccaaf860ee7c9fb722f2188117f574c00ba042",
+            "tables": {
+              "order": {
+                "query_count": 2,
+                "code_count": 2837,
+                "rows": 9453167,
+                "bytes_read": 641892715,
+                "first_row_seconds": 0.5106247318908572,
+                "elapsed_seconds": 7.264475962147117
+              },
+              "trade": {
+                "query_count": 2,
+                "code_count": 2837,
+                "rows": 5968411,
+                "bytes_read": 427685488,
+                "first_row_seconds": 0.4473064811900258,
+                "elapsed_seconds": 4.776215282268822
+              },
+              "cancel": {
+                "query_count": 1,
+                "code_count": 2837,
+                "rows": 1897994,
+                "bytes_read": 106653591,
+                "first_row_seconds": 0.4916540775448084,
+                "elapsed_seconds": 3.666701518930495
+              }
+            }
+          },
+          "variants": {
+            "code_range": {
+              "order": {
+                "queries": 10,
+                "rows": 9453167,
+                "discarded_rows": 0,
+                "sha256": "50989d8d78de2f855a28ae4b700552bcf3c501d5db5c14f5281cdd74dc95ed22",
+                "bytes": 641892715,
+                "elapsed_seconds_sum": 7.354794145561755,
+                "first_query_first_byte_seconds": 0.8927737167105079,
+                "max_lines_per_query": 1549667,
+                "max_elapsed_seconds": 2.3250830015167594
+              },
+              "trade": {
+                "queries": 10,
+                "rows": 5968411,
+                "discarded_rows": 0,
+                "sha256": "be49c4e7378b2aee96604dd0f4eb3aa8e070a6893677b27712b73c4cc52cba7d",
+                "bytes": 427685488,
+                "elapsed_seconds_sum": 7.345076627098024,
+                "first_query_first_byte_seconds": 0.7592265419661999,
+                "max_lines_per_query": 911891,
+                "max_elapsed_seconds": 2.7448882944881916
+              },
+              "cancel": {
+                "queries": 10,
+                "rows": 1897994,
+                "discarded_rows": 0,
+                "sha256": "6428c23e2d71fa73049263945fa7daedf32b8a3e2841498cc3f4e0b2a4123247",
+                "bytes": 106653591,
+                "elapsed_seconds_sum": 4.292436831630766,
+                "first_query_first_byte_seconds": 0.7153278961777687,
+                "max_lines_per_query": 401611,
+                "max_elapsed_seconds": 1.3949288446456194
+              }
+            },
+            "legacy": {
+              "order": {
+                "queries": 2,
+                "rows": 9453167,
+                "discarded_rows": 0,
+                "sha256": "50989d8d78de2f855a28ae4b700552bcf3c501d5db5c14f5281cdd74dc95ed22",
+                "bytes": 641892715,
+                "elapsed_seconds_sum": 3.806351820938289,
+                "first_query_first_byte_seconds": 0.40792423114180565,
+                "max_lines_per_query": 5139767,
+                "max_elapsed_seconds": 1.960040470585227
+              },
+              "trade": {
+                "queries": 2,
+                "rows": 5968411,
+                "discarded_rows": 0,
+                "sha256": "be49c4e7378b2aee96604dd0f4eb3aa8e070a6893677b27712b73c4cc52cba7d",
+                "bytes": 427685488,
+                "elapsed_seconds_sum": 2.5794540997594595,
+                "first_query_first_byte_seconds": 0.4477837337180972,
+                "max_lines_per_query": 3205097,
+                "max_elapsed_seconds": 1.2904967097565532
+              },
+              "cancel": {
+                "queries": 1,
+                "rows": 1897994,
+                "discarded_rows": 0,
+                "sha256": "6428c23e2d71fa73049263945fa7daedf32b8a3e2841498cc3f4e0b2a4123247",
+                "bytes": 106653591,
+                "elapsed_seconds_sum": 0.719731368124485,
+                "first_query_first_byte_seconds": 0.29212966561317444,
+                "max_lines_per_query": 1897994,
+                "max_elapsed_seconds": 0.719731368124485
+              }
+            }
+          },
+          "comparison": {
+            "order": {
+              "rows_legacy": 9453167,
+              "rows_code_range": 9453167,
+              "identical": true,
+              "per_code_differences": []
+            },
+            "trade": {
+              "rows_legacy": 5968411,
+              "rows_code_range": 5968411,
+              "identical": true,
+              "per_code_differences": []
+            },
+            "cancel": {
+              "rows_legacy": 1897994,
+              "rows_code_range": 1897994,
+              "identical": true,
+              "per_code_differences": []
+            }
+          }
+        }
+      },
+      "finished_at": "2026-10-09T15:15:31.687946+08:00",
+      "peak_rss_bytes": 2603032576,
+      "all_tables_identical": true
+    }
+  },
+  "old_2026_business_calls": {
+    "n": 92,
+    "median": 38.700939488597214,
+    "p10": 33.888747920375316,
+    "p90": 44.917571899108594
+  },
+  "normal_guard": {
+    "argv": [
+      "python",
+      "scripts/run_grouped_calibration_precheck_l2.py",
+      "--run-root",
+      "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+      "--scratch-root",
+      "/home/wangly/hdd-store/scratch/sirui/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+      "--reference-root",
+      "/home/wangly/hdd-store/outputs/sirui/algobench",
+      "--revision",
+      "01c7e85b812f94605ccfca32a641f56ad6354008",
+      "--phase",
+      "normal",
+      "--parser-threads",
+      "8"
+    ],
+    "cleanup_elapsed_seconds": 0.0,
+    "cpu_quota": null,
+    "end_ts": "2026-10-08T17:44:40.322742Z",
+    "exit_code": 0,
+    "git_revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+    "guard_error": null,
+    "hostname": "dataserver-2",
+    "killed_by_guard": false,
+    "lock_name": "heavy_task",
+    "memory_high": null,
+    "memory_max": "100G",
+    "memory_swap_max": "0",
+    "mode": "systemd",
+    "name": "gc-normal-01c7e85b",
+    "parent_slice": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events.local",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "high": 128849018880,
+      "max": 137438953472,
+      "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+      "peak_bytes": 5595815936
+    },
+    "peak_source": "memory.peak",
+    "psi_memory": {
+      "end": "some avg10=0.86 avg60=0.23 avg300=0.04 total=48412748757\nfull avg10=0.86 avg60=0.23 avg300=0.04 total=48107522210",
+      "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=48412683983\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=48107457451"
+    },
+    "resource_evidence": {
+      "average_effective_cores": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_system_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_throttled_seconds": {
+        "alternative": "root_cgroup_upper_bound",
+        "source": "cgroup_v2_root_cpu.stat",
+        "status": "observed_upper_bound"
+      },
+      "cpu_usage_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_user_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "io_read_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_read_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "memory_current_end_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "memory_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "swap_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "wall_seconds": {
+        "source": "guard_monotonic_clock",
+        "status": "observed"
+      }
+    },
+    "resource_usage": {
+      "average_effective_cores": 6.449613994504422,
+      "cpu_system_seconds": 8.878006,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 203.674516,
+      "cpu_user_seconds": 194.796509,
+      "io_read_bytes": 4820992,
+      "io_read_operations": 434926,
+      "io_write_bytes": 17444778,
+      "io_write_operations": 2000391,
+      "memory_current_end_bytes": 230543360,
+      "memory_peak_bytes": 4853628928,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 31.57933423202485
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "scope_cleanup_by_guard": false,
+    "scope_empty_after_cleanup": null,
+    "scope_kill_escalated": false,
+    "scope_memory_peak_bytes": 4853628928,
+    "scope_unit": "guard-gc-normal-01c7e85b-7de432a0.scope",
+    "sentinel_exit_code": 0,
+    "start_ts": "2026-10-08T17:44:07.055941Z",
+    "termination_reason": null,
+    "watchdog": {
+      "check_interval_seconds": 30.0,
+      "cpu_progress": {
+        "enabled": true,
+        "last_observed_delta_usec": 203427404,
+        "marks": 1,
+        "min_delta_usec": 1000000,
+        "usage_baseline_usec": 203455656
+      },
+      "enabled": true,
+      "idle_seconds": 1.929484966211021,
+      "last_progress_source": "cgroup_cpu_usage",
+      "last_progress_ts": "2026-10-08T17:44:38.379671Z",
+      "paths": [
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/progress.json"
+      ],
+      "termination_reason": null,
+      "timeout_seconds": 7200.0,
+      "trigger_ts": null,
+      "triggered": false
+    }
+  },
+  "extreme_guard": {
+    "argv": [
+      "python",
+      "scripts/run_grouped_calibration_precheck_l2.py",
+      "--run-root",
+      "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+      "--scratch-root",
+      "/home/wangly/hdd-store/scratch/sirui/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+      "--reference-root",
+      "/home/wangly/hdd-store/outputs/sirui/algobench",
+      "--revision",
+      "01c7e85b812f94605ccfca32a641f56ad6354008",
+      "--phase",
+      "extreme",
+      "--parser-threads",
+      "8"
+    ],
+    "cleanup_elapsed_seconds": 0.0,
+    "cpu_quota": null,
+    "end_ts": "2026-10-08T17:45:18.360289Z",
+    "exit_code": 0,
+    "git_revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+    "guard_error": null,
+    "hostname": "dataserver-2",
+    "killed_by_guard": false,
+    "lock_name": "heavy_task",
+    "memory_high": null,
+    "memory_max": "100G",
+    "memory_swap_max": "0",
+    "mode": "systemd",
+    "name": "gc-extreme-01c7e85b",
+    "parent_slice": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events.local",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "high": 128849018880,
+      "max": 137438953472,
+      "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+      "peak_bytes": 18533838848
+    },
+    "peak_source": "memory.peak",
+    "psi_memory": {
+      "end": "some avg10=0.08 avg60=0.21 avg300=0.06 total=48412883732\nfull avg10=0.08 avg60=0.21 avg300=0.06 total=48107657000",
+      "start": "some avg10=0.47 avg60=0.21 avg300=0.04 total=48412751879\nfull avg10=0.47 avg60=0.21 avg300=0.04 total=48107525332"
+    },
+    "resource_evidence": {
+      "average_effective_cores": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_system_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_throttled_seconds": {
+        "alternative": "root_cgroup_upper_bound",
+        "source": "cgroup_v2_root_cpu.stat",
+        "status": "observed_upper_bound"
+      },
+      "cpu_usage_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_user_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "io_read_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_read_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "memory_current_end_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "memory_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "swap_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "wall_seconds": {
+        "source": "guard_monotonic_clock",
+        "status": "observed"
+      }
+    },
+    "resource_usage": {
+      "average_effective_cores": 8.368231105372578,
+      "cpu_system_seconds": 22.044703,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 278.858408,
+      "cpu_user_seconds": 256.813706,
+      "io_read_bytes": 2142208,
+      "io_read_operations": 462745,
+      "io_write_bytes": 17353890,
+      "io_write_operations": 2236622,
+      "memory_current_end_bytes": 231555072,
+      "memory_peak_bytes": 18287857664,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 33.323459221981466
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 286329
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 286329
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "scope_cleanup_by_guard": false,
+    "scope_empty_after_cleanup": null,
+    "scope_kill_escalated": false,
+    "scope_memory_peak_bytes": 18287857664,
+    "scope_unit": "guard-gc-extreme-01c7e85b-73c5f2ad.scope",
+    "sentinel_exit_code": 0,
+    "start_ts": "2026-10-08T17:44:42.786193Z",
+    "termination_reason": null,
+    "watchdog": {
+      "check_interval_seconds": 30.0,
+      "cpu_progress": {
+        "enabled": true,
+        "last_observed_delta_usec": 278550373,
+        "marks": 1,
+        "min_delta_usec": 1000000,
+        "usage_baseline_usec": 278581491
+      },
+      "enabled": true,
+      "idle_seconds": 2.1509740063920617,
+      "last_progress_source": "guard_log",
+      "last_progress_ts": "2026-10-08T17:45:16.195029Z",
+      "paths": [
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/progress.json"
+      ],
+      "termination_reason": null,
+      "timeout_seconds": 7200.0,
+      "trigger_ts": null,
+      "triggered": false
+    }
+  }
+}
