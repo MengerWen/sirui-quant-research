@@ -1,0 +1,13 @@
+Running as unit: guard-kernel-v1-61d-20261009T160920Z-77112967.scope; invocation ID: 0ff64c2f84c14bbeb3e994fb4d350126
+{"stage": "read_and_validate", "status": "running"}
+{"stage": "read_and_validate", "wall_seconds": 4.020276609808207, "peak_tree_rss_bytes": 1292390400}
+{"stage": "fit_models", "status": "running"}
+{"stage": "fit_models", "wall_seconds": 20.879499941132963, "peak_tree_rss_bytes": 3304480768}
+{"stage": "boundaries_and_assignment", "status": "running"}
+{"stage": "boundaries_and_assignment", "wall_seconds": 0.4827840067446232, "peak_tree_rss_bytes": 773914624}
+{"stage": "level_and_annual_centers", "status": "running"}
+{"stage": "level_and_annual_centers", "wall_seconds": 1.5280318660661578, "peak_tree_rss_bytes": 804896768}
+{"stage": "resolve_and_tracking", "status": "running"}
+{"stage": "resolve_and_tracking", "wall_seconds": 1.007969786413014, "peak_tree_rss_bytes": 841216000}
+{"stage": "write_outputs", "status": "running"}
+{"stage": "write_outputs", "wall_seconds": 1.7932826578617096, "peak_tree_rss_bytes": 525266944}

@@ -1,0 +1,14 @@
+Running as unit: guard-kernel-v1-full-20261009T160920Z-875b38a9.scope; invocation ID: f13e49e8ca2c4c5f9370513ae56de049
+{"stage": "read_and_validate", "status": "running"}
+{"stage": "read_and_validate", "wall_seconds": 5.275436374358833, "peak_tree_rss_bytes": 1235587072}
+{"stage": "fit_models", "status": "running"}
+{"stage": "fit_models", "wall_seconds": 929.4186232211068, "peak_tree_rss_bytes": 20613713920}
+{"stage": "boundaries_and_assignment", "status": "running"}
+{"stage": "boundaries_and_assignment", "wall_seconds": 4.265300806611776, "peak_tree_rss_bytes": 1397772288}
+{"stage": "level_and_annual_centers", "status": "running"}
+{"stage": "level_and_annual_centers", "wall_seconds": 13.109654649160802, "peak_tree_rss_bytes": 1882927104}
+{"stage": "resolve_and_tracking", "status": "running"}
+{"stage": "resolve_and_tracking", "wall_seconds": 6.392382185906172, "peak_tree_rss_bytes": 2188812288}
+{"stage": "write_outputs", "status": "running"}
+{"stage": "write_outputs", "wall_seconds": 1.8927438035607338, "peak_tree_rss_bytes": 1813762048}
+GUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/kernel-v1-full-20261009T160920Z_20261009T161437Z_a59cd3cd7a1447f099a6b3dbd9a925c0.json
