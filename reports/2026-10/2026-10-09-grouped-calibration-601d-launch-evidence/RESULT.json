@@ -1,0 +1,127 @@
+{
+  "status": "l2_running",
+  "revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+  "expected_date_count": 601,
+  "date_count": 45,
+  "completed_dates": [
+    "2024-01-02",
+    "2024-01-03",
+    "2024-01-04",
+    "2024-01-05",
+    "2024-01-08",
+    "2024-01-09",
+    "2024-01-10",
+    "2024-01-11",
+    "2024-01-12",
+    "2024-01-15",
+    "2024-01-16",
+    "2024-01-17",
+    "2024-01-18",
+    "2024-01-19",
+    "2024-01-22",
+    "2024-01-23",
+    "2024-01-24",
+    "2024-01-25",
+    "2024-01-26",
+    "2024-01-29",
+    "2024-01-30",
+    "2024-01-31",
+    "2024-02-01",
+    "2024-02-02",
+    "2024-02-05",
+    "2024-02-06",
+    "2024-02-07",
+    "2024-02-08",
+    "2024-02-19",
+    "2024-02-20",
+    "2024-02-21",
+    "2024-02-22",
+    "2024-02-23",
+    "2024-02-26",
+    "2024-02-27",
+    "2024-02-28",
+    "2024-02-29",
+    "2024-03-01",
+    "2024-03-04",
+    "2024-03-05",
+    "2024-03-06",
+    "2024-03-07",
+    "2024-03-08",
+    "2024-12-30",
+    "2025-04-02"
+  ],
+  "snapshot_at": "2026-10-09T00:11:48.364673+00:00",
+  "live_progress_path": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/progress.json",
+  "full_calculation_started": true,
+  "checks": {
+    "l2_complete": false,
+    "timing_gate": true,
+    "counts_conserved": false,
+    "rq_dates_verified": false,
+    "unique_keys": false,
+    "forbidden_fields_absent": false,
+    "required_dates": false,
+    "guard_success": false
+  },
+  "canary_evidence": {
+    "result": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_parallel/RESULT.json",
+    "baseline_consistency": {
+      "consistent": false,
+      "differences": [
+        {
+          "date": "2024-12-30",
+          "differences": {
+            "theta_events": {
+              "new": 19306.0,
+              "archive": 19306.5
+            }
+          }
+        }
+      ],
+      "compared_dates": 2
+    }
+  },
+  "defaults": {
+    "mechanism_weighting": "stock_day_equal Spearman; stock_equal boundaries and regression",
+    "variance_shares": "divide by total; covariance remainder reported",
+    "cell_schemes": "all registered numeric and prediction schemes, both boundary modes",
+    "full_prediction_styles": [
+      "liquidity",
+      "leverage",
+      "earnings_variability",
+      "earnings_quality",
+      "profitability",
+      "investment_quality",
+      "book_to_price",
+      "earnings_yield",
+      "longterm_reversal",
+      "growth",
+      "momentum",
+      "mid_cap",
+      "size",
+      "beta",
+      "residual_volatility",
+      "dividend_yield",
+      "industry_momentum",
+      "sentiment",
+      "seasonality",
+      "shortterm_reversal"
+    ],
+    "omitted_panel_descriptors": [
+      "rq_returns_on_asset"
+    ],
+    "single_stock_empty_reference": "shared stock leave-one center",
+    "market_boundaries": "archived linear quantiles; equality to upper bin for market error; lower bin for cross cells",
+    "cell_market_boundaries": "day equal weighted inverted CDF",
+    "full_alpha_selection": "highest outer OOF fit; smaller alpha on ties",
+    "seed": 20261008,
+    "analysis_workers": 16,
+    "fit_workers": 16,
+    "standardization": "complete training fold before sampling",
+    "stock_folds": "all L2 pool stocks",
+    "stock_equal_boundaries": "each stock has total weight one over finite feature days",
+    "conditional_variance_weighting": "physical stock code; effects may use stock by price",
+    "quantity_zero_fraction": "zero/(positive+zero); missing pairs excluded"
+  },
+  "scope": "all frozen 601 dates; full acceptance pending"
+}

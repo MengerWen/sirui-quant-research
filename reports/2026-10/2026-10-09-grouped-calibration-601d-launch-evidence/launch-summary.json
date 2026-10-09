@@ -1,0 +1,34 @@
+{
+  "scope": "fixed startup snapshot; all601 computation remains in progress",
+  "recorded_at": "2026-10-09T00:18:35.055203+00:00",
+  "business_revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+  "controller_revision": "1672bca331793714d4181676989a0baf2f70936a",
+  "controller_pid": 49852,
+  "l2_launcher_pid": 1877392,
+  "l2_guard_pid": 1877415,
+  "l2_engine_pid": 1877451,
+  "local_controller_observed_date_count": 52,
+  "controller_observation_at": "2026-10-09T00:14:56.563401+00:00",
+  "scope_observation": {
+    "unit": "guard-gc-remaining-01c7e85b-341c8c3c.scope",
+    "state": "active",
+    "substate": "running",
+    "memory_current_bytes": 7904464896,
+    "memory_peak_bytes": 8981778432,
+    "cpu_usage_ns": 9962359218000
+  },
+  "wangly": {
+    "branch": "main",
+    "revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+    "clean": true
+  },
+  "wenjie": {
+    "branch": "main",
+    "revision": "a562d49aeb2df255e193274ab29e4f5040c743bb",
+    "clean": true,
+    "updated_by_this_task": false
+  },
+  "sealed": false,
+  "formal_result_link_created": false,
+  "full_result_delivery_pending": true
+}

@@ -1,0 +1,14 @@
+{
+  "source": "direct researcher instruction to start computation after full601 timing proposal",
+  "instruction": "启动计算",
+  "recorded_at": "2026-10-08T23:50:18.458891+00:00",
+  "budgets": {
+    "l2_seconds": 32454,
+    "rq_seconds": 7200,
+    "analysis_seconds": 18000
+  },
+  "rq_projection": "initialization once plus measured per-date mean times601",
+  "analysis_projection": "nonfit stages by archived stock-day count plus measured capped fitting once",
+  "scientific_parameters": "frozen",
+  "guard_memory_max": "100G"
+}

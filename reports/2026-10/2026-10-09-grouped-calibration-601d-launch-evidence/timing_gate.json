@@ -1,0 +1,31 @@
+{
+  "revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+  "runtime": {
+    "extract_workers": 2,
+    "compute_workers": 16,
+    "compute_queue_depth": 32,
+    "parser_threads": 8,
+    "materialized_day_limit": 2,
+    "candidate_retention": "none",
+    "python_pycache_prefix": "/tmp/wangly-gc-bf500fe2-20261008T155000Z-pycache"
+  },
+  "normal_passed": true,
+  "normal_guard_wall_seconds": 31.57933423202485,
+  "normal_peak_bytes": 4853628928,
+  "extreme_passed": true,
+  "extreme_guard_wall_seconds": 33.323459221981466,
+  "extreme_peak_bytes": 18287857664,
+  "l2_extrapolation_seconds": 18980.92399843689,
+  "l2_extrapolation_passed": true,
+  "canary_correctness_passed": true,
+  "rq_extrapolation_passed": true,
+  "analysis_extrapolation_passed": true,
+  "timing_decision": "researcher_authorized",
+  "rq_extrapolation_seconds": 6406.321827202104,
+  "analysis_extrapolation_seconds": 17174.112044173773,
+  "timing_budgets": {
+    "l2_seconds": 32454,
+    "rq_seconds": 7200,
+    "analysis_seconds": 18000
+  }
+}

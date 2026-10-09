@@ -1,0 +1,21 @@
+{"console_isolated": true, "console_pids": [7704], "pid": 7704, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0 -- D:\miniconda\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench
+configfile: pyproject.toml
+plugins: anyio-4.14.1, typeguard-3.0.2
+collecting ... collected 10 items
+
+因子\algobench\tests\test_grouped_calibration_precheck_controller.py::test_guard_requires_success_at_accepted_revision_and_resources[exit_code-1] PASSED [ 10%]
+因子\algobench\tests\test_grouped_calibration_precheck_controller.py::test_guard_requires_success_at_accepted_revision_and_resources[sentinel_exit_code-1] PASSED [ 20%]
+因子\algobench\tests\test_grouped_calibration_precheck_controller.py::test_guard_requires_success_at_accepted_revision_and_resources[git_revision-another] PASSED [ 30%]
+因子\algobench\tests\test_grouped_calibration_precheck_controller.py::test_guard_requires_success_at_accepted_revision_and_resources[memory_max-120G] PASSED [ 40%]
+因子\algobench\tests\test_grouped_calibration_precheck_controller.py::test_guard_requires_success_at_accepted_revision_and_resources[killed_by_guard-True] PASSED [ 50%]
+因子\algobench\tests\test_grouped_calibration_precheck_controller.py::test_guard_requires_success_at_accepted_revision_and_resources[termination_reason-watchdog] PASSED [ 60%]
+因子\algobench\tests\test_grouped_calibration_precheck_controller.py::test_guard_rejects_observed_oom[scope] PASSED [ 70%]
+因子\algobench\tests\test_grouped_calibration_precheck_controller.py::test_guard_rejects_observed_oom[parent_slice] PASSED [ 80%]
+因子\algobench\tests\test_grouped_calibration_precheck_controller.py::test_rq_requires_all_four_apis_at_exact_previous_date PASSED [ 90%]
+因子\algobench\tests\test_grouped_calibration_precheck_controller.py::test_canary_and_incomplete_analysis_cannot_be_finalized PASSED [100%]
+
+============================= 10 passed in 0.29s ==============================

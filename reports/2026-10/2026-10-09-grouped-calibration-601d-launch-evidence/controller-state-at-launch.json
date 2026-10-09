@@ -1,0 +1,382 @@
+{
+  "run_root": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+  "revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+  "pid": 49852,
+  "stage": "l2",
+  "updated_at": "2026-10-09T00:14:56.563401+00:00",
+  "controller_sha256": "d32643825222887063ddaa3d5eab1db13bb505c3e147e59549f59b96dedfb03b",
+  "snapshot": {
+    "launcher_alive": true,
+    "tasks": [
+      {
+        "pid": 1877415,
+        "cpu_ticks": 283,
+        "rss_pages": 5445
+      },
+      {
+        "pid": 1877433,
+        "cpu_ticks": 2,
+        "rss_pages": 3900
+      },
+      {
+        "pid": 1877451,
+        "cpu_ticks": 58242,
+        "rss_pages": 542094
+      },
+      {
+        "pid": 2052350,
+        "cpu_ticks": 0,
+        "rss_pages": 546199
+      },
+      {
+        "pid": 2052351,
+        "cpu_ticks": 0,
+        "rss_pages": 546199
+      },
+      {
+        "pid": 2052352,
+        "cpu_ticks": 0,
+        "rss_pages": 546199
+      },
+      {
+        "pid": 2052353,
+        "cpu_ticks": 0,
+        "rss_pages": 546199
+      },
+      {
+        "pid": 2052354,
+        "cpu_ticks": 0,
+        "rss_pages": 546199
+      },
+      {
+        "pid": 2052355,
+        "cpu_ticks": 0,
+        "rss_pages": 546199
+      },
+      {
+        "pid": 2052356,
+        "cpu_ticks": 0,
+        "rss_pages": 546199
+      },
+      {
+        "pid": 2052357,
+        "cpu_ticks": 0,
+        "rss_pages": 546199
+      },
+      {
+        "pid": 2052358,
+        "cpu_ticks": 0,
+        "rss_pages": 546199
+      },
+      {
+        "pid": 2052359,
+        "cpu_ticks": 0,
+        "rss_pages": 546199
+      },
+      {
+        "pid": 2052360,
+        "cpu_ticks": 0,
+        "rss_pages": 546199
+      },
+      {
+        "pid": 2052361,
+        "cpu_ticks": 0,
+        "rss_pages": 546199
+      },
+      {
+        "pid": 2052362,
+        "cpu_ticks": 0,
+        "rss_pages": 546199
+      },
+      {
+        "pid": 2052363,
+        "cpu_ticks": 0,
+        "rss_pages": 546199
+      },
+      {
+        "pid": 2052369,
+        "cpu_ticks": 0,
+        "rss_pages": 546199
+      },
+      {
+        "pid": 2052370,
+        "cpu_ticks": 0,
+        "rss_pages": 546199
+      }
+    ],
+    "progress": {
+      "stage": "l2",
+      "completed_date_count": 52,
+      "completed_dates": [
+        "2024-01-02",
+        "2024-01-03",
+        "2024-01-04",
+        "2024-01-05",
+        "2024-01-08",
+        "2024-01-09",
+        "2024-01-10",
+        "2024-01-11",
+        "2024-01-12",
+        "2024-01-15",
+        "2024-01-16",
+        "2024-01-17",
+        "2024-01-18",
+        "2024-01-19",
+        "2024-01-22",
+        "2024-01-23",
+        "2024-01-24",
+        "2024-01-25",
+        "2024-01-26",
+        "2024-01-29",
+        "2024-01-30",
+        "2024-01-31",
+        "2024-02-01",
+        "2024-02-02",
+        "2024-02-05",
+        "2024-02-06",
+        "2024-02-07",
+        "2024-02-08",
+        "2024-02-19",
+        "2024-02-20",
+        "2024-02-21",
+        "2024-02-22",
+        "2024-02-23",
+        "2024-02-26",
+        "2024-02-27",
+        "2024-02-28",
+        "2024-02-29",
+        "2024-03-01",
+        "2024-03-04",
+        "2024-03-05",
+        "2024-03-06",
+        "2024-03-07",
+        "2024-03-08",
+        "2024-03-11",
+        "2024-03-12",
+        "2024-03-13",
+        "2024-03-14",
+        "2024-03-15",
+        "2024-03-18",
+        "2024-03-19",
+        "2024-12-30",
+        "2025-04-02"
+      ],
+      "updated_at": "2026-10-09T00:14:55.371077+00:00"
+    },
+    "guard": {
+      "argv": [
+        "python",
+        "scripts/run_grouped_calibration_precheck_l2.py",
+        "--run-root",
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+        "--scratch-root",
+        "/home/wangly/hdd-store/scratch/sirui/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+        "--reference-root",
+        "/home/wangly/hdd-store/outputs/sirui/algobench",
+        "--revision",
+        "01c7e85b812f94605ccfca32a641f56ad6354008",
+        "--phase",
+        "normal",
+        "--parser-threads",
+        "8"
+      ],
+      "cleanup_elapsed_seconds": 0.0,
+      "cpu_quota": null,
+      "end_ts": "2026-10-08T17:44:40.322742Z",
+      "exit_code": 0,
+      "git_revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+      "guard_error": null,
+      "hostname": "dataserver-2",
+      "killed_by_guard": false,
+      "lock_name": "heavy_task",
+      "memory_high": null,
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "mode": "systemd",
+      "name": "gc-normal-01c7e85b",
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 5595815936
+      },
+      "peak_source": "memory.peak",
+      "psi_memory": {
+        "end": "some avg10=0.86 avg60=0.23 avg300=0.04 total=48412748757\nfull avg10=0.86 avg60=0.23 avg300=0.04 total=48107522210",
+        "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=48412683983\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=48107457451"
+      },
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "alternative": "root_cgroup_upper_bound",
+          "source": "cgroup_v2_root_cpu.stat",
+          "status": "observed_upper_bound"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 6.449613994504422,
+        "cpu_system_seconds": 8.878006,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 203.674516,
+        "cpu_user_seconds": 194.796509,
+        "io_read_bytes": 4820992,
+        "io_read_operations": 434926,
+        "io_write_bytes": 17444778,
+        "io_write_operations": 2000391,
+        "memory_current_end_bytes": 230543360,
+        "memory_peak_bytes": 4853628928,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 31.57933423202485
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "scope_cleanup_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "scope_kill_escalated": false,
+      "scope_memory_peak_bytes": 4853628928,
+      "scope_unit": "guard-gc-normal-01c7e85b-7de432a0.scope",
+      "sentinel_exit_code": 0,
+      "start_ts": "2026-10-08T17:44:07.055941Z",
+      "termination_reason": null,
+      "watchdog": {
+        "check_interval_seconds": 30.0,
+        "cpu_progress": {
+          "enabled": true,
+          "last_observed_delta_usec": 203427404,
+          "marks": 1,
+          "min_delta_usec": 1000000,
+          "usage_baseline_usec": 203455656
+        },
+        "enabled": true,
+        "idle_seconds": 1.929484966211021,
+        "last_progress_source": "cgroup_cpu_usage",
+        "last_progress_ts": "2026-10-08T17:44:38.379671Z",
+        "paths": [
+          "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/progress.json"
+        ],
+        "termination_reason": null,
+        "timeout_seconds": 7200.0,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    },
+    "log_tail": [
+      "{\"date\": \"2024-03-14\", \"completed_dates\": 49, \"seconds\": 24.039047540165484}",
+      "{\"date\": \"2024-03-15\", \"completed_dates\": 50, \"seconds\": 25.910578125156462}",
+      "{\"date\": \"2024-03-18\", \"completed_dates\": 51, \"seconds\": 27.441947082057595}",
+      "{\"date\": \"2024-03-19\", \"completed_dates\": 52, \"seconds\": 26.50162696931511}"
+    ],
+    "memory_events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0,
+      "oom_group_kill": 0,
+      "sock_throttled": 0
+    }
+  }
+}
