@@ -1,0 +1,27 @@
+{
+  "recorded_at": "2026-10-09T11:07:14.366425+00:00",
+  "scope": "guard-gc-analysis-optimized-01c7e85b-6a45e440.scope",
+  "cgroup": "/user.slice/user-1007.slice/user@1007.service/app.slice/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope",
+  "checkout_revision": "05fae1d155e53fd8e4fc943447f15c711bd1fec5",
+  "progress": {
+    "stage": "predictions_running",
+    "revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+    "checkout_revision": "05fae1d155e53fd8e4fc943447f15c711bd1fec5",
+    "updated_at": "2026-10-09T11:05:57.386065+00:00",
+    "completed_checkpoint_stages": []
+  },
+  "checkpoints": [],
+  "memory.max": "107374182400",
+  "memory.current": "29405405184",
+  "memory.peak": "29676888064",
+  "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+  "cpu.stat": "usage_usec 1800789808\nuser_usec 1714235828\nsystem_usec 86553979\nnice_usec 0\ncore_sched.force_idle_usec 0",
+  "cgroup.events": "populated 1\nfrozen 0",
+  "account_cpu_max": {
+    "app.slice": "max 100000",
+    "user@1007.service": "max 100000",
+    "user-1007.slice": "1600000 100000"
+  },
+  "analysis_pid": 410459,
+  "analysis_cmdline": "python scripts/run_grouped_calibration_precheck_analysis.py --run-root /home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z --config 因子/algobench/configs/grouped_calibration_precheck_szse_601_v1.yaml --revision 01c7e85b812f94605ccfca32a641f56ad6354008 --acceptance /home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-optimized-acceptance.json "
+}

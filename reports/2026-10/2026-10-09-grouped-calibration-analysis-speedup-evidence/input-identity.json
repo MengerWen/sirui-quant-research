@@ -1,0 +1,55 @@
+{
+  "revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+  "checkout_revision": "05fae1d155e53fd8e4fc943447f15c711bd1fec5",
+  "input_checkout_revision": "8040e8b7d35fa9aa95956944c4f00407abd30251",
+  "input_execution_identity": {
+    "scientific_revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+    "checkout_revision": "8040e8b7d35fa9aa95956944c4f00407abd30251",
+    "scientific_git_objects": {
+      "因子/algobench/src": "2570ec578f4cd554f411736272336f7d37416db3",
+      "因子/algobench/configs": "9b9cd58ad1571d3901ba893484f096807f152de6",
+      "因子/lowlat/src": "b2ac2358a3a36f95d22f9df99fb71e33851919d1",
+      "lv2_snapshot_workspace/src": "a690de8ffe58526ca42a0e6302cf2c05ce99e695",
+      "reports/2026-08": "9f879944cd5317eab137b7d67430796c5b5afd49",
+      "scripts/calibrate_kernel_scales.py": "26436f8675e8712008c18ee986d9448896dd47da",
+      "scripts/run_open5m_kernel_calibration_szse_history.py": "0f2aef0449b2acf2b094c1bc33bff75df7639bbf",
+      "scripts/fetch_grouped_calibration_precheck_rqdata.py": "7dcabbf2d1336f0a7a4f1e33347f1e6622714082",
+      "scripts/build_grouped_calibration_precheck_panel.py": "2f9d2bc629e0544d031d01160a5795236bb3402d",
+      "scripts/run_grouped_calibration_precheck_analysis.py": "744ddf82d6b83da38d4f774e274be071f7487460",
+      "scripts/run_guarded.py": "e72d8a5027e1ac045345c74f3c77249e5367aaea",
+      "scripts/_guard_sentinel.py": "7afb8d4b3f225d3525c5b5ffd29dc5f953c2ac91",
+      "scripts/server-env.sh": "ffddfbd57c03e40660e8288f6ce13d047230fb7c"
+    },
+    "data_access_changes": [
+      "lv2_snapshot_workspace/src/snapshot/io.py",
+      "lv2_snapshot_workspace/src/snapshot/query_plan.py",
+      "lv2_snapshot_workspace/src/snapshot/scheduler.py",
+      "scripts/run_open5m_kernel_calibration_szse_history.py",
+      "scripts/build_grouped_calibration_precheck_panel.py"
+    ]
+  },
+  "analysis_execution_identity": {
+    "scientific_revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+    "checkout_revision": "05fae1d155e53fd8e4fc943447f15c711bd1fec5",
+    "reference_revision": "8040e8b7d35fa9aa95956944c4f00407abd30251",
+    "benchmark_checkout_revision": "05fae1d155e53fd8e4fc943447f15c711bd1fec5",
+    "analysis_source_sha256": {
+      "scripts/run_grouped_calibration_precheck_analysis.py": "0af3f5b9613edb426f0e3a6c37851eac64224eb470efcfb936271fb91727983b",
+      "因子/algobench/src/algobench/grouped_calibration_precheck.py": "859c13981bf7d8a7b258f173b54cd46228833b9bff21eb312a7571cac552d46c",
+      "scripts/_grouped_calibration_checkpoints.py": "b7eae89e75a5c0270c7daabaa7c15a92fbbe7b6e72acb722f4376b2a732e9c14"
+    },
+    "fit_solver": "highs-ipm",
+    "mechanism_solver": "highs-ipm",
+    "validation": "21_tables_within_1e-8"
+  },
+  "config_sha256": "7aaf8b6ed4471ebecd104b91792bd12f55f9613059387f5300a3c1fd81bcaa43",
+  "date_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+  "panel_sha256": "1c1700c32d440c5c2b18387ac20143242254ae866bd3ae774759474a2b96ee9e",
+  "stock_days": 1719612,
+  "date_count": 601,
+  "validations": {
+    "unique_keys": true,
+    "forbidden_fields_absent": true,
+    "counts_conserved": true
+  }
+}

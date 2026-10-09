@@ -1,0 +1,156 @@
+{
+  "status": "passed",
+  "scientific_revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+  "checkout_revision": "05fae1d155e53fd8e4fc943447f15c711bd1fec5",
+  "reference_revision": "8040e8b7d35fa9aa95956944c4f00407abd30251",
+  "reference_source_sha256": {
+    "core": "7ed56cce6fa84dbb3139c14b8deb60bfe76b835bc3cdec3dabef0eada2e45a15",
+    "analysis": "54f4835508b996871bb3db6a07c00fc52fdece5837045c4de69c268b7ef88264"
+  },
+  "sample_sha256": "a1f7c9b687ab87dda437fe0ad5d5e20750993cff7c70cfa92e81c8cf17bb3a0a",
+  "config_sha256": "7aaf8b6ed4471ebecd104b91792bd12f55f9613059387f5300a3c1fd81bcaa43",
+  "dates": [
+    "2024-12-30",
+    "2025-04-02"
+  ],
+  "stock_days": 5711,
+  "workers": 16,
+  "fit_solver": "highs-ipm",
+  "mechanism_solver": "highs-ipm",
+  "atol": 1e-08,
+  "performance": {
+    "reference": {
+      "stages": {
+        "predictions": 20.67074565310031,
+        "stock": 3.197049873881042,
+        "mechanisms": 1.2259328523650765,
+        "market": 0.14936849381774664,
+        "cells": 25.420425419695675,
+        "variance_and_publication": 10.969222049228847,
+        "plots": 3.7036763289943337
+      },
+      "total_seconds": 66.50165710411966
+    },
+    "optimized": {
+      "stages": {
+        "predictions": 14.099765751510859,
+        "stock": 2.8910103058442473,
+        "mechanisms": 0.22957365959882736,
+        "market": 0.11836890131235123,
+        "cells": 23.45356293953955,
+        "variance_and_publication": 12.388952114619315,
+        "plots": 3.1869969721883535
+      },
+      "total_seconds": 58.10101434122771,
+      "resumed_stages": [],
+      "checkpoint_seconds": {}
+    }
+  },
+  "tables": [
+    {
+      "table": "annual_centers",
+      "rows": 3966,
+      "max_abs_difference": 0.0
+    },
+    {
+      "table": "boundaries",
+      "rows": 345,
+      "max_abs_difference": 0.0
+    },
+    {
+      "table": "cell_errors",
+      "rows": 6240,
+      "max_abs_difference": 0.0
+    },
+    {
+      "table": "cell_support",
+      "rows": 71760,
+      "max_abs_difference": 0.0
+    },
+    {
+      "table": "coefficient_stability",
+      "rows": 880,
+      "max_abs_difference": 0.0
+    },
+    {
+      "table": "coefficients",
+      "rows": 4400,
+      "max_abs_difference": 0.0
+    },
+    {
+      "table": "daily_centers",
+      "rows": 2,
+      "max_abs_difference": 0.0
+    },
+    {
+      "table": "distributions",
+      "rows": 6,
+      "max_abs_difference": 0.0
+    },
+    {
+      "table": "group_support",
+      "rows": 2284,
+      "max_abs_difference": 0.0
+    },
+    {
+      "table": "market_correlations",
+      "rows": 60,
+      "max_abs_difference": 0.0
+    },
+    {
+      "table": "market_curves",
+      "rows": 420,
+      "max_abs_difference": 0.0
+    },
+    {
+      "table": "mechanism_bins",
+      "rows": 300,
+      "max_abs_difference": 0.0
+    },
+    {
+      "table": "mechanism_correlations",
+      "rows": 15,
+      "max_abs_difference": 0.0
+    },
+    {
+      "table": "prediction_fits",
+      "rows": 150,
+      "max_abs_difference": 0.0
+    },
+    {
+      "table": "prediction_scores",
+      "rows": 25,
+      "max_abs_difference": 0.0
+    },
+    {
+      "table": "predictions",
+      "rows": 142775,
+      "max_abs_difference": 0.0
+    },
+    {
+      "table": "price_slopes",
+      "rows": 4,
+      "max_abs_difference": 1.1102230246251565e-16
+    },
+    {
+      "table": "quantity_atoms",
+      "rows": 20,
+      "max_abs_difference": 0.0
+    },
+    {
+      "table": "stock_curves",
+      "rows": 360,
+      "max_abs_difference": 0.0
+    },
+    {
+      "table": "stock_errors",
+      "rows": 1002076,
+      "max_abs_difference": 0.0
+    },
+    {
+      "table": "variance",
+      "rows": 18,
+      "max_abs_difference": 0.0
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "stages": [
+    {
+      "stage": "predictions",
+      "seconds": 2454.6740939430892
+    },
+    {
+      "stage": "stock",
+      "seconds": 188.44188894703984
+    }
+  ],
+  "in_memory_only": true,
+  "reused": false
+}

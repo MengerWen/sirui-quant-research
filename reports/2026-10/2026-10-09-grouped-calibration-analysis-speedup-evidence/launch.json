@@ -1,0 +1,38 @@
+{
+  "controller_pid": 61132,
+  "controller_state": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse601-resume-20261009T072728Z-controller-state.json",
+  "controller_log": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\2026-10-09-analysis-speedup-controller.log",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\continue_grouped_calibration_precheck.py",
+    "--run-root",
+    "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+    "--revision",
+    "01c7e85b812f94605ccfca32a641f56ad6354008",
+    "--checkout-revision",
+    "05fae1d155e53fd8e4fc943447f15c711bd1fec5",
+    "--start-phase",
+    "analysis",
+    "--l2-guard",
+    "performance/szse601-resume-20261009T072728Z-remaining-guard.json",
+    "--analysis-benchmark",
+    "performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json",
+    "--benchmark-guard",
+    "performance/analysis-speedup-accepted-guard.json",
+    "--analysis-stage",
+    "analysis-optimized",
+    "--state",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse601-resume-20261009T072728Z-controller-state.json",
+    "--poll-seconds",
+    "40"
+  ],
+  "started_at": "2026-10-09T11:04:14.260531+00:00",
+  "scientific_revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+  "checkout_revision": "05fae1d155e53fd8e4fc943447f15c711bd1fec5",
+  "reused_inputs": [
+    "l2",
+    "rq",
+    "panel"
+  ],
+  "analysis_checkpoints_enabled": true
+}

@@ -1,6 +1,4 @@
-# 深市分组校准分析提速 Implementation Plan
-
-> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
+# 深市分组校准分析提速实施计划
 
 **Goal:** 在保持科学定义和既有计算进度的条件下，减少分组校准分析耗时，并恢复 wangly 的 601 日计算。
 
@@ -27,15 +25,15 @@
 - Test: `因子/algobench/tests/test_grouped_calibration_precheck.py`
 - Create: `scripts/benchmark_grouped_calibration_analysis.py`
 
-比较同样本 highs/highs-ipm 的目标值、系数、预测、原子值和惩罚项。独立价格段并行，输入列投影、共享市场标签及分界预处理保持有效样本和权重一致。必要检查通过后，形成独立 commit 并推送。
+完整行业哑变量与截距共线，完整回归固定使用 highs，保证系数选解一致；其他回归和独立价格段使用通过对照的求解器。核对同样本的目标值、系数、预测、原子值和惩罚项，耗时字段单独用于性能比较。独立价格段并行，输入列投影、共享市场标签及分界预处理保持有效样本和权重一致。
 
 ### Task 3: 分析阶段续跑与版本证据
 
 **Files:**
 - Modify: `scripts/continue_grouped_calibration_precheck.py`
 - Modify: `scripts/_grouped_calibration_execution.py`
-- Test: `因子/algobench/tests/test_grouped_calibration_precheck_controller.py`
-- Test: `因子/algobench/tests/test_grouped_calibration_precheck_resume.py`
+- Test: `因子/algobench/tests/test_grouped_calibration_analysis_resume.py`
+- Test: `因子/algobench/tests/test_grouped_calibration_analysis_benchmark.py`
 
 增加从已验收面板和检查点接续分析的入口，明确记录源科学版本、执行优化版本和兼容性证据；不得放宽为任意源码变化。保存当前日志后停止旧 scope/进程组，确认停止后处理本机控制器，再同步已发布目标 commit。guard 100G、heavy_task 锁、watchdog 和早盘静默规则继续有效。
 

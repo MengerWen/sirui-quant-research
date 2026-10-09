@@ -1,0 +1,99 @@
+{
+  "status": "paused_for_analysis_optimization",
+  "paused_at": "2026-10-09T10:41:39.476290+00:00",
+  "scope": "guard-gc-analysis-full-01c7e85b-c7db27f1.scope",
+  "pgid": 168663,
+  "members": [
+    {
+      "pid": 168682,
+      "command": "bash /home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/launcher-analysis-full.sh "
+    },
+    {
+      "pid": 168697,
+      "command": "python scripts/run_guarded.py --name gc-analysis-full-01c7e85b --memory-max 100G --manifest-out /home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-full-guard.pointer --log /home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-full-formal.log --lock-name heavy_task --watchdog-timeout 7200 --watchdog-check-interval 30 --watchdog-path /home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/progress.json --watchdog-cpu-progress -- python scripts/run_grouped_calibration_precheck_analysis.py --run-root /home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z --config 因子/algobench/configs/grouped_calibration_precheck_szse_601_v1.yaml --revision 01c7e85b812f94605ccfca32a641f56ad6354008 --acceptance /home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/full-analysis-acceptance.json "
+    },
+    {
+      "pid": 168715,
+      "command": "/home/wangly/hdd-store/.venvs/sirui/bin/python /home/wangly/src/sirui-quant-research/scripts/_guard_sentinel.py --exit-code-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-full-01c7e85b-c7db27f1.scope-q6sbry10/exit-code --ready-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-full-01c7e85b-c7db27f1.scope-q6sbry10/ready --start-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-full-01c7e85b-c7db27f1.scope-q6sbry10/start --release-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-full-01c7e85b-c7db27f1.scope-q6sbry10/release --timeout 600 -- python scripts/run_grouped_calibration_precheck_analysis.py --run-root /home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z --config 因子/algobench/configs/grouped_calibration_precheck_szse_601_v1.yaml --revision 01c7e85b812f94605ccfca32a641f56ad6354008 --acceptance /home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/full-analysis-acceptance.json "
+    },
+    {
+      "pid": 168733,
+      "command": "python scripts/run_grouped_calibration_precheck_analysis.py --run-root /home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z --config 因子/algobench/configs/grouped_calibration_precheck_szse_601_v1.yaml --revision 01c7e85b812f94605ccfca32a641f56ad6354008 --acceptance /home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/full-analysis-acceptance.json "
+    }
+  ],
+  "files": [
+    {
+      "path": "run_manifest.json",
+      "sha256": "b340f76c449578f48f6f5dac39f0943a130bec0edd11a6fb0d5146a3e54fc0bc",
+      "bytes": 58125
+    },
+    {
+      "path": "RESULT.json",
+      "sha256": "b31b2229f10e49140fdbdd1853f13c4d5033fd1e6527be689d0d4b62e22cf785",
+      "bytes": 3640
+    },
+    {
+      "path": "PAUSED.json",
+      "sha256": "2831e1a8485241517bb9fbf98a11b2ff8b666505aebe4e2e50a099ad3ad5b0ad",
+      "bytes": 1755
+    },
+    {
+      "path": "RESUMED.json",
+      "sha256": "019d149fb237187271d30e5b718308bf341119871363f85e4b4dc26fd1f32285",
+      "bytes": 4621
+    },
+    {
+      "path": "progress.json",
+      "sha256": "81cf708ce1d3eb13a15ecdd800387cbc362502e5ef9923e83b0f9f8d14e42518",
+      "bytes": 69
+    },
+    {
+      "path": "launcher-analysis-full.sh",
+      "sha256": "6462640da2b0603e22cbfe90a92b0b455780ad80e76118a2b12b3e98c21d1321",
+      "bytes": 1954
+    },
+    {
+      "path": "launcher-analysis-full.pid",
+      "sha256": "dd8d42be8ae78040987923feb2cd953be5c4b61a29d299caed67cb86c4a32cb1",
+      "bytes": 7
+    },
+    {
+      "path": "launcher-analysis-full.log",
+      "sha256": "ccb3759848dae3f8788500bdc2ee4b59b95f862f1227fe751f95b52899bfb3b4",
+      "bytes": 219
+    },
+    {
+      "path": "performance/analysis-full-formal.log",
+      "sha256": "ccb3759848dae3f8788500bdc2ee4b59b95f862f1227fe751f95b52899bfb3b4",
+      "bytes": 219
+    },
+    {
+      "path": "performance/full-analysis-acceptance.json",
+      "sha256": "643c81ef1403b12cfafbd5d36912a825dbef0592d7aa65d4b2ce3e89d8e20442",
+      "bytes": 132
+    }
+  ],
+  "cgroup_before": {
+    "cpu.stat": "usage_usec 30840426719\nuser_usec 29892259201\nsystem_usec 948167517\nnice_usec 0\ncore_sched.force_idle_usec 0",
+    "memory.current": "16310996992",
+    "memory.peak": "31351410688",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+  },
+  "retained_completed_stages": [
+    "l2_601d",
+    "rq_full",
+    "panel_full"
+  ],
+  "analysis_completed_in_memory": [
+    "predictions",
+    "stock"
+  ],
+  "analysis_memory_export": "kernel_permission_denied; no administrative privilege",
+  "analysis_restart_authorized": true,
+  "pause_evidence": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-pause-20261009T104139Z",
+  "server_stopped": true,
+  "stop_verified_at": "2026-10-09T10:41:45.484819+00:00",
+  "scope_kill_exit": 0,
+  "scope_kill_stderr": "",
+  "remaining_processes": []
+}
