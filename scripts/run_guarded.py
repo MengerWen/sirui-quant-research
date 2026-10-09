@@ -1401,6 +1401,7 @@ class TradingBackup:
                 attempt["status"] = "failed"
                 detail = {"action": action, "at": self.now().isoformat(), "error": str(exc)}
                 self.status["errors"].append(detail)
+                self.next_retry[action] = self.now() + timedelta(seconds=self.status["retry_seconds"])
                 append_event(self.log, {"event": "guard_backup_failed", "unit": self.unit,
                                        "source": "guard_backup", "epoch": self.now().timestamp(),
                                        "test_override": bool(self.args.trading_test_window), **detail})
@@ -1409,6 +1410,13 @@ class TradingBackup:
 
     def close(self):
         self.closed = True
+
+    def wait(self, interval, *, clock=time.monotonic, sleep=time.sleep):
+        until = clock() + interval
+        while (remaining := until-clock()) > 0:
+            sleep(min(1.0, remaining))
+            if clock() < until:
+                self.tick()
 
 
 def _trading_manifest(args, manifest):
@@ -1609,7 +1617,10 @@ def _run_systemd(
                 if watchdog.poll():
                     termination_reason = "no_progress_watchdog"
                     break
-                time.sleep(args.poll_interval)
+                if backup is None:
+                    time.sleep(args.poll_interval)
+                else:
+                    backup.wait(args.poll_interval)
 
             proc_io_accumulator.observe(_read_scope_proc_io(scope))
             snapshot = _scope_snapshot(

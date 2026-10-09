@@ -222,3 +222,18 @@ def test_synthetic_clock_probe_runs_and_emits_readable_samples(tmp_path):
     sample = json.loads(path.read_text().splitlines()[0])
     assert sample.keys() == {"mono", "active"}
     assert sample["mono"] > 0 and sample["active"] > 0
+
+
+def test_long_resource_poll_preserves_trading_checkpoint_latency(tmp_path):
+    backup, moment, calls = setup_backup(tmp_path, "2026-10-09T08:51:59+08:00")
+    elapsed = [0.0]
+    def sleep(seconds):
+        elapsed[0] += seconds
+        moment[0] += timedelta(seconds=seconds)
+    def freeze(*a, **k):
+        calls.append(moment[0].isoformat())
+        (backup.scope / "cgroup.events").write_text("frozen 1\n")
+    backup.action = freeze
+    backup.wait(60, clock=lambda: elapsed[0], sleep=sleep)
+    assert calls == ["2026-10-09T08:52:00+08:00"]
+    assert elapsed[0] == 60
