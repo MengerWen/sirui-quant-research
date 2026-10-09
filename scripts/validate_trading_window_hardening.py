@@ -71,7 +71,10 @@ def main():
                 record.update(unit=unit, journal=str(journal), guard_pid=process.pid)
                 if case == "manual_thaw":
                     service = f"trading-freeze-{unit.removesuffix('.scope')}.service"
-                    record["exec_start"] = run(["systemctl", "--user", "show", service, "-p", "ExecStart"])
+                    def service_registered():
+                        record["exec_start"] = run(["systemctl", "--user", "show", service, "-p", "ExecStart"])
+                        return bool(record["exec_start"]["stdout"].strip())
+                    wait_until(service_registered, 10)
                     assert "/usr/bin/python3.14 -I" in record["exec_start"]["stdout"]
                 wait_until(lambda: scope.exists() and "frozen 1" in (scope / "cgroup.events").read_text(), 30)
                 before = cpu_usage(scope)
