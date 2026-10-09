@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "scope": "只读依赖研究；未启动并发试算，未修改运行任务",
+  "business_revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+  "reviewed_local_revision": "a0e3fa249ee8da1a350c6f35000801bd6890b311",
+  "run_root": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+  "observations": {
+    "source": "sirui-server-wangly SSH 只读读取 cgroup cpu.stat/memory.current/memory.peak/memory.events 与已有 progress.json",
+    "scope_path": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-gc-remaining-01c7e85b-341c8c3c.scope",
+    "account_path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+    "cpu_max": "1600000 100000",
+    "account_memory_high_bytes": 128849018880,
+    "account_memory_max_bytes": 137438953472,
+    "scope_events_all_samples": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0,
+      "oom_group_kill": 0,
+      "sock_throttled": 99686
+    },
+    "samples": [
+      {
+        "at": "2026-10-09T00:44:29.498172+00:00",
+        "monotonic": 7315239.660086204,
+        "cpu_usage_usec": 23536841952,
+        "cpu_user_usec": 22302351915,
+        "cpu_system_usec": 1234490036,
+        "scope_memory_current_bytes": 3133435904,
+        "scope_memory_peak_bytes": 9168674816,
+        "user_memory_current_bytes": 3536408576,
+        "completed_dates": 120
+      },
+      {
+        "at": "2026-10-09T00:44:59.505202+00:00",
+        "monotonic": 7315269.667112576,
+        "cpu_usage_usec": 23857737202,
+        "cpu_user_usec": 22608736107,
+        "cpu_system_usec": 1249001094,
+        "scope_memory_current_bytes": 7379812352,
+        "scope_memory_peak_bytes": 9168674816,
+        "user_memory_current_bytes": 7781273600,
+        "completed_dates": 121
+      },
+      {
+        "at": "2026-10-09T00:45:29.512715+00:00",
+        "monotonic": 7315299.674624529,
+        "cpu_usage_usec": 24069452223,
+        "cpu_user_usec": 22808998090,
+        "cpu_system_usec": 1260454132,
+        "scope_memory_current_bytes": 3287011328,
+        "scope_memory_peak_bytes": 9168674816,
+        "user_memory_current_bytes": 3687215104,
+        "completed_dates": 123
+      }
+    ],
+    "window_seconds": 60.014538324438035,
+    "window_average_effective_cores": 8.87468746523907,
+    "scope_peak_gib": 8.538993835449219,
+    "limitations": [
+      "仅观察 L2 单独运行的 60 秒窗口，不能推出固定空闲核心数。",
+      "未测米筐峰值 CPU、RSS、并发磁盘或网络竞争。",
+      "memory.events 中既有 sock_throttled 累计值未变化，不能表述为所有事件累计值均为零。"
+    ]
+  },
+  "canary": {
+    "source": "../2026-10-09-grouped-calibration-601d-timing-evidence/rq_fetch_manifest.json",
+    "init_seconds": 34.111740783788264,
+    "total_business_seconds": 56.58848446700722,
+    "date_seconds": [
+      {
+        "date": "2024-12-30",
+        "seconds": 11.477550969459116
+      },
+      {
+        "date": "2025-04-02",
+        "seconds": 9.727807055227458
+      }
+    ],
+    "mean_date_seconds": 10.602679012343287,
+    "two_date_raw_and_normalized_parquet_bytes": 13063198,
+    "file_count": 10,
+    "file_size_is_wire_quota": false,
+    "limitations": [
+      "仅两个日期；不代表全期日期分布。",
+      "单日墙钟包含 API、规范化、文件写入与哈希，并非纯网络等待。"
+    ]
+  },
+  "projection": {
+    "source": "../2026-10-09-grouped-calibration-601d-timing-evidence/timing-review.json",
+    "dates": 601,
+    "l2_seconds": 18980.92399843689,
+    "rq_initialization_once_plus_daily_seconds": 6406.321827202104,
+    "analysis_seconds": 17174.112044173773,
+    "serial_three_stages_seconds": 42561.35786981277,
+    "ideal_overlap_three_stages_seconds": 36155.03604261066,
+    "ideal_saved_seconds": 6406.321827202104,
+    "ideal_saved_fraction": 0.15051967671703154,
+    "panel_and_final_acceptance_included": false,
+    "combined_run_measured": false,
+    "dates_pipeline_recurrence": "F_i = max(p_i, F_(i-1)) + r_i",
+    "limitations": [
+      "理想值忽略 CPU、S3FS、网络竞争、日期轮询及交接开销。",
+      "分析耗时为既有外推，并非本次全期实测。",
+      "耗时外推与已授权 guard 时间上限不同。"
+    ]
+  },
+  "official_sources": [
+    {
+      "url": "https://www.ricequant.com/doc/rqdata/python/risk-factors-mod",
+      "claim": "四个已用接口支持证券列表和起止日期；区间取数能力已文档化，性能收益未实测。"
+    },
+    {
+      "url": "https://www.ricequant.com/doc/rqdata/python/manual",
+      "claim": "初始化与数据流量配额说明；当前账户配额本轮未查询。"
+    }
+  ]
+}
