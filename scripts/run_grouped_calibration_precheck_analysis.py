@@ -26,6 +26,7 @@ from algobench.grouped_calibration_precheck import (
     selected_dates, sha256, shared_leave_one_centers, stock_weights, validate_panel, validate_l2_counts,
     validate_analysis_acceptance, variance_decomposition)
 from fetch_grouped_calibration_precheck_rqdata import STYLES
+from _grouped_calibration_checkpoints import AnalysisCheckpoints, checkpoint_identity, restore_predictions
 
 
 def family(kernel):
@@ -352,7 +353,7 @@ def plots(tables, out):
     fig.tight_layout(); fig.savefig(out / "market_scatter.png", dpi=130); plt.close(fig)
 
 
-def run_analysis(panel, conf, output, revision, canary=False, acceptance=None, config_path=None):
+def run_analysis(panel, conf, output, revision, canary=False, acceptance=None, config_path=None, checkpoints=None):
     start = time.perf_counter()
     f = panel.copy().reset_index(drop=True)
     validate_panel(f)
@@ -368,19 +369,38 @@ def run_analysis(panel, conf, output, revision, canary=False, acceptance=None, c
     denominator = f.theta_qty__positive_count + f.theta_qty__zero_count
     f["qty_zero_fraction"] = f.theta_qty__zero_count / denominator.where(denominator > 0)
     output.mkdir(parents=True, exist_ok=True)
-    stages, tables = {}, {}
+    stages, tables, resumed_stages, checkpoint_seconds = {}, {}, [], {}
     for name, function in [("predictions", lambda: fit_predictions(f, conf)), ("stock", lambda: analyze_stock(f, conf, ordinal)),
                             ("mechanisms", lambda: mechanisms(f)), ("market", lambda: market_analysis(f, conf)),
                             ("cells", lambda: cell_analysis(f, conf))]:
         before = time.perf_counter()
+        cached = checkpoints.load(name) if checkpoints is not None else None
+        if cached is not None:
+            payload, stages[name] = cached
+            if name == "predictions":
+                restore_predictions(f, payload.pop("selected_predictions"))
+            tables.update(payload)
+            resumed_stages.append(name)
+            print(json.dumps({"stage": name, "resumed": True, "original_seconds": stages[name]}), flush=True)
+            (output / "progress.json").write_text(json.dumps({"stage": name, "resumed": True,
+                "updated_at": datetime.now(timezone.utc).isoformat()}) + "\n")
+            continue
         result = function()
         if name == "predictions":
             coefficients, fits, stability, scores, predictions = result
-            tables.update(coefficients=pd.DataFrame(coefficients), prediction_fits=pd.DataFrame(fits), coefficient_stability=pd.DataFrame(stability),
-                          prediction_scores=pd.DataFrame(scores), predictions=predictions)
+            payload = dict(coefficients=pd.DataFrame(coefficients), prediction_fits=pd.DataFrame(fits), coefficient_stability=pd.DataFrame(stability),
+                           prediction_scores=pd.DataFrame(scores), predictions=predictions)
         else:
-            tables.update(result)
+            payload = result
+        tables.update(payload)
         stages[name] = time.perf_counter() - before
+        if checkpoints is not None:
+            saving = time.perf_counter()
+            saved = dict(payload)
+            if name == "predictions":
+                saved["selected_predictions"] = f[["date", "code", *[c for c in f if c.startswith("pred_")]]]
+            checkpoints.save(name, saved, stages[name])
+            checkpoint_seconds[name] = time.perf_counter() - saving
         print(json.dumps({"stage": name, "seconds": stages[name]}), flush=True)
         (output / "progress.json").write_text(json.dumps({"stage": name, "updated_at": datetime.now(timezone.utc).isoformat()}) + "\n")
     before = time.perf_counter()
@@ -422,7 +442,8 @@ def run_analysis(panel, conf, output, revision, canary=False, acceptance=None, c
                            "stock_equal_boundaries": "each stock has total weight one over finite feature days",
                            "conditional_variance_weighting": "physical stock code; effects may use stock by price",
                            "quantity_zero_fraction": "zero/(positive+zero); missing pairs excluded"},
-              "tables": list(tables), "performance": {"stages": stages, "total_seconds": time.perf_counter() - start}, "config_sha256": sha256(config_path or ROOT / "因子/algobench/configs/grouped_calibration_precheck_szse_v1.yaml")}
+              "tables": list(tables), "performance": {"stages": stages, "total_seconds": time.perf_counter() - start,
+                  "resumed_stages": resumed_stages, "checkpoint_seconds": checkpoint_seconds}, "config_sha256": sha256(config_path or ROOT / "因子/algobench/configs/grouped_calibration_precheck_szse_v1.yaml")}
     (output / "RESULT.json").write_text(json.dumps(result, ensure_ascii=False, indent=2, default=lambda x: int(x) if isinstance(x, np.integer) else str(x)) + "\n")
     return result
 
@@ -458,6 +479,8 @@ def main():
     p.add_argument("--canary", action="store_true")
     p.add_argument("--acceptance", type=Path)
     p.add_argument("--benchmark-training-cap", action="store_true")
+    p.add_argument("--resume-checkpoints", action="store_true")
+    p.add_argument("--checkpoint-root", type=Path)
     args = p.parse_args()
     conf = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     checks = json.loads(args.acceptance.read_text()) if args.acceptance else None
@@ -465,8 +488,11 @@ def main():
     if args.benchmark_training_cap:
         benchmark_training_cap(panel, conf, args.run_root, args.revision)
         return
+    checkpoints = AnalysisCheckpoints(args.checkpoint_root or (args.output or args.run_root) / "analysis_checkpoints",
+        checkpoint_identity(args.run_root / "panel/precheck_panel.parquet", args.config, args.revision),
+        resume=args.resume_checkpoints)
     run_analysis(panel, conf,
-                 args.output or args.run_root, args.revision, args.canary, checks, args.config)
+                 args.output or args.run_root, args.revision, args.canary, checks, args.config, checkpoints)
 
 
 if __name__ == "__main__":
