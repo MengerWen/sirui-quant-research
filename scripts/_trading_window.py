@@ -19,6 +19,31 @@ from sirui_trading_window import (BEIJING, FREEZE_WARNING_TIME, MYSQL_DRAIN_END,
 KILL_SIGNAL = getattr(signal, "SIGKILL", 9)
 
 
+def read_events(log):
+    try:
+        lines = Path(log).read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return []
+    events = []
+    for line in lines:
+        try:
+            events.append(json.loads(line))
+        except ValueError:
+            continue
+    return events
+
+
+def append_event(log, record):
+    log.parent.mkdir(parents=True, exist_ok=True)
+    raw = (json.dumps(record, ensure_ascii=False) + "\n").encode("utf-8")
+    fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    try:
+        if os.write(fd, raw) != len(raw):
+            raise OSError("incomplete trading-event write")
+    finally:
+        os.close(fd)
+
+
 def timer_names(unit):
     return tuple(f"trading-{action}-{unit.removesuffix('.scope')}" for action in ("freeze", "thaw"))
 
@@ -61,7 +86,7 @@ def frozen(scope, value):
 
 def run_action(action, unit, log, *, planned_at=None, test_drain_seconds=None,
                now=now_beijing, sleep=time.sleep, resolve=scope_path,
-               mysql=scope_mysql, send_signal=os.kill, cleanup=stop_timers):
+               mysql=scope_mysql, send_signal=os.kill, cleanup=stop_timers, source="helper"):
     started = now()
     plan = planned_at or started.replace(hour=QUIET_WINDOW[action == "thaw"].hour,
                                          minute=QUIET_WINDOW[action == "thaw"].minute,
@@ -78,10 +103,9 @@ def run_action(action, unit, log, *, planned_at=None, test_drain_seconds=None,
                   "elapsed_seconds": (moment-started).total_seconds(),
                   "freeze_seconds": None if requested is None else (moment-requested).total_seconds(),
                   "test_override": test_drain_seconds is not None or planned_at is not None,
+                  "source": source,
                   **extra}
-        log.parent.mkdir(parents=True, exist_ok=True)
-        with log.open("a", encoding="utf-8") as stream:
-            stream.write(json.dumps(record, ensure_ascii=False) + "\n")
+        append_event(log, record)
         print(json.dumps(record, ensure_ascii=False), flush=True)
 
     def missing():
@@ -99,6 +123,7 @@ def run_action(action, unit, log, *, planned_at=None, test_drain_seconds=None,
         return 0
     try:
         if action == "freeze":
+            emit("freeze_started")
             drain_end = (started + timedelta(seconds=test_drain_seconds) if test_drain_seconds is not None
                          else started.replace(hour=MYSQL_DRAIN_END.hour, minute=MYSQL_DRAIN_END.minute,
                                               second=0, microsecond=0))

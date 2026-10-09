@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -24,8 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lv2_snapshot_works
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sirui_trading_window import (BEIJING, active_monotonic, calendar_expression,
                                   event_log_paths, now_beijing, pause_intervals,
-                                  seconds_until_allowed)
-from _trading_window import timer_names
+                                  seconds_until_allowed, is_trading_day, window_bounds)
+from _trading_window import timer_names, run_action, read_events, append_event
 
 
 GIB = 1024**3
@@ -306,6 +306,8 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--trading-test-window", nargs=2, type=datetime.fromisoformat,
                         metavar=("FREEZE_ISO", "THAW_ISO"), help="test-only aware timestamps")
     parser.add_argument("--trading-test-drain-seconds", type=float, default=2.0)
+    parser.add_argument("--trading-test-skip-timer", choices=("freeze", "thaw"),
+                        action="append", default=[], help="test-only skipped timer actions")
     parser.add_argument(
         "--watchdog-timeout",
         type=_positive_float,
@@ -1258,14 +1260,17 @@ def _trading_journal_path(unit, runtime_root):
 def _schedule_trading_timers(args, unit, log):
     override = getattr(args, "trading_test_window", None)
     helper = Path(__file__).with_name("_trading_window.py")
+    interpreter = _trading_helper_python(args)
     for index, (action, name) in enumerate(zip(("freeze", "thaw"), timer_names(unit))):
+        if action in getattr(args, "trading_test_skip_timer", ()):
+            continue
         calendar = (override[index].astimezone(BEIJING).strftime("%Y-%m-%d %H:%M:%S") + " Asia/Shanghai"
                     if override else calendar_expression(action))
         test = ([] if not override else ["--test-planned-at", override[index].isoformat(),
                                         "--test-drain-seconds", str(args.trading_test_drain_seconds)])
         argv = ["systemd-run", "--user", "--collect", f"--unit={name}", f"--on-calendar={calendar}",
                 "--timer-property=AccuracySec=1s", "--timer-property=RandomizedDelaySec=0",
-                "--", sys.executable, str(helper), action, "--unit", unit, "--log", str(log), *test]
+                "--", interpreter, "-I", str(helper), action, "--unit", unit, "--log", str(log), *test]
         completed = subprocess.run(argv, capture_output=True, text=True, timeout=15, check=False)
         if completed.returncode != 0:
             raise GuardError(f"cannot schedule {name}: {completed.stderr.strip()}")
@@ -1273,10 +1278,117 @@ def _schedule_trading_timers(args, unit, log):
         # Scope creation can straddle the boundary after the pre-launch wait.
         completed = subprocess.run(["systemd-run", "--user", "--collect",
                                    f"--unit=trading-immediate-{unit.removesuffix('.scope')}",
-                                   "--", sys.executable, str(helper), "freeze", "--unit", unit,
+                                   "--", interpreter, "-I", str(helper), "freeze", "--unit", unit,
                                    "--log", str(log)], capture_output=True, text=True, timeout=15)
         if completed.returncode != 0:
             raise GuardError("cannot freeze a scope created at the window boundary")
+
+
+def _trading_helper_python(args):
+    candidate = Path(getattr(sys, "_base_executable", None) or sys.executable).resolve()
+    args._trading_helper_python = str(candidate)
+    if "hdd-store" in candidate.parts or not candidate.is_file() or not os.access(candidate, os.X_OK):
+        raise GuardError(f"trading helper base interpreter must be available outside hdd-store: {candidate}")
+    return str(candidate)
+
+
+def _trading_state(events, day):
+    state = {"started": False, "requested": False, "open": False, "ended": False}
+    for event in events:
+        try:
+            if datetime.fromtimestamp(float(event["epoch"]), BEIJING).date() != day:
+                continue
+            kind = event["event"]
+        except (KeyError, TypeError, ValueError, OverflowError):
+            continue
+        if kind == "freeze_started":
+            state["started"] = True
+        elif kind in {"freeze_requested", "frozen"}:
+            state["requested"] = True
+            if not state["ended"]:
+                state["open"] = True
+        elif kind in {"thaw", "thaw_observed", "freeze_cancelled", "scope_missing"} and state["open"]:
+            state["ended"], state["open"] = True, False
+    return state
+
+
+class TradingBackup:
+    """Keep scope control responsive while the shared helper drains or freezes."""
+    def __init__(self, args, unit, scope, log, *, now=now_beijing, action=run_action,
+                 launch=None):
+        self.args, self.unit, self.scope, self.log = args, unit, scope, log
+        self.now, self.action = now, action
+        self.launch = launch or self._thread
+        self.workers = {}
+        self.armed = False
+        self.next_retry = {}
+        self.closed = False
+        self.status = {"attempts": [], "errors": [], "checkpoints": None,
+                       "retry_seconds": 2 if args.trading_test_window else 30}
+        args._trading_backup = self.status
+
+    @staticmethod
+    def _thread(callback):
+        worker = threading.Thread(target=callback, name="trading-window-backup", daemon=True)
+        worker.start()
+        return worker
+
+    def checkpoints(self, moment):
+        start, end = self.args.trading_test_window or window_bounds(moment)
+        test = bool(self.args.trading_test_window)
+        return start, end, start + timedelta(seconds=2 if test else 120), start + timedelta(seconds=4 if test else 420), end + timedelta(seconds=2 if test else 60)
+
+    def tick(self):
+        if self.closed:
+            return
+        moment = self.now().astimezone(BEIJING)
+        start, end, missing, stalled, thaw = self.checkpoints(moment)
+        self.status["checkpoints"] = {"missing_started": missing.isoformat(),
+                                      "missing_requested": stalled.isoformat(), "thaw": thaw.isoformat()}
+        if not self.args.trading_test_window and not is_trading_day(moment.date()):
+            return
+        state = _trading_state(read_events(self.log), moment.date())
+        try:
+            requested = (self.scope / "cgroup.freeze").read_text().strip() == "1"
+        except FileNotFoundError:
+            return
+        if moment >= thaw and state["open"] and requested and self._eligible("thaw", moment):
+            self._launch("thaw", moment, "scheduled thaw did not complete")
+        elif start <= moment < end and not state["ended"] and not _is_scope_frozen(self.scope) and self._eligible("freeze", moment):
+            if self.armed or (moment >= missing and not state["started"]) or (moment >= stalled and not state["requested"]):
+                self.armed = True
+                self._launch("freeze", moment, "freeze helper missing or stalled")
+
+    def _eligible(self, action, moment):
+        worker = self.workers.get(action)
+        return not (worker and worker.is_alive()) and moment >= self.next_retry.get(action, moment)
+
+    def _launch(self, action, moment, reason):
+        self.next_retry[action] = moment + timedelta(seconds=self.status["retry_seconds"])
+        attempt = {"action": action, "at": moment.isoformat(), "reason": reason}
+        self.status["attempts"].append(attempt)
+        print(f"TRADING BACKUP {action}: {reason}", file=sys.stderr, flush=True)
+        append_event(self.log, {"event": "guard_backup_attempt", "action": action,
+                               "unit": self.unit, "source": "guard_backup", "epoch": moment.timestamp(), **attempt})
+        def execute():
+            try:
+                override = self.args.trading_test_window
+                self.action(action, self.unit, self.log, now=self.now, source="guard_backup",
+                            resolve=lambda unit: self.scope,
+                            planned_at=override[action == "thaw"] if override else None,
+                            test_drain_seconds=self.args.trading_test_drain_seconds if override else None)
+                attempt["status"] = "completed"
+            except Exception as exc:
+                attempt["status"] = "failed"
+                detail = {"action": action, "at": self.now().isoformat(), "error": str(exc)}
+                self.status["errors"].append(detail)
+                append_event(self.log, {"event": "guard_backup_failed", "unit": self.unit,
+                                       "source": "guard_backup", "epoch": self.now().timestamp(), **detail})
+                print(f"TRADING BACKUP FAILED: {detail}; retry in {self.status['retry_seconds']}s", file=sys.stderr, flush=True)
+        self.workers[action] = self.launch(execute)
+
+    def close(self):
+        self.closed = True
 
 
 def _trading_manifest(args, manifest):
@@ -1291,6 +1403,9 @@ def _trading_manifest(args, manifest):
     intervals = pause_intervals([str(log)] if log else [], start_event="frozen") or manifest.get("fallback_pause_intervals", [])
     total = sum(stop-start for start, stop in intervals)
     return {"policy": args.trading_window,
+            "helper_python": getattr(args, "_trading_helper_python", None),
+            "backup": getattr(args, "_trading_backup", None),
+            "test_skipped_timers": getattr(args, "trading_test_skip_timer", []),
             "test_override": [value.isoformat() for value in args.trading_test_window] if args.trading_test_window else None,
             "start_wait_seconds": getattr(args, "_trading_start_wait_seconds", 0.0),
             "freeze_intervals": [{"start_epoch": start, "end_epoch": stop, "seconds": stop-start}
@@ -1397,6 +1512,7 @@ def _run_systemd(
         scope: Path | None = None
         managed.clock = lambda: active_monotonic(paths)
         _ACTIVE_STOP = lambda: _systemctl_stop(unit)
+        backup = None
         try:
             scope = _scope_cgroup(unit, managed.process)
             ready_deadline = active_monotonic() + 10.0
@@ -1425,6 +1541,7 @@ def _run_systemd(
             )
             if getattr(args, "trading_window", "off") == "freeze":
                 _schedule_trading_timers(args, unit, trading_log)
+                backup = TradingBackup(args, unit, scope, trading_log)
             _atomic_write_text(start_file, "")
             watchdog.mark("command_started")
             watchdog.observe_cpu_usage(_read_cpu_usage_usec(scope))
@@ -1432,6 +1549,8 @@ def _run_systemd(
             previous_high_delta = 0
             consecutive_high_growth = 0
             while True:
+                if backup is not None:
+                    backup.tick()
                 watchdog.set_frozen(_is_scope_frozen(scope))
                 scope_events_current = _read_events(scope)
                 termination_reason = _scope_resource_termination_reason(
@@ -1633,6 +1752,8 @@ def _run_systemd(
             _reset_failed(unit)
             raise
         finally:
+            if backup is not None:
+                backup.close()
             _stop_trading_timers(unit)
             _ACTIVE_STOP = None
 
@@ -2035,6 +2156,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             parser.error("--trading-test-window requires freeze mode and timezone-aware timestamps")
         if args.trading_test_window[1] <= args.trading_test_window[0] or args.trading_test_drain_seconds < 0:
             parser.error("invalid test freeze/thaw window or drain duration")
+    elif args.trading_test_skip_timer:
+        parser.error("--trading-test-skip-timer requires --trading-test-window")
     command = list(args.command)
     if command and command[0] == "--":
         command.pop(0)
@@ -2096,6 +2219,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         manifest = _manifest_base(args, command, parent_snapshot, start_ts)
         previous_handlers = _install_signal_handlers()
         try:
+            if args.trading_window == "freeze":
+                _trading_helper_python(args)
             _wait_trading_start(args)
             systemd_available = _probe_systemd()
             if not systemd_available and not args.allow_fallback:

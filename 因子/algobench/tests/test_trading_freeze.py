@@ -50,7 +50,7 @@ def invoke(tmp_path, action="freeze", *, clock=None, **kwargs):
 def test_freeze_and_idempotent_thaw(tmp_path):
     scope, events = invoke(tmp_path)
     assert (scope / "cgroup.freeze").read_text().strip() == "1"
-    assert [event["event"] for event in events] == ["freeze_requested", "frozen"]
+    assert [event["event"] for event in events] == ["freeze_started", "freeze_requested", "frozen"]
     clock = Clock("2026-10-10T09:35:00+08:00")
     clock.on_sleep = lambda: (scope / "cgroup.events").write_text("populated 1\nfrozen 0\n")
     for _ in range(2):
@@ -101,7 +101,7 @@ def test_freeze_incomplete_keeps_waiting(tmp_path):
     helper.run_action("freeze", "guard-test.scope", log, now=clock.now, sleep=sleep,
                       resolve=lambda unit: scope, mysql=lambda scope: {}, cleanup=lambda unit: None)
     assert [json.loads(line)["event"] for line in log.read_text().splitlines()] == [
-        "freeze_requested", "freeze_incomplete", "frozen"]
+        "freeze_started", "freeze_requested", "freeze_incomplete", "frozen"]
 
 
 def test_missing_scope_cleans_only_its_timer_pair(tmp_path):
@@ -159,7 +159,8 @@ def test_timer_commands_repeat_in_beijing_and_run_helper(monkeypatch, tmp_path):
     assert len(calls) == 2
     assert "--on-calendar=Mon..Fri 08:50:00 Asia/Shanghai" in calls[0]
     assert "--on-calendar=Mon..Fri 09:35:00 Asia/Shanghai" in calls[1]
-    assert calls[0][calls[0].index("--") + 1] == sys.executable
+    assert calls[0][calls[0].index("--") + 1] == str(Path(sys._base_executable).resolve())
+    assert calls[0][calls[0].index("--") + 2] == "-I"
 
 
 def test_fallback_freeze_rejects_non_posix_before_spawn(monkeypatch, tmp_path):
