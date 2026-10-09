@@ -14,6 +14,10 @@ KERNEL_SCHEMA = "formal_kernel_scales_open5m_2024_2026q2_v1"
 KERNEL_FIELDS = ("theta_wall_seconds", "theta_events", "theta_qty", "theta_price_ticks", "theta_bbo_ticks", "theta_marketability_ticks")
 
 
+class SSEStructuralCalibrationRequired(ValueError):
+    """SSE scoring requires its own metadata and frozen parameter groups."""
+
+
 def structural_content_hash(bundle):
     return hashlib.sha256(json.dumps(bundle, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
 
@@ -79,6 +83,14 @@ def resolve_stock_metadata(binding, code):
     code = str(code).zfill(6)
     f85 = binding["bundle"]["parameter_groups"]["f85_depth_scale"]["values"]
     metadata = f85.get("stock_metadata", {}).get(code)
+    if code.startswith("6"):
+        groups = binding["bundle"]["parameter_groups"]
+        missing = [name for name in PARAMETER_GROUP_IDS
+                   if "XSHG" not in groups[name].get("calibrated_exchanges", ())]
+        if metadata is None or metadata.get("exchange") != "XSHG" or missing:
+            raise SSEStructuralCalibrationRequired(
+                f"resolve_stock_structural_scales: {code} needs XSHG stock_metadata and "
+                f"SSE-calibrated parameter groups {missing}; SZSE/global fallback is forbidden")
     if metadata is None:
         metadata = {"exchange": "XSHE", "board": "ChiNext" if code.startswith("3") else "Main", "liquidity": "global"}
     return dict(metadata)

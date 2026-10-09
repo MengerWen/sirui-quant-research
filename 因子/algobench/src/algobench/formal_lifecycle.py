@@ -199,6 +199,7 @@ class FormalLifecycleReplay:
         self.elapsed_seconds = 0.0
         self._finished = False
         self._measure_individual_events = True
+        self.order_flow_semantics = None
 
     def consume(
         self,
@@ -553,6 +554,8 @@ def build_formal_lifecycle(
         from .formal_lifecycle_accel import clean_lifecycle
         clean = clean_lifecycle(events, event_prestate, windows.window_spec, _column_hashes=_column_hashes)
         if clean is not None:
+            from snapshot.order_semantics import carry_order_semantics
+            carry_order_semantics(events, clean)
             return clean
     order_prestate = {
         (int(row.seq), int(row.action_order_id)): row._asdict()
@@ -762,13 +765,17 @@ def begin_formal_lifecycle_replay(
         raise ValueError(
             "formal lifecycle requires unique seq within the stock-day channel"
         )
-    return FormalLifecycleReplay(
+    replay = FormalLifecycleReplay(
         day=day,
         code=code,
         channel_no=channel_no,
         window_spec=windows.window_spec,
         pre_state_by_submit_seq=pre_state_by_submit_seq,
     )
+    from snapshot.order_semantics import is_adapted_frame, SSE_ADAPTED
+    if is_adapted_frame(events):
+        replay.order_flow_semantics = SSE_ADAPTED
+    return replay
 
 
 def _formal_lifecycle_events(windows: EventWindows) -> pd.DataFrame:
@@ -841,6 +848,8 @@ def _materialize_replay(replay: FormalLifecycleReplay) -> pd.DataFrame:
     result.attrs["orphan_event_anomalies"] = tuple(
         dict.fromkeys(replay.orphan_anomalies)
     )
+    if replay.order_flow_semantics is not None:
+        result.attrs["order_flow_semantics"] = replay.order_flow_semantics
     return result
 
 

@@ -25,7 +25,7 @@ WINDOW_STATE_IDS_V2 = (
 )
 
 
-def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float, bid_depth_scale: float, ask_depth_scale: float, raw_units_per_tick: float) -> WindowStateResult:
+def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float, bid_depth_scale: float, ask_depth_scale: float, raw_units_per_tick: float, trade_price_concentration: bool = True) -> WindowStateResult:
     for name, value in (("lambda_rv", lambda_rv), ("bid_depth_scale", bid_depth_scale), ("ask_depth_scale", ask_depth_scale), ("raw_units_per_tick", raw_units_per_tick)):
         if not math.isfinite(value) or value <= 0:
             raise ValueError(f"{name} must be a frozen positive finite scale")
@@ -98,7 +98,7 @@ def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float, bi
     trade_mask = rows.event_leg.astype(str).str.startswith("trade").to_numpy()
     trade_prices = numeric("price_tick")[trade_mask]
     finite_prices = trade_prices[np.isfinite(trade_prices) & (trade_prices > 0)]
-    if len(finite_prices):
+    if len(finite_prices) and trade_price_concentration:
         _, counts = np.unique(finite_prices, return_counts=True)
         probabilities = counts / counts.sum()
         concentration = 1. if len(counts) == 1 else 1. + float(np.dot(probabilities, np.log(probabilities))) / math.log(len(counts))

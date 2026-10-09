@@ -498,7 +498,8 @@ def build_event_prestate(
     ensure_reuse_paths()
     from snapshot.orderbook import BUY, SELL, OrderBook, normalize_ord_type, normalize_side
     day, code, channel_no = _validate_stock_day(events)
-    is_sse = code.startswith("6")
+    from .sse_reconstruction import is_sse_frame
+    is_sse = is_sse_frame(events)
     day_text = day.date().isoformat()
     _validate_views(events, day, windows.window_spec)
     if events.duplicated(["channel_no", "seq"]).any():
@@ -520,6 +521,8 @@ def build_event_prestate(
             _column_hashes=_column_hashes,
         )
         if accelerated is not None:
+            from snapshot.order_semantics import carry_order_semantics
+            carry_order_semantics(events, accelerated)
             return accelerated
 
     if is_sse:
@@ -792,6 +795,8 @@ def build_event_prestate(
     result.attrs["top_n"] = int(top_n)
     result.attrs["trade_lookback_ms"] = int(trade_lookback_ms)
     result.attrs["fifo_queue_schema_version"] = "fifo_queue_v1"
+    from snapshot.order_semantics import carry_order_semantics
+    carry_order_semantics(events, result)
     if is_sse:
         result.attrs["order_event_semantics"] = "native_resting_add"
         result.attrs["original_submissions_established"] = False
@@ -932,7 +937,8 @@ def _actions_before(
         bid = book.orders.get(bid_id)
         ask = book.orders.get(ask_id)
         refs_complete = bid is not None and ask is not None
-        is_sse = str(getattr(event, "code", "")).startswith("6")
+        from snapshot.sse_orderbook import SSEOrderBook
+        is_sse = isinstance(book, SSEOrderBook)
         return (
             _Action(
                 leg="trade_bid",
@@ -1151,7 +1157,8 @@ def build_depth_checkpoints(
     day, code, channel_no = _validate_stock_day(events)
     if events.duplicated(["channel_no", "seq"]).any():
         raise ValueError("depth checkpoints require unique seq within channel")
-    is_sse = code.startswith("6")
+    from .sse_reconstruction import is_sse_frame
+    is_sse = is_sse_frame(events)
     if is_sse and not events["ts"].is_monotonic_increasing:
         raise ValueError("SSE event time reverses channel sequence")
     order_prices = pd.to_numeric(

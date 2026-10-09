@@ -171,7 +171,9 @@ class SSEReconstruction:
 
 
 def is_sse_frame(events: pd.DataFrame) -> bool:
-    return not events.empty and events.code.astype(str).str.split('.').str[0].str.startswith('6').any()
+    ensure_reuse_paths()
+    from snapshot.order_semantics import is_native_sse_frame
+    return is_native_sse_frame(events)
 
 
 def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpec,

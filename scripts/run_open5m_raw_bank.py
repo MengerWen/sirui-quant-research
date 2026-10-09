@@ -10,6 +10,7 @@ import sys
 import time
 import tempfile
 from contextlib import ExitStack
+from functools import partial
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
@@ -22,10 +23,20 @@ from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_panel import run_formal_windows, resolve_day_manifest
 from algobench.formal_preregister_loader import load_count_proxy_registry, COUNT_PROXY_RAW_BANK_SCHEMA_VERSION
 from algobench.formal_structural_binding import validate_runtime_parameters
+from algobench.formal_quote_tick_cache import load_cached_quote_tick_validations
 from algobench.ml.artifacts import atomic_write_json
 from algobench.formal_f40_execution import F40Execution, f40_execution
 from algobench.formal_f40_cache import index_matching_cache, validate_matching_references
 from algobench.formal_raw_bank_startup import startup_record, raw_bank_scheduler_factory, raw_bank_settings_factory, object_publication_settings
+
+
+def validate_sse_runtime(runtime, codes):
+    from algobench.formal_structural_binding import resolve_stock_structural_scales, SSEStructuralCalibrationRequired
+    for code in codes:
+        if str(code).startswith("6"):
+            resolve_stock_structural_scales(dict(bundle=runtime["structural_calibration"]), code)
+            if "XSHG" not in runtime["kernel_calibration"].get("calibrated_exchanges", ()):
+                raise SSEStructuralCalibrationRequired("SSE runtime also needs an independently accepted XSHG kernel calibration")
 
 
 def positive_int(value):
@@ -80,6 +91,8 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
             reference_root=str((args.output_root / "f40_references").resolve()), cache_index_path=str(index))
         with f40_execution(resources):
             return run_formal_windows(cfg or load_config(args.config), evaluation_config=specs,
+                research_queries=True,
+                sse_clock_profiles_by_date=getattr(args, "sse_profiles", {}),
                 scheduler_factory=raw_bank_scheduler_factory(),
                 settings_factory=raw_bank_settings_factory(args),
                 evaluation_ids=["intraday_open5m_vwap0944_0945_v1"], start=dates[0], end=dates[-1], dates=dates,
@@ -104,7 +117,9 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 compress_day_manifests=getattr(args, "compress_day_manifests", False),
                 release_worker_memory=getattr(args, "release_worker_memory", False),
                 worker_reclaim_threshold_bytes=getattr(args, "worker_reclaim_threshold_mib", 0) * 1024**2,
-                require_quote_tick_daily_validation=True)
+                require_quote_tick_daily_validation=True,
+                quote_tick_validation_loader=partial(load_cached_quote_tick_validations,
+                    root=args.quote_tick_validation_root, window_token=window.output_token))
 
 
 def validate_factor_statuses(manifests):
@@ -131,6 +146,18 @@ def run(args):
     specs = load_formal_evaluation_specs(specs_path)
     window = specs.factor_windows["open5m_v1"]
     validate_runtime_parameters(runtime, window_spec=window)
+    selected_code = args.diagnostic_stock or getattr(args, "profile_stock", None)
+    if selected_code and str(selected_code).startswith("6"):
+        validate_sse_runtime(runtime, [selected_code])
+    args.sse_profiles = {}
+    clock_path = getattr(args, "sse_clock_profiles", None)
+    if clock_path is not None:
+        if not args.date:
+            raise ValueError("SSE clock profile requires an explicit stock-day")
+        from algobench.sse_clock import load_clock_profiles
+        args.sse_profiles = {args.date: load_clock_profiles(clock_path, day=args.date)}
+    if selected_code and str(selected_code).startswith("6") and not args.sse_profiles:
+        raise ValueError("SSE scoring requires explicit per-channel ClockProfiles")
     dates = [args.date] if args.date else runtime["kernel_calibration"]["dates"]
     if (args.diagnostic_stock or getattr(args, "profile_stock", None)) and not args.date:
         raise ValueError("stock profiling requires an explicit date")
@@ -145,6 +172,11 @@ def run(args):
         raise ValueError("raw-bank registry is required")
     gate = load_frozen_gate_bundle(args.runtime_parameters, window_spec=window)
     cfg = load_config(args.config)
+    if not args.preflight_only and getattr(args, 'quote_tick_validation_root', None) is None:
+        raise ValueError('research scoring requires --quote-tick-validation-root with an accepted cached validation; live legacy L1 queries are disabled')
+    if args.sse_profiles and not args.diagnostic_stock:
+        from algobench.formal_reference import load_formal_universe
+        validate_sse_runtime(runtime, load_formal_universe(cfg, dates, exchanges=("XSHE", "XSHG")).code.unique())
     effective = startup_record(cfg, args, runtime, registry, registry_path, specs, specs_path)
     args.output_root.mkdir(parents=True, exist_ok=True)
     if args.preflight_only:
@@ -159,6 +191,9 @@ def run(args):
         "scheduler_settings": effective["scheduler_settings"],
         "window_config": effective["window_config"],
         "l1_manifest": effective["l1_manifest"],
+        "sse_clock_profiles": effective.get("sse_clock_profiles"),
+        "research_query_policy": "single-day-code-range-v1",
+        "quote_tick_validation_root": str(args.quote_tick_validation_root.resolve()) if getattr(args, 'quote_tick_validation_root', None) else None,
         "python_runtime": effective["python_runtime"],
         "object_publication": effective["day_bucket_publication"]["object_publication"],
         "day_manifest_compression": "gzip" if getattr(args, "compress_day_manifests", False) else None,
@@ -242,6 +277,10 @@ def main(argv=None):
     parser.add_argument("--scratch-root", type=Path, required=True)
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--date")
+    parser.add_argument("--sse-clock-profiles", type=Path,
+        help="Accepted stock-day channel profiles built by build_sse_clock_profiles.py")
+    parser.add_argument('--quote-tick-validation-root', type=Path,
+        help='Existing hash-bound formal quote validation and panel membership; required for scoring without live L1 queries')
     profiler = parser.add_mutually_exclusive_group()
     profiler.add_argument("--diagnostic-stock", help="Profile one stock; excluded from the full-day performance gate")
     profiler.add_argument("--profile-stock", help="Profile one worker stock while computing the full universe; excluded from the performance gate")
@@ -255,7 +294,7 @@ def main(argv=None):
     parser.add_argument("--extract-workers", type=positive_int, default=1)
     parser.add_argument("--compute-workers", type=positive_int, default=2)
     parser.add_argument("--compute-queue-depth", type=positive_int, default=4)
-    parser.add_argument("--parser-threads", type=positive_int, default=2)
+    parser.add_argument("--parser-threads", type=positive_int, default=4)
     parser.add_argument("--materialized-day-limit", type=positive_int, default=1)
     parser.add_argument("--streaming-dispatch-after-extraction", action="store_true",
         help="Prioritize stocks by complete input row counts after the three projected streams finish")

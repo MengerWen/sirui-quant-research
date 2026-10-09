@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import pandas as pd
 
+from .order_semantics import SEMANTICS_KEY, is_adapted_frame, table_semantics
+
 
 EVENT_COLUMNS = [
     "evtype", # 事件类型：order / trade / cancel
@@ -22,6 +24,7 @@ SOURCE_TIME_COLUMNS = ("received_ts",)
 
 
 def build_event_stream(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.DataFrame, *, price_scale: int = 10000) -> pd.DataFrame:
+    semantics = table_semantics(order, trade, cancel)
     # 把`order`、`trade`、`cancel` 三个 DataFrame 统一成标准事件，按 `channel_no` 和 `seq` 排序
     parts = [
         normalize_order(order, price_scale=price_scale),
@@ -31,7 +34,11 @@ def build_event_stream(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
     events = pd.concat(parts, ignore_index=True)
     events = events.sort_values(["channel_no", "seq"], kind="mergesort").reset_index(drop=True)
     extra = [column for column in SOURCE_TIME_COLUMNS if column in events]
-    return events[EVENT_COLUMNS + extra]
+    events = events[EVENT_COLUMNS + extra]
+    if semantics is not None:
+        events.attrs[SEMANTICS_KEY] = semantics
+        events[SEMANTICS_KEY] = semantics
+    return events
 
 
 def normalize_order(df: pd.DataFrame, *, price_scale: int = 10000) -> pd.DataFrame:
@@ -54,7 +61,7 @@ def _sse_source_side(df: pd.DataFrame) -> pd.Series:
     """SSE trade direction identifies the leg that need not have a resting A."""
     codes = _decode_series(df['code']).str.split('.').str[0]
     side = _decode_series(df['side']).fillna('').str.upper() if 'side' in df else pd.Series('', index=df.index)
-    return side.where(codes.str.startswith('6'), '')
+    return side.where(codes.str.startswith('6') & (not is_adapted_frame(df)), '')
 
 
 def _to_exchange_local_naive(values: pd.Series) -> pd.Series:

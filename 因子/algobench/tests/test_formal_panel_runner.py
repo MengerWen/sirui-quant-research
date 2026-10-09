@@ -1703,7 +1703,7 @@ def test_incomplete_daily_query_telemetry_fails_closed(tmp_path):
 
     with pytest.raises(
         ValueError,
-        match="exactly one successful query per table",
+        match="one aggregate query receipt per table",
     ):
         _run(tmp_path, resume=False, dates=(DAY1,))
 

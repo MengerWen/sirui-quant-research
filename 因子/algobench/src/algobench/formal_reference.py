@@ -127,8 +127,13 @@ def load_formal_dates(
 def load_formal_universe(
     cfg: BenchConfig,
     dates: Sequence[str],
+    *,
+    exchanges: Sequence[str] = ("XSHE",),
 ) -> pd.DataFrame:
-    """Build one eligible XSHE ordinary-A-share row per requested L1 date."""
+    """Build eligible ordinary-A-share rows from the accepted L1 cache."""
+    markets = tuple(exchanges)
+    if not markets or set(markets).difference({"XSHE", "XSHG"}):
+        raise ValueError("formal universe supports XSHE and XSHG only")
 
     requested = tuple(
         sorted(
@@ -169,13 +174,14 @@ def load_formal_universe(
     )
     instruments["code"] = instruments["code"].astype("string").str.strip()
     instruments = instruments[
-        instruments["exchange"].astype("string").eq("XSHE")
+        instruments["exchange"].astype("string").isin(markets)
         & instruments["security_type"].astype("string").eq("CS")
-        & instruments["code"].str.fullmatch(r"[03]\d{5}", na=False)
+        & ((instruments["exchange"].eq("XSHE") & instruments["code"].str.fullmatch(r"[03]\d{5}", na=False))
+           | (instruments["exchange"].eq("XSHG") & instruments["code"].str.fullmatch(r"6\d{5}", na=False)))
     ].copy()
     if instruments.empty:
         raise FormalReferenceError(
-            "accepted L1 instruments contain no XSHE ordinary A-share candidates"
+            f"accepted L1 instruments contain no {markets} ordinary A-share candidates"
         )
     if instruments["code"].duplicated().any():
         duplicates = sorted(
@@ -227,7 +233,7 @@ def load_formal_universe(
     st_status["date"] = _date_series(st_status["date"])
     st_status = st_status[
         st_status["date"].isin(requested)
-        & st_status["code"].str.fullmatch(r"[03]\d{5}", na=False)
+        & st_status["code"].isin(instruments["code"])
     ].copy()
     if st_status.duplicated(["code", "date"]).any():
         raise FormalReferenceError(

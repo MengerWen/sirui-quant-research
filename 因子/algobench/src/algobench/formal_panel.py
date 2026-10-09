@@ -1475,6 +1475,7 @@ class FormalPanelConsumer:
     f40_resources: F40Execution = field(default_factory=current_f40_execution)
     release_worker_memory: bool = False
     worker_reclaim_threshold_bytes: int = 0
+    sse_clock_profiles_by_date: Mapping[str, Mapping[int, object]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if self.worker_reclaim_threshold_bytes < 0:
@@ -1536,8 +1537,8 @@ class FormalPanelConsumer:
                 "profile_output"
             )
         if all(profiler_fields):
-            normalized_code = assert_szse_codes(
-                (profile_code,), label="worker profiler code"
+            normalized_code = assert_formal_codes(
+                (profile_code,), label="worker profiler code", allow_sse=bool(self.sse_clock_profiles_by_date)
             )[0]
             normalized_date = _normalise_date(profile_date)
             if not normalized_date:
@@ -1584,14 +1585,19 @@ class FormalPanelConsumer:
         worker_started = time.perf_counter()
         durable = persisted_artifacts(_engine_phase(self.phase))
         validation_started = time.perf_counter()
-        assert_szse_codes((item.code,), label="formal scheduler task")
+        item, adapter_diagnostics = prepare_formal_input(
+            item, window_spec=self.window_spec,
+            profiles=self.sse_clock_profiles_by_date.get(item.date, {}))
+        from snapshot.order_semantics import is_adapted_frame
+        adapted = is_adapted_frame(item.order)
+        assert_formal_codes((item.code,), label="formal scheduler task", allow_sse=adapted)
         for table, frame in (
             ("order", item.order),
             ("trade", item.trade),
             ("cancel", item.cancel),
         ):
             assert_szse_extracted_frame(
-                frame, expected_code=item.code, table=table
+                frame, expected_code=item.code, table=table, allow_sse=adapted
             )
         input_validation_seconds = time.perf_counter() - validation_started
         input_exactness = (
@@ -1617,9 +1623,10 @@ class FormalPanelConsumer:
             passthrough_vendor_side=True,
         )
         if not events.empty:
-            assert_szse_codes(
+            assert_formal_codes(
                 events["code"].astype(str).unique(),
                 label="post-extraction formal events",
+                allow_sse=adapted,
             )
         event_seconds = time.perf_counter() - event_started
         update_worker_progress(
@@ -1721,6 +1728,10 @@ class FormalPanelConsumer:
         except BaseException:
             traceback.print_exc()
             raise
+        if adapter_diagnostics is not None:
+            from dataclasses import replace
+            result = replace(result, proxy_bank_telemetry={**result.proxy_bank_telemetry,
+                                                         "sse_adapter": adapter_diagnostics})
         artifact_paths: list[str] = []
         pair_finalize_seconds = 0.0
         persist_full_pairs = pair_execution.persist_full_pairs
@@ -2072,24 +2083,86 @@ def assert_szse_codes(codes: Sequence[object], *, label: str) -> tuple[str, ...]
     return tuple(dict.fromkeys(normalised))
 
 
+def assert_formal_codes(codes: Sequence[object], *, label: str, allow_sse: bool = False) -> tuple[str, ...]:
+    if not allow_sse:
+        return assert_szse_codes(codes, label=label)
+    normalised = []
+    for code in codes:
+        text = str(code).strip()
+        if text.endswith(".0") and text[:-2].isdigit():
+            text = text[:-2]
+        for prefix in ("sz", "SZ", "sh", "SH"):
+            if text.startswith(prefix):
+                text = text[2:]
+        text = text.zfill(6) if text.isdigit() else text
+        if len(text) != 6 or not text.isdigit() or not text.startswith(("0", "3", "6")):
+            raise ValueError(f"{label} violates explicit A-share code scope: {code!r}")
+        normalised.append(text)
+    return tuple(dict.fromkeys(normalised))
+
+
+def prepare_formal_input(item, *, window_spec, profiles):
+    """Adapt native SSE once; leave SZSE stock-day tables byte-for-byte intact."""
+    from dataclasses import replace
+    from .paths import ensure_reuse_paths
+    ensure_reuse_paths()
+    from snapshot.order_semantics import table_semantics
+    from .sse_order_flow import sse_to_szse_tables
+    marked = table_semantics(item.order, item.trade, item.cancel)
+    if not str(item.code).startswith("6"):
+        if marked is not None:
+            raise ValueError("SSE adapter marker requires an SSE stock identity")
+        return item, None
+    for name in ("order", "trade", "cancel"):
+        assert_szse_extracted_frame(getattr(item, name), expected_code=item.code, table=name,
+                                    allow_sse=bool(profiles) or marked is not None)
+    if marked is not None:
+        return item, dict(convention=marked)
+    nonempty = [frame for frame in (item.order, item.trade, item.cancel) if not frame.empty]
+    if not nonempty:
+        from snapshot.order_semantics import SEMANTICS_KEY, SSE_ADAPTED
+        frames = [getattr(item, name).reindex(columns=FORMAL_L2_COLUMNS_BY_TABLE[name]).copy()
+                  for name in ("order", "trade", "cancel")]
+        for frame in frames:
+            for name in ("seq", "channel_no", "qty", "order_id", "bid_id", "ask_id"):
+                if name in frame:
+                    frame[name] = frame[name].astype("int64")
+            for name in ("code", "side", "ord_type"):
+                if name in frame:
+                    frame[name] = frame[name].astype("string")
+            if "price" in frame:
+                frame["price"] = frame["price"].astype("float64")
+            frame["data_time"] = pd.to_datetime(frame["data_time"])
+            frame.attrs[SEMANTICS_KEY] = SSE_ADAPTED
+        return replace(item, order=frames[0], trade=frames[1], cancel=frames[2]), dict(convention=SSE_ADAPTED, source_rows=0)
+    channels = pd.concat([f.channel_no for f in nonempty]).unique()
+    if len(channels) != 1 or int(channels[0]) not in profiles:
+        raise ValueError(f"missing stock-day SSE channel ClockProfile: {item.date}/{item.code}/{channels}")
+    out = sse_to_szse_tables(item.order, item.trade, item.cancel, window_spec=window_spec,
+                             clock_profile=profiles[int(channels[0])])
+    return replace(item, order=out.order, trade=out.trade, cancel=out.cancel), out.diagnostics
+
+
 def assert_szse_extracted_frame(
     frame: pd.DataFrame,
     *,
     expected_code: str,
     table: str,
+    allow_sse: bool = False,
 ) -> None:
     """Second-line assertion applied after the existing Doris gateway returns."""
 
-    expected = assert_szse_codes(
-        (expected_code,), label="post-extraction expected code"
+    expected = assert_formal_codes(
+        (expected_code,), label="post-extraction expected code", allow_sse=allow_sse
     )[0]
     if frame.empty:
         return
     if "code" not in frame.columns:
         raise ValueError(f"post-extraction {table} frame is missing code")
-    observed = assert_szse_codes(
+    observed = assert_formal_codes(
         frame["code"].astype(str).unique(),
         label=f"post-extraction {table}",
+        allow_sse=allow_sse,
     )
     unexpected = sorted(set(observed).difference({expected}))
     if unexpected:
@@ -2220,6 +2293,8 @@ def run_formal_panel(
     derived_scratch_root: str | Path | None = None,
     derived_bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
     query_data_time_upper_bound: wall_time | str | None = None,
+    research_queries: bool = False,
+    sse_clock_profiles_by_date: Mapping[str, Mapping[int, object]] | None = None,
     profile_code: str = "",
     profile_date: str = "",
     profile_output: str | Path | None = None,
@@ -2235,9 +2310,12 @@ def run_formal_panel(
         | None
     ) = None,
 ) -> FormalPanelRun:
-    """Run missing whole-day shards with one explicit SZSE plan per date."""
+    """Run missing day shards with explicitly selected order-flow semantics."""
 
     preflight_started = time.perf_counter()
+    sse_profiles = dict(sse_clock_profiles_by_date or {})
+    include_sse = bool(sse_profiles)
+    research_queries = bool(research_queries or include_sse)
     start_day, end_day = resolve_phase_bounds(start, end, phase)
     worker_count = int(workers)
     if worker_count <= 0:
@@ -2320,6 +2398,8 @@ def run_formal_panel(
     query_cutoff = _query_cutoff_text(
         query_data_time_upper_bound or window_spec.evidence_end_exclusive
     )
+    if include_sse and query_cutoff > "09:35:00":
+        raise ValueError("adapted SSE scoring must exclude data at and after 09:35")
     engine_planner = getattr(current_engine, "pair_execution_plan", None)
     if callable(engine_planner):
         preflight_pair_execution = engine_planner(
@@ -2361,6 +2441,9 @@ def run_formal_panel(
         from .formal_reference import load_formal_dates as date_loader
     if universe_loader is None:
         from .formal_reference import load_formal_universe as universe_loader
+        if include_sse:
+            from functools import partial
+            universe_loader = partial(universe_loader, exchanges=("XSHE", "XSHG"))
     if scheduler_factory is None or settings_factory is None:
         from .paths import ensure_reuse_paths
 
@@ -2409,9 +2492,9 @@ def run_formal_panel(
         raise ValueError(f"formal universe missing columns: {missing_universe}")
     universe["date"] = universe["date"].map(_normalise_date)
     universe["code"] = universe["code"].astype(str).str.zfill(6)
-    assert_szse_codes(universe["code"].unique(), label="Doris L1 formal universe")
+    assert_formal_codes(universe["code"].unique(), label="Doris L1 formal universe", allow_sse=include_sse)
     requested_code_filter = (
-        set(assert_szse_codes(codes, label="requested formal codes"))
+        set(assert_formal_codes(codes, label="requested formal codes", allow_sse=include_sse))
         if codes is not None
         else None
     )
@@ -2437,7 +2520,7 @@ def run_formal_panel(
     for day in requested_dates:
         day_universe = universe.loc[universe["date"].eq(day)].copy()
         expected_codes = sorted(day_universe["code"].astype(str).unique())
-        assert_szse_codes(expected_codes, label=f"formal universe {day}")
+        assert_formal_codes(expected_codes, label=f"formal universe {day}", allow_sse=include_sse)
         if not expected_codes:
             raise ValueError(f"formal universe is empty for {day}")
         if requested_code_filter is not None:
@@ -2447,6 +2530,10 @@ def run_formal_panel(
                     f"requested pilot/formal codes are not eligible on {day}: {missing_codes}"
                 )
         universe_identity = _universe_identity(day_universe)
+        if include_sse:
+            from dataclasses import asdict
+            universe_identity = {**universe_identity, "sse_adapter_clock": {
+                str(k): asdict(v) for k, v in sse_profiles.get(day, {}).items()}}
         fingerprint = _day_fingerprint(
             date=day,
             phase=phase,
@@ -2531,7 +2618,11 @@ def run_formal_panel(
                 query_telemetry[str(getattr(row, "date"))].append(row)
 
         plans = [
-            QueryPlan.create(
+            (QueryPlan.for_research(
+                day, context["expected_codes"], tables=("order", "trade", "cancel"),
+                data_time_upper_bound=f"{day} {query_cutoff}",
+                columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
+            ) if research_queries else QueryPlan.create(
                 day,
                 context["expected_codes"],
                 priority_codes=_formal_stream_priority_codes(
@@ -2545,7 +2636,7 @@ def run_formal_panel(
                 ),
                 columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
                 table_parallelism=FORMAL_L2_TABLE_PARALLELISM,
-            )
+            ))
             for day, context in contexts.items()
         ]
         settings = settings_factory(
@@ -2564,6 +2655,7 @@ def run_formal_panel(
             consumer_name,
             FormalPanelConsumer(
                 cfg=cfg,
+                sse_clock_profiles_by_date=sse_profiles,
                 output_root=root,
                 phase=phase,
                 emit_progress=bool(emit_stock_day_progress),
@@ -3350,6 +3442,8 @@ def run_formal_windows(
     evaluation_specs: Sequence[EvaluationBinding] | None = None,
     label_consumers: Sequence[tuple[str, object]] = (),
     build_labels: bool = False,
+    research_queries: bool = False,
+    sse_clock_profiles_by_date: Mapping[str, Mapping[int, object]] | None = None,
     retain_full_day_manifests: bool = True,
     object_publication=None,
     compress_day_manifests: bool = False,
@@ -3413,6 +3507,11 @@ def run_formal_windows(
     """
 
     preflight_started = time.perf_counter()
+    sse_profiles = dict(sse_clock_profiles_by_date or {})
+    include_sse = bool(sse_profiles)
+    research_queries = bool(research_queries or include_sse)
+    if include_sse and build_labels:
+        raise ValueError("SSE adapter scoring requires a separately accepted label contract")
     spec_bundle = (
         evaluation_config
         if isinstance(evaluation_config, FormalEvaluationSpecs)
@@ -3485,6 +3584,8 @@ def run_formal_windows(
         for intervals in query_wall_intervals.values()
         for _, end in intervals
     )
+    if include_sse and query_cutoff > "09:35:00":
+        raise ValueError("adapted SSE scoring must exclude data at and after 09:35")
     start_day, end_day = resolve_phase_bounds(start, end, phase)
     worker_count = int(workers)
     if worker_count <= 0:
@@ -3694,6 +3795,9 @@ def run_formal_windows(
         from .formal_reference import load_formal_dates as date_loader
     if universe_loader is None:
         from .formal_reference import load_formal_universe as universe_loader
+        if include_sse:
+            from functools import partial
+            universe_loader = partial(universe_loader, exchanges=("XSHE", "XSHG"))
     if scheduler_factory is None or settings_factory is None:
         from .paths import ensure_reuse_paths
 
@@ -3741,9 +3845,9 @@ def run_formal_windows(
         raise ValueError(f"formal universe missing columns: {missing_universe}")
     universe["date"] = universe["date"].map(_normalise_date)
     universe["code"] = universe["code"].astype(str).str.zfill(6)
-    assert_szse_codes(universe["code"].unique(), label="Doris L1 formal universe")
+    assert_formal_codes(universe["code"].unique(), label="Doris L1 formal universe", allow_sse=include_sse)
     requested_code_filter = (
-        set(assert_szse_codes(codes, label="requested formal codes"))
+        set(assert_formal_codes(codes, label="requested formal codes", allow_sse=include_sse))
         if codes is not None
         else None
     )
@@ -3787,7 +3891,7 @@ def run_formal_windows(
     for day in requested_dates:
         day_universe = universe.loc[universe["date"].eq(day)].copy()
         expected_codes = sorted(day_universe["code"].astype(str).unique())
-        assert_szse_codes(expected_codes, label=f"formal universe {day}")
+        assert_formal_codes(expected_codes, label=f"formal universe {day}", allow_sse=include_sse)
         if not expected_codes:
             raise ValueError(f"formal universe is empty for {day}")
         if requested_code_filter is not None:
@@ -3797,6 +3901,10 @@ def run_formal_windows(
                     f"requested pilot/formal codes are not eligible on {day}: {missing_codes}"
                 )
         universe_identity = _universe_identity(day_universe)
+        if include_sse:
+            from dataclasses import asdict
+            universe_identity = {**universe_identity, "sse_adapter_clock": {
+                str(k): asdict(v) for k, v in sse_profiles.get(day, {}).items()}}
         for window in windows:
             window_id = window.window_id
             columns = formal_columns_by_window[window_id]
@@ -4014,7 +4122,11 @@ def run_formal_windows(
             for day in plan_days
         }
         plans = [
-            QueryPlan.create(
+            (QueryPlan.for_research(
+                day, expected_codes_by_day[day], tables=("order", "trade", "cancel"),
+                data_time_intervals_by_table=_dated_query_intervals(day, query_wall_intervals),
+                columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
+            ) if research_queries else QueryPlan.create(
                 day,
                 expected_codes_by_day[day],
                 priority_codes=_formal_stream_priority_codes(
@@ -4030,7 +4142,7 @@ def run_formal_windows(
                 ),
                 columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
                 table_parallelism=FORMAL_L2_TABLE_PARALLELISM,
-            )
+            ))
             for day in plan_days
         ]
         settings = settings_factory(
@@ -4045,6 +4157,7 @@ def run_formal_windows(
         for window, consumer_name in zip(windows, panel_consumer_names):
             handler = FormalPanelConsumer(
                 cfg=cfg,
+                sse_clock_profiles_by_date=sse_profiles,
                 release_worker_memory=release_worker_memory,
                 worker_reclaim_threshold_bytes=worker_reclaim_threshold_bytes,
                 output_root=root,
@@ -5436,6 +5549,8 @@ def _day_fingerprint(
             "\n".join(formal_columns).encode("utf-8")
         ).hexdigest(),
     }
+    if "sse_adapter_clock" in universe_identity:
+        payload["sse_adapter_clock"] = universe_identity["sse_adapter_clock"]
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode(
         "utf-8"
     )
@@ -5479,11 +5594,12 @@ def _validate_l2_query_audit(
         records_by_table[table].append(record)
 
     queries_per_table = {
-        table: len(records_by_table[table]) for table in L2_TABLES
+        table: sum(int(getattr(record, "query_count", 1)) for record in records_by_table[table])
+        for table in L2_TABLES
     }
-    if any(count != 1 for count in queries_per_table.values()):
+    if any(len(records_by_table[table]) != 1 for table in L2_TABLES):
         raise ValueError(
-            f"formal L2 requires exactly one successful query per table for {day}: "
+            f"formal L2 requires one aggregate query receipt per table for {day}: "
             f"{queries_per_table}"
         )
 
@@ -5525,7 +5641,7 @@ def _validate_l2_query_audit(
                 )
         if (
             int(getattr(record, "table_parallelism", 0))
-            != FORMAL_L2_TABLE_PARALLELISM
+            not in (1, FORMAL_L2_TABLE_PARALLELISM)
         ):
             raise ValueError(
                 f"L2 table parallelism mismatch for {day} {table}"
@@ -5596,7 +5712,7 @@ def _validate_l2_query_audit(
             )
             for table in L2_TABLES
         },
-        "l2_table_parallelism": FORMAL_L2_TABLE_PARALLELISM,
+        "l2_table_parallelism": max(int(getattr(record, "table_parallelism", 0)) for record in query_records),
         "l2_replay_count": 0,
     }
 
@@ -5889,7 +6005,8 @@ def _validate_day_panel(
     if not panel["date"].astype(str).eq(expected_date).all():
         raise ValueError(f"formal panel date mismatch for {expected_date}")
     actual_codes = panel["code"].astype(str).tolist()
-    assert_szse_codes(actual_codes, label=f"post-extraction panel {expected_date}")
+    assert_formal_codes(actual_codes, label=f"post-extraction panel {expected_date}",
+                        allow_sse=any(str(code).startswith("6") for code in expected_codes))
     if actual_codes != list(expected_codes):
         raise ValueError(
             f"formal panel code set mismatch for {expected_date}: "

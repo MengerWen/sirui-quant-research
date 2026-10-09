@@ -14,6 +14,7 @@ BASE = ROOT / "因子/algobench/configs/formal_scoring_open5m_raw_bank_v1.yaml"
 WINDOWS = ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
 
 
+@pytest.mark.skipif(importlib.util.find_spec('numba') is None, reason='preloaded full bank requires numba')
 def test_preloaded_core_preserves_business_gc_and_full_bank(tmp_path):
     import os
     import subprocess
@@ -88,7 +89,7 @@ def test_cli_overrides_do_not_inherit_calibration_worker_environment(tmp_path, m
     assert values["extract_workers"] == 1
     assert values["compute_workers"] == 2
     assert values["compute_queue_depth"] == 4
-    assert values["parser_threads_per_stream"] == 2
+    assert values["parser_threads_per_stream"] == 4
     assert values["materialized_day_limit"] == 1
     assert values["worker_internal_threads"] == 1
     assert values["quota"] == {"cpu_cores": 16, "memory_gib": 120}

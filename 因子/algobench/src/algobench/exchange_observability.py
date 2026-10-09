@@ -24,7 +24,8 @@ def require_original_submissions(*frames: pd.DataFrame) -> None:
     for frame in frames:
         if frame.empty:
             continue
-        if any(str(code).split(".")[0].startswith("6") for code in pd.unique(frame["code"])):
+        from .sse_reconstruction import is_sse_frame
+        if is_sse_frame(frame):
             from .formal_evaluation_specs import default_factor_window_spec
             from .sse_reconstruction import reconstruct_sse_orders
             replay = reconstruct_sse_orders(pd.concat(frames, ignore_index=True),

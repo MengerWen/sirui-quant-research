@@ -177,7 +177,8 @@ def build_event_prestate_accelerated(
 
     if not NUMBA_EVENT_PRESTATE_AVAILABLE or events.empty:
         return None
-    if events["code"].astype(str).str.startswith("6").any():
+    from .sse_reconstruction import is_sse_frame
+    if is_sse_frame(events):
         return None
     prepared = _prepare_inputs(windows, events)
     if prepared is None:
@@ -282,7 +283,8 @@ def build_event_prestate_with_depth_accelerated(
     ):
         return None
     events = block.frame if include_future else block.frame.iloc[block.replay_positions]
-    if events["code"].astype(str).str.startswith("6").any():
+    from .sse_reconstruction import is_sse_frame
+    if is_sse_frame(events):
         return None
     prepared = _prepare_inputs(windows, events, include_future=include_future)
     if prepared is None:
@@ -1574,4 +1576,6 @@ def _materialize(
     result.attrs["top_n"] = int(top_n)
     result.attrs["trade_lookback_ms"] = int(trade_lookback_ms)
     result.attrs["fifo_queue_schema_version"] = "fifo_queue_v1"
+    from snapshot.order_semantics import carry_order_semantics
+    carry_order_semantics(events, result)
     return result

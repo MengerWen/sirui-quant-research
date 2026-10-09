@@ -207,6 +207,13 @@ AGGREGATION_SHARE_FIELDS = {
 }
 
 
+def _adapted_sse_events(events):
+    from .paths import ensure_reuse_paths
+    ensure_reuse_paths()
+    from snapshot.order_semantics import is_adapted_frame
+    return is_adapted_frame(events)
+
+
 def _emit_formal_progress(
     *, immediate: bool, **details: object
 ) -> None:
@@ -3055,6 +3062,7 @@ class FormalFactorEngine:
                     "window_states",
                 ),
                 lambda: build_window_states_v2(artifacts.event_prestate, lambda_rv=scales["lambda_rv"],
+                    trade_price_concentration=not _adapted_sse_events(artifacts.canonical_events),
                     bid_depth_scale=scales["bid_depth_scale"], ask_depth_scale=scales["ask_depth_scale"], raw_units_per_tick=tick_size) if self.raw_bank else build_window_state_vector(
                     artifacts.lifecycle,
                     artifacts.event_prestate,

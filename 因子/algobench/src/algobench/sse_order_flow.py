@@ -58,7 +58,7 @@ class ClockProfile:
 
     def __post_init__(self):
         values = (*self.scales, self.default)
-        if not self.scales or self.bucket_seconds <= 0 or not all(np.isfinite(v) and v > 0 for v in values):
+        if not self.scales or not np.isfinite(self.bucket_seconds) or self.bucket_seconds <= 0 or not all(np.isfinite(v) and v > 0 for v in values):
             raise ValueError("clock profile needs positive finite scales and bucket width")
 
     def scale_at(self, ts: pd.Series) -> np.ndarray:
@@ -104,6 +104,21 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
     """
     ensure_reuse_paths()
     from snapshot.events import build_event_stream
+    from snapshot.io import TABLE_COLUMNS
+    from snapshot.order_semantics import SEMANTICS_KEY, SSE_ADAPTED, table_semantics
+
+    if table_semantics(order, trade, cancel) is not None:
+        raise ValueError("adapter requires native SSE tables")
+
+    def pre_cutoff(table):
+        timestamps = pd.to_datetime(table["data_time"], errors="raise")
+        if isinstance(timestamps.dtype, pd.DatetimeTZDtype):
+            timestamps = timestamps.dt.tz_convert("Asia/Shanghai").dt.tz_localize(None)
+        end = window_spec.evidence_end_exclusive
+        cutoff = timestamps.dt.normalize() + pd.Timedelta(hours=end.hour, minutes=end.minute, seconds=end.second)
+        return table.loc[timestamps.lt(cutoff)].copy()
+
+    order, trade, cancel = (pre_cutoff(table) for table in (order, trade, cancel))
 
     events = build_event_stream(order, trade, cancel, price_scale=PRICE_SCALE)
     replay = reconstruct_sse_orders(events, window_spec=window_spec)
@@ -115,8 +130,6 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
             else profiled_sequence(seqs, frame.ts, clock_profile))
     mapped = base + np.cumsum(is_birth)
     new_seq = dict(zip(seqs.tolist(), mapped.tolist()))
-    received = frame.received_ts if "received_ts" in frame else frame.ts
-    received_at = dict(zip(seqs.tolist(), received.tolist()))
     code, channel = replay.code, replay.channel_no
 
     rows, merged_residuals, lower_bound = [], set(), 0
@@ -135,11 +148,11 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
                 qty = executed + (o.native_add_qty if o.native_add_seq is not None else 0)
                 lower_bound += 1
             rows.append((new_seq[first_seq] - 1, o.submit_ts if o.submit_ts is not None else o.first_ts,
-                         received_at[first_seq], o.side, o.order_id, qty, price))
+                         o.side, o.order_id, qty, price))
         else:
-            rows.append((new_seq[o.native_add_seq], o.native_add_ts, received_at[o.native_add_seq],
+            rows.append((new_seq[o.native_add_seq], o.native_add_ts,
                          o.side, o.order_id, o.native_add_qty, o.resting_price))
-    orders = pd.DataFrame(rows, columns=["seq", "data_time", "received_time", "side", "order_id", "qty", "price_tick"])
+    orders = pd.DataFrame(rows, columns=["seq", "data_time", "side", "order_id", "qty", "price_tick"])
     orders = orders.assign(channel_no=channel, code=code, ord_type="L",
                            price=orders.price_tick / PRICE_SCALE).drop(columns="price_tick")
 
@@ -147,7 +160,6 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
         part = frame.loc[frame.etype.eq(kind)]
         out = pd.DataFrame(dict(seq=part.seq.map(new_seq).to_numpy(np.int64), channel_no=channel, code=code,
                                 qty=part.qty.to_numpy(np.int64), data_time=part.ts.to_numpy(),
-                                received_time=part.seq.map(received_at).to_numpy(),
                                 side=part.side.to_numpy()))
         for column in columns:
             out[column] = (part.price_tick.to_numpy() / PRICE_SCALE if column == "price"
@@ -156,9 +168,21 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
 
     trades = native("trade", ["price", "bid_id", "ask_id"])
     cancels = native("cancel", ["order_id"])
-    order_columns = ["seq", "channel_no", "code", "qty", "price", "data_time", "received_time", "side",
+    order_columns = ["seq", "channel_no", "code", "qty", "price", "data_time", "side",
                      "order_id", "ord_type"]
     orders = orders[order_columns].sort_values("seq", kind="stable").reset_index(drop=True)
+    # Keep the gateway schema unchanged; the explicit marker lives in metadata.
+    for table in (orders, trades, cancels):
+        for name in ("seq", "channel_no", "qty", "order_id", "bid_id", "ask_id"):
+            if name in table:
+                table[name] = table[name].astype("int64")
+        for name in ("code", "side", "ord_type"):
+            if name in table:
+                table[name] = table[name].astype("string")
+        if "price" in table:
+            table["price"] = table["price"].astype("float64")
+        table["data_time"] = pd.to_datetime(table["data_time"])
+        table.attrs[SEMANTICS_KEY] = SSE_ADAPTED
     every = np.concatenate([orders.seq.to_numpy(), trades.seq.to_numpy(), cancels.seq.to_numpy()])
     if len(np.unique(every)) != len(every):
         raise ValueError("equivalent sequence is not unique")
@@ -169,4 +193,6 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
                        source_rows=int(len(frame)),
                        logical_orders=len(replay.orders), execution_born=len(births),
                        merged_residuals=len(merged_residuals), quantity_lower_bound=lower_bound)
-    return SZSEFormatTables(orders, trades.reset_index(drop=True), cancels.reset_index(drop=True), diagnostics)
+    outputs = [table[[c for c in TABLE_COLUMNS[name] if c != "received_time"]].reset_index(drop=True)
+               for name, table in (("order", orders), ("trade", trades), ("cancel", cancels))]
+    return SZSEFormatTables(*outputs, diagnostics)
