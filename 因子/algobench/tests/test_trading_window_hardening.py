@@ -187,6 +187,21 @@ def test_unclosed_pause_cap_and_late_end_preserve_advancing_clock(tmp_path, plan
     assert window.pause_intervals([log], end=6001, bounded=False) == [(10, 6000)]
 
 
+def test_unclosed_pause_does_not_absorb_next_day_pause(tmp_path):
+    import sirui_trading_window as window
+    log = tmp_path / "events.jsonl"
+    def at(text):
+        return datetime.fromisoformat(f"{text}+08:00")
+    for day, end_event in (("2026-10-12", None), ("2026-10-13", "thaw")):
+        helper.append_event(log, {"event": "freeze_requested", "epoch": at(f"{day}T08:55:00").timestamp(),
+                                  "planned_thaw_at": at(f"{day}T09:35:00").isoformat(), "pause_grace_seconds": 900})
+        if end_event:
+            helper.append_event(log, {"event": end_event, "epoch": at(f"{day}T09:35:00").timestamp()})
+    expected = [(at(f"{day}T08:55:00").timestamp(), at(f"{day}T{stop}").timestamp())
+                for day, stop in (("2026-10-12", "09:50:00"), ("2026-10-13", "09:35:00"))]
+    assert window.pause_intervals([log], end=at("2026-10-13T12:00:00").timestamp()) == expected
+
+
 def test_concurrent_helpers_share_a_single_pause_and_plan(tmp_path):
     import concurrent.futures
     import sirui_trading_window as window

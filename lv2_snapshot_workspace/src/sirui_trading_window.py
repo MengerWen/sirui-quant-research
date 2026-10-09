@@ -90,6 +90,10 @@ def pause_intervals(paths, end=None, *, start_event="freeze_requested", bounded=
                     cap = datetime.fromisoformat(event["planned_thaw_at"]).timestamp() + float(event.get("pause_grace_seconds", 900))
                 except (ValueError, KeyError, TypeError, OverflowError):
                     cap = stamp + 3600
+                if opened is not None and bounded and stamp >= limit:
+                    # An unlogged end already resumed the clock at the earlier cap; start a new pause.
+                    intervals.append((opened, max(opened, min(end, limit))))
+                    opened = None
                 if opened is None:
                     opened, limit = stamp, max(stamp, cap)
                 else:
