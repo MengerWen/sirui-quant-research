@@ -1,0 +1,434 @@
+{
+  "observed_at": "2026-10-09T21:05:25.271736+08:00",
+  "account": "wenjie",
+  "uid": 1005,
+  "repo": "/home/wenjie/src/sirui-quant-research",
+  "read_only": true,
+  "git": {
+    "branch": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wenjie/src/sirui-quant-research",
+        "branch",
+        "--show-current"
+      ],
+      "exit_code": 0,
+      "stdout": "main",
+      "stderr": ""
+    },
+    "head": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wenjie/src/sirui-quant-research",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "stdout": "6bd5d8dd1a9481d95eee9b346d0005bc784b4baf",
+      "stderr": ""
+    },
+    "status": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wenjie/src/sirui-quant-research",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "ignored": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wenjie/src/sirui-quant-research",
+        "status",
+        "--short",
+        "--ignored",
+        "--untracked-files=normal"
+      ],
+      "exit_code": 0,
+      "stdout": "!! .local-output/\n!! .pytest_cache/\n!! .pytest_tmp/\n!! lv2_snapshot_workspace/.pytest_cache/\n!! lv2_snapshot_workspace/src/__pycache__/\n!! lv2_snapshot_workspace/src/snapshot/__pycache__/\n!! lv2_snapshot_workspace/tests/__pycache__/\n!! reports/2026-09/2026-09-11-old-factor-300s-evidence/__pycache__/\n!! reports/2026-09/2026-09-12-old-factor-performance-evidence/__pycache__/\n!! reports/2026-09/2026-09-16-complete-bbo-memory-evidence/\n!! reports/2026-09/2026-09-16-memory-growth-evidence/\n!! reports/2026-09/__pycache__/\n!! scripts/__pycache__/\n!! \"\\345\\233\\240\\345\\255\\220/algobench/.pytest_cache/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/algobench/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/research/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/scripts/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/anchors/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/evalv2/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/evalx/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/methods/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/ml/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/tests/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/tests/_tmp_evalv2_report_output/\"\n!! \"\\345\\233\\240\\345\\255\\220/clusterlob/src/clusterlob/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/clusterlob/tests/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/factor_lab/src/factor_lab/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/factor_lab/src/factor_lab/factors/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/factor_lab/tests/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/lowlat/src/lowlat/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/lowlat/tests/__pycache__/\"",
+      "stderr": ""
+    },
+    "origin": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wenjie/src/sirui-quant-research",
+        "remote",
+        "get-url",
+        "origin"
+      ],
+      "exit_code": 0,
+      "stdout": "git@github.com:MengerWen/sirui-quant-research.git",
+      "stderr": ""
+    },
+    "worktrees": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wenjie/src/sirui-quant-research",
+        "worktree",
+        "list",
+        "--porcelain"
+      ],
+      "exit_code": 0,
+      "stdout": "worktree /home/wenjie/src/sirui-quant-research\nHEAD 6bd5d8dd1a9481d95eee9b346d0005bc784b4baf\nbranch refs/heads/main",
+      "stderr": ""
+    },
+    "submodules": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wenjie/src/sirui-quant-research",
+        "submodule",
+        "status"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  "unit_listing": {
+    "argv": [
+      "systemctl",
+      "--user",
+      "list-units",
+      "--all",
+      "--no-pager",
+      "--no-legend",
+      "--plain",
+      "guard-*.scope",
+      "trading-*"
+    ],
+    "exit_code": 0,
+    "stdout": "guard-guard_oom_20260717T093947Z-c807687bf901-guard-oom-1424815e.scope loaded failed failed [systemd-run] /home/wenjie/hdd-store/.venvs/sirui/bin/python /home/wenjie/hdd-store/sirui-quant-research/scripts/_guard_sentinel.py --exit-code-file /home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-guard_oom_20260717T093947Z-c807687bf901-guard-oom-1424815e-5ir2wvf8/exit-code --release-file /home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-guard_oom_20260717T093947Z-c807687bf901-guard-oom-1424815e-5ir2wvf8/release --timeout 600 -- python -c \"import time; chunks=[]\\nwhile True:\\n    chunks.append(bytearray(16 * 1024 * 1024))\\n    time.sleep(0.02)\"",
+    "stderr": ""
+  },
+  "timer_listing": {
+    "argv": [
+      "systemctl",
+      "--user",
+      "list-timers",
+      "--all",
+      "--no-pager",
+      "trading-*"
+    ],
+    "exit_code": 0,
+    "stdout": "NEXT LEFT LAST PASSED UNIT ACTIVATES\n\n0 timers listed.",
+    "stderr": ""
+  },
+  "timer_files": {
+    "argv": [
+      "systemctl",
+      "--user",
+      "list-unit-files",
+      "--no-pager",
+      "trading-*"
+    ],
+    "exit_code": 1,
+    "stdout": "UNIT FILE STATE PRESET\n\n0 unit files listed.",
+    "stderr": ""
+  },
+  "units": [
+    {
+      "unit": "guard-guard_oom_20260717T093947Z-c807687bf901-guard-oom-1424815e.scope",
+      "show": {
+        "argv": [
+          "systemctl",
+          "--user",
+          "show",
+          "guard-guard_oom_20260717T093947Z-c807687bf901-guard-oom-1424815e.scope",
+          "--no-pager",
+          "--property=Id,LoadState,ActiveState,SubState,Description,ControlGroup,",
+          "--property=ActiveEnterTimestamp,InactiveEnterTimestamp,InvocationID,",
+          "--property=ExecStart,TimersCalendar,NextElapseUSecRealtime,LastTriggerUSec"
+        ],
+        "exit_code": 0,
+        "stdout": "Id=guard-guard_oom_20260717T093947Z-c807687bf901-guard-oom-1424815e.scope\nDescription=[systemd-run] /home/wenjie/hdd-store/.venvs/sirui/bin/python /home/wenjie/hdd-store/sirui-quant-research/scripts/_guard_sentinel.py --exit-code-file /home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-guard_oom_20260717T093947Z-c807687bf901-guard-oom-1424815e-5ir2wvf8/exit-code --release-file /home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-guard_oom_20260717T093947Z-c807687bf901-guard-oom-1424815e-5ir2wvf8/release --timeout 600 -- python -c \"import time; chunks=[]\\nwhile True:\\n    chunks.append(bytearray(16 * 1024 * 1024))\\n    time.sleep(0.02)\"\nLoadState=loaded\nActiveState=failed\nSubState=failed\nActiveEnterTimestamp=Fri 2026-07-17 17:39:47 CST\nInactiveEnterTimestamp=Fri 2026-07-17 17:39:47 CST\nInvocationID=500dacfa12614bd190369f8d879a4a76\nControlGroup=",
+        "stderr": ""
+      },
+      "properties": {
+        "Id": "guard-guard_oom_20260717T093947Z-c807687bf901-guard-oom-1424815e.scope",
+        "Description": "[systemd-run] /home/wenjie/hdd-store/.venvs/sirui/bin/python /home/wenjie/hdd-store/sirui-quant-research/scripts/_guard_sentinel.py --exit-code-file /home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-guard_oom_20260717T093947Z-c807687bf901-guard-oom-1424815e-5ir2wvf8/exit-code --release-file /home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-guard_oom_20260717T093947Z-c807687bf901-guard-oom-1424815e-5ir2wvf8/release --timeout 600 -- python -c \"import time; chunks=[]\\nwhile True:\\n    chunks.append(bytearray(16 * 1024 * 1024))\\n    time.sleep(0.02)\"",
+        "LoadState": "loaded",
+        "ActiveState": "failed",
+        "SubState": "failed",
+        "ActiveEnterTimestamp": "Fri 2026-07-17 17:39:47 CST",
+        "InactiveEnterTimestamp": "Fri 2026-07-17 17:39:47 CST",
+        "InvocationID": "500dacfa12614bd190369f8d879a4a76",
+        "ControlGroup": ""
+      }
+    }
+  ],
+  "account_processes_scanned": 5,
+  "relevant_processes": [],
+  "other_unreadable_processes": [
+    {
+      "pid": 77727,
+      "comm": "systemd",
+      "unreadable": [
+        {
+          "kind": "cwd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/cwd'"
+        },
+        {
+          "kind": "maps",
+          "error": "[Errno 13] Permission denied: '/proc/77727/maps'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/0'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/1'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/2'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/3'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/4'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/5'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/6'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/7'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/8'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/9'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/11'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/12'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/14'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/15'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/16'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/17'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/18'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/19'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/20'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/21'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/22'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/23'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/24'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/25'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/26'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/27'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/28'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/29'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/30'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/31'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/32'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/33'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/38'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/45'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/46'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/47'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/48'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/49'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/50'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/51'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/52'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/53'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/54'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/55'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/56'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/57'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/58'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/65'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/66'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/69'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/70'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/73'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/74'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/79'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/77727/fd/80'"
+        }
+      ]
+    },
+    {
+      "pid": 77729,
+      "comm": "(sd-pam)",
+      "unreadable": [
+        {
+          "kind": "cwd",
+          "error": "[Errno 13] Permission denied: '/proc/77729/cwd'"
+        },
+        {
+          "kind": "maps",
+          "error": "[Errno 13] Permission denied: '/proc/77729/maps'"
+        },
+        {
+          "kind": "fd_directory",
+          "error": "[Errno 13] Permission denied: '/proc/77729/fd'"
+        }
+      ]
+    }
+  ],
+  "audit_excluded_pids": [
+    676611,
+    676664,
+    676667,
+    676668,
+    3743898
+  ],
+  "completed_at": "2026-10-09T21:05:25.365293+08:00"
+}

@@ -1,0 +1,368 @@
+{
+  "observed_at": "2026-10-09T21:05:26.417374+08:00",
+  "account": "wangly",
+  "uid": 1007,
+  "repo": "/home/wangly/src/sirui-quant-research",
+  "read_only": true,
+  "git": {
+    "branch": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "branch",
+        "--show-current"
+      ],
+      "exit_code": 0,
+      "stdout": "main",
+      "stderr": ""
+    },
+    "head": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "stdout": "6bd5d8dd1a9481d95eee9b346d0005bc784b4baf",
+      "stderr": ""
+    },
+    "status": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "ignored": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "status",
+        "--short",
+        "--ignored",
+        "--untracked-files=normal"
+      ],
+      "exit_code": 0,
+      "stdout": "!! lv2_snapshot_workspace/src/__pycache__/\n!! lv2_snapshot_workspace/src/snapshot/__pycache__/\n!! scripts/__pycache__/\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/lowlat/src/lowlat/__pycache__/\"",
+      "stderr": ""
+    },
+    "origin": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "remote",
+        "get-url",
+        "origin"
+      ],
+      "exit_code": 0,
+      "stdout": "git@github.com:MengerWen/sirui-quant-research.git",
+      "stderr": ""
+    },
+    "worktrees": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "worktree",
+        "list",
+        "--porcelain"
+      ],
+      "exit_code": 0,
+      "stdout": "worktree /home/wangly/src/sirui-quant-research\nHEAD 6bd5d8dd1a9481d95eee9b346d0005bc784b4baf\nbranch refs/heads/main",
+      "stderr": ""
+    },
+    "submodules": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "submodule",
+        "status"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  "unit_listing": {
+    "argv": [
+      "systemctl",
+      "--user",
+      "list-units",
+      "--all",
+      "--no-pager",
+      "--no-legend",
+      "--plain",
+      "guard-*.scope",
+      "trading-*"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "timer_listing": {
+    "argv": [
+      "systemctl",
+      "--user",
+      "list-timers",
+      "--all",
+      "--no-pager",
+      "trading-*"
+    ],
+    "exit_code": 0,
+    "stdout": "NEXT LEFT LAST PASSED UNIT ACTIVATES\n\n0 timers listed.",
+    "stderr": ""
+  },
+  "timer_files": {
+    "argv": [
+      "systemctl",
+      "--user",
+      "list-unit-files",
+      "--no-pager",
+      "trading-*"
+    ],
+    "exit_code": 1,
+    "stdout": "UNIT FILE STATE PRESET\n\n0 unit files listed.",
+    "stderr": ""
+  },
+  "units": [],
+  "account_processes_scanned": 4,
+  "relevant_processes": [],
+  "other_unreadable_processes": [
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "unreadable": [
+        {
+          "kind": "cwd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/cwd'"
+        },
+        {
+          "kind": "maps",
+          "error": "[Errno 13] Permission denied: '/proc/531847/maps'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/0'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/1'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/2'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/3'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/4'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/5'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/6'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/7'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/8'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/9'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/11'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/12'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/13'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/15'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/16'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/17'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/18'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/19'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/20'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/21'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/22'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/23'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/24'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/25'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/26'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/27'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/28'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/29'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/30'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/33'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/34'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/35'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/36'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/37'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/39'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/40'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/41'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/42'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/43'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/45'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/46'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/48'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/49'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/50'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/58'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/59'"
+        }
+      ]
+    },
+    {
+      "pid": 531849,
+      "comm": "(sd-pam)",
+      "unreadable": [
+        {
+          "kind": "cwd",
+          "error": "[Errno 13] Permission denied: '/proc/531849/cwd'"
+        },
+        {
+          "kind": "maps",
+          "error": "[Errno 13] Permission denied: '/proc/531849/maps'"
+        },
+        {
+          "kind": "fd_directory",
+          "error": "[Errno 13] Permission denied: '/proc/531849/fd'"
+        }
+      ]
+    }
+  ],
+  "audit_excluded_pids": [
+    556588,
+    556648,
+    556649,
+    556650,
+    3937270
+  ],
+  "completed_at": "2026-10-09T21:05:26.479424+08:00"
+}

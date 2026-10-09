@@ -1,0 +1,15 @@
+{
+  "checked_date": "2026-10-09",
+  "status": "2027 official annual closure announcement not found; no holiday dates added",
+  "queries": [
+    "site.sse.com.cn 2027年 部分节假日 休市 安排",
+    "site.szse.cn 2027年 部分节假日 休市 安排",
+    "\"2027年\" \"休市安排\" site:sse.com.cn",
+    "\"2027年\" \"休市安排\" site:szse.cn"
+  ],
+  "sse_index": "https://www.sse.com.cn/disclosure/dealinstruc/closed/list/",
+  "latest_annual_announcement": "https://www.sse.com.cn/disclosure/announcement/general/c/c_20251222_10802507.shtml",
+  "szse_2026_announcement": "https://www.szse.cn/disclosure/notice/t20251222_618087.html",
+  "szse_index_fetch": "web fetch timed out",
+  "fallback": "missing calendar years: weekends closed, all weekdays treated as trading days with warning"
+}
