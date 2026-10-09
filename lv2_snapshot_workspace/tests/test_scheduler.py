@@ -1094,3 +1094,32 @@ def test_default_process_pool_executes_picklable_consumer(tmp_path) -> None:
     assert len(profile_events) == 1
     assert profile_events[0]["pid"] != 0
     assert profile_events[0]["details"]["profile_output"] == str(profile_path)
+
+
+def test_code_range_plans_stream_with_the_full_parser_budget() -> None:
+    seen: list[tuple[str, int, int]] = []
+
+    def frame(code: str) -> pd.DataFrame:
+        return pd.DataFrame({"code": [code], "seq": [1]})
+
+    def streaming_loader(plan, **kwargs):
+        seen.append((plan.date, plan.table_parallelism, kwargs["arrow_threads"]))
+        for code in plan.codes:
+            yield RawCodeFrames(date=plan.date, code=code, order=frame(code), trade=frame(code), cancel=frame(code))
+
+    scheduler = DailyScheduler(
+        _settings(compute_workers=2, compute_queue_depth=4, parser_threads_per_stream=4),
+        loader=query_plan_module.load_raw_day,
+        extraction_executor_factory=ThreadPoolExecutor,
+        compute_executor_factory=lambda *, max_workers: ThreadPoolExecutor(max_workers=max_workers),
+    )
+    scheduler.streaming_loader = streaming_loader
+    scheduler.register("streaming", _Consumer("streaming"))
+
+    result = scheduler.run(
+        [QueryPlan.create("2024-01-02", ["000001", "000002"], code_range_page_size=1, prestart_compute_pool=True)]
+    )
+
+    assert seen == [("2024-01-02", 1, 4)]
+    assert [record.status for record in result.dates] == ["done"]
+    assert sorted(record.code for record in result.tasks) == ["000001", "000002"]

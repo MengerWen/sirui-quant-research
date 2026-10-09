@@ -620,3 +620,205 @@ def test_telemetry_append_contains_only_performance_metadata(tmp_path) -> None:
         "table": "order",
     }
     assert "raw" not in payload
+
+
+def _paged_plan(codes, *, page_size=2, table_parallelism=1):
+    return QueryPlan.create(
+        "2024-01-02",
+        codes,
+        data_time_intervals_by_table={
+            table: (DataTimeInterval("2024-01-02 09:30:00", "2024-01-02 09:35:00"),)
+            for table in TABLE_COLUMNS
+        },
+        code_range_page_size=page_size,
+        table_parallelism=table_parallelism,
+    )
+
+
+def test_code_range_pages_are_contiguous_bounded_and_split_at_code_gaps() -> None:
+    plan = _paged_plan(
+        ["300002", "000001", "000002", "000004", "003816", "300001", "300003"],
+        page_size=2,
+    )
+
+    assert plan.code_range_pages() == (
+        ("000001", "000002"),
+        ("000004",),
+        ("003816",),
+        ("300001", "300002"),
+        ("300003",),
+    )
+    spec = plan.code_range_spec("trade", ("300001", "300002"))
+    assert spec.code_range == ("300001", "300002")
+    assert spec.codes == ("300001", "300002")
+    assert spec.data_time_intervals == plan.data_time_intervals_by_table["trade"]
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        dict(codes=None),
+        dict(stream_query_shards_by_table={"order": 2}),
+        dict(priority_codes=["000001"]),
+        dict(order_by_code_only=True),
+        dict(code_range_page_size=0),
+    ],
+)
+def test_code_range_paging_rejects_conflicting_options(kwargs) -> None:
+    values = dict(codes=["000001", "000002"], code_range_page_size=2)
+    values.update(kwargs)
+    codes = values.pop("codes")
+    with pytest.raises(ValueError):
+        QueryPlan.create("2024-01-02", codes, **values)
+
+
+def test_code_range_plan_has_no_whole_day_or_sharded_specs() -> None:
+    plan = _paged_plan(["000001", "000002"])
+    with pytest.raises(ValueError, match="one spec per page"):
+        plan.specs()
+    with pytest.raises(ValueError, match="one spec per page"):
+        plan.streaming_specs()
+
+
+def _fake_page_loader(table_codes, calls, *, active=None, delay=0.0):
+    def load(spec, **kwargs):
+        if active is not None:
+            with active["lock"]:
+                active["now"] += 1
+                active["max"] = max(active["max"], active["now"])
+        try:
+            if delay:
+                time.sleep(delay)
+            calls.append((spec.table, spec.code_range))
+            metrics = kwargs["metrics"]
+            frames = {}
+            for code in spec.codes:
+                if code in table_codes[spec.table]:
+                    frames[code] = pd.DataFrame(
+                        {column: [code if column == "code" else 1] for column in spec.columns}
+                    )
+            metrics.rows = metrics.retained_rows = len(frames)
+            metrics.read_rows = len(frames) + 1
+            metrics.discarded_rows = 1
+            metrics.bytes_read = 10 * len(frames)
+            metrics.first_row_seconds = 0.5
+            metrics.elapsed_seconds = 1.0
+            return frames
+        finally:
+            if active is not None:
+                with active["lock"]:
+                    active["now"] -= 1
+
+    return load
+
+
+def test_code_range_stream_queries_pages_serially_and_yields_every_code(monkeypatch) -> None:
+    table_codes = {
+        "order": {"000001", "000003"},
+        "trade": {"000002", "000003"},
+        "cancel": {"000001", "000002"},
+    }
+    calls: list[tuple[str, tuple[str, str]]] = []
+    active = {"lock": threading.Lock(), "now": 0, "max": 0}
+    monkeypatch.setattr(
+        query_plan_module,
+        "load_table_code_range",
+        _fake_page_loader(table_codes, calls, active=active, delay=0.01),
+    )
+    telemetry: list[QueryTelemetry] = []
+
+    rows = list(
+        iter_raw_day_by_code(
+            _paged_plan(["000003", "000001", "000002"], page_size=2),
+            arrow_threads=8,
+            telemetry_sink=telemetry.append,
+        )
+    )
+
+    assert [row.code for row in rows] == ["000001", "000002", "000003"]
+    assert [(len(row.order), len(row.trade), len(row.cancel)) for row in rows] == [
+        (1, 0, 1),
+        (0, 1, 1),
+        (1, 1, 0),
+    ]
+    assert list(rows[0].trade.columns) == list(TABLE_COLUMNS["trade"])
+    assert calls == [
+        ("order", ("000001", "000002")),
+        ("trade", ("000001", "000002")),
+        ("cancel", ("000001", "000002")),
+        ("order", ("000003", "000003")),
+        ("trade", ("000003", "000003")),
+        ("cancel", ("000003", "000003")),
+    ]
+    assert active["max"] == 1
+    assert [item.table for item in telemetry] == ["order", "trade", "cancel"]
+    assert [item.query_count for item in telemetry] == [2, 2, 2]
+    assert [item.rows for item in telemetry] == [2, 2, 2]
+    assert [item.discarded_rows for item in telemetry] == [2, 2, 2]
+    assert [item.elapsed_seconds for item in telemetry] == [2.0, 2.0, 2.0]
+    assert {item.parser_threads_per_query for item in telemetry} == {8}
+    assert {item.table_parallelism for item in telemetry} == {1}
+
+
+def test_code_range_stream_can_query_a_page_tables_together(monkeypatch) -> None:
+    calls: list[tuple[str, tuple[str, str]]] = []
+    active = {"lock": threading.Lock(), "now": 0, "max": 0}
+    codes = {"000001", "000002"}
+    monkeypatch.setattr(
+        query_plan_module,
+        "load_table_code_range",
+        _fake_page_loader({table: codes for table in TABLE_COLUMNS}, calls, active=active, delay=0.05),
+    )
+
+    rows = list(iter_raw_day_by_code(_paged_plan(sorted(codes), page_size=1, table_parallelism=3)))
+
+    assert [row.code for row in rows] == ["000001", "000002"]
+    assert 1 < active["max"] <= 3
+
+
+def test_code_range_stream_failure_emits_no_partial_telemetry(monkeypatch) -> None:
+    def failing(spec, **kwargs):
+        if spec.code_range == ("000003", "000003"):
+            raise RuntimeError("synthetic page failure")
+        return {}
+
+    monkeypatch.setattr(query_plan_module, "load_table_code_range", failing)
+    telemetry: list[QueryTelemetry] = []
+    stream = iter_raw_day_by_code(
+        _paged_plan(["000001", "000002", "000003"], page_size=2),
+        telemetry_sink=telemetry.append,
+    )
+
+    assert [next(stream).code, next(stream).code] == ["000001", "000002"]
+    with pytest.raises(RuntimeError, match="synthetic page failure"):
+        next(stream)
+    assert telemetry == []
+
+
+def test_code_range_stream_rejects_codes_outside_the_page(monkeypatch) -> None:
+    def leaking(spec, **kwargs):
+        return {"000009": pd.DataFrame({"code": ["000009"]})}
+
+    monkeypatch.setattr(query_plan_module, "load_table_code_range", leaking)
+    with pytest.raises(RuntimeError, match="outside the page"):
+        list(iter_raw_day_by_code(_paged_plan(["000001"], page_size=1)))
+
+
+def test_load_raw_day_pages_code_range_plans(monkeypatch) -> None:
+    calls: list[tuple[str, tuple[str, str]]] = []
+    table_codes = {"order": {"000001"}, "trade": {"000002"}, "cancel": set()}
+    monkeypatch.setattr(
+        query_plan_module,
+        "load_table_code_range",
+        _fake_page_loader(table_codes, calls),
+    )
+    telemetry: list[QueryTelemetry] = []
+
+    raw = load_raw_day(_paged_plan(["000001", "000002"], page_size=1), telemetry_sink=telemetry.append)
+
+    assert raw.codes == ("000001", "000002")
+    assert [len(frame) for frame in raw.for_code("000001")] == [1, 0, 0]
+    assert [len(frame) for frame in raw.for_code("000002")] == [0, 1, 0]
+    assert [item.query_count for item in telemetry] == [2, 2, 2]
+    with pytest.raises(ValueError, match="retry"):
+        load_raw_day(_paged_plan(["000001"], page_size=1), retries=1)

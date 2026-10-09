@@ -2,13 +2,19 @@
 
 Callers provide a structured :class:`DorisQuerySpec`; arbitrary SQL text is
 never accepted. The mysql subprocess is drained at full speed, rows are split
-at ordered ``code`` boundaries, and this module exposes no disk writer.
+at ``code`` boundaries, and this module exposes no disk writer.
+
+Doris is shared with the company's live strategies, which use it between
+08:50 and 09:35 Beijing time; every query waits until that window has passed.
+Code-range specs page through one contiguous slice of the stock universe
+without IN lists or server-side sorting; stock filtering and grouping happen
+locally.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date as date_type, datetime
+from datetime import date as date_type, datetime, time as clock_time, timedelta, timezone
 import hashlib
 import io
 import json
@@ -76,12 +82,56 @@ _STRING_COLUMNS = {"code", "side", "ord_type"}
 _TIMESTAMP_COLUMNS = {"data_time", "received_time"}
 _STDERR_LIMIT = 64 * 1024
 
+BEIJING = timezone(timedelta(hours=8))
+DORIS_QUIET_WINDOW = (clock_time(8, 50), clock_time(9, 35))
+
 PopenFactory = Callable[..., Any]
 PeakRssReader = Callable[[], int]
 
 
 class DorisQueryError(RuntimeError):
     """Raised when the MySQL-protocol client cannot complete a Doris query."""
+
+
+def _beijing_now() -> datetime:
+    return datetime.now(BEIJING)
+
+
+def seconds_until_doris_allowed(now: datetime | None = None) -> float:
+    """Return how long a new query must wait for the 08:50-09:35 window to end."""
+
+    moment = (now or _beijing_now()).astimezone(BEIJING)
+    start, end = DORIS_QUIET_WINDOW
+    if not start <= moment.time() < end:
+        return 0.0
+    resume = moment.replace(
+        hour=end.hour, minute=end.minute, second=0, microsecond=0
+    )
+    return (resume - moment).total_seconds()
+
+
+def wait_for_doris_window(
+    *,
+    sleep: Callable[[float], None] | None = None,
+) -> float:
+    """Block until queries are allowed; return the seconds spent waiting."""
+
+    sleep = sleep or time.sleep
+    waited = 0.0
+    announced = False
+    while (remaining := seconds_until_doris_allowed()) > 0:
+        if not announced:
+            print(
+                "Doris queries paused until 09:35 Beijing time "
+                f"({remaining:.0f}s)",
+                file=sys.stderr,
+                flush=True,
+            )
+            announced = True
+        step = min(remaining, 60.0)
+        sleep(step)
+        waited += step
+    return waited
 
 
 @dataclass
@@ -236,7 +286,11 @@ def validate_columns(table: TableName, values: Sequence[str]) -> tuple[str, ...]
 
 @dataclass(frozen=True)
 class DorisQuerySpec:
-    """One table and exactly one day; ``codes=None`` means the full market."""
+    """One table and exactly one day; ``codes=None`` means the full market.
+
+    With ``code_range=(first, last)`` the SQL selects that inclusive code range
+    without sorting, and ``codes`` lists the stocks kept locally.
+    """
 
     date: str
     table: TableName
@@ -246,6 +300,7 @@ class DorisQuerySpec:
     data_time_upper_bound: str | None = None
     data_time_intervals: tuple[DataTimeInterval, ...] = ()
     order_by_code_only: bool = False
+    code_range: tuple[str, str] | None = None
 
     def __post_init__(self) -> None:
         table = validate_table(self.table)
@@ -284,6 +339,20 @@ class DorisQuerySpec:
         object.__setattr__(self, "data_time_intervals", intervals)
         if not isinstance(self.order_by_code_only, bool):
             raise TypeError("order_by_code_only must be a boolean")
+        if self.code_range is not None:
+            if isinstance(self.code_range, (str, bytes)) or len(self.code_range) != 2:
+                raise TypeError("code_range must be a (first, last) pair")
+            first, last = (validate_code(value) for value in self.code_range)
+            if first > last:
+                raise ValueError("code_range must be ascending")
+            if self.codes is None:
+                raise ValueError("code_range requires the explicit stocks kept locally")
+            if priority_codes:
+                raise ValueError("code_range queries do not support priority_codes")
+            outside = [code for code in self.codes if not first <= code <= last]
+            if outside:
+                raise ValueError(f"codes outside code_range: {outside[:5]}")
+            object.__setattr__(self, "code_range", (first, last))
 
 
 def make_query_spec(
@@ -296,6 +365,7 @@ def make_query_spec(
     data_time_upper_bound: str | None = None,
     data_time_intervals: Sequence[DataTimeInterval] = (),
     order_by_code_only: bool = False,
+    code_range: tuple[str, str] | None = None,
 ) -> DorisQuerySpec:
     table_name = validate_table(table)
     return DorisQuerySpec(
@@ -307,6 +377,7 @@ def make_query_spec(
         data_time_upper_bound=data_time_upper_bound,
         data_time_intervals=tuple(data_time_intervals),
         order_by_code_only=order_by_code_only,
+        code_range=None if code_range is None else tuple(code_range),
     )
 
 
@@ -319,6 +390,16 @@ def build_select_sql(spec: DorisQuerySpec) -> str:
     clauses = [f"date = '{spec.date}'"]
     if spec.data_time_intervals:
         clauses.append(_data_time_predicate(spec.data_time_intervals))
+    if spec.code_range is not None:
+        first, last = spec.code_range
+        clauses.append(f"code >= '{first}' AND code <= '{last}'")
+        sql = (
+            f"SELECT {', '.join(spec.columns)}\n"
+            f"FROM {table_sql}\n"
+            f"WHERE {' AND '.join(clauses)};"
+        )
+        _validate_generated_select(spec, sql)
+        return sql
     if spec.codes is not None:
         if len(spec.codes) == 1:
             clauses.append(f"code = '{spec.codes[0]}'")
@@ -371,6 +452,10 @@ def _validate_generated_select(spec: DorisQuerySpec, sql: str) -> None:
         raise ValueError("the reserved order table must be backticked")
     if spec.codes is None and re.search(r"\bcode\s*(?:=|IN\s*\()", statement, re.IGNORECASE):
         raise ValueError("full-market queries must not invent a code predicate")
+    if spec.code_range is not None and re.search(
+        r"\bIN\s*\(|\bORDER\s+BY\b", statement, re.IGNORECASE
+    ):
+        raise ValueError("code-range queries must not use IN lists or server-side sorting")
 
 
 def _data_time_predicate(
@@ -492,6 +577,8 @@ def iter_table_by_code(
 
     if "code" not in spec.columns:
         raise ValueError("iter_table_by_code requires the code column")
+    if spec.code_range is not None:
+        raise ValueError("code-range specs are unordered; use load_table_code_range")
     if backend not in {"pyarrow", "pandas"}:
         raise ValueError("backend must be 'pyarrow' or 'pandas'")
     if arrow_threads is not None and int(arrow_threads) <= 0:
@@ -499,6 +586,7 @@ def iter_table_by_code(
     if int(parser_block_size) <= 0:
         raise ValueError("parser_block_size must be positive")
 
+    wait_for_doris_window()
     current_metrics = metrics if metrics is not None else StreamMetrics()
     current_metrics.rows = 0
     current_metrics.read_rows = 0
@@ -576,6 +664,119 @@ def iter_table_by_code(
         current_metrics.peak_rss_bytes = int((peak_rss_reader or process_peak_rss_bytes)())
         if completed and returncode != 0:
             raise DorisQueryError(_safe_diagnostic(stderr_drain.text()))
+
+
+def load_table_code_range(
+    spec: DorisQuerySpec,
+    *,
+    backend: ParserBackend = "pyarrow",
+    login_path: str = DB_LOGIN_PATH,
+    database: str = DB_NAME,
+    popen_factory: PopenFactory = subprocess.Popen,
+    arrow_threads: int | None = None,
+    parser_block_size: int = 32 << 20,
+    metrics: StreamMetrics | None = None,
+    peak_rss_reader: PeakRssReader | None = None,
+) -> dict[str, pd.DataFrame]:
+    """Drain one code-range page and return its stocks' frames in code order.
+
+    A page is bounded by ``spec.codes``, so it is parsed whole, filtered to
+    those stocks and stably grouped by code here instead of in Doris.
+    """
+
+    if spec.code_range is None or spec.codes is None:
+        raise ValueError("load_table_code_range requires a code-range spec")
+    if "code" not in spec.columns:
+        raise ValueError("load_table_code_range requires the code column")
+    if backend not in {"pyarrow", "pandas"}:
+        raise ValueError("backend must be 'pyarrow' or 'pandas'")
+    if arrow_threads is not None and int(arrow_threads) <= 0:
+        raise ValueError("arrow_threads must be positive")
+    if int(parser_block_size) <= 0:
+        raise ValueError("parser_block_size must be positive")
+
+    wait_for_doris_window()
+    current_metrics = metrics if metrics is not None else StreamMetrics()
+    current_metrics.rows = 0
+    current_metrics.read_rows = 0
+    current_metrics.retained_rows = 0
+    current_metrics.discarded_rows = 0
+    current_metrics.bytes_read = 0
+    current_metrics.first_row_seconds = 0.0
+    current_metrics.elapsed_seconds = 0.0
+    started = time.perf_counter()
+    sql = build_select_sql(spec)
+    process = popen_factory(
+        _mysql_command(login_path=login_path, database=database),
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        bufsize=0,
+    )
+    if process.stdin is None or process.stdout is None or process.stderr is None:
+        _terminate_process(process)
+        raise DorisQueryError("mysql subprocess did not expose all required pipes")
+
+    stderr_drain = _StderrDrain(process.stderr)
+    stderr_drain.start()
+    counting = _CountingRaw(io.BufferedReader(process.stdout, buffer_size=1 << 20), started=started)
+    completed = False
+    parts: list[pd.DataFrame] = []
+    try:
+        process.stdin.write((sql + "\n").encode("utf-8"))
+        process.stdin.close()
+        frames = (
+            _iter_pyarrow_frames(
+                counting,
+                spec.columns,
+                arrow_threads=arrow_threads,
+                block_size=int(parser_block_size),
+            )
+            if backend == "pyarrow"
+            else _iter_pandas_frames(counting, spec.columns)
+        )
+        parts = [frame for frame in frames if not frame.empty]
+        completed = True
+    finally:
+        if not completed and _process_running(process):
+            _terminate_process(process)
+        try:
+            process.stdout.close()
+        except Exception:  # noqa: BLE001 - cleanup must not mask the query result.
+            pass
+        returncode = _wait_process(process)
+        stderr_drain.join()
+        current_metrics.bytes_read = counting.bytes_read
+        current_metrics.first_row_seconds = counting.first_byte_seconds
+        current_metrics.elapsed_seconds = time.perf_counter() - started
+        current_metrics.peak_rss_bytes = int((peak_rss_reader or process_peak_rss_bytes)())
+        if completed and returncode != 0:
+            raise DorisQueryError(_safe_diagnostic(stderr_drain.text()))
+    if not parts:
+        return {}
+    # Bounded by the page's stock list, never by the whole day.
+    page = parts[0] if len(parts) == 1 else pd.concat(parts, ignore_index=True)
+    codes = page["code"].astype("string")
+    if codes.isna().any():
+        raise DorisQueryError("Doris returned NULL in the code column")
+    codes = codes.str.zfill(6)
+    keep = codes.isin(spec.codes).to_numpy(dtype=bool)
+    retained = int(keep.sum())
+    current_metrics.read_rows = len(page)
+    current_metrics.retained_rows = retained
+    current_metrics.discarded_rows = len(page) - retained
+    current_metrics.rows = retained
+    if not retained:
+        return {}
+    page = page.loc[keep].reset_index(drop=True)
+    order = np.argsort(codes[keep].to_numpy(dtype=object), kind="stable")
+    page = page.take(order)
+    return dict(
+        _split_frames_by_code(
+            iter((page,)),
+            expected_code_order=tuple(sorted(spec.codes)),
+        )
+    )
 
 
 def _iter_pyarrow_frames(

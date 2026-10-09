@@ -455,3 +455,139 @@ def test_build_select_sql_can_group_codes_without_global_event_sort() -> None:
 
     assert sql.endswith("ORDER BY code;")
     assert "ORDER BY code, channel_no, seq" not in sql
+
+
+def _code_range_spec(table: str, codes: list[str], **kwargs: object) -> DorisQuerySpec:
+    return make_query_spec(
+        "2024-01-02",
+        table,
+        codes,
+        code_range=(codes[0], codes[-1]),
+        data_time_intervals=(
+            DataTimeInterval("2024-01-02 09:30:00", "2024-01-02 09:35:00"),
+        ),
+        **kwargs,
+    )
+
+
+def test_code_range_sql_has_one_date_a_range_and_no_in_list_or_sort() -> None:
+    sql = build_select_sql(_code_range_spec("order", ["000001", "000002", "000005"]))
+
+    assert sql == (
+        "SELECT seq, channel_no, code, qty, price, data_time, received_time, side, order_id, ord_type\n"
+        "FROM `order`\n"
+        "WHERE date = '2024-01-02' AND "
+        "((data_time >= '2024-01-02 09:30:00' AND data_time < '2024-01-02 09:35:00')) AND "
+        "code >= '000001' AND code <= '000005';"
+    )
+
+
+@pytest.mark.parametrize(
+    "kwargs, error",
+    [
+        (dict(codes=None, code_range=("000001", "000002")), ValueError),
+        (dict(codes=["000001", "000009"], code_range=("000001", "000005")), ValueError),
+        (dict(codes=["000001"], code_range=("000005", "000001")), ValueError),
+        (dict(codes=["000001"], code_range=("1", "000001")), ValueError),
+        (dict(codes=["000001"], code_range="000001"), TypeError),
+        (dict(codes=["000001"], code_range=("000001", "000001"), priority_codes=["000001"]), ValueError),
+    ],
+)
+def test_code_range_spec_rejects_inconsistent_scope(kwargs, error) -> None:
+    with pytest.raises(error):
+        make_query_spec("2024-01-02", "trade", **kwargs)
+
+
+def test_ordered_stream_rejects_unordered_code_range_specs() -> None:
+    with pytest.raises(ValueError, match="load_table_code_range"):
+        list(iter_table_by_code(_code_range_spec("cancel", ["000001", "000002"]), popen_factory=_FakePopen()))
+
+
+def test_code_range_page_groups_unordered_rows_like_the_ordered_stream() -> None:
+    rows = {
+        "000001": [_tsv_row("order", "000001", seq=1), _tsv_row("order", "000001", seq=4, null_side=True)],
+        "000002": [_tsv_row("order", "000002", seq=2)],
+        "000005": [_tsv_row("order", "000005", seq=3), _tsv_row("order", "000005", seq=5)],
+    }
+    ordered = b"".join(rows["000001"] + rows["000002"] + rows["000005"])
+    expected = dict(
+        iter_table_by_code(
+            make_query_spec("2024-01-02", "order", ["000001", "000002", "000005"]),
+            popen_factory=_FakePopen(_FakeProcess(stdout=ordered)),
+            parser_block_size=180,
+        )
+    )
+    unordered = b"".join(
+        [
+            rows["000005"][0],
+            rows["000001"][0],
+            _tsv_row("order", "000003", seq=9),
+            rows["000002"][0],
+            rows["000005"][1],
+            rows["000001"][1],
+        ]
+    )
+    metrics = StreamMetrics()
+    factory = _FakePopen(_FakeProcess(stdout=unordered))
+
+    actual = doris_io.load_table_code_range(
+        _code_range_spec("order", ["000001", "000002", "000005"]),
+        popen_factory=factory,
+        parser_block_size=180,
+        metrics=metrics,
+        peak_rss_reader=lambda: 77,
+    )
+
+    assert list(actual) == ["000001", "000002", "000005"]
+    for code, frame in expected.items():
+        pd.testing.assert_frame_equal(actual[code], frame)
+    assert (metrics.read_rows, metrics.retained_rows, metrics.discarded_rows, metrics.rows) == (6, 5, 1, 5)
+    assert metrics.bytes_read == len(unordered)
+    assert metrics.peak_rss_bytes == 77
+    assert len(factory.calls) == 1
+
+
+def test_code_range_page_sends_range_sql_and_handles_empty_and_failed_queries() -> None:
+    empty = _FakeProcess()
+    factory = _FakePopen(empty)
+    assert doris_io.load_table_code_range(_code_range_spec("cancel", ["000001", "000002"]), popen_factory=factory) == {}
+    sent = bytes(empty.stdin.data).decode()
+    assert "code >= '000001' AND code <= '000002'" in sent and " IN (" not in sent and "ORDER BY" not in sent
+
+    failed = _FakeProcess(stderr=b"boom --login-path=private", returncode=1)
+    with pytest.raises(DorisQueryError) as exc_info:
+        doris_io.load_table_code_range(_code_range_spec("cancel", ["000001"]), popen_factory=_FakePopen(failed))
+    assert "private" not in str(exc_info.value)
+
+
+@pytest.mark.parametrize(
+    "clock, expected",
+    [((8, 49, 59), 0.0), ((8, 50, 0), 45 * 60.0), ((9, 0, 0), 35 * 60.0), ((9, 34, 30), 30.0), ((9, 35, 0), 0.0)],
+)
+def test_doris_quiet_window_covers_the_live_trading_start(clock, expected) -> None:
+    moment = doris_io.datetime(2026, 10, 9, *clock, tzinfo=doris_io.BEIJING)
+
+    assert doris_io.seconds_until_doris_allowed(moment) == expected
+
+
+def test_doris_quiet_window_uses_beijing_time_for_other_zones() -> None:
+    utc = doris_io.timezone.utc
+    assert doris_io.seconds_until_doris_allowed(doris_io.datetime(2026, 10, 9, 1, 0, tzinfo=utc)) == 35 * 60.0
+
+
+def test_queries_wait_for_the_quiet_window_before_starting_mysql(monkeypatch) -> None:
+    clock = [doris_io.datetime(2026, 10, 9, 9, 33, 30, tzinfo=doris_io.BEIJING)]
+    sleeps: list[float] = []
+
+    def sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+        clock[0] += doris_io.timedelta(seconds=seconds)
+
+    monkeypatch.setattr(doris_io, "_beijing_now", lambda: clock[0])
+    monkeypatch.setattr(doris_io.time, "sleep", sleep)
+    factory = _FakePopen(_FakeProcess())
+
+    list(iter_table_by_code(make_query_spec("2024-01-02", "cancel", None), popen_factory=factory))
+
+    assert sleeps == [60.0, 30.0]
+    assert len(factory.calls) == 1

@@ -24,6 +24,7 @@ from .io import (
     TableName,
     data_time_intervals_fingerprint,
     iter_table_by_code,
+    load_table_code_range,
     make_query_spec,
     process_peak_rss_bytes,
     validate_codes,
@@ -34,6 +35,10 @@ from .io import (
 )
 from .paths import DEFAULT_OUTPUT_ROOT
 from .storage_policy import assert_allowed_derived_artifact
+
+# A larger jump between consecutive universe codes starts a new page, so one
+# range never spans unrelated security blocks such as funds, bonds or B shares.
+CODE_RANGE_MAX_GAP = 1000
 
 
 @dataclass(frozen=True)
@@ -56,6 +61,7 @@ class QueryPlan:
     )
     shared_stream_parser_budget: bool = False
     prestart_compute_pool: bool = False
+    code_range_page_size: int | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "date", validate_date(self.date))
@@ -182,6 +188,19 @@ class QueryPlan:
             raise TypeError("shared_stream_parser_budget must be a boolean")
         if not isinstance(self.prestart_compute_pool, bool):
             raise TypeError("prestart_compute_pool must be a boolean")
+        if self.code_range_page_size is not None:
+            size = self.code_range_page_size
+            if isinstance(size, bool) or not isinstance(size, int):
+                raise TypeError("code_range_page_size must be an integer")
+            if size < 1:
+                raise ValueError("code_range_page_size must be positive")
+            if self.codes is None:
+                raise ValueError("code-range paging requires an explicit stock universe")
+            if stream_shards or self.priority_codes or self.order_by_code_only:
+                raise ValueError(
+                    "code-range paging replaces stream shards, priority codes "
+                    "and server-side ordering"
+                )
 
     @classmethod
     def create(
@@ -203,6 +222,7 @@ class QueryPlan:
         stream_query_shards_by_table: Mapping[TableName, int] | None = None,
         shared_stream_parser_budget: bool = False,
         prestart_compute_pool: bool = False,
+        code_range_page_size: int | None = None,
     ) -> "QueryPlan":
         return cls(
             date=date,
@@ -235,9 +255,44 @@ class QueryPlan:
             ),
             shared_stream_parser_budget=shared_stream_parser_budget,
             prestart_compute_pool=prestart_compute_pool,
+            code_range_page_size=code_range_page_size,
+        )
+
+    def code_range_pages(self) -> tuple[tuple[str, ...], ...]:
+        """Split the sorted universe into contiguous, non-overlapping pages."""
+
+        if self.code_range_page_size is None or self.codes is None:
+            raise ValueError("plan does not page by code range")
+        pages: list[tuple[str, ...]] = []
+        page: list[str] = []
+        for code in sorted(self.codes):
+            if page and (
+                len(page) >= self.code_range_page_size
+                or int(code) - int(page[-1]) > CODE_RANGE_MAX_GAP
+            ):
+                pages.append(tuple(page))
+                page = []
+            page.append(code)
+        pages.append(tuple(page))
+        return tuple(pages)
+
+    def code_range_spec(
+        self, table: TableName, page: Sequence[str]
+    ) -> DorisQuerySpec:
+        codes = tuple(page)
+        return make_query_spec(
+            self.date,
+            table,
+            codes,
+            columns=self.columns_by_table.get(table),
+            data_time_upper_bound=self.data_time_upper_bound,
+            data_time_intervals=self.data_time_intervals_by_table.get(table, ()),
+            code_range=(codes[0], codes[-1]),
         )
 
     def specs(self) -> tuple[DorisQuerySpec, ...]:
+        if self.code_range_page_size is not None:
+            raise ValueError("code-range plans issue one spec per page")
         return tuple(
             make_query_spec(
                 self.date,
@@ -261,6 +316,8 @@ class QueryPlan:
 
         if self.codes is None:
             raise ValueError("stream query sharding requires explicit codes")
+        if self.code_range_page_size is not None:
+            raise ValueError("code-range plans issue one spec per page")
         priority_set = set(self.priority_codes)
         expected_codes = self.priority_codes + tuple(
             sorted(code for code in self.codes if code not in priority_set)
@@ -484,6 +541,22 @@ def load_raw_day(
     tables: dict[TableName, dict[str, pd.DataFrame]] = {
         table: {} for table in TABLE_COLUMNS
     }
+    if plan.code_range_page_size is not None:
+        if retries:
+            raise ValueError("code-range plans do not retry partial days")
+        for raw in _iter_code_range_pages(
+            plan,
+            backend=backend,
+            popen_factory=popen_factory,
+            arrow_threads=arrow_threads,
+            telemetry_sink=telemetry_sink,
+            peak_rss_reader=peak_rss_reader,
+        ):
+            for table in TABLE_COLUMNS:
+                frame = getattr(raw, table)
+                if len(frame):
+                    tables[table][raw.code] = frame
+        return RawDaySlice(plan=plan, table_frames=tables)
     specs = plan.specs()
     if plan.table_parallelism == 1 or len(specs) == 1:
         loaded = [
@@ -541,6 +614,16 @@ def iter_raw_day_by_code(
         raise ValueError(
             "streaming daily extraction requires order, trade, and cancel"
         )
+    if plan.code_range_page_size is not None:
+        yield from _iter_code_range_pages(
+            plan,
+            backend=backend,
+            popen_factory=popen_factory,
+            arrow_threads=arrow_threads,
+            telemetry_sink=telemetry_sink,
+            peak_rss_reader=peak_rss_reader,
+        )
+        return
     priority_set = set(plan.priority_codes)
     expected_codes = plan.priority_codes + tuple(
         sorted(code for code in plan.codes if code not in priority_set)
@@ -801,6 +884,165 @@ def iter_raw_day_by_code(
         for future in futures:
             future.cancel()
         executor.shutdown(wait=True, cancel_futures=True)
+
+
+def _iter_code_range_pages(
+    plan: QueryPlan,
+    *,
+    backend: ParserBackend,
+    popen_factory: PopenFactory | None,
+    arrow_threads: int | None,
+    telemetry_sink: TelemetrySink | None,
+    peak_rss_reader: Callable[[], int],
+) -> Iterator[RawCodeFrames]:
+    """Query one code-range page at a time and release its stocks in code order.
+
+    Within a page at most ``plan.table_parallelism`` tables are queried at
+    once. One loader thread fetches the next page while the caller consumes the
+    current one, so at most two pages of raw rows are resident.
+    """
+
+    pages = plan.code_range_pages()
+    tables = tuple(TABLE_COLUMNS)
+    loaded: Queue[tuple[str, object, object, object]] = Queue(maxsize=1)
+    stop = threading.Event()
+
+    def put(item: tuple[str, object, object, object]) -> None:
+        while not stop.is_set():
+            try:
+                loaded.put(item, timeout=0.1)
+                return
+            except Full:
+                continue
+
+    def load(spec: DorisQuerySpec) -> tuple[dict[str, pd.DataFrame], StreamMetrics]:
+        metrics = StreamMetrics()
+        kwargs: dict[str, object] = {
+            "backend": backend,
+            "arrow_threads": arrow_threads,
+            "metrics": metrics,
+            "peak_rss_reader": peak_rss_reader,
+        }
+        if popen_factory is not None:
+            kwargs["popen_factory"] = popen_factory
+        return load_table_code_range(spec, **kwargs), metrics
+
+    def produce() -> None:
+        executor = (
+            ThreadPoolExecutor(
+                max_workers=plan.table_parallelism,
+                thread_name_prefix="doris-code-range",
+            )
+            if plan.table_parallelism > 1
+            else None
+        )
+        try:
+            for page in pages:
+                specs = [plan.code_range_spec(table, page) for table in tables]
+                results = []
+                if executor is None:
+                    for spec in specs:
+                        if stop.is_set():
+                            return
+                        results.append(load(spec))
+                else:
+                    if stop.is_set():
+                        return
+                    futures = [executor.submit(load, spec) for spec in specs]
+                    results = [future.result() for future in futures]
+                put(("page", page, specs, results))
+            put(("done", None, None, None))
+        except BaseException as exc:  # noqa: BLE001 - relay exact query failure.
+            put(("error", exc, None, None))
+        finally:
+            if executor is not None:
+                executor.shutdown(wait=True, cancel_futures=True)
+
+    worker = threading.Thread(
+        target=produce, name="doris-code-range-pages", daemon=True
+    )
+    worker.start()
+    per_table: dict[TableName, list[tuple[DorisQuerySpec, int, StreamMetrics]]] = {
+        table: [] for table in tables
+    }
+    try:
+        while True:
+            try:
+                kind, first, second, third = loaded.get(timeout=0.2)
+            except Empty:
+                if not worker.is_alive() and loaded.empty():
+                    raise RuntimeError("code-range page loader stopped without a result")
+                continue
+            if kind == "error":
+                assert isinstance(first, BaseException)
+                raise first
+            if kind == "done":
+                break
+            page = first
+            frames_by_table: dict[TableName, tuple[DorisQuerySpec, dict[str, pd.DataFrame]]] = {}
+            for table, spec, (frames, metrics) in zip(tables, second, third, strict=True):
+                unexpected = sorted(set(frames).difference(page))
+                if unexpected:
+                    raise RuntimeError(
+                        f"code-range page returned codes outside the page: {unexpected[:5]}"
+                    )
+                frames_by_table[table] = (spec, frames)
+                per_table[table].append((spec, len(frames), metrics))
+            for code in page:
+                selected = {
+                    table: frames.pop(code, pd.DataFrame(columns=spec.columns))
+                    for table, (spec, frames) in frames_by_table.items()
+                }
+                yield RawCodeFrames(
+                    date=plan.date,
+                    code=code,
+                    order=selected["order"],
+                    trade=selected["trade"],
+                    cancel=selected["cancel"],
+                )
+        if telemetry_sink is not None:
+            for table in plan.tables:
+                records = per_table[table]
+                spec = records[0][0]
+                metrics_list = [metrics for _, _, metrics in records]
+                telemetry_sink(
+                    QueryTelemetry(
+                        date=plan.date,
+                        table=table,
+                        code_count=sum(count for _, count, _ in records),
+                        rows=sum(item.rows for item in metrics_list),
+                        bytes_read=sum(item.bytes_read for item in metrics_list),
+                        first_row_seconds=metrics_list[0].first_row_seconds,
+                        elapsed_seconds=sum(
+                            item.elapsed_seconds for item in metrics_list
+                        ),
+                        peak_rss_bytes=max(
+                            item.peak_rss_bytes for item in metrics_list
+                        ),
+                        planned_tables=plan.tables,
+                        data_time_upper_bound=spec.data_time_upper_bound,
+                        data_time_intervals=spec.data_time_intervals,
+                        data_time_intervals_fingerprint=(
+                            data_time_intervals_fingerprint(
+                                spec.data_time_intervals
+                            )
+                        ),
+                        query_pushdown_fallback=False,
+                        read_rows=sum(item.read_rows for item in metrics_list),
+                        retained_rows=sum(
+                            item.retained_rows for item in metrics_list
+                        ),
+                        discarded_rows=sum(
+                            item.discarded_rows for item in metrics_list
+                        ),
+                        table_parallelism=plan.table_parallelism,
+                        query_count=len(records),
+                        parser_threads_per_query=int(arrow_threads or 1),
+                    )
+                )
+    finally:
+        stop.set()
+        worker.join()
 
 
 def _load_tables_parallel(
