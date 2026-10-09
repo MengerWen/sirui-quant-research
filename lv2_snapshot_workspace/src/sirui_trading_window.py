@@ -64,12 +64,14 @@ def calendar_expression(action):
     return f"Mon..Fri {value:%H:%M:%S} Asia/Shanghai"
 
 
-def pause_intervals(paths, end=None, *, start_event="freeze_requested"):
+def pause_intervals(paths, end=None, *, start_event="freeze_requested", bounded=True):
     """Merge overlapping ancestor/child pauses from append-only helper journals."""
     end = time.time() if end is None else end
     intervals = []
     for path in paths:
         opened = None
+        limit = None
+        request_ended = False
         try:
             lines = Path(path).read_text(encoding="utf-8").splitlines()
         except OSError:
@@ -80,13 +82,27 @@ def pause_intervals(paths, end=None, *, start_event="freeze_requested"):
                 stamp = float(event["epoch"])
             except (ValueError, KeyError, TypeError):
                 continue
-            if event["event"] == start_event and opened is None:
-                opened = stamp
-            elif event["event"] in {"thaw", "freeze_cancelled", "scope_missing"} and opened is not None:
-                intervals.append((opened, max(opened, stamp)))
-                opened = None
+            kind = event.get("event")
+            if kind == "freeze_requested":
+                request_ended = False
+            if kind == start_event and not (start_event == "frozen" and request_ended):
+                try:
+                    cap = datetime.fromisoformat(event["planned_thaw_at"]).timestamp() + float(event.get("pause_grace_seconds", 900))
+                except (ValueError, KeyError, TypeError, OverflowError):
+                    cap = stamp + 3600
+                if opened is None:
+                    opened, limit = stamp, max(stamp, cap)
+                else:
+                    limit = min(limit, max(opened, cap))
+            elif kind in {"thaw", "thaw_observed", "freeze_cancelled", "scope_missing"}:
+                request_ended = True
+                if opened is not None:
+                    # A late end record must not rewind a clock already resumed at its cap.
+                    stop = min(stamp, limit) if bounded else stamp
+                    intervals.append((opened, max(opened, min(end, stop))))
+                    opened = None
         if opened is not None:
-            intervals.append((opened, max(opened, end)))
+            intervals.append((opened, max(opened, min(end, limit) if bounded else end)))
     merged = []
     for start, stop in sorted(intervals):
         if merged and start <= merged[-1][1]:

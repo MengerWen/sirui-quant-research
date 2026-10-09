@@ -126,3 +126,88 @@ def test_concurrent_freeze_journals_deduct_the_union(tmp_path):
                         ("freeze_requested", 3), ("frozen", 4), ("frozen", 5), ("thaw", 10)):
         helper.append_event(log, {"event": kind, "epoch": stamp})
     assert window.pause_intervals([log], end=20) == [(2, 10)]
+
+
+@pytest.mark.parametrize("requested,observed", [("0", True), ("1", False)])
+def test_observed_thaw_uses_request_state_during_incomplete_freeze(tmp_path, requested, observed):
+    backup, _, calls = setup_backup(tmp_path, "2026-10-09T08:57:00+08:00",
+                                    ("freeze_started", "freeze_requested", "freeze_incomplete"))
+    (backup.scope / "cgroup.freeze").write_text(requested)
+    (backup.scope / "cgroup.events").write_text("frozen 0\n")
+    backup.tick()
+    kinds = [event["event"] for event in helper.read_events(backup.log)]
+    assert ("thaw_observed" in kinds) is observed
+    assert not calls
+    if observed:
+        assert helper.read_events(backup.log)[-1]["source"] == "guard"
+        backup.tick()
+        assert [event["event"] for event in helper.read_events(backup.log)].count("thaw_observed") == 1
+
+
+def test_observed_thaw_closes_prior_day_request_on_closed_day(tmp_path):
+    backup, clock, calls = setup_backup(tmp_path, "2026-10-09T08:57:00+08:00", ("freeze_requested",))
+    clock[0] += timedelta(days=1)
+    backup.tick()
+    assert helper.read_events(backup.log)[-1]["event"] == "thaw_observed"
+    assert not calls
+
+
+@pytest.mark.parametrize("planned,grace,cap", [(None, None, 3600), (100, None, 1000), (100, 3, 103)])
+def test_unclosed_pause_cap_and_late_end_preserve_advancing_clock(tmp_path, planned, grace, cap):
+    import sirui_trading_window as window
+    log = tmp_path / "events.jsonl"
+    event = {"event": "freeze_requested", "epoch": 10}
+    if planned is not None:
+        event["planned_thaw_at"] = datetime.fromtimestamp(planned, window.BEIJING).isoformat()
+    if grace is not None:
+        event["pause_grace_seconds"] = grace
+    helper.append_event(log, event)
+    expected = 3610 if planned is None else cap
+    assert window.pause_intervals([log], end=50) == [(10, 50)]
+    assert window.pause_intervals([log], end=5000) == [(10, expected)]
+    helper.append_event(log, {"event": "thaw_observed", "epoch": 6000})
+    assert window.pause_intervals([log], end=6001) == [(10, expected)]
+    assert window.pause_intervals([log], end=6001, bounded=False) == [(10, 6000)]
+
+
+def test_concurrent_helpers_share_a_single_pause_and_plan(tmp_path):
+    import concurrent.futures
+    import sirui_trading_window as window
+    backup, clock, _ = setup_backup(tmp_path, "2026-10-09T08:50:00+08:00")
+    (backup.scope / "cgroup.events").write_text("frozen 1\n")
+    def freeze(source):
+        return helper.run_action("freeze", backup.unit, backup.log, now=lambda: clock[0],
+                                 source=source, resolve=lambda unit: backup.scope, mysql=lambda scope: {})
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+        assert list(pool.map(freeze, ("helper", "guard_backup"))) == [0, 0]
+    events = helper.read_events(backup.log)
+    assert len(events) == 6 and {event["source"] for event in events} == {"helper", "guard_backup"}
+    assert all(event["planned_thaw_at"] == "2026-10-09T09:35:00+08:00" for event in events)
+    clock[0] += timedelta(seconds=60)
+    helper.append_event(backup.log, {"event": "thaw", "epoch": clock[0].timestamp()})
+    assert window.pause_intervals([backup.log], end=clock[0].timestamp()) == [(clock[0].timestamp()-60, clock[0].timestamp())]
+
+
+def test_confirmed_freeze_after_close_does_not_reopen_manifest_pause(tmp_path):
+    import sirui_trading_window as window
+    log = tmp_path / "events.jsonl"
+    for kind, stamp in (("freeze_requested", 1), ("frozen", 2), ("thaw", 10), ("frozen", 11)):
+        helper.append_event(log, {"event": kind, "epoch": stamp})
+    assert window.pause_intervals([log], end=20, start_event="frozen", bounded=False) == [(2, 10)]
+
+
+def test_backup_test_thaw_plan_and_cap_are_forwarded(tmp_path):
+    backup, clock, calls = setup_backup(tmp_path, "2026-10-09T20:00:00+08:00")
+    backup.args.trading_test_window = (clock[0]-timedelta(seconds=2), clock[0]+timedelta(seconds=20))
+    backup.args.trading_test_pause_grace_seconds = 3
+    backup.tick()
+    assert calls[0][1]["planned_thaw_at"] == backup.args.trading_test_window[1]
+    assert calls[0][1]["test_pause_grace_seconds"] == 3
+
+
+def test_observation_tracks_each_day_of_a_long_lived_scope(tmp_path):
+    backup, clock, _ = setup_backup(tmp_path, "2026-10-08T08:50:00+08:00", ("freeze_requested", "thaw"))
+    clock[0] += timedelta(days=1)
+    helper.append_event(backup.log, {"event": "freeze_requested", "epoch": clock[0].timestamp()})
+    backup.tick()
+    assert helper.read_events(backup.log)[-1]["event"] == "thaw_observed"

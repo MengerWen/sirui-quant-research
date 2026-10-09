@@ -86,12 +86,15 @@ def frozen(scope, value):
 
 def run_action(action, unit, log, *, planned_at=None, test_drain_seconds=None,
                now=now_beijing, sleep=time.sleep, resolve=scope_path,
-               mysql=scope_mysql, send_signal=os.kill, cleanup=stop_timers, source="helper"):
+               mysql=scope_mysql, send_signal=os.kill, cleanup=stop_timers, source="helper",
+               planned_thaw_at=None, test_pause_grace_seconds=None):
     started = now()
     plan = planned_at or started.replace(hour=QUIET_WINDOW[action == "thaw"].hour,
                                          minute=QUIET_WINDOW[action == "thaw"].minute,
                                          second=0, microsecond=0)
-    scope = resolve(unit)
+    thaw_plan = planned_thaw_at or started.replace(hour=QUIET_WINDOW[1].hour,
+                                                   minute=QUIET_WINDOW[1].minute, second=0, microsecond=0)
+    scope = None
     drained = {"seen": [], "terminated": [], "killed": []}
     requested = None
 
@@ -104,6 +107,8 @@ def run_action(action, unit, log, *, planned_at=None, test_drain_seconds=None,
                   "freeze_seconds": None if requested is None else (moment-requested).total_seconds(),
                   "test_override": test_drain_seconds is not None or planned_at is not None,
                   "source": source,
+                  "planned_thaw_at": thaw_plan.isoformat(),
+                  "pause_grace_seconds": 900 if test_pause_grace_seconds is None else test_pause_grace_seconds,
                   **extra}
         append_event(log, record)
         print(json.dumps(record, ensure_ascii=False), flush=True)
@@ -113,6 +118,9 @@ def run_action(action, unit, log, *, planned_at=None, test_drain_seconds=None,
         cleanup(unit)
         return 0
 
+    if action == "freeze":
+        emit("freeze_started")
+    scope = resolve(unit)
     if scope is None or not scope.exists():
         return missing()
     if action == "freeze" and test_drain_seconds is None and not is_trading_day(started.date()):
@@ -123,7 +131,6 @@ def run_action(action, unit, log, *, planned_at=None, test_drain_seconds=None,
         return 0
     try:
         if action == "freeze":
-            emit("freeze_started")
             drain_end = (started + timedelta(seconds=test_drain_seconds) if test_drain_seconds is not None
                          else started.replace(hour=MYSQL_DRAIN_END.hour, minute=MYSQL_DRAIN_END.minute,
                                               second=0, microsecond=0))
@@ -154,9 +161,12 @@ def run_action(action, unit, log, *, planned_at=None, test_drain_seconds=None,
                 sleep(0.1)
                 if not scope.exists():
                     return missing()
+            if now() >= thaw_plan:
+                emit("window_elapsed")
+                return 0
             requested = now()
-            emit("freeze_requested")
             (scope / "cgroup.freeze").write_text("1\n")
+            emit("freeze_requested")
             warned = False
             while not frozen(scope, 1):
                 if (scope / "cgroup.freeze").read_text().strip() == "0":
@@ -194,13 +204,18 @@ def main(argv=None):
     parser.add_argument("--log", type=Path, required=True)
     parser.add_argument("--test-planned-at", type=datetime.fromisoformat)
     parser.add_argument("--test-drain-seconds", type=float)
+    parser.add_argument("--test-planned-thaw-at", type=datetime.fromisoformat)
+    parser.add_argument("--test-pause-grace-seconds", type=float)
     args = parser.parse_args(argv)
     if not args.unit.startswith("guard-") or not args.unit.endswith(".scope") or "/" in args.unit:
         parser.error("target must be a guard-*.scope unit")
     if args.test_drain_seconds is not None and args.test_drain_seconds < 0:
         parser.error("test drain seconds must be non-negative")
+    if args.test_pause_grace_seconds is not None and args.test_pause_grace_seconds < 0:
+        parser.error("test pause grace must be non-negative")
     return run_action(args.action, args.unit, args.log, planned_at=args.test_planned_at,
-                      test_drain_seconds=args.test_drain_seconds)
+                      test_drain_seconds=args.test_drain_seconds, planned_thaw_at=args.test_planned_thaw_at,
+                      test_pause_grace_seconds=args.test_pause_grace_seconds)
 
 
 if __name__ == "__main__":

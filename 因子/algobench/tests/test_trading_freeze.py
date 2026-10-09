@@ -59,9 +59,9 @@ def test_freeze_and_idempotent_thaw(tmp_path):
     assert helper.frozen(scope, 0)
 
 
-def test_closed_day_freeze_is_logged_once(tmp_path):
+def test_closed_day_freeze_records_start_and_skip(tmp_path):
     scope, events = invoke(tmp_path, clock=Clock("2026-10-01T08:50:00+08:00"))
-    assert [event["event"] for event in events] == ["non_trading_day"]
+    assert [event["event"] for event in events] == ["freeze_started", "non_trading_day"]
     assert (scope / "cgroup.freeze").read_text().strip() == "0"
 
 
