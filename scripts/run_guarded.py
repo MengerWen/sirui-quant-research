@@ -1363,7 +1363,8 @@ class TradingBackup:
             return
         if _trading_state(events, None)["open"] and not requested:
             append_event(self.log, {"event": "thaw_observed", "source": "guard", "unit": self.unit,
-                                   "epoch": moment.timestamp(), "actual_at": moment.isoformat()})
+                                   "epoch": moment.timestamp(), "actual_at": moment.isoformat(),
+                                   "test_override": bool(self.args.trading_test_window)})
             state["open"], state["ended"] = False, True
         if not self.args.trading_test_window and not is_trading_day(moment.date()):
             return
@@ -1384,7 +1385,8 @@ class TradingBackup:
         self.status["attempts"].append(attempt)
         print(f"TRADING BACKUP {action}: {reason}", file=sys.stderr, flush=True)
         append_event(self.log, {"event": "guard_backup_attempt", "action": action,
-                               "unit": self.unit, "source": "guard_backup", "epoch": moment.timestamp(), **attempt})
+                               "unit": self.unit, "source": "guard_backup", "epoch": moment.timestamp(),
+                               "test_override": bool(self.args.trading_test_window), **attempt})
         def execute():
             try:
                 override = self.args.trading_test_window
@@ -1400,7 +1402,8 @@ class TradingBackup:
                 detail = {"action": action, "at": self.now().isoformat(), "error": str(exc)}
                 self.status["errors"].append(detail)
                 append_event(self.log, {"event": "guard_backup_failed", "unit": self.unit,
-                                       "source": "guard_backup", "epoch": self.now().timestamp(), **detail})
+                                       "source": "guard_backup", "epoch": self.now().timestamp(),
+                                       "test_override": bool(self.args.trading_test_window), **detail})
                 print(f"TRADING BACKUP FAILED: {detail}; retry in {self.status['retry_seconds']}s", file=sys.stderr, flush=True)
         self.workers[action] = self.launch(execute)
 

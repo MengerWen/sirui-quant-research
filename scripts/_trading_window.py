@@ -34,6 +34,10 @@ def read_events(log):
 
 
 def append_event(log, record):
+    actual = datetime.fromtimestamp(float(record["epoch"]), BEIJING).isoformat()
+    record = {"action": None, "source": "helper", "planned_at": actual, "actual_at": actual,
+              "drain": {"seen": [], "terminated": [], "killed": []}, "elapsed_seconds": 0.0,
+              "freeze_seconds": None, "test_override": False, **record}
     log.parent.mkdir(parents=True, exist_ok=True)
     raw = (json.dumps(record, ensure_ascii=False) + "\n").encode("utf-8")
     fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)

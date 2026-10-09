@@ -140,6 +140,7 @@ def test_observed_thaw_uses_request_state_during_incomplete_freeze(tmp_path, req
     assert not calls
     if observed:
         assert helper.read_events(backup.log)[-1]["source"] == "guard"
+        assert helper.read_events(backup.log)[-1]["drain"] == {"seen": [], "terminated": [], "killed": []}
         backup.tick()
         assert [event["event"] for event in helper.read_events(backup.log)].count("thaw_observed") == 1
 
