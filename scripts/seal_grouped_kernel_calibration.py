@@ -17,7 +17,15 @@ def finalize(root, check_processes=True):
     if (root / "SEALED.json").exists():
         raise ValueError("run is already sealed")
     result = json.loads((root / "RESULT.json").read_text(encoding="utf-8"))
-    guard = json.loads((root / "guard_manifest.json").read_text(encoding="utf-8"))
+    guard_text = (root / "guard_manifest.json").read_text(encoding="utf-8").strip()
+    if guard_text.startswith("{"):
+        guard = json.loads(guard_text)
+    else:
+        source = Path(guard_text)
+        if not source.is_absolute() or not source.is_file():
+            raise ValueError("guard manifest pointer is invalid")
+        guard = json.loads(source.read_text(encoding="utf-8"))
+        (root / "evidence/guard_manifest.actual.json").write_bytes(source.read_bytes())
     required = ["launcher.sh", "launcher.log", "launcher.pid", "formal.log", "run_manifest.json", "progress.json",
                 "pack/grouped_kernel_scales_szse_v1.json", "pack/cells.parquet", "pack/cells.csv", "pack/fallback_usage.csv",
                 "models/coefficients.csv", "models/coefficients_vs_precheck.csv",
@@ -64,6 +72,8 @@ def finalize(root, check_processes=True):
     write_json(root / "run_manifest.json", manifest)
     write_json(root / "progress.json", {"status": result["status"], "stage": "accepted", "stages": manifest["stages"]})
     files = sorted({*required, "guard_manifest.json", "RESULT.json"})
+    if (root / "evidence/guard_manifest.actual.json").is_file():
+        files.append("evidence/guard_manifest.actual.json")
     checksums = root / "evidence/SHA256SUMS"
     checksums.write_text("".join(f"{file_sha256(root / item)}  {item}\n" for item in files), encoding="utf-8")
     for item in files:

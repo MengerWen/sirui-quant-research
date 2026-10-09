@@ -219,10 +219,13 @@ def test_end_to_end_outputs_acceptance_and_guard_sealing(tmp_path, config, canar
     with pytest.raises(ValueError, match="guard or scientific"):
         finalize(output, check_processes=False)
     assert not (output / "SEALED.json").exists()
-    write_json(output / "guard_manifest.json", guard)
+    guard_source = tmp_path / "actual_guard.json"
+    write_json(guard_source, guard)
+    (output / "guard_manifest.json").write_text(str(guard_source) + "\n", encoding="utf-8")
     accepted = finalize(output, check_processes=False)
     assert accepted["status"] == ("canary_complete" if canary else "complete")
     assert (output / "SEALED.json").exists() and (output / "evidence/SHA256SUMS").exists()
+    assert (output / "evidence/guard_manifest.actual.json").is_file()
     with pytest.raises(ValueError, match="already sealed"):
         finalize(output, check_processes=False)
 
