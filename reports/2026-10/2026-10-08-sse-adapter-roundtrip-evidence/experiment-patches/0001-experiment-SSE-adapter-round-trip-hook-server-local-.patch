@@ -1,0 +1,355 @@
+From f41f21c3546f31b71e6ca218b7c886f79e7e96d7 Mon Sep 17 00:00:00 2001
+From: experiment <experiment@local>
+Date: Thu, 8 Oct 2026 23:57:09 +0800
+Subject: [PATCH 1/5] experiment: SSE adapter round-trip hook (server-local,
+ not for push)
+
+---
+ .../src/algobench/sse_visibility_mask.py"     | 126 +++++++++++
+ .../src/algobench/szse_sse_roundtrip.py"      | 201 ++++++++++++++++++
+ 2 files changed, 327 insertions(+)
+ create mode 100644 "\345\233\240\345\255\220/algobench/src/algobench/sse_visibility_mask.py"
+ create mode 100644 "\345\233\240\345\255\220/algobench/src/algobench/szse_sse_roundtrip.py"
+
+diff --git "a/\345\233\240\345\255\220/algobench/src/algobench/sse_visibility_mask.py" "b/\345\233\240\345\255\220/algobench/src/algobench/sse_visibility_mask.py"
+new file mode 100644
+index 00000000..41acf114
+--- /dev/null
++++ "b/\345\233\240\345\255\220/algobench/src/algobench/sse_visibility_mask.py"
+@@ -0,0 +1,126 @@
++"""Reduce one SZSE stock-day of company tables to SSE-visible information.
++
++Orders that execute on entry keep executions plus any published residual as
++their quantity. Without a resting residual the order becomes type L at its
++least favourable execution price. A market-order remainder cancelled with the
++last execution is unpublished on SSE: its cancel is removed and the order
++quantity becomes the executed quantity. A market order cancelled without any
++execution is removed entirely. Trades and all other rows are unchanged.
++"""
++from __future__ import annotations
++
++import json
++import os
++
++import numpy as np
++import pandas as pd
++
++
++def _text(series):
++    return series.map(lambda v: v.decode("ascii", "ignore") if isinstance(v, (bytes, bytearray)) else str(v))
++
++
++def _like(series, value):
++    sample = series.dropna().head(1)
++    return value.encode("ascii") if not sample.empty and isinstance(sample.iloc[0], (bytes, bytearray)) else value
++
++
++def mask_tables(order, trade, cancel):
++    order, trade, cancel = order.copy(), trade.copy(), cancel.copy()
++    stats = dict(orders=len(order), aggressive=0, execution_only=0, execution_only_attribute_changed=0,
++                 hidden_remainder=0, unpublished_zero_fill=0, type_changed=0)
++    if order.empty or trade.empty:
++        return order, trade, cancel, stats
++    if order.order_id.duplicated().any():
++        raise ValueError("duplicate SZSE order id")
++    kinds = _text(order.ord_type).str.upper()
++    sides = _text(order.side).str.upper()
++    o_ts = pd.to_datetime(order.data_time)
++    seq = pd.Series(order.seq.to_numpy(np.int64), index=order.order_id.to_numpy(np.int64))
++    t_ts = pd.to_datetime(trade.data_time)
++    day = t_ts.dt.normalize().iloc[0]
++    bid_seq = seq.reindex(trade.bid_id.to_numpy(np.int64)).to_numpy(float)
++    ask_seq = seq.reindex(trade.ask_id.to_numpy(np.int64)).to_numpy(float)
++    continuous = ((t_ts >= day + pd.Timedelta(hours=9, minutes=30)) &
++                  (t_ts < day + pd.Timedelta(hours=14, minutes=57))).to_numpy() & ~np.isnan(bid_seq) & ~np.isnan(ask_seq)
++    executions = pd.DataFrame(dict(
++        aggressor=np.where(bid_seq > ask_seq, trade.bid_id, trade.ask_id)[continuous],
++        qty=trade.qty.to_numpy(np.int64)[continuous], price=trade.price.to_numpy(float)[continuous],
++        ts=t_ts.to_numpy()[continuous]))
++    initial = executions.groupby("aggressor").agg(executed=("qty", "sum"), high=("price", "max"),
++                                                  low=("price", "min"), last_ts=("ts", "max"))
++    c_ts = pd.to_datetime(cancel.data_time)
++    first_cancel = (cancel.assign(_ts=c_ts.to_numpy(), _row=cancel.index)
++                    .sort_values("seq", kind="mergesort").drop_duplicates("order_id")
++                    .set_index("order_id"))
++    row_of = pd.Series(order.index, index=order.order_id.to_numpy(np.int64))
++    limit_text = _like(order.ord_type, "L")
++    drop_orders, drop_cancels = [], []
++    stats["aggressive"] = len(initial)
++    for oid, run in initial.iterrows():
++        i = row_of[oid]
++        kind, qty = kinds[i], int(order.at[i, "qty"])
++        remainder = qty - int(run.executed)
++        convention = float(run.high if sides[i] == "B" else run.low)
++        hidden = (remainder > 0 and kind == "M" and oid in first_cancel.index
++                  and first_cancel.at[oid, "_ts"] == run.last_ts
++                  and int(first_cancel.at[oid, "qty"]) == remainder)
++        if hidden:
++            stats["hidden_remainder"] += 1
++            drop_cancels.append(first_cancel.at[oid, "_row"])
++            order.at[i, "qty"] = int(run.executed)
++        if remainder == 0 or hidden:
++            stats["execution_only"] += 1
++            stats["execution_only_attribute_changed"] += int(kind != "L" or float(order.at[i, "price"]) != convention)
++        if remainder == 0 or hidden or kind == "M":
++            stats["type_changed"] += int(kind != "L")
++            order.at[i, "ord_type"] = limit_text
++            order.at[i, "price"] = convention
++    for i in order.index[(kinds == "M").to_numpy() & ~order.order_id.isin(initial.index).to_numpy()]:
++        oid = int(order.at[i, "order_id"])
++        if oid in first_cancel.index and first_cancel.at[oid, "_ts"] == o_ts[i] \
++                and int(first_cancel.at[oid, "qty"]) == int(order.at[i, "qty"]):
++            stats["unpublished_zero_fill"] += 1
++            drop_orders.append(i)
++            drop_cancels.append(first_cancel.at[oid, "_row"])
++    return (order.drop(index=drop_orders), trade, cancel.drop(index=drop_cancels), stats)
++
++
++def compress_channel_sequence(order, trade, cancel, scale):
++    """Slow the channel message clock by `scale` while keeping every row unique and ordered.
++
++    Factor event distances are channel sequence gaps. A slower SSE channel is
++    emulated by scaling gaps; adjacent rows keep a gap of at least one.
++    """
++    if not 0 < scale < 1:
++        raise ValueError("sequence scale must be in (0, 1)")
++    seqs = np.unique(np.concatenate([frame.seq.to_numpy(np.int64) for frame in (order, trade, cancel)]))
++    steps = np.arange(len(seqs), dtype=np.int64)
++    # Strictly increasing after scaling: mapped - position must be non-decreasing.
++    mapped = np.maximum.accumulate(np.floor(seqs * scale).astype(np.int64) - steps) + steps
++    lookup = pd.Series(mapped, index=seqs)
++    return tuple(frame.assign(seq=lookup.reindex(frame.seq.to_numpy(np.int64)).to_numpy().astype(frame.seq.dtype))
++                 for frame in (order, trade, cancel))
++
++
++def mask_from_environment(order, trade, cancel, *, date, code):
++    """Apply the reduction only when SIRUI_SSE_VISIBILITY_MASK=1; record counts per stock-day.
++
++    SIRUI_SSE_SEQ_SCALE additionally slows the channel message clock.
++    """
++    if os.environ.get("SIRUI_SSE_VISIBILITY_MASK") != "1":
++        return order, trade, cancel
++    order, trade, cancel, stats = mask_tables(order, trade, cancel)
++    scale = os.environ.get("SIRUI_SSE_SEQ_SCALE")
++    if scale:
++        order, trade, cancel = compress_channel_sequence(order, trade, cancel, float(scale))
++        stats["seq_scale"] = float(scale)
++    path = os.environ.get("SIRUI_SSE_VISIBILITY_MASK_LOG")
++    if path:
++        line = json.dumps(dict(date=str(date), code=str(code), **stats)) + "\n"
++        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o664)
++        try:
++            os.write(fd, line.encode("ascii"))
++        finally:
++            os.close(fd)
++    return order, trade, cancel
+diff --git "a/\345\233\240\345\255\220/algobench/src/algobench/szse_sse_roundtrip.py" "b/\345\233\240\345\255\220/algobench/src/algobench/szse_sse_roundtrip.py"
+new file mode 100644
+index 00000000..f4b6d88c
+--- /dev/null
++++ "b/\345\233\240\345\255\220/algobench/src/algobench/szse_sse_roundtrip.py"
+@@ -0,0 +1,201 @@
++"""Round-trip one SZSE stock-day through SSE publication rules and the SSE adapter.
++
++``szse_to_sse_publication`` rewrites SZSE company tables as SSE would publish
++them: no entry message for orders that execute on arrival, a residual A after
++the initial executions, no message for an IOC remainder cancelled with the
++last execution, nothing for a market order cancelled without execution, and
++directed trades. Own messages SSE does not publish are removed from the
++sequence; ``compress`` (< 1) additionally slows the channel clock.
++
++``roundtrip_tables`` feeds the publication to ``algobench.sse_order_flow`` and
++restores the SZSE code, so the production old raw-bank can consume the result.
++Environment hook (formal_panel patch): SIRUI_SSE_ROUNDTRIP=1; optional
++SIRUI_SSE_ROUNDTRIP_COMPRESS and SIRUI_SSE_ROUNDTRIP_CLOCK (adapter clock scale
++applied to the doubled publication sequence; default 0.5 / compress).
++"""
++from __future__ import annotations
++
++import json
++import os
++
++import numpy as np
++import pandas as pd
++
++ORDER_COLUMNS = ["seq", "channel_no", "code", "qty", "price", "data_time", "received_time", "side", "order_id", "ord_type"]
++TRADE_COLUMNS = ["seq", "channel_no", "code", "qty", "price", "data_time", "received_time", "side", "bid_id", "ask_id"]
++CANCEL_COLUMNS = ["seq", "channel_no", "code", "qty", "data_time", "received_time", "side", "order_id"]
++
++
++def _text(series):
++    return series.map(lambda v: v.decode("ascii", "ignore") if isinstance(v, (bytes, bytearray)) else str(v)).str.upper()
++
++
++def _continuous(ts: pd.Series) -> np.ndarray:
++    s = ts.dt.hour * 3600 + ts.dt.minute * 60 + ts.dt.second
++    return ((s >= 34200) & (s <= 41400) | (s >= 46800) & (s < 53820)).to_numpy()
++
++
++def _own_best_prices(order, trade, cancel):
++    """Resting price of SZSE own-best (U) orders from an SZSE-semantics replay."""
++    from snapshot.events import build_event_stream
++    from snapshot.orderbook import OrderBook
++
++    book, prices = OrderBook(strict=False), {}
++    for row in build_event_stream(order, trade, cancel).itertuples(index=False):
++        if row.evtype == "order":
++            book.apply_order(row.order_id, row.side, row.price_i, row.qty, row.ord_type)
++            if str(row.ord_type).upper().startswith("U"):
++                state = book.orders[int(row.order_id)]
++                prices[int(row.order_id)] = state.price_i if state.resting else None
++        elif row.evtype == "trade":
++            book.apply_trade(row.bid_id, row.ask_id, row.qty)
++        else:
++            book.apply_cancel(row.order_id, row.qty)
++    return prices
++
++
++def szse_to_sse_publication(order, trade, cancel, *, compress: float = 1.0):
++    from algobench.paths import ensure_reuse_paths
++    from algobench.sse_order_flow import equivalent_sequence
++
++    ensure_reuse_paths()
++
++    order = order.sort_values("seq").reset_index(drop=True)
++    trade = trade.sort_values("seq").reset_index(drop=True)
++    cancel = cancel.sort_values("seq").reset_index(drop=True)
++    kinds = _text(order.ord_type).str[:1]
++    o_seq = pd.Series(order.seq.to_numpy(np.int64), index=order.order_id.to_numpy(np.int64))
++    t_ts = pd.to_datetime(trade.data_time)
++    bid_seq = o_seq.reindex(trade.bid_id.to_numpy(np.int64)).to_numpy(float)
++    ask_seq = o_seq.reindex(trade.ask_id.to_numpy(np.int64)).to_numpy(float)
++    directed = _continuous(t_ts) & np.isfinite(bid_seq) & np.isfinite(ask_seq)
++    buyer = bid_seq > ask_seq
++    aggressor = np.where(buyer, trade.bid_id, trade.ask_id).astype(np.int64)
++    side = np.where(directed, np.where(buyer, "B", "S"), "N")
++    runs = (pd.DataFrame(dict(aggressor=aggressor[directed], qty=trade.qty.to_numpy(np.int64)[directed],
++                              price=trade.price.to_numpy(float)[directed], seq=trade.seq.to_numpy(np.int64)[directed],
++                              ts=t_ts.to_numpy()[directed]))
++            .groupby("aggressor").agg(executed=("qty", "sum"), last_price=("price", "last"),
++                                      last_seq=("seq", "max"), first_ts=("ts", "min"), last_ts=("ts", "max")))
++    c_ts = pd.to_datetime(cancel.data_time)
++    first_cancel = (cancel.assign(_ts=c_ts.to_numpy(), _row=cancel.index).drop_duplicates("order_id")
++                    .set_index("order_id"))
++    u_prices = _own_best_prices(order, trade, cancel) if (kinds == "U").any() else {}
++
++    removed, drop_orders, drop_cancels, residuals = [], [], [], []
++    stats = dict(orders=len(order), execution_born=0, residuals=0, hidden_remainders=0, zero_fill_market=0,
++                 own_best=0, own_best_unrested=0)
++    new_price = order.price.to_numpy(float).copy()
++    for i, row in enumerate(order.itertuples(index=False)):
++        oid, kind, qty = int(row.order_id), kinds[i], int(row.qty)
++        cancel_hit = first_cancel.loc[oid] if oid in first_cancel.index else None
++        if oid in runs.index:
++            run = runs.loc[oid]
++            stats["execution_born"] += 1
++            removed.append(int(row.seq))
++            drop_orders.append(i)
++            remainder = qty - int(run.executed)
++            if remainder <= 0:
++                continue
++            hidden = (kind == "M" and cancel_hit is not None and cancel_hit._ts == run.last_ts
++                      and int(cancel_hit.qty) == remainder)
++            if hidden:
++                stats["hidden_remainders"] += 1
++                removed.append(int(cancel_hit.seq))
++                drop_cancels.append(int(cancel_hit._row))
++                continue
++            price = float(run.last_price) if kind == "M" else float(row.price)
++            ts = run.first_ts if run.first_ts == run.last_ts else run.last_ts
++            residuals.append(dict(after=int(run.last_seq), channel_no=row.channel_no, code=row.code, qty=remainder,
++                                  price=price, data_time=ts, received_time=row.received_time, side=row.side,
++                                  order_id=oid, ord_type="L"))
++            stats["residuals"] += 1
++        elif kind == "M":
++            if cancel_hit is not None and cancel_hit._ts == pd.Timestamp(row.data_time) and int(cancel_hit.qty) == qty:
++                stats["zero_fill_market"] += 1
++                removed += [int(row.seq), int(cancel_hit.seq)]
++                drop_orders.append(i)
++                drop_cancels.append(int(cancel_hit._row))
++            else:
++                raise ValueError(f"unexecuted SZSE market order without immediate cancel: {oid}")
++        elif kind == "U":
++            stats["own_best"] += 1
++            price = u_prices.get(oid)
++            if price is None:
++                stats["own_best_unrested"] += 1
++                removed.append(int(row.seq))
++                drop_orders.append(i)
++                if cancel_hit is not None:
++                    removed.append(int(cancel_hit.seq))
++                    drop_cancels.append(int(cancel_hit._row))
++            else:
++                new_price[i] = price / 10000
++    pub_order = order.assign(price=new_price, ord_type="L").drop(index=drop_orders)
++    pub_cancel = cancel.drop(index=drop_cancels)
++    # SZSE vendor directions of the rows that survive, in sequence order.
++    vendor = dict(trade=trade.side.to_numpy(), cancel=pub_cancel.side.to_numpy())
++    pub_trade = trade.assign(side=side)
++    # Renumber without the removed own slots, doubled so each residual A can
++    # take the odd slot right after its last initial execution.
++    removed = np.sort(np.asarray(removed, dtype=np.int64))
++
++    def renumber(seqs):
++        seqs = np.asarray(seqs, dtype=np.int64)
++        return 2 * (seqs - np.searchsorted(removed, seqs, side="left"))
++
++    pub_order = pub_order.assign(seq=renumber(pub_order.seq))
++    pub_trade = pub_trade.assign(seq=renumber(pub_trade.seq))
++    pub_cancel = pub_cancel.assign(seq=renumber(pub_cancel.seq))
++    if residuals:
++        extra = pd.DataFrame(residuals)
++        extra["seq"] = renumber(extra.pop("after")) + 1
++        pub_order = pd.concat([pub_order, extra[ORDER_COLUMNS]], ignore_index=True)
++    frames = [pub_order[ORDER_COLUMNS], pub_trade[TRADE_COLUMNS], pub_cancel[CANCEL_COLUMNS]]
++    if compress != 1.0:
++        every = np.sort(np.concatenate([f.seq.to_numpy(np.int64) for f in frames]))
++        lookup = pd.Series(equivalent_sequence(every, compress), index=every)
++        frames = [f.assign(seq=lookup.reindex(f.seq.to_numpy(np.int64)).to_numpy(np.int64)) for f in frames]
++    code = str(order.code.iloc[0]).zfill(6)
++    fake = "6" + code[1:]
++    frames = [f.assign(code=fake).sort_values("seq").reset_index(drop=True) for f in frames]
++    return (*frames, stats, vendor)
++
++
++def roundtrip_tables(order, trade, cancel, *, window_spec, compress=1.0, clock=None):
++    from algobench.sse_order_flow import sse_to_szse_tables
++
++    code = str(order.code.iloc[0]).zfill(6)
++    o, t, c, stats, vendor = szse_to_sse_publication(order, trade, cancel, compress=compress)
++    scale = 0.5 / compress if clock is None else clock
++    out = sse_to_szse_tables(o, t, c, window_spec=window_spec, clock_scale=scale)
++    stats = dict(stats, **{f"adapter_{k}": v for k, v in out.diagnostics.items()})
++    restore = lambda f: f.assign(code=code)
++    if len(out.trade) != len(vendor["trade"]) or len(out.cancel) != len(vendor["cancel"]):
++        raise ValueError("round trip changed the trade or cancel population")
++    return (restore(out.order), restore(out.trade).assign(side=vendor["trade"]),
++            restore(out.cancel).assign(side=vendor["cancel"]), stats)
++
++
++def roundtrip_from_environment(order, trade, cancel, *, date, code, window_spec, fallback):
++    """formal_panel hook: return converted tables, or the fallback on failure (logged)."""
++    if os.environ.get("SIRUI_SSE_ROUNDTRIP") != "1":
++        return fallback(order, trade, cancel, date=date, code=code)
++    compress = float(os.environ.get("SIRUI_SSE_ROUNDTRIP_COMPRESS", "1"))
++    clock = os.environ.get("SIRUI_SSE_ROUNDTRIP_CLOCK")
++    record = dict(date=str(date), code=str(code), compress=compress)
++    try:
++        o, t, c, stats = roundtrip_tables(order, trade, cancel, window_spec=window_spec, compress=compress,
++                                          clock=None if clock is None else float(clock))
++        record.update(status="ok", **stats)
++    except Exception as error:  # record the failure and use the 2026-10-07 masking for this stock-day
++        o, t, c = fallback(order, trade, cancel, date=date, code=code)
++        record.update(status="failed", error=f"{type(error).__name__}: {error}"[:300])
++    path = os.environ.get("SIRUI_SSE_ROUNDTRIP_LOG")
++    if path:
++        line = json.dumps(record, default=lambda v: v.item() if hasattr(v, "item") else str(v)) + "\n"
++        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o664)
++        try:
++            os.write(fd, line.encode("ascii", "replace"))
++        finally:
++            os.close(fd)
++    return o, t, c
+-- 
+2.53.0
+

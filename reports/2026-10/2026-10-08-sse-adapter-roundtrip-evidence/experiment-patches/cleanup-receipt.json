@@ -1,0 +1,359 @@
+{
+  "process_references": [],
+  "process_scan_errors": [],
+  "protected_system_processes": [
+    {
+      "pid": "77727",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "error": "[Errno 13] Permission denied: '/proc/77727/cwd'"
+    },
+    {
+      "pid": "77729",
+      "command": "(sd-pam) ",
+      "error": "[Errno 13] Permission denied: '/proc/77729/cwd'"
+    },
+    {
+      "pid": "3596092",
+      "command": "sshd-session: wenjie@notty               ",
+      "error": "[Errno 13] Permission denied: '/proc/3596092/cwd'"
+    },
+    {
+      "pid": "3634621",
+      "command": "sshd-session: wenjie@notty               ",
+      "error": "[Errno 13] Permission denied: '/proc/3634621/cwd'"
+    }
+  ],
+  "quota_before": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\nDisk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 5897088  10000000 10000000          111055       0       0        \n",
+  "outputs": {
+    "orig": {
+      "progress": {
+        "phase": "complete",
+        "wall_seconds": 514.8892652662471
+      },
+      "passed": true,
+      "business_revision": "4b53deae3dd466dbc966fd84138ee3e8ca0e29fa"
+    },
+    "rt": {
+      "progress": {
+        "phase": "complete",
+        "wall_seconds": 569.8689832370728
+      },
+      "passed": true,
+      "business_revision": "6a6d9b6ecb38850702b7cf542f82ffc1842b1d2f"
+    },
+    "rt-c62": {
+      "progress": {
+        "phase": "complete",
+        "wall_seconds": 549.2074216231704
+      },
+      "passed": true,
+      "business_revision": "6a6d9b6ecb38850702b7cf542f82ffc1842b1d2f"
+    },
+    "rt-c62-fixed": {
+      "progress": {
+        "phase": "complete",
+        "wall_seconds": 746.5216828761622
+      },
+      "passed": true,
+      "business_revision": "6a6d9b6ecb38850702b7cf542f82ffc1842b1d2f"
+    },
+    "rt-off1": {
+      "progress": {
+        "phase": "complete",
+        "wall_seconds": 572.1935856090859
+      },
+      "passed": true,
+      "business_revision": "6a6d9b6ecb38850702b7cf542f82ffc1842b1d2f"
+    },
+    "rt-tv": {
+      "progress": {
+        "phase": "complete",
+        "wall_seconds": 581.6293399808928
+      },
+      "passed": true,
+      "business_revision": "adac07951f516d291173b95154bf73f180c2039e"
+    },
+    "rt-tv1s-fix10": {
+      "progress": {
+        "phase": "complete",
+        "wall_seconds": 557.4329231865704
+      },
+      "passed": true,
+      "business_revision": "9b32837fa3f7fb6f2fa707b76fd56f3b1bd90b56"
+    },
+    "rt-tv-fix10": {
+      "progress": {
+        "phase": "complete",
+        "wall_seconds": 557.0140349147841
+      },
+      "passed": true,
+      "business_revision": "9b32837fa3f7fb6f2fa707b76fd56f3b1bd90b56"
+    },
+    "rt-tv100ms-fix1s": {
+      "progress": {
+        "phase": "complete",
+        "wall_seconds": 576.8859845129773
+      },
+      "passed": true,
+      "business_revision": "9b32837fa3f7fb6f2fa707b76fd56f3b1bd90b56"
+    }
+  },
+  "targets": [
+    {
+      "path": "/home/wenjie/.cache/sse-adapter-roundtrip-20261008",
+      "owner": 1005,
+      "device": 2178,
+      "filesystem": "ext2/ext3",
+      "allocated_bytes": 300298240,
+      "entry_count": 5143
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/sse-roundtrip-orig-2026-06-30",
+      "owner": 1005,
+      "device": 2178,
+      "filesystem": "ext2/ext3",
+      "allocated_bytes": 4096,
+      "entry_count": 1
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/sse-roundtrip-rt-2026-06-30",
+      "owner": 1005,
+      "device": 2178,
+      "filesystem": "ext2/ext3",
+      "allocated_bytes": 4096,
+      "entry_count": 1
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/sse-roundtrip-rt-c62-2026-06-30",
+      "owner": 1005,
+      "device": 2178,
+      "filesystem": "ext2/ext3",
+      "allocated_bytes": 4096,
+      "entry_count": 1
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/sse-roundtrip-rt-c62-fixed-2026-06-30",
+      "owner": 1005,
+      "device": 2178,
+      "filesystem": "ext2/ext3",
+      "allocated_bytes": 4096,
+      "entry_count": 1
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/sse-roundtrip-rt-off1-2026-06-30",
+      "owner": 1005,
+      "device": 2178,
+      "filesystem": "ext2/ext3",
+      "allocated_bytes": 4096,
+      "entry_count": 1
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/sse-roundtrip-rt-tv-2026-06-30",
+      "owner": 1005,
+      "device": 2178,
+      "filesystem": "ext2/ext3",
+      "allocated_bytes": 4096,
+      "entry_count": 1
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/sse-roundtrip-rt-tv1s-fix10-2026-06-30",
+      "owner": 1005,
+      "device": 2178,
+      "filesystem": "ext2/ext3",
+      "allocated_bytes": 4096,
+      "entry_count": 1
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/sse-roundtrip-rt-tv-fix10-2026-06-30",
+      "owner": 1005,
+      "device": 2178,
+      "filesystem": "ext2/ext3",
+      "allocated_bytes": 4096,
+      "entry_count": 1
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/sse-roundtrip-rt-tv100ms-fix1s-2026-06-30",
+      "owner": 1005,
+      "device": 2178,
+      "filesystem": "ext2/ext3",
+      "allocated_bytes": 4096,
+      "entry_count": 1
+    },
+    {
+      "path": "/tmp/sirui-sse-roundtrip-orig-2026-06-30",
+      "owner": 1005,
+      "device": 37,
+      "filesystem": "tmpfs",
+      "allocated_bytes": 0,
+      "entry_count": 1
+    },
+    {
+      "path": "/tmp/sirui-sse-roundtrip-rt-2026-06-30",
+      "owner": 1005,
+      "device": 37,
+      "filesystem": "tmpfs",
+      "allocated_bytes": 0,
+      "entry_count": 1
+    },
+    {
+      "path": "/tmp/sirui-sse-roundtrip-rt-c62-2026-06-30",
+      "owner": 1005,
+      "device": 37,
+      "filesystem": "tmpfs",
+      "allocated_bytes": 0,
+      "entry_count": 1
+    },
+    {
+      "path": "/tmp/sirui-sse-roundtrip-rt-c62-fixed-2026-06-30",
+      "owner": 1005,
+      "device": 37,
+      "filesystem": "tmpfs",
+      "allocated_bytes": 0,
+      "entry_count": 1
+    },
+    {
+      "path": "/tmp/sirui-sse-roundtrip-rt-off1-2026-06-30",
+      "owner": 1005,
+      "device": 37,
+      "filesystem": "tmpfs",
+      "allocated_bytes": 0,
+      "entry_count": 1
+    },
+    {
+      "path": "/tmp/sirui-sse-roundtrip-rt-tv-2026-06-30",
+      "owner": 1005,
+      "device": 37,
+      "filesystem": "tmpfs",
+      "allocated_bytes": 0,
+      "entry_count": 1
+    },
+    {
+      "path": "/tmp/sirui-sse-roundtrip-rt-tv1s-fix10-2026-06-30",
+      "owner": 1005,
+      "device": 37,
+      "filesystem": "tmpfs",
+      "allocated_bytes": 0,
+      "entry_count": 1
+    },
+    {
+      "path": "/tmp/sirui-sse-roundtrip-rt-tv-fix10-2026-06-30",
+      "owner": 1005,
+      "device": 37,
+      "filesystem": "tmpfs",
+      "allocated_bytes": 0,
+      "entry_count": 1
+    },
+    {
+      "path": "/tmp/sirui-sse-roundtrip-rt-tv100ms-fix1s-2026-06-30",
+      "owner": 1005,
+      "device": 37,
+      "filesystem": "tmpfs",
+      "allocated_bytes": 0,
+      "entry_count": 1
+    }
+  ],
+  "bundle_verify": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-roundtrip-20261008/run-logs/experiment-archive-20261009/src.bundle is okay\nThe bundle contains these 6 refs:\na562d49aeb2df255e193274ab29e4f5040c743bb refs/heads/main\na562d49aeb2df255e193274ab29e4f5040c743bb refs/remotes/origin/HEAD\n07bd687dce065c28626140448729d5af9a5b2e4b refs/remotes/origin/codex/ml-norf-performance-v2\ne99a0acad4aaf46a3e9ae7c38d1654891465bdd6 refs/remotes/origin/codex/open5m-calibration-resource-guard\na562d49aeb2df255e193274ab29e4f5040c743bb refs/remotes/origin/main\n9b32837fa3f7fb6f2fa707b76fd56f3b1bd90b56 HEAD\nThe bundle records a complete history.\nThe bundle uses this hash algorithm: sha1\n",
+  "readback_files": 101,
+  "archive": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-roundtrip-20261008/run-logs/experiment-archive-20261009",
+  "readback_sha256sums": "47b8920a15b85bb38f31d76c8f621f945c4a11b6ce1e2693ea063f74008fead5",
+  "bundle_restored_head": "9b32837fa3f7fb6f2fa707b76fd56f3b1bd90b56",
+  "pre_delete_references": [],
+  "pre_delete_protected_system_processes": [
+    {
+      "pid": "77727",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "error": "[Errno 13] Permission denied: '/proc/77727/cwd'"
+    },
+    {
+      "pid": "77729",
+      "command": "(sd-pam) ",
+      "error": "[Errno 13] Permission denied: '/proc/77729/cwd'"
+    },
+    {
+      "pid": "3663332",
+      "command": "sshd-session: wenjie@notty               ",
+      "error": "[Errno 13] Permission denied: '/proc/3663332/cwd'"
+    }
+  ],
+  "deleted": [
+    {
+      "path": "/home/wenjie/.cache/sse-adapter-roundtrip-20261008",
+      "allocated_bytes": 300298240
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/sse-roundtrip-orig-2026-06-30",
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/sse-roundtrip-rt-2026-06-30",
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/sse-roundtrip-rt-c62-2026-06-30",
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/sse-roundtrip-rt-c62-fixed-2026-06-30",
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/sse-roundtrip-rt-off1-2026-06-30",
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/sse-roundtrip-rt-tv-2026-06-30",
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/sse-roundtrip-rt-tv1s-fix10-2026-06-30",
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/sse-roundtrip-rt-tv-fix10-2026-06-30",
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/sse-roundtrip-rt-tv100ms-fix1s-2026-06-30",
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "/tmp/sirui-sse-roundtrip-orig-2026-06-30",
+      "allocated_bytes": 0
+    },
+    {
+      "path": "/tmp/sirui-sse-roundtrip-rt-2026-06-30",
+      "allocated_bytes": 0
+    },
+    {
+      "path": "/tmp/sirui-sse-roundtrip-rt-c62-2026-06-30",
+      "allocated_bytes": 0
+    },
+    {
+      "path": "/tmp/sirui-sse-roundtrip-rt-c62-fixed-2026-06-30",
+      "allocated_bytes": 0
+    },
+    {
+      "path": "/tmp/sirui-sse-roundtrip-rt-off1-2026-06-30",
+      "allocated_bytes": 0
+    },
+    {
+      "path": "/tmp/sirui-sse-roundtrip-rt-tv-2026-06-30",
+      "allocated_bytes": 0
+    },
+    {
+      "path": "/tmp/sirui-sse-roundtrip-rt-tv1s-fix10-2026-06-30",
+      "allocated_bytes": 0
+    },
+    {
+      "path": "/tmp/sirui-sse-roundtrip-rt-tv-fix10-2026-06-30",
+      "allocated_bytes": 0
+    },
+    {
+      "path": "/tmp/sirui-sse-roundtrip-rt-tv100ms-fix1s-2026-06-30",
+      "allocated_bytes": 0
+    }
+  ],
+  "deleted_allocated_bytes": 300335104,
+  "quota_after": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\nDisk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 5603792  10000000 10000000          105903       0       0        \n",
+  "formal_checkout_head_after": "0b52f87992e6613ac83d8293f3b1ac9184493a75"
+}

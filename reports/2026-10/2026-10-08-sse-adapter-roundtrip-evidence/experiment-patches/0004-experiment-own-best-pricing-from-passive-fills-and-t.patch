@@ -1,0 +1,77 @@
+From adac07951f516d291173b95154bf73f180c2039e Mon Sep 17 00:00:00 2001
+From: experiment <experiment@local>
+Date: Fri, 9 Oct 2026 01:01:43 +0800
+Subject: [PATCH 4/5] experiment: own-best pricing from passive fills and
+ time-varying clock (server-local)
+
+---
+ .../src/algobench/szse_sse_roundtrip.py"      | 30 +++++++++++++++++--
+ 1 file changed, 27 insertions(+), 3 deletions(-)
+
+diff --git "a/\345\233\240\345\255\220/algobench/src/algobench/szse_sse_roundtrip.py" "b/\345\233\240\345\255\220/algobench/src/algobench/szse_sse_roundtrip.py"
+index 19db8e33..3b86fb91 100644
+--- "a/\345\233\240\345\255\220/algobench/src/algobench/szse_sse_roundtrip.py"
++++ "b/\345\233\240\345\255\220/algobench/src/algobench/szse_sse_roundtrip.py"
+@@ -81,6 +81,12 @@ def szse_to_sse_publication(order, trade, cancel, *, compress: float = 1.0):
+     first_cancel = (cancel.assign(_ts=c_ts.to_numpy(), _row=cancel.index).drop_duplicates("order_id")
+                     .set_index("order_id"))
+     u_prices = _own_best_prices(order, trade, cancel) if (kinds == "U").any() else {}
++    # A resting order cannot move: a later passive fill fixes an own-best order's
++    # price better than the replay's view of the own side at arrival.
++    for oid in order.order_id[kinds.eq("U").to_numpy()].astype(np.int64):
++        legs = trade.loc[(trade.bid_id.eq(oid) | trade.ask_id.eq(oid)) & (aggressor != oid)]
++        if len(legs):
++            u_prices[int(oid)] = int(round(float(legs.price.iloc[0]) * 10000))
+ 
+     removed, drop_orders, drop_cancels, residuals = [], [], [], []
+     stats = dict(orders=len(order), execution_born=0, residuals=0, hidden_remainders=0, zero_fill_market=0,
+@@ -152,7 +158,22 @@ def szse_to_sse_publication(order, trade, cancel, *, compress: float = 1.0):
+         pub_order = pd.concat([pub_order, extra[ORDER_COLUMNS]], ignore_index=True)
+     frames = [f.assign(received_time=f.received_time if "received_time" in f else f.data_time)[cols]
+               for f, cols in ((pub_order, ORDER_COLUMNS), (pub_trade, TRADE_COLUMNS), (pub_cancel, CANCEL_COLUMNS))]
+-    if compress != 1.0:
++    if isinstance(compress, dict):
++        # Time-varying clock: each gap between consecutive own messages shrinks by
++        # the SSE/SZSE channel-rate ratio of the bucket the later message falls in.
++        every = pd.concat([f[["seq", "data_time"]] for f in frames]).sort_values("seq")
++        ts = pd.to_datetime(every.data_time)
++        start = ts.dt.normalize() + pd.Timedelta(compress["start"])
++        bucket = ((ts - start).dt.total_seconds() // compress["bucket_seconds"]).astype(int).to_numpy()
++        factors = np.asarray(compress["factors"], dtype=float)
++        factor = np.where((bucket >= 0) & (bucket < len(factors)), factors[np.clip(bucket, 0, len(factors) - 1)],
++                          compress["default"])
++        seqs = every.seq.to_numpy(np.int64)
++        gaps = np.maximum(1, np.round(np.diff(seqs) * factor[1:])).astype(np.int64)
++        mapped = np.concatenate([[int(seqs[0] * compress["default"])], int(seqs[0] * compress["default"]) + np.cumsum(gaps)])
++        lookup = pd.Series(mapped, index=seqs)
++        frames = [f.assign(seq=lookup.reindex(f.seq.to_numpy(np.int64)).to_numpy(np.int64)) for f in frames]
++    elif compress != 1.0:
+         every = np.sort(np.concatenate([f.seq.to_numpy(np.int64) for f in frames]))
+         lookup = pd.Series(equivalent_sequence(every, compress), index=every)
+         frames = [f.assign(seq=lookup.reindex(f.seq.to_numpy(np.int64)).to_numpy(np.int64)) for f in frames]
+@@ -166,7 +187,7 @@ def roundtrip_tables(order, trade, cancel, *, window_spec, compress=1.0, clock=N
+     from algobench.sse_order_flow import sse_to_szse_tables
+ 
+     o, t, c, stats, vendor = szse_to_sse_publication(order, trade, cancel, compress=compress)
+-    scale = 0.5 / compress if clock is None else clock
++    scale = (0.5 / (compress["default"] if isinstance(compress, dict) else compress)) if clock is None else clock
+     out = sse_to_szse_tables(o, t, c, window_spec=window_spec, clock_scale=scale)
+     stats = dict(stats, **{f"adapter_{k}": v for k, v in out.diagnostics.items()})
+     code = order.code.iloc[0]
+@@ -194,9 +215,12 @@ def roundtrip_from_environment(order, trade, cancel, *, date, code, window_spec,
+     if os.environ.get("SIRUI_SSE_ROUNDTRIP") != "1":
+         return fallback(order, trade, cancel, date=date, code=code)
+     compress = float(os.environ.get("SIRUI_SSE_ROUNDTRIP_COMPRESS", "1"))
++    profile = os.environ.get("SIRUI_SSE_ROUNDTRIP_CLOCK_PROFILE")
++    if profile:
++        compress = json.load(open(profile, encoding="utf-8"))
+     clock = os.environ.get("SIRUI_SSE_ROUNDTRIP_CLOCK")
+     offset = int(os.environ.get("SIRUI_SSE_ROUNDTRIP_PRICE_OFFSET_TICKS", "0"))
+-    record = dict(date=str(date), code=str(code), compress=compress)
++    record = dict(date=str(date), code=str(code), compress=compress if not isinstance(compress, dict) else "profile")
+     try:
+         o, t, c, stats = roundtrip_tables(order, trade, cancel, window_spec=window_spec, compress=compress,
+                                           clock=None if clock is None else float(clock), price_offset_ticks=offset)
+-- 
+2.53.0
+

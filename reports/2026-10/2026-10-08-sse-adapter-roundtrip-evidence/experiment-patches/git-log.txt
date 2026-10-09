@@ -1,0 +1,39 @@
+commit 9b32837fa3f7fb6f2fa707b76fd56f3b1bd90b56
+Author:     experiment <experiment@local>
+AuthorDate: Fri Oct 9 01:14:33 2026 +0800
+Commit:     experiment <experiment@local>
+CommitDate: Fri Oct 9 01:14:33 2026 +0800
+
+    experiment: adapter clock profile from main 93cd3711 and 10 s correction hook (server-local)
+
+commit adac07951f516d291173b95154bf73f180c2039e
+Author:     experiment <experiment@local>
+AuthorDate: Fri Oct 9 01:01:43 2026 +0800
+Commit:     experiment <experiment@local>
+CommitDate: Fri Oct 9 01:01:43 2026 +0800
+
+    experiment: own-best pricing from passive fills and time-varying clock (server-local)
+
+commit 6a6d9b6ecb38850702b7cf542f82ffc1842b1d2f
+Author:     experiment <experiment@local>
+AuthorDate: Fri Oct 9 00:17:17 2026 +0800
+Commit:     experiment <experiment@local>
+CommitDate: Fri Oct 9 00:17:17 2026 +0800
+
+    experiment: production-schema round trip and price offset option (server-local)
+
+commit 4b53deae3dd466dbc966fd84138ee3e8ca0e29fa
+Author:     experiment <experiment@local>
+AuthorDate: Thu Oct 8 23:57:28 2026 +0800
+Commit:     experiment <experiment@local>
+CommitDate: Thu Oct 8 23:57:28 2026 +0800
+
+    experiment: call the round-trip hook in formal_panel (server-local)
+
+commit f41f21c3546f31b71e6ca218b7c886f79e7e96d7
+Author:     experiment <experiment@local>
+AuthorDate: Thu Oct 8 23:57:09 2026 +0800
+Commit:     experiment <experiment@local>
+CommitDate: Thu Oct 8 23:57:09 2026 +0800
+
+    experiment: SSE adapter round-trip hook (server-local, not for push)

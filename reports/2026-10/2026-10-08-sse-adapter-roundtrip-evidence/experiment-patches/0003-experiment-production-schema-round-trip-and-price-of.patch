@@ -1,0 +1,90 @@
+From 6a6d9b6ecb38850702b7cf542f82ffc1842b1d2f Mon Sep 17 00:00:00 2001
+From: experiment <experiment@local>
+Date: Fri, 9 Oct 2026 00:17:17 +0800
+Subject: [PATCH 3/5] experiment: production-schema round trip and price offset
+ option (server-local)
+
+---
+ .../src/algobench/szse_sse_roundtrip.py"      | 32 +++++++++++++------
+ 1 file changed, 23 insertions(+), 9 deletions(-)
+
+diff --git "a/\345\233\240\345\255\220/algobench/src/algobench/szse_sse_roundtrip.py" "b/\345\233\240\345\255\220/algobench/src/algobench/szse_sse_roundtrip.py"
+index f4b6d88c..19db8e33 100644
+--- "a/\345\233\240\345\255\220/algobench/src/algobench/szse_sse_roundtrip.py"
++++ "b/\345\233\240\345\255\220/algobench/src/algobench/szse_sse_roundtrip.py"
+@@ -107,7 +107,7 @@ def szse_to_sse_publication(order, trade, cancel, *, compress: float = 1.0):
+             price = float(run.last_price) if kind == "M" else float(row.price)
+             ts = run.first_ts if run.first_ts == run.last_ts else run.last_ts
+             residuals.append(dict(after=int(run.last_seq), channel_no=row.channel_no, code=row.code, qty=remainder,
+-                                  price=price, data_time=ts, received_time=row.received_time, side=row.side,
++                                  price=price, data_time=ts, received_time=getattr(row, "received_time", ts), side=row.side,
+                                   order_id=oid, ord_type="L"))
+             stats["residuals"] += 1
+         elif kind == "M":
+@@ -150,30 +150,43 @@ def szse_to_sse_publication(order, trade, cancel, *, compress: float = 1.0):
+         extra = pd.DataFrame(residuals)
+         extra["seq"] = renumber(extra.pop("after")) + 1
+         pub_order = pd.concat([pub_order, extra[ORDER_COLUMNS]], ignore_index=True)
+-    frames = [pub_order[ORDER_COLUMNS], pub_trade[TRADE_COLUMNS], pub_cancel[CANCEL_COLUMNS]]
++    frames = [f.assign(received_time=f.received_time if "received_time" in f else f.data_time)[cols]
++              for f, cols in ((pub_order, ORDER_COLUMNS), (pub_trade, TRADE_COLUMNS), (pub_cancel, CANCEL_COLUMNS))]
+     if compress != 1.0:
+         every = np.sort(np.concatenate([f.seq.to_numpy(np.int64) for f in frames]))
+         lookup = pd.Series(equivalent_sequence(every, compress), index=every)
+         frames = [f.assign(seq=lookup.reindex(f.seq.to_numpy(np.int64)).to_numpy(np.int64)) for f in frames]
+-    code = str(order.code.iloc[0]).zfill(6)
++    code = _text(order.code.iloc[:1]).iloc[0].zfill(6)
+     fake = "6" + code[1:]
+     frames = [f.assign(code=fake).sort_values("seq").reset_index(drop=True) for f in frames]
+     return (*frames, stats, vendor)
+ 
+ 
+-def roundtrip_tables(order, trade, cancel, *, window_spec, compress=1.0, clock=None):
++def roundtrip_tables(order, trade, cancel, *, window_spec, compress=1.0, clock=None, price_offset_ticks=0):
+     from algobench.sse_order_flow import sse_to_szse_tables
+ 
+-    code = str(order.code.iloc[0]).zfill(6)
+     o, t, c, stats, vendor = szse_to_sse_publication(order, trade, cancel, compress=compress)
+     scale = 0.5 / compress if clock is None else clock
+     out = sse_to_szse_tables(o, t, c, window_spec=window_spec, clock_scale=scale)
+     stats = dict(stats, **{f"adapter_{k}": v for k, v in out.diagnostics.items()})
+-    restore = lambda f: f.assign(code=code)
++    code = order.code.iloc[0]
++
++    def restore(frame, like):
++        # Same columns and code value as the production extraction.
++        return frame.assign(code=code)[list(like.columns)]
++
++    if price_offset_ticks:
++        # Alternative convention: orders executed on entry without a residual get a
++        # limit one or more ticks beyond their least favourable execution price.
++        born = set(out.order.order_id) - set(o.order_id)  # no published A: executed on entry
++        mask = out.order.order_id.isin(born)
++        sign = out.order.side.map({"B": 1, "S": -1}).fillna(0)
++        out.order.loc[mask, "price"] = (out.order.price + sign * 0.01 * price_offset_ticks)[mask].round(4)
++        stats["price_offset_orders"] = int(mask.sum())
+     if len(out.trade) != len(vendor["trade"]) or len(out.cancel) != len(vendor["cancel"]):
+         raise ValueError("round trip changed the trade or cancel population")
+-    return (restore(out.order), restore(out.trade).assign(side=vendor["trade"]),
+-            restore(out.cancel).assign(side=vendor["cancel"]), stats)
++    return (restore(out.order, order), restore(out.trade.assign(side=vendor["trade"]), trade),
++            restore(out.cancel.assign(side=vendor["cancel"]), cancel), stats)
+ 
+ 
+ def roundtrip_from_environment(order, trade, cancel, *, date, code, window_spec, fallback):
+@@ -182,10 +195,11 @@ def roundtrip_from_environment(order, trade, cancel, *, date, code, window_spec,
+         return fallback(order, trade, cancel, date=date, code=code)
+     compress = float(os.environ.get("SIRUI_SSE_ROUNDTRIP_COMPRESS", "1"))
+     clock = os.environ.get("SIRUI_SSE_ROUNDTRIP_CLOCK")
++    offset = int(os.environ.get("SIRUI_SSE_ROUNDTRIP_PRICE_OFFSET_TICKS", "0"))
+     record = dict(date=str(date), code=str(code), compress=compress)
+     try:
+         o, t, c, stats = roundtrip_tables(order, trade, cancel, window_spec=window_spec, compress=compress,
+-                                          clock=None if clock is None else float(clock))
++                                          clock=None if clock is None else float(clock), price_offset_ticks=offset)
+         record.update(status="ok", **stats)
+     except Exception as error:  # record the failure and use the 2026-10-07 masking for this stock-day
+         o, t, c = fallback(order, trade, cancel, date=date, code=code)
+-- 
+2.53.0
+

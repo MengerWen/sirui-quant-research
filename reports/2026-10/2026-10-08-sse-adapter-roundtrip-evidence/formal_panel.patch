@@ -1,6 +1,8 @@
---- a/因子/algobench/src/algobench/formal_panel.py
-+++ b/因子/algobench/src/algobench/formal_panel.py
-@@ -1608,10 +1608,16 @@
+diff --git "a/\345\233\240\345\255\220/algobench/src/algobench/formal_panel.py" "b/\345\233\240\345\255\220/algobench/src/algobench/formal_panel.py"
+index fee2b112..47f92eea 100644
+--- "a/\345\233\240\345\255\220/algobench/src/algobench/formal_panel.py"
++++ "b/\345\233\240\345\255\220/algobench/src/algobench/formal_panel.py"
+@@ -1608,10 +1608,15 @@ class FormalPanelConsumer:
          )
  
          event_started = time.perf_counter()
