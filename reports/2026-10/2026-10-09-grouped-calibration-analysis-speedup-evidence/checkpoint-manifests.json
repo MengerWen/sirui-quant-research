@@ -1,0 +1,489 @@
+{
+  "predictions": {
+    "status": "complete",
+    "stage": "predictions",
+    "identity": {
+      "schema": "grouped_calibration_analysis_checkpoint_v1",
+      "revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+      "panel_sha256": "1c1700c32d440c5c2b18387ac20143242254ae866bd3ae774759474a2b96ee9e",
+      "config_sha256": "7aaf8b6ed4471ebecd104b91792bd12f55f9613059387f5300a3c1fd81bcaa43",
+      "solvers": {
+        "SIRUI_PRECHECK_FIT_SOLVER": "highs-ipm",
+        "SIRUI_PRECHECK_MECHANISM_SOLVER": "highs-ipm"
+      },
+      "source_sha256": {
+        "scripts/run_grouped_calibration_precheck_analysis.py": "0af3f5b9613edb426f0e3a6c37851eac64224eb470efcfb936271fb91727983b",
+        "scripts/_grouped_calibration_checkpoints.py": "b7eae89e75a5c0270c7daabaa7c15a92fbbe7b6e72acb722f4376b2a732e9c14",
+        "因子/algobench/src/algobench/grouped_calibration_precheck.py": "859c13981bf7d8a7b258f173b54cd46228833b9bff21eb312a7571cac552d46c"
+      }
+    },
+    "seconds": 1666.777249906212,
+    "tables": {
+      "coefficients": {
+        "path": "coefficients.parquet",
+        "rows": 4400,
+        "columns": [
+          "alpha",
+          "fold",
+          "feature",
+          "coefficient",
+          "standardized_coefficient",
+          "train_mean",
+          "train_std",
+          "kernel",
+          "model"
+        ],
+        "bytes": 103714,
+        "sha256": "3b776326f474ff60a33d37500c7b6ffdc336c73ab987cf2cd6fc42cf9fb36a7c"
+      },
+      "prediction_fits": {
+        "path": "prediction_fits.parquet",
+        "rows": 150,
+        "columns": [
+          "alpha",
+          "fold",
+          "train_available",
+          "train_used",
+          "training_sample_sha256",
+          "train_stocks",
+          "test_stocks",
+          "seconds",
+          "kernel",
+          "model",
+          "oof_fit"
+        ],
+        "bytes": 11817,
+        "sha256": "e30cd02a1a45087bcb1f696a78ecd9848ba60ba34ffc180bafd22a8b02361b7f"
+      },
+      "coefficient_stability": {
+        "path": "coefficient_stability.parquet",
+        "rows": 880,
+        "columns": [
+          "kernel",
+          "model",
+          "alpha",
+          "feature",
+          "min",
+          "max"
+        ],
+        "bytes": 18784,
+        "sha256": "14bcb035d41c22c404ee81b4e9ee40e524ba922aebb9c136c90894f27f8ef6bd"
+      },
+      "prediction_scores": {
+        "path": "prediction_scores.parquet",
+        "rows": 25,
+        "columns": [
+          "alpha",
+          "fold",
+          "oof_fit",
+          "seconds",
+          "kernel",
+          "model",
+          "selected_penalty"
+        ],
+        "bytes": 4995,
+        "sha256": "bafeabb7cc2c551a451546edbfcab811583896fcd4b2479a2aba4092ebc96213"
+      },
+      "predictions": {
+        "path": "predictions.parquet",
+        "rows": 42990300,
+        "columns": [
+          "date",
+          "code",
+          "prediction",
+          "kernel",
+          "model",
+          "alpha"
+        ],
+        "bytes": 400052535,
+        "sha256": "83ffd3bbb27c79cde70577d80b866845889eb5be494da0b70f3ee7321ee52f6d"
+      },
+      "selected_predictions": {
+        "path": "selected_predictions.parquet",
+        "rows": 1719612,
+        "columns": [
+          "date",
+          "code",
+          "pred_theta_wall_seconds__slim",
+          "pred_theta_wall_seconds__full",
+          "pred_theta_wall_seconds__daily",
+          "pred_theta_wall_seconds__slim_market",
+          "pred_theta_events__slim",
+          "pred_theta_events__full",
+          "pred_theta_events__daily",
+          "pred_theta_events__slim_market",
+          "pred_theta_qty__slim",
+          "pred_theta_price_ticks__slim",
+          "pred_theta_price_ticks__full",
+          "pred_theta_bbo_ticks__slim",
+          "pred_theta_bbo_ticks__full"
+        ],
+        "bytes": 187649729,
+        "sha256": "45ddbe01f9add4548e028a12cfc3bb71d238771a9d491a44c655888c1a3d6926"
+      }
+    },
+    "completed_at": "2026-10-09T11:33:18.979389+00:00"
+  },
+  "stock": {
+    "status": "complete",
+    "stage": "stock",
+    "identity": {
+      "schema": "grouped_calibration_analysis_checkpoint_v1",
+      "revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+      "panel_sha256": "1c1700c32d440c5c2b18387ac20143242254ae866bd3ae774759474a2b96ee9e",
+      "config_sha256": "7aaf8b6ed4471ebecd104b91792bd12f55f9613059387f5300a3c1fd81bcaa43",
+      "solvers": {
+        "SIRUI_PRECHECK_FIT_SOLVER": "highs-ipm",
+        "SIRUI_PRECHECK_MECHANISM_SOLVER": "highs-ipm"
+      },
+      "source_sha256": {
+        "scripts/run_grouped_calibration_precheck_analysis.py": "0af3f5b9613edb426f0e3a6c37851eac64224eb470efcfb936271fb91727983b",
+        "scripts/_grouped_calibration_checkpoints.py": "b7eae89e75a5c0270c7daabaa7c15a92fbbe7b6e72acb722f4376b2a732e9c14",
+        "因子/algobench/src/algobench/grouped_calibration_precheck.py": "859c13981bf7d8a7b258f173b54cd46228833b9bff21eb312a7571cac552d46c"
+      }
+    },
+    "seconds": 172.27621818054467,
+    "tables": {
+      "stock_curves": {
+        "path": "stock_curves.parquet",
+        "rows": 360,
+        "columns": [
+          "kernel",
+          "scheme_id",
+          "requested_k",
+          "mode",
+          "valid_stocks",
+          "valid_stock_days",
+          "stock_equal__abs_e_median",
+          "stock_equal__abs_e_mean",
+          "stock_equal__abs_e_p90",
+          "stock_equal__abs_v_median",
+          "stock_equal__v_zero_fraction",
+          "stock_day_weighted__abs_e_median",
+          "stock_day_weighted__abs_e_mean",
+          "stock_day_weighted__abs_e_p90",
+          "stock_day_weighted__abs_v_median",
+          "stock_day_weighted__v_zero_fraction",
+          "fallback_stock_day_fraction",
+          "fallback_reasons",
+          "distinct_centers",
+          "half_integer_groups",
+          "registration",
+          "actual_k"
+        ],
+        "bytes": 41451,
+        "sha256": "716fdaec0972c186af40fb5f98b74d3c6ac7b830ca695aacbae13a33fa580e17"
+      },
+      "group_support": {
+        "path": "group_support.parquet",
+        "rows": 2322,
+        "columns": [
+          "group",
+          "center",
+          "stock_count",
+          "stock_days",
+          "days",
+          "positive_pairs",
+          "all_stock_days",
+          "kernel",
+          "scheme_id",
+          "registration",
+          "requested_k",
+          "mode"
+        ],
+        "bytes": 60625,
+        "sha256": "e39467352effdd69d8a938fdc40b28acc892146c1107d415dfed478f2e7d07b7"
+      },
+      "stock_errors": {
+        "path": "stock_errors.parquet",
+        "rows": 1059936,
+        "columns": [
+          "code",
+          "e_i",
+          "g_lt",
+          "g_le",
+          "valid_days",
+          "v_i",
+          "kernel",
+          "scheme_id",
+          "requested_k",
+          "mode",
+          "registration"
+        ],
+        "bytes": 11498065,
+        "sha256": "e9abad4f2e6db5ee3a565a4fb47a0d495eb212c869e8febfc0513fc69a97d2a9"
+      },
+      "boundaries": {
+        "path": "boundaries.parquet",
+        "rows": 345,
+        "columns": [
+          "kernel",
+          "scheme_id",
+          "registration",
+          "requested_k",
+          "mode",
+          "edges",
+          "actual_k"
+        ],
+        "bytes": 19661,
+        "sha256": "4ffd51093dc2a55991cf1901acbda42b19fc2a8d830db24535228d6e6a5ca885"
+      },
+      "annual_centers": {
+        "path": "annual_centers.parquet",
+        "rows": 5949,
+        "columns": [
+          "group",
+          "center",
+          "stock_count",
+          "stock_days",
+          "days",
+          "positive_pairs",
+          "year",
+          "kernel",
+          "scheme_id",
+          "registration",
+          "requested_k",
+          "mode"
+        ],
+        "bytes": 125885,
+        "sha256": "3ed4d61cf9b683379f33be2ef5213035fe7b8ecc33a5606479a0957393ceeef1"
+      }
+    },
+    "completed_at": "2026-10-09T11:36:18.631861+00:00"
+  },
+  "mechanisms": {
+    "status": "complete",
+    "stage": "mechanisms",
+    "identity": {
+      "schema": "grouped_calibration_analysis_checkpoint_v1",
+      "revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+      "panel_sha256": "1c1700c32d440c5c2b18387ac20143242254ae866bd3ae774759474a2b96ee9e",
+      "config_sha256": "7aaf8b6ed4471ebecd104b91792bd12f55f9613059387f5300a3c1fd81bcaa43",
+      "solvers": {
+        "SIRUI_PRECHECK_FIT_SOLVER": "highs-ipm",
+        "SIRUI_PRECHECK_MECHANISM_SOLVER": "highs-ipm"
+      },
+      "source_sha256": {
+        "scripts/run_grouped_calibration_precheck_analysis.py": "0af3f5b9613edb426f0e3a6c37851eac64224eb470efcfb936271fb91727983b",
+        "scripts/_grouped_calibration_checkpoints.py": "b7eae89e75a5c0270c7daabaa7c15a92fbbe7b6e72acb722f4376b2a732e9c14",
+        "因子/algobench/src/algobench/grouped_calibration_precheck.py": "859c13981bf7d8a7b258f173b54cd46228833b9bff21eb312a7571cac552d46c"
+      }
+    },
+    "seconds": 541.0789520693943,
+    "tables": {
+      "mechanism_correlations": {
+        "path": "mechanism_correlations.parquet",
+        "rows": 15,
+        "columns": [
+          "kernel",
+          "outcome",
+          "feature",
+          "spearman",
+          "stock_days"
+        ],
+        "bytes": 3932,
+        "sha256": "f74c088fbcf163726f176618613c81f59bbb7c31e3aceb9e638646a6008cc900"
+      },
+      "mechanism_bins": {
+        "path": "mechanism_bins.parquet",
+        "rows": 300,
+        "columns": [
+          "bin",
+          "x",
+          "y",
+          "stock_days",
+          "kernel",
+          "outcome",
+          "feature"
+        ],
+        "bytes": 10550,
+        "sha256": "aba3be820485ef5f1f8d539a0d772efac7fb958c176326f2030585acb72ecae7"
+      },
+      "price_slopes": {
+        "path": "price_slopes.parquet",
+        "rows": 4,
+        "columns": [
+          "kernel",
+          "price_range",
+          "slope",
+          "intercept",
+          "stock_days"
+        ],
+        "bytes": 3525,
+        "sha256": "5b42a8190ccde342a0acd9b7735718c4146739cf35858101b6608b56f25dce2a"
+      },
+      "quantity_atoms": {
+        "path": "quantity_atoms.parquet",
+        "rows": 20,
+        "columns": [
+          "median",
+          "stock_days",
+          "ln_ratio_k"
+        ],
+        "bytes": 2728,
+        "sha256": "179d9c9fb659aeedb182f184bc4750b37ed8884f60fc34cf531cc2e0b6f8cdf4"
+      }
+    },
+    "completed_at": "2026-10-09T11:45:21.692813+00:00"
+  },
+  "market": {
+    "status": "complete",
+    "stage": "market",
+    "identity": {
+      "schema": "grouped_calibration_analysis_checkpoint_v1",
+      "revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+      "panel_sha256": "1c1700c32d440c5c2b18387ac20143242254ae866bd3ae774759474a2b96ee9e",
+      "config_sha256": "7aaf8b6ed4471ebecd104b91792bd12f55f9613059387f5300a3c1fd81bcaa43",
+      "solvers": {
+        "SIRUI_PRECHECK_FIT_SOLVER": "highs-ipm",
+        "SIRUI_PRECHECK_MECHANISM_SOLVER": "highs-ipm"
+      },
+      "source_sha256": {
+        "scripts/run_grouped_calibration_precheck_analysis.py": "0af3f5b9613edb426f0e3a6c37851eac64224eb470efcfb936271fb91727983b",
+        "scripts/_grouped_calibration_checkpoints.py": "b7eae89e75a5c0270c7daabaa7c15a92fbbe7b6e72acb722f4376b2a732e9c14",
+        "因子/algobench/src/algobench/grouped_calibration_precheck.py": "859c13981bf7d8a7b258f173b54cd46228833b9bff21eb312a7571cac552d46c"
+      }
+    },
+    "seconds": 0.7121166177093983,
+    "tables": {
+      "daily_centers": {
+        "path": "daily_centers.parquet",
+        "rows": 601,
+        "columns": [
+          "date",
+          "theta_wall_seconds__median",
+          "theta_events__median",
+          "theta_qty__median",
+          "theta_price_ticks__median",
+          "theta_bbo_ticks__median",
+          "theta_marketability_ticks__median",
+          "log_trades_t1",
+          "log_amount_t1",
+          "log_range_t1",
+          "log_gap_t1",
+          "log_lots_t1",
+          "log_trades_mean5_t1",
+          "log_amount_mean5_t1",
+          "log_range_mean5_t1",
+          "log_gap_mean5_t1",
+          "log_lots_mean5_t1"
+        ],
+        "bytes": 76698,
+        "sha256": "70a5ce8e3c693039120c4be3574587ca56e02634797db67e35cc737068921f67"
+      },
+      "market_correlations": {
+        "path": "market_correlations.parquet",
+        "rows": 60,
+        "columns": [
+          "kernel",
+          "feature",
+          "pearson",
+          "days"
+        ],
+        "bytes": 3589,
+        "sha256": "d8bb64b008adfb6ae1fce975cbd530a1a138b86f97523edf6f20bc0f7fe1fe03"
+      },
+      "market_curves": {
+        "path": "market_curves.parquet",
+        "rows": 420,
+        "columns": [
+          "kernel",
+          "feature",
+          "requested_k",
+          "quarter_loo_abs_log_error",
+          "in_sample_abs_log_error"
+        ],
+        "bytes": 9740,
+        "sha256": "2814c66e12b3a673122f4746aaacd542a637a4efcfd239930f02a223fb83bd2d"
+      }
+    },
+    "completed_at": "2026-10-09T11:45:23.647791+00:00"
+  },
+  "cells": {
+    "status": "complete",
+    "stage": "cells",
+    "identity": {
+      "schema": "grouped_calibration_analysis_checkpoint_v1",
+      "revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+      "panel_sha256": "1c1700c32d440c5c2b18387ac20143242254ae866bd3ae774759474a2b96ee9e",
+      "config_sha256": "7aaf8b6ed4471ebecd104b91792bd12f55f9613059387f5300a3c1fd81bcaa43",
+      "solvers": {
+        "SIRUI_PRECHECK_FIT_SOLVER": "highs-ipm",
+        "SIRUI_PRECHECK_MECHANISM_SOLVER": "highs-ipm"
+      },
+      "source_sha256": {
+        "scripts/run_grouped_calibration_precheck_analysis.py": "0af3f5b9613edb426f0e3a6c37851eac64224eb470efcfb936271fb91727983b",
+        "scripts/_grouped_calibration_checkpoints.py": "b7eae89e75a5c0270c7daabaa7c15a92fbbe7b6e72acb722f4376b2a732e9c14",
+        "因子/algobench/src/algobench/grouped_calibration_precheck.py": "859c13981bf7d8a7b258f173b54cd46228833b9bff21eb312a7571cac552d46c"
+      }
+    },
+    "seconds": 543.9372656838968,
+    "tables": {
+      "cell_support": {
+        "path": "cell_support.parquet",
+        "rows": 100464,
+        "columns": [
+          "kernel",
+          "scheme_id",
+          "requested_k",
+          "mode",
+          "market_feature",
+          "market_k",
+          "group",
+          "selected_days",
+          "supported_days",
+          "unsupported_cell_days",
+          "stocks_median",
+          "stocks_min",
+          "pairs_median",
+          "pairs_min",
+          "valid_stocks",
+          "valid_stock_days",
+          "stock_equal__abs_e_median",
+          "stock_equal__abs_e_mean",
+          "stock_equal__abs_e_p90",
+          "stock_equal__abs_v_median",
+          "stock_equal__v_zero_fraction",
+          "stock_day_weighted__abs_e_median",
+          "stock_day_weighted__abs_e_mean",
+          "stock_day_weighted__abs_e_p90",
+          "stock_day_weighted__abs_v_median",
+          "stock_day_weighted__v_zero_fraction"
+        ],
+        "bytes": 7257828,
+        "sha256": "ed0f97514aa95557e1e65f5d98ca546b6686ecb59fb1b9a729d6386c42b30e02"
+      },
+      "cell_errors": {
+        "path": "cell_errors.parquet",
+        "rows": 6240,
+        "columns": [
+          "kernel",
+          "scheme_id",
+          "requested_k",
+          "mode",
+          "market_feature",
+          "market_k",
+          "valid_stocks",
+          "valid_stock_days",
+          "stock_equal__abs_e_median",
+          "stock_equal__abs_e_mean",
+          "stock_equal__abs_e_p90",
+          "stock_equal__abs_v_median",
+          "stock_equal__v_zero_fraction",
+          "stock_day_weighted__abs_e_median",
+          "stock_day_weighted__abs_e_mean",
+          "stock_day_weighted__abs_e_p90",
+          "stock_day_weighted__abs_v_median",
+          "stock_day_weighted__v_zero_fraction",
+          "fallback_stock_day_fraction",
+          "fallback_reasons",
+          "distinct_centers",
+          "half_integer_groups"
+        ],
+        "bytes": 315424,
+        "sha256": "b813cd5e914951f849fe4b8e2093aae7fc7184e7ae274a0cb57865dc993d91d8"
+      }
+    },
+    "completed_at": "2026-10-09T11:54:29.214005+00:00"
+  }
+}

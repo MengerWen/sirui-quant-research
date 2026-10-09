@@ -1,0 +1,40 @@
+{
+  "controller_stage": "computation_complete",
+  "controller_pid": 61132,
+  "controller_alive": false,
+  "lock_exists": false,
+  "snapshot": {
+    "launcher_alive": false,
+    "tasks": []
+  },
+  "seal": {
+    "sealed": true,
+    "status": "complete",
+    "revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+    "checkout_revision": "05fae1d155e53fd8e4fc943447f15c711bd1fec5",
+    "input_checkout_revision": "8040e8b7d35fa9aa95956944c4f00407abd30251",
+    "config_sha256": "7aaf8b6ed4471ebecd104b91792bd12f55f9613059387f5300a3c1fd81bcaa43",
+    "panel_sha256": "1c1700c32d440c5c2b18387ac20143242254ae866bd3ae774759474a2b96ee9e",
+    "result_sha256": "b23d957b53f2d5c23b7a53bf3042dbfd4f3140e0754a3081dc64d116db4c678c",
+    "run_manifest_sha256": "a7586c843898632437243facd337174aacca4e8238b6022f3ca19ad0371af0c2",
+    "evidence_sha256sums": "evidence/SHA256SUMS",
+    "evidence_sha256sums_sha256": "2268f9dbf737d4e319c285330dc58d09995db83557338b52faffc5d012e83782",
+    "validation_path": "evidence/analysis-speedup-final-validation.json",
+    "validation_sha256": "7596503b47fbcfdf501212c228171571f49898ee4ea0907df26fba3733915eb6",
+    "sealed_at_utc": "2026-10-09T12:05:21.880414+00:00",
+    "checked_file_count": 709,
+    "hash_check_exit_code": 0,
+    "date_count": 601,
+    "stock_days": 1719612,
+    "counts": {
+      "parquet": 21,
+      "csv": 21,
+      "plots": 9,
+      "checkpoint_stages": 5,
+      "l2_receipts": 601
+    },
+    "guard_success": true,
+    "policy": "run root immutable after sealing; checkpoints and reusable inputs retained"
+  },
+  "checked_at_utc": "2026-10-09T12:07:07.269063+00:00"
+}

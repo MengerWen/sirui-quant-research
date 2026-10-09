@@ -1,0 +1,10 @@
+Running as unit: guard-gc-analysis-optimized-01c7e85b-6a45e440.scope; invocation ID: 436a231fd73f4eb8a6e790dbdc50545f
+{"stage": "predictions", "seconds": 1666.777249906212}
+{"stage": "stock", "seconds": 172.27621818054467}
+{"task": "price_slope", "kernel": "theta_price_ticks", "price_range": "lt5", "stock_days": 248098, "seconds": 18.35934670548886}
+{"task": "price_slope", "kernel": "theta_bbo_ticks", "price_range": "lt5", "stock_days": 248829, "seconds": 25.589166373945773}
+{"task": "price_slope", "kernel": "theta_price_ticks", "price_range": "ge5", "stock_days": 1455155, "seconds": 247.3975958833471}
+{"task": "price_slope", "kernel": "theta_bbo_ticks", "price_range": "ge5", "stock_days": 1455519, "seconds": 531.1201693657786}
+{"stage": "mechanisms", "seconds": 541.0789520693943}
+{"stage": "market", "seconds": 0.7121166177093983}
+{"stage": "cells", "seconds": 543.9372656838968}
