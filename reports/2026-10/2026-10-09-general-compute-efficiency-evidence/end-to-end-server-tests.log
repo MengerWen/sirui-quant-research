@@ -1,0 +1,107 @@
+.......                                                                  [100%]/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/_pytest/unraisableexception.py:67: PytestUnraisableExceptionWarning: Exception ignored while finalizing file <test_bounded_page_io.test_page_budget_splits_disjoint_codes_and_never_returns_partial_data.<locals>.Input object at 0x719dcbd61ad0>: None
+
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/tests/test_bounded_page_io.py", line 62, in close
+    output.seek(0); output.truncate(); output.write(owner.stdout.getvalue()); output.seek(0)
+    ~~~~~~~~~~~^^^
+ValueError: I/O operation on closed file.
+
+
+  warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/_pytest/unraisableexception.py:67: PytestUnraisableExceptionWarning: Exception ignored while finalizing file <test_bounded_page_io.test_page_budget_splits_disjoint_codes_and_never_returns_partial_data.<locals>.Input object at 0x719dcbd126b0>: None
+
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/tests/test_bounded_page_io.py", line 62, in close
+    output.seek(0); output.truncate(); output.write(owner.stdout.getvalue()); output.seek(0)
+    ~~~~~~~~~~~^^^
+ValueError: I/O operation on closed file.
+
+
+  warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+
+=============================== warnings summary ===============================
+tests/test_bounded_page_io.py::test_page_budget_splits_disjoint_codes_and_never_returns_partial_data[incremental]
+  /home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/_pytest/unraisableexception.py:67: PytestUnraisableExceptionWarning: Exception ignored while finalizing file <test_bounded_page_io.test_page_budget_splits_disjoint_codes_and_never_returns_partial_data.<locals>.Input object at 0x719dcbd12980>: None
+  
+  Traceback (most recent call last):
+    File "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/bounded_page_io.py", line 180, in load
+      return _read_one(page, **kwargs)
+    File "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/bounded_page_io.py", line 109, in _read_one
+      parts = [frame for frame in frames if not frame.empty]
+                                  ^^^^^^
+    File "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/io.py", line 812, in _iter_pyarrow_frames
+      reader = pacsv.open_csv(
+          source,
+      ...<10 lines>...
+          ),
+      )
+    File "pyarrow/_csv.pyx", line 1433, in pyarrow._csv.open_csv
+    File "pyarrow/_csv.pyx", line 1291, in pyarrow._csv.CSVStreamingReader._open
+      self.reader = <shared_ptr[CRecordBatchReader]> GetResultValue(
+    File "pyarrow/error.pxi", line 155, in pyarrow.lib.pyarrow_internal_check_status
+    File "pyarrow/error.pxi", line 89, in pyarrow.lib.check_status
+      RestorePyError(status)
+    File "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/bounded_page_io.py", line 63, in readinto
+      raise PageBudgetExceeded("Doris page exceeded row or byte budget")
+  snapshot.bounded_page_io.PageBudgetExceeded: Doris page exceeded row or byte budget
+  
+  During handling of the above exception, another exception occurred:
+  
+  Traceback (most recent call last):
+    File "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/tests/test_bounded_page_io.py", line 62, in close
+      output.seek(0); output.truncate(); output.write(owner.stdout.getvalue()); output.seek(0)
+      ~~~~~~~~~~~^^^
+  ValueError: I/O operation on closed file.
+  
+  
+    warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+
+tests/test_bounded_page_io.py::test_page_budget_splits_disjoint_codes_and_never_returns_partial_data[incremental]
+  /home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/_pytest/unraisableexception.py:67: PytestUnraisableExceptionWarning: Exception ignored while finalizing file <test_bounded_page_io.test_page_budget_splits_disjoint_codes_and_never_returns_partial_data.<locals>.Input object at 0x719dcbd11cb0>: None
+  
+  Traceback (most recent call last):
+    File "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/tests/test_bounded_page_io.py", line 62, in close
+      output.seek(0); output.truncate(); output.write(owner.stdout.getvalue()); output.seek(0)
+      ~~~~~~~~~~~^^^
+  ValueError: I/O operation on closed file.
+  
+  
+    warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+
+tests/test_bounded_page_io.py::test_page_budget_splits_disjoint_codes_and_never_returns_partial_data[buffered]
+  /home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/_pytest/unraisableexception.py:67: PytestUnraisableExceptionWarning: Exception ignored while finalizing file <test_bounded_page_io.test_page_budget_splits_disjoint_codes_and_never_returns_partial_data.<locals>.Input object at 0x719dcbd61b70>: None
+  
+  Traceback (most recent call last):
+    File "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/bounded_page_io.py", line 180, in load
+      return _read_one(page, **kwargs)
+    File "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/bounded_page_io.py", line 102, in _read_one
+      data = io.BufferedReader(raw, buffer_size=1 << 20).read()
+    File "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/bounded_page_io.py", line 63, in readinto
+      raise PageBudgetExceeded("Doris page exceeded row or byte budget")
+  snapshot.bounded_page_io.PageBudgetExceeded: Doris page exceeded row or byte budget
+  
+  During handling of the above exception, another exception occurred:
+  
+  Traceback (most recent call last):
+    File "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/tests/test_bounded_page_io.py", line 62, in close
+      output.seek(0); output.truncate(); output.write(owner.stdout.getvalue()); output.seek(0)
+      ~~~~~~~~~~~^^^
+  ValueError: I/O operation on closed file.
+  
+  
+    warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+
+tests/test_bounded_page_io.py::test_page_budget_splits_disjoint_codes_and_never_returns_partial_data[buffered]
+  /home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/_pytest/unraisableexception.py:67: PytestUnraisableExceptionWarning: Exception ignored while finalizing file <test_bounded_page_io.test_page_budget_splits_disjoint_codes_and_never_returns_partial_data.<locals>.Input object at 0x719dcbd618f0>: None
+  
+  Traceback (most recent call last):
+    File "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/tests/test_bounded_page_io.py", line 62, in close
+      output.seek(0); output.truncate(); output.write(owner.stdout.getvalue()); output.seek(0)
+      ~~~~~~~~~~~^^^
+  ValueError: I/O operation on closed file.
+  
+  
+    warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+7 passed, 4 warnings in 0.69s
