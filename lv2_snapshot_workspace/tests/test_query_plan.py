@@ -621,6 +621,8 @@ def test_telemetry_append_contains_only_performance_metadata(tmp_path) -> None:
         "drain_seconds": 0.0,
         "parse_seconds": 0.0,
         "grouping_seconds": 0.0,
+        "max_completed_query_rows": 0,
+        "max_completed_query_bytes": 0,
     }
     assert "raw" not in payload
 

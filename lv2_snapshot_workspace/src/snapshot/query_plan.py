@@ -283,7 +283,7 @@ class QueryPlan:
         )
 
     def code_range_pages(self) -> tuple[tuple[str, ...], ...]:
-        """Split the sorted universe into contiguous, non-overlapping pages."""
+        """Return the fixed-width starting layout; research reads adapt at runtime."""
 
         if self.code_range_page_size is None or self.codes is None:
             raise ValueError("plan does not page by code range")
@@ -405,6 +405,8 @@ class QueryTelemetry:
     drain_seconds: float = 0.0
     parse_seconds: float = 0.0
     grouping_seconds: float = 0.0
+    max_completed_query_rows: int = 0
+    max_completed_query_bytes: int = 0
 
 
 @dataclass(frozen=True)
@@ -1083,6 +1085,8 @@ def _iter_code_range_pages(
                         drain_seconds=sum(item.drain_seconds for item in metrics_list),
                         parse_seconds=sum(item.parse_seconds for item in metrics_list),
                         grouping_seconds=sum(item.grouping_seconds for item in metrics_list),
+                        max_completed_query_rows=max(item.max_completed_query_rows for item in metrics_list),
+                        max_completed_query_bytes=max(item.max_completed_query_bytes for item in metrics_list),
                     )
                 )
     finally:

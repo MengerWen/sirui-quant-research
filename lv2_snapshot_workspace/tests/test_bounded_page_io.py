@@ -57,24 +57,30 @@ def test_bounded_reader_preserves_values_types_and_stock_row_order(parser):
 @pytest.mark.parametrize("parser", ["incremental", "buffered"])
 def test_page_budget_splits_disjoint_codes_and_never_returns_partial_data(parser):
     class Input(io.BytesIO):
+        def __init__(self, process):
+            super().__init__()
+            self.output = process.stdout
+
         def close(self):
+            if self.closed:
+                return
             sql = self.getvalue().decode()
             lo, hi = re.findall(r"code (?:>=|<=) '([0-9]{6})'", sql)
-            owner.stdout = io.BytesIO(b"".join(
+            data = b"".join(
                 line + b"\n" for line in DATA.splitlines() if lo <= line.split(b"\t")[2].decode() <= hi
-            ))
+            )
             # The reader already holds the pipe; replace its contents in place.
-            output.seek(0); output.truncate(); output.write(owner.stdout.getvalue()); output.seek(0)
-            owner.stdout = output
+            self.output.seek(0)
+            self.output.truncate()
+            self.output.write(data)
+            self.output.seek(0)
+            super().close()
 
     def factory(*args, **kwargs):
-        nonlocal owner, output
         owner = Process(b"")
-        output = owner.stdout
-        owner.stdin = Input()
+        owner.stdin = Input(owner)
         return owner
 
-    owner, output = None, None
     metrics = gateway.StreamMetrics()
     actual = load_bounded_code_range(spec(), popen_factory=factory, max_rows=3,
                                      page_parser=parser, metrics=metrics)
@@ -142,6 +148,13 @@ def test_query_budget_cannot_overlap_the_quiet_window():
     now = gateway.datetime(2026, 10, 9, 8, 49, tzinfo=gateway.BEIJING)
     assert seconds_until_page_allowed(120, now) == 46 * 60
     assert seconds_until_page_allowed(30, now) == 0
+
+
+@pytest.mark.parametrize("kwargs", [{"max_rows": 1_000_001}, {"max_bytes": (64 << 20) + 1},
+                                   {"query_timeout_seconds": 121}])
+def test_query_budget_cannot_exceed_shared_policy(kwargs):
+    with pytest.raises(ValueError, match="shared page"):
+        load_bounded_code_range(spec(), **kwargs)
 
 
 @pytest.mark.skipif(os.name != "posix", reason="company server uses Linux account locks")

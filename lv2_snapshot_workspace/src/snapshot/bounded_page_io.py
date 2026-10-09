@@ -4,6 +4,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from dataclasses import replace
 import io
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -131,6 +132,12 @@ def _read_one(
             metrics.query_count += 1
             metrics.bytes_read += raw.bytes_read
             metrics.read_rows += raw.lines + int(bool(raw.bytes_read) and raw.last_byte != b"\n")
+            if completed and returncode == 0:
+                metrics.max_completed_query_rows = max(
+                    metrics.max_completed_query_rows,
+                    raw.lines + int(bool(raw.bytes_read) and raw.last_byte != b"\n"),
+                )
+                metrics.max_completed_query_bytes = max(metrics.max_completed_query_bytes, raw.bytes_read)
             if metrics.query_count == 1:
                 metrics.first_row_seconds = raw.first_byte_seconds
             metrics.drain_seconds += time.perf_counter() - started
@@ -177,6 +184,10 @@ def load_bounded_code_range(
         raise ValueError("arrow_threads must be an integer within 1..16")
     if min(max_bytes, max_rows, parser_block_size, query_timeout_seconds) <= 0:
         raise ValueError("page budgets must be positive")
+    if (not isinstance(max_bytes, int) or not isinstance(max_rows, int)
+            or not math.isfinite(query_timeout_seconds) or max_bytes > MAX_PAGE_BYTES
+            or max_rows > MAX_PAGE_ROWS or query_timeout_seconds > QUERY_TIMEOUT_SECONDS):
+        raise ValueError("budgets cannot exceed shared page policy")
     arrow_threads = 4 if arrow_threads is None else arrow_threads
     current = metrics if metrics is not None else gateway.StreamMetrics()
     for name in vars(gateway.StreamMetrics()):

@@ -148,6 +148,8 @@ class StreamMetrics:
     drain_seconds: float = 0.0
     parse_seconds: float = 0.0
     grouping_seconds: float = 0.0
+    max_completed_query_rows: int = 0
+    max_completed_query_bytes: int = 0
 
 
 def validate_date(value: str) -> str:
