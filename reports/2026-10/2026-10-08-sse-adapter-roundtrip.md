@@ -2,7 +2,7 @@
 
 结论：适配器端到端可用。2026-06-30 全市场往返（深市 → 沪市发布格式 → 沪市重建 → 适配器 → 正式旧库代码）与 10/07 降级实验几乎一致：模型 258 列中 232 列秩相关 ≥0.99，与降级面板直接对比最低 0.9985。消息时钟需要分通道、分时段校正。R8（0.1 秒压缩、1 秒校正）已完成，模型 221 列 ≥0.99，A 类 217 列全部达标，B 类只有 1/9 达标，范围 0.9671–0.9914。工程默认先用可配置的 1 秒分段；这只是目前验证过的实用起点，尚不能保证 B 类全部 ≥0.99。研究决定：接受本次已测偏差，保留 B 类 9 列；这些列仍须标明交易所和时钟口径。另测了 f16/f42 的约定加权：最优 p≈0.3 时模型列 ≥0.99 从 232 增到 236，收益小、计算量翻倍，不建议采用。
 
-适配器 `因子/algobench/src/algobench/sse_order_flow.py`（提交 `a562d49a`）把沪市一个股票日的三张表还原成深市格式，交给现有深市正式代码计算旧因子。它还没有接入正式入口；沪市股票在冻结参数里也没有结构尺度，正式接入前需要先做沪市结构标定。
+适配器 `因子/algobench/src/algobench/sse_order_flow.py`（提交 `a562d49a`）把沪市一个股票日的三张表还原成深市格式，交给现有深市正式代码计算旧因子。工程入口已接入，详见 [工程说明](2026-10-09-sse-old-bank-engineering.md)。沪市股票在冻结参数里没有独立结构尺度，真实评分必须先通过沪市结构标定；本轮不启动标定。
 
 ---
 
@@ -64,7 +64,7 @@ R0（实验副本不开转换）与正式面板 2,220 个数值列逐值相同�
 
 **五、结论与后续**
 
-- 适配器（`a562d49a`、`93cd3711`）可以作为沪市旧库接入的委托流层。正式接入还需要：入口和事件前态按代码前缀走沪市分支的地方改为识别适配器输出；沪市结构参数标定（冻结参数只含深市）；实时取两市分通道流速做时钟校正。
+- 适配器（`a562d49a`、`93cd3711`）是沪市旧库接入的委托流层。正式入口、事件前态和生命周期按显式 `sse-visible-v1` 标记选择深市语义，并提供分通道时钟估计。真实沪市运行仍需独立结构参数、核标定和适用沪市的正式报价证据。
 - 时钟校正按通道、按时段分段，工程默认 1 秒，可配置。R2/R3 说明均匀压缩可以用逆系数校正；R5 的全天单一系数只恢复 212 列；R6 的 10 秒校正恢复 A 类，但不能跟上 1 秒流速变化；R7 的 10 秒压缩与同粒度校正恢复 232 列；R8 的 1 秒校正面对 0.1 秒变化恢复 221 列，B 类仍有 8 列低于 0.99。依据支持“校正粒度需要跟上流速变化”，不能推出 1 秒已经足够，也不能把尚未验证的 0.1 秒校正写成已验收默认值。
 - B 类 9 列保留，接受本次已测偏差。R8 的最低相关为 0.9671，验证只有一个股票日，尚无真实沪市样本外模型证据；保留时须记录交易所与时钟口径，后续用真实沪市样本复核。保留因子不代表沪市结构参数已经通过标定。
 - f16/f42 约定加权不采用。
@@ -87,4 +87,4 @@ R8 的 `progress.json.phase=complete`、`result.json.passed=true`；往返日志
 
 **复现**
 
-服务器：wenjie。实验副本 `/home/wenjie/.cache/sse-adapter-roundtrip-20261008/src`（`a562d49a` 加本地实验提交，适配器与 main `93cd3711` 一致），输出 `/home/wenjie/hdd-store/outputs/sirui/sse-adapter-roundtrip-20261008/<变体>-2026-06-30`。证据目录 [2026-10-08-sse-adapter-roundtrip-evidence/](2026-10-08-sse-adapter-roundtrip-evidence/)：`szse_sse_roundtrip.py`（转换器与入口钩子）、`formal_panel.patch`、`run_roundtrip.sh`、`check_roundtrip_synthetic.py`、`check_roundtrip_real.py`、`summarize_roundtrip.py`、`blend_conventions.py`，以及 `results/` 下的逐列对比、流速分段数据和时钟配置。
+服务器：wenjie。实验源码（`a562d49a` 加五个本地实验提交）保存在 `/home/wenjie/hdd-store/outputs/sirui/sse-adapter-roundtrip-20261008/run-logs/experiment-archive-20261009/` 的 Git bundle 与源码包中，恢复方法见 `RESTORE.md`。系统盘副本已按 [清理回执](2026-10-09-sse-roundtrip-cleanup.md) 删除；九次运行输出 `/home/wenjie/hdd-store/outputs/sirui/sse-adapter-roundtrip-20261008/<变体>-2026-06-30`。证据目录 [2026-10-08-sse-adapter-roundtrip-evidence/](2026-10-08-sse-adapter-roundtrip-evidence/)：`szse_sse_roundtrip.py`（转换器与入口钩子）、`formal_panel.patch`、`run_roundtrip.sh`、`check_roundtrip_synthetic.py`、`check_roundtrip_real.py`、`summarize_roundtrip.py`、`blend_conventions.py`，以及 `results/` 下的逐列对比、流速分段数据和时钟配置。

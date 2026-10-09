@@ -1,0 +1,412 @@
+{
+  "time": "2026-10-09T19:19:45.102274+08:00",
+  "execution_revision": "7d958bd722c83db37d6bf95147c8fb8636f9432d",
+  "production": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/shards/date=2026-06-30.parquet",
+  "production_sha256": "ede059d87e4c6411fd76df2a6fa655d0547dce2cadd5531e1c25b3c1d180e4fc",
+  "production_numeric_columns": 2220,
+  "stocks": [
+    {
+      "code": "000001",
+      "exact_columns": 288,
+      "mismatched_columns": [],
+      "max_absolute_difference": 0,
+      "run_root": "/home/wenjie/hdd-store/outputs/sirui/sse-old-bank-engineering-20261009/000001-2026-06-30",
+      "business_revision": "7d958bd722c83db37d6bf95147c8fb8636f9432d",
+      "result_passed": true,
+      "progress": {
+        "phase": "complete",
+        "wall_seconds": 29.956577238626778
+      },
+      "run_sha256": "0571fa5dc42bb83ec6c319fa41ace8b2dd12a2969c37205ab9d17b33fc80ba6c",
+      "queries": [
+        {
+          "bytes_read": 756135,
+          "code_count": 1,
+          "data_time_intervals": [
+            {
+              "end_exclusive": "2026-06-30 09:35:00",
+              "start_inclusive": null
+            }
+          ],
+          "data_time_intervals_fingerprint": "aee5883dc40654eb065007f816a606c6c222fec3292e9af33b5d02cfc1890783",
+          "data_time_upper_bound": null,
+          "date": "2026-06-30",
+          "discarded_rows": 0,
+          "drain_seconds": 0.07075454946607351,
+          "elapsed_seconds": 0.30185803677886724,
+          "first_row_seconds": 0.06590430438518524,
+          "grouping_seconds": 0.0057398369535803795,
+          "max_completed_query_bytes": 756135,
+          "max_completed_query_rows": 11302,
+          "parse_seconds": 0.22492888011038303,
+          "parser_threads_per_query": 4,
+          "peak_rss_bytes": 4424183808,
+          "planned_tables": [
+            "order",
+            "trade",
+            "cancel"
+          ],
+          "query_count": 1,
+          "query_pushdown_fallback": false,
+          "read_rows": 11302,
+          "retained_rows": 11302,
+          "rows": 11302,
+          "table": "order",
+          "table_parallelism": 1
+        },
+        {
+          "bytes_read": 238755,
+          "code_count": 1,
+          "data_time_intervals": [
+            {
+              "end_exclusive": "2026-06-30 09:35:00",
+              "start_inclusive": null
+            }
+          ],
+          "data_time_intervals_fingerprint": "aee5883dc40654eb065007f816a606c6c222fec3292e9af33b5d02cfc1890783",
+          "data_time_upper_bound": null,
+          "date": "2026-06-30",
+          "discarded_rows": 0,
+          "drain_seconds": 0.0693574845790863,
+          "elapsed_seconds": 0.1782595757395029,
+          "first_row_seconds": 0.06684278510510921,
+          "grouping_seconds": 0.0023654960095882416,
+          "max_completed_query_bytes": 238755,
+          "max_completed_query_rows": 3240,
+          "parse_seconds": 0.10623375605791807,
+          "parser_threads_per_query": 4,
+          "peak_rss_bytes": 4424183808,
+          "planned_tables": [
+            "order",
+            "trade",
+            "cancel"
+          ],
+          "query_count": 1,
+          "query_pushdown_fallback": false,
+          "read_rows": 3240,
+          "retained_rows": 3240,
+          "rows": 3240,
+          "table": "trade",
+          "table_parallelism": 1
+        },
+        {
+          "bytes_read": 136759,
+          "code_count": 1,
+          "data_time_intervals": [
+            {
+              "end_exclusive": "2026-06-30 09:35:00",
+              "start_inclusive": null
+            }
+          ],
+          "data_time_intervals_fingerprint": "aee5883dc40654eb065007f816a606c6c222fec3292e9af33b5d02cfc1890783",
+          "data_time_upper_bound": null,
+          "date": "2026-06-30",
+          "discarded_rows": 0,
+          "drain_seconds": 0.018985002301633358,
+          "elapsed_seconds": 0.027891065925359726,
+          "first_row_seconds": 0.01656753569841385,
+          "grouping_seconds": 0.002489469014108181,
+          "max_completed_query_bytes": 136759,
+          "max_completed_query_rows": 2395,
+          "parse_seconds": 0.006167097017168999,
+          "parser_threads_per_query": 4,
+          "peak_rss_bytes": 4424183808,
+          "planned_tables": [
+            "order",
+            "trade",
+            "cancel"
+          ],
+          "query_count": 1,
+          "query_pushdown_fallback": false,
+          "read_rows": 2395,
+          "retained_rows": 2395,
+          "rows": 2395,
+          "table": "cancel",
+          "table_parallelism": 1
+        }
+      ],
+      "query_count": 3,
+      "table_rows": {
+        "cancel": 2395,
+        "order": 11302,
+        "trade": 3240
+      },
+      "quote_validation": {
+        "coarser_tick_suspicion_count": 0,
+        "credential_present": false,
+        "exemption_counts": {
+          "delisting_consolidation_first_day": 0,
+          "ipo_first_five_days": 1,
+          "other_rule_3_3_15": 0,
+          "relisting_first_day": 0
+        },
+        "exemption_unresolved_count": 0,
+        "expected_stock_count": 1,
+        "failures": [],
+        "finer_tick_conflict_count": 0,
+        "metadata_conflicting_count": 0,
+        "metadata_covered_count": 2894,
+        "metadata_missing_count": 0,
+        "post_round_tick_alignment_failure_count": 0,
+        "pre_round_scaled_fractional_count": 879,
+        "price_unit_semantics": "normalized_quote_tick_v1",
+        "round_half_up_applied_count": 20223,
+        "round_half_up_corrected_count": 1844,
+        "rqdata_invalid_tick_size_count": 0,
+        "rqdata_license_source": "server_secure_runtime",
+        "rqdata_match_count": 2894,
+        "rqdata_mismatch_count": 0,
+        "rqdata_unavailable_count": 0,
+        "rqdatac_basic_sha256": "e4d7ecc7186fc7d16ce86e4365d1a9cb5fad854426bc893ba566f4e2a7cc3372",
+        "rqdatac_version": "3.5.3.1",
+        "rule_clauses": [
+          "3.3.11"
+        ],
+        "rule_hit_count": 2894,
+        "rule_source_sha256": [
+          "7018114a6e11deb239c2a72e71e49defc6e8841b3e2c093b3bbf809282c67222"
+        ],
+        "rule_uncovered_count": 0,
+        "schema_version": "formal_quote_tick_daily_validation_v1",
+        "source_evidence": {
+          "cached_source_manifest": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-roundtrip-20261008/orig-2026-06-30/panel_win0930_0935/shards/date=2026-06-30.telemetry.json.gz",
+          "cached_source_manifest_sha256": "578c45069234244b0142e0166710d38b4cc20f8660c4aa76d19e9d4fd6b41440",
+          "cached_source_panel_sha256": "ede059d87e4c6411fd76df2a6fa655d0547dce2cadd5531e1c25b3c1d180e4fc",
+          "counters_scope": "source_full_universe",
+          "daily_bar_history_end": "2026-06-30",
+          "daily_bar_history_row_count": 89666,
+          "daily_bar_history_start": "2026-05-16",
+          "daily_bar_query_sha256": "bd81a45f1959c179e1cc7de1e4e7ca512a544c5a43473d28bb850a09d9915c7b",
+          "daily_bar_source": "DorisL1.daily_bar",
+          "rqdatac_basic_path": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/rqdatac/services/basic.py",
+          "rule_3315_exemption_catalog_path": "/home/wenjie/.cache/sse-adapter-roundtrip-20261008/src/\u56e0\u5b50/algobench/configs/szse_quote_tick_exemptions_v1.yaml",
+          "rule_3315_exemption_catalog_sha256": "5709c2dfe66882d1ab18f997ff7320ceee3b823b43fe61674b3a4aebb6a7ebb4",
+          "rule_3315_explicit_exemption_count": 0,
+          "rule_3315_explicit_exemptions": [],
+          "selected_codes": [
+            "000001"
+          ],
+          "source_expected_stock_count": 2894,
+          "source_validation_hash": "1af922cc76022be79a0c6c315b49376adddb3b1553def246b61e56f42fe03a5d",
+          "target_daily_bar_absence_reasons": {},
+          "target_daily_bar_missing_codes": [],
+          "target_daily_bar_missing_count": 0,
+          "target_daily_bar_observed_count": 2894
+        },
+        "status": "passed",
+        "target_daily_bar_missing_count": 0,
+        "target_daily_bar_missing_reason_counts": {},
+        "target_daily_bar_missing_unresolved_count": 0,
+        "target_daily_bar_observed_count": 2894,
+        "target_date": "2026-06-30",
+        "thin_evidence_count": 2,
+        "validation_hash": "606281c6ccd1a33e102693ef466bb57b9fb3fb95b47d1c84731eabf1a956d689",
+        "validation_scope": "inherited_stock_subset"
+      },
+      "runner_wall_seconds": 29.956577238626778
+    },
+    {
+      "code": "300750",
+      "exact_columns": 288,
+      "mismatched_columns": [],
+      "max_absolute_difference": 0,
+      "run_root": "/home/wenjie/hdd-store/outputs/sirui/sse-old-bank-engineering-20261009/300750-2026-06-30",
+      "business_revision": "7d958bd722c83db37d6bf95147c8fb8636f9432d",
+      "result_passed": true,
+      "progress": {
+        "phase": "complete",
+        "wall_seconds": 45.51635396294296
+      },
+      "run_sha256": "430633170329d2cdcc713683ea4a279b3a903452e0f85324167a197b6524b2ac",
+      "queries": [
+        {
+          "bytes_read": 2740414,
+          "code_count": 1,
+          "data_time_intervals": [
+            {
+              "end_exclusive": "2026-06-30 09:35:00",
+              "start_inclusive": null
+            }
+          ],
+          "data_time_intervals_fingerprint": "aee5883dc40654eb065007f816a606c6c222fec3292e9af33b5d02cfc1890783",
+          "data_time_upper_bound": null,
+          "date": "2026-06-30",
+          "discarded_rows": 0,
+          "drain_seconds": 0.04253437463194132,
+          "elapsed_seconds": 0.059465168975293636,
+          "first_row_seconds": 0.030656051822006702,
+          "grouping_seconds": 0.010358067229390144,
+          "max_completed_query_bytes": 2740414,
+          "max_completed_query_rows": 39944,
+          "parse_seconds": 0.005799409002065659,
+          "parser_threads_per_query": 4,
+          "peak_rss_bytes": 4420136960,
+          "planned_tables": [
+            "order",
+            "trade",
+            "cancel"
+          ],
+          "query_count": 1,
+          "query_pushdown_fallback": false,
+          "read_rows": 39944,
+          "retained_rows": 39944,
+          "rows": 39944,
+          "table": "order",
+          "table_parallelism": 1
+        },
+        {
+          "bytes_read": 1243091,
+          "code_count": 1,
+          "data_time_intervals": [
+            {
+              "end_exclusive": "2026-06-30 09:35:00",
+              "start_inclusive": null
+            }
+          ],
+          "data_time_intervals_fingerprint": "aee5883dc40654eb065007f816a606c6c222fec3292e9af33b5d02cfc1890783",
+          "data_time_upper_bound": null,
+          "date": "2026-06-30",
+          "discarded_rows": 0,
+          "drain_seconds": 0.03359378222376108,
+          "elapsed_seconds": 0.04152997117489576,
+          "first_row_seconds": 0.02728323172777891,
+          "grouping_seconds": 0.0049077775329351425,
+          "max_completed_query_bytes": 1243091,
+          "max_completed_query_rows": 16646,
+          "parse_seconds": 0.0025084298104047775,
+          "parser_threads_per_query": 4,
+          "peak_rss_bytes": 4420136960,
+          "planned_tables": [
+            "order",
+            "trade",
+            "cancel"
+          ],
+          "query_count": 1,
+          "query_pushdown_fallback": false,
+          "read_rows": 16646,
+          "retained_rows": 16646,
+          "rows": 16646,
+          "table": "trade",
+          "table_parallelism": 1
+        },
+        {
+          "bytes_read": 495609,
+          "code_count": 1,
+          "data_time_intervals": [
+            {
+              "end_exclusive": "2026-06-30 09:35:00",
+              "start_inclusive": null
+            }
+          ],
+          "data_time_intervals_fingerprint": "aee5883dc40654eb065007f816a606c6c222fec3292e9af33b5d02cfc1890783",
+          "data_time_upper_bound": null,
+          "date": "2026-06-30",
+          "discarded_rows": 0,
+          "drain_seconds": 0.020770875737071037,
+          "elapsed_seconds": 0.027150578796863556,
+          "first_row_seconds": 0.016822831705212593,
+          "grouping_seconds": 0.0038076909258961678,
+          "max_completed_query_bytes": 495609,
+          "max_completed_query_rows": 8545,
+          "parse_seconds": 0.0021300911903381348,
+          "parser_threads_per_query": 4,
+          "peak_rss_bytes": 4420136960,
+          "planned_tables": [
+            "order",
+            "trade",
+            "cancel"
+          ],
+          "query_count": 1,
+          "query_pushdown_fallback": false,
+          "read_rows": 8545,
+          "retained_rows": 8545,
+          "rows": 8545,
+          "table": "cancel",
+          "table_parallelism": 1
+        }
+      ],
+      "query_count": 3,
+      "table_rows": {
+        "cancel": 8545,
+        "order": 39944,
+        "trade": 16646
+      },
+      "quote_validation": {
+        "coarser_tick_suspicion_count": 0,
+        "credential_present": false,
+        "exemption_counts": {
+          "delisting_consolidation_first_day": 0,
+          "ipo_first_five_days": 1,
+          "other_rule_3_3_15": 0,
+          "relisting_first_day": 0
+        },
+        "exemption_unresolved_count": 0,
+        "expected_stock_count": 1,
+        "failures": [],
+        "finer_tick_conflict_count": 0,
+        "metadata_conflicting_count": 0,
+        "metadata_covered_count": 2894,
+        "metadata_missing_count": 0,
+        "post_round_tick_alignment_failure_count": 0,
+        "pre_round_scaled_fractional_count": 879,
+        "price_unit_semantics": "normalized_quote_tick_v1",
+        "round_half_up_applied_count": 20223,
+        "round_half_up_corrected_count": 1844,
+        "rqdata_invalid_tick_size_count": 0,
+        "rqdata_license_source": "server_secure_runtime",
+        "rqdata_match_count": 2894,
+        "rqdata_mismatch_count": 0,
+        "rqdata_unavailable_count": 0,
+        "rqdatac_basic_sha256": "e4d7ecc7186fc7d16ce86e4365d1a9cb5fad854426bc893ba566f4e2a7cc3372",
+        "rqdatac_version": "3.5.3.1",
+        "rule_clauses": [
+          "3.3.11"
+        ],
+        "rule_hit_count": 2894,
+        "rule_source_sha256": [
+          "7018114a6e11deb239c2a72e71e49defc6e8841b3e2c093b3bbf809282c67222"
+        ],
+        "rule_uncovered_count": 0,
+        "schema_version": "formal_quote_tick_daily_validation_v1",
+        "source_evidence": {
+          "cached_source_manifest": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-roundtrip-20261008/orig-2026-06-30/panel_win0930_0935/shards/date=2026-06-30.telemetry.json.gz",
+          "cached_source_manifest_sha256": "578c45069234244b0142e0166710d38b4cc20f8660c4aa76d19e9d4fd6b41440",
+          "cached_source_panel_sha256": "ede059d87e4c6411fd76df2a6fa655d0547dce2cadd5531e1c25b3c1d180e4fc",
+          "counters_scope": "source_full_universe",
+          "daily_bar_history_end": "2026-06-30",
+          "daily_bar_history_row_count": 89666,
+          "daily_bar_history_start": "2026-05-16",
+          "daily_bar_query_sha256": "bd81a45f1959c179e1cc7de1e4e7ca512a544c5a43473d28bb850a09d9915c7b",
+          "daily_bar_source": "DorisL1.daily_bar",
+          "rqdatac_basic_path": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/rqdatac/services/basic.py",
+          "rule_3315_exemption_catalog_path": "/home/wenjie/.cache/sse-adapter-roundtrip-20261008/src/\u56e0\u5b50/algobench/configs/szse_quote_tick_exemptions_v1.yaml",
+          "rule_3315_exemption_catalog_sha256": "5709c2dfe66882d1ab18f997ff7320ceee3b823b43fe61674b3a4aebb6a7ebb4",
+          "rule_3315_explicit_exemption_count": 0,
+          "rule_3315_explicit_exemptions": [],
+          "selected_codes": [
+            "300750"
+          ],
+          "source_expected_stock_count": 2894,
+          "source_validation_hash": "1af922cc76022be79a0c6c315b49376adddb3b1553def246b61e56f42fe03a5d",
+          "target_daily_bar_absence_reasons": {},
+          "target_daily_bar_missing_codes": [],
+          "target_daily_bar_missing_count": 0,
+          "target_daily_bar_observed_count": 2894
+        },
+        "status": "passed",
+        "target_daily_bar_missing_count": 0,
+        "target_daily_bar_missing_reason_counts": {},
+        "target_daily_bar_missing_unresolved_count": 0,
+        "target_daily_bar_observed_count": 2894,
+        "target_date": "2026-06-30",
+        "thin_evidence_count": 2,
+        "validation_hash": "0e960af0df4c80ad92ee687e58dce6d01f03919effb3c75189ab1468c9419cfa",
+        "validation_scope": "inherited_stock_subset"
+      },
+      "runner_wall_seconds": 45.51635396294296
+    }
+  ],
+  "compared_columns": 288,
+  "omitted_source_audit_columns": 1932,
+  "passed": true
+}

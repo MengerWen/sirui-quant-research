@@ -1,0 +1,189 @@
+{
+  "argv": [
+    "env",
+    "OMP_NUM_THREADS=1",
+    "OPENBLAS_NUM_THREADS=1",
+    "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/bin/python",
+    "-c",
+    "\nimport hashlib,json,gzip,pathlib,datetime\nimport numpy as np,pandas as pd\nfrom zoneinfo import ZoneInfo\nbase=pathlib.Path('/home/wenjie/hdd-store/outputs/sirui/sse-old-bank-engineering-20261009')\nproduction=pathlib.Path('/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/shards/date=2026-06-30.parquet')\nprod=pd.read_parquet(production).set_index('code')\ncolumns=prod.select_dtypes(include=np.number).columns.tolist()\nassert len(columns)==2220\nrecords=[];receipt=dict(time=datetime.datetime.now(ZoneInfo('Asia/Shanghai')).isoformat(),execution_revision='7d958bd722c83db37d6bf95147c8fb8636f9432d',production=str(production),production_sha256=hashlib.sha256(production.read_bytes()).hexdigest(),production_numeric_columns=len(columns),stocks=[])\nfor code in ('000001','300750'):\n root=base/f'{code}-2026-06-30'\n result=json.loads((root/'result.json').read_text())\n progress=json.loads((root/'progress.json').read_text())\n assert result['passed'] and progress['phase']=='complete'\n shard=root/'panel_win0930_0935/shards/date=2026-06-30.parquet'\n actual=pd.read_parquet(shard).set_index('code')\n assert actual.index.tolist()==[code]\n compared=actual.select_dtypes(include=np.number).columns.tolist()\n assert len(compared)==288 and set(compared).issubset(columns)\n receipt['compared_columns']=len(compared)\n receipt['omitted_source_audit_columns']=len(columns)-len(compared)\n assert all(c.startswith('diag__') for c in set(columns)-set(compared))\n a=prod.loc[code,compared].to_numpy(dtype=float);b=actual.loc[code,compared].to_numpy(dtype=float)\n equal=(a==b)|(np.isnan(a)&np.isnan(b))\n for col,av,bv,eq in zip(compared,a,b,equal):\n  records.append(dict(code=code,column=col,exact_equal=bool(eq),nan_mismatch=bool(np.isnan(av)!=np.isnan(bv)),absolute_difference=float(abs(av-bv)) if np.isfinite(av) and np.isfinite(bv) else None))\n manifest=json.loads(gzip.decompress((root/'panel_win0930_0935/shards/date=2026-06-30.telemetry.json.gz').read_bytes()))\n queries=[json.loads(x) for x in (root/'performance/query_telemetry.jsonl').read_text().splitlines()]\n assert manifest['l2_table_parallelism']==1 and manifest['l2_query_count']==sum(x['query_count'] for x in queries)\n stock=dict(code=code,exact_columns=int(equal.sum()),mismatched_columns=[compared[i] for i in np.flatnonzero(~equal)],max_absolute_difference=max((x['absolute_difference'] or 0 for x in records if x['code']==code),default=0),run_root=str(root),business_revision=result['business_revision'],result_passed=result['passed'],progress=progress,run_sha256=hashlib.sha256(shard.read_bytes()).hexdigest(),queries=queries,query_count=manifest['l2_query_count'],table_rows=manifest['table_rows'],quote_validation=manifest['quote_tick_daily_validation'],runner_wall_seconds=result['wall_seconds'])\n receipt['stocks'].append(stock)\npd.DataFrame(records).to_csv(base/'szse-exact-comparison.csv',index=False)\nreceipt['passed']=all(not x['mismatched_columns'] for x in receipt['stocks'])\n(base/'diagnostic-verification.json').write_text(json.dumps(receipt,indent=2,allow_nan=False)+'\\n')\nprint(json.dumps(dict(passed=receipt['passed'],stocks=[{k:x[k] for k in ('code','exact_columns','mismatched_columns','max_absolute_difference','query_count','runner_wall_seconds')} for x in receipt['stocks']]),indent=2),flush=True)\nassert receipt['passed']\n"
+  ],
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "200%",
+  "end_ts": "2026-10-09T11:19:46.103652Z",
+  "exit_code": 0,
+  "git_revision": "7d958bd722c83db37d6bf95147c8fb8636f9432d",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "sse-szse-exact-compare-20261009-r02",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 20338012,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 20338012,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 8943820800
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.10 avg60=0.39 avg300=0.55 total=5960531790\nfull avg10=0.10 avg60=0.39 avg300=0.55 total=5907124828",
+    "start": "some avg10=0.10 avg60=0.39 avg300=0.55 total=5960531784\nfull avg10=0.10 avg60=0.39 avg300=0.55 total=5907124822"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.329076512275214,
+    "cpu_system_seconds": 0.090342,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 0.421147,
+    "cpu_user_seconds": 0.330805,
+    "io_read_bytes": 56131584,
+    "io_read_operations": 2432,
+    "io_write_bytes": 67095,
+    "io_write_operations": 6,
+    "memory_current_end_bytes": 48312320,
+    "memory_peak_bytes": 397529088,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 1.2797844400629401
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 397529088,
+  "scope_unit": "guard-sse-szse-exact-compare-20261009-r02-13d01fa0.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-10-09T11:19:44.238335Z",
+  "termination_reason": null,
+  "watchdog": {
+    "check_interval_seconds": 60.0,
+    "cpu_progress": {
+      "enabled": false,
+      "last_observed_delta_usec": null,
+      "marks": 0,
+      "min_delta_usec": null,
+      "usage_baseline_usec": null
+    },
+    "enabled": true,
+    "idle_seconds": 0.6203833762556314,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-10-09T11:19:45.470202Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 180.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

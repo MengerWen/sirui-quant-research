@@ -1,0 +1,16 @@
+{
+  "time": "2026-10-09T19:22:26.464789+08:00",
+  "removed_empty_temp_roots": [
+    "/home/wenjie/.cache/sirui-f40/sse-engineering-000001-20261009",
+    "/home/wenjie/.cache/sirui-f40/sse-engineering-300750-20261009",
+    "/tmp/sirui-sse-engineering-000001-20261009",
+    "/tmp/sirui-sse-engineering-300750-20261009"
+  ],
+  "preserved_nonempty_roots": [],
+  "references": [],
+  "protected_process_ids": [
+    "4040911",
+    "77727",
+    "77729"
+  ]
+}

@@ -1,6 +1,6 @@
 **2026-10-09 沪市旧库工程接入与验收边界**
 
-沪市三张原始表可在正式消费入口转换为 `sse-visible-v1`，沿用深市语义的旧库代码。消息时钟按通道、按时段校正，默认 1 秒，可配置。B 类 9 列保留并接受 R8 的已测偏差；dm03、dm04、f91 不在沪市实现。真实沪市运行必须先具备独立的沪市冻结参数，本轮不启动标定。
+沪市三张原始表可在正式消费入口转换为 `sse-visible-v1`，沿用深市语义的旧库代码。消息时钟按通道、按时段校正，默认 1 秒，可配置。B 类 9 列保留并接受 R8 的已测偏差；dm03、dm04、f91 不在沪市实现。工程在 wenjie 通过 Linux 合成验收及两个深市股票日的逐值验收。沪市启动检查因缺少独立结构参数在取数前停止，真实沪市评分与标定均未启动。
 
 **入口与语义**
 
@@ -28,7 +28,26 @@
 
 **验证**
 
-Windows 使用 `scripts/run_windows_pytest.py`：150 passed、7 skipped。跳过项依赖本机未安装的 Numba，Linux 加速与完整旧库验证单独记录。日志：[windows-regression.log](2026-10-09-sse-old-bank-engineering-evidence/windows-regression.log)。合成测试覆盖标记传递、两种语义、深市对象与重放结果不变、分通道/分时段流速、因果截断、分页入口和参数拒绝回退。
+Windows 使用 `scripts/run_windows_pytest.py`：150 passed、7 skipped。跳过项依赖本机未安装的 Numba。wenjie 使用正式运行环境 Python 3.14.4 补验，187 项全部通过，包含加速前态、完整适配旧库、原生沪市重建、深市结构绑定及 forkserver 启动；耗时 35.13 秒。日志：[windows-regression.log](2026-10-09-sse-old-bank-engineering-evidence/windows-regression.log)。合成测试覆盖标记传递、两种语义、深市对象与重放结果不变、分通道/分时段流速、因果截断、分页入口和参数拒绝回退。
+
+**服务器验收**
+
+执行代码为 `7d958bd722c83db37d6bf95147c8fb8636f9432d`，规范检出 `/home/wenjie/src/sirui-quant-research`，通过 GitHub main 快进同步，运行引用检查和同步回执见 [server-sync-7d958bd7.json](2026-10-09-sse-old-bank-engineering-evidence/server-sync-7d958bd7.json)。仅访问 wenjie；wangly 未访问、未同步、未运行。
+
+持久目录：`/home/wenjie/hdd-store/outputs/sirui/sse-old-bank-engineering-20261009/`。实际阶段均在北京时间 19:13–19:20 执行，未接近 08:50–09:35。guard memory.max 100G；测试及诊断 CPUQuota 1200%，比较及预检 200%。股票内线程 1，提取进程 1、计算进程 2、解析线程 4、队列 2、发布线程 2。scope 内存峰值：Linux 测试 0.80 GiB，000001 4.37 GiB，300750 4.34 GiB，均无 swap、无 OOM。
+
+| 股票日 | 因子列逐值相同 | 最大绝对差 | SQL 次数 | order/trade/cancel 行数 | runner / guard 墙钟秒 |
+|---|---:|---:|---:|---|---|
+| 000001 / 2026-06-30 | 288 / 288 | 0 | 3 | 11302 / 3240 / 2395 | 29.957 / 32.341 |
+| 300750 / 2026-06-30 | 288 / 288 | 0 | 3 | 39944 / 16646 / 8545 | 45.516 / 47.728 |
+
+288 列覆盖全部正式因子输出，包括 258 个模型列。正式全市场面板有 2,220 个数值列，另有 1,932 个 `diag__` 审计列，当前诊断入口不发布这些列。逐值比较对因子输出使用严格 `==` 并单独核对 NaN，未使用数值容差，也未重新计算全市场。参照为任务指定的正式面板。
+
+六条 SQL 均单日、code 区间分页、09:35 排他截止、三表串行；每页 4 线程解析，没有丢弃页或重复取数。实际最多 39,944 行，返回字节、drain、parse、grouping 和查询次数在 [diagnostic-verification.json](2026-10-09-sse-old-bank-engineering-evidence/diagnostic-verification.json) 中逐条保留。R0 已有报价校验 payload（哈希 `1af922cc76022be79a0c6c315b49376adddb3b1553def246b61e56f42fe03a5d`）和源面板通过哈希、范围核对后用于两个诊断子集，未重新发出 L1 查询。
+
+沪市预检使用 `--diagnostic-stock 600000 --preflight-only`，在 `validate_sse_runtime → resolve_stock_structural_scales → resolve_stock_metadata` 抛出 `SSEStructuralCalibrationRequired`。缺少 XSHG stock_metadata 和下列全部九组参数。程序在加载时钟、构建运行目录、启动 scheduler、发 SQL 之前退出；guard 退出码 1 是参数拒绝的预期结果。日志：[sse-preflight.log](2026-10-09-sse-old-bank-engineering-evidence/sse-preflight.log)。没有借用深市参数，也没有做真实沪市数据冒烟或结构标定。
+
+Linux 日志：[linux-tests.log](2026-10-09-sse-old-bank-engineering-evidence/linux-tests.log)。深市业务日志：[000001.log](2026-10-09-sse-old-bank-engineering-evidence/000001.log)、[300750.log](2026-10-09-sse-old-bank-engineering-evidence/300750.log)。逐列结果：[szse-exact-comparison.csv](2026-10-09-sse-old-bank-engineering-evidence/szse-exact-comparison.csv)。13 个服务器日志/回执与本机文件 SHA256 完全一致，见 [server-evidence-sha256.json](2026-10-09-sse-old-bank-engineering-evidence/server-evidence-sha256.json)。诊断生成的四个空暂存根目录已检查引用、属主和链接后移除，见 [diagnostic-temp-cleanup.json](2026-10-09-sse-old-bank-engineering-evidence/diagnostic-temp-cleanup.json)；结果、日志、guard 和冻结参数保留。
 
 **后续标定需要的材料**
 

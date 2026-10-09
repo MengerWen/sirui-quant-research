@@ -1,0 +1,3 @@
+Running as unit: guard-sse-szse-300750-20261009-aefc44e1.scope; invocation ID: 8282a9b12f0343249276ed87f8113782
+[raw-bank][kernel-startup] {"prepared_pid": 3985552, "book_seconds": 0.1395731419324875, "numeric_hash_seconds": 0.02407184336334467, "frozen_core_objects": 197289, "core_freeze_seconds": 0.04840328451246023, "preparation_seconds": 0.30502419266849756, "started_monotonic": 7353124.371435433, "finished_monotonic": 7353124.676460065}
+[formal][stock-day-factor] date=2026-06-30 code=300750 status=complete seconds=23.814 shared=12.180 scorer=4.672 aggregation=1.613

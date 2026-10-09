@@ -1,0 +1,3 @@
+Running as unit: guard-sse-szse-000001-20261009-3e6ebd89.scope; invocation ID: 45c4a1eb88654bd985db59d4cbbf3df0
+[raw-bank][kernel-startup] {"prepared_pid": 3976034, "book_seconds": 0.1526327645406127, "numeric_hash_seconds": 0.027308132499456406, "frozen_core_objects": 197289, "core_freeze_seconds": 0.04871532320976257, "preparation_seconds": 0.37060981802642345, "started_monotonic": 7353060.459943195, "finished_monotonic": 7353060.830553583}
+[formal][stock-day-factor] date=2026-06-30 code=000001 status=complete seconds=8.936 shared=2.766 scorer=1.123 aggregation=0.419

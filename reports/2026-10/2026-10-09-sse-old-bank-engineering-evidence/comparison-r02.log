@@ -1,0 +1,22 @@
+Running as unit: guard-sse-szse-exact-compare-20261009-r02-13d01fa0.scope; invocation ID: c8b66ac4362e4140a39a422535a1c6b8
+{
+  "passed": true,
+  "stocks": [
+    {
+      "code": "000001",
+      "exact_columns": 288,
+      "mismatched_columns": [],
+      "max_absolute_difference": 0,
+      "query_count": 3,
+      "runner_wall_seconds": 29.956577238626778
+    },
+    {
+      "code": "300750",
+      "exact_columns": 288,
+      "mismatched_columns": [],
+      "max_absolute_difference": 0,
+      "query_count": 3,
+      "runner_wall_seconds": 45.51635396294296
+    }
+  ]
+}
