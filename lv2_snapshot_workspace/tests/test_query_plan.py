@@ -794,16 +794,8 @@ def test_slow_consumer_keeps_at_most_two_parent_pages(monkeypatch) -> None:
 
     monkeypatch.setattr(query_plan_module, "load_table_code_range", load)
     plan = QueryPlan.for_research("2024-01-02", ["000001", "000002", "000003"],
-                                  tables=("trade",), code_range_page_size=1)
-    # Fix the density estimate to one code per subsequent page.
-    original_load = load
-
-    def dense_load(spec, **kwargs):
-        frames = original_load(spec, **kwargs)
-        kwargs["metrics"].bytes_read = 48 << 20
-        return frames
-
-    monkeypatch.setattr(query_plan_module, "load_table_code_range", dense_load)
+                                  tables=("trade",), code_range_page_size=1,
+                                  adaptive_page_size=False)
     stream = iter_raw_day_by_code(plan)
     assert next(stream).code == "000001"
     assert second_loaded.wait(timeout=2)

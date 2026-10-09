@@ -272,6 +272,7 @@ class QueryPlan:
         data_time_intervals_by_table: Mapping[TableName, Sequence[DataTimeInterval]] | None = None,
         data_time_upper_bound: str | None = None,
         code_range_page_size: int = 80,
+        adaptive_page_size: bool = True,
     ) -> "QueryPlan":
         """后续研究任务入口：仅取需要的表，单查询范围分页。"""
         return cls(
@@ -279,7 +280,7 @@ class QueryPlan:
             data_time_intervals_by_table=data_time_intervals_by_table or {},
             data_time_upper_bound=data_time_upper_bound,
             code_range_page_size=code_range_page_size, table_parallelism=1,
-            prestart_compute_pool=True, adaptive_page_size=True,
+            prestart_compute_pool=True, adaptive_page_size=adaptive_page_size,
         )
 
     def code_range_pages(self) -> tuple[tuple[str, ...], ...]:
