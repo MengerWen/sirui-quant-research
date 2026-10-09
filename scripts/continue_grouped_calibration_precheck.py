@@ -80,6 +80,7 @@ class Controller:
         if not self.run_root.startswith("/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/") or ".." in parts:
             raise ValueError("unexpected run root")
         self.state = {"run_root": self.run_root, "revision": args.revision, "pid": os.getpid()}
+        self.process_exits = {}
         self.remote_prefix = (f"set -euo pipefail\ncd {shlex.quote(CHECKOUT)}\nsource scripts/server-env.sh\n"
                               f"test \"$(git rev-parse HEAD)\" = {shlex.quote(args.revision)}\n"
                               "test \"$(git branch --show-current)\" = main\n"
@@ -165,6 +166,8 @@ print(json.dumps(out))
                     raise ValueError("guard evidence belongs to another phase")
                 if value["tasks"]:
                     raise RuntimeError("completed guard still has task processes")
+                self.process_exits[stage] = value
+                self.write_json("performance/process-exit-checks.json", self.process_exits)
                 return guard
             time.sleep(self.args.poll_seconds)
 
@@ -187,7 +190,18 @@ print(json.dumps(out))
                     f"bash -n {shlex.quote(launcher)}\nnohup bash {shlex.quote(launcher)} > {r}/launcher-{stage}.log 2>&1 < /dev/null &\n"
                     f"printf '%s\\n' \"$!\" > {r}/launcher-{stage}.pid\ncat {r}/launcher-{stage}.pid\n")
         pid = int(self.remote(f"cat {r}/launcher-{stage}.pid"))
-        return self.wait_guard(stage, pid, guard)
+        receipt = self.wait_guard(stage, pid, guard)
+        self.add_stage(stage, receipt["argv"], receipt, guard)
+        return receipt
+
+    def add_stage(self, stage, command, guard=None, guard_path=None, **timings):
+        row = dict(stage=stage, command=command, **timings)
+        if guard is not None:
+            row.update(guard_manifest=self.run_root + "/" + guard_path,
+                       wall_seconds=guard["resource_usage"]["wall_seconds"], resource_usage=guard["resource_usage"])
+        self.manifest["stages"].append(row)
+        self.manifest["status"] = stage + "_complete"
+        self.write_json("run_manifest.json", self.manifest)
 
     def validate_l2(self):
         return json.loads(self.python(f"""
@@ -248,7 +262,10 @@ print(json.dumps({{'dates':m['selected_dates'],'stock_days':sum(counts),'mapping
         if child.returncode:
             raise RuntimeError("foreground RQ fetch failed; sanitized transport receipt: " + str(log))
         self.record("rq_complete", rq_wall_seconds=time.perf_counter() - started)
-        return self.read_json("inputs/rq/rq_fetch_manifest.json")
+        receipt = self.read_json("inputs/rq/rq_fetch_manifest.json")
+        self.add_stage("rq_full", command, business_seconds=receipt["seconds"], transport_seconds=self.state["rq_wall_seconds"],
+                       credential_transport=receipt["credential_transport"])
+        return receipt
 
     def run(self):
         self.args.state.parent.mkdir(parents=True, exist_ok=True)
@@ -263,6 +280,7 @@ print(json.dumps({{'dates':m['selected_dates'],'stock_days':sum(counts),'mapping
             raise ValueError("researcher timing authorization is unavailable")
         self.record("l2", controller_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
         guard = self.wait_guard("l2", self.args.l2_pid, "guard_manifest.json")
+        self.add_stage("remaining_l2", guard["argv"], guard, "guard_manifest.json")
         for name in ("normal", "extreme"):
             require_guard(self.read_json(f"performance/{name}-guard.json"), self.args.revision)
         l2 = self.validate_l2()
