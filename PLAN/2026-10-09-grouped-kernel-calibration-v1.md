@@ -13,13 +13,14 @@
 - 所有科学设定以配置文件为准，规格文档解释其含义。本任务不修改规格和配置。实现中发现规格无法执行或存在歧义时，停下来说明，等研究者决定。
 - 本任务只计算六个核尺度的参数包。不计算因子，不改 `formal_engine`，不处理结构参数，不评价核权重变化。
 - 结果不用于重新选择档数。验收不通过时报告原因，不调整设定后重算。
+- 验收只比对计算过程中本来就会产生的结果，不为验收另做额外的拟合、归档或大表读取。
 
 ## 2. 输入与运行环境
 
 | 项目 | 规定 |
 |---|---|
 | 面板 | `<PRECHECK_RUN_ROOT>/panel/precheck_panel.parquet`，使用前核对 SHA-256 `1c1700c3…9ee9e` 和行数 1,719,612 |
-| 预检结果表 | `<PRECHECK_RUN_ROOT>/tables/group_support.parquet`、`daily_centers.parquet`、`predictions.parquet`，只用于验收对照 |
+| 预检结果表 | `<PRECHECK_RUN_ROOT>/tables/group_support.parquet`（组中心）和 `coefficients.parquet`（5 折系数），只用于验收对照，均为小表 |
 | 预检运行目录 | `/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z`，已封存，只读，不写入任何文件 |
 | 新运行目录 | `RUN_ROOT=/home/wangly/hdd-store/outputs/sirui/published/grouped-kernel-calibration/<RUN_ID>`；`RUN_ID` 建议为 `szse-v1-<短 revision>-<UTC 时间戳>` |
 | scratch | `$SIRUI_SCRATCH_ROOT/grouped-kernel-calibration/<RUN_ID>`，在 `run_manifest.json` 记录用途和保留条件 |
@@ -44,7 +45,6 @@ models/coefficients.csv                      # 全样本原始尺度系数、标
 models/coefficients_vs_precheck.csv          # 与预检 5 折系数均值的差异
 acceptance/shared_centers.csv
 acceptance/stock_only_vs_precheck.csv
-acceptance/assignment_change_vs_precheck.csv # 有模型方案的档位变化占比
 acceptance/conservation.json
 acceptance/support.csv
 acceptance/tracking_error.csv
@@ -99,21 +99,34 @@ SEALED.json
 1. 校验执行版本、配置哈希、面板哈希和行数；`--dates` 存在时只取这些日期，并在 `RESULT.json` 标记 `canary=true`；
 2. 拟合三个模型，可以并行，每个模型单独记录耗时和内存；
 3. 计算边界与归档、四级中心、参数解析；
-4. 生成第 3 节的全部文件；
+4. 生成第 3 节的全部文件；各阶段的墙钟和峰值内存写入 `progress.json` 和 `run_manifest.json`；
 5. 执行第 5 节验收；只有关键项全部通过，`RESULT.json` 才写 `status=complete`。
 
 端到端测试检查所有输出文件和字段存在，验收逻辑能识别人为制造的不一致（例如修改一个预检中心后，第 2 项验收必须失败）。通过后提交、推送，记录 `EXPECTED_REVISION`。
 
-### Task 3：服务器准备与金丝雀
+### Task 3：小规模测速与金丝雀（全量的关卡）
 
-1. 按 `AGENT.md` 把 wangly 检出快进到 `EXPECTED_REVISION`，核对工作区干净、没有进程依赖该检出、没有其他重任务。
-2. 核对面板哈希与行数，核对预检运行目录存在且 `SEALED.json` 完整。
-3. **金丝雀：** 用 `--dates 2024-12-30 2025-04-02` 在 guard 下跑通全流程，检查所有输出文件生成、计数守恒成立、验收逻辑执行完毕。两天样本的数值不作科学解读，金丝雀输出放在 `RUN_ROOT/canary/`。
-4. **计时：** 在 guard 下单独对全部 601 日拟合一次 `activity_slim`，记录墙钟和峰值内存。单个模型超过 60 分钟时停下来报告，不得改为抽样、不得换求解器、不得改变特征。
+**测速关卡通过之前，不得启动全量计算。**
+
+1. 按 `AGENT.md` 把 wangly 检出快进到 `EXPECTED_REVISION`，核对工作区干净、没有进程依赖该检出、没有其他重任务；核对预检运行目录的 `SEALED.json` 存在。
+2. **第一轮小规模运行：** 用 `--dates 2024-12-30 2025-04-02` 在 guard 下跑完整流程，输出放在 `RUN_ROOT/canary-2d/`。同时检查所有输出文件已生成、计数守恒成立、验收逻辑执行完毕。两天样本的数值不作科学解读。
+3. **第二轮小规模运行：** 用 601 日清单中每 10 个交易日取 1 天（第 0、10、…、600 个，共 61 天，约占全部股票日的 10%）在 guard 下再跑一次完整流程，输出放在 `RUN_ROOT/canary-61d/`。
+4. **记录两轮各阶段的墙钟和峰值内存：** 读取面板与校验、三个模型各自的拟合、边界与归档、四级中心与分年中心、参数解析与跟踪误差、写出。
+5. **外推到 601 天：** 读取、归档、中心估计、写出这些阶段按股票日数线性外推；模型拟合用两轮的“耗时—样本量”拟合幂函数外推，同时给出线性外推值，取两者中较大的一个。报告时注明这是机械外推。
+6. **测速门槛（计划默认值，研究者另有要求时以研究者为准）：**
+
+| 项目 | 门槛 |
+|---|---|
+| 全量总墙钟（三个模型并行拟合） | ≤ 60 分钟 |
+| 单个模型的全样本拟合 | ≤ 40 分钟 |
+| 峰值内存 | ≤ 60 GiB，给 100G guard 留余量 |
+
+7. **任一项未达标：** 停止，先优化代码，再用新 revision 重跑第一、二轮并重新外推，直到达标。允许的优化：只读取需要的面板列、并行拟合三个模型、向量化分层中位数、避免重复排序和重复读取。优化前后，第一轮的参数包与验收结果必须逐值相同（模型系数允许 1e-9 以内的求解器差异）。不允许的做法：抽样拟合、更换求解器或估计器、改特征或档数、删减规定的输出。优化后仍未达标时，停下来报告各阶段耗时、瓶颈和已做的优化，等研究者决定。
+8. 全量必须使用通过测速关卡的同一 revision 和同一组运行参数。
 
 ### Task 4：全量计算
 
-1. 计时通过后，用同一 revision 在 guard 下运行全量（不带 `--dates`）。guard 参数：`--memory-max 100G`、`--lock-name heavy_task`、`--watchdog-timeout 7200`、`--watchdog-check-interval 30`、`--watchdog-cpu-progress`，watchdog 路径指向 `progress.json`。
+1. Task 3 的测速关卡通过后，用同一 revision、同一组运行参数在 guard 下运行全量（不带 `--dates`）。guard 参数：`--memory-max 100G`、`--lock-name heavy_task`、`--watchdog-timeout 7200`、`--watchdog-check-interval 30`、`--watchdog-cpu-progress`，watchdog 路径指向 `progress.json`。
 2. 运行中每 30–50 秒用短 SSH 检查 PID、CPU/RSS、日志、guard 和 `progress.json`。OOM、watchdog 触发或非零退出时停止并报告，不自动重试，不提高资源值。
 3. 完成后核对 `RESULT.json`、guard 退出码、OOM 事件和资源峰值；生成 `evidence/SHA256SUMS`（至少包括 launcher、guard manifest、`RESULT.json`、`run_manifest.json`、`pack/` 全部文件、`acceptance/` 全部文件），执行 `sha256sum --check`，写 `SEALED.json`，之后不再修改 `RUN_ROOT`。
 
@@ -132,9 +145,9 @@ SEALED.json
 | A3 | 无模型方案 | 序号、数量、marketability 的只分股票层中心与预检 `group_support` 中对应方案逐值相等 | 停止并报告 |
 | A4 | 计数守恒 | 每个股票日恰好使用一个级别；各级股票日数之和等于面板行数 | 停止 |
 | A5 | 市场边界嵌套 | 2 档边界等于 4 档的中间边界 | 停止 |
-| A6 | 有模型方案对照 | 报告档位变化占比、只分股票层中心与预检的差异、系数与 5 折均值的差异 | 只报告，不作为失败条件 |
+| A6 | 有模型方案对照 | 报告只分股票层中心与预检的差异、全样本系数与预检 5 折均值的差异 | 只报告，不作为失败条件 |
 | A7 | 支持量 | 列出全部单元，标出每天股票数最小值低于 5 的单元 | 只报告，不剔除 |
-| A8 | 逐日跟踪误差 | 六核各报告共用、只分股票层、只分市场层、完整方案四种情况 | 只报告 |
+| A8 | 逐日跟踪误差 | 六核各报告共用、只分股票层、只分市场层、完整方案四种情况；复用已有归档与中心，只做汇总 | 只报告 |
 | A9 | 运行 | guard 退出码 0，无 OOM、无 watchdog 终止；launcher 与子进程均已退出 | 按失败处理 |
 
 A1–A5 和 A9 全部通过，`RESULT.json` 才能写 `status=complete`。
@@ -145,7 +158,7 @@ A1–A5 和 A9 全部通过，`RESULT.json` 才能写 `status=complete`。
 
 - A2、A3 的逐项对照结果；
 - 三个模型的全样本系数、拟合耗时，以及与预检 5 折均值的差异；
-- 有模型方案的档位变化占比；
+- 两轮小规模运行的分阶段耗时与内存、外推方法与外推值、是否做过优化及优化前后对比；
 - 低支持单元清单；
 - 四种情况的逐日跟踪误差；
 - 计划没有写明、由执行者选定的全部默认值。

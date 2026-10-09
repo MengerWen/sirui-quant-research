@@ -18,8 +18,7 @@ input:
     sha256: 7aaf8b6ed4471ebecd104b91792bd12f55f9613059387f5300a3c1fd81bcaa43
   precheck_tables:
     group_support: tables/group_support.parquet
-    daily_centers: tables/daily_centers.parquet
-    predictions: tables/predictions.parquet
+    coefficients: tables/coefficients.parquet
 
 estimator:
   levels: [stock_day_positive_median, cell_day_median, cell_period_median]
