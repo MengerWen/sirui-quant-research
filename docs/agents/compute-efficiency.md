@@ -14,7 +14,23 @@
 8. 早盘限制只在执行当天是交易日时生效（见 `AGENT.md`）。新 guard 默认 `--trading-window freeze`：窗口内先等待，scope 建好后预约一对用户 systemd 定时器，每个工作日北京时间 08:50 冻结、09:35 解冻。helper 查官方日历，休市日跳过冻结；解冻始终执行。guard 正常退出或收到停止信号会清理定时器。`--trading-window off` 显式关闭这一机制，不能据此扩大交易时段计算授权。
 
    - helper 递归检查本 scope 的 `cgroup.procs` 和进程 `comm`，等待 mysql 排空到 08:55；仍在运行的客户端先 SIGTERM，5 秒后 SIGKILL。账户 SQL 锁的可用性不代表没有在途 SQL。08:58 还未达到 `frozen 1` 时记录 `freeze_incomplete` 并继续等待；解冻会取消尚未完成的冻结。
+   - 定时器和立即冻结服务用基础解释器加 `-I`，当前服务器为 `/usr/bin/python3.14`，启动时不读取 hdd-store 上的 venv 配置或 site-packages。guard 启动前拒绝不可用或解析后仍位于 hdd-store 的基础解释器，实际路径写入 manifest。helper 在解析 scope 和排空前写 `freeze_started`。
+   - 交易日 08:52 后没有当天 `freeze_started`，或 08:57 后没有 `freeze_requested` 时，guard 用独立线程调用相同 helper 逻辑。兜底事件标记 `source=guard_backup`；失败每 30 秒重试，09:35 后停止发起冻结。当天已有结束的冻结区间时不再兜底冻结。09:36 后，本机制区间仍未结束且 `cgroup.freeze=1` 时，guard 兜底解冻；没有对应日志的手动冻结不操作。冻结、解冻线程独立，解冻可以取消正在等待 `frozen 1` 的冻结。
+   - `--trading-test-window` 的检查点为覆盖冻结时间加 2 秒、加 4 秒，以及覆盖解冻时间加 2 秒，重试间隔 2 秒；时间和尝试写入 manifest。`--trading-test-skip-timer freeze|thaw` 可测试缺失定时器，`--trading-test-pause-grace-seconds` 可缩短计时恢复上限，均须同时指定测试窗口。测试覆盖不能用于真实早盘窗口内开展验收。
    - 看门狗暂停计算冻结期间的空闲时间，解冻后恢复计时，新 guard 无需为了 45 分钟冻结而把超时提高到 3600 秒。内存事件仍然监控。sentinel 及页读取的共享超时也使用扣除冻结的时钟；研究脚本自己的墙钟截止时间须按报告排查，不能假定全部已支持冻结。
+   - 手动解冻新版 guard 的 scope 用 helper 的 `thaw` 动作。先核对目标 unit 和 manifest 日志路径，再从账户运行仓库执行以下完整命令；`unit` 替换成要操作的 scope：
+
+     ```bash
+     unit='guard-任务名-标识.scope'
+     if [ -n "${SIRUI_GUARD_RUNTIME_ROOT:-}" ]; then
+       log="${SIRUI_GUARD_RUNTIME_ROOT%/}/trading-events/${unit}.jsonl"
+     else
+       log="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/sirui-trading-events/${unit}.jsonl"
+     fi
+     /usr/bin/python3.14 -I scripts/_trading_window.py thaw --unit "$unit" --log "$log"
+     ```
+
+     `thaw` 可重复执行。直接执行 `systemctl --user thaw "$unit"`，或 helper 写 0 后未及写日志时，存活 guard 会看到 `cgroup.freeze=0` 并补记 `source=guard` 的 `thaw_observed`，共享计时随之恢复；`cgroup.events` 尚为 `frozen 0`、请求状态仍为 1 的冻结未完成过程不会被当作解冻。guard 已死时，未结束区间最多扣到计划解冻时间加 15 分钟；旧日志没有计划时间时最多扣 60 分钟。迟到的结束事件不会使运行时间倒退。该上限恢复计时，不能代替实际解冻；manifest 的已确认冻结时长仍保留实际区间。
    - 冻结不释放内存和显存。早盘若有他人要用 A6000，GPU 任务另行错开。用户 systemd 管理器和定时器的生命周期沿用现有账户配置，不修改 linger 或系统设置。
    - 事件日志由 guard 指定路径，manifest 保存冻结区间、冻结总秒数、扣除冻结的运行墙钟时间和 helper 事件，原有资源字段含义不变。guard 被 SIGKILL 时没有最终 manifest，独立解冻定时器仍可执行；helper 发现 scope 已消失时清理自身定时器，最迟在下一次触发时检查。
    - 标准运行使用 systemd。POSIX fallback 用进程组 SIGSTOP/SIGCONT；它依赖 guard 存活。其他平台在 freeze 模式下拒绝启动。

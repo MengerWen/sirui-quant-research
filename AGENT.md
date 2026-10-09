@@ -10,6 +10,7 @@ Codex、Claude Code 及其他 agents 在公司服务器上运行计算、查询 
 
 - 这项限制只在 A 股交易日生效。交易日北京时间 09:00–09:30，公司的策略和实盘交易要使用投研算力服务器和 Doris，这段时间不跑复杂计算，也不发 SQL（09-29；10-09 因此被叫停）。执行时按 08:50–09:35 留出余量。周六、周日和沪深交易所公告的休市日不受限制；不能确认当天是否开市时，按交易日处理。
 - `run_guarded.py` 默认自动预约交易日 08:50 冻结 guard scope、09:35 解冻，长任务从原处继续。窗口内提交的命令等到 09:35 才启动。冻结期间不占 CPU，内存和显存仍保留。做法见 [通用计算效率规约](docs/agents/compute-efficiency.md) 第 8 条。
+- 定时器使用 hdd-store 外的基础 Python 加 `-I` 启动 helper；guard 对缺失/卡住的冻结和缺失的解冻作线程兜底，失败会记录并重试。手动解冻新版 scope 应使用 helper，保留计时事件：从运行仓库执行 `/usr/bin/python3.14 -I scripts/_trading_window.py thaw --unit <unit> --log /run/user/<uid>/sirui-trading-events/<unit>.jsonl`。设置了 `SIRUI_GUARD_RUNTIME_ROOT` 时，日志改为 `<SIRUI_GUARD_RUNTIME_ROOT>/trading-events/<unit>.jsonl`；以 manifest 的 `helper_event_log` 为准。直接 `systemctl --user thaw` 时，存活 guard 会读请求状态补记 `thaw_observed`；guard 已退出时，未结束的扣时区间由上限恢复计时，上限不负责实际解冻。
 - 只有在 `run_guarded.py` 的 scope 里运行的任务能这样冻结。其他进程要在 08:50 前结束，或保存进度后停止、09:35 后续跑。
 - guard 和 Doris 网关共用 `lv2_snapshot_workspace/src/trading_holidays.json` 的年度日历。周末及公告休市日不等待、不冻结；没有官方日历数据的年份，所有工作日按交易日处理并警告。年度公告发布后补录官方 URL 和休市日期，核对后提交、推送并同步服务器。日历覆盖的是执行当天和未来日期，不取决于被研究数据的历史日期。
 
