@@ -29,6 +29,7 @@ import numpy as np
 import pandas as pd
 
 from .paths import DB_LOGIN_PATH, DB_NAME
+from sirui_trading_window import BEIJING, QUIET_WINDOW as DORIS_QUIET_WINDOW, seconds_until_allowed
 
 
 TableName = Literal["order", "trade", "cancel"]
@@ -82,8 +83,6 @@ _STRING_COLUMNS = {"code", "side", "ord_type"}
 _TIMESTAMP_COLUMNS = {"data_time", "received_time"}
 _STDERR_LIMIT = 64 * 1024
 
-BEIJING = timezone(timedelta(hours=8))
-DORIS_QUIET_WINDOW = (clock_time(8, 50), clock_time(9, 35))
 
 PopenFactory = Callable[..., Any]
 PeakRssReader = Callable[[], int]
@@ -100,14 +99,7 @@ def _beijing_now() -> datetime:
 def seconds_until_doris_allowed(now: datetime | None = None) -> float:
     """Return how long a new query must wait for the 08:50-09:35 window to end."""
 
-    moment = (now or _beijing_now()).astimezone(BEIJING)
-    start, end = DORIS_QUIET_WINDOW
-    if not start <= moment.time() < end:
-        return 0.0
-    resume = moment.replace(
-        hour=end.hour, minute=end.minute, second=0, microsecond=0
-    )
-    return (resume - moment).total_seconds()
+    return seconds_until_allowed(now or _beijing_now())
 
 
 def wait_for_doris_window(

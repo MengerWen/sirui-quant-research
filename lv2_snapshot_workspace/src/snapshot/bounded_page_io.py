@@ -15,6 +15,7 @@ import pandas as pd
 
 from . import io as gateway
 from .page_processing import group_code_page, process_code_range_payload
+from sirui_trading_window import seconds_until_allowed
 
 _SQL_LOCK = threading.Lock()
 MAX_PAGE_BYTES = 64 << 20
@@ -23,15 +24,7 @@ QUERY_TIMEOUT_SECONDS = 120.0
 
 
 def seconds_until_page_allowed(query_timeout_seconds, now=None):
-    moment = (now or gateway._beijing_now()).astimezone(gateway.BEIJING)
-    remaining = gateway.seconds_until_doris_allowed(moment)
-    if remaining:
-        return remaining
-    start = moment.replace(hour=8, minute=50, second=0, microsecond=0)
-    end = moment.replace(hour=9, minute=35, second=0, microsecond=0)
-    if moment < start and (start - moment).total_seconds() <= query_timeout_seconds:
-        return (end - moment).total_seconds()
-    return 0.0
+    return seconds_until_allowed(now or gateway._beijing_now(), query_budget_seconds=query_timeout_seconds)
 
 
 class PageBudgetExceeded(gateway.DorisQueryError):
