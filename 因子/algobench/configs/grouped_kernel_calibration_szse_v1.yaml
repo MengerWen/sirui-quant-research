@@ -1,0 +1,116 @@
+schema_version: grouped_kernel_calibration_szse_v1
+parameter_pack: grouped_kernel_scales_szse_v1
+spec: reports/2026-10/2026-10-09-grouped-kernel-calibration-spec.md
+
+input:
+  account: wangly
+  precheck_run_root: /home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z
+  panel: panel/precheck_panel.parquet
+  panel_sha256: 1c1700c32d440c5c2b18387ac20143242254ae866bd3ae774759474a2b96ee9e
+  stock_days: 1719612
+  dates:
+    path: 因子/algobench/configs/open5m_calibration_dates_full_2024_2026q2_v1.txt
+    sha256: 1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1
+    count: 601
+  science_revision: 01c7e85b812f94605ccfca32a641f56ad6354008
+  precheck_config:
+    path: 因子/algobench/configs/grouped_calibration_precheck_szse_601_v1.yaml
+    sha256: 7aaf8b6ed4471ebecd104b91792bd12f55f9613059387f5300a3c1fd81bcaa43
+  precheck_tables:
+    group_support: tables/group_support.parquet
+    daily_centers: tables/daily_centers.parquet
+    predictions: tables/predictions.parquet
+
+estimator:
+  levels: [stock_day_positive_median, cell_day_median, cell_period_median]
+  positive_distance_only: true
+  median_rule: exact_sample_median_even_mean
+  theta: m_over_ln2
+  minimum_support: none
+
+market_layer:
+  feature: log_trades_t1
+  definition: log of t-1 total num_trades over XSHE ordinary A shares (code [03]\d{5}) in l1.daily_bar, taken from the precheck panel
+  boundary: day_equal_inverted_cdf
+  equal_to_edge: lower_bucket
+
+stock_layer_boundaries:
+  equal_frequency: stock_equal_weighted_inverted_cdf
+  prediction_equal_width:
+    lower_quantile: 0.01
+    upper_quantile: 0.99
+    weights: stock_equal
+    open_ends: true
+  stock_weight: one_over_finite_feature_days
+  equal_to_edge: lower_bucket
+  duplicate_edges: merge
+
+models:
+  fit:
+    estimator: sklearn.linear_model.QuantileRegressor
+    quantile: 0.5
+    alpha: 0
+    solver: highs-ipm
+    sample: all_stock_days_with_finite_target_and_features
+    subsample: none
+    sample_weight: one_over_stock_days_in_training_sample
+    standardize: full_training_sample_mean_std
+    stored_coefficients: raw_scale
+    excluded_features: market_layer
+  activity_slim:
+    target: y_theta_wall_seconds
+    features: [rq_size, rq_one_month_share_turnover, rq_daily_standard_deviation, log_prev_close]
+  price_slim:
+    target: y_theta_price_ticks
+    features: [log_prev_close, log_price_above_5, log_specific_risk, rq_daily_standard_deviation, rq_one_month_share_turnover]
+  bbo_slim:
+    target: y_theta_bbo_ticks
+    features: [log_prev_close, log_price_above_5, log_specific_risk, rq_daily_standard_deviation, rq_one_month_share_turnover]
+
+kernels:
+  theta_wall_seconds:
+    stock_layer: {feature: model.activity_slim, mode: equal_frequency, k: 3}
+    market_layer: {k: 4}
+  theta_events:
+    stock_layer: {feature: log_trades_20d, mode: equal_frequency, k: 3}
+    market_layer: {k: 4}
+  theta_qty:
+    stock_layer: {feature: log_lots_per_trade_20d, mode: equal_frequency, k: 6}
+    market_layer: null
+  theta_price_ticks:
+    stock_layer: {feature: model.price_slim, mode: prediction_equal_width, k: 12}
+    market_layer: {k: 3}
+  theta_bbo_ticks:
+    stock_layer: {feature: model.bbo_slim, mode: prediction_equal_width, k: 12}
+    market_layer: {k: 2}
+  theta_marketability_ticks:
+    stock_layer: {feature: log_prev_close, mode: equal_frequency, k: 4}
+    market_layer: null
+
+fallback:
+  levels: [cell, stock_only, market_only, shared]
+  missing_stock_feature: market_only
+  missing_market_feature: stock_only
+  missing_both: shared
+  empty_cell: [market_only, shared]
+  empty_stock_only: [shared]
+  empty_market_only: [shared]
+
+acceptance:
+  shared_centers:
+    theta_wall_seconds: 1.34
+    theta_events: 17180.0
+    theta_qty: 0.07410797215372183
+    theta_price_ticks: 4.0
+    theta_bbo_ticks: 3.0
+    theta_marketability_ticks: 2.0
+  stock_only_centers_equal_precheck:
+    theta_events: {scheme_id: log_trades_20d, mode: equal_frequency, requested_k: 3}
+    theta_qty: {scheme_id: log_lots_per_trade_20d, mode: equal_frequency, requested_k: 6}
+    theta_marketability_ticks: {scheme_id: log_prev_close, mode: equal_frequency, requested_k: 4}
+  stock_only_centers_compare_precheck:
+    theta_wall_seconds: {scheme_id: pred_slim, mode: equal_frequency, requested_k: 3}
+    theta_price_ticks: {scheme_id: pred_slim, mode: prediction_equal_width, requested_k: 12}
+    theta_bbo_ticks: {scheme_id: pred_slim, mode: prediction_equal_width, requested_k: 12}
+  market_edge_nesting: {coarse_k: 2, fine_k: 4}
+  low_support_flag_stocks_per_day: 5
