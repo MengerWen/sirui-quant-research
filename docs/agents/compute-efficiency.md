@@ -11,7 +11,16 @@
 5. 预取和计算可以重叠。父进程同时持有的消费页、预取页和在建页合计最多两页；计算进程、IPC 队列与解析副本另计入内存。使用 scheduler 的字节准入和全 scope 内存证据，不能把 Queue 的项目数当作总内存预算。
 6. 混合取数计算阶段的起始配置为 parser 4 线程、计算进程最多 12 个、各进程内部线程 1；纯计算阶段可在总 16 核预算内调整。该分配是配额设计，不是所有模型的已测最优值。新增模型须用代表样本验证进程数、队列和吞吐，不能直接按整机核数开并发。
 7. scope memory.max 100G，监控整个进程树；热数据、字节码和频繁更新的进度用内存或经检查的本地暂存，持久结果和恢复点存 S3。执行 commit 单独记录用于审计；缓存身份绑定科学代码与契约版本、输入字段、数据范围、来源更新标志、参数和文件哈希。页宽、路径等执行设置调整后，先验证科学输出等价再复用已有结果，不能只看文件存在。
-8. 早盘限制只在交易日生效（见 `AGENT.md`）。可能跨进交易日 08:50–09:35 的任务放在 `run_guarded.py` 的 scope 里运行，到点冻结、过后解冻，不必为避开早盘拆阶段或停止重跑。`run_guarded.py` 还没有自动冻结，目前由启动任务的 agent 在服务器上预约，`unit` 用 `systemctl --user list-units 'guard-*'` 查到的实际名称，`day` 填下一个交易日：
+8. 早盘限制只在执行当天是交易日时生效（见 `AGENT.md`）。新 guard 默认 `--trading-window freeze`：窗口内先等待，scope 建好后预约一对用户 systemd 定时器，每个工作日北京时间 08:50 冻结、09:35 解冻。helper 查官方日历，休市日跳过冻结；解冻始终执行。guard 正常退出或收到停止信号会清理定时器。`--trading-window off` 显式关闭这一机制，不能据此扩大交易时段计算授权。
+
+   - helper 递归检查本 scope 的 `cgroup.procs` 和进程 `comm`，等待 mysql 排空到 08:55；仍在运行的客户端先 SIGTERM，5 秒后 SIGKILL。账户 SQL 锁的可用性不代表没有在途 SQL。08:58 还未达到 `frozen 1` 时记录 `freeze_incomplete` 并继续等待；解冻会取消尚未完成的冻结。
+   - 看门狗暂停计算冻结期间的空闲时间，解冻后恢复计时，新 guard 无需为了 45 分钟冻结而把超时提高到 3600 秒。内存事件仍然监控。sentinel 及页读取的共享超时也使用扣除冻结的时钟；研究脚本自己的墙钟截止时间须按报告排查，不能假定全部已支持冻结。
+   - 冻结不释放内存和显存。早盘若有他人要用 A6000，GPU 任务另行错开。用户 systemd 管理器和定时器的生命周期沿用现有账户配置，不修改 linger 或系统设置。
+   - 事件日志由 guard 指定路径，manifest 保存冻结区间、冻结总秒数、扣除冻结的运行墙钟时间和 helper 事件，原有资源字段含义不变。guard 被 SIGKILL 时没有最终 manifest，独立解冻定时器仍可执行；helper 发现 scope 已消失时清理自身定时器，最迟在下一次触发时检查。
+   - 标准运行使用 systemd。POSIX fallback 用进程组 SIGSTOP/SIGCONT；它依赖 guard 存活。其他平台在 freeze 模式下拒绝启动。
+   - 官方日历当前录入 2025、2026 年。2025 只用于交叉核对；2026 全年用于当前和未来运行。尚无已录入官方公告的年份按每个工作日交易处理并警告，禁止用法定调休上班日推断交易日。新年度沪深公告发布后，更新 `lv2_snapshot_workspace/src/trading_holidays.json`，核对来源、交易日列表和边界测试，再分发到服务器。
+
+   手动预约仅用于旧版 guard 启动且仍在运行的任务。先查实际 scope 和下一个交易日，确认没有 mysql 客户端，再预约：
 
    ```bash
    unit=guard-<name>-<id>.scope
@@ -22,11 +31,9 @@
      --on-calendar="${day} 09:35:00 Asia/Shanghai" systemctl --user thaw "$unit"
    ```
 
-   到点后读 `/sys/fs/cgroup$(systemctl --user show -p ControlGroup --value "$unit")/cgroup.events`，确认先后出现 `frozen 1`、`frozen 0`，把冻结和解冻的实际时间写进运行记录。2026-10-09 已在 wenjie、wangly 两个账户用测试 scope 验证过手动冻结、解冻和定时冻结。另外注意：
-   - 冻结前 scope 里不能有在途 SQL。`QueryPlan.for_research` 的分页入口不会让 120 秒预算跨进 08:50；旧入口、手写 mysql 和 `l1_io` 没有这层保护，用到它们的任务在冻结前要确认 scope 里没有 `mysql` 进程。
-   - guard 的 `--watchdog-timeout` 至少设 3600 秒，否则解冻后可能被判为无进展。任务内部按墙钟或 monotonic 计算的超时，解冻时也会看到约 45 分钟的跳变；带短超时的流水线先用小样本做一次冻结、解冻验证。
-   - 冻结不释放内存和显存。早盘若有他人要用 A6000，GPU 任务另行错开。
-   - 任务在预约时间前结束时，`systemctl --user stop` 掉没触发的 `trading-*.timer`。
+   旧 guard 的看门狗仍需至少 3600 秒，并检查内部短超时。读 `/sys/fs/cgroup$(systemctl --user show -p ControlGroup --value "$unit")/cgroup.events` 确认 `frozen 1/0`，记录实际时间；任务提前结束或被要求停止时，停掉对应 `trading-*.timer`。
+
+   测试覆盖用 `--trading-test-window <带时区冻结时间> <带时区解冻时间>`，mysql 测试排空预算用 `--trading-test-drain-seconds`。manifest 会标注覆盖；测试仍须避开真实交易日 08:50–09:35，限于本任务新建的 scope。
 9. 记录实际完整调用耗时、drain、parse、grouping、查询次数、返回/保留/丢弃行和字节。默认 buffered 路径能分开测这三段；增量解析的 parse 与 drain 重叠，不能把它们强行相加。RSS 是主进程指标，总内存以 guard 的 cgroup memory.peak 为准。
 
 页宽默认自适应，以减少共享数据库查询次数。完整任务启动前，用代表样本比较页宽和吞吐；自适应没有收益时，可设置 `adaptive_page_size=False` 和经验证的固定 `code_range_page_size`，其余预算与查询纪律不变。较大的固定页仍会在超预算后自动二分。两轮配对样本中，自适应查询次数稳定减少 25%–50%，耗时变化为快 24% 至慢 6%，不能作为所有任务的固定加速承诺。
