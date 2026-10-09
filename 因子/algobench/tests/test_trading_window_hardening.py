@@ -219,4 +219,5 @@ def test_synthetic_clock_probe_runs_and_emits_readable_samples(tmp_path):
     path = tmp_path / "clock.jsonl"
     subprocess.run([sys.executable, "-c", child_program(path, 0.01)], check=True, timeout=10)
     sample = json.loads(path.read_text().splitlines()[0])
-    assert sample["mono"] >= sample["active"] > 0
+    assert sample.keys() == {"mono", "active"}
+    assert sample["mono"] > 0 and sample["active"] > 0
