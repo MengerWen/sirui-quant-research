@@ -99,14 +99,14 @@ def extract_inputs(run_root, reference_root):
         "snapshot_sha256": sha256(folder / "instruments.parquet"), "calendar_sha256": sha256(folder / "calendar.parquet")}, indent=2) + "\n")
     folder = run_root / "inputs/daily_bar"
     folder.mkdir(exist_ok=True)
-    sql = 'SELECT date, code, prev_close, open, high, low, close, volume, total_turnover, num_trades FROM l1.daily_bar WHERE exchange="XSHE" AND code REGEXP "^[03][0-9]{5}$" AND date BETWEEN "2023-11-01" AND "2026-06-30" ORDER BY code, date;\n'
-    market_sql = (ROOT / "reports/2026-10/2026-10-08-market-layer-precheck-evidence/szse_market_daily.sql").read_text(encoding="utf-8")
-    for name, query in [("bars", sql), ("market", market_sql)]:
-        (folder / (name + ".sql")).write_text(query)
-        with (folder / (name + ".tsv")).open("wb") as sink:
-            subprocess.run(["mysql", "--login-path=" + os.environ["SIRUI_DB_LOGIN_PATH"], "--batch", "-e", query], stdout=sink, check=True)
-        f = pd.read_csv(folder / (name + ".tsv"), sep="\t", dtype={"code": str}, na_values=["NULL", "\\N"])
-        f.to_parquet(folder / (name + ".parquet"), index=False)
+    from _doris_daily_bar import BARS_SQL, MARKET_SQL, extract_daily_bars
+    days = [d for d in pd.to_datetime(calendar.date).dt.strftime("%Y-%m-%d") if "2023-11-01" <= d <= "2026-06-30"]
+    bars, market, counts = extract_daily_bars(days)
+    (folder / "bars.sql").write_text(BARS_SQL)
+    (folder / "market.sql").write_text(MARKET_SQL)
+    bars.to_parquet(folder / "bars.parquet", index=False)
+    market.to_parquet(folder / "market.parquet", index=False)
+    (folder / "daily_counts.json").write_text(json.dumps(counts, indent=2) + "\n")
     (folder / "manifest.json").write_text(json.dumps({p.name: sha256(p) for p in folder.iterdir() if p.is_file() and p.name != "manifest.json"}, indent=2) + "\n")
 
 

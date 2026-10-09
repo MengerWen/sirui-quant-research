@@ -26,6 +26,7 @@ DATA_ACCESS_FILES = (
 # 这些文件里只有列出的函数属于取数层，其余部分仍须与已验收版本的语法树一致。
 DATA_ACCESS_FUNCTIONS = {
     "scripts/run_open5m_kernel_calibration_szse_history.py": ("build_calibration_query_plan",),
+    "scripts/build_grouped_calibration_precheck_panel.py": ("extract_inputs",),
 }
 
 
