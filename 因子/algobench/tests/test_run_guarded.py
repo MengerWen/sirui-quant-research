@@ -450,7 +450,7 @@ def test_managed_process_wait_bounds_pump_thread_join() -> None:
 
         @staticmethod
         def wait(timeout=None):
-            assert timeout == 0.2
+            assert 0 < timeout <= 0.2
             return 0
 
     log = BytesIO()
@@ -720,6 +720,8 @@ def test_probe_failure_is_fail_closed_without_fallback(
 
     returncode = guard.main(
         [
+            "--trading-window",
+            "off",
             "--name",
             "probe_failure",
             "--memory-max",
@@ -753,6 +755,8 @@ def test_normal_exit_writes_complete_manifest_and_pointer(
 
     returncode = guard.main(
         [
+            "--trading-window",
+            "off",
             "--name",
             "normal_exit",
             "--memory-max",
@@ -809,6 +813,8 @@ def test_scope_event_violation_forces_guard_exit_four(tmp_path, monkeypatch):
 
     returncode = guard.main(
         [
+            "--trading-window",
+            "off",
             "--name",
             "oom_event",
             "--memory-max",
@@ -863,6 +869,8 @@ def test_cgroup_oom_without_sentinel_code_publishes_cleanup_manifest(
 
     returncode = guard.main(
         [
+            "--trading-window",
+            "off",
             "--name",
             "oom_without_sentinel",
             "--memory-max",
@@ -937,6 +945,8 @@ def test_watchdog_termination_is_published_and_returns_nonzero(
 
     returncode = guard.main(
         [
+            "--trading-window",
+            "off",
             "--name",
             "watchdog",
             "--memory-max",
@@ -980,6 +990,8 @@ def test_sigterm_path_publishes_failure_manifest(tmp_path, monkeypatch):
 
     returncode = guard.main(
         [
+            "--trading-window",
+            "off",
             "--name",
             "signal",
             "--memory-max",

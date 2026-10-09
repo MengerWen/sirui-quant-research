@@ -15,7 +15,7 @@ import pandas as pd
 
 from . import io as gateway
 from .page_processing import group_code_page, process_code_range_payload
-from sirui_trading_window import seconds_until_allowed
+from sirui_trading_window import ActiveTimer, seconds_until_allowed
 
 _SQL_LOCK = threading.Lock()
 MAX_PAGE_BYTES = 64 << 20
@@ -98,7 +98,7 @@ def _read_one(
             if gateway._process_running(process):
                 process.kill()
 
-        timer = threading.Timer(query_timeout_seconds, abort)
+        timer = ActiveTimer(query_timeout_seconds, abort)
         timer.daemon = True
         timer.start()
         completed = False

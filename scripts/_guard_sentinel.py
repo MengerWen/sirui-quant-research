@@ -11,6 +11,9 @@ import sys
 import time
 from typing import Sequence
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lv2_snapshot_workspace/src"))
+from sirui_trading_window import active_monotonic
+
 
 def _oom_preferred_command(command: list[str]) -> list[str]:
     if os.name != "posix":
@@ -43,6 +46,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--release-file", type=Path, required=True)
     parser.add_argument("--start-timeout", type=float, default=30.0)
     parser.add_argument("--timeout", type=float, default=600.0)
+    parser.add_argument("--guard-pid", type=int)
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
     command = list(args.command)
@@ -54,8 +58,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("timeouts must be non-negative")
 
     _atomic_write(args.ready_file, "")
-    start_deadline = time.monotonic() + args.start_timeout
-    while not args.start_file.exists() and time.monotonic() < start_deadline:
+    start_deadline = active_monotonic() + args.start_timeout
+    while not args.start_file.exists() and active_monotonic() < start_deadline:
         time.sleep(0.01)
     if not args.start_file.exists():
         _atomic_write(args.exit_code_file, "125\n")
@@ -64,8 +68,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     returncode = _normalise_returncode(completed.returncode)
     _atomic_write(args.exit_code_file, f"{returncode}\n")
 
-    deadline = time.monotonic() + args.timeout
-    while not args.release_file.exists() and time.monotonic() < deadline:
+    deadline = active_monotonic() + args.timeout
+    while not args.release_file.exists() and active_monotonic() < deadline:
+        if args.guard_pid and os.name == "posix" and not Path(f"/proc/{args.guard_pid}").exists():
+            break
         time.sleep(0.1)
     return returncode
 

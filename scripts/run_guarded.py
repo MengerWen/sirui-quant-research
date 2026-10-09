@@ -20,6 +20,13 @@ import time
 from typing import Any, Callable, Sequence
 import uuid
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lv2_snapshot_workspace/src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sirui_trading_window import (BEIJING, active_monotonic, calendar_expression,
+                                  event_log_paths, now_beijing, pause_intervals,
+                                  seconds_until_allowed)
+from _trading_window import timer_names
+
 
 GIB = 1024**3
 NAME_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
@@ -90,6 +97,7 @@ class ManagedProcess:
     process: subprocess.Popen[bytes]
     threads: list[threading.Thread]
     log_handle: Any | None
+    clock: Callable[[], float] = active_monotonic
 
     def wait(
         self,
@@ -99,10 +107,17 @@ class ManagedProcess:
     ) -> int:
         """Wait for the process and give inherited-pipe pumps a bounded grace."""
 
-        returncode = self.process.wait(timeout=timeout)
-        deadline = time.monotonic() + max(0.0, pump_join_timeout)
+        deadline = None if timeout is None else self.clock() + timeout
+        while True:
+            try:
+                returncode = self.process.wait(timeout=None if deadline is None else 0.1)
+                break
+            except subprocess.TimeoutExpired:
+                if deadline is not None and self.clock() >= deadline:
+                    raise
+        deadline = self.clock() + max(0.0, pump_join_timeout)
         for thread in self.threads:
-            remaining = max(0.0, deadline - time.monotonic())
+            remaining = max(0.0, deadline - self.clock())
             thread.join(timeout=remaining)
         if (
             self.log_handle is not None
@@ -121,7 +136,7 @@ class ProgressWatchdog:
     check_interval_seconds: float
     paths: tuple[Path, ...] = ()
     cpu_progress_min_usec: int | None = None
-    clock: Callable[[], float] = time.monotonic
+    clock: Callable[[], float] = active_monotonic
     _lock: threading.Lock = field(default_factory=threading.Lock, init=False)
     _last_progress_monotonic: float = field(init=False)
     _last_progress_ts: str = field(init=False)
@@ -135,6 +150,7 @@ class ProgressWatchdog:
     _next_cpu_check: float | None = field(init=False, default=None)
     _cpu_progress_marks: int = field(init=False, default=0)
     _last_cpu_delta_usec: int | None = field(init=False, default=None)
+    _frozen: bool = field(init=False, default=False)
 
     def __post_init__(self) -> None:
         now = self.clock()
@@ -151,6 +167,13 @@ class ProgressWatchdog:
     def enabled(self) -> bool:
         return self.timeout_seconds is not None
 
+    def set_frozen(self, value: bool) -> None:
+        if self._frozen and not value:
+            self.mark("trading_window_thaw")
+            self._cpu_usage_baseline_usec = None
+            self._next_cpu_check = None
+        self._frozen = value
+
     def mark(self, source: str) -> None:
         now = self.clock()
         with self._lock:
@@ -164,6 +187,8 @@ class ProgressWatchdog:
         """Treat opt-in cgroup CPU growth as real compute progress."""
 
         if (
+            self._frozen
+            or
             not self.enabled
             or self.cpu_progress_min_usec is None
             or usage_usec is None
@@ -193,7 +218,7 @@ class ProgressWatchdog:
             return True
 
     def poll(self) -> bool:
-        if not self.enabled:
+        if not self.enabled or self._frozen:
             return False
         now = self.clock()
         if now >= self._next_path_check:
@@ -277,6 +302,10 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--lock-name", type=_name, default="heavy_task")
     parser.add_argument("--allow-fallback", action="store_true")
     parser.add_argument("--fallback-kill-gib", type=_positive_float, default=90.0)
+    parser.add_argument("--trading-window", choices=("freeze", "off"), default="freeze")
+    parser.add_argument("--trading-test-window", nargs=2, type=datetime.fromisoformat,
+                        metavar=("FREEZE_ISO", "THAW_ISO"), help="test-only aware timestamps")
+    parser.add_argument("--trading-test-drain-seconds", type=float, default=2.0)
     parser.add_argument(
         "--watchdog-timeout",
         type=_positive_float,
@@ -861,9 +890,10 @@ def _spawn(
     log_path: Path | None,
     start_new_session: bool = False,
     on_progress: Callable[[str], None] | None = None,
+    env: dict[str, str] | None = None,
 ) -> ManagedProcess:
     if log_path is None:
-        process = subprocess.Popen(argv, start_new_session=start_new_session)
+        process = subprocess.Popen(argv, start_new_session=start_new_session, env=env)
         return ManagedProcess(process=process, threads=[], log_handle=None)
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log_handle = log_path.open("xb")
@@ -872,6 +902,7 @@ def _spawn(
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         start_new_session=start_new_session,
+        env=env,
     )
     if process.stdout is None or process.stderr is None:
         raise GuardError("failed to capture guarded process output")
@@ -908,8 +939,8 @@ def _spawn(
 
 
 def _scope_cgroup(unit: str, process: subprocess.Popen[bytes]) -> Path:
-    deadline = time.monotonic() + 10.0
-    while time.monotonic() < deadline:
+    deadline = active_monotonic() + 10.0
+    while active_monotonic() < deadline:
         completed = subprocess.run(
             [
                 "systemctl",
@@ -1010,14 +1041,17 @@ def _cleanup_scope(
     poll_interval: float = 0.1,
 ) -> dict[str, Any]:
     started = time.monotonic()
+    was_frozen = _is_scope_frozen(scope)
+    if was_frozen:
+        _kill_scope(unit, scope)
     _systemctl_stop(unit)
     empty = _wait_scope_empty(
         scope,
         timeout=stop_timeout,
         poll_interval=poll_interval,
     )
-    escalated = not empty
-    if escalated:
+    escalated = was_frozen or not empty
+    if not empty:
         _kill_scope(unit, scope)
         empty = _wait_scope_empty(
             scope,
@@ -1171,6 +1205,86 @@ def _scope_snapshot(
     }
 
 
+def _is_scope_frozen(scope: Path) -> bool:
+    try:
+        return "frozen 1" in (scope / "cgroup.events").read_text().splitlines()
+    except FileNotFoundError:
+        return False
+
+
+def _trading_remaining(args, moment=None):
+    if getattr(args, "trading_window", "off") != "freeze":
+        return 0.0
+    moment = moment or now_beijing()
+    override = getattr(args, "trading_test_window", None)
+    if override:
+        start, end = override
+        return (end-moment).total_seconds() if start <= moment < end else 0.0
+    return seconds_until_allowed(moment)
+
+
+def _wait_trading_start(args, *, now=now_beijing, sleep=time.sleep):
+    began = now()
+    while (remaining := _trading_remaining(args, now())) > 0:
+        sleep(min(remaining, 30.0))
+    args._trading_start_wait_seconds = getattr(args, "_trading_start_wait_seconds", 0.0) + max(0.0, (now()-began).total_seconds())
+
+
+def _stop_trading_timers(unit):
+    for suffix in (".timer", ".service"):
+        try:
+            subprocess.run(["systemctl", "--user", "stop", *(name+suffix for name in timer_names(unit))],
+                           capture_output=True, timeout=10, check=False)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    _systemctl_stop(f"trading-immediate-{unit.removesuffix('.scope')}.service")
+
+
+def _schedule_trading_timers(args, unit, log):
+    override = getattr(args, "trading_test_window", None)
+    helper = Path(__file__).with_name("_trading_window.py")
+    for index, (action, name) in enumerate(zip(("freeze", "thaw"), timer_names(unit))):
+        calendar = (override[index].astimezone(BEIJING).strftime("%Y-%m-%d %H:%M:%S") + " Asia/Shanghai"
+                    if override else calendar_expression(action))
+        test = ([] if not override else ["--test-planned-at", override[index].isoformat(),
+                                        "--test-drain-seconds", str(args.trading_test_drain_seconds)])
+        argv = ["systemd-run", "--user", "--collect", f"--unit={name}", f"--on-calendar={calendar}",
+                "--timer-property=AccuracySec=1s", "--timer-property=RandomizedDelaySec=0",
+                "--", sys.executable, str(helper), action, "--unit", unit, "--log", str(log), *test]
+        completed = subprocess.run(argv, capture_output=True, text=True, timeout=15, check=False)
+        if completed.returncode != 0:
+            raise GuardError(f"cannot schedule {name}: {completed.stderr.strip()}")
+    if not override and _trading_remaining(args) > 0:
+        # Scope creation can straddle the boundary after the pre-launch wait.
+        completed = subprocess.run(["systemd-run", "--user", "--collect",
+                                   f"--unit=trading-immediate-{unit.removesuffix('.scope')}",
+                                   "--", sys.executable, str(helper), "freeze", "--unit", unit,
+                                   "--log", str(log)], capture_output=True, text=True, timeout=15)
+        if completed.returncode != 0:
+            raise GuardError("cannot freeze a scope created at the window boundary")
+
+
+def _trading_manifest(args, manifest):
+    log = getattr(args, "_trading_log", None)
+    events = []
+    if log and log.exists():
+        for line in log.read_text(encoding="utf-8").splitlines():
+            try:
+                events.append(json.loads(line))
+            except ValueError:
+                continue
+    intervals = pause_intervals([str(log)] if log else [], start_event="frozen") or manifest.get("fallback_pause_intervals", [])
+    total = sum(stop-start for start, stop in intervals)
+    return {"policy": args.trading_window,
+            "test_override": [value.isoformat() for value in args.trading_test_window] if args.trading_test_window else None,
+            "start_wait_seconds": getattr(args, "_trading_start_wait_seconds", 0.0),
+            "freeze_intervals": [{"start_epoch": start, "end_epoch": stop, "seconds": stop-start}
+                                 for start, stop in intervals],
+            "frozen_seconds": total,
+            "active_wall_seconds": max(0.0, float(manifest.get("resource_usage", {}).get("wall_seconds") or 0)-total),
+            "helper_event_log": str(log) if log else None, "helper_events": events}
+
+
 def _run_systemd(
     args: argparse.Namespace,
     command: list[str],
@@ -1178,6 +1292,8 @@ def _run_systemd(
     scratch: Path,
 ) -> dict[str, Any]:
     global _ACTIVE_STOP
+
+    _wait_trading_start(args)
 
     run_id = uuid.uuid4().hex
     watchdog = ProgressWatchdog(
@@ -1211,6 +1327,12 @@ def _run_systemd(
         else scratch / "guard-tmp"
     )
     temporary_root.mkdir(parents=True, exist_ok=True)
+    trading_log = temporary_root / "trading-events" / f"{unit}.jsonl"
+    args._trading_log = trading_log
+    paths = [*event_log_paths(), str(trading_log)]
+    watchdog.clock = lambda: active_monotonic(paths)
+    watchdog.mark("guard_start")
+    child_env = {**os.environ, "SIRUI_TRADING_EVENT_LOGS": json.dumps(paths)}
     with tempfile.TemporaryDirectory(prefix=f"{unit}-", dir=temporary_root) as raw:
         temporary = Path(raw)
         exit_code_file = temporary / "exit-code"
@@ -1230,6 +1352,8 @@ def _run_systemd(
             str(release_file),
             "--timeout",
             "600",
+            "--guard-pid",
+            str(os.getpid()),
             "--",
             *command,
         ]
@@ -1253,18 +1377,20 @@ def _run_systemd(
             systemd_argv,
             log_path=args.log,
             on_progress=watchdog.mark if watchdog.enabled else None,
+            env=child_env,
         )
         scope: Path | None = None
+        managed.clock = lambda: active_monotonic(paths)
         _ACTIVE_STOP = lambda: _systemctl_stop(unit)
         try:
             scope = _scope_cgroup(unit, managed.process)
-            ready_deadline = time.monotonic() + 10.0
+            ready_deadline = active_monotonic() + 10.0
             while not ready_file.is_file():
                 if managed.process.poll() is not None:
                     raise GuardError(
                         "systemd-run exited before the sentinel became ready"
                     )
-                if time.monotonic() >= ready_deadline:
+                if active_monotonic() >= ready_deadline:
                     raise GuardError("timed out waiting for sentinel readiness")
                 time.sleep(0.01)
             scope_events_start = _read_events(scope)
@@ -1282,6 +1408,8 @@ def _run_systemd(
                 _read_scope_proc_io(scope),
                 establish_baseline=True,
             )
+            if getattr(args, "trading_window", "off") == "freeze":
+                _schedule_trading_timers(args, unit, trading_log)
             _atomic_write_text(start_file, "")
             watchdog.mark("command_started")
             watchdog.observe_cpu_usage(_read_cpu_usage_usec(scope))
@@ -1289,6 +1417,7 @@ def _run_systemd(
             previous_high_delta = 0
             consecutive_high_growth = 0
             while True:
+                watchdog.set_frozen(_is_scope_frozen(scope))
                 scope_events_current = _read_events(scope)
                 termination_reason = _scope_resource_termination_reason(
                     scope_events_start,
@@ -1489,6 +1618,7 @@ def _run_systemd(
             _reset_failed(unit)
             raise
         finally:
+            _stop_trading_timers(unit)
             _ACTIVE_STOP = None
 
 
@@ -1542,8 +1672,15 @@ def _run_fallback(
     parent: Path,
     scratch: Path,
 ) -> dict[str, Any]:
-    del scratch
     global _ACTIVE_STOP
+
+    if getattr(args, "trading_window", "off") == "freeze" and os.name != "posix":
+        raise GuardError("trading-window freeze requires POSIX process groups in fallback mode; refusing to start")
+    _wait_trading_start(args)
+    trading_log = scratch / "trading-events" / f"fallback-{uuid.uuid4().hex}.jsonl"
+    args._trading_log = trading_log
+    paths = [*event_log_paths(), str(trading_log)]
+    child_env = {**os.environ, "SIRUI_TRADING_EVENT_LOGS": json.dumps(paths)}
 
     parent_events_start = _read_events(parent, local=True)
     psi_start = _read_psi()
@@ -1562,7 +1699,9 @@ def _run_fallback(
         log_path=args.log,
         start_new_session=True,
         on_progress=watchdog.mark if watchdog.enabled else None,
+        env=child_env,
     )
+    watchdog.clock = lambda: active_monotonic(paths)
     command_started_monotonic = time.monotonic()
     _ACTIVE_STOP = lambda: _stop_process_group(managed.process.pid)
     watchdog.mark("command_started")
@@ -1570,8 +1709,28 @@ def _run_fallback(
     termination_reason = None
     peak_rss = 0
     kill_at = int(args.fallback_kill_gib * GIB)
+    frozen = False
+    pause_started = None
+    fallback_pauses = []
     try:
         while managed.process.poll() is None:
+            should_freeze = _trading_remaining(args) > 0
+            if should_freeze != frozen:
+                trading_log.parent.mkdir(parents=True, exist_ok=True)
+                moment = now_beijing()
+                with trading_log.open("a", encoding="utf-8") as stream:
+                    stream.write(json.dumps({"event": "freeze_requested" if should_freeze else "thaw",
+                                             "epoch": moment.timestamp(), "actual_at": moment.isoformat(),
+                                             "mechanism": "posix_process_group"}) + "\n")
+                os.killpg(managed.process.pid, signal.SIGSTOP if should_freeze else signal.SIGCONT)
+                watchdog.set_frozen(should_freeze)
+                if should_freeze:
+                    pause_started = time.time()
+                    with trading_log.open("a", encoding="utf-8") as stream:
+                        stream.write(json.dumps({"event": "frozen", "epoch": pause_started}) + "\n")
+                else:
+                    fallback_pauses.append((pause_started, time.time()))
+                frozen = should_freeze
             peak_rss = max(peak_rss, _process_rss_bytes(managed.process.pid))
             parent_peak = max(parent_peak, _read_int(parent / "memory.current"))
             if peak_rss > kill_at:
@@ -1637,6 +1796,7 @@ def _run_fallback(
             "internal_error": None,
             "termination_reason": termination_reason,
             "watchdog": watchdog.snapshot(),
+            "fallback_pause_intervals": fallback_pauses,
         }
     except BaseException:
         _stop_process_group(managed.process.pid)
@@ -1771,6 +1931,8 @@ def _merge_outcome(manifest: dict[str, Any], outcome: dict[str, Any]) -> None:
     )
     if outcome.get("watchdog") is not None:
         manifest["watchdog"] = outcome["watchdog"]
+    if outcome.get("fallback_pause_intervals") is not None:
+        manifest["fallback_pause_intervals"] = outcome["fallback_pause_intervals"]
     manifest["parent_slice"].update(
         {
             "peak_bytes": outcome["parent_peak_bytes"],
@@ -1850,6 +2012,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
     _validate_watchdog_args(parser, args)
+    if args.trading_window == "freeze" and os.name != "posix":
+        print("trading-window freeze requires POSIX; refusing to start on this platform", file=sys.stderr)
+        return 2
+    if args.trading_test_window:
+        if args.trading_window != "freeze" or any(value.tzinfo is None for value in args.trading_test_window):
+            parser.error("--trading-test-window requires freeze mode and timezone-aware timestamps")
+        if args.trading_test_window[1] <= args.trading_test_window[0] or args.trading_test_drain_seconds < 0:
+            parser.error("invalid test freeze/thaw window or drain duration")
     command = list(args.command)
     if command and command[0] == "--":
         command.pop(0)
@@ -1942,6 +2112,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         finally:
             _restore_signal_handlers(previous_handlers)
         manifest["end_ts"] = _utc_now()
+        manifest["trading_window"] = _trading_manifest(args, manifest)
         try:
             _publish_manifest(manifest_path, args.manifest_out, manifest)
         except (OSError, GuardError) as exc:
