@@ -1,0 +1,22 @@
+{
+  "progress": {
+    "phase": "complete",
+    "wall_seconds": 576.8859845129773
+  },
+  "result_passed": true,
+  "business_revision": "9b32837fa3f7fb6f2fa707b76fd56f3b1bd90b56",
+  "rows": 2889,
+  "statuses": {
+    "ok": 2888,
+    "failed": 1
+  },
+  "failures": [
+    {
+      "date": "2026-06-30",
+      "code": "302132",
+      "compress": "profile",
+      "status": "failed",
+      "error": "ValueError: SSE missing passive order 736649"
+    }
+  ]
+}

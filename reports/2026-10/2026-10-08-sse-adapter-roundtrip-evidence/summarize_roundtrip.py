@@ -29,6 +29,7 @@ def main(day="2026-06-30"):
         "rt_tv": RESULTS / f"compare-rt-tv-{day}.csv",
         "rt_tv1s_fix10": RESULTS / f"compare-rt-tv1s-fix10-{day}.csv",
         "rt_tv_fix10": RESULTS / f"compare-rt-tv-fix10-{day}.csv",
+        "rt_tv100ms_fix1s": RESULTS / f"compare-rt-tv100ms-fix1s-{day}.csv",
     }
     table = pd.DataFrame({name: load(path).spearman for name, path in runs.items() if path.exists()})
     table = table.reindex(model.index)
@@ -50,7 +51,7 @@ def main(day="2026-06-30"):
         lines.append(f"\nrt vs 2026-10-07 masked panel, model columns: min spearman {rm.spearman.min():.5f}, "
                      f"median {rm.spearman.median():.6f}, equal share median {rm.equal_share.median():.4f}, "
                      f"nan mismatches {int(rm.nan_mismatch.sum())}")
-    text = "\n".join(lines)
+    text = "\n".join(line.rstrip() for block in lines for line in block.split("\n"))
     print(text)
     (RESULTS / f"roundtrip-summary-{day}.txt").write_text(text + "\n", encoding="utf-8")
     table.to_csv(RESULTS / f"roundtrip-model-columns-{day}.csv")
