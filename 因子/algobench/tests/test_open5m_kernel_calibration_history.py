@@ -309,9 +309,26 @@ def test_query_plan_is_exactly_the_open_five_minute_interval():
             ),
         )
     assert plan.data_time_upper_bound is None
-    assert dict(plan.stream_query_shards_by_table) == {"order": 2, "trade": 2}
-    assert plan.shared_stream_parser_budget is True
+    assert plan.code_range_page_size == 300
+    assert plan.table_parallelism == 1
+    assert dict(plan.stream_query_shards_by_table) == {}
+    assert plan.order_by_code_only is False
     assert plan.prestart_compute_pool is True
+
+
+def test_query_plan_pages_szse_codes_without_in_lists_or_sorting():
+    from snapshot.io import build_select_sql
+
+    codes = tuple(f"{value:06d}" for value in range(1, 651)) + ("300001", "300002")
+    plan = runner.build_calibration_query_plan("2024-01-02", codes)
+    pages = plan.code_range_pages()
+    assert [len(page) for page in pages] == [300, 300, 50, 2]
+    for page in pages:
+        for table in ("order", "trade", "cancel"):
+            sql = build_select_sql(plan.code_range_spec(table, page))
+            assert sql.count("date = '2024-01-02'") == 1
+            assert f"code >= '{page[0]}' AND code <= '{page[-1]}'" in sql
+            assert " IN (" not in sql and "ORDER BY" not in sql
 
 
 def test_calibration_event_block_matches_general_canonicalization():

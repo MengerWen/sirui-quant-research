@@ -300,6 +300,8 @@ def build_calibration_query_plan(day: str, codes: Sequence[str]) -> QueryPlan:
         f"{day} 09:30:00",
         f"{day} 09:35:00",
     )
+    # One Doris query at a time; 300 stocks keep an order page around one
+    # million rows on a typical opening window.
     return QueryPlan.create(
         day,
         codes,
@@ -308,10 +310,8 @@ def build_calibration_query_plan(day: str, codes: Sequence[str]) -> QueryPlan:
             table: (interval,) for table in ("order", "trade", "cancel")
         },
         columns_by_table=REQUIRED_COLUMNS_BY_TABLE,
-        table_parallelism=3,
-        order_by_code_only=True,
-        stream_query_shards_by_table={"order": 2, "trade": 2},
-        shared_stream_parser_budget=True,
+        table_parallelism=1,
+        code_range_page_size=300,
         prestart_compute_pool=True,
     )
 
