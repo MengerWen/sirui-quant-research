@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import uuid
@@ -37,6 +38,8 @@ def checkpoint_identity(panel_path, config_path, revision):
                "因子/algobench/src/algobench/grouped_calibration_precheck.py")
     return {"schema": "grouped_calibration_analysis_checkpoint_v1", "revision": revision,
             "panel_sha256": file_sha256(panel_path), "config_sha256": file_sha256(config_path),
+            "solvers": {name: os.environ.get(name, "highs") for name in
+                        ("SIRUI_PRECHECK_FIT_SOLVER", "SIRUI_PRECHECK_MECHANISM_SOLVER")},
             "source_sha256": {name: file_sha256(root / name) for name in sources}}
 
 

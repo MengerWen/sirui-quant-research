@@ -21,7 +21,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 from algobench.grouped_calibration_precheck import (
-    KERNELS, INTEGER_KERNELS, assign_buckets, bucket_boundaries, crossfit_prediction,
+    KERNELS, INTEGER_KERNELS, BucketBoundaryCache, assign_buckets, bucket_boundaries, crossfit_prediction,
     evaluate_scheme, evaluation_metrics, hierarchical_centers, market_bucket_error,
     selected_dates, sha256, shared_leave_one_centers, stock_weights, validate_panel, validate_l2_counts,
     validate_analysis_acceptance, variance_decomposition)
@@ -89,7 +89,8 @@ def fit_predictions(f, conf):
                 features = conf["regression"][key] + (["log_trades_t1"] if model == "slim_market" else [])
                 alphas = [0]
             predictions, coefs, fit_rows = crossfit_prediction(f, "y_" + kernel, features, alphas,
-                conf["seed"], conf["regression"]["max_train"], conf["regression"]["folds"], workers=int(os.environ.get("SIRUI_PRECHECK_FIT_WORKERS", "1")))
+                conf["seed"], conf["regression"]["max_train"], conf["regression"]["folds"], workers=int(os.environ.get("SIRUI_PRECHECK_FIT_WORKERS", "1")),
+                solver=os.environ.get("SIRUI_PRECHECK_FIT_SOLVER", "highs"))
             for row in coefs:
                 row.update(kernel=kernel, model=model)
             for row in fit_rows:
@@ -113,7 +114,7 @@ def fit_predictions(f, conf):
     return coefficients, fits, stability, scores, pd.concat(saved_predictions, ignore_index=True) if saved_predictions else pd.DataFrame()
 
 
-def scheme_groups(f, kernel, scheme, k, mode):
+def scheme_groups(f, kernel, scheme, k, mode, boundary_cache=None):
     if scheme in ["board", "rq_industry"]:
         return pd.factorize(f[scheme], sort=True)[0], []
     if scheme == "price_fixed":
@@ -125,7 +126,12 @@ def scheme_groups(f, kernel, scheme, k, mode):
         a, b = assign_buckets(f.rq_size, size_edges), assign_buckets(f.rq_liquidity, liquidity_edges)
         return np.where((a >= 0) & (b >= 0), a * (len(liquidity_edges) + 1) + b, -1), [size_edges.tolist(), liquidity_edges.tolist()]
     col = "pred_" + kernel + "__" + scheme.split("_", 1)[1] if scheme.startswith("pred_") else scheme
-    edges = bucket_boundaries(f[col], f.code, k, mode)
+    if boundary_cache is None:
+        edges = bucket_boundaries(f[col], f.code, k, mode)
+    else:
+        if col not in boundary_cache:
+            boundary_cache[col] = BucketBoundaryCache(f[col], f.code)
+        edges = boundary_cache[col].boundaries(k, mode)
     return assign_buckets(f[col], edges), edges.tolist()
 
 
@@ -133,25 +139,26 @@ _ANALYSIS_CONTEXT = None
 _SHARED_CENTERS = {}
 
 
-def _analysis_context(frame, conf, ordinal):
+def _analysis_context(frame, conf, ordinal, extra=None):
     global _ANALYSIS_CONTEXT, _SHARED_CENTERS
-    _ANALYSIS_CONTEXT = (frame, conf, ordinal)
+    _ANALYSIS_CONTEXT = (frame, conf, ordinal, extra)
     _SHARED_CENTERS = {}
 
 
-def _parallel_jobs(function, jobs, frame, conf, ordinal=None):
+def _parallel_jobs(function, jobs, frame, conf, ordinal=None, extra=None):
     workers = int(os.environ.get("SIRUI_PRECHECK_ANALYSIS_WORKERS", "1"))
     if workers <= 1:
-        return [function(job, (frame, conf, ordinal)) for job in jobs]
+        return [function(job, (frame, conf, ordinal, extra)) for job in jobs]
     method = "fork" if os.name == "posix" else "spawn"
     with ProcessPoolExecutor(max_workers=min(workers, len(jobs)), mp_context=multiprocessing.get_context(method),
-                             initializer=_analysis_context, initargs=(frame, conf, ordinal)) as pool:
+                             initializer=_analysis_context, initargs=(frame, conf, ordinal, extra)) as pool:
         return list(pool.map(function, jobs))
 
 
 def _stock_kernel(kernel, context=None):
-    f, conf, ordinal = context if context is not None else _ANALYSIS_CONTEXT
+    f, conf, ordinal = (context if context is not None else _ANALYSIS_CONTEXT)[:3]
     curves, support, errors, boundaries, annual = [], [], [], [], []
+    boundary_cache = {} if os.environ.get("SIRUI_PRECHECK_CACHE", "1") == "1" else None
     shared = shared_leave_one_centers(f, kernel)
     for reference in ["shared", "single_stock"] + (["single_stock_price"] if kernel in KERNELS[2:5] else []):
         if reference == "shared":
@@ -165,7 +172,7 @@ def _stock_kernel(kernel, context=None):
         categorical = scheme in ["board", "rq_industry", "price_fixed", "size_liquidity_grid"]
         for mode in (["equal_frequency", "prediction_equal_width"] if scheme.startswith("pred_") else ["equal_frequency"]):
             for k in ([1] if categorical else conf["stock_k"]):
-                groups, edges = scheme_groups(f, kernel, scheme, k, mode)
+                groups, edges = scheme_groups(f, kernel, scheme, k, mode, boundary_cache)
                 metrics, centers, stocks, rows = evaluate_scheme(f, groups, kernel, shared)
                 tag = dict(kernel=kernel, scheme_id=scheme, registration=registration, requested_k=k, mode=mode)
                 curves.append({**tag, "actual_k": len(np.unique(groups[groups >= 0])), **flatten_metrics(metrics)})
@@ -190,28 +197,43 @@ def analyze_stock(f, conf, ordinal):
     return {name: pd.concat([result[name] for result in results], ignore_index=True) for name in results[0]}
 
 
+def _price_slope(job, context=None):
+    f = (context if context is not None else _ANALYSIS_CONTEXT)[0]
+    kernel, side = job
+    keep = f.log_prev_close < np.log(5) if side == "lt5" else f.log_prev_close >= np.log(5)
+    a = f.loc[keep, ["code", "log_prev_close", "y_" + kernel]].dropna()
+    if len(a) <= 1:
+        return None
+    solver = os.environ.get("SIRUI_PRECHECK_MECHANISM_SOLVER", "highs")
+    if solver not in ("highs", "highs-ds", "highs-ipm"):
+        raise ValueError("unsupported mechanism regression solver")
+    before = time.perf_counter()
+    reg = __import__("sklearn.linear_model", fromlist=["QuantileRegressor"]).QuantileRegressor(alpha=0, solver=solver)
+    reg.fit(a[["log_prev_close"]], a["y_" + kernel], sample_weight=stock_weights(a.code))
+    print(json.dumps({"task": "price_slope", "kernel": kernel, "price_range": side,
+                      "stock_days": len(a), "seconds": time.perf_counter() - before}), flush=True)
+    return {"kernel": kernel, "price_range": side, "slope": float(reg.coef_[0]),
+            "intercept": float(reg.intercept_), "stock_days": len(a)}
+
+
 def mechanisms(f):
-    rows, bins, slopes, frequencies = [], [], [], []
+    rows, bins, frequencies = [], [], []
     for kernel in KERNELS:
         xs = (["log_trades_20d", "log_amount_20d", "rq_one_month_share_turnover", "rq_size"] if kernel in KERNELS[:2]
               else ["log_prev_close", "log_lots_per_trade_20d"] if kernel == KERNELS[2] else ["log_prev_close"])
         for outcome in ["y_" + kernel] + (["qty_zero_fraction"] if kernel == KERNELS[2] else []):
             for x in xs:
                 keep = np.isfinite(f[x]) & np.isfinite(f[outcome])
-                a = f.loc[keep]
+                a = f.loc[keep, list(dict.fromkeys(["code", x, outcome]))]
                 rho = float(spearmanr(a[x], a[outcome]).statistic) if len(a) > 1 else np.nan
                 rows.append({"kernel": kernel, "outcome": outcome, "feature": x, "spearman": rho, "stock_days": len(a)})
                 edges = bucket_boundaries(a[x], a.code, 20)
                 grouped = a.assign(bin=assign_buckets(a[x], edges)).groupby("bin", observed=True)
                 bf = grouped.agg(x=(x, "median"), y=(outcome, "median"), stock_days=("code", "size")).reset_index()
                 bins.extend(bf.assign(kernel=kernel, outcome=outcome, feature=x).to_dict("records"))
-        if kernel in KERNELS[3:5]:
-            for side, keep in [("lt5", f.log_prev_close < np.log(5)), ("ge5", f.log_prev_close >= np.log(5))]:
-                a = f.loc[keep, ["code", "log_prev_close", "y_" + kernel]].dropna()
-                if len(a) > 1:
-                    reg = __import__("sklearn.linear_model", fromlist=["QuantileRegressor"]).QuantileRegressor(alpha=0, solver="highs")
-                    reg.fit(a[["log_prev_close"]], a["y_" + kernel], sample_weight=stock_weights(a.code))
-                    slopes.append({"kernel": kernel, "price_range": side, "slope": float(reg.coef_[0]), "intercept": float(reg.intercept_), "stock_days": len(a)})
+    jobs = [(kernel, side) for kernel in KERNELS[3:5] for side in ("lt5", "ge5")]
+    slope_frame = f[["code", "log_prev_close", *["y_" + k for k in KERNELS[3:5]]]]
+    slopes = [row for row in _parallel_jobs(_price_slope, jobs, slope_frame, {}) if row is not None]
     for value, count in f["theta_qty__median"].value_counts().head(20).items():
         candidates = np.arange(1, 10001)
         matching = candidates[np.abs(np.log1p(1 / candidates) - value) <= 1e-12]
@@ -244,30 +266,44 @@ def market_analysis(f, conf):
 
 
 def _cell_scheme(job, context=None, shared_loo=None):
-    f, conf, _ = context if context is not None else _ANALYSIS_CONTEXT
+    context = context if context is not None else _ANALYSIS_CONTEXT
+    f, conf, _ = context[:3]
+    extra = context[3] if len(context) > 3 else None
     kernel, scheme, mode, k = job
     rows, errors = [], []
     if shared_loo is None:
-        if context is not None:
+        if extra is not None:
+            shared_loo = extra["shared"][kernel]
+        elif context is not None:
             shared_loo = shared_leave_one_centers(f, kernel)
         else:
             if kernel not in _SHARED_CENTERS:
                 _SHARED_CENTERS[kernel] = shared_leave_one_centers(f, kernel)
             shared_loo = _SHARED_CENTERS[kernel]
-    stocks, _ = scheme_groups(f, kernel, scheme, k, mode)
+    stocks, _ = scheme_groups(f, kernel, scheme, k, mode,
+        extra["boundaries"] if extra is not None else None)
     market = ["log_trades_t1"] if kernel in KERNELS[:2] else conf["market_features"]
+    single_market = None
     for variable in market:
         day_features = f[["date", variable]].drop_duplicates("date")
         for km in conf["cell_market_k"]:
-            edges = bucket_boundaries(day_features[variable], day_features.date, km)
-            markets = assign_buckets(f[variable], edges)
+            if extra is None:
+                edges = bucket_boundaries(day_features[variable], day_features.date, km)
+                markets = assign_buckets(f[variable], edges)
+                eligible = {m: f.loc[markets == m, "date"].unique() for m in range(len(edges) + 1)}
+            else:
+                edges, markets, eligible = extra["markets"][(variable, km)]
             groups = np.where((stocks >= 0) & (markets >= 0), stocks * (len(edges) + 1) + markets, -1)
-            metrics, centers, stock_errors, evaluated = evaluate_scheme(f, groups, kernel, shared_loo)
+            if extra is not None and km == 1 and single_market is not None and np.array_equal(markets, single_market[0]):
+                metrics, centers, stock_errors, evaluated = single_market[1]
+            else:
+                metrics, centers, stock_errors, evaluated = evaluate_scheme(f, groups, kernel, shared_loo)
+                if extra is not None and km == 1 and single_market is None:
+                    single_market = (markets, (metrics, centers, stock_errors, evaluated))
             tag = dict(kernel=kernel, scheme_id=scheme, requested_k=k, mode=mode, market_feature=variable, market_k=km)
             errors.append({**tag, **flatten_metrics(metrics)})
             positive = evaluated[np.isfinite(evaluated["median"]) & (evaluated["median"] > 0) & evaluated.group.notna()]
             grouped = positive.groupby(["group", "date"], observed=True).agg(stocks=("code", "nunique"), pairs=("positive_count", "sum"))
-            eligible = {m: f.loc[markets == m, "date"].unique() for m in range(len(edges) + 1)}
             support_by_group = {g: sub.droplevel("group") for g, sub in grouped.groupby(level="group", sort=False)}
             evaluated_by_group = dict(tuple(evaluated.groupby("group", observed=True, sort=False)))
             empty_support = pd.DataFrame(columns=["stocks", "pairs"])
@@ -294,7 +330,29 @@ def cell_analysis(f, conf):
             for mode in (["equal_frequency", "prediction_equal_width"] if scheme.startswith("pred_") else ["equal_frequency"]):
                 for k in conf["cell_stock_k"]:
                     jobs.append((kernel, scheme, mode, k))
-    results = _parallel_jobs(_cell_scheme, jobs, f, conf)
+    extra = None
+    if os.environ.get("SIRUI_PRECHECK_CACHE", "1") == "1":
+        features = set(conf["market_features"]) | {"log_trades_t1"}
+        boundaries, markets = {}, {}
+        for kernel, scheme, _, _ in jobs:
+            col = "pred_" + kernel + "__" + scheme.split("_", 1)[1] if scheme.startswith("pred_") else scheme
+            features.add(col)
+            if col not in boundaries:
+                boundaries[col] = BucketBoundaryCache(f[col], f.code)
+        for variable in sorted(set(conf["market_features"]) | {"log_trades_t1"}):
+            days = f[["date", variable]].drop_duplicates("date")
+            cache = BucketBoundaryCache(days[variable], days.date)
+            for km in conf["cell_market_k"]:
+                edges = cache.boundaries(km)
+                labels = assign_buckets(f[variable], edges)
+                eligible = {m: f.loc[labels == m, "date"].unique() for m in range(len(edges) + 1)}
+                markets[(variable, km)] = (edges, labels.astype(np.int32), eligible)
+        shared = {kernel: shared_leave_one_centers(f, kernel) for kernel in KERNELS}
+        extra = {"boundaries": boundaries, "markets": markets, "shared": shared}
+        columns = ["date", "code", *sorted(features),
+                   *[kernel + suffix for kernel in KERNELS for suffix in ("__median", "__positive_count")]]
+        f = f[list(dict.fromkeys(columns))]
+    results = _parallel_jobs(_cell_scheme, jobs, f, conf, extra=extra)
     return {"cell_support": pd.DataFrame([row for rows, _ in results for row in rows]),
             "cell_errors": pd.DataFrame([error for _, errors in results for error in errors])}
 
@@ -438,6 +496,9 @@ def run_analysis(panel, conf, output, revision, canary=False, acceptance=None, c
                            "market_boundaries": "archived linear quantiles; equality to upper bin for market error; lower bin for cross cells",
                            "cell_market_boundaries": "day equal weighted inverted CDF", "full_alpha_selection": "highest outer OOF fit; smaller alpha on ties", "seed": conf["seed"], "analysis_workers": int(os.environ.get("SIRUI_PRECHECK_ANALYSIS_WORKERS", "1")),
                            "fit_workers": int(os.environ.get("SIRUI_PRECHECK_FIT_WORKERS", "1")),
+                           "fit_solver": os.environ.get("SIRUI_PRECHECK_FIT_SOLVER", "highs"),
+                           "mechanism_solver": os.environ.get("SIRUI_PRECHECK_MECHANISM_SOLVER", "highs"),
+                           "cached_preprocessing": os.environ.get("SIRUI_PRECHECK_CACHE", "1") == "1",
                            "standardization": "complete training fold before sampling", "stock_folds": "all L2 pool stocks",
                            "stock_equal_boundaries": "each stock has total weight one over finite feature days",
                            "conditional_variance_weighting": "physical stock code; effects may use stock by price",

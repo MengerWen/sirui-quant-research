@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from algobench.grouped_calibration_precheck import (
-    assign_buckets, bucket_boundaries, crossfit_prediction, evaluation_metrics,
+    BucketBoundaryCache, assign_buckets, bucket_boundaries, crossfit_prediction, evaluation_metrics,
     hierarchical_centers, market_bucket_error, previous_dates, selected_dates,
     sha256, validate_panel, variance_decomposition)
 
@@ -186,6 +186,53 @@ def test_parallel_fits_preserve_sampling_and_predictions(monkeypatch):
     pd.testing.assert_frame_equal(pd.DataFrame(serial[1]), pd.DataFrame(parallel[1]), atol=1e-9, rtol=0)
     pd.testing.assert_frame_equal(pd.DataFrame(serial[2]).drop(columns="seconds"),
                                   pd.DataFrame(parallel[2]).drop(columns="seconds"), atol=1e-9, rtol=0)
+
+
+@pytest.mark.parametrize("mode", ["equal_frequency", "prediction_equal_width"])
+def test_cached_boundaries_preserve_ties_missing_and_stock_weights(mode):
+    x = np.array([0., 0., 1., 2., 2., np.nan, np.inf, 5., 8.])
+    codes = np.array(["a", "a", "a", "b", "b", "b", "b", "c", "c"])
+    cache = BucketBoundaryCache(x, codes)
+    for k in [1, 2, 3, 4, 6, 8, 10, 12]:
+        np.testing.assert_array_equal(cache.boundaries(k, mode), bucket_boundaries(x, codes, k, mode))
+    empty = BucketBoundaryCache([np.nan], ["a"])
+    np.testing.assert_array_equal(empty.boundaries(2, mode), [])
+
+
+def test_cached_cell_tables_preserve_missing_market_and_single_bin_evaluation(monkeypatch):
+    from run_grouped_calibration_precheck_analysis import cell_analysis
+    from algobench.grouped_calibration_precheck import KERNELS
+    f = pd.DataFrame([{"date": day, "code": str(i), "log_prev_close": float(i), "market": float(j)}
+                      for j, day in enumerate(["2024-12-30", "2025-04-02"]) for i in range(9)])
+    for kernel in KERNELS:
+        f[kernel + "__median"] = 1 + np.arange(len(f)) % 7
+        f[kernel + "__positive_count"] = 20
+        f["pred_" + kernel + "__slim"] = f.log_prev_close / 2
+    f["log_trades_t1"] = f.market
+    f["market_missing"] = f.market.where(f.date == "2024-12-30")
+    conf = {"cell_stock_k": [2, 3], "cell_market_k": [1, 2], "market_features": ["market", "market_missing"],
+            "scheme_registry": {key: ["log_prev_close", "pred_slim"]
+                                for key in ["activity", "quantity", "price", "marketability"]}}
+    monkeypatch.setenv("SIRUI_PRECHECK_ANALYSIS_WORKERS", "1")
+    monkeypatch.setenv("SIRUI_PRECHECK_CACHE", "0")
+    baseline = cell_analysis(f, conf)
+    monkeypatch.setenv("SIRUI_PRECHECK_CACHE", "1")
+    cached = cell_analysis(f, conf)
+    for name in baseline:
+        pd.testing.assert_frame_equal(cached[name], baseline[name], check_exact=True)
+
+
+def test_ipm_crossfit_preserves_predictions_sample_and_penalty_scores():
+    rng = np.random.default_rng(20261009)
+    f = pd.DataFrame([{"code": str(i), "x": rng.normal(), "z": rng.normal()}
+                      for i in range(20) for _ in range(12)])
+    f["y"] = .3 * f.x - .2 * f.z + np.round(rng.normal(size=len(f)), 1)
+    baseline = crossfit_prediction(f, "y", ["x", "z"], alphas=[0, .001, .01], max_train=100)
+    optimized = crossfit_prediction(f, "y", ["x", "z"], alphas=[0, .001, .01], max_train=100, solver="highs-ipm")
+    pd.testing.assert_frame_equal(baseline[0], optimized[0], atol=1e-8, rtol=0)
+    pd.testing.assert_frame_equal(pd.DataFrame(baseline[1]), pd.DataFrame(optimized[1]), atol=1e-8, rtol=0)
+    pd.testing.assert_frame_equal(pd.DataFrame(baseline[2]).drop(columns="seconds"),
+                                  pd.DataFrame(optimized[2]).drop(columns="seconds"), atol=1e-8, rtol=0)
 
 
 def test_parallel_stock_and_cell_tables_preserve_registered_order(monkeypatch):

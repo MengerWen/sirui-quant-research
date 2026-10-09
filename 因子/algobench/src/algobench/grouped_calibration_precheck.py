@@ -113,6 +113,39 @@ def bucket_boundaries(values, codes, k, mode="equal_frequency"):
     return np.unique(edges[np.isfinite(edges)])
 
 
+class BucketBoundaryCache:
+    """同一有效样本和股票权重的稳定排序只计算一次。"""
+    def __init__(self, values, codes):
+        values = np.asarray(values, float)
+        keep = np.isfinite(values)
+        values, codes = values[keep], np.asarray(codes)[keep]
+        weights = stock_weights(codes)
+        keep = np.isfinite(weights) & (weights > 0)
+        order = np.argsort(values[keep], kind="stable")
+        self.values = values[keep][order]
+        self.cdf = np.cumsum(weights[keep][order])
+
+    def quantiles(self, probabilities):
+        if not len(self.values):
+            return np.full(len(probabilities), np.nan)
+        indices = np.searchsorted(self.cdf, np.asarray(probabilities) * self.cdf[-1], side="left")
+        return self.values[np.minimum(indices, len(self.values) - 1)]
+
+    def boundaries(self, k, mode="equal_frequency"):
+        if k < 1:
+            raise ValueError("K must be positive")
+        if k == 1:
+            return np.array([], float)
+        if mode == "equal_frequency":
+            edges = self.quantiles(np.arange(1, k) / k)
+        elif mode == "prediction_equal_width":
+            lo, hi = self.quantiles([.01, .99])
+            edges = np.linspace(lo, hi, k + 1)[1:-1]
+        else:
+            raise ValueError(f"unknown boundary mode: {mode}")
+        return np.unique(edges[np.isfinite(edges)])
+
+
 def assign_buckets(values, edges):
     x = np.asarray(values, float)
     return np.where(np.isfinite(x), np.searchsorted(edges, x, side="left"), -1)
@@ -263,26 +296,32 @@ def _quantile_context(context):
     _QUANTILE_CONTEXT = context
 
 
-def _quantile_fold(job, context=None):
-    alpha, fold, seed, max_train, features = job
-    context = context if context is not None else _QUANTILE_CONTEXT
-    f, evaluation, held_fold, evaluation_fold, weights, y, x, evaluation_x = context
-    coefficients = []
-    fit_start = time.perf_counter()
+def _prepare_quantile_fold(context, fold, seed, max_train):
+    f, _, held_fold, _, weights, _, x, _ = context
     train = np.flatnonzero(held_fold != fold)
     original_count = len(train)
     if original_count == 0:
-        fit = {"alpha": alpha, "fold": fold, "train_available": 0,
-                     "train_used": 0, "status": "no_training_support", "seconds": time.perf_counter() - fit_start}
-        return alpha, fold, [], [], [], fit
+        return train, original_count, None, None, None
     mu, sd = np.mean(x[train], axis=0), np.std(x[train], axis=0)
     rng = np.random.default_rng(seed + fold)
     if len(train) > max_train:
         train = np.sort(rng.choice(train, max_train, replace=False, p=weights[train] / weights[train].sum()))
-    # Reweight the retained rows so each training stock has equal total weight.
     train_weights = stock_weights(f.code.to_numpy()[train])
-    sd = np.where(sd > 0, sd, 1)
-    model = QuantileRegressor(quantile=.5, alpha=alpha, solver="highs")
+    return train, original_count, mu, np.where(sd > 0, sd, 1), train_weights
+
+
+def _quantile_fold(job, context=None):
+    alpha, fold, features, solver = job
+    context = context if context is not None else _QUANTILE_CONTEXT
+    f, evaluation, held_fold, evaluation_fold, weights, y, x, evaluation_x, prepared = context
+    coefficients = []
+    fit_start = time.perf_counter()
+    train, original_count, mu, sd, train_weights = prepared[fold]
+    if original_count == 0:
+        fit = {"alpha": alpha, "fold": fold, "train_available": 0,
+                     "train_used": 0, "status": "no_training_support", "seconds": time.perf_counter() - fit_start}
+        return alpha, fold, [], [], [], fit
+    model = QuantileRegressor(quantile=.5, alpha=alpha, solver=solver)
     model.fit((x[train] - mu) / sd, y[train], sample_weight=train_weights)
     test = evaluation_fold == fold
     predicted = np.array([], float)
@@ -303,9 +342,11 @@ def _quantile_fold(job, context=None):
     return alpha, fold, np.flatnonzero(test), predicted, coefficients, fit
 
 
-def crossfit_prediction(frame, target, features, alphas=(0,), seed=20261008, max_train=60000, folds=5, workers=1):
+def crossfit_prediction(frame, target, features, alphas=(0,), seed=20261008, max_train=60000, folds=5, workers=1, solver="highs"):
     """Stock-held-out median regression; predict every feature-complete stock-day."""
     start = time.perf_counter()
+    if solver not in ("highs", "highs-ds", "highs-ipm"):
+        raise ValueError("unsupported median regression solver")
     f = frame[["code", target, *features]].replace([np.inf, -np.inf], np.nan).dropna()
     evaluation = frame[["code", *features]].replace([np.inf, -np.inf], np.nan).dropna()
     codes = np.array(sorted(frame.code.unique()))
@@ -323,7 +364,9 @@ def crossfit_prediction(frame, target, features, alphas=(0,), seed=20261008, max
     x = f[features].to_numpy(float)
     evaluation_x = evaluation[features].to_numpy(float)
     context = (f, evaluation, held_fold, evaluation_fold, weights, y, x, evaluation_x)
-    jobs = [(alpha, fold, seed, max_train, features) for alpha in alphas for fold in range(folds)]
+    prepared = {fold: _prepare_quantile_fold(context, fold, seed, max_train) for fold in range(folds)}
+    context = (*context, prepared)
+    jobs = [(alpha, fold, features, solver) for alpha in alphas for fold in range(folds)]
     if workers > 1:
         method = "fork" if os.name == "posix" else "spawn"
         with ProcessPoolExecutor(max_workers=min(workers, len(jobs)), mp_context=multiprocessing.get_context(method),
