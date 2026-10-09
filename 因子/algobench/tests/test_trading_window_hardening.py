@@ -80,6 +80,22 @@ def test_backup_failure_retries_after_thirty_seconds(tmp_path):
     assert len(calls) == 2 and len(backup.status["errors"]) == 2
 
 
+def test_control_check_failure_is_recorded_without_stopping_the_guard(tmp_path, monkeypatch, capsys):
+    backup, _, calls = setup_backup(tmp_path, "2026-10-09T08:57:00+08:00", ("freeze_started", "freeze_requested"))
+    def unwritable(log, record):
+        raise OSError("injected journal failure")
+    monkeypatch.setattr(guard, "append_event", unwritable)
+    backup.tick()
+    backup.tick()
+    assert backup.status["check_failures"] == 2
+    assert backup.status["last_check_error"] == "OSError: injected journal failure"
+    assert capsys.readouterr().err.count("TRADING CONTROL CHECK FAILED") == 1
+    monkeypatch.setattr(guard, "append_event", helper.append_event)
+    backup.tick()
+    assert helper.read_events(backup.log)[-1]["event"] == "thaw_observed"
+    assert not calls and guard._trading_manifest(backup.args, {})["backup"]["check_failures"] == 2
+
+
 def test_thaw_can_cancel_a_pending_backup_freezer(tmp_path):
     backup, _, calls = setup_backup(tmp_path, "2026-10-09T09:36:00+08:00", ("freeze_requested",))
     class Busy:

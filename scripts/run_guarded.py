@@ -1334,7 +1334,8 @@ class TradingBackup:
         self.next_retry = {}
         self.closed = False
         self.status = {"attempts": [], "errors": [], "checkpoints": None,
-                       "retry_seconds": 2 if args.trading_test_window else 30}
+                       "retry_seconds": 2 if args.trading_test_window else 30,
+                       "check_failures": 0, "last_check_error": None}
         args._trading_backup = self.status
 
     @staticmethod
@@ -1349,8 +1350,19 @@ class TradingBackup:
         return start, end, start + timedelta(seconds=2 if test else 120), start + timedelta(seconds=4 if test else 420), end + timedelta(seconds=2 if test else 60)
 
     def tick(self):
+        """Run one control check; its own I/O failures must not abort the guarded command."""
         if self.closed:
             return
+        try:
+            self._tick()
+        except Exception as exc:
+            error = f"{type(exc).__name__}: {exc}"
+            self.status["check_failures"] += 1
+            if error != self.status["last_check_error"]:
+                print(f"TRADING CONTROL CHECK FAILED: {error}; guard continues", file=sys.stderr, flush=True)
+            self.status["last_check_error"] = error
+
+    def _tick(self):
         moment = self.now().astimezone(BEIJING)
         start, end, missing, stalled, thaw = self.checkpoints(moment)
         self.status["checkpoints"] = {"missing_started": missing.isoformat(),
