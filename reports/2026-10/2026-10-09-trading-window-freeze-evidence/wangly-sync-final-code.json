@@ -1,0 +1,448 @@
+{
+  "observed_at": "2026-10-09T20:19:19.583579+08:00",
+  "account": "wangly",
+  "uid": 1007,
+  "repo": "/home/wangly/src/sirui-quant-research",
+  "read_only": true,
+  "git": {
+    "branch": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "branch",
+        "--show-current"
+      ],
+      "exit_code": 0,
+      "stdout": "main",
+      "stderr": ""
+    },
+    "head": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "stdout": "05fae1d155e53fd8e4fc943447f15c711bd1fec5",
+      "stderr": ""
+    },
+    "status": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "ignored": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "status",
+        "--short",
+        "--ignored",
+        "--untracked-files=normal"
+      ],
+      "exit_code": 0,
+      "stdout": "!! lv2_snapshot_workspace/src/snapshot/__pycache__/\n!! scripts/__pycache__/\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/lowlat/src/lowlat/__pycache__/\"",
+      "stderr": ""
+    },
+    "origin": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "remote",
+        "get-url",
+        "origin"
+      ],
+      "exit_code": 0,
+      "stdout": "git@github.com:MengerWen/sirui-quant-research.git",
+      "stderr": ""
+    },
+    "worktrees": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "worktree",
+        "list",
+        "--porcelain"
+      ],
+      "exit_code": 0,
+      "stdout": "worktree /home/wangly/src/sirui-quant-research\nHEAD 05fae1d155e53fd8e4fc943447f15c711bd1fec5\nbranch refs/heads/main",
+      "stderr": ""
+    },
+    "submodules": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "submodule",
+        "status"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  "unit_listing": {
+    "argv": [
+      "systemctl",
+      "--user",
+      "list-units",
+      "--all",
+      "--no-pager",
+      "--no-legend",
+      "--plain",
+      "guard-*.scope",
+      "trading-*"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "timer_listing": {
+    "argv": [
+      "systemctl",
+      "--user",
+      "list-timers",
+      "--all",
+      "--no-pager",
+      "trading-*"
+    ],
+    "exit_code": 0,
+    "stdout": "NEXT LEFT LAST PASSED UNIT ACTIVATES\n\n0 timers listed.",
+    "stderr": ""
+  },
+  "timer_files": {
+    "argv": [
+      "systemctl",
+      "--user",
+      "list-unit-files",
+      "--no-pager",
+      "trading-*"
+    ],
+    "exit_code": 1,
+    "stdout": "UNIT FILE STATE PRESET\n\n0 unit files listed.",
+    "stderr": ""
+  },
+  "units": [],
+  "account_processes_scanned": 4,
+  "relevant_processes": [],
+  "other_unreadable_processes": [
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "unreadable": [
+        {
+          "kind": "cwd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/cwd'"
+        },
+        {
+          "kind": "maps",
+          "error": "[Errno 13] Permission denied: '/proc/531847/maps'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/0'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/1'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/2'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/3'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/4'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/5'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/6'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/7'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/8'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/9'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/11'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/12'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/13'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/15'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/16'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/17'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/18'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/19'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/20'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/21'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/22'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/23'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/24'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/25'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/26'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/27'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/28'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/29'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/30'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/33'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/34'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/35'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/36'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/37'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/39'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/40'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/41'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/42'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/43'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/45'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/46'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/48'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/49'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/50'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/58'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/59'"
+        }
+      ]
+    },
+    {
+      "pid": 531849,
+      "comm": "(sd-pam)",
+      "unreadable": [
+        {
+          "kind": "cwd",
+          "error": "[Errno 13] Permission denied: '/proc/531849/cwd'"
+        },
+        {
+          "kind": "maps",
+          "error": "[Errno 13] Permission denied: '/proc/531849/maps'"
+        },
+        {
+          "kind": "fd_directory",
+          "error": "[Errno 13] Permission denied: '/proc/531849/fd'"
+        }
+      ]
+    }
+  ],
+  "audit_excluded_pids": [
+    509641,
+    509692,
+    509693,
+    509694,
+    3937270
+  ],
+  "completed_at": "2026-10-09T20:19:19.644046+08:00",
+  "sync": {
+    "remote": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "ls-remote",
+        "origin",
+        "refs/heads/main"
+      ],
+      "exit_code": 0,
+      "stdout": "c5353d9b9aa783e162d7226b99a4881d64edef46\trefs/heads/main",
+      "stderr": ""
+    },
+    "fetch": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "fetch",
+        "origin",
+        "main"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "From github.com:MengerWen/sirui-quant-research\n * branch              main       -> FETCH_HEAD\n   05fae1d1..c5353d9b  main       -> origin/main"
+    },
+    "ancestor": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "merge-base",
+        "--is-ancestor",
+        "c5353d9b9aa783e162d7226b99a4881d64edef46",
+        "FETCH_HEAD"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "merge": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "merge",
+        "--ff-only",
+        "c5353d9b9aa783e162d7226b99a4881d64edef46"
+      ],
+      "exit_code": 0,
+      "stdout": "Updating 05fae1d1..c5353d9b\nFast-forward\n AGENT.md                                           |    6 +-\n ...6-10-09-grouped-calibration-analysis-speedup.md |   10 +-\n docs/agents/compute-efficiency.md                  |   19 +-\n lv2_snapshot_workspace/src/sirui_trading_window.py |  127 +\n .../src/snapshot/bounded_page_io.py                |   13 +-\n lv2_snapshot_workspace/src/snapshot/events.py      |   11 +-\n lv2_snapshot_workspace/src/snapshot/io.py          |   12 +-\n .../src/snapshot/order_semantics.py                |   37 +\n lv2_snapshot_workspace/src/trading_holidays.json   |   33 +\n .../tests/test_trading_window.py                   |   48 +\n .../2026-10/2026-10-08-sse-adapter-roundtrip.md    |    6 +-\n .../.gitattributes                                 |    1 +\n .../.gitignore                                     |    1 +\n .../SHA256SUMS                                     |   20 +\n .../accepted-comparison.json                       |  156 +\n .../accepted-guard.json                            |  205 ++\n .../checkpoint-manifests.json                      |  489 +++\n .../comparison-tests.json                          |   20 +\n .../comparison-tests.log                           |    3 +\n .../final-analysis.log                             |   10 +\n .../final-controller-state.json                    |   40 +\n .../final-guard.json                               |  196 +\n .../final-seal.json                                |   29 +\n .../final-validation.json                          | 3778 ++++++++++++++++++++\n .../input-identity.json                            |   55 +\n .../launch.json                                    |   38 +\n .../pause.json                                     |   99 +\n .../prior-completed-analysis.json                  |   14 +\n .../resume-snapshot.json                           |   27 +\n .../server-resume.json                             |   13 +\n .../windows-tests.json                             |   24 +\n .../windows-tests.log                              |   12 +\n ...6-10-09-grouped-calibration-analysis-speedup.md |   47 +\n .../.gitattributes                                 |    1 +\n .../000001.log                                     |    3 +\n .../300750.log                                     |    3 +\n .../SHA256SUMS                                     |   19 +\n .../compare_diagnostics.py                         |   37 +\n .../comparison-r02.log                             |   22 +\n .../diagnostic-temp-cleanup.json                   |   16 +\n .../diagnostic-verification.json                   |  412 +++\n .../linux-tests.log                                |  197 +\n .../server-evidence-paths.json                     |   15 +\n .../server-evidence-sha256.json                    |   15 +\n .../server-sync-7d958bd7.json                      |  103 +\n ...9T111338Z_9f984310388c4f9f9b932ea7a87097df.json |  206 ++\n ...9T111721Z_849f863b12f6433d888899db1860400e.json |  205 ++\n .../sse-preflight.log                              |   20 +\n ...9T111437Z_5c307c1ff4b3409d9e9b3b90515a09df.json |  224 ++\n ...9T111541Z_7571f0adfc724d029cf5375373dc38bc.json |  224 ++\n ...9T111944Z_5847bd7af07241aeb7a55010563f3ede.json |  189 +\n .../szse-exact-comparison.csv                      |  577 +++\n .../windows-regression.log                         |  168 +\n .../2026-10/2026-10-09-sse-old-bank-engineering.md |   56 +\n scripts/_guard_sentinel.py                         |   14 +-\n scripts/_trading_window.py                         |  182 +\n scripts/benchmark_doris_research_plan.py           |   17 +-\n scripts/build_sse_clock_profiles.py                |   41 +\n scripts/run_guarded.py                             |  230 +-\n scripts/run_open5m_raw_bank.py                     |   43 +-\n scripts/validate_trading_window_integration.py     |  144 +\n .../algobench/src/algobench/event_prestate.py\"     |   13 +-\n .../src/algobench/event_prestate_accel.py\"         |    8 +-\n .../src/algobench/exchange_observability.py\"       |    3 +-\n .../algobench/src/algobench/formal_engine.py\"      |    8 +\n .../algobench/src/algobench/formal_lifecycle.py\"   |   11 +-\n .../algobench/src/algobench/formal_panel.py\"       |  167 +-\n .../src/algobench/formal_quote_tick_cache.py\"      |   58 +\n .../src/algobench/formal_raw_bank_startup.py\"      |    3 +\n .../algobench/src/algobench/formal_reference.py\"   |   16 +-\n .../src/algobench/formal_structural_binding.py\"    |   12 +\n .../src/algobench/formal_window_states_v2.py\"      |    4 +-\n .../algobench/src/algobench/sse_clock.py\"          |  132 +\n .../algobench/src/algobench/sse_order_flow.py\"     |   44 +-\n .../algobench/src/algobench/sse_reconstruction.py\" |    4 +-\n .../algobench/tests/test_formal_panel_runner.py\"   |    2 +-\n .../tests/test_formal_raw_bank_startup.py\"         |    3 +-\n .../algobench/tests/test_run_guarded.py\"           |   14 +-\n .../tests/test_sse_formal_integration.py\"          |  287 ++\n .../algobench/tests/test_trading_freeze.py\"        |  224 ++\n 80 files changed, 9872 insertions(+), 123 deletions(-)\n create mode 100644 lv2_snapshot_workspace/src/sirui_trading_window.py\n create mode 100644 lv2_snapshot_workspace/src/snapshot/order_semantics.py\n create mode 100644 lv2_snapshot_workspace/src/trading_holidays.json\n create mode 100644 lv2_snapshot_workspace/tests/test_trading_window.py\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/.gitattributes\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/.gitignore\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/SHA256SUMS\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/accepted-comparison.json\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/accepted-guard.json\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/checkpoint-manifests.json\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/comparison-tests.json\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/comparison-tests.log\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/final-analysis.log\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/final-controller-state.json\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/final-guard.json\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/final-seal.json\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/final-validation.json\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/input-identity.json\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/launch.json\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/pause.json\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/prior-completed-analysis.json\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/resume-snapshot.json\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/server-resume.json\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/windows-tests.json\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup-evidence/windows-tests.log\n create mode 100644 reports/2026-10/2026-10-09-grouped-calibration-analysis-speedup.md\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/.gitattributes\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/000001.log\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/300750.log\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/SHA256SUMS\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/compare_diagnostics.py\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/comparison-r02.log\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/diagnostic-temp-cleanup.json\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/diagnostic-verification.json\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/linux-tests.log\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/server-evidence-paths.json\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/server-evidence-sha256.json\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/server-sync-7d958bd7.json\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/sse-engineering-tests-20261009_20261009T111338Z_9f984310388c4f9f9b932ea7a87097df.json\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/sse-parameter-preflight-20261009_20261009T111721Z_849f863b12f6433d888899db1860400e.json\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/sse-preflight.log\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/sse-szse-000001-20261009_20261009T111437Z_5c307c1ff4b3409d9e9b3b90515a09df.json\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/sse-szse-300750-20261009_20261009T111541Z_7571f0adfc724d029cf5375373dc38bc.json\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/sse-szse-exact-compare-20261009-r02_20261009T111944Z_5847bd7af07241aeb7a55010563f3ede.json\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/szse-exact-comparison.csv\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering-evidence/windows-regression.log\n create mode 100644 reports/2026-10/2026-10-09-sse-old-bank-engineering.md\n create mode 100644 scripts/_trading_window.py\n create mode 100644 scripts/build_sse_clock_profiles.py\n create mode 100644 scripts/validate_trading_window_integration.py\n create mode 100644 \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/formal_quote_tick_cache.py\"\n create mode 100644 \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/sse_clock.py\"\n create mode 100644 \"\\345\\233\\240\\345\\255\\220/algobench/tests/test_sse_formal_integration.py\"\n create mode 100644 \"\\345\\233\\240\\345\\255\\220/algobench/tests/test_trading_freeze.py\"",
+      "stderr": ""
+    },
+    "head": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "stdout": "c5353d9b9aa783e162d7226b99a4881d64edef46",
+      "stderr": ""
+    },
+    "status": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  }
+}

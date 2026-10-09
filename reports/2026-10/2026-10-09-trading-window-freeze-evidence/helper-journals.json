@@ -1,0 +1,354 @@
+{
+  "cpu": {
+    "path": "/run/user/1005/sirui-trading-events/guard-twf-cpu-fafe332a-e41011e8.scope.jsonl",
+    "events": [
+      {
+        "event": "freeze_requested",
+        "action": "freeze",
+        "unit": "guard-twf-cpu-fafe332a-e41011e8.scope",
+        "planned_at": "2026-10-09T20:20:37.335048+08:00",
+        "actual_at": "2026-10-09T20:20:37.45556+08:00",
+        "epoch": 1791548437.45556,
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.004604,
+        "freeze_seconds": 5E-06,
+        "test_override": true
+      },
+      {
+        "event": "frozen",
+        "action": "freeze",
+        "unit": "guard-twf-cpu-fafe332a-e41011e8.scope",
+        "planned_at": "2026-10-09T20:20:37.335048+08:00",
+        "actual_at": "2026-10-09T20:20:37.455774+08:00",
+        "epoch": 1791548437.455774,
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.004818,
+        "freeze_seconds": 0.000219,
+        "test_override": true
+      },
+      {
+        "event": "thaw",
+        "action": "thaw",
+        "unit": "guard-twf-cpu-fafe332a-e41011e8.scope",
+        "planned_at": "2026-10-09T20:20:47.335048+08:00",
+        "actual_at": "2026-10-09T20:20:47.456029+08:00",
+        "epoch": 1791548447.456029,
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.004751,
+        "freeze_seconds": null,
+        "test_override": true
+      }
+    ]
+  },
+  "mysql": {
+    "path": "/run/user/1005/sirui-trading-events/guard-twf-mysql-51d050ea-58e8b569.scope.jsonl",
+    "events": [
+      {
+        "event": "freeze_requested",
+        "action": "freeze",
+        "unit": "guard-twf-mysql-51d050ea-58e8b569.scope",
+        "planned_at": "2026-10-09T20:20:59.306998+08:00",
+        "actual_at": "2026-10-09T20:21:05.463296+08:00",
+        "epoch": 1791548465.463296,
+        "drain": {
+          "seen": [
+            320447
+          ],
+          "terminated": [
+            320447
+          ],
+          "killed": [
+            320447
+          ]
+        },
+        "elapsed_seconds": 6.009757,
+        "freeze_seconds": 8E-06,
+        "test_override": true
+      },
+      {
+        "event": "freeze_incomplete",
+        "action": "freeze",
+        "unit": "guard-twf-mysql-51d050ea-58e8b569.scope",
+        "planned_at": "2026-10-09T20:20:59.306998+08:00",
+        "actual_at": "2026-10-09T20:21:05.46364+08:00",
+        "epoch": 1791548465.46364,
+        "drain": {
+          "seen": [
+            320447
+          ],
+          "terminated": [
+            320447
+          ],
+          "killed": [
+            320447
+          ]
+        },
+        "elapsed_seconds": 6.010101,
+        "freeze_seconds": 0.000352,
+        "test_override": true
+      },
+      {
+        "event": "frozen",
+        "action": "freeze",
+        "unit": "guard-twf-mysql-51d050ea-58e8b569.scope",
+        "planned_at": "2026-10-09T20:20:59.306998+08:00",
+        "actual_at": "2026-10-09T20:21:05.563916+08:00",
+        "epoch": 1791548465.563916,
+        "drain": {
+          "seen": [
+            320447
+          ],
+          "terminated": [
+            320447
+          ],
+          "killed": [
+            320447
+          ]
+        },
+        "elapsed_seconds": 6.110377,
+        "freeze_seconds": 0.100628,
+        "test_override": true
+      },
+      {
+        "event": "thaw",
+        "action": "thaw",
+        "unit": "guard-twf-mysql-51d050ea-58e8b569.scope",
+        "planned_at": "2026-10-09T20:21:14.306998+08:00",
+        "actual_at": "2026-10-09T20:21:14.445073+08:00",
+        "epoch": 1791548474.445073,
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.005328,
+        "freeze_seconds": null,
+        "test_override": true
+      }
+    ]
+  },
+  "guard_sigkill": {
+    "path": "/run/user/1005/sirui-trading-events/guard-twf-guard_sigkill-4243b81c-84eb60e0.scope.jsonl",
+    "events": [
+      {
+        "event": "freeze_requested",
+        "action": "freeze",
+        "unit": "guard-twf-guard_sigkill-4243b81c-84eb60e0.scope",
+        "planned_at": "2026-10-09T20:21:25.244542+08:00",
+        "actual_at": "2026-10-09T20:21:25.45046+08:00",
+        "epoch": 1791548485.45046,
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.004682,
+        "freeze_seconds": 4E-06,
+        "test_override": true
+      },
+      {
+        "event": "frozen",
+        "action": "freeze",
+        "unit": "guard-twf-guard_sigkill-4243b81c-84eb60e0.scope",
+        "planned_at": "2026-10-09T20:21:25.244542+08:00",
+        "actual_at": "2026-10-09T20:21:25.45068+08:00",
+        "epoch": 1791548485.45068,
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.004902,
+        "freeze_seconds": 0.000224,
+        "test_override": true
+      },
+      {
+        "event": "thaw",
+        "action": "thaw",
+        "unit": "guard-twf-guard_sigkill-4243b81c-84eb60e0.scope",
+        "planned_at": "2026-10-09T20:21:35.244542+08:00",
+        "actual_at": "2026-10-09T20:21:35.442126+08:00",
+        "epoch": 1791548495.442126,
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.004866,
+        "freeze_seconds": null,
+        "test_override": true
+      },
+      {
+        "event": "scope_missing",
+        "action": "thaw",
+        "unit": "guard-twf-guard_sigkill-4243b81c-84eb60e0.scope",
+        "planned_at": "2026-10-09T20:21:35.244542+08:00",
+        "actual_at": "2026-10-09T20:21:38.043511+08:00",
+        "epoch": 1791548498.043511,
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 2.606251,
+        "freeze_seconds": null,
+        "test_override": true
+      }
+    ]
+  },
+  "stop": {
+    "path": "/run/user/1005/sirui-trading-events/guard-twf-stop-0c9a817f-c9ec2c7d.scope.jsonl",
+    "events": [
+      {
+        "event": "freeze_requested",
+        "action": "freeze",
+        "unit": "guard-twf-stop-0c9a817f-c9ec2c7d.scope",
+        "planned_at": "2026-10-09T20:21:43.232789+08:00",
+        "actual_at": "2026-10-09T20:21:43.457771+08:00",
+        "epoch": 1791548503.457771,
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.00547,
+        "freeze_seconds": 5E-06,
+        "test_override": true
+      },
+      {
+        "event": "frozen",
+        "action": "freeze",
+        "unit": "guard-twf-stop-0c9a817f-c9ec2c7d.scope",
+        "planned_at": "2026-10-09T20:21:43.232789+08:00",
+        "actual_at": "2026-10-09T20:21:43.458006+08:00",
+        "epoch": 1791548503.458006,
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.005705,
+        "freeze_seconds": 0.00024,
+        "test_override": true
+      }
+    ]
+  },
+  "kill": {
+    "path": "/run/user/1005/sirui-trading-events/guard-twf-kill-0eadddff-da3dccbb.scope.jsonl",
+    "events": [
+      {
+        "event": "freeze_requested",
+        "action": "freeze",
+        "unit": "guard-twf-kill-0eadddff-da3dccbb.scope",
+        "planned_at": "2026-10-09T20:21:50.978707+08:00",
+        "actual_at": "2026-10-09T20:21:50.45947+08:00",
+        "epoch": 1791548510.45947,
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.005245,
+        "freeze_seconds": 2E-06,
+        "test_override": true
+      },
+      {
+        "event": "frozen",
+        "action": "freeze",
+        "unit": "guard-twf-kill-0eadddff-da3dccbb.scope",
+        "planned_at": "2026-10-09T20:21:50.978707+08:00",
+        "actual_at": "2026-10-09T20:21:50.459689+08:00",
+        "epoch": 1791548510.459689,
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.005464,
+        "freeze_seconds": 0.000221,
+        "test_override": true
+      }
+    ]
+  },
+  "nested": {
+    "path": "/run/user/1005/sirui-trading-events/guard-twf-nested-2a5c1d3e-c9bda051.scope.jsonl",
+    "events": [
+      {
+        "event": "freeze_requested",
+        "action": "freeze",
+        "unit": "guard-twf-nested-2a5c1d3e-c9bda051.scope",
+        "planned_at": "2026-10-09T20:21:57.935169+08:00",
+        "actual_at": "2026-10-09T20:21:57.480963+08:00",
+        "epoch": 1791548517.480963,
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.006531,
+        "freeze_seconds": 6E-06,
+        "test_override": true
+      },
+      {
+        "event": "frozen",
+        "action": "freeze",
+        "unit": "guard-twf-nested-2a5c1d3e-c9bda051.scope",
+        "planned_at": "2026-10-09T20:21:57.935169+08:00",
+        "actual_at": "2026-10-09T20:21:57.481206+08:00",
+        "epoch": 1791548517.481206,
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.006774,
+        "freeze_seconds": 0.000249,
+        "test_override": true
+      },
+      {
+        "event": "thaw",
+        "action": "thaw",
+        "unit": "guard-twf-nested-2a5c1d3e-c9bda051.scope",
+        "planned_at": "2026-10-09T20:22:07.935169+08:00",
+        "actual_at": "2026-10-09T20:22:07.472842+08:00",
+        "epoch": 1791548527.472842,
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.004627,
+        "freeze_seconds": null,
+        "test_override": true
+      },
+      {
+        "event": "scope_missing",
+        "action": "thaw",
+        "unit": "guard-twf-nested-2a5c1d3e-c9bda051.scope",
+        "planned_at": "2026-10-09T20:22:07.935169+08:00",
+        "actual_at": "2026-10-09T20:22:11.47453+08:00",
+        "epoch": 1791548531.47453,
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 4.006315,
+        "freeze_seconds": null,
+        "test_override": true
+      }
+    ]
+  }
+}

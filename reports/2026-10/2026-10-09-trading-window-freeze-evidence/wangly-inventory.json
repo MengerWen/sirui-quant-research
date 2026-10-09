@@ -1,0 +1,664 @@
+{
+  "observed_at": "2026-10-09T19:39:07.753318+08:00",
+  "account": "wangly",
+  "uid": 1007,
+  "repo": "/home/wangly/src/sirui-quant-research",
+  "read_only": true,
+  "git": {
+    "branch": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "branch",
+        "--show-current"
+      ],
+      "exit_code": 0,
+      "stdout": "main",
+      "stderr": ""
+    },
+    "head": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "stdout": "05fae1d155e53fd8e4fc943447f15c711bd1fec5",
+      "stderr": ""
+    },
+    "status": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "ignored": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "status",
+        "--short",
+        "--ignored",
+        "--untracked-files=normal"
+      ],
+      "exit_code": 0,
+      "stdout": "!! lv2_snapshot_workspace/src/snapshot/__pycache__/\n!! scripts/__pycache__/\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/lowlat/src/lowlat/__pycache__/\"",
+      "stderr": ""
+    },
+    "origin": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "remote",
+        "get-url",
+        "origin"
+      ],
+      "exit_code": 0,
+      "stdout": "git@github.com:MengerWen/sirui-quant-research.git",
+      "stderr": ""
+    },
+    "worktrees": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "worktree",
+        "list",
+        "--porcelain"
+      ],
+      "exit_code": 0,
+      "stdout": "worktree /home/wangly/src/sirui-quant-research\nHEAD 05fae1d155e53fd8e4fc943447f15c711bd1fec5\nbranch refs/heads/main",
+      "stderr": ""
+    },
+    "submodules": {
+      "argv": [
+        "git",
+        "-C",
+        "/home/wangly/src/sirui-quant-research",
+        "submodule",
+        "status"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  "unit_listing": {
+    "argv": [
+      "systemctl",
+      "--user",
+      "list-units",
+      "--all",
+      "--no-pager",
+      "--no-legend",
+      "--plain",
+      "guard-*.scope",
+      "trading-*"
+    ],
+    "exit_code": 0,
+    "stdout": "guard-gc-analysis-optimized-01c7e85b-6a45e440.scope loaded active running [systemd-run] /home/wangly/hdd-store/.venvs/sirui/bin/python /home/wangly/src/sirui-quant-research/scripts/_guard_sentinel.py --exit-code-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope-3igvr2bl/exit-code --ready-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope-3igvr2bl/ready --start-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope-3igvr2bl/start --release-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope-3igvr2bl/release --timeout 600 -- python scripts/run_grouped_calibration_precheck_analysis.py --run-root /home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z --config 因子/algobench/configs/grouped_calibration_precheck_szse_601_v1.yaml --revision 01c7e85b812f94605ccfca32a641f56ad6354008 --acceptance /home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-optimized-acceptance.json",
+    "stderr": ""
+  },
+  "timer_listing": {
+    "argv": [
+      "systemctl",
+      "--user",
+      "list-timers",
+      "--all",
+      "--no-pager",
+      "trading-*"
+    ],
+    "exit_code": 0,
+    "stdout": "NEXT LEFT LAST PASSED UNIT ACTIVATES\n\n0 timers listed.",
+    "stderr": ""
+  },
+  "timer_files": {
+    "argv": [
+      "systemctl",
+      "--user",
+      "list-unit-files",
+      "--no-pager",
+      "trading-*"
+    ],
+    "exit_code": 1,
+    "stdout": "UNIT FILE STATE PRESET\n\n0 unit files listed.",
+    "stderr": ""
+  },
+  "units": [
+    {
+      "unit": "guard-gc-analysis-optimized-01c7e85b-6a45e440.scope",
+      "show": {
+        "argv": [
+          "systemctl",
+          "--user",
+          "show",
+          "guard-gc-analysis-optimized-01c7e85b-6a45e440.scope",
+          "--no-pager",
+          "--property=Id,LoadState,ActiveState,SubState,Description,ControlGroup,",
+          "--property=ActiveEnterTimestamp,InactiveEnterTimestamp,InvocationID,",
+          "--property=ExecStart,TimersCalendar,NextElapseUSecRealtime,LastTriggerUSec"
+        ],
+        "exit_code": 0,
+        "stdout": "Id=guard-gc-analysis-optimized-01c7e85b-6a45e440.scope\nDescription=[systemd-run] /home/wangly/hdd-store/.venvs/sirui/bin/python /home/wangly/src/sirui-quant-research/scripts/_guard_sentinel.py --exit-code-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope-3igvr2bl/exit-code --ready-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope-3igvr2bl/ready --start-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope-3igvr2bl/start --release-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope-3igvr2bl/release --timeout 600 -- python scripts/run_grouped_calibration_precheck_analysis.py --run-root /home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z --config 因子/algobench/configs/grouped_calibration_precheck_szse_601_v1.yaml --revision 01c7e85b812f94605ccfca32a641f56ad6354008 --acceptance /home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-optimized-acceptance.json\nLoadState=loaded\nActiveState=active\nSubState=running\nActiveEnterTimestamp=Fri 2026-10-09 19:04:50 CST\nInactiveEnterTimestamp=\nInvocationID=436a231fd73f4eb8a6e790dbdc50545f\nControlGroup=/user.slice/user-1007.slice/user@1007.service/app.slice/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope",
+        "stderr": ""
+      },
+      "properties": {
+        "Id": "guard-gc-analysis-optimized-01c7e85b-6a45e440.scope",
+        "Description": "[systemd-run] /home/wangly/hdd-store/.venvs/sirui/bin/python /home/wangly/src/sirui-quant-research/scripts/_guard_sentinel.py --exit-code-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope-3igvr2bl/exit-code --ready-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope-3igvr2bl/ready --start-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope-3igvr2bl/start --release-file /home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope-3igvr2bl/release --timeout 600 -- python scripts/run_grouped_calibration_precheck_analysis.py --run-root /home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z --config 因子/algobench/configs/grouped_calibration_precheck_szse_601_v1.yaml --revision 01c7e85b812f94605ccfca32a641f56ad6354008 --acceptance /home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-optimized-acceptance.json",
+        "LoadState": "loaded",
+        "ActiveState": "active",
+        "SubState": "running",
+        "ActiveEnterTimestamp": "Fri 2026-10-09 19:04:50 CST",
+        "InactiveEnterTimestamp": "",
+        "InvocationID": "436a231fd73f4eb8a6e790dbdc50545f",
+        "ControlGroup": "/user.slice/user-1007.slice/user@1007.service/app.slice/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope"
+      },
+      "cgroup_path": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope",
+      "cgroup_events": "populated 1\nfrozen 0",
+      "cgroup_freeze": "0",
+      "cpu_stat": "usage_usec 22393057202\nuser_usec 22106552652\nsystem_usec 286504549\nnice_usec 0\ncore_sched.force_idle_usec 0",
+      "pids": [
+        410370,
+        410459,
+        458612,
+        458613,
+        458614,
+        458615
+      ]
+    }
+  ],
+  "account_processes_scanned": 12,
+  "relevant_processes": [
+    {
+      "pid": 410337,
+      "ppid": 1,
+      "state": "S",
+      "comm": "bash",
+      "argv": [
+        "bash",
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/launcher-analysis-optimized.sh"
+      ],
+      "started_at": "2026-10-09T19:04:48.370000+08:00",
+      "cgroup": "0::/user.slice/user-1007.slice/session-36218.scope",
+      "cwd": "/home/wangly/src/sirui-quant-research",
+      "repo_references": [
+        {
+          "kind": "cwd",
+          "path": "/home/wangly/src/sirui-quant-research"
+        }
+      ],
+      "unreadable": []
+    },
+    {
+      "pid": 410352,
+      "ppid": 410337,
+      "state": "S",
+      "comm": "python",
+      "argv": [
+        "python",
+        "scripts/run_guarded.py",
+        "--name",
+        "gc-analysis-optimized-01c7e85b",
+        "--memory-max",
+        "100G",
+        "--manifest-out",
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-optimized-guard.pointer",
+        "--log",
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-optimized-formal.log",
+        "--lock-name",
+        "heavy_task",
+        "--watchdog-timeout",
+        "7200",
+        "--watchdog-check-interval",
+        "30",
+        "--watchdog-path",
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/progress.json",
+        "--watchdog-cpu-progress",
+        "--",
+        "python",
+        "scripts/run_grouped_calibration_precheck_analysis.py",
+        "--run-root",
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+        "--config",
+        "因子/algobench/configs/grouped_calibration_precheck_szse_601_v1.yaml",
+        "--revision",
+        "01c7e85b812f94605ccfca32a641f56ad6354008",
+        "--acceptance",
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-optimized-acceptance.json"
+      ],
+      "started_at": "2026-10-09T19:04:48.880000+08:00",
+      "cgroup": "0::/user.slice/user-1007.slice/session-36218.scope",
+      "cwd": "/home/wangly/src/sirui-quant-research",
+      "repo_references": [
+        {
+          "kind": "cwd",
+          "path": "/home/wangly/src/sirui-quant-research"
+        }
+      ],
+      "unreadable": []
+    },
+    {
+      "pid": 410370,
+      "ppid": 410352,
+      "state": "S",
+      "comm": "python",
+      "argv": [
+        "/home/wangly/hdd-store/.venvs/sirui/bin/python",
+        "/home/wangly/src/sirui-quant-research/scripts/_guard_sentinel.py",
+        "--exit-code-file",
+        "/home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope-3igvr2bl/exit-code",
+        "--ready-file",
+        "/home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope-3igvr2bl/ready",
+        "--start-file",
+        "/home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope-3igvr2bl/start",
+        "--release-file",
+        "/home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope-3igvr2bl/release",
+        "--timeout",
+        "600",
+        "--",
+        "python",
+        "scripts/run_grouped_calibration_precheck_analysis.py",
+        "--run-root",
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+        "--config",
+        "因子/algobench/configs/grouped_calibration_precheck_szse_601_v1.yaml",
+        "--revision",
+        "01c7e85b812f94605ccfca32a641f56ad6354008",
+        "--acceptance",
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-optimized-acceptance.json"
+      ],
+      "started_at": "2026-10-09T19:04:49.150000+08:00",
+      "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/app.slice/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope",
+      "cwd": "/home/wangly/src/sirui-quant-research",
+      "repo_references": [
+        {
+          "kind": "cwd",
+          "path": "/home/wangly/src/sirui-quant-research"
+        },
+        {
+          "kind": "argv",
+          "path": "/home/wangly/src/sirui-quant-research/scripts/_guard_sentinel.py"
+        }
+      ],
+      "unreadable": []
+    },
+    {
+      "pid": 410459,
+      "ppid": 410370,
+      "state": "S",
+      "comm": "python",
+      "argv": [
+        "python",
+        "scripts/run_grouped_calibration_precheck_analysis.py",
+        "--run-root",
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+        "--config",
+        "因子/algobench/configs/grouped_calibration_precheck_szse_601_v1.yaml",
+        "--revision",
+        "01c7e85b812f94605ccfca32a641f56ad6354008",
+        "--acceptance",
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-optimized-acceptance.json"
+      ],
+      "started_at": "2026-10-09T19:04:49.860000+08:00",
+      "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/app.slice/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope",
+      "cwd": "/home/wangly/src/sirui-quant-research",
+      "repo_references": [
+        {
+          "kind": "cwd",
+          "path": "/home/wangly/src/sirui-quant-research"
+        }
+      ],
+      "unreadable": []
+    },
+    {
+      "pid": 458612,
+      "ppid": 410459,
+      "state": "S",
+      "comm": "python",
+      "argv": [
+        "python",
+        "scripts/run_grouped_calibration_precheck_analysis.py",
+        "--run-root",
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+        "--config",
+        "因子/algobench/configs/grouped_calibration_precheck_szse_601_v1.yaml",
+        "--revision",
+        "01c7e85b812f94605ccfca32a641f56ad6354008",
+        "--acceptance",
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-optimized-acceptance.json"
+      ],
+      "started_at": "2026-10-09T19:36:28.650000+08:00",
+      "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/app.slice/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope",
+      "cwd": "/home/wangly/src/sirui-quant-research",
+      "repo_references": [
+        {
+          "kind": "cwd",
+          "path": "/home/wangly/src/sirui-quant-research"
+        }
+      ],
+      "unreadable": []
+    },
+    {
+      "pid": 458613,
+      "ppid": 410459,
+      "state": "R",
+      "comm": "python",
+      "argv": [
+        "python",
+        "scripts/run_grouped_calibration_precheck_analysis.py",
+        "--run-root",
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+        "--config",
+        "因子/algobench/configs/grouped_calibration_precheck_szse_601_v1.yaml",
+        "--revision",
+        "01c7e85b812f94605ccfca32a641f56ad6354008",
+        "--acceptance",
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-optimized-acceptance.json"
+      ],
+      "started_at": "2026-10-09T19:36:28.670000+08:00",
+      "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/app.slice/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope",
+      "cwd": "/home/wangly/src/sirui-quant-research",
+      "repo_references": [
+        {
+          "kind": "cwd",
+          "path": "/home/wangly/src/sirui-quant-research"
+        }
+      ],
+      "unreadable": []
+    },
+    {
+      "pid": 458614,
+      "ppid": 410459,
+      "state": "S",
+      "comm": "python",
+      "argv": [
+        "python",
+        "scripts/run_grouped_calibration_precheck_analysis.py",
+        "--run-root",
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+        "--config",
+        "因子/algobench/configs/grouped_calibration_precheck_szse_601_v1.yaml",
+        "--revision",
+        "01c7e85b812f94605ccfca32a641f56ad6354008",
+        "--acceptance",
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-optimized-acceptance.json"
+      ],
+      "started_at": "2026-10-09T19:36:28.690000+08:00",
+      "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/app.slice/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope",
+      "cwd": "/home/wangly/src/sirui-quant-research",
+      "repo_references": [
+        {
+          "kind": "cwd",
+          "path": "/home/wangly/src/sirui-quant-research"
+        }
+      ],
+      "unreadable": []
+    },
+    {
+      "pid": 458615,
+      "ppid": 410459,
+      "state": "R",
+      "comm": "python",
+      "argv": [
+        "python",
+        "scripts/run_grouped_calibration_precheck_analysis.py",
+        "--run-root",
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+        "--config",
+        "因子/algobench/configs/grouped_calibration_precheck_szse_601_v1.yaml",
+        "--revision",
+        "01c7e85b812f94605ccfca32a641f56ad6354008",
+        "--acceptance",
+        "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-optimized-acceptance.json"
+      ],
+      "started_at": "2026-10-09T19:36:28.700000+08:00",
+      "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/app.slice/guard-gc-analysis-optimized-01c7e85b-6a45e440.scope",
+      "cwd": "/home/wangly/src/sirui-quant-research",
+      "repo_references": [
+        {
+          "kind": "cwd",
+          "path": "/home/wangly/src/sirui-quant-research"
+        }
+      ],
+      "unreadable": []
+    }
+  ],
+  "other_unreadable_processes": [
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "unreadable": [
+        {
+          "kind": "cwd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/cwd'"
+        },
+        {
+          "kind": "maps",
+          "error": "[Errno 13] Permission denied: '/proc/531847/maps'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/0'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/1'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/2'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/3'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/4'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/5'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/6'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/7'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/8'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/9'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/11'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/12'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/13'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/15'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/16'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/17'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/18'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/19'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/20'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/21'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/22'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/23'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/24'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/25'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/26'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/27'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/28'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/29'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/30'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/33'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/34'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/35'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/36'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/37'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/39'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/40'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/41'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/42'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/43'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/45'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/46'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/48'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/49'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/50'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/58'"
+        },
+        {
+          "kind": "fd",
+          "error": "[Errno 13] Permission denied: '/proc/531847/fd/59'"
+        }
+      ]
+    },
+    {
+      "pid": 531849,
+      "comm": "(sd-pam)",
+      "unreadable": [
+        {
+          "kind": "cwd",
+          "error": "[Errno 13] Permission denied: '/proc/531849/cwd'"
+        },
+        {
+          "kind": "maps",
+          "error": "[Errno 13] Permission denied: '/proc/531849/maps'"
+        },
+        {
+          "kind": "fd_directory",
+          "error": "[Errno 13] Permission denied: '/proc/531849/fd'"
+        }
+      ]
+    }
+  ],
+  "audit_excluded_pids": [
+    461986,
+    462037,
+    462038,
+    462039,
+    3937270
+  ],
+  "completed_at": "2026-10-09T19:39:07.824220+08:00"
+}
