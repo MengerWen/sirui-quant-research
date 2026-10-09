@@ -7,7 +7,7 @@ import yaml
 
 from algobench.grouped_calibration_precheck import assign_buckets, bucket_boundaries, hierarchical_centers
 from algobench.grouped_kernel_calibration import (
-    fit_full_model, kernel_buckets, level_centers, load_config, market_boundaries,
+    LEVELS, fit_full_model, kernel_buckets, level_centers, load_config, market_boundaries,
     predict, resolve_parameters, tracking_error,
 )
 
@@ -125,3 +125,119 @@ def test_configuration_hash_contract(tmp_path):
         with pytest.raises(ValueError, match=field + " hash"):
             load_config(path, ROOT)
     assert config["models"]["fit"]["subsample"] == "none"
+
+
+def synthetic_inputs(tmp_path, config):
+    import copy
+    import json
+    from algobench.grouped_kernel_calibration import file_sha256
+    conf = copy.deepcopy(config)
+    days = ["2024-01-02", "2024-01-03", "2025-01-02", "2026-01-02"]
+    rng = np.random.default_rng(99)
+    f = pd.DataFrame({"date": np.repeat(days, 16), "code": np.tile([f"{i:06}" for i in range(16)], 4),
+                      "log_trades_t1": np.repeat([1., 2., 3., 4.], 16)})
+    features = set()
+    for name, rule in conf["models"].items():
+        if name != "fit":
+            features.update(rule["features"])
+    features.update(["log_trades_20d", "log_lots_per_trade_20d"])
+    for feature in sorted(features):
+        f[feature] = rng.normal(size=len(f))
+    refs = []
+    from algobench.grouped_calibration_precheck import KERNELS
+    for j, kernel in enumerate(KERNELS):
+        f[kernel + "__median"] = np.exp(.3 * f.log_prev_close + .1 * f.rq_size + j / 10)
+        f[kernel + "__positive_count"] = 2
+        f["y_" + kernel] = np.log(f[kernel + "__median"])
+        shared, _ = hierarchical_centers(f[["date", "code", kernel + "__median"]].rename(columns={kernel + "__median": "median"}).assign(group=0), leave_one=False)
+        conf["acceptance"]["shared_centers"][kernel] = float(shared.center.iloc[0])
+        key = "stock_only_centers_equal_precheck" if kernel in conf["acceptance"]["stock_only_centers_equal_precheck"] else "stock_only_centers_compare_precheck"
+        rule = conf["acceptance"][key][kernel]
+        values = f[conf["kernels"][kernel]["stock_layer"]["feature"]] if key.endswith("equal_precheck") else f.log_prev_close
+        edges = bucket_boundaries(values, f.code, rule["requested_k"], rule["mode"])
+        ref, _ = hierarchical_centers(f[["date", "code", kernel + "__median"]].rename(columns={kernel + "__median": "median"}).assign(group=assign_buckets(values, edges)), leave_one=False)
+        refs.append(ref.assign(kernel=kernel, **rule))
+    precheck = tmp_path / "precheck"
+    (precheck / "panel").mkdir(parents=True)
+    (precheck / "tables").mkdir()
+    panel = precheck / conf["input"]["panel"]
+    f.to_parquet(panel, index=False)
+    pd.concat(refs).to_parquet(precheck / conf["input"]["precheck_tables"]["group_support"], index=False)
+    coefs = []
+    for name, model in conf["models"].items():
+        if name != "fit":
+            kernel = next(k for k, rule in conf["kernels"].items() if rule["stock_layer"]["feature"] == "model." + name)
+            coefs.extend({"kernel": kernel, "model": "slim", "alpha": 0, "fold": fold,
+                          "feature": feature, "coefficient": 0.} for fold in range(5) for feature in [*model["features"], "intercept"])
+    pd.DataFrame(coefs).to_parquet(precheck / conf["input"]["precheck_tables"]["coefficients"], index=False)
+    calendar = tmp_path / "dates.txt"
+    calendar.write_text("\n".join(days) + "\n", encoding="utf-8")
+    conf["input"]["dates"] = {"path": str(calendar), "sha256": file_sha256(calendar), "count": 4}
+    conf["input"].update(panel_sha256=file_sha256(panel), stock_days=len(f))
+    (precheck / "SEALED.json").write_text(json.dumps({"sealed": True, "status": "complete", "panel_sha256": file_sha256(panel),
+                                                    "revision": conf["input"]["science_revision"],
+                                                    "config_sha256": conf["input"]["precheck_config"]["sha256"]}))
+    path = tmp_path / "config.yaml"
+    path.write_text(yaml.safe_dump(conf, allow_unicode=True), encoding="utf-8")
+    return path, precheck, f
+
+
+@pytest.mark.parametrize("canary", [False, True])
+def test_end_to_end_outputs_acceptance_and_guard_sealing(tmp_path, config, canary):
+    import json
+    import subprocess
+    import sys
+    from types import SimpleNamespace
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from run_grouped_kernel_calibration import run, write_json
+    from seal_grouped_kernel_calibration import finalize
+    path, precheck, frame = synthetic_inputs(tmp_path, config)
+    output = tmp_path / "output"
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    args = SimpleNamespace(config=path, precheck_run_root=precheck, output_root=output, expected_revision=revision,
+                           progress_path=None, dates=["2024-01-02", "2024-01-03"] if canary else None)
+    result = run(args, workers=1)
+    assert result["calculation_passed"] and result["status"] == "awaiting_guard_acceptance"
+    assert result["acceptance"]["A9"] == "pending_guard_exit"
+    for file in ["pack/cells.parquet", "pack/cells.csv", "pack/fallback_usage.csv", "models/coefficients.csv",
+                 "models/coefficients_vs_precheck.csv", "acceptance/shared_centers.csv", "acceptance/stock_only_vs_precheck.csv",
+                 "acceptance/conservation.json", "acceptance/support.csv", "acceptance/tracking_error.csv", "acceptance/annual_centers.csv"]:
+        assert (output / file).is_file()
+    cells = pd.read_parquet(output / "pack/cells.parquet")
+    from algobench.grouped_kernel_calibration import CELL_COLUMNS
+    assert list(cells.columns) == CELL_COLUMNS and set(cells.level) == set(LEVELS)
+    assert len(pd.read_csv(output / "acceptance/tracking_error.csv")) == 24
+    pack = json.loads((output / "pack/grouped_kernel_scales_szse_v1.json").read_text(encoding="utf-8"))
+    assert pack["canary"] == canary and "definitions" in pack["feature_definitions"]
+    for name in ["launcher.sh", "launcher.log", "formal.log"]:
+        (output / name).write_text("test\n")
+    (output / "launcher.pid").write_text("999999999\n")
+    guard = {"exit_code": 0, "sentinel_exit_code": 0, "end_ts": "2026-10-09", "scope_memory_peak_bytes": 123,
+             "scope": {"events_delta": {"oom": 0, "oom_kill": 0}},
+             "parent_slice": {"events_delta": {"oom": 0, "oom_kill": 0}}}
+    write_json(output / "guard_manifest.json", {**guard, "exit_code": 124})
+    with pytest.raises(ValueError, match="guard or scientific"):
+        finalize(output, check_processes=False)
+    assert not (output / "SEALED.json").exists()
+    write_json(output / "guard_manifest.json", guard)
+    accepted = finalize(output, check_processes=False)
+    assert accepted["status"] == ("canary_complete" if canary else "complete")
+    assert (output / "SEALED.json").exists() and (output / "evidence/SHA256SUMS").exists()
+    with pytest.raises(ValueError, match="already sealed"):
+        finalize(output, check_processes=False)
+
+
+def test_acceptance_detects_modified_shared_and_stock_reference(tmp_path, config):
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from run_grouped_kernel_calibration import acceptance_tables
+    _, precheck, frame = synthetic_inputs(tmp_path, config)
+    cells = pd.concat([level_centers(frame, k, [0] * len(frame), [0] * len(frame), 1, 1) for k in config["kernels"]])
+    # Use the computed synthetic references as the fixed acceptance identity.
+    conf = yaml.safe_load((tmp_path / "config.yaml").read_text(encoding="utf-8"))
+    reference = pd.read_parquet(precheck / conf["input"]["precheck_tables"]["group_support"])
+    conf["acceptance"]["shared_centers"]["theta_events"] += 1
+    reference.loc[reference.kernel == "theta_events", "center"] += 1
+    checks, shared, stock = acceptance_tables(cells, reference, conf, {2: np.array([2.]), 4: np.array([1., 2., 3.])}, {"kernel": {"passed": True}})
+    assert checks["A2"] is False and checks["A3"] is False
+    assert not shared[shared.kernel == "theta_events"].passed.iloc[0]
