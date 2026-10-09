@@ -7,9 +7,10 @@ import importlib.util
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
 import time
+
+from _grouped_calibration_execution import require_execution_checkout
 
 ROOT = Path(__file__).resolve().parents[1]
 NORMAL = "2025-04-02"
@@ -38,12 +39,44 @@ def atomic_json(path, value):
     temporary.replace(path)
 
 
-def execute_days(days, call, run_root, revision, runtime):
+def validate_saved_day(run_root, day, revision, config_hash, row):
+    path = run_root / "l2/completed_dates" / f"date={day}.json"
+    raw = path.read_bytes()
+    receipt = json.loads(raw)
+    if (receipt.get("status"), receipt.get("date"), receipt.get("revision"), receipt.get("config_hash")) != (
+            "complete", day, revision, config_hash):
+        raise ValueError("saved L2 date identity mismatch: " + day)
+    if receipt.get("candidate_retention_policy") != "none" or receipt.get("archive_retained") is not False:
+        raise ValueError("saved L2 retention mismatch: " + day)
+    if hashlib.sha256(raw).hexdigest() != row["receipt_sha256"]:
+        raise ValueError("saved L2 receipt hash mismatch: " + day)
+    for name in ("summary", "date_median"):
+        if hashlib.sha256(Path(receipt[name + "_path"]).read_bytes()).hexdigest() != receipt[name + "_sha256"]:
+            raise ValueError("saved L2 artifact hash mismatch: " + day)
+    return receipt
+
+
+def execute_days(days, call, run_root, revision, runtime, *, resume=False, config_hash=None):
     perf_path = run_root / "performance/l2_stage.json"
     performance = json.loads(perf_path.read_text()) if perf_path.exists() else {"revision": revision, "runtime": runtime, "days": []}
     if performance["revision"] != revision or performance["runtime"] != runtime:
         raise ValueError("L2 revision or runtime drift")
+    saved = {row["date"]: row for row in performance["days"]}
+    if len(saved) != len(performance["days"]):
+        raise ValueError("duplicated saved L2 timing dates")
+    if resume:
+        if not config_hash:
+            raise ValueError("resume requires the frozen L2 configuration identity")
+        for day, row in saved.items():
+            validate_saved_day(run_root, day, revision, config_hash, row)
+        atomic_json(run_root / "performance/l2-resume-validation.json", {
+            "revision": revision, "config_hash": config_hash,
+            "validated_dates": sorted(saved), "validated_date_count": len(saved),
+            "timing_records_preserved": True,
+            "validated_at": datetime.now(timezone.utc).isoformat()})
     for day in days:
+        if resume and day in saved:
+            continue
         started = datetime.now(timezone.utc).isoformat()
         before = time.perf_counter()
         code = call(day)
@@ -74,13 +107,13 @@ def main():
     p.add_argument("--scratch-root", type=Path, required=True)
     p.add_argument("--reference-root", type=Path, required=True)
     p.add_argument("--revision", required=True)
+    p.add_argument("--checkout-revision")
+    p.add_argument("--resume", action="store_true")
     p.add_argument("--phase", choices=["normal", "extreme", "remaining"], required=True)
     p.add_argument("--parser-threads", type=int, default=8)
     args = p.parse_args()
-    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    dirty = subprocess.check_output(["git", "status", "--porcelain=v1", "--untracked-files=all"], cwd=ROOT, text=True)
-    if revision != args.revision or dirty:
-        raise ValueError("L2 requires a clean exact-revision checkout")
+    execution = require_execution_checkout(ROOT, args.revision, args.checkout_revision)
+    revision = args.revision
     manifest = json.loads((args.run_root / "run_manifest.json").read_text())
     if manifest["revision"] != revision:
         raise ValueError("run manifest revision mismatch")
@@ -121,7 +154,9 @@ def main():
             "--extract-workers", str(runtime["extract_workers"]), "--compute-workers", str(runtime["compute_workers"]),
             "--compute-queue-depth", str(runtime["compute_queue_depth"]), "--materialized-day-limit", str(runtime["materialized_day_limit"])])
     args.run_root.joinpath("performance").mkdir(exist_ok=True)
-    execute_days(days, call, args.run_root, revision, runtime)
+    atomic_json(args.run_root / "performance/l2-execution-identity.json", execution)
+    execute_days(days, call, args.run_root, revision, runtime, resume=args.resume,
+                 config_hash=manifest.get("l2_config_hash"))
 
 
 if __name__ == "__main__":

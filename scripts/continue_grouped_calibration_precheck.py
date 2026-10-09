@@ -81,8 +81,9 @@ class Controller:
             raise ValueError("unexpected run root")
         self.state = {"run_root": self.run_root, "revision": args.revision, "pid": os.getpid()}
         self.process_exits = {}
+        self.checkout_revision = args.checkout_revision or args.revision
         self.remote_prefix = (f"set -euo pipefail\ncd {shlex.quote(CHECKOUT)}\nsource scripts/server-env.sh\n"
-                              f"test \"$(git rev-parse HEAD)\" = {shlex.quote(args.revision)}\n"
+                              f"test \"$(git rev-parse HEAD)\" = {shlex.quote(self.checkout_revision)}\n"
                               "test \"$(git branch --show-current)\" = main\n"
                               "test -z \"$(git status --porcelain=v1 --untracked-files=all)\"\n")
 
@@ -119,7 +120,7 @@ from pathlib import Path
 r=Path({self.run_root!r}); p=Path('/proc/{pid}')
 try:
     command=p.joinpath('cmdline').read_bytes().replace(b'\\x00',b' ').decode(errors='replace')
-    expected=str(r/('launcher-remaining.sh' if {stage!r}=='l2' else 'launcher-'+{stage!r}+'.sh'))
+    expected=str(r/({self.args.l2_launcher!r} if {stage!r}=='l2' else 'launcher-'+{stage!r}+'.sh'))
     alive=expected in command and p.joinpath('stat').read_text().rsplit(')',1)[1].split()[0] != 'Z'
 except FileNotFoundError: alive=False
 guard=r/{guard_path!r}
@@ -160,7 +161,7 @@ print(json.dumps(out))
                 guard = value.get("guard")
                 if not guard:
                     raise RuntimeError("launcher exited without final guard evidence")
-                require_guard(guard, self.args.revision)
+                require_guard(guard, self.checkout_revision)
                 expected_name = "gc-remaining-" if stage == "l2" else "gc-" + stage + "-"
                 if not guard["name"].startswith(expected_name):
                     raise ValueError("guard evidence belongs to another phase")
@@ -270,6 +271,12 @@ print(json.dumps({{'dates':m['selected_dates'],'stock_days':sum(counts),'mapping
     def run(self):
         self.args.state.parent.mkdir(parents=True, exist_ok=True)
         self.manifest = self.read_json("run_manifest.json")
+        execution = json.loads(self.python(
+            "import json,sys\nfrom pathlib import Path\nsys.path.insert(0,str(Path.cwd()/'scripts'))\n"
+            "from _grouped_calibration_execution import require_execution_checkout\n"
+            + f"print(json.dumps(require_execution_checkout({CHECKOUT!r}, {self.args.revision!r}, {self.checkout_revision!r})))"))
+        self.manifest.update(checkout_revision=self.checkout_revision, execution_mode="serial",
+                             scientific_execution_identity=execution)
         self.remote_prefix += "export PYTHONPYCACHEPREFIX=" + shlex.quote(self.manifest["runtime"]["PYTHONPYCACHEPREFIX"]) + "\n"
         gate = self.read_json("performance/timing_gate.json")
         if self.manifest["revision"] != self.args.revision or len(self.manifest["selected_dates"]) != 601:
@@ -279,8 +286,8 @@ print(json.dumps({{'dates':m['selected_dates'],'stock_days':sum(counts),'mapping
         if gate.get("timing_decision") != "researcher_authorized":
             raise ValueError("researcher timing authorization is unavailable")
         self.record("l2", controller_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
-        guard = self.wait_guard("l2", self.args.l2_pid, "guard_manifest.json")
-        self.add_stage("remaining_l2", guard["argv"], guard, "guard_manifest.json")
+        guard = self.wait_guard("l2", self.args.l2_pid, self.args.l2_guard)
+        self.add_stage("remaining_l2", guard["argv"], guard, self.args.l2_guard)
         for name in ("normal", "extreme"):
             require_guard(self.read_json(f"performance/{name}-guard.json"), self.args.revision)
         l2 = self.validate_l2()
@@ -321,8 +328,10 @@ for row in m['dates']:
         result["checks"]["guard_success"] = True
         result["status"] = "complete"
         result["full_calculation_started"] = True
-        result["guard_manifests"] = ["performance/normal-guard.json", "performance/extreme-guard.json", "guard_manifest.json",
+        result["guard_manifests"] = ["performance/normal-guard.json", "performance/extreme-guard.json", self.args.l2_guard,
                                      "performance/panel-full-guard.json", "performance/analysis-full-guard.json"]
+        result["checkout_revision"] = self.checkout_revision
+        result["execution_mode"] = "serial"
         result["actual_timing"] = {"remaining_l2_guard_seconds": guard["resource_usage"]["wall_seconds"],
                                    "rq_seconds": rq["seconds"], "rq_initialization_seconds": rq["initialization_seconds"],
                                    "panel_guard_seconds": panel_guard["resource_usage"]["wall_seconds"],
@@ -338,7 +347,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-root", required=True)
     parser.add_argument("--revision", required=True)
+    parser.add_argument("--checkout-revision")
     parser.add_argument("--l2-pid", type=int, required=True)
+    parser.add_argument("--l2-launcher", default="launcher-remaining.sh")
+    parser.add_argument("--l2-guard", default="guard_manifest.json")
     parser.add_argument("--state", type=Path, required=True)
     parser.add_argument("--poll-seconds", type=int, default=40, choices=range(30, 51))
     args = parser.parse_args()
