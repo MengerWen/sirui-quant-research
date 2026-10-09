@@ -1,0 +1,189 @@
+{
+  "argv": [
+    "python",
+    "scripts/benchmark_doris_research_plan.py",
+    "--output",
+    "/home/wenjie/hdd-store/outputs/sirui/doris-adaptive-plan-20261009T0925Z/benchmark.json"
+  ],
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-10-09T09:27:08.058530Z",
+  "exit_code": 0,
+  "git_revision": "7df629de0c0ae16370a10bb2b5e18e5fe136ba2e",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": "90G",
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "doris-adaptive-plan-20261009T0925Z",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 20338012,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 20338012,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 2932436992
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.02 avg60=0.02 avg300=0.05 total=5944058954\nfull avg10=0.02 avg60=0.02 avg300=0.05 total=5890664283",
+    "start": "some avg10=0.00 avg60=0.00 avg300=0.05 total=5943992705\nfull avg10=0.00 avg60=0.00 avg300=0.05 total=5890598056"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.9862741618593869,
+    "cpu_system_seconds": 1.722624,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 31.854018,
+    "cpu_user_seconds": 30.131394,
+    "io_read_bytes": 8192,
+    "io_read_operations": 329001,
+    "io_write_bytes": 213756,
+    "io_write_operations": 508650,
+    "memory_current_end_bytes": 85901312,
+    "memory_peak_bytes": 863035392,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 32.29732586722821
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 863035392,
+  "scope_unit": "guard-doris-adaptive-plan-20261009T0925Z-8ac84989.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-10-09T09:26:34.364327Z",
+  "termination_reason": null,
+  "watchdog": {
+    "check_interval_seconds": 10.0,
+    "cpu_progress": {
+      "enabled": true,
+      "last_observed_delta_usec": 9743321,
+      "marks": 3,
+      "min_delta_usec": 1000000,
+      "usage_baseline_usec": 31382362
+    },
+    "enabled": true,
+    "idle_seconds": 1.6703296974301338,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-10-09T09:27:06.373795Z",
+    "paths": [
+      "/home/wenjie/hdd-store/outputs/sirui/doris-adaptive-plan-20261009T0925Z/benchmark.json"
+    ],
+    "termination_reason": null,
+    "timeout_seconds": 180.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

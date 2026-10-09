@@ -1,0 +1,62 @@
+[
+  {
+    "source": "/home/wenjie/hdd-store/outputs/sirui/doris-page-bench-20261009T0910Z/benchmark.json",
+    "filename": "client-replay.json",
+    "sha256": "2fc20c97151bb08d81441a70a28d26e5480f9dec22e7dbbcdda1842ae0fbed2e"
+  },
+  {
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/doris-page-bench-20261009T0910Z_20261009T090542Z_139c4329372b47a9bfa99fe61f8d8067.json",
+    "filename": "client-replay-guard.json",
+    "sha256": "8da62132ee928812e901ae39f205f8b0be961b86d9a9c9eac2982ba410c1b221"
+  },
+  {
+    "source": "/home/wenjie/hdd-store/outputs/sirui/doris-page-bench-20261009T0910Z/server-tests.log",
+    "filename": "client-replay-server-tests.log",
+    "sha256": "87e520457efd5aab59f170c36cbd53f6e143babcb135e89e3ac4fa123783fdc8"
+  },
+  {
+    "source": "/home/wenjie/hdd-store/outputs/sirui/doris-page-e2e-20261009T0912Z/benchmark.json",
+    "filename": "end-to-end.json",
+    "sha256": "29e24fc9d32005fed0adca8a3d7e60ad2454e6eeb97d770128a0c2b9623055d9"
+  },
+  {
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/doris-page-e2e-20261009T0912Z_20261009T091113Z_4bd841c31a2d4d388048b233f8eb66ed.json",
+    "filename": "end-to-end-guard.json",
+    "sha256": "a100ce5e8311e8784d0bc0aa037ebcdd2b84107e984a9b57f2be16cdd8d62a7d"
+  },
+  {
+    "source": "/home/wenjie/hdd-store/outputs/sirui/doris-page-e2e-20261009T0912Z/server-tests.log",
+    "filename": "end-to-end-server-tests.log",
+    "sha256": "9774f4d39892c60216db9dfa75379e49ea949601c8aa8d215641c07d99de6bb5"
+  },
+  {
+    "source": "/home/wenjie/hdd-store/outputs/sirui/doris-adaptive-plan-20261009T0925Z/benchmark.json",
+    "filename": "adaptive-plan.json",
+    "sha256": "2d165985595e49c1787702c49381ede656a9fe6adf50deb3783a0505248ca79a"
+  },
+  {
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/doris-adaptive-plan-20261009T0925Z_20261009T092634Z_d4c9b5c3e1a44ad9b815464628df3c6b.json",
+    "filename": "adaptive-plan-guard.json",
+    "sha256": "64fc262d713cc1608d0b3283fca7fac1b285f65044048414ec0da05f3402f381"
+  },
+  {
+    "source": "/home/wenjie/hdd-store/outputs/sirui/doris-adaptive-plan-20261009T0925Z/server-tests.log",
+    "filename": "adaptive-plan-server-tests.log",
+    "sha256": "b5114a52a2cc8a9bce95afcead81daa82a9a37e45b13a59032ac610a86322c3f"
+  },
+  {
+    "source": "/home/wenjie/hdd-store/outputs/sirui/doris-final-plan-20261009T0931Z/benchmark.json",
+    "filename": "final-plan.json",
+    "sha256": "62e59f75acd91b819018b21548c21c2482de1c2cfd5a7fc9d17450f9c78821ce"
+  },
+  {
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/doris-final-plan-20261009T0931Z_20261009T093050Z_4720e5714f5d4c7f828647e0d7022a4a.json",
+    "filename": "final-plan-guard.json",
+    "sha256": "29f02ecd1b8a33412558d07dc44bd33be051228650b9342f8972d8b37b00a3b1"
+  },
+  {
+    "source": "/home/wenjie/hdd-store/outputs/sirui/doris-final-plan-20261009T0931Z/server-tests.log",
+    "filename": "final-plan-server-tests.log",
+    "sha256": "002992b399959071d7513465da25174d30b6326235cda41753f2656010b6ea14"
+  }
+]
