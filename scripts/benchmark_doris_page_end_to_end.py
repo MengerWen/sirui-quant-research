@@ -63,7 +63,8 @@ def main():
                     metrics = gateway.StreamMetrics()
                     tick, cpu = time.perf_counter(), time.process_time()
                     if variant == "stable_incremental":
-                        frames = gateway.load_table_code_range(spec, metrics=metrics, arrow_threads=1)
+                        reader = getattr(gateway, "_load_table_code_range_sorted", gateway.load_table_code_range)
+                        frames = reader(spec, metrics=metrics, arrow_threads=1)
                     else:
                         frames = load_bounded_code_range(
                             spec, metrics=metrics, arrow_threads=threads,

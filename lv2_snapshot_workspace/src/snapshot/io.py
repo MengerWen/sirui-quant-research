@@ -670,7 +670,7 @@ def iter_table_by_code(
             raise DorisQueryError(_safe_diagnostic(stderr_drain.text()))
 
 
-def load_table_code_range(
+def _load_table_code_range_sorted(
     spec: DorisQuerySpec,
     *,
     backend: ParserBackend = "pyarrow",
@@ -781,6 +781,13 @@ def load_table_code_range(
             expected_code_order=tuple(sorted(spec.codes)),
         )
     )
+
+
+def load_table_code_range(spec: DorisQuerySpec, **kwargs: Any) -> dict[str, pd.DataFrame]:
+    """读取有界页，4 线程 Arrow 整页解析，保留逐股输入行序。"""
+    from .bounded_page_io import load_bounded_code_range
+
+    return load_bounded_code_range(spec, **kwargs)
 
 
 def _iter_pyarrow_frames(

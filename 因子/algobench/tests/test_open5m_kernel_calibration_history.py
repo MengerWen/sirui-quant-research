@@ -309,7 +309,7 @@ def test_query_plan_is_exactly_the_open_five_minute_interval():
             ),
         )
     assert plan.data_time_upper_bound is None
-    assert plan.code_range_page_size == 300
+    assert plan.code_range_page_size == 80 and plan.adaptive_page_size
     assert plan.table_parallelism == 1
     assert dict(plan.stream_query_shards_by_table) == {}
     assert plan.order_by_code_only is False
@@ -322,7 +322,7 @@ def test_query_plan_pages_szse_codes_without_in_lists_or_sorting():
     codes = tuple(f"{value:06d}" for value in range(1, 651)) + ("300001", "300002")
     plan = runner.build_calibration_query_plan("2024-01-02", codes)
     pages = plan.code_range_pages()
-    assert [len(page) for page in pages] == [300, 300, 50, 2]
+    assert [len(page) for page in pages] == [80] * 8 + [10, 2]
     for page in pages:
         for table in ("order", "trade", "cancel"):
             sql = build_select_sql(plan.code_range_spec(table, page))

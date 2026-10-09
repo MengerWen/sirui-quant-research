@@ -62,8 +62,13 @@ class QueryPlan:
     shared_stream_parser_budget: bool = False
     prestart_compute_pool: bool = False
     code_range_page_size: int | None = None
+    adaptive_page_size: bool = False
 
     def __post_init__(self) -> None:
+        if not isinstance(self.adaptive_page_size, bool):
+            raise TypeError("adaptive_page_size must be a boolean")
+        if self.adaptive_page_size and self.code_range_page_size is None:
+            raise ValueError("adaptive paging requires code-range pages")
         object.__setattr__(self, "date", validate_date(self.date))
         if self.codes is not None:
             object.__setattr__(self, "codes", validate_codes(self.codes))
@@ -189,6 +194,8 @@ class QueryPlan:
         if not isinstance(self.prestart_compute_pool, bool):
             raise TypeError("prestart_compute_pool must be a boolean")
         if self.code_range_page_size is not None:
+            if self.table_parallelism != 1:
+                raise ValueError("code-range plans require table_parallelism=1")
             size = self.code_range_page_size
             if isinstance(size, bool) or not isinstance(size, int):
                 raise TypeError("code_range_page_size must be an integer")
@@ -256,6 +263,23 @@ class QueryPlan:
             shared_stream_parser_budget=shared_stream_parser_budget,
             prestart_compute_pool=prestart_compute_pool,
             code_range_page_size=code_range_page_size,
+        )
+
+    @classmethod
+    def for_research(
+        cls, date: str, codes: Sequence[str], *, tables: Sequence[TableName],
+        columns_by_table: Mapping[TableName, Sequence[str]] | None = None,
+        data_time_intervals_by_table: Mapping[TableName, Sequence[DataTimeInterval]] | None = None,
+        data_time_upper_bound: str | None = None,
+        code_range_page_size: int = 80,
+    ) -> "QueryPlan":
+        """后续研究任务入口：仅取需要的表，单查询范围分页。"""
+        return cls(
+            date, codes, tables=tuple(tables), columns_by_table=columns_by_table or {},
+            data_time_intervals_by_table=data_time_intervals_by_table or {},
+            data_time_upper_bound=data_time_upper_bound,
+            code_range_page_size=code_range_page_size, table_parallelism=1,
+            prestart_compute_pool=True, adaptive_page_size=True,
         )
 
     def code_range_pages(self) -> tuple[tuple[str, ...], ...]:
@@ -378,6 +402,9 @@ class QueryTelemetry:
     table_parallelism: int = 1
     query_count: int = 1
     parser_threads_per_query: int = 1
+    drain_seconds: float = 0.0
+    parse_seconds: float = 0.0
+    grouping_seconds: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -610,10 +637,6 @@ def iter_raw_day_by_code(
 
     if plan.codes is None:
         raise ValueError("streaming daily extraction requires explicit codes")
-    if set(plan.tables) != set(TABLE_COLUMNS):
-        raise ValueError(
-            "streaming daily extraction requires order, trade, and cancel"
-        )
     if plan.code_range_page_size is not None:
         yield from _iter_code_range_pages(
             plan,
@@ -624,6 +647,10 @@ def iter_raw_day_by_code(
             peak_rss_reader=peak_rss_reader,
         )
         return
+    if set(plan.tables) != set(TABLE_COLUMNS):
+        raise ValueError(
+            "ordered streaming daily extraction requires order, trade, and cancel"
+        )
     priority_set = set(plan.priority_codes)
     expected_codes = plan.priority_codes + tuple(
         sorted(code for code in plan.codes if code not in priority_set)
@@ -897,15 +924,15 @@ def _iter_code_range_pages(
 ) -> Iterator[RawCodeFrames]:
     """Query one code-range page at a time and release its stocks in code order.
 
-    Within a page at most ``plan.table_parallelism`` tables are queried at
-    once. One loader thread fetches the next page while the caller consumes the
-    current one, so at most two pages of raw rows are resident.
+    Only requested tables are queried, serially. Two permits cover the
+    consumed page and the prefetched page, including any page being built.
     """
 
     pages = plan.code_range_pages()
-    tables = tuple(TABLE_COLUMNS)
+    tables = plan.tables
     loaded: Queue[tuple[str, object, object, object]] = Queue(maxsize=1)
     stop = threading.Event()
+    admission = threading.Semaphore(2)
 
     def put(item: tuple[str, object, object, object]) -> None:
         while not stop.is_set():
@@ -928,35 +955,49 @@ def _iter_code_range_pages(
         return load_table_code_range(spec, **kwargs), metrics
 
     def produce() -> None:
-        executor = (
-            ThreadPoolExecutor(
-                max_workers=plan.table_parallelism,
-                thread_name_prefix="doris-code-range",
-            )
-            if plan.table_parallelism > 1
-            else None
-        )
         try:
-            for page in pages:
-                specs = [plan.code_range_spec(table, page) for table in tables]
-                results = []
-                if executor is None:
-                    for spec in specs:
-                        if stop.is_set():
-                            return
-                        results.append(load(spec))
+            blocks: list[list[str]] = []
+            for code in sorted(plan.codes or ()):
+                if not blocks or int(code) - int(blocks[-1][-1]) > CODE_RANGE_MAX_GAP:
+                    blocks.append([])
+                blocks[-1].append(code)
+            pending = list(pages)
+            if plan.adaptive_page_size:
+                pending = []
+            block_index, offset, width = 0, 0, int(plan.code_range_page_size or 80)
+            while pending or (plan.adaptive_page_size and block_index < len(blocks)):
+                if plan.adaptive_page_size:
+                    block = blocks[block_index]
+                    page = tuple(block[offset:offset + width])
+                    offset += len(page)
                 else:
+                    page = pending.pop(0)
+                while not admission.acquire(timeout=0.1):
                     if stop.is_set():
                         return
-                    futures = [executor.submit(load, spec) for spec in specs]
-                    results = [future.result() for future in futures]
+                if stop.is_set():
+                    return
+                specs = [plan.code_range_spec(table, page) for table in tables]
+                results = []
+                for spec in specs:
+                    if stop.is_set():
+                        return
+                    results.append(load(spec))
                 put(("page", page, specs, results))
+                if plan.adaptive_page_size:
+                    limits = [512]
+                    for _, metrics in results:
+                        if metrics.bytes_read:
+                            limits.append(int((48 << 20) * len(page) / metrics.bytes_read))
+                        if metrics.read_rows:
+                            limits.append(int(800_000 * len(page) / metrics.read_rows))
+                    width = max(1, min(limits))
+                    if offset >= len(block):
+                        block_index += 1
+                        offset, width = 0, int(plan.code_range_page_size or 80)
             put(("done", None, None, None))
         except BaseException as exc:  # noqa: BLE001 - relay exact query failure.
             put(("error", exc, None, None))
-        finally:
-            if executor is not None:
-                executor.shutdown(wait=True, cancel_futures=True)
 
     worker = threading.Thread(
         target=produce, name="doris-code-range-pages", daemon=True
@@ -996,10 +1037,11 @@ def _iter_code_range_pages(
                 yield RawCodeFrames(
                     date=plan.date,
                     code=code,
-                    order=selected["order"],
-                    trade=selected["trade"],
-                    cancel=selected["cancel"],
+                    order=selected.get("order", pd.DataFrame(columns=TABLE_COLUMNS["order"])),
+                    trade=selected.get("trade", pd.DataFrame(columns=TABLE_COLUMNS["trade"])),
+                    cancel=selected.get("cancel", pd.DataFrame(columns=TABLE_COLUMNS["cancel"])),
                 )
+            admission.release()
         if telemetry_sink is not None:
             for table in plan.tables:
                 records = per_table[table]
@@ -1036,8 +1078,11 @@ def _iter_code_range_pages(
                             item.discarded_rows for item in metrics_list
                         ),
                         table_parallelism=plan.table_parallelism,
-                        query_count=len(records),
-                        parser_threads_per_query=int(arrow_threads or 1),
+                        query_count=sum(item.query_count or 1 for item in metrics_list),
+                        parser_threads_per_query=int(arrow_threads or 4),
+                        drain_seconds=sum(item.drain_seconds for item in metrics_list),
+                        parse_seconds=sum(item.parse_seconds for item in metrics_list),
+                        grouping_seconds=sum(item.grouping_seconds for item in metrics_list),
                     )
                 )
     finally:

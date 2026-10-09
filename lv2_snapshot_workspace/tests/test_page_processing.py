@@ -41,7 +41,7 @@ class MemoryProcess:
 
 @pytest.mark.parametrize("parser,threads", [("incremental", 1), ("buffered", 1), ("buffered", 4)])
 def test_unordered_page_matches_production_values_row_order_and_types(parser, threads):
-    baseline = doris_io.load_table_code_range(spec(), popen_factory=MemoryProcess, arrow_threads=1)
+    baseline = doris_io._load_table_code_range_sorted(spec(), popen_factory=MemoryProcess, arrow_threads=1)
     result = process_code_range_payload(DATA, spec(), parser=parser, threads=threads)
     assert list(result.frames) == ["000001", "000002"]
     assert result.read_rows == 5 and result.retained_rows == 4
@@ -76,3 +76,10 @@ def test_hash_grouping_normalizes_codes_and_retains_sparse_pool():
     assert list(frames) == ["000002"] and retained == 2
     assert list(frames["000002"]["qty"]) == [7, 10]
     assert list(frames["000002"]["code"]) == ["000002", "000002"]
+
+
+def test_large_integer_identifier_is_preserved_exactly():
+    data = DATA.replace(b"3\t1\t000002", b"9007199254740993\t1\t000002", 1)
+    result = process_code_range_payload(data, spec(), threads=4)
+    assert int(result.frames["000002"]["seq"].iloc[0]) == 9007199254740993
+    assert str(result.frames["000002"]["seq"].dtype) == "int64"

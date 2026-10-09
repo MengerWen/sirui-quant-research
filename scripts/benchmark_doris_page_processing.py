@@ -43,7 +43,8 @@ class MemoryProcess:
 
 
 def baseline(data, spec):
-    return gateway.load_table_code_range(
+    reader = getattr(gateway, "_load_table_code_range_sorted", gateway.load_table_code_range)
+    return reader(
         spec, popen_factory=lambda *a, **k: MemoryProcess(data), arrow_threads=1
     )
 

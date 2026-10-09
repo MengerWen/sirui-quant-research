@@ -3,6 +3,9 @@ from __future__ import annotations
 from dataclasses import replace
 import io
 import re
+import os
+import subprocess
+import sys
 import threading
 import time
 
@@ -10,7 +13,9 @@ import pandas as pd
 import pytest
 
 from snapshot import io as gateway
-from snapshot.bounded_page_io import PageBudgetExceeded, load_bounded_code_range, query_slot
+from snapshot.bounded_page_io import (
+    PageBudgetExceeded, load_bounded_code_range, query_slot, seconds_until_page_allowed,
+)
 
 
 DATA = b"2\t1\t000002\t20\n1\t1\t000001\t10\n3\t1\t000002\t30\n4\t1\t000001\t40\n"
@@ -36,7 +41,7 @@ class Process:
 
 @pytest.mark.parametrize("parser", ["incremental", "buffered"])
 def test_bounded_reader_preserves_values_types_and_stock_row_order(parser):
-    expected = gateway.load_table_code_range(spec(), popen_factory=lambda *a, **k: Process())
+    expected = gateway._load_table_code_range_sorted(spec(), popen_factory=lambda *a, **k: Process())
     metrics = gateway.StreamMetrics()
     actual = load_bounded_code_range(
         spec(), popen_factory=lambda *a, **k: Process(), page_parser=parser,
@@ -131,3 +136,27 @@ def test_query_timeout_reaps_mysql_and_reports_time_budget():
         load_bounded_code_range(spec(), popen_factory=lambda *a, **k: process,
                                  query_timeout_seconds=0.02, page_parser="buffered")
     assert process.killed
+
+
+def test_query_budget_cannot_overlap_the_quiet_window():
+    now = gateway.datetime(2026, 10, 9, 8, 49, tzinfo=gateway.BEIJING)
+    assert seconds_until_page_allowed(120, now) == 46 * 60
+    assert seconds_until_page_allowed(30, now) == 0
+
+
+@pytest.mark.skipif(os.name != "posix", reason="company server uses Linux account locks")
+def test_sql_slot_serializes_separate_account_processes():
+    source = (
+        "from snapshot.bounded_page_io import query_slot\n"
+        "print('waiting', flush=True)\n"
+        "with query_slot(): print('acquired', flush=True)\n"
+    )
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(sys.path))
+    with query_slot():
+        child = subprocess.Popen([sys.executable, "-c", source], env=env,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        assert child.stdout.readline().strip() == "waiting"
+        time.sleep(0.03)
+        assert child.poll() is None
+    stdout, stderr = child.communicate(timeout=10)
+    assert child.returncode == 0 and stdout.strip() == "acquired", stderr

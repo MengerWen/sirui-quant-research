@@ -21,6 +21,18 @@ MAX_PAGE_ROWS = 1_000_000
 QUERY_TIMEOUT_SECONDS = 120.0
 
 
+def seconds_until_page_allowed(query_timeout_seconds, now=None):
+    moment = (now or gateway._beijing_now()).astimezone(gateway.BEIJING)
+    remaining = gateway.seconds_until_doris_allowed(moment)
+    if remaining:
+        return remaining
+    start = moment.replace(hour=8, minute=50, second=0, microsecond=0)
+    end = moment.replace(hour=9, minute=35, second=0, microsecond=0)
+    if moment < start and (start - moment).total_seconds() <= query_timeout_seconds:
+        return (end - moment).total_seconds()
+    return 0.0
+
+
 class PageBudgetExceeded(gateway.DorisQueryError):
     """当前 SQL 页需拆成互不重叠的更小股票范围。"""
 
@@ -72,7 +84,8 @@ def _read_one(
     query_started = time.perf_counter()
     parts, data = [], b""
     with query_slot():
-        gateway.wait_for_doris_window()
+        while (remaining := seconds_until_page_allowed(query_timeout_seconds)) > 0:
+            time.sleep(min(60.0, remaining))
         started = time.perf_counter()
         process = popen_factory(
             gateway._mysql_command(login_path=login_path, database=database),
@@ -151,7 +164,7 @@ def _read_one(
 def load_bounded_code_range(
     spec, *, backend="pyarrow", login_path=gateway.DB_LOGIN_PATH, database=gateway.DB_NAME,
     popen_factory=subprocess.Popen, arrow_threads=None, parser_block_size=4 << 20,
-    metrics=None, peak_rss_reader=None, page_parser="incremental",
+    metrics=None, peak_rss_reader=None, page_parser="buffered",
     max_bytes=MAX_PAGE_BYTES, max_rows=MAX_PAGE_ROWS, query_timeout_seconds=QUERY_TIMEOUT_SECONDS,
 ):
     """超预算时丢弃该次页，按股票池二分；单股超预算需配置更短时间窗。"""
@@ -164,6 +177,7 @@ def load_bounded_code_range(
         raise ValueError("arrow_threads must be an integer within 1..16")
     if min(max_bytes, max_rows, parser_block_size, query_timeout_seconds) <= 0:
         raise ValueError("page budgets must be positive")
+    arrow_threads = 4 if arrow_threads is None else arrow_threads
     current = metrics if metrics is not None else gateway.StreamMetrics()
     for name in vars(gateway.StreamMetrics()):
         setattr(current, name, 0)

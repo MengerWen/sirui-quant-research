@@ -83,7 +83,7 @@ def process_code_range_payload(
         raise ValueError("payload requires a code-range spec with explicit codes")
     if parser not in {"incremental", "buffered"}:
         raise ValueError("parser must be incremental or buffered")
-    if isinstance(threads, bool) or not 1 <= int(threads) <= 16:
+    if isinstance(threads, bool) or not isinstance(threads, int) or not 1 <= threads <= 16:
         raise ValueError("threads must be within 1..16")
     if min(max_bytes, max_rows, block_size) <= 0:
         raise ValueError("page limits must be positive")

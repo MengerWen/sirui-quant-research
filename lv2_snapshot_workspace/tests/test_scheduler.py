@@ -1096,7 +1096,8 @@ def test_default_process_pool_executes_picklable_consumer(tmp_path) -> None:
     assert profile_events[0]["details"]["profile_output"] == str(profile_path)
 
 
-def test_code_range_plans_stream_with_the_full_parser_budget() -> None:
+@pytest.mark.parametrize("tables", [("order", "trade", "cancel"), ("trade",)])
+def test_code_range_plans_stream_with_the_full_parser_budget(tables) -> None:
     seen: list[tuple[str, int, int]] = []
 
     def frame(code: str) -> pd.DataFrame:
@@ -1117,7 +1118,8 @@ def test_code_range_plans_stream_with_the_full_parser_budget() -> None:
     scheduler.register("streaming", _Consumer("streaming"))
 
     result = scheduler.run(
-        [QueryPlan.create("2024-01-02", ["000001", "000002"], code_range_page_size=1, prestart_compute_pool=True)]
+        [QueryPlan.for_research("2024-01-02", ["000001", "000002"], tables=tables,
+                               code_range_page_size=1)]
     )
 
     assert seen == [("2024-01-02", 1, 4)]

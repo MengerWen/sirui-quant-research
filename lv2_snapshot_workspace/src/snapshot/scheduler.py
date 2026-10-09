@@ -860,10 +860,9 @@ class DailyScheduler:
         if (
             self.streaming_loader is not None
             and all(plan.codes is not None for plan in plan_list)
-            and all(len(plan.tables) == 3 for plan in plan_list)
             and all(
-                plan.table_parallelism == 3
-                or plan.code_range_page_size is not None
+                plan.code_range_page_size is not None
+                or (len(plan.tables) == 3 and plan.table_parallelism == 3)
                 for plan in plan_list
             )
         ):

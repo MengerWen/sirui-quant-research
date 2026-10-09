@@ -618,6 +618,9 @@ def test_telemetry_append_contains_only_performance_metadata(tmp_path) -> None:
         "table_parallelism": 1,
         "rows": 123,
         "table": "order",
+        "drain_seconds": 0.0,
+        "parse_seconds": 0.0,
+        "grouping_seconds": 0.0,
     }
     assert "raw" not in payload
 
@@ -760,20 +763,67 @@ def test_code_range_stream_queries_pages_serially_and_yields_every_code(monkeypa
     assert {item.table_parallelism for item in telemetry} == {1}
 
 
-def test_code_range_stream_can_query_a_page_tables_together(monkeypatch) -> None:
-    calls: list[tuple[str, tuple[str, str]]] = []
-    active = {"lock": threading.Lock(), "now": 0, "max": 0}
-    codes = {"000001", "000002"}
-    monkeypatch.setattr(
-        query_plan_module,
-        "load_table_code_range",
-        _fake_page_loader({table: codes for table in TABLE_COLUMNS}, calls, active=active, delay=0.05),
-    )
+def test_code_range_plans_require_one_query_at_a_time() -> None:
+    with pytest.raises(ValueError, match="table_parallelism=1"):
+        _paged_plan(["000001"], table_parallelism=3)
 
-    rows = list(iter_raw_day_by_code(_paged_plan(sorted(codes), page_size=1, table_parallelism=3)))
 
-    assert [row.code for row in rows] == ["000001", "000002"]
-    assert 1 < active["max"] <= 3
+def test_research_entry_streams_only_the_requested_table(monkeypatch) -> None:
+    calls = []
+    plan = QueryPlan.for_research("2024-01-02", ["000001", "000002"], tables=("trade",))
+    assert plan.code_range_page_size == 80 and plan.prestart_compute_pool
+    monkeypatch.setattr(query_plan_module, "load_table_code_range",
+                        _fake_page_loader({"trade": {"000001"}}, calls))
+    rows = list(iter_raw_day_by_code(plan))
+    assert calls == [("trade", ("000001", "000002"))]
+    assert [(len(r.order), len(r.trade), len(r.cancel)) for r in rows] == [(0, 1, 0), (0, 0, 0)]
+    assert list(rows[0].order.columns) == list(TABLE_COLUMNS["order"])
+
+
+def test_slow_consumer_keeps_at_most_two_parent_pages(monkeypatch) -> None:
+    calls, second_loaded = [], threading.Event()
+    loader = _fake_page_loader({"trade": {"000001", "000002", "000003"}}, calls)
+
+    def load(spec, **kwargs):
+        result = loader(spec, **kwargs)
+        if spec.codes == ("000002",):
+            second_loaded.set()
+        return result
+
+    monkeypatch.setattr(query_plan_module, "load_table_code_range", load)
+    plan = QueryPlan.for_research("2024-01-02", ["000001", "000002", "000003"],
+                                  tables=("trade",), code_range_page_size=1)
+    # Fix the density estimate to one code per subsequent page.
+    original_load = load
+
+    def dense_load(spec, **kwargs):
+        frames = original_load(spec, **kwargs)
+        kwargs["metrics"].bytes_read = 48 << 20
+        return frames
+
+    monkeypatch.setattr(query_plan_module, "load_table_code_range", dense_load)
+    stream = iter_raw_day_by_code(plan)
+    assert next(stream).code == "000001"
+    assert second_loaded.wait(timeout=2)
+    time.sleep(0.03)
+    assert len(calls) == 2
+    assert [row.code for row in stream] == ["000002", "000003"]
+
+
+def test_adaptive_pages_use_observed_density_and_preserve_complete_code_coverage(monkeypatch):
+    calls = []
+
+    def load(spec, **kwargs):
+        calls.append(spec.codes)
+        kwargs["metrics"].bytes_read = len(spec.codes) * (12 << 20)
+        kwargs["metrics"].read_rows = len(spec.codes) * 100_000
+        return {}
+
+    monkeypatch.setattr(query_plan_module, "load_table_code_range", load)
+    codes = tuple(f"{n:06d}" for n in range(1, 11))
+    plan = QueryPlan.for_research("2024-01-02", codes, tables=("trade",), code_range_page_size=2)
+    assert [row.code for row in iter_raw_day_by_code(plan)] == list(codes)
+    assert [len(page) for page in calls] == [2, 4, 4]
 
 
 def test_code_range_stream_failure_emits_no_partial_telemetry(monkeypatch) -> None:
