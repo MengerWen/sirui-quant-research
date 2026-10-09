@@ -1,0 +1,78 @@
+from __future__ import annotations
+
+import io
+
+import pandas as pd
+import pytest
+
+from snapshot import io as doris_io
+from snapshot.page_processing import group_code_page, process_code_range_payload
+
+
+def spec():
+    return doris_io.make_query_spec(
+        "2026-06-30", "order", ("000001", "000002"),
+        columns=("seq", "channel_no", "code", "qty", "price", "data_time", "side"),
+        code_range=("000001", "000003"),
+    )
+
+
+DATA = (
+    b"3\t1\t000002\t10\t2.2500\t2026-06-30 09:30:00.003\tB\n"
+    b"4\t1\t000001\t20\t3.0000\t2026-06-30 09:30:00.003\t\\N\n"
+    b"2\t2\t000002\t30\t2.5000\t2026-06-30 09:30:00.001\tS\n"
+    b"4\t1\t000001\t20\t3.0000\t2026-06-30 09:30:00.003\t\\N\n"
+    b"9\t1\t000003\t40\t4.0000\t2026-06-30 09:30:00.004\tB\n"
+)
+
+
+class MemoryProcess:
+    def __init__(self, *args, **kwargs):
+        self.stdin = io.BytesIO()
+        self.stdout = io.BytesIO(DATA)
+        self.stderr = io.BytesIO()
+
+    def poll(self):
+        return 0
+
+    def wait(self):
+        return 0
+
+
+@pytest.mark.parametrize("parser,threads", [("incremental", 1), ("buffered", 1), ("buffered", 4)])
+def test_unordered_page_matches_production_values_row_order_and_types(parser, threads):
+    baseline = doris_io.load_table_code_range(spec(), popen_factory=MemoryProcess, arrow_threads=1)
+    result = process_code_range_payload(DATA, spec(), parser=parser, threads=threads)
+    assert list(result.frames) == ["000001", "000002"]
+    assert result.read_rows == 5 and result.retained_rows == 4
+    for code in baseline:
+        pd.testing.assert_frame_equal(result.frames[code], baseline[code], check_exact=True)
+    assert list(result.frames["000002"]["seq"]) == [3, 2]
+    assert list(result.frames["000001"]["seq"]) == [4, 4]
+
+
+@pytest.mark.parametrize("parser", ["incremental", "buffered"])
+def test_empty_page(parser):
+    result = process_code_range_payload(b"", spec(), parser=parser)
+    assert result.frames == {} and result.read_rows == 0
+
+
+def test_null_code_is_rejected():
+    with pytest.raises(doris_io.DorisQueryError, match="NULL"):
+        process_code_range_payload(DATA.replace(b"000002", b"\\N", 1), spec())
+
+
+@pytest.mark.parametrize("kwargs", [{"max_bytes": 10}, {"max_rows": 4}])
+def test_page_budget_is_checked_before_processing(kwargs):
+    with pytest.raises(doris_io.DorisQueryError, match="budget"):
+        process_code_range_payload(DATA, spec(), **kwargs)
+
+
+def test_hash_grouping_normalizes_codes_and_retains_sparse_pool():
+    frames, retained = group_code_page(
+        pd.DataFrame({"code": ["2", "1", "3", "2"], "qty": [7, 8, 9, 10]}),
+        ("000002",),
+    )
+    assert list(frames) == ["000002"] and retained == 2
+    assert list(frames["000002"]["qty"]) == [7, 10]
+    assert list(frames["000002"]["code"]) == ["000002", "000002"]
