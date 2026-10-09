@@ -1,0 +1,267 @@
+{
+  "items": [
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\2026-10-09-analysis-speedup-comparison-tests.log",
+      "bytes": 197,
+      "sha256": "d7310405a6d883da3a09db6887a9592e4713c7e84bdcab4ae352d137f6d677a9",
+      "retained": [
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\comparison-tests.log"
+      ],
+      "reason": "duplicate evidence"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\2026-10-09-analysis-speedup-comparison-tests.log.json",
+      "bytes": 671,
+      "sha256": "7ce2fe8c766f36d77fceb69a949231238c4dc8db3b72b2798b3e63f10bf70f33",
+      "retained": [
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\comparison-tests.json"
+      ],
+      "reason": "duplicate evidence"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\2026-10-09-analysis-speedup-final-tests.log",
+      "bytes": 1143,
+      "sha256": "c31432b48504840f8457bd41cd691d8f1b2be294d3e42ec5f842fc4ac98ad749",
+      "retained": [
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\windows-tests.log"
+      ],
+      "reason": "duplicate evidence"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\2026-10-09-analysis-speedup-final-tests.log.json",
+      "bytes": 1031,
+      "sha256": "dafb2cb4647de4e4adad963b24e4918b71d050d549d896f2233cf1af94ef25c7",
+      "retained": [
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\windows-tests.json"
+      ],
+      "reason": "duplicate evidence"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\2026-10-09-analysis-speedup-launch.json",
+      "bytes": 1769,
+      "sha256": "5a338f691d99473a14309f14db2c26bb5b04501405def045b42c9c4a443dabeb",
+      "retained": [
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\launch.json"
+      ],
+      "reason": "duplicate evidence"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\2026-10-09-analysis-speedup-original-launch.json",
+      "bytes": 8444,
+      "sha256": "743c2a69fe46dc1ee14364bf6d97215b4c3ab31e114ba27ea61135e659cca9b8",
+      "retained": [
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-09-grouped-calibration-24d-resume-evidence\\launch.json"
+      ],
+      "reason": "duplicate evidence"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\2026-10-09-serial-resume-launch.json",
+      "bytes": 3725,
+      "sha256": "2ad65f633fdf600285c0797a24bd68f57570c8b0431ae7d051cb9d47510a488b",
+      "retained": [
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-09-grouped-calibration-serial-resume-evidence\\launch.json"
+      ],
+      "reason": "duplicate evidence"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\2026-10-09-szse601-efficiency.json",
+      "bytes": 98674,
+      "sha256": "818f050548a5ca9300958f2cc185f8696bc3c64cab40fc056fcfcc98d5f68c69",
+      "retained": [
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-09-grouped-calibration-24d-query-efficiency-evidence\\efficiency.json"
+      ],
+      "reason": "duplicate evidence"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\2026-10-09-szse601-resume-preflight.json",
+      "bytes": 136702,
+      "sha256": "93080c169586c0bc7fcffc79b8db6cc39a30e4cd5cd1bc6738fb3fe4581c9943",
+      "retained": [
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-09-grouped-calibration-24d-resume-evidence\\preflight.json"
+      ],
+      "reason": "duplicate evidence"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\grouped-precheck-serial-resume-20261009-02.log",
+      "bytes": 3359,
+      "sha256": "77eea042c7a66d0b28a24fe791ad032f4204c0e712ca0781aa0d98f9f9a58901",
+      "retained": [
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-09-grouped-calibration-serial-resume-evidence\\tests.log"
+      ],
+      "reason": "duplicate evidence"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\grouped-precheck-serial-resume-20261009-02.log.json",
+      "bytes": 887,
+      "sha256": "829b436fb3d91211c2defd7bd1da930d041dfdc070a125e9e98051f47d74fe02",
+      "retained": [
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-09-grouped-calibration-serial-resume-evidence\\tests-result.json"
+      ],
+      "reason": "duplicate evidence"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\data\\grouped-calibration-2026-10-07\\aggregates.json",
+      "bytes": 8422806,
+      "sha256": "47c2da086282c4d836809c938b3b16ebc68820620fd002c780663547bbaba8d2",
+      "reason": "publication intermediate",
+      "retained": [
+        "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\grouped-calibration-2026-10-07\\aggregates.json.gz"
+      ]
+    },
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\data\\grouped-calibration-2026-10-07\\commit-message.txt",
+      "bytes": 487,
+      "sha256": "4c200e2b11b467abbcd3e62c6c027f00818ec6d593fcf9946ff0197f9a71766d",
+      "reason": "publication intermediate",
+      "retained": []
+    },
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\data\\grouped-calibration-2026-10-07\\show-1440.png",
+      "bytes": 159068,
+      "sha256": "1d09acc3a476aed367d51bf00d4836ecc87c7a80855807bd7f8359ef15fc4b28",
+      "reason": "publication intermediate",
+      "retained": []
+    },
+    {
+      "path": "D:\\MG\\！Internship\\BUILD\\汇报\\data\\grouped-calibration-2026-10-07\\show-390.png",
+      "bytes": 50091,
+      "sha256": "d4009570c194f88bf58bd49445434ae46efa1d712768073de872c90f3276b2a9",
+      "reason": "publication intermediate",
+      "retained": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\2026-10-09-full601-controller.pid",
+      "bytes": 7,
+      "sha256": "258ec8378ac849549871ffab114b6d7c38e34fa83f96227d5866dbee2f7ce015",
+      "reason": "inactive controller marker",
+      "retained": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\2026-10-09-full601-controller-state.lock",
+      "bytes": 5,
+      "sha256": "8a0e577d2eee7e74e0e4cd5267017cd3b0b75b59150b3e7231984375a91e12d4",
+      "reason": "inactive controller marker",
+      "retained": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\2026-10-09-analysis-speedup-old-controller.lock",
+      "bytes": 5,
+      "sha256": "becde4512135665953718b378738735fa755065faf04782e45989ef9e3a57f87",
+      "reason": "inactive controller marker",
+      "retained": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\serial-resume-20261009T021952Z-controller-state.lock",
+      "bytes": 5,
+      "sha256": "20f70affda08974539f2284a1624926f196927d93e010a23a2812e0af7f585e3",
+      "reason": "inactive controller marker",
+      "retained": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\serial-resume-20261009T022624Z-controller-state.lock",
+      "bytes": 5,
+      "sha256": "8c6da60e7413b003c5fde40d238e5a8018931ba7507ddd3ef26ee123562ce757",
+      "reason": "inactive controller marker",
+      "retained": []
+    }
+  ],
+  "protected": {
+    "reports\\2026-10\\2026-10-09-grouped-calibration-24d-query-efficiency-evidence\\daily-business-calls.csv": "75a4d1f5e308b5e25ec4d9a6ddef916eb66acaf2f8d48cb09dcff39f4e3ecce8",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-24d-query-efficiency-evidence\\daily-table-query-telemetry.csv": "8a78551b2d5a3165a976a856ac0529b8d8d580833479278f6599bc418eaa80fe",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-24d-query-efficiency-evidence\\efficiency.json": "818f050548a5ca9300958f2cc185f8696bc3c64cab40fc056fcfcc98d5f68c69",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-24d-query-efficiency-evidence\\full-l2-acceptance.json": "a3b609d89cad562e44ab27f98b420a62e05f010bca5f9a12ad375ffed275defe",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-24d-query-efficiency-evidence\\remaining-l2-guard.json": "b91de58f5bee25a61f8af9f99b21991a57a07437380eb73bbc94d7e63ed589d2",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-24d-query-efficiency-evidence\\SHA256SUMS": "7e3c6e54a2714683abfe471b998cb0c4c8d24633ae52dc8a0f7a0cc4173fec35",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-24d-resume-evidence\\initial-snapshot.json": "99789a4c0a4823d4800ac050b6cc725bcffc0f7daaabe8db6d34cda86a5d8c58",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-24d-resume-evidence\\launch.json": "743c2a69fe46dc1ee14364bf6d97215b4c3ab31e114ba27ea61135e659cca9b8",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-24d-resume-evidence\\preflight.json": "93080c169586c0bc7fcffc79b8db6cc39a30e4cd5cd1bc6738fb3fe4581c9943",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-24d-resume-evidence\\SHA256SUMS": "844a36e73cc668ef1fa6fa1381ad55ad5cd7bb0e250ec1448414760cd0351718",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-launch-evidence\\.gitattributes": "f06202a408fef9b9ea69bb6b1cb8160dbb0378c5bb67a444d510d231813824c8",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-launch-evidence\\controller-state-at-launch.json": "247f869e44145bb4a405f186893d1e74e350f1d93bd878adcb1d5df9915f7749",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-launch-evidence\\controller-tests.log": "75e5096558a370b85ad971962939b8d06637fe96577b72158fd474bbef737d79",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-launch-evidence\\controller-tests.result.json": "b13a23df864b6dda5f2211e7d28e3b89e26c7256db803a8c8d84108aaaa61448",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-launch-evidence\\execution_authorization.json": "67ff76a65def614c611427e0a2eaddfa44f4d4e6d678b3e2328ba9704adc960b",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-launch-evidence\\launch-summary.json": "07f341a796254b833b58c2bcdbea570b9b6537ef6a61ec20f0e3e9f6729f0c6c",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-launch-evidence\\launcher-remaining.pid": "4b4eeef01f25b3102cdab4343abd15f9eb48e9984b74912d14a8e7a862927763",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-launch-evidence\\launcher-remaining.sh": "f562e342a46c9b64e6a792f4d88341655296203da2647600ad1e969cb93cd79d",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-launch-evidence\\RESULT.json": "b31b2229f10e49140fdbdd1853f13c4d5033fd1e6527be689d0d4b62e22cf785",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-launch-evidence\\run_manifest.json": "23e7424e82e0992602f813f187bbaecb1ad29db0ea64b01611768e293abfe706",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-launch-evidence\\SHA256SUMS": "86d6c00fe90be02f3010d7320312ed6f89fd775a796e50aed9d8ec4b38808211",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-launch-evidence\\timing_gate.json": "16e1b281bfeacca62d1981b66d5e611fd81b5d0b4ecb22231e9bf7283570e22b",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\.gitattributes": "730a35ae3d558080083c3103d9ac8100c3f6561678092abe341701dfa331eb1d",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\analysis-parallel-guard.json": "da9ded37fb76b1ed273027c469d000f462ed35d8c3f7309be62edd465bfcff5c",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\analysis-serial-guard.json": "7da02aecbbd49932f5b658595ae9954031ce2658b8ef0d3ff452d0c86b113080",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\bars.sql": "38a43ac1069b5c9525de8a0b34d7ab96563cf8b88fe3584bd791baa8c2ca1403",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\canary-panel.parquet": "5091c2170601a3f62beed8407afeed25b8aa7e3325c1cb106b587da8f302466e",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\canary_parallel_RESULT.json": "f7a6d7213c0733b780c8e663477a4b67cfdff5d39b60ca4de02bea3d95abd2fa",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\canary_serial_RESULT.json": "04406dc356f683a6e31df73cd967c9926592d8ac0cbf9fbdc7ad7ad481f3ca1e",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\daily-bar-manifest.json": "cc96c9ed960f93032a1b02edcf3980047d904a575915b1c21b3c0754850f4340",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\EVIDENCE_SNAPSHOT.json": "6ea216e3142f3c2dde2ee8494f1b77dd7dcb538c06fd90a78c201248023c13af",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\extreme-guard.json": "9df7f7737bf7ef0f790d535adfc44f5b2a076f02d3738ad981904ec394b7f398",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\final-analysis-output-comparison.json": "09d5693f46951f208798a41234f2f2e9b68f2f121af6004878b306a9ae006e77",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\final-analysis-timing-differences.parquet": "5aef29ff01e487ace19088eddc7a50c792302282c07799649c61295fdae1e3d9",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\instruments-manifest.json": "c8020e800e848ccefc4a60c11ac943e21db4bffefa63c5a370b459fa259d039c",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\l2-audit-field-differences.parquet": "a401b470c0e991476448bc9678d662f45efbdeff3396deed600a6935d087f6ac",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\l2-scientific-output-comparison.json": "57cdd8c3c5ca3dd8403cd3cdeea619d04f3caae6dd292434570eed2c6a30af25",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\l2_stage.json": "3abd47d06e34f1126fe2b83e10207e7b99fe166cb08e7b8544cc1dd1a2c6eb8c",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\launcher-analysis-canary.log": "b6f22d375fba79ae95e27aaedf78737fd1fec5fa08d2a0d9de307edb4a5daa7f",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\launcher-analysis-canary.sh": "8521eb5c517663c4834f7839ed3a263d68fa50e064b3b8bd123425c4a85db429",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\launcher-full-analysis.sh": "5d6571d4bc3ebdb756a1464d5bfd63f2a1d5248781b503edea98154c05e631d5",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\launcher-remaining.sh": "d422f501e83a4594329fea9aab7c377366d456a98507a6965c315a0b07d6eba0",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\launcher.sh": "6b7c5320db6a2e7067a7a8c8eda7f72ae53e4f55f3da18872aba96f8c0e28eb3",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\market.sql": "99671cad13f347eaa74ead63b5c6d7564f6bd00a554279fd11dfceafac9b772d",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\normal-guard.json": "df69fded48c4fb70e0a30c1f65809c332d69c833e4610e537825c96fcae0bf17",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\panel-canary.log": "8a3e3a885ac68408b94fb38e49db4235f0520adfb92eb2ddae44e4df1a53788c",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\panel-manifest.json": "02525a81d14d65e6d2b416aa3d32b47d69620ab08c8f2eb3f3ca0ce854ac4e5d",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\progress.json": "2493c2449a2cfc1eacfdf8a29cd499ffd3d4b7632e4f0fc4573f426b7b6c6ae4",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\RESULT.json": "731f3ba6952093db54497f02d1733fedb40e4be71e2bea595187c4e1dd025d2c",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\rq-canary-coverage-summary.json": "84794dafeefe24eda4390a7f288d0918dcaa10ca94dd1b8520db60fb3416d410",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\rq-canary-transport.json": "a155423f7e0ef5145a18abbbb521e9432b626fe4a40a1dca31166dad7b96fd1f",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\rq_fetch_manifest.json": "34abf9570a68d8d36e8218f59d30d84f188dce1898c8177afba0ed89c71f5974",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\run_manifest.json": "1c2f3138c4a469ac8bbbb5803887c60723e52100e7fc077c2cb53b0af9738d86",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\SHA256SUMS": "b9af567b8de38579e1c4573ba54e4886c50eec1d4356c8d7da8742555a96e268",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\SNAPSHOT_VERIFICATION.json": "a7c21bf9707473e9a493b842d1d11322cb1355caf55226cc085eb6963019c3bc",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\timing-review.json": "f2ab118b46a8916202ade78b51216a9bc7c1582464e551d1c2644d62517b756f",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\timing_gate.json": "82d73fb3768b46a2208f23593b326a1abaf8153cb574bfb1afb3a09403d116c5",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\training-cap-benchmark.json": "4b4d6e93e075445878e4242d0d651099906b510eb88638a6ea8d351213741de9",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\training-cap-guard.json": "ebd364e01dc64654a2e2a34caaac22796e816d63d1e7b1c214c6b88086485992",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\windows-test-run.json": "43bb50506698064f6716e09e968ff119c38f23cb059bb9bcd07e2be3ac6b1ea0",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-601d-timing-evidence\\windows-test-run.log": "1580222e294310c000e13418c3f23054cc8bcd9fe32115314c197f2897160d04",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\.gitattributes": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\.gitignore": "e027cf8ebf80d6dcdacced8a4dbd1c440e2436fb1868ec851db4061cb67bb787",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\accepted-comparison.json": "0469028038d87ed2e925a4d943969251214802a0939fd6dfd2b9e0ff24dc0dcd",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\accepted-guard.json": "89e5e3a45419e887cc4b41a1b2c231b3591da2f122ca752c73d572df128b42af",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\checkpoint-manifests.json": "e79a6daf979427900fd9c52d436f0ea188fcaff5cec334981cbb959026629c9d",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\comparison-tests.json": "7ce2fe8c766f36d77fceb69a949231238c4dc8db3b72b2798b3e63f10bf70f33",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\comparison-tests.log": "d7310405a6d883da3a09db6887a9592e4713c7e84bdcab4ae352d137f6d677a9",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\final-analysis.log": "d84b1964b767573c5692dd2d4fbbff1de6d4474c2cc50a5a256561ab909af75e",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\final-controller-state.json": "a535d92d01eb8e039327ffed1eb19f0c3290dd6e163768d24ad2529f08ff0309",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\final-guard.json": "5a837875ed87203760fa89fe8122af7c904d0c5a4e0a0f223bc5b1ffe77e30d8",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\final-seal.json": "c7aecc59f24a7c90658331a42d2633ab974ad56294a7ad39c30d4f4cf18af049",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\final-validation.json": "81d199e4d68a939cfa3bc064d741e0f330fa08e8177b0b6ad3f1848fd95dec7f",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\input-identity.json": "7c5641cdcda195fb918c29ec40510db48e2bcb3fb00515602212c7f380c6e252",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\launch.json": "5a338f691d99473a14309f14db2c26bb5b04501405def045b42c9c4a443dabeb",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\pause.json": "fc47625ff6a8767796f2415202db75b1af174473220efd19d1aef483f2091cee",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\prior-completed-analysis.json": "9e5c387dc8a1f759041546fc8d0029aca897ed91cdec3245508e98e5a35c44c9",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\resume-snapshot.json": "d8137fcd38643c21d326c81de73eb8dce281ad31ae015fc4172a377872dca13a",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\server-resume.json": "53bb80ba9c18f47a953a91a213b39b57224503e62f9c39a0ed45d63c73bd744e",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\SHA256SUMS": "48d9c23a9d42b07f534e84483924db06e086086424252aae5acf4501c8cad901",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\windows-tests.json": "dafb2cb4647de4e4adad963b24e4918b71d050d549d896f2233cf1af94ef25c7",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-analysis-speedup-evidence\\windows-tests.log": "c31432b48504840f8457bd41cd691d8f1b2be294d3e42ec5f842fc4ac98ad749",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-pipeline-concurrency-evidence\\observations.json": "71b24f2ea7a163e8ee0c1b36d3be088a2b94004ee9c801958d89390b6b785cb3",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-serial-resume-evidence\\.gitattributes": "f06202a408fef9b9ea69bb6b1cb8160dbb0378c5bb67a444d510d231813824c8",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-serial-resume-evidence\\controller-state-at-resume.json": "fc4c5d0a502e0c5c8dec68db3c51e9387cdf310ba09c5d0924e7889a2b314269",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-serial-resume-evidence\\execution-identity.json": "28ab839713c2027174e2280f4c42af2829c449e7f860ea281155e41aa8815220",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-serial-resume-evidence\\launch.json": "2ad65f633fdf600285c0797a24bd68f57570c8b0431ae7d051cb9d47510a488b",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-serial-resume-evidence\\launcher-remaining.sh": "f0b99028284b92a9c6d0096ff793a17d9e8b8e58e961167f5c3e6328254a906f",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-serial-resume-evidence\\PAUSED-before-resume.json": "719471d0c67435923c6b1a62c8fffeae881f6efc20abb205bb7d460d69142a35",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-serial-resume-evidence\\progress-at-resume.json": "41f70cede7387d2f2d425b0d73a63a88bb6aeabf1e69cbd5da3c50288c5988ca",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-serial-resume-evidence\\resume-observation.json": "a95acbdc8aa342602344bcad6568814927a470d742cd106043421ffc64285b61",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-serial-resume-evidence\\resume-validation.json": "528096b8578cb7b930fb38d338c83c9ff57081867e0a1a9d35a0d2754c4980ac",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-serial-resume-evidence\\RESUMED.json": "acc8afabcf44b36bc1258325786d7c7ce97032f83f291dac4ee7b0f5c3182589",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-serial-resume-evidence\\run-manifest-at-resume.json": "b4b9b21060a67c189c893c00a1280295396d9c904c309a234cb67720d01884ff",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-serial-resume-evidence\\SHA256SUMS": "f4067733e1b726444a1944c29b99fa74cafdcf7347da9dc83e12a42b0dff39c2",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-serial-resume-evidence\\tests-result.json": "829b436fb3d91211c2defd7bd1da930d041dfdc070a125e9e98051f47d74fe02",
+    "reports\\2026-10\\2026-10-09-grouped-calibration-serial-resume-evidence\\tests.log": "77eea042c7a66d0b28a24fe791ad032f4204c0e712ca0781aa0d98f9f9a58901"
+  }
+}

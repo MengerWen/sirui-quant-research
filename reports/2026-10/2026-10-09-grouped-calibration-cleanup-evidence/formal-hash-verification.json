@@ -1,0 +1,9 @@
+{
+  "checked_at_utc": "2026-10-09T15:06:51.341881+00:00",
+  "checked_file_count": 709,
+  "exit_code": 0,
+  "stderr": "",
+  "stdout": "",
+  "seal_sha256": "db2aef683474eef7f82a59d9820884798de7570860ee9166b7cfe52b4d8ec72e",
+  "formal_root": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z"
+}

@@ -1,0 +1,225 @@
+{
+  "completed_at_utc": "2026-10-09T15:03:45.196697+00:00",
+  "archive_path": "/home/wangly/hdd-store/outputs/sirui/cleanup-archives/grouped-calibration-20261009T150304Z",
+  "archive_sha256": "77d71f183b27b765edd217478dfe514c49e67130583199d290839160c193030b",
+  "archive_bytes": 172762686,
+  "archived_source_bytes": 1288430530,
+  "archived_file_count": 568,
+  "unique_objects_verified": 397,
+  "deleted": [
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-200d-28fc4f64-p8-20261008T160740Z",
+      "files": 36,
+      "bytes": 13532827,
+      "allocated": 13571072
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-200d-46f40696-20261008T153000Z",
+      "files": 54,
+      "bytes": 204091909,
+      "allocated": 204168192
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-200d-46f40696-p8-20261008T153800Z",
+      "files": 26,
+      "bytes": 8842871,
+      "allocated": 8873984
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-200d-bf500fe2-p8-20261008T155000Z",
+      "files": 38,
+      "bytes": 13517437,
+      "allocated": 13552640
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-0627cf36-p8-20261008T162020Z",
+      "files": 22,
+      "bytes": 8737028,
+      "allocated": 8772096
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-0627cf36-p8-20261008T162226Z",
+      "files": 133,
+      "bytes": 356302822,
+      "allocated": 356430848
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-461074fe-p8-20261008T161408Z",
+      "files": 23,
+      "bytes": 8744704,
+      "allocated": 8779776
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-461074fe-p8-20261008T161510Z",
+      "files": 48,
+      "bytes": 192818771,
+      "allocated": 192872960
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-c3789dc0-p8-20261008T164804Z",
+      "files": 188,
+      "bytes": 481842161,
+      "allocated": 481980928
+    },
+    {
+      "path": "/tmp/wangly-gc-speedup-20261009T105000Z-pycache",
+      "files": 1454,
+      "bytes": 41555675,
+      "allocated": 44830720
+    },
+    {
+      "path": "/tmp/wangly-gc-szse601-resume-20261009T072728Z-hot",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 0
+    },
+    {
+      "path": "/tmp/wangly-gc-serial-resume-20261009T022624Z-hot",
+      "files": 191,
+      "bytes": 1987174,
+      "allocated": 2424832
+    },
+    {
+      "path": "/tmp/wangly-gc-bf500fe2-20261008T155000Z-pycache",
+      "files": 1850,
+      "bytes": 52545475,
+      "allocated": 56680448
+    },
+    {
+      "path": "/tmp/sirui-open5m-kernel-calibration/aa8c2f051c51e3016b46a4d7",
+      "files": 8507,
+      "bytes": 89550241,
+      "allocated": 109346816
+    },
+    {
+      "path": "/tmp/sirui-open5m-kernel-calibration/a5aac16299bdc6647d3af701",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 0
+    },
+    {
+      "path": "/tmp/sirui-open5m-kernel-calibration/9a51e61f361663e009e9b56c",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 0
+    },
+    {
+      "path": "/tmp/sirui-open5m-kernel-calibration/092eac153fd89bb6c7cf8090",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 0
+    },
+    {
+      "path": "/tmp/sirui-open5m-kernel-calibration/f45ac76c854b86592f781e90",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 0
+    },
+    {
+      "path": "/tmp/sirui-open5m-kernel-calibration/fe8e9c489deb9987f2a3491d",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 0
+    },
+    {
+      "path": "/tmp/sirui-open5m-kernel-calibration/b37ef28e447906f483eddeae",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 0
+    },
+    {
+      "path": "/tmp/sirui-open5m-kernel-calibration/1de95ef2bb0cbb4ddb6295dc",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 0
+    },
+    {
+      "path": "/tmp/sirui-open5m-kernel-calibration/fe123cf6a7e5562689156eff",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 0
+    },
+    {
+      "path": "/tmp/sirui-open5m-kernel-calibration/ba99f519e2b96317f43f2528",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 0
+    },
+    {
+      "path": "/tmp/sirui-open5m-kernel-calibration/e507761ca1d3f09dd4a2e4d2",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 0
+    },
+    {
+      "path": "/home/wangly/hdd-store/scratch/sirui/grouped-calibration-precheck/szse-200d-28fc4f64-p8-20261008T160740Z",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 4096
+    },
+    {
+      "path": "/home/wangly/hdd-store/scratch/sirui/grouped-calibration-precheck/szse-200d-46f40696-20261008T153000Z",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 12288
+    },
+    {
+      "path": "/home/wangly/hdd-store/scratch/sirui/grouped-calibration-precheck/szse-200d-46f40696-p8-20261008T153800Z",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 4096
+    },
+    {
+      "path": "/home/wangly/hdd-store/scratch/sirui/grouped-calibration-precheck/szse-200d-bf500fe2-p8-20261008T155000Z",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 4096
+    },
+    {
+      "path": "/home/wangly/hdd-store/scratch/sirui/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 4096
+    },
+    {
+      "path": "/home/wangly/hdd-store/scratch/sirui/grouped-calibration-precheck/szse-601d-0627cf36-p8-20261008T162020Z",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 4096
+    },
+    {
+      "path": "/home/wangly/hdd-store/scratch/sirui/grouped-calibration-precheck/szse-601d-0627cf36-p8-20261008T162226Z",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 4096
+    },
+    {
+      "path": "/home/wangly/hdd-store/scratch/sirui/grouped-calibration-precheck/szse-601d-461074fe-p8-20261008T161408Z",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 0
+    },
+    {
+      "path": "/home/wangly/hdd-store/scratch/sirui/grouped-calibration-precheck/szse-601d-461074fe-p8-20261008T161510Z",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 4096
+    },
+    {
+      "path": "/home/wangly/hdd-store/scratch/sirui/grouped-calibration-precheck/szse-601d-c3789dc0-p8-20261008T164804Z",
+      "files": 0,
+      "bytes": 0,
+      "allocated": 4096
+    }
+  ],
+  "extra_deleted": [
+    "/home/wangly/hdd-store/scratch/sirui/guard-tmp/guard-gc-analysis-full-01c7e85b-c7db27f1.scope-q6sbry10",
+    "/tmp/wangly-gc-current-root"
+  ],
+  "formal_root": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z",
+  "formal_seal_sha256": "db2aef683474eef7f82a59d9820884798de7570860ee9166b7cfe52b4d8ec72e",
+  "formal_seal_unchanged": true,
+  "task_timers": [],
+  "task_process_references": [],
+  "quota_after": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 2683140  10000000 10000000           32304       0       0        \n"
+}
