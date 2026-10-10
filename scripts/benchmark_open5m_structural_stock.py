@@ -58,7 +58,7 @@ def run(args):
     baseline = None
     try:
         for mode in args.modes:
-            whole = mode != "batch"
+            whole = mode == "whole_day" or (mode == "sharded" and args.sharded_whole_day_actions)
             atomic_write_json(progress, {"phase": mode, "completed_modes": list(result["modes"])})
             consumer = StructuralCalibrationConsumer(cfg=cfg, window_spec=window, metadata_by_code=metadata,
                 parameters=parameters, kernel_parameter_table=kernel.get("parameter_table") if kernel else None,
@@ -107,6 +107,7 @@ def parse_args(argv=None):
     parser.add_argument("--modes", nargs="+", choices=("batch", "whole_day", "sharded"), default=("batch", "whole_day"))
     parser.add_argument("--pair-workers", type=int, default=4)
     parser.add_argument("--record-action-diagnostics", action="store_true")
+    parser.add_argument("--sharded-whole-day-actions", action="store_true")
     return parser.parse_args(argv)
 
 
