@@ -10,6 +10,7 @@ sys.path.insert(0,str(ROOT/'因子/algobench/src'))
 sys.path.insert(0,str(Path(__file__).parent))
 from collect_inputs import sha,write
 from diagnose_sse import diagnostic,quantiles
+from audit_coverage_gaps import gap_summary
 
 def test_recorded_opening_gap_and_missing_v2_are_described(tmp_path):
     day='2026-06-30';raw=tmp_path/'raw';raw.mkdir();out=tmp_path/'out'
@@ -48,3 +49,17 @@ def test_recorded_opening_gap_and_missing_v2_are_described(tmp_path):
 
 def test_quantiles_keep_zero_and_exclude_nonfinite_values():
     assert quantiles([0,2,np.nan,np.inf])['median']==1
+
+
+def test_gap_locations_preserve_recorded_time_order():
+    day='2026-06-30'
+    events=pd.DataFrame(dict(seq=[4,6,7,10],code=['600000','600001','600001','600001'],
+        table=['order','order','trade','trade'],data_time=pd.to_datetime([
+            day+' 09:25:00',day+' 09:15:00',day+' 09:29:59',day+' 09:30:02'])))
+    result=gap_summary(events,np.array([4,6,7,10]),day)
+    assert result['positions_before_first_observed']==3
+    assert result['missing_positions']==3 and result['missing_runs']==2
+    assert result['gap_length_counts']=={'1':1,'2':1}
+    assert result['missing_positions_by_bracket']=={'cross_open':2,'preopen':1}
+    assert result['backward_time_brackets']==1
+    assert result['same_security_brackets']==1
