@@ -24,6 +24,19 @@ class CleanupGuards(unittest.TestCase):
                 self.assertEqual(p.read_bytes(), b"modified")
 
     @unittest.skipUnless(os.name == "posix", "Linux deletion boundary")
+    def test_pytest_navigation_link_requires_internal_target(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d).resolve()
+            p = root / "pytest" / "casecurrent"
+            p.parent.mkdir()
+            p.symlink_to(root / "pytest" / "case0")
+            self.assertEqual(cleanup.pytest_link(p, root)["target"], str(root / "pytest" / "case0"))
+            p.unlink()
+            p.symlink_to(root.parent / "another-task")
+            with self.assertRaises(ValueError):
+                cleanup.pytest_link(p, root)
+
+    @unittest.skipUnless(os.name == "posix", "Linux deletion boundary")
     def test_link_and_outside_root_are_rejected(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d).resolve()

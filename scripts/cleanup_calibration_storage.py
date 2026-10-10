@@ -93,7 +93,7 @@ def no_references(paths):
         raise ValueError(f"unverified process references: matches={matches}, unreadable={errors}")
 
 
-def make_plan(inventory, out):
+def make_plan(inventory, out, minimum_bytes=8 * 1024**2):
     base = Path("/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1")
     groups = {}
     rows = json.loads(Path(inventory).read_text())
@@ -102,7 +102,7 @@ def make_plan(inventory, out):
         if root.parent != base or "20261010" not in root.name:
             raise ValueError("inventory outside dated calibration scope")
         for row in run["files"]:
-            if row["bytes"] < 8 * 1024**2:
+            if row["bytes"] < minimum_bytes:
                 continue
             p = Path(row["path"])
             s = checked_stat(p, root)
@@ -155,11 +155,15 @@ def apply_plan(plan_path, receipt_path):
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(verify_row, unique.values()))
     for root in sorted({e["target"]["root"] for e in entries}):
-        write_json(Path(root) / "PRUNED_DUPLICATE_FILES.json", {
+        index_path = Path(root) / "PRUNED_DUPLICATE_FILES.json"
+        previous = json.loads(index_path.read_text())["restore"] if index_path.exists() else []
+        additions = [{"relative": str(Path(e["target"]["path"]).relative_to(root)),
+                      "retained_path": e["retained"]["path"], "sha256": e["target"]["sha256"],
+                      "bytes": e["target"]["bytes"]} for e in entries if e["target"]["root"] == root]
+        restore = {r["relative"]: r for r in previous + additions}
+        write_json(index_path, {
             "status": "restore exact files before using original publication receipts",
-            "restore": [{"relative": str(Path(e["target"]["path"]).relative_to(root)),
-                         "retained_path": e["retained"]["path"], "sha256": e["target"]["sha256"],
-                         "bytes": e["target"]["bytes"]} for e in entries if e["target"]["root"] == root]})
+            "restore": list(restore.values())})
     write_json(receipt_path, plan)
     try:
         for e in entries:
@@ -177,6 +181,17 @@ def apply_plan(plan_path, receipt_path):
         verify_row(row)
 
 
+def pytest_link(path, root):
+    path, root = Path(path), Path(root)
+    s = path.lstat()
+    target = os.readlink(path)
+    if (path.relative_to(root).parts[0] != "pytest" or not path.name.endswith("current")
+            or not Path(target).is_absolute() or not Path(target).is_relative_to(root)
+            or s.st_uid != os.getuid() or s.st_dev != root.lstat().st_dev):
+        raise ValueError("unexpected hot-directory symlink")
+    return {"path": str(path), "target": target, "mtime_ns": s.st_mtime_ns, "uid": s.st_uid, "dev": s.st_dev}
+
+
 def archive_hot(inventory, archive_root):
     archive_root = Path(archive_root)
     if archive_root.parent != Path("/home/wangly/hdd-store/outputs/sirui/cleanup-archives") or archive_root.exists():
@@ -187,11 +202,12 @@ def archive_hot(inventory, archive_root):
         if root.parent != Path("/tmp") or not root.name.startswith("wangly-") or "20261010" not in root.name or root.is_symlink() or root.lstat().st_uid != os.getuid():
             raise ValueError("hot root outside explicit task scope")
     no_references(roots)
-    rows = []
+    rows, links = [], []
     for root in roots:
         for p in sorted(root.rglob("*")):
             if p.is_symlink():
-                raise ValueError("hot directory contains symlink")
+                links.append(pytest_link(p, root))
+                continue
             if p.is_file():
                 rows.append({"path": str(p), "root": str(root), **checked_stat(p, root), "sha256": digest(p)})
     archive_root.mkdir(parents=True)
@@ -199,9 +215,11 @@ def archive_hot(inventory, archive_root):
     with tarfile.open(archive, "w:gz", compresslevel=1) as bundle:
         for row in rows:
             bundle.add(row["path"], arcname=str(Path(row["path"]).relative_to("/tmp")), recursive=False)
+        for row in links:
+            bundle.add(row["path"], arcname=str(Path(row["path"]).relative_to("/tmp")), recursive=False)
     package_sha = digest(archive)
     with tarfile.open(archive, "r:gz") as bundle:
-        if len(bundle.getmembers()) != len(rows):
+        if len(bundle.getmembers()) != len(rows) + len(links):
             raise ValueError("archive member count changed")
         for row in rows:
             h = hashlib.sha256()
@@ -210,14 +228,25 @@ def archive_hot(inventory, archive_root):
                 h.update(block)
             if h.hexdigest() != row["sha256"]:
                 raise ValueError("archive member mismatch")
-    record = {"roots": [str(p) for p in roots], "files": rows, "archive_sha256": package_sha,
+        for row in links:
+            member = bundle.getmember(str(Path(row["path"]).relative_to("/tmp")))
+            if not member.issym() or member.linkname != row["target"]:
+                raise ValueError("archive link mismatch")
+    record = {"roots": [str(p) for p in roots], "files": rows, "pytest_links": links, "archive_sha256": package_sha,
               "archive_bytes": archive.stat().st_size, "deleted_roots": [], "complete": False}
     write_json(archive_root / "manifest.json", record)
     (archive_root / "SHA256SUMS").write_text(package_sha + "  hot-files.tar.gz\n" + digest(archive_root / "manifest.json") + "  manifest.json\n")
-    (archive_root / "RESTORE.md").write_text("# 计算临时文件归档\n\n先核对 SHA256SUMS，再把 hot-files.tar.gz 解包到新建目录。manifest.json 保存原路径、大小和逐文件 SHA-256。恢复后核对每个文件，不覆盖运行目录。\n", encoding="utf-8")
+    (archive_root / "RESTORE.md").write_text("# 计算临时文件归档\n\n先核对 SHA256SUMS，再把 hot-files.tar.gz 的普通文件解包到新建目录。manifest.json 保存原路径、大小和逐文件 SHA-256。恢复后核对每个文件，不覆盖运行目录。pytest_links 是测试目录的导航链接；核对目标并把原 /tmp 路径映射到新目录后再重建链接，不直接解包绝对链接。\n", encoding="utf-8")
     no_references(roots)
     for row in rows:
         verify_row(row)
+    for row in links:
+        path = Path(row["path"])
+        root = next(root for root in roots if path.is_relative_to(root))
+        if pytest_link(path, root) != row:
+            raise ValueError("hot-directory link changed")
+    for row in links:
+        Path(row["path"]).unlink()
     for root in roots:
         current = {str(p) for p in root.rglob("*") if p.is_file()}
         if current != {r["path"] for r in rows if r["root"] == str(root)}:
@@ -233,7 +262,7 @@ def archive_hot(inventory, archive_root):
     record.update(complete=True, removed_logical_bytes=sum(r["bytes"] for r in rows),
                   removed_allocated_bytes=sum(r["allocated_bytes"] for r in rows))
     write_json(archive_root / "cleanup-receipt.json", record)
-    print(json.dumps({k: v for k, v in record.items() if k != "files"}), flush=True)
+    print(json.dumps({k: v for k, v in record.items() if k not in {"files", "pytest_links"}}), flush=True)
 
 
 if __name__ == "__main__":
@@ -242,9 +271,10 @@ if __name__ == "__main__":
     p.add_argument("--inventory", type=Path)
     p.add_argument("--plan", type=Path)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--minimum-bytes", type=int, default=8 * 1024**2)
     a = p.parse_args()
     if a.mode == "plan":
-        make_plan(a.inventory, a.out)
+        make_plan(a.inventory, a.out, a.minimum_bytes)
     elif a.mode == "apply":
         apply_plan(a.plan, a.out)
     else:
