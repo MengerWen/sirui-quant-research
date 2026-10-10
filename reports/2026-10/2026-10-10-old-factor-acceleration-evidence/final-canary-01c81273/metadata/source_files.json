@@ -1,0 +1,207 @@
+{
+  "after/collection/business_correctness.json": {
+    "bytes": 208,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection/business_correctness.json",
+    "sha256": "329f5a3de2fe92c2765ba077c867aefeb82bec9126c229cad49e44e50e3d1130"
+  },
+  "after/collection/daily_evidence/date=2024-12-30/collection_timing.json": {
+    "bytes": 262,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection/daily_evidence/date=2024-12-30/collection_timing.json",
+    "sha256": "c2c4dfee45eb8170fc97da40f59127e7cc177fe642bc23f2c0ae6ee37f281ba3"
+  },
+  "after/collection/daily_evidence/date=2025-04-02/collection_timing.json": {
+    "bytes": 263,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection/daily_evidence/date=2025-04-02/collection_timing.json",
+    "sha256": "470b1e8576cce8e56ac12c83291d4f0c9936abc3500bf14c2714392fb584b82d"
+  },
+  "after/collection/daily_supports/date=2024-12-30/day_summary.json": {
+    "bytes": 5549,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection/daily_supports/date=2024-12-30/day_summary.json",
+    "sha256": "df9a42550e77dd419da7e2cbfcd4d1a864a0b8b0394edf1e6bc65efcb94d26db"
+  },
+  "after/collection/daily_supports/date=2025-04-02/day_summary.json": {
+    "bytes": 5535,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection/daily_supports/date=2025-04-02/day_summary.json",
+    "sha256": "f066d75f0e512012968ea19d01507c46fb084c4a0079448dad42566671ebd70c"
+  },
+  "after/collection/result.json": {
+    "bytes": 275,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection/result.json",
+    "sha256": "6bb4893dbe4bb52f0df37f5b9abe9ecacc7ba0a5a5b9235af8e7bb5ec55fae1d"
+  },
+  "after/collection/run_identity.json": {
+    "bytes": 8949,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection/run_identity.json",
+    "sha256": "2aa3757ea41abe9be84e02b0ba085379e79f5ca4ce6327e4a4ac1b6463dbaef2"
+  },
+  "after/collection/run_summary.json": {
+    "bytes": 1559,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection/run_summary.json",
+    "sha256": "102dfc1383846f9fc195f38a8899f67fc6939ea8957076193e35f9991c353d02"
+  },
+  "after/evidence/guard_manifest.actual.json": {
+    "bytes": 6770,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/evidence/guard_manifest.actual.json",
+    "sha256": "6e78780db32cb3f7b4440507150f56d2e04e7f9a6e7f43ded32304cc5af24f7b"
+  },
+  "after/launcher_exit.json": {
+    "bytes": 22,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/launcher_exit.json",
+    "sha256": "b2d8e4c0a83f66f0fa5b349f88e22a0633f330f646361a1251d6bc7587ceb67b"
+  },
+  "after/observation_comparison-2024-12-30.json": {
+    "bytes": 1300,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/observation_comparison-2024-12-30.json",
+    "sha256": "8b4e3a3be67b34013eb0fce6c6a4201160dd243c5bcbf5337df8cf8e2dd85ae4"
+  },
+  "after/observation_comparison-2025-04-02.json": {
+    "bytes": 1294,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/observation_comparison-2025-04-02.json",
+    "sha256": "519221a358fb59de4cacb49b9f1fee23ba9caa6852e226212cfc8c1188582948"
+  },
+  "baseline-before/collection/daily_evidence/date=2024-12-30/collection_timing.json": {
+    "bytes": 261,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-0135b034-20261010T0910Z/before/collection/daily_evidence/date=2024-12-30/collection_timing.json",
+    "sha256": "e2d237a4e6f663982739173c879f6d517a1e28698f82a5536c4c2082367cc0fc"
+  },
+  "baseline-before/collection/daily_evidence/date=2025-04-02/collection_timing.json": {
+    "bytes": 263,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-0135b034-20261010T0910Z/before/collection/daily_evidence/date=2025-04-02/collection_timing.json",
+    "sha256": "1587328e920917cc20e452610b35806c90e0acad8a5a7df8f66b20a6418d3d79"
+  },
+  "baseline-before/collection/daily_supports/date=2024-12-30/day_summary.json": {
+    "bytes": 2197,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-0135b034-20261010T0910Z/before/collection/daily_supports/date=2024-12-30/day_summary.json",
+    "sha256": "152c000542028ffd9520f1651e2c98c97f8a45f04e1ccab2003a6f9a3b468472"
+  },
+  "baseline-before/collection/daily_supports/date=2025-04-02/day_summary.json": {
+    "bytes": 2195,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-0135b034-20261010T0910Z/before/collection/daily_supports/date=2025-04-02/day_summary.json",
+    "sha256": "faac8bc33fcb955483664204251b6ec8a437c880df1ecf81f8b63a50a5e5dcee"
+  },
+  "baseline-before/collection/result.json": {
+    "bytes": 274,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-0135b034-20261010T0910Z/before/collection/result.json",
+    "sha256": "48b89dd937c96ef710efc75d7c86078c739a4fa7a5cbcb5a9d0d6bc0358b82f0"
+  },
+  "baseline-before/collection/run_summary.json": {
+    "bytes": 1553,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-0135b034-20261010T0910Z/before/collection/run_summary.json",
+    "sha256": "27bebb5b1e757c01592b29dc8e25deffe56e2651b005e184a2979a64ff4aa2e6"
+  },
+  "baseline-before/evidence/guard_manifest.actual.json": {
+    "bytes": 6771,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-0135b034-20261010T0910Z/before/evidence/guard_manifest.actual.json",
+    "sha256": "c869a888af46f3d7d0fe31350c512feca9021e03718fcd8d9938f5ed28c6ce80"
+  },
+  "before/observation_comparison-2024-12-30.json": {
+    "bytes": 873,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/before/observation_comparison-2024-12-30.json",
+    "sha256": "c4d6bffad29a6bc8f3279c72eb267efcc1badee7063e9650c353ddeeaf9fbc09"
+  },
+  "before/observation_comparison-2025-04-02.json": {
+    "bytes": 872,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/before/observation_comparison-2025-04-02.json",
+    "sha256": "59a71d8e8caeedc141e4334eb79bb6ac90936f800262c9e64da44ba4a656d849"
+  },
+  "compare-after-2024-12-30/evidence/guard_manifest.actual.json": {
+    "bytes": 6239,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/compare-after-2024-12-30/evidence/guard_manifest.actual.json",
+    "sha256": "afacc33c3f1622bed3e9104b3ca48c08476a78b70b810c2d58823aa3295e1f98"
+  },
+  "compare-after-2024-12-30/launcher_exit.json": {
+    "bytes": 22,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/compare-after-2024-12-30/launcher_exit.json",
+    "sha256": "b2d8e4c0a83f66f0fa5b349f88e22a0633f330f646361a1251d6bc7587ceb67b"
+  },
+  "compare-after-2025-04-02/evidence/guard_manifest.actual.json": {
+    "bytes": 6250,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/compare-after-2025-04-02/evidence/guard_manifest.actual.json",
+    "sha256": "ca990def698d9aa85bec79e2b9172b881042790b570ddd0963d652a68a76f244"
+  },
+  "compare-after-2025-04-02/launcher_exit.json": {
+    "bytes": 22,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/compare-after-2025-04-02/launcher_exit.json",
+    "sha256": "b2d8e4c0a83f66f0fa5b349f88e22a0633f330f646361a1251d6bc7587ceb67b"
+  },
+  "compare-before-2024-12-30/evidence/guard_manifest.actual.json": {
+    "bytes": 6173,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/compare-before-2024-12-30/evidence/guard_manifest.actual.json",
+    "sha256": "30343470d782eec44a331117012aa5dbfbf00a96e37b0a04b7ba9252e3d34ebd"
+  },
+  "compare-before-2024-12-30/launcher_exit.json": {
+    "bytes": 22,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/compare-before-2024-12-30/launcher_exit.json",
+    "sha256": "b2d8e4c0a83f66f0fa5b349f88e22a0633f330f646361a1251d6bc7587ceb67b"
+  },
+  "compare-before-2025-04-02/evidence/guard_manifest.actual.json": {
+    "bytes": 6169,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/compare-before-2025-04-02/evidence/guard_manifest.actual.json",
+    "sha256": "437b8c41ec94d67eb5d6e3c67be6ce2be753fe309ff735749ec7ea65e996a0a1"
+  },
+  "compare-before-2025-04-02/launcher_exit.json": {
+    "bytes": 22,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/compare-before-2025-04-02/launcher_exit.json",
+    "sha256": "b2d8e4c0a83f66f0fa5b349f88e22a0633f330f646361a1251d6bc7587ceb67b"
+  },
+  "dispatch.json": {
+    "bytes": 280,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/dispatch.json",
+    "sha256": "782db316e0babc86536549608a431a8910498e0e577f03cc5b9cdfc09ccac2ca"
+  },
+  "f40/benchmark/identity.json": {
+    "bytes": 1078,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/f40/benchmark/identity.json",
+    "sha256": "9c2dff7f26ba04c11ebf74e7617fa4474caacd00def3317f1207ccb00c2fc5c4"
+  },
+  "f40/benchmark/result.json": {
+    "bytes": 3921,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/f40/benchmark/result.json",
+    "sha256": "1cfc1d3886fa795bb248d278726c9126d0d2943aa43320d0127d35caaeffe18c"
+  },
+  "f40/evidence/guard_manifest.actual.json": {
+    "bytes": 6672,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/f40/evidence/guard_manifest.actual.json",
+    "sha256": "601020536aec4709e85edf76cc3d79e86f91cd8e8565e688c797109f7775f8f5"
+  },
+  "f40/launcher_exit.json": {
+    "bytes": 22,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/f40/launcher_exit.json",
+    "sha256": "b2d8e4c0a83f66f0fa5b349f88e22a0633f330f646361a1251d6bc7587ceb67b"
+  },
+  "gate_stop.json": {
+    "bytes": 991,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/gate_stop.json",
+    "sha256": "46f9e4520da1229ab80ad10129fa4bf8a9b5e13d383e3dfebb522e0bf9d8c112"
+  },
+  "kernel_table_reference.json": {
+    "bytes": 397,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/kernel_table_reference.json",
+    "sha256": "9cdab6fbe8fea6f306d0e352cfcfba538b01192c60d4b9cd55c28dd627ba406e"
+  },
+  "launcher.sh": {
+    "bytes": 6310,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/launcher.sh",
+    "sha256": "f1a834cb8fc3ebfad67f9005720d17f216b63a51e076722d1de56ca9f6181b89"
+  },
+  "launcher_exit.json": {
+    "bytes": 140,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/launcher_exit.json",
+    "sha256": "9b73363d16d58e5977001260831af3356e673d4c44b53fa0c7b2e7719b1ecbbd"
+  },
+  "linux-test/evidence/guard_manifest.actual.json": {
+    "bytes": 6002,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/linux-test/evidence/guard_manifest.actual.json",
+    "sha256": "3a922e25719a3d086f0a1ec84a65aff50a17a3587469a6701b9b21da97ec84f5"
+  },
+  "linux-test/launcher_exit.json": {
+    "bytes": 22,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/linux-test/launcher_exit.json",
+    "sha256": "b2d8e4c0a83f66f0fa5b349f88e22a0633f330f646361a1251d6bc7587ceb67b"
+  },
+  "metadata/collector_profiles.json": {
+    "bytes": 22944,
+    "server_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/metadata/collector_profiles.json",
+    "sha256": "756b4a120edce8537d2a3e3391b8fc677663e2b3a0d1174f0addf03a1e873940"
+  }
+}

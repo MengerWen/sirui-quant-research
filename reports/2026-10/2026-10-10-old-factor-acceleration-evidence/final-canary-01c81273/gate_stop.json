@@ -1,0 +1,28 @@
+{
+  "boundary": "lower bound; cross-date reductions, fresh f85 estimator and v2 publication not fully remeasured",
+  "business_revision": "01c81273934751781a5a8c8ec993b9bdbd0fd67f",
+  "completed_cases": [
+    "linux-test",
+    "compare-before-2024-12-30",
+    "compare-before-2025-04-02",
+    "after",
+    "compare-after-2024-12-30",
+    "compare-after-2025-04-02",
+    "f40"
+  ],
+  "decision": "stop_failed_performance_gate",
+  "formal_v2_published": false,
+  "full_601_started": false,
+  "measured_daily_phase_projection_hours": 19.763381137855195,
+  "readiness_factor_computation_started": false,
+  "startup_wait_evidence": {
+    "fd3": "/home/wangly/hdd-store/.venvs/sirui/lib/python3.14/site-packages",
+    "pid": 2008874,
+    "wchan": "request_wait_answer"
+  },
+  "stopped_at": "2026-10-10T09:45:48.171063+00:00",
+  "stopped_case": "f40-reduction",
+  "stopped_case_business_started": false,
+  "unmeasured_reserve_hours": 2,
+  "whole_projection_lower_bound_hours": 21.763381137855195
+}

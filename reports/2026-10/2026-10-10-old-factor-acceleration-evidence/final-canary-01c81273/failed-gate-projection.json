@@ -1,0 +1,293 @@
+{
+  "authorized_date_count": 601,
+  "authorized_dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+  "boundary": "conditional model lower bound; not a complete runtime estimate or confidence bound",
+  "business_revision": "01c81273934751781a5a8c8ec993b9bdbd0fd67f",
+  "capacity": {
+    "boundary": "fixed two-day source counts transferred to 601 days; actual full inventory unmeasured",
+    "conditional_601d_array_peak_gib": 68.8477169573307,
+    "conditional_601d_total_gib": 84.8477169573307,
+    "runtime_reserve_gib": 16,
+    "two_day_source_count": 5125116
+  },
+  "exactness": {
+    "complete_observation_comparisons": {
+      "after/2024-12-30": {
+        "actual_day_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection/daily_supports/date=2024-12-30",
+        "actual_pack_sha256": "9fd7a13063aeb32ba45c9e449266a69a3e7e09668d71f1317f6af7196f5d6ada",
+        "actual_trace_sha256": "cbab1d91f056d45abfaff13e256265cf74ca1b74386fdc0eb0d4fdeb798d09c4",
+        "all_f40_source_identities_equal": true,
+        "array_hashes_equal": true,
+        "coverage_equal": true,
+        "date": "2024-12-30",
+        "disabled_r19_only_supports": [
+          "lambda_RV.v32",
+          "z12.ask_top5_depth",
+          "z12.bid_top5_depth"
+        ],
+        "f40_stock_count": 2837,
+        "lambda42_positive_count_totals": {
+          "best_quote_response_opposite_bbo": 1192577065,
+          "best_quote_response_own_bbo": 44315444312
+        },
+        "lambda42_positive_counts_equal": true,
+        "passed": true,
+        "positive_count_stock_count": 2837,
+        "proof": "passed publication receipts bind file bytes; array identities bind complete float64 values and weights",
+        "reference_day_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-0135b034-20261010T0910Z/before/collection/daily_supports/date=2024-12-30",
+        "reference_pack_sha256": "35120dd0eb8cad46e53bedb17bf5aac06447f6412f8899a8a86a1f016dffd766",
+        "reference_trace_sha256": "93bc4f294610665aebcdd8262d0164b5a98e59612d64f11488d0131d97ad59ed",
+        "support_count": 2847
+      },
+      "after/2025-04-02": {
+        "actual_day_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection/daily_supports/date=2025-04-02",
+        "actual_pack_sha256": "fcb37a5fd5532b9980a8d72d2ca91b6560110d96d21fe54ab4aa7271c82e8402",
+        "actual_trace_sha256": "e6aa4a314d058a7ef6bea74e5449220f09656a5a557b2e843e28964092bbf22e",
+        "all_f40_source_identities_equal": true,
+        "array_hashes_equal": true,
+        "coverage_equal": true,
+        "date": "2025-04-02",
+        "disabled_r19_only_supports": [
+          "lambda_RV.v32",
+          "z12.ask_top5_depth",
+          "z12.bid_top5_depth"
+        ],
+        "f40_stock_count": 2858,
+        "lambda42_positive_count_totals": {
+          "best_quote_response_opposite_bbo": 7640953,
+          "best_quote_response_own_bbo": 53992859
+        },
+        "lambda42_positive_counts_equal": true,
+        "passed": true,
+        "positive_count_stock_count": 2858,
+        "proof": "passed publication receipts bind file bytes; array identities bind complete float64 values and weights",
+        "reference_day_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-0135b034-20261010T0910Z/before/collection/daily_supports/date=2025-04-02",
+        "reference_pack_sha256": "5736b227f6c37285d633cc16c3d951ba4131c55ca506bdd0705de5dd2f140aab",
+        "reference_trace_sha256": "f5ec7095b8dc6728c011303474e6a0b9bed6f02542d8b31de7b803e90b4dc592",
+        "support_count": 2868
+      },
+      "before/2024-12-30": {
+        "actual_day_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-0135b034-20261010T0910Z/before/collection/daily_supports/date=2024-12-30",
+        "actual_pack_sha256": "35120dd0eb8cad46e53bedb17bf5aac06447f6412f8899a8a86a1f016dffd766",
+        "all_f40_source_identities_equal": true,
+        "array_hashes_equal": true,
+        "coverage_equal": true,
+        "date": "2024-12-30",
+        "disabled_r19_only_supports": [],
+        "f40_stock_count": 2837,
+        "passed": true,
+        "proof": "passed publication receipts bind file bytes; array identities bind complete float64 values and weights",
+        "reference_day_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/collect-extreme-20241230-c3b70dc9-20261010T0440Z/collection/daily_supports/date=2024-12-30",
+        "reference_pack_sha256": "d244a8f35dec7ee310dc25eb5bbc80ac32a606e161f3a678e101c33cf873e9b6",
+        "support_count": 8528
+      },
+      "before/2025-04-02": {
+        "actual_day_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-0135b034-20261010T0910Z/before/collection/daily_supports/date=2025-04-02",
+        "actual_pack_sha256": "5736b227f6c37285d633cc16c3d951ba4131c55ca506bdd0705de5dd2f140aab",
+        "all_f40_source_identities_equal": true,
+        "array_hashes_equal": true,
+        "coverage_equal": true,
+        "date": "2025-04-02",
+        "disabled_r19_only_supports": [],
+        "f40_stock_count": 2858,
+        "passed": true,
+        "proof": "passed publication receipts bind file bytes; array identities bind complete float64 values and weights",
+        "reference_day_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/collect-normal-20250402-c3b70dc9-20261010T0440Z/collection/daily_supports/date=2025-04-02",
+        "reference_pack_sha256": "d88702b7620df3518a9715da7d547b34e123d0ea43084022fc26abd04a188dcd",
+        "support_count": 8591
+      }
+    },
+    "f40_eight_stage_day_comparisons": {
+      "anchor": {
+        "2024-12-30": {
+          "passed": true,
+          "receipt_counts_equal": true,
+          "stock_audits_equal": true,
+          "support_arrays_bitwise_equal": true
+        },
+        "2025-04-02": {
+          "passed": true,
+          "receipt_counts_equal": true,
+          "stock_audits_equal": true,
+          "support_arrays_bitwise_equal": true
+        }
+      },
+      "cost": {
+        "2024-12-30": {
+          "passed": true,
+          "receipt_counts_equal": true,
+          "stock_audits_equal": true,
+          "support_arrays_bitwise_equal": true
+        },
+        "2025-04-02": {
+          "passed": true,
+          "receipt_counts_equal": true,
+          "stock_audits_equal": true,
+          "support_arrays_bitwise_equal": true
+        }
+      },
+      "episode": {
+        "2024-12-30": {
+          "passed": true,
+          "receipt_counts_equal": true,
+          "stock_audits_equal": true,
+          "support_arrays_bitwise_equal": true
+        },
+        "2025-04-02": {
+          "passed": true,
+          "receipt_counts_equal": true,
+          "stock_audits_equal": true,
+          "support_arrays_bitwise_equal": true
+        }
+      },
+      "match_1": {
+        "2024-12-30": {
+          "passed": true,
+          "receipt_counts_equal": true,
+          "stock_audits_equal": true,
+          "support_arrays_bitwise_equal": true
+        },
+        "2025-04-02": {
+          "passed": true,
+          "receipt_counts_equal": true,
+          "stock_audits_equal": true,
+          "support_arrays_bitwise_equal": true
+        }
+      }
+    }
+  },
+  "formal_v2_published": false,
+  "full_601_started": false,
+  "gate": {
+    "passed": false,
+    "reason": "completed daily phases alone exceed 15 hours"
+  },
+  "guards": {
+    "after": {
+      "business_revision": "01c81273934751781a5a8c8ec993b9bdbd0fd67f",
+      "exit_code": 0,
+      "oom_delta": 0,
+      "oom_kill_delta": 0,
+      "peak_bytes": 16998096896
+    },
+    "compare-after-2024-12-30": {
+      "business_revision": "01c81273934751781a5a8c8ec993b9bdbd0fd67f",
+      "exit_code": 0,
+      "oom_delta": 0,
+      "oom_kill_delta": 0,
+      "peak_bytes": 540598272
+    },
+    "compare-after-2025-04-02": {
+      "business_revision": "01c81273934751781a5a8c8ec993b9bdbd0fd67f",
+      "exit_code": 0,
+      "oom_delta": 0,
+      "oom_kill_delta": 0,
+      "peak_bytes": 479371264
+    },
+    "compare-before-2024-12-30": {
+      "business_revision": "01c81273934751781a5a8c8ec993b9bdbd0fd67f",
+      "exit_code": 0,
+      "oom_delta": 0,
+      "oom_kill_delta": 0,
+      "peak_bytes": 553680896
+    },
+    "compare-before-2025-04-02": {
+      "business_revision": "01c81273934751781a5a8c8ec993b9bdbd0fd67f",
+      "exit_code": 0,
+      "oom_delta": 0,
+      "oom_kill_delta": 0,
+      "peak_bytes": 492343296
+    },
+    "f40": {
+      "business_revision": "01c81273934751781a5a8c8ec993b9bdbd0fd67f",
+      "exit_code": 0,
+      "oom_delta": 0,
+      "oom_kill_delta": 0,
+      "peak_bytes": 22735978496
+    },
+    "linux-test": {
+      "business_revision": "01c81273934751781a5a8c8ec993b9bdbd0fd67f",
+      "exit_code": 0,
+      "oom_delta": 0,
+      "oom_kill_delta": 0,
+      "peak_bytes": 433631232
+    }
+  },
+  "input_sha256": {
+    "capacity_evidence": "454d182243d40faec6dfc466184659ba7db3ba2d7121530f033dd135339e7682",
+    "gate_reproducer": "d6b306a5d96ddd48229ae847d2ea1653202020ed15125d8dd8b4cdf915608f81",
+    "projection_model": "e66c7c28918f7f103d9c1bc6c0da0485147dbb54b4f60c10e4efee889eb65803",
+    "r19_reference": "7d13cbc1bf98a283d9f7ef0213fad8eb2c5bcd5eda5a49cea4948bd977c796d1",
+    "transport_inventory": "227887ddfaf3c9e5863c457da4cb096e0c1d8914640a44da56b3366c13a3e5e1"
+  },
+  "measured_daily_phase_subtotal_hours": 19.763381137855195,
+  "measured_peak_gib": 21.174530029296875,
+  "phases": {
+    "collection": {
+      "concurrency": 2,
+      "historical_field": "collection_seconds",
+      "historical_normal_seconds": 47.850200770422816,
+      "historical_pressure_seconds": 1995.7260469859466,
+      "mapped_mean_seconds": 134.4630338092524,
+      "normal_seconds": 129.47855132911354,
+      "pressure_seconds": 422.6521196467802,
+      "projected_601_hours": 11.2341586621144,
+      "reference_200d_makespan_seconds": 13458.559462100444
+    },
+    "f40_anchor": {
+      "concurrency": 1,
+      "historical_field": "collection_seconds",
+      "historical_normal_seconds": 47.850200770422816,
+      "historical_pressure_seconds": 1995.7260469859466,
+      "mapped_mean_seconds": 19.77113282344327,
+      "normal_seconds": 19.754806441254914,
+      "pressure_seconds": 20.71507939696312,
+      "projected_601_hours": 3.3006807852470574,
+      "reference_200d_makespan_seconds": 3954.2265646886544
+    },
+    "f40_cost": {
+      "concurrency": 2,
+      "historical_field": "collection_seconds",
+      "historical_normal_seconds": 47.850200770422816,
+      "historical_pressure_seconds": 1995.7260469859466,
+      "mapped_mean_seconds": 15.120943772957533,
+      "normal_seconds": 14.939615402370691,
+      "pressure_seconds": 25.604852095246315,
+      "projected_601_hours": 1.2665374830637508,
+      "reference_200d_makespan_seconds": 1517.316119477372
+    },
+    "f40_episode": {
+      "concurrency": 2,
+      "historical_field": "collection_seconds",
+      "historical_normal_seconds": 47.850200770422816,
+      "historical_pressure_seconds": 1995.7260469859466,
+      "mapped_mean_seconds": 3.599303647950994,
+      "normal_seconds": 3.609290081076324,
+      "pressure_seconds": 3.0219155149534345,
+      "projected_601_hours": 0.30067242779112063,
+      "reference_200d_makespan_seconds": 360.2065690675655
+    },
+    "f40_match_1": {
+      "concurrency": 2,
+      "historical_field": "f40_match_seconds",
+      "historical_normal_seconds": 91.60564587451518,
+      "historical_pressure_seconds": 1733.2116075633094,
+      "mapped_mean_seconds": 43.743388405851746,
+      "normal_seconds": 21.441732067614794,
+      "pressure_seconds": 258.13556814193726,
+      "projected_601_hours": 3.661331779638866,
+      "reference_200d_makespan_seconds": 4386.28765613974
+    }
+  },
+  "projection_lower_bound_with_reserve_hours": 21.763381137855195,
+  "readiness_started": false,
+  "schema_version": "open5m-failed-performance-gate-v1",
+  "unmeasured_at_this_revision": [
+    "complete F40 cross-date reductions",
+    "global support merge",
+    "f85 cross-date estimate",
+    "formal v2 construction, validation and publication",
+    "workload changes under newly estimated F40 gates"
+  ],
+  "unmeasured_reserve_hours": 2
+}
