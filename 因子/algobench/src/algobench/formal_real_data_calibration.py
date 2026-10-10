@@ -724,6 +724,15 @@ class StructuralCalibrationConsumer:
     parameters: StructuralCalibrationParameters = StructuralCalibrationParameters()
     f40_source_root: Path | None = None
     reuse_depth_supports: bool = False
+    kernel_parameter_table: Mapping[str, object] | None = None
+
+    def stock_day_parameters(self, date, code):
+        if self.kernel_parameter_table is None:
+            return self.parameters
+        from .formal_grouped_kernel_parameters import resolve_stock_day_kernels
+        kernels = resolve_stock_day_kernels(self.kernel_parameter_table, date, code)
+        names = ("theta_wall_seconds", "theta_events", "theta_qty", "theta_price_ticks")
+        return replace(self.parameters, **{name: kernels[name] for name in names})
 
     def __call__(self, item):
         from snapshot.scheduler import ConsumerOutput, update_worker_progress
@@ -751,7 +760,8 @@ class StructuralCalibrationConsumer:
             self.cfg,
         )
         event_stream_seconds = time.perf_counter() - normalize_started
-        pair_reducer = _structural_pair_reducer_sink(self.parameters)
+        parameters = self.stock_day_parameters(item.date, item.code)
+        pair_reducer = _structural_pair_reducer_sink(parameters)
         artifacts = build_shared_artifacts(
             events,
             prestate_top_n=5,
@@ -799,7 +809,7 @@ class StructuralCalibrationConsumer:
             str(item.code).zfill(6), StockMetadata("XSHE", "unknown", "global")
         )
         observations = collect_structural_calibration_observations(
-            events, artifacts, metadata, parameters=self.parameters, staged_f40=self.f40_source_root is not None, reuse_depth=self.reuse_depth_supports
+            events, artifacts, metadata, parameters=parameters, staged_f40=self.f40_source_root is not None, reuse_depth=self.reuse_depth_supports
         )
         f40_source = None
         gap_supports = {}
@@ -807,6 +817,10 @@ class StructuralCalibrationConsumer:
             from .formal_f40_stages import write_f40_source
             f40_source = write_f40_source(Path(self.f40_source_root) / f"{str(item.code).zfill(6)}.parquet",
                 artifacts, date=str(item.date), code=str(item.code).zfill(6), gap_supports_out=gap_supports)
+            if self.kernel_parameter_table is not None:
+                from .formal_grouped_kernel_parameters import resolve_stock_day_kernels
+                f40_source.update(kernel_parameters=dict(resolve_stock_day_kernels(self.kernel_parameter_table, item.date, item.code)),
+                                  kernel_table_manifest_sha256=self.kernel_parameter_table["manifest_sha256"])
         collect_seconds = time.perf_counter() - collect_started
         if artifacts.pair_candidates is not None:
             close = getattr(artifacts.pair_candidates, "close", None)

@@ -22,7 +22,7 @@ from algobench.formal_engine import load_frozen_gate_bundle
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_panel import run_formal_windows, resolve_day_manifest
 from algobench.formal_preregister_loader import load_count_proxy_registry, COUNT_PROXY_RAW_BANK_SCHEMA_VERSION
-from algobench.formal_structural_binding import validate_runtime_parameters
+from algobench.formal_runtime_v2 import validate_runtime_document as validate_runtime_parameters
 from algobench.formal_quote_tick_cache import load_cached_quote_tick_validations
 from algobench.formal_reference import load_formal_universe
 from algobench.ml.artifacts import atomic_write_json

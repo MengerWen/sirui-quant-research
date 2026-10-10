@@ -360,6 +360,8 @@ def prepare_f40_source(task):
     identity = {"schema_version": PREPARED_SCHEMA, "date": source["date"], "code": source["code"],
         "raw_units_per_tick": tick, "source_sha256": source["sha256"],
         "episode_wall_seconds": parameters.f40_episode_wall_seconds, "episode_event_gap": parameters.f40_episode_event_gap}
+    if "kernel_parameters" in source:
+        identity.update(kernel_parameters=source["kernel_parameters"], kernel_table_manifest_sha256=source["kernel_table_manifest_sha256"])
     tables = []
     for kind, frame in (("order", orders), ("episode", episodes)):
         frame = frame.rename(columns=lambda name: kind + "_" + name).copy()
@@ -467,6 +469,15 @@ def score_f40_paths(matches: pd.DataFrame, episodes: pd.DataFrame, order_ids: np
 def collect_f40_stage(task):
     path, receipt, stage, parameters_dict, theta_length = task
     parameters = StructuralCalibrationParameters(**parameters_dict)
+    if "kernel_parameters" in receipt:
+        from .formal_structural_binding import KERNEL_FIELDS, _positive
+        kernels = receipt["kernel_parameters"]
+        if set(kernels) != set(KERNEL_FIELDS) or not receipt.get("kernel_table_manifest_sha256"):
+            raise ValueError("F40 stock-day kernel identity is incomplete")
+        for name, value in kernels.items():
+            _positive(value, name)
+        names = ("theta_wall_seconds", "theta_events", "theta_qty", "theta_price_ticks")
+        parameters = replace(parameters, **{name: kernels[name] for name in names})
     if receipt.get("schema_version") == PREPARED_SCHEMA:
         orders, episodes, tick = read_f40_prepared_source(Path(path), receipt, parameters)
     else:

@@ -43,6 +43,11 @@ def validate_structural_binding(bundle, *, benchmark_only=False):
             raise ValueError("structural parameter mathematical compatibility mismatch")
         if bundle.get("factor_bank_parameter_conformance") is not True or not bundle.get("kernel_source"):
             raise ValueError("formal structural parameters have not passed conformance")
+    _validate_structural_group_values(groups)
+    return {"bundle": deepcopy(bundle), "content_sha256": structural_content_hash(bundle), "benchmark_only": bool(benchmark_only)}
+
+
+def _validate_structural_group_values(groups):
     required = {"f16_priority_scales": ("c_queue", "c_priceprio"), "f31_bottleneck_threshold": ("tau_hc",),
         "f40_matching_gates": ("episode_wall_seconds", "episode_event_gate", "search_wall_seconds", "search_event_gate", "price_upper_ticks", "theta40_L"),
         "lambda40": ("lambda40",), "lambda42": ("lambda42",), "lambda_RV": ("lambda_RV",), "p03_depletion_scale": ("theta_D_p03",)}
@@ -59,7 +64,6 @@ def validate_structural_binding(bundle, *, benchmark_only=False):
         for level in scales.values():
             for value in level.values():
                 _positive(value, name + " depth scale")
-    return {"bundle": deepcopy(bundle), "content_sha256": structural_content_hash(bundle), "benchmark_only": bool(benchmark_only)}
 
 
 def overlay_structural_scales(document, binding):

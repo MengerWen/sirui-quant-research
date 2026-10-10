@@ -8,7 +8,7 @@ coverage/activity audit fields use a separate ``diag__`` namespace.
 
 from __future__ import annotations
 
-from copy import deepcopy
+from copy import copy, deepcopy
 from dataclasses import asdict, dataclass, field, replace
 import hashlib
 import json
@@ -835,6 +835,12 @@ def load_frozen_gate_bundle(
     if not isinstance(document, Mapping):
         raise ValueError("frozen gate bundle must be a mapping")
     schema_version = str(document.get("schema_version", ""))
+    if schema_version == "formal_open5m_runtime_parameters_v2":
+        from .formal_runtime_v2 import validate_runtime_parameters_v2
+        gate = validate_runtime_parameters_v2(document, window_spec=window_spec)
+        return FrozenGateBundle(path=source, schema_version=schema_version,
+            bundle_sha256=document["bundle_content_sha256"], candidate_hash=document["kernel_parameter_table"]["manifest_sha256"],
+            price_unit_semantics="normalized_quote_tick_v1", quote_metadata_hashes=(), gate=gate)
     if schema_version == "formal_open5m_runtime_parameters_v1":
         from .formal_structural_binding import validate_runtime_parameters
         gate = validate_runtime_parameters(document, window_spec=window_spec)
@@ -2196,6 +2202,12 @@ class FormalFactorEngine:
         self.count_proxy_registry = self.catalog.count_proxy_registry
         self.raw_bank = self.count_proxy_registry is not None and self.count_proxy_registry.schema_version == COUNT_PROXY_RAW_BANK_SCHEMA_VERSION
         self.structural_parameters = self.catalog._document.get("open5m_structural_parameters")
+        self.stock_day_kernel_reference = self.catalog._document.get("stock_day_kernel_table")
+        self._bound_stock_day = None
+        self._kernel_table = None
+        if self.stock_day_kernel_reference is not None:
+            from .formal_grouped_kernel_parameters import table_from_reference
+            self._kernel_table = table_from_reference(self.stock_day_kernel_reference)
         if self.raw_bank and self.structural_parameters is None:
             raise ValueError("raw factor bank requires the frozen nine-group structural binding")
         self._count_proxy_alias_by_specification = (
@@ -2327,6 +2339,22 @@ class FormalFactorEngine:
             c_quantity_reduction=float(parameters.c_quantity_reduction),
         )
 
+    def bind_stock_day_kernels(self, date, code):
+        if self._kernel_table is None:
+            return self
+        key = (str(date)[:10], str(code).zfill(6))
+        if self._bound_stock_day == key:
+            return self
+        if self._bound_stock_day is not None:
+            raise ValueError("a bound engine cannot be reused for another stock-day")
+        kernels = dict(self._kernel_table.resolve(*key))
+        overlay = {**kernels, "theta_price": kernels["theta_price_ticks"]}
+        bound = copy(self)
+        bound._bound_stock_day = key
+        bound.specifications = tuple(replace(spec, parameters=MappingProxyType({**spec.parameters, **overlay}))
+                                     for spec in self.specifications)
+        return bound
+
     def run_stock_day(
         self,
         events: pd.DataFrame,
@@ -2337,6 +2365,14 @@ class FormalFactorEngine:
         pair_candidate_staging_path: str | Path | PairCandidateBuildTarget | None = None,
         pair_candidate_sinks: Sequence[object] = (),
     ) -> FormalStockDayResult:
+        if self._kernel_table is not None:
+            resolved_code, resolved_date = _stock_day_identity(events, code=code, date=date)
+            if self._bound_stock_day is None:
+                return self.bind_stock_day_kernels(resolved_date, resolved_code).run_stock_day(
+                    events, code=code, date=date, historical_baselines=historical_baselines,
+                    pair_candidate_staging_path=pair_candidate_staging_path, pair_candidate_sinks=pair_candidate_sinks)
+            if self._bound_stock_day != (str(resolved_date)[:10], str(resolved_code).zfill(6)):
+                raise ValueError("bound kernel identity differs from replay stock-day")
         phase_seconds = {
             **{name: 0.0 for name in SHARED_ARTIFACT_PHASES},
             "shared_artifact_build_total": 0.0,
@@ -4017,6 +4053,10 @@ def _validate_frozen_window(
 ) -> None:
     if not isinstance(document, Mapping):
         raise ValueError("frozen parameter document must be a mapping")
+    if document.get("schema_version") == "formal_open5m_runtime_parameters_v2":
+        from .formal_runtime_v2 import validate_runtime_parameters_v2
+        validate_runtime_parameters_v2(document, window_spec=window_spec)
+        return
     if document.get("schema_version") == "formal_open5m_runtime_parameters_v1":
         from .formal_structural_binding import validate_runtime_parameters
         validate_runtime_parameters(document, window_spec=window_spec)
@@ -4133,6 +4173,17 @@ def _merge_frozen_parameters(
     if not isinstance(frozen, Mapping):
         raise ValueError("frozen parameter root must be a mapping")
     schema_version = frozen.get("schema_version")
+    if schema_version == "formal_open5m_runtime_parameters_v2":
+        from .formal_runtime_v2 import validate_runtime_parameters_v2, structural_binding_v2
+        from .formal_structural_binding import KERNEL_FIELDS, overlay_structural_scales
+        validate_runtime_parameters_v2(frozen)
+        # Catalog construction resolves structural fields; actual kernel values are bound before replay.
+        template = {**frozen, "parameters": {name: 1. for name in KERNEL_FIELDS}}
+        template.pop("structural_calibration", None)
+        effective = _merge_intraday_gate_parameters(preregister, template)
+        effective = overlay_structural_scales(effective, structural_binding_v2(frozen))
+        effective["stock_day_kernel_table"] = deepcopy(frozen["kernel_parameter_table"])
+        return effective
     if schema_version == "formal_open5m_runtime_parameters_v1":
         from .formal_structural_binding import validate_runtime_parameters
         validate_runtime_parameters(frozen)

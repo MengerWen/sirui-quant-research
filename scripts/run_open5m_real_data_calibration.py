@@ -668,7 +668,12 @@ def load_calibration_kernels(path):
     if path is None:
         return StructuralCalibrationParameters(), None
     path = Path(path).resolve()
-    scales = validate_kernel_bundle(json.loads(path.read_text(encoding="utf-8")))
+    document = json.loads(path.read_text(encoding="utf-8"))
+    from algobench.formal_grouped_kernel_parameters import TABLE_REFERENCE_SCHEMA, table_from_reference
+    if document.get("schema_version") == TABLE_REFERENCE_SCHEMA:
+        table_from_reference(document)
+        return StructuralCalibrationParameters(), {"path": str(path), "sha256": _sha256_file(path), "parameter_table": document}
+    scales = validate_kernel_bundle(document)
     names = ("theta_wall_seconds", "theta_events", "theta_qty", "theta_price_ticks")
     return StructuralCalibrationParameters(**{name: scales[name] for name in names}), {"path": str(path), "sha256": _sha256_file(path)}
 
@@ -828,6 +833,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             window_spec=window_spec,
             metadata_by_code=metadata_by_code,
             parameters=parameters,
+            kernel_parameter_table=kernel_identity.get("parameter_table") if kernel_identity else None,
             reuse_depth_supports=reuse_root is not None,
             f40_source_root=(hot_progress_root(args.output_root, args.scratch_root) / "f40_sources") if section.get("f40_staged_calibration") else None,
         ),
