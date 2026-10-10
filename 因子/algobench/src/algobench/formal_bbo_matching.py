@@ -671,11 +671,25 @@ def _histogram_product_count(values, start, stop, minimum, thresholds, cumulativ
     return positive
 
 
+def _register_action_bitmap(old, buy, ranks, lookup):
+    duplicate = np.zeros(len(old), dtype=np.bool_)
+    for i in range(len(old)):
+        if ranks[i] < 0 or old[i] < 0:
+            continue
+        key = (old[i], np.int64(buy[i]), ranks[i] // 64)
+        bit = np.uint64(1) << np.uint64(ranks[i] % 64)
+        previous = lookup.get(key, np.uint64(0))
+        duplicate[i] = (previous & bit) != 0
+        lookup[key] = previous | bit
+    return duplicate
+
+
 if njit:
     _zero_penalty_amplitudes = njit(cache=True, nogil=True)(_zero_penalty_amplitudes)
     _zero_penalty_product_count = njit(cache=True, nogil=True)(_zero_penalty_product_count)
     _positive_product_thresholds = njit(cache=True, nogil=True)(_positive_product_thresholds)
     _histogram_product_count = njit(cache=True, nogil=True)(_histogram_product_count)
+    _register_action_bitmap = njit(cache=True, nogil=True)(_register_action_bitmap)
 
 
 def _action_group_codes(old, buy, action_ts, action_seq, lookup):
@@ -737,6 +751,28 @@ class BboResponseInputs:
         self.delta = np.where(self.bid_changed, db[single], da[single])
         self.strength = -np.expm1(-np.abs(self.delta) / (self.ask - self.bid))
         self.event_count = len(before)
+        axis_rows = np.rec.fromarrays((np.r_[_ns(artifacts.event_prestate["ts"]), self.order_projection["submit_ts"]],
+            np.r_[_number(artifacts.event_prestate, "seq").astype(np.int64), self.order_projection["submit_seq"].astype(np.int64)]),
+            names="timestamp,sequence")
+        self.action_axis = np.unique(axis_rows)
+        order_actions = np.rec.fromarrays((self.order_projection["submit_ts"],
+            self.order_projection["submit_seq"].astype(np.int64)), names="timestamp,sequence")
+        _, inverse, multiplicities = np.unique(order_actions, return_inverse=True, return_counts=True)
+        self.duplicate_order_action_axis = np.zeros(len(self.action_axis), dtype=bool)
+        duplicate_actions = order_actions[multiplicities[inverse] > 1]
+        self.duplicate_order_action_axis[np.searchsorted(self.action_axis, duplicate_actions)] = True
+        self.cancel_counts = None
+        if {"event_leg", "action_order_id"} <= set(artifacts.event_prestate):
+            cancels = artifacts.event_prestate.loc[artifacts.event_prestate.event_leg.eq("cancel"),
+                ["action_order_id", "seq", "ts"]].drop_duplicates()
+            self.cancel_counts = cancels.groupby("action_order_id", sort=False).size().reindex(self.orders.index, fill_value=0).to_numpy()
+        if njit:
+            self._action_bitmap = Dict.empty(types.UniTuple(types.int64, 3), types.uint64)
+            self._window_bitmap = Dict.empty(types.UniTuple(types.int64, 3), types.uint64)
+        else:
+            self._action_bitmap, self._window_bitmap = {}, {}
+        self._unknown_actions, self._unknown_windows = set(), set()
+        self.action_totals = dict(batch_action_groups=0, unique_actions=0, cross_batch_duplicate_actions=0)
         self._cached_batch = None
         self._cached_profile = None
         self._cached_projection = None
@@ -911,7 +947,8 @@ class BboResponseInputs:
             "submit_seq", "submit_ts", "terminal_ts", "terminal_seq", "old_price", "is_limit")}
         p["is_limit"] = p["is_limit"] & known
         p.update(buy=buy[representatives], action_ts=action_ts[representatives],
-                 action_seq=action_seq[representatives], old_id=old[representatives])
+                 action_seq=action_seq[representatives], old_id=old[representatives],
+                 old_index=np.where(known, locations, -1))
         starts = np.searchsorted(self.ts, p["action_ts"] - 3_110_000_000, side="left")
         stops = np.searchsorted(self.ts, p["action_ts"], side="right")
         starts = np.maximum(starts, np.searchsorted(self.ts, p["submit_ts"], side="right"))
@@ -933,6 +970,37 @@ class BboResponseInputs:
         # 每个动作只查一次寿命和事件窗；全部候选幅度仍进入原乘法及精确计数。
         amplitudes = tuple(_zero_penalty_amplitudes(np.clip(scores[positions] * action, 0, 1),
             groups, len(representatives)) for action in (aggressive, retreat))
+        keys = np.rec.fromarrays((p["action_ts"], p["action_seq"]), names="timestamp,sequence")
+        ranks = np.searchsorted(self.action_axis, keys)
+        on_axis = ranks < len(self.action_axis)
+        on_axis[on_axis] &= self.action_axis[ranks[on_axis]] == keys[on_axis]
+        ranks = np.where(on_axis, ranks, -1).astype(np.int64)
+        duplicate = _register_action_bitmap(p["old_index"], p["buy"], ranks, self._action_bitmap)
+        viable = p["is_limit"] & (p["old_price"] > 0) & (p["submit_ts"] != np.iinfo(np.int64).min)
+        viable &= (amplitudes[0][2] > 0) | (amplitudes[1][2] > 0)
+        duplicate_window = np.zeros(len(known), dtype=bool)
+        duplicate_window[viable] = _register_action_bitmap(p["old_index"][viable], p["buy"][viable], ranks[viable], self._window_bitmap)
+        for group in np.flatnonzero((ranks < 0) | (p["old_index"] < 0)):
+            key = (int(p["old_id"][group]), bool(p["buy"][group]), int(p["action_ts"][group]), int(p["action_seq"][group]))
+            duplicate[group] = key in self._unknown_actions
+            self._unknown_actions.add(key)
+            if viable[group]:
+                duplicate_window[group] = key in self._unknown_windows
+                self._unknown_windows.add(key)
+            if len(self._unknown_actions) > 500_000:
+                raise MemoryError("BBO composite action statistics exceed their admission budget")
+        self.action_totals["batch_action_groups"] += len(known)
+        self.action_totals["unique_actions"] += int(np.count_nonzero(~duplicate))
+        self.action_totals["cross_batch_duplicate_actions"] += int(np.count_nonzero(duplicate))
+        p["duplicate_window"] = duplicate_window
+        p["repeatable"] = np.ones(len(known), dtype=bool)
+        if self.cancel_counts is not None:
+            new_ts = _ns(a("replacement_submit_ts"))[positions][representatives]
+            new_seq = np.asarray(a("replacement_submit_seq"), dtype=np.int64)[positions][representatives]
+            singleton = known & (self.cancel_counts[locations] == 1) & (ranks >= 0)
+            singleton &= (p["action_ts"] == new_ts) & (p["action_seq"] == new_seq)
+            singleton &= ~self.duplicate_order_action_axis[np.maximum(ranks, 0)]
+            p["repeatable"] = ~singleton
         self._cached_zero_pair_batch, self._cached_zero_pair_profile = arrays, profile
         self._cached_zero_pairs = p, amplitudes
         return self._cached_zero_pairs
@@ -1113,37 +1181,43 @@ class BboResponseCollector:
     def _record_batch_actions(self, p, amplitudes):
         viable = p["is_limit"] & (p["old_price"] > 0) & (p["submit_ts"] != np.iinfo(np.int64).min)
         viable &= (amplitudes[0][2] > 0) | (amplitudes[1][2] > 0)
-        keys = list(zip(p["old_id"].tolist(), p["buy"].tolist(),
-                        p["action_ts"].tolist(), p["action_seq"].tolist()))
+        keys = {}
+        if self.whole_day_actions:
+            for group in np.flatnonzero(viable & p["repeatable"]):
+                key = (int(p["old_id"][group]), bool(p["buy"][group]),
+                       int(p["action_ts"][group]), int(p["action_seq"][group]))
+                keys[int(group)] = key
+                if key not in self._day_actions:
+                    if len(self._day_actions) >= self.maximum_day_actions:
+                        raise MemoryError("reusable BBO action metadata exceeds its admission budget")
+                    self._day_actions[key] = {}
         diagnostics = self.action_diagnostics
-        diagnostics["batch_action_groups"] += len(keys)
-        for group, key in enumerate(keys):
-            previous = self._day_actions.get(key)
-            if previous is None:
-                if len(self._day_actions) >= self.maximum_day_actions:
-                    raise MemoryError("whole-day BBO action metadata exceeds its admission budget")
-                previous = {"seen_window": False}
-                self._day_actions[key] = previous
-            else:
-                diagnostics["cross_batch_duplicate_actions"] += 1
-            if not viable[group]:
-                continue
-            axis = self.inputs.changed_axes[bool(p["buy"][group]) == self.own]
-            pairs = int(np.searchsorted(axis, p["stops"][group], side="left")
-                        - np.searchsorted(axis, p["starts"][group], side="left"))
-            if previous["seen_window"]:
-                diagnostics["repeated_window_traversals"] += 1
-                diagnostics["repeated_window_pairs"] += pairs
-            if not self.whole_day_actions or not previous["seen_window"]:
-                diagnostics["window_traversals"] += 1
-                diagnostics["window_pairs"] += pairs
-            previous["seen_window"] = True
-        diagnostics["unique_actions"] = len(self._day_actions)
+        diagnostics.update(self.inputs.action_totals)
+        traversed = viable.copy()
+        if self.whole_day_actions:
+            for group, key in keys.items():
+                traversed[group] = "histograms" not in self._day_actions[key]
+        diagnostics["window_traversals"] += int(np.count_nonzero(traversed))
+        diagnostics["repeated_window_traversals"] += int(np.count_nonzero(viable & p["duplicate_window"]))
+        for buy in (False, True):
+            positions = np.flatnonzero(viable & (p["buy"] == buy))
+            axis = self.inputs.changed_axes[buy == self.own]
+            pairs = np.searchsorted(axis, p["stops"][positions], side="left") - np.searchsorted(axis, p["starts"][positions], side="left")
+            diagnostics["window_pairs"] += int(pairs[traversed[positions]].sum())
+            diagnostics["repeated_window_pairs"] += int(pairs[p["duplicate_window"][positions]].sum())
         return keys, viable
 
     def _accumulate_day_actions(self, p, amplitudes):
         keys, viable = self._record_batch_actions(p, amplitudes)
-        fresh = viable & np.asarray(["histograms" not in self._day_actions[key] for key in keys])
+        singleton = viable & ~p["repeatable"]
+        if singleton.any():
+            # 唯一新单动作只出现一次，立即计算与全日最大归约等价。
+            narrowed = dict(p)
+            narrowed["is_limit"] = p["is_limit"] & singleton
+            self._consume_actions(narrowed, amplitudes, zero_penalty_support=True)
+        fresh = np.zeros(len(viable), dtype=bool)
+        for group, key in keys.items():
+            fresh[group] = "histograms" not in self._day_actions[key]
         pieces = {int(group): [] for group in np.flatnonzero(fresh)}
         for edge, event, chase, weighted in self._weighted_action_windows(p, fresh):
             positive = np.isfinite(weighted) & (weighted > 0.)
@@ -1163,7 +1237,8 @@ class BboResponseCollector:
                 histograms.append((thresholds, np.cumsum(counts, dtype=np.int64)))
             entry["histograms"] = tuple(histograms)
             entry["maximum"] = np.zeros(2)
-            entry["parameters"] = {name: value[group].item() for name, value in p.items()}
+            entry["parameters"] = {name: value[group].item() for name, value in p.items()
+                                   if name not in {"duplicate_window", "repeatable", "old_index"}}
             size = sum(vector.nbytes for vector in vectors)
             entry["windows"] = None
             if self._action_cache_bytes + size <= self.action_cache_max_bytes:
@@ -1172,8 +1247,8 @@ class BboResponseCollector:
                 entry["windows"] = vectors
                 self._action_cache_bytes += size
         self.action_diagnostics["cached_window_bytes"] = self._action_cache_bytes
-        for group in np.flatnonzero(viable):
-            entry = self._day_actions[keys[group]]
+        for group, key in keys.items():
+            entry = self._day_actions[key]
             for kind in (0, 1):
                 values, offsets, maximum, minimum = amplitudes[kind]
                 entry["maximum"][kind] = max(entry["maximum"][kind], maximum[group])

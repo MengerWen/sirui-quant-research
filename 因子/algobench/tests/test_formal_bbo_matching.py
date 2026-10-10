@@ -315,6 +315,38 @@ def test_product_threshold_histogram_preserves_float64_underflow_boundaries():
     assert _histogram_product_count(values, 0, len(values), values.min(), thresholds, cumulative) == expected
 
 
+def test_action_bitmap_counts_all_distinct_actions_in_bounded_blocks():
+    from algobench.formal_bbo_matching import _register_action_bitmap, njit, Dict, types
+    lookup = Dict.empty(types.UniTuple(types.int64, 3), types.uint64) if njit else {}
+    ranks = np.arange(100_003, dtype=np.int64)
+    old = np.full(len(ranks), 7, dtype=np.int64)
+    buy = np.ones(len(ranks), dtype=bool)
+    assert not _register_action_bitmap(old, buy, ranks, lookup).any()
+    assert _register_action_bitmap(old, buy, ranks[::-1], lookup).all()
+    assert len(lookup) == (len(ranks) + 63) // 64
+    assert not _register_action_bitmap(old, ~buy, ranks, lookup).any()
+
+
+def test_whole_day_singleton_actions_and_shared_statistics_match_batch_supports():
+    from algobench.formal_bbo_matching import BboResponseInputs
+    artifacts = _fixture()
+    artifacts.event_prestate["event_leg"] = ["cancel", "order"]
+    artifacts.event_prestate["action_order_id"] = [1, 2]
+    artifacts.lifecycle.loc[artifacts.lifecycle.order_id == 2, "submit_seq"] = 25
+    artifacts.lifecycle.loc[artifacts.lifecycle.order_id == 2, "submit_ts"] = _ts(1.5)
+    shared = BboResponseInputs(artifacts)
+    params = replace(PARAMS, lambda42=0.)
+    actual = BboResponseCollector(artifacts, params, inputs=shared, support_only=True, whole_day_actions=True)
+    expected = BboResponseCollector(artifacts, params, support_only=True)
+    batch = _pairs(replacement_submit_ts=[_ts(1.5)], replacement_submit_seq=[25])
+    actual.consume(batch)
+    expected.consume(batch)
+    assert not actual._day_actions
+    a, b = actual.finish(), expected.finish()
+    np.testing.assert_array_equal(a.best_positive.view(np.uint64), b.best_positive.view(np.uint64))
+    assert a.telemetry["positive_response_candidates"] == b.telemetry["positive_response_candidates"]
+
+
 @pytest.mark.parametrize("logic", ["best_quote_response_own_bbo", "best_quote_response_opposite_bbo"])
 @pytest.mark.parametrize("cache_bytes", [0, 1024 * 1024])
 def test_whole_day_actions_preserve_cross_batch_support_and_positive_counts(logic, cache_bytes):
