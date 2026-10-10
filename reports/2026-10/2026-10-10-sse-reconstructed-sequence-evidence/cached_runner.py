@@ -37,7 +37,7 @@ write(output/'clock_identity.json',dict(clock='sse-reconstructed-seq-v1' if os.e
 
 def cached(plan,*,telemetry_sink=None,**kwargs):
     start=time.perf_counter()
-    fields={table:load(raw,table) for table in plan.tables}
+    fields={table:load(raw,table).loc[:,list(plan.code_range_spec(table,plan.codes[:1]).columns)] for table in plan.tables}
     selected={table:{str(c):f for c,f in frame.loc[frame.code.isin(plan.codes)].groupby('code',sort=False)} for table,frame in fields.items()}
     rows={t:sum(len(f) for f in group.values()) for t,group in selected.items()}
     counts={t:len(group) for t,group in selected.items()}
@@ -64,3 +64,8 @@ from channel_roundtrip import roundtrip_from_environment
 szse_sse_roundtrip.roundtrip_from_environment=roundtrip_from_environment
 sys.argv=[str(EXPERIMENT/'scripts/run_open5m_raw_bank.py'),*sys.argv[1:]]
 runpy.run_path(sys.argv[0],run_name='__main__')
+log_root=Path(os.environ['SIRUI_R10_ADAPTER_LOG_DIR'])
+records=[json.loads(p.read_text()) for p in sorted(log_root.glob('*.json'))]
+if len({(r['date'],r['code']) for r in records})!=len(records):
+    raise ValueError('duplicate adapter completion identity')
+(output/'roundtrip.jsonl').write_text(''.join(json.dumps(r,default=str)+'\n' for r in records),encoding='utf-8')

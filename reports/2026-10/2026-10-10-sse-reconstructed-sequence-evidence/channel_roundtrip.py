@@ -165,14 +165,16 @@ def roundtrip_from_environment(order,trade,cancel,*,date,code,window_spec,fallba
         result=[]
         for name,like in (('order',order),('trade',trade),('cancel',cancel)):
             f=getattr(adapted,name).assign(code=code)
-            if name in ('trade','cancel'):f['side']=frames[name]['_vendor_side'].to_numpy()
+            if name in ('trade','cancel') and len(f):f['side']=frames[name]['_vendor_side'].to_numpy()
             result.append(f[list(like.columns)])
         record.update(status='ok',**adapted.diagnostics)
     except Exception as e:
         result=list(fallback(order,trade,cancel,date=date,code=code));record.update(status='failed',error=f'{type(e).__name__}: {e}')
-    fd=os.open(os.environ['SIRUI_SSE_ROUNDTRIP_LOG'],os.O_WRONLY|os.O_CREAT|os.O_APPEND,0o664)
-    try:os.write(fd,(json.dumps(record,default=str)+'\n').encode())
-    finally:os.close(fd)
+    log_root=Path(os.environ['SIRUI_R10_ADAPTER_LOG_DIR']);log_root.mkdir(parents=True,exist_ok=True)
+    path=log_root/f'{date}-{code}.json'
+    temporary=path.with_suffix(f'.{os.getpid()}.tmp')
+    temporary.write_text(json.dumps(record,default=str)+'\n',encoding='utf-8')
+    temporary.replace(path)
     return tuple(result)
 
 def split_stocks(root):
