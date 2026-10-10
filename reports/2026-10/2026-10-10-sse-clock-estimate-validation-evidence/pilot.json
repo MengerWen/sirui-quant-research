@@ -1,0 +1,35 @@
+{
+  "day": "2026-06-30",
+  "revision": "983a3c2619073213e7e9fd96211769615972b76c",
+  "universe_counts": {
+    "sh": 8000,
+    "sz": 2894
+  },
+  "ranking": "same-day strictly before 09:30 three-table message count; code ascending ties",
+  "pilot": {
+    "sh": {
+      "tag": "sh-pilot80",
+      "codes": 80,
+      "elapsed_seconds": 1.4686191286891699,
+      "query_count": 3,
+      "bytes_read": 19179795,
+      "read_rows": 472146,
+      "retained_rows": 472146,
+      "drain_seconds": 0.5761445434764028,
+      "parse_seconds": 0.07621536497026682,
+      "grouping_seconds": 0.08007564768195152
+    },
+    "sz": {
+      "tag": "sz-pilot80",
+      "codes": 80,
+      "elapsed_seconds": 1.631398506462574,
+      "query_count": 3,
+      "bytes_read": 53434261,
+      "read_rows": 1220667,
+      "retained_rows": 1220667,
+      "drain_seconds": 0.2875817585736513,
+      "parse_seconds": 0.05460588913410902,
+      "grouping_seconds": 0.17966485768556595
+    }
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "tag": "sh-30",
+  "codes": 180,
+  "elapsed_seconds": 12.180396075360477,
+  "query_count": 52,
+  "bytes_read": 1302870739,
+  "read_rows": 32031359,
+  "retained_rows": 7812964,
+  "drain_seconds": 6.521122110076249,
+  "parse_seconds": 0.6529707685112953,
+  "grouping_seconds": 2.0257190447300673,
+  "telemetry": [
+    {
+      "date": "2026-06-30",
+      "table": "order",
+      "code_count": 180,
+      "rows": 3917050,
+      "bytes_read": 721121388,
+      "first_row_seconds": 0.022042407654225826,
+      "elapsed_seconds": 4.951351038180292,
+      "peak_rss_bytes": 2292551680,
+      "planned_tables": [
+        "order",
+        "trade",
+        "cancel"
+      ],
+      "data_time_upper_bound": "2026-06-30 09:35:00",
+      "data_time_intervals": [
+        {
+          "start_inclusive": null,
+          "end_exclusive": "2026-06-30 09:35:00"
+        }
+      ],
+      "data_time_intervals_fingerprint": "aee5883dc40654eb065007f816a606c6c222fec3292e9af33b5d02cfc1890783",
+      "query_pushdown_fallback": false,
+      "read_rows": 17771765,
+      "retained_rows": 3917050,
+      "discarded_rows": 13854715,
+      "table_parallelism": 1,
+      "query_count": 26,
+      "parser_threads_per_query": 4,
+      "drain_seconds": 3.5989270266145468,
+      "parse_seconds": 0.3121478706598282,
+      "grouping_seconds": 0.9517100248485804,
+      "max_completed_query_rows": 848442,
+      "max_completed_query_bytes": 34481484
+    },
+    {
+      "date": "2026-06-30",
+      "table": "trade",
+      "code_count": 180,
+      "rows": 2734882,
+      "bytes_read": 412043173,
+      "first_row_seconds": 0.020602763630449772,
+      "elapsed_seconds": 2.9786718171089888,
+      "peak_rss_bytes": 2292551680,
+      "planned_tables": [
+        "order",
+        "trade",
+        "cancel"
+      ],
+      "data_time_upper_bound": "2026-06-30 09:35:00",
+      "data_time_intervals": [
+        {
+          "start_inclusive": null,
+          "end_exclusive": "2026-06-30 09:35:00"
+        }
+      ],
+      "data_time_intervals_fingerprint": "aee5883dc40654eb065007f816a606c6c222fec3292e9af33b5d02cfc1890783",
+      "query_pushdown_fallback": false,
+      "read_rows": 10106169,
+      "retained_rows": 2734882,
+      "discarded_rows": 7371287,
+      "table_parallelism": 1,
+      "query_count": 16,
+      "parser_threads_per_query": 4,
+      "drain_seconds": 1.9960982128977776,
+      "parse_seconds": 0.21349038649350405,
+      "grouping_seconds": 0.7203290080651641,
+      "max_completed_query_rows": 925638,
+      "max_completed_query_bytes": 37735958
+    },
+    {
+      "date": "2026-06-30",
+      "table": "cancel",
+      "code_count": 180,
+      "rows": 1161032,
+      "bytes_read": 169706178,
+      "first_row_seconds": 0.01965504977852106,
+      "elapsed_seconds": 1.4348592860624194,
+      "peak_rss_bytes": 2292551680,
+      "planned_tables": [
+        "order",
+        "trade",
+        "cancel"
+      ],
+      "data_time_upper_bound": "2026-06-30 09:35:00",
+      "data_time_intervals": [
+        {
+          "start_inclusive": null,
+          "end_exclusive": "2026-06-30 09:35:00"
+        }
+      ],
+      "data_time_intervals_fingerprint": "aee5883dc40654eb065007f816a606c6c222fec3292e9af33b5d02cfc1890783",
+      "query_pushdown_fallback": false,
+      "read_rows": 4153425,
+      "retained_rows": 1161032,
+      "discarded_rows": 2992393,
+      "table_parallelism": 1,
+      "query_count": 10,
+      "parser_threads_per_query": 4,
+      "drain_seconds": 0.9260968705639243,
+      "parse_seconds": 0.12733251135796309,
+      "grouping_seconds": 0.3536800118163228,
+      "max_completed_query_rows": 789244,
+      "max_completed_query_bytes": 32260158
+    }
+  ]
+}

@@ -1,0 +1,1302 @@
+[
+  {
+    "pool": "sh-all",
+    "channel": 1,
+    "seq_rate_sum": 3125933.4472622382,
+    "messages": 2918350,
+    "ratio": 1.0711304152216965,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": -0.0535007235413999
+      },
+      {
+        "second": 1,
+        "relative_error": 0.5407774620639201
+      },
+      {
+        "second": 2,
+        "relative_error": 0.4018718156174161
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0543847295224205
+      },
+      {
+        "second": 4,
+        "relative_error": 0.2630621110719764
+      },
+      {
+        "second": 5,
+        "relative_error": -0.025886366201658
+      },
+      {
+        "second": 6,
+        "relative_error": 0.1530673557066229
+      },
+      {
+        "second": 7,
+        "relative_error": 0.0655806624050601
+      },
+      {
+        "second": 8,
+        "relative_error": 0.0539462415581861
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0669107694313708
+      }
+    ]
+  },
+  {
+    "pool": "sh-all",
+    "channel": 2,
+    "seq_rate_sum": 3173718.25,
+    "messages": 2965026,
+    "ratio": 1.0703846273186137,
+    "positive_sequence_zero_message_buckets": 1,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": 0.0496536659136339
+      },
+      {
+        "second": 1,
+        "relative_error": null
+      },
+      {
+        "second": 2,
+        "relative_error": 0.3533692434772526
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0512836120401347
+      },
+      {
+        "second": 4,
+        "relative_error": 0.1389133034166061
+      },
+      {
+        "second": 5,
+        "relative_error": 0.164364363406769
+      },
+      {
+        "second": 6,
+        "relative_error": -0.0492961011421217
+      },
+      {
+        "second": 7,
+        "relative_error": 0.1237308329879818
+      },
+      {
+        "second": 8,
+        "relative_error": 0.1591146473334972
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0156653402617883
+      }
+    ]
+  },
+  {
+    "pool": "sh-all",
+    "channel": 3,
+    "seq_rate_sum": 3425319.507686468,
+    "messages": 3144017,
+    "ratio": 1.0894723240003052,
+    "positive_sequence_zero_message_buckets": 1,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": 0.1003065685067743
+      },
+      {
+        "second": 1,
+        "relative_error": null
+      },
+      {
+        "second": 2,
+        "relative_error": 0.1478354100160168
+      },
+      {
+        "second": 3,
+        "relative_error": 0.2862011114606315
+      },
+      {
+        "second": 4,
+        "relative_error": 0.052599173409509
+      },
+      {
+        "second": 5,
+        "relative_error": 0.2625010814084263
+      },
+      {
+        "second": 6,
+        "relative_error": 0.116558051079471
+      },
+      {
+        "second": 7,
+        "relative_error": 0.1075777279960679
+      },
+      {
+        "second": 8,
+        "relative_error": 0.1743493120673034
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0563935802684147
+      }
+    ]
+  },
+  {
+    "pool": "sh-all",
+    "channel": 4,
+    "seq_rate_sum": 1949477.6530612244,
+    "messages": 1593477,
+    "ratio": 1.2234112278126539,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": 0.2406066873491898
+      },
+      {
+        "second": 1,
+        "relative_error": 0.2041057609630265
+      },
+      {
+        "second": 2,
+        "relative_error": 0.3380816191838081
+      },
+      {
+        "second": 3,
+        "relative_error": 0.2269034142778894
+      },
+      {
+        "second": 4,
+        "relative_error": 0.2084716862604325
+      },
+      {
+        "second": 5,
+        "relative_error": 0.201511055034848
+      },
+      {
+        "second": 6,
+        "relative_error": 0.2440081360344959
+      },
+      {
+        "second": 7,
+        "relative_error": 0.2156641241827379
+      },
+      {
+        "second": 8,
+        "relative_error": 0.0163179550535708
+      },
+      {
+        "second": 9,
+        "relative_error": 0.1946246346246314
+      }
+    ]
+  },
+  {
+    "pool": "sh-all",
+    "channel": 5,
+    "seq_rate_sum": 3319083.329896907,
+    "messages": 3061985,
+    "ratio": 1.0839645948288144,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": 0.0322515582664053
+      },
+      {
+        "second": 1,
+        "relative_error": 0.2548534798534958
+      },
+      {
+        "second": 2,
+        "relative_error": 0.2285302356236627
+      },
+      {
+        "second": 3,
+        "relative_error": 0.1646660598475358
+      },
+      {
+        "second": 4,
+        "relative_error": 0.1345615870846501
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0008352308342967
+      },
+      {
+        "second": 6,
+        "relative_error": 0.3121254837364255
+      },
+      {
+        "second": 7,
+        "relative_error": -0.0008377879129671
+      },
+      {
+        "second": 8,
+        "relative_error": 0.1708826197468962
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0414513873555655
+      }
+    ]
+  },
+  {
+    "pool": "sh-all",
+    "channel": 6,
+    "seq_rate_sum": 3238164.421052632,
+    "messages": 2987474,
+    "ratio": 1.0839138419456142,
+    "positive_sequence_zero_message_buckets": 1,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": 0.0450514177923808
+      },
+      {
+        "second": 1,
+        "relative_error": null
+      },
+      {
+        "second": 2,
+        "relative_error": 0.2755477572920326
+      },
+      {
+        "second": 3,
+        "relative_error": 0.1895399174468939
+      },
+      {
+        "second": 4,
+        "relative_error": -0.017774637937123
+      },
+      {
+        "second": 5,
+        "relative_error": 0.21414058209775
+      },
+      {
+        "second": 6,
+        "relative_error": 0.1836828326991035
+      },
+      {
+        "second": 7,
+        "relative_error": -0.0160082206671648
+      },
+      {
+        "second": 8,
+        "relative_error": 0.2022986031961602
+      },
+      {
+        "second": 9,
+        "relative_error": 0.077846364162154
+      }
+    ]
+  },
+  {
+    "pool": "sz-10",
+    "channel": 2011,
+    "seq_rate_sum": 5279082.909090909,
+    "messages": 5281893,
+    "ratio": 0.9994679765551686,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": -0.0091334512216729
+      },
+      {
+        "second": 1,
+        "relative_error": -0.0049793538984697
+      },
+      {
+        "second": 2,
+        "relative_error": -0.0023161232508444
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0045392718185556
+      },
+      {
+        "second": 4,
+        "relative_error": -0.0003640490823821
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0075196450727526
+      },
+      {
+        "second": 6,
+        "relative_error": 0.0021172389163817
+      },
+      {
+        "second": 7,
+        "relative_error": -0.0014478065730418
+      },
+      {
+        "second": 8,
+        "relative_error": -0.0019773700977699
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0019637864465451
+      }
+    ]
+  },
+  {
+    "pool": "sz-10",
+    "channel": 2012,
+    "seq_rate_sum": 5226535.575757576,
+    "messages": 5232897,
+    "ratio": 0.9987843398709312,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": -0.0194277267447998
+      },
+      {
+        "second": 1,
+        "relative_error": -0.0026481365535221
+      },
+      {
+        "second": 2,
+        "relative_error": -0.0025121834031162
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0042444821731748
+      },
+      {
+        "second": 4,
+        "relative_error": -0.0017521090201167
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0060174429675895
+      },
+      {
+        "second": 6,
+        "relative_error": 0.0022390446742723
+      },
+      {
+        "second": 7,
+        "relative_error": -0.0028712456044133
+      },
+      {
+        "second": 8,
+        "relative_error": 0.0003887161261661
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0008848977451494
+      }
+    ]
+  },
+  {
+    "pool": "sz-10",
+    "channel": 2013,
+    "seq_rate_sum": 5363579.393939394,
+    "messages": 5358301,
+    "ratio": 1.0009850872392936,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": 0.0017822203466086
+      },
+      {
+        "second": 1,
+        "relative_error": -0.0047280356137747
+      },
+      {
+        "second": 2,
+        "relative_error": -0.0012795348952768
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0040822735123253
+      },
+      {
+        "second": 4,
+        "relative_error": 0.0013980063214198
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0074427343016113
+      },
+      {
+        "second": 6,
+        "relative_error": 0.0015874753667615
+      },
+      {
+        "second": 7,
+        "relative_error": 0.0020241727294061
+      },
+      {
+        "second": 8,
+        "relative_error": -5.630313608473436e-05
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0034560535506402
+      }
+    ]
+  },
+  {
+    "pool": "sz-10",
+    "channel": 2014,
+    "seq_rate_sum": 4874236.848484849,
+    "messages": 4874914,
+    "ratio": 0.9998610946746648,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": 0.0019085942408167
+      },
+      {
+        "second": 1,
+        "relative_error": -0.0097800843900258
+      },
+      {
+        "second": 2,
+        "relative_error": -0.0020493712156497
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0057310063023755
+      },
+      {
+        "second": 4,
+        "relative_error": 0.0029725273449292
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0110853312709461
+      },
+      {
+        "second": 6,
+        "relative_error": 0.0007336550128389
+      },
+      {
+        "second": 7,
+        "relative_error": -0.0015221182812747
+      },
+      {
+        "second": 8,
+        "relative_error": -0.0014938379185858
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0009508285791903
+      }
+    ]
+  },
+  {
+    "pool": "sz-10",
+    "channel": 2015,
+    "seq_rate_sum": 5189243.888888889,
+    "messages": 5191486,
+    "ratio": 0.9995681176620507,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": -0.0047185319801575
+      },
+      {
+        "second": 1,
+        "relative_error": 0.0003609861752051
+      },
+      {
+        "second": 2,
+        "relative_error": -0.0066405608193219
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0042288948278572
+      },
+      {
+        "second": 4,
+        "relative_error": -0.0001677289500168
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0110069909266696
+      },
+      {
+        "second": 6,
+        "relative_error": 0.0040896988993495
+      },
+      {
+        "second": 7,
+        "relative_error": -0.0011788723080019
+      },
+      {
+        "second": 8,
+        "relative_error": -0.0035618418335742
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0020557170199191
+      }
+    ]
+  },
+  {
+    "pool": "sz-3",
+    "channel": 2011,
+    "seq_rate_sum": 5279083.939393939,
+    "messages": 5281893,
+    "ratio": 0.9994681716183836,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": -0.0097066803778448
+      },
+      {
+        "second": 1,
+        "relative_error": -0.0033701724556716
+      },
+      {
+        "second": 2,
+        "relative_error": -0.0022196181153926
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0045392718185556
+      },
+      {
+        "second": 4,
+        "relative_error": -0.0003640490823821
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0075196450727526
+      },
+      {
+        "second": 6,
+        "relative_error": 0.0021172389163817
+      },
+      {
+        "second": 7,
+        "relative_error": -0.0014478065730418
+      },
+      {
+        "second": 8,
+        "relative_error": -0.0050532791387454
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0038277193449607
+      }
+    ]
+  },
+  {
+    "pool": "sz-3",
+    "channel": 2012,
+    "seq_rate_sum": 5226535.575757576,
+    "messages": 5232897,
+    "ratio": 0.9987843398709312,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": -0.0194277267447998
+      },
+      {
+        "second": 1,
+        "relative_error": -0.0028842107424019
+      },
+      {
+        "second": 2,
+        "relative_error": -0.0021964445054567
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0044488461296611
+      },
+      {
+        "second": 4,
+        "relative_error": -0.0020549426779147
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0049891457516091
+      },
+      {
+        "second": 6,
+        "relative_error": 0.0013327646870668
+      },
+      {
+        "second": 7,
+        "relative_error": -0.0031615962835113
+      },
+      {
+        "second": 8,
+        "relative_error": -0.0022212350066637
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0024908232826428
+      }
+    ]
+  },
+  {
+    "pool": "sz-3",
+    "channel": 2013,
+    "seq_rate_sum": 5363584.393939394,
+    "messages": 5358301,
+    "ratio": 1.0009860203708962,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": 0.0017996589018594
+      },
+      {
+        "second": 1,
+        "relative_error": -0.0047485033004144
+      },
+      {
+        "second": 2,
+        "relative_error": -0.0014286069219111
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0038624587847385
+      },
+      {
+        "second": 4,
+        "relative_error": 0.0013980063214198
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0077317725269167
+      },
+      {
+        "second": 6,
+        "relative_error": 0.0018064374863149
+      },
+      {
+        "second": 7,
+        "relative_error": 0.0012027693029805
+      },
+      {
+        "second": 8,
+        "relative_error": 0.001407578402117
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0030922584400465
+      }
+    ]
+  },
+  {
+    "pool": "sz-3",
+    "channel": 2014,
+    "seq_rate_sum": 4874249.848484849,
+    "messages": 4874914,
+    "ratio": 0.999863761388375,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": 0.001840998194788
+      },
+      {
+        "second": 1,
+        "relative_error": -0.0094529912666135
+      },
+      {
+        "second": 2,
+        "relative_error": -0.0020493712156497
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0057310063023755
+      },
+      {
+        "second": 4,
+        "relative_error": 0.0029028587352823
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0109564320701212
+      },
+      {
+        "second": 6,
+        "relative_error": -0.0003386100059257
+      },
+      {
+        "second": 7,
+        "relative_error": -0.0041224036784525
+      },
+      {
+        "second": 8,
+        "relative_error": 0.0054774057014814
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0003735397989677
+      }
+    ]
+  },
+  {
+    "pool": "sz-3",
+    "channel": 2015,
+    "seq_rate_sum": 5189255.353535353,
+    "messages": 5191486,
+    "ratio": 0.9995703260175127,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": -0.0047149190153948
+      },
+      {
+        "second": 1,
+        "relative_error": 0.0001853712791592
+      },
+      {
+        "second": 2,
+        "relative_error": -0.0062982638698724
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0041817324320075
+      },
+      {
+        "second": 4,
+        "relative_error": -0.0001677289500168
+      },
+      {
+        "second": 5,
+        "relative_error": -0.011416034508404
+      },
+      {
+        "second": 6,
+        "relative_error": 0.0036505366014327
+      },
+      {
+        "second": 7,
+        "relative_error": -0.000402541763708
+      },
+      {
+        "second": 8,
+        "relative_error": -0.0043877761717943
+      },
+      {
+        "second": 9,
+        "relative_error": 0.001346849082016
+      }
+    ]
+  },
+  {
+    "pool": "sz-30",
+    "channel": 2011,
+    "seq_rate_sum": 5279081.919191919,
+    "messages": 5281893,
+    "ratio": 0.9994677891414914,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": -0.0091403994538689
+      },
+      {
+        "second": 1,
+        "relative_error": -0.0049793538984697
+      },
+      {
+        "second": 2,
+        "relative_error": -0.0022334045633142
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0046341694872362
+      },
+      {
+        "second": 4,
+        "relative_error": -0.0003640490823821
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0072564574952062
+      },
+      {
+        "second": 6,
+        "relative_error": 0.0035712463649812
+      },
+      {
+        "second": 7,
+        "relative_error": -0.0032141305921529
+      },
+      {
+        "second": 8,
+        "relative_error": -0.0021421509392507
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0019637864465451
+      }
+    ]
+  },
+  {
+    "pool": "sz-30",
+    "channel": 2012,
+    "seq_rate_sum": 5226535.575757576,
+    "messages": 5232897,
+    "ratio": 0.9987843398709312,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": -0.0194277267447998
+      },
+      {
+        "second": 1,
+        "relative_error": -0.0026481365535221
+      },
+      {
+        "second": 2,
+        "relative_error": -0.0025121834031162
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0042444821731748
+      },
+      {
+        "second": 4,
+        "relative_error": -0.0017521090201167
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0060174429675895
+      },
+      {
+        "second": 6,
+        "relative_error": 0.0022390446742723
+      },
+      {
+        "second": 7,
+        "relative_error": -0.0028712456044133
+      },
+      {
+        "second": 8,
+        "relative_error": 0.0011106175033317
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0004588358678552
+      }
+    ]
+  },
+  {
+    "pool": "sz-30",
+    "channel": 2013,
+    "seq_rate_sum": 5363586.343434343,
+    "messages": 5358301,
+    "ratio": 1.0009863841979656,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": 0.0018101220350097
+      },
+      {
+        "second": 1,
+        "relative_error": -0.0048099063603336
+      },
+      {
+        "second": 2,
+        "relative_error": -0.0012795348952768
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0037996545768566
+      },
+      {
+        "second": 4,
+        "relative_error": 0.0010333090201799
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0074427343016113
+      },
+      {
+        "second": 6,
+        "relative_error": 0.0020253996058681
+      },
+      {
+        "second": 7,
+        "relative_error": 0.0016428068528513
+      },
+      {
+        "second": 8,
+        "relative_error": -0.0002252125443387
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0034560535506402
+      }
+    ]
+  },
+  {
+    "pool": "sz-30",
+    "channel": 2014,
+    "seq_rate_sum": 4874244.757575758,
+    "messages": 4874914,
+    "ratio": 0.999862717080908,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": 0.0019165467168202
+      },
+      {
+        "second": 1,
+        "relative_error": -0.0097473750776846
+      },
+      {
+        "second": 2,
+        "relative_error": -0.0021269989132122
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0057310063023755
+      },
+      {
+        "second": 4,
+        "relative_error": 0.0029725273449292
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0110853312709461
+      },
+      {
+        "second": 6,
+        "relative_error": 0.0007336550128389
+      },
+      {
+        "second": 7,
+        "relative_error": -0.0006025051530046
+      },
+      {
+        "second": 8,
+        "relative_error": -0.0032988920702103
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0022072806302635
+      }
+    ]
+  },
+  {
+    "pool": "sz-30",
+    "channel": 2015,
+    "seq_rate_sum": 5189235.888888889,
+    "messages": 5191486,
+    "ratio": 0.9995665766774463,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": -0.0047329838392086
+      },
+      {
+        "second": 1,
+        "relative_error": 0.0003219606427504
+      },
+      {
+        "second": 2,
+        "relative_error": -0.006626868941344
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0042446156264738
+      },
+      {
+        "second": 4,
+        "relative_error": -0.0001677289500168
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0103004611036739
+      },
+      {
+        "second": 6,
+        "relative_error": 0.003623088957813
+      },
+      {
+        "second": 7,
+        "relative_error": -0.000948848443026
+      },
+      {
+        "second": 8,
+        "relative_error": -0.0040780507949618
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0020557170199191
+      }
+    ]
+  },
+  {
+    "pool": "sz-all",
+    "channel": 2011,
+    "seq_rate_sum": 5279092.02020202,
+    "messages": 5281893,
+    "ratio": 0.9994697015259529,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": -0.0091403994538689
+      },
+      {
+        "second": 1,
+        "relative_error": -0.0049692332604647
+      },
+      {
+        "second": 2,
+        "relative_error": -0.0022471910112359
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0046183532091228
+      },
+      {
+        "second": 4,
+        "relative_error": -6.424395571447139e-05
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0077452344249351
+      },
+      {
+        "second": 6,
+        "relative_error": 0.0035202285597673
+      },
+      {
+        "second": 7,
+        "relative_error": -0.0029245692775444
+      },
+      {
+        "second": 8,
+        "relative_error": -0.0018675162034493
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0014645187058979
+      }
+    ]
+  },
+  {
+    "pool": "sz-all",
+    "channel": 2012,
+    "seq_rate_sum": 5226539.565656565,
+    "messages": 5232897,
+    "ratio": 0.9987851023355829,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": -0.0194242072290853
+      },
+      {
+        "second": 1,
+        "relative_error": -0.0026378724583534
+      },
+      {
+        "second": 2,
+        "relative_error": -0.0025259111812753
+      },
+      {
+        "second": 3,
+        "relative_error": -0.00426020247752
+      },
+      {
+        "second": 4,
+        "relative_error": -0.0016872160934457
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0059412728034429
+      },
+      {
+        "second": 6,
+        "relative_error": 0.0022656999680137
+      },
+      {
+        "second": 7,
+        "relative_error": -0.003000290350679
+      },
+      {
+        "second": 8,
+        "relative_error": 0.0010550866281653
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0004588358678552
+      }
+    ]
+  },
+  {
+    "pool": "sz-all",
+    "channel": 2013,
+    "seq_rate_sum": 5363580.232323232,
+    "messages": 5358301,
+    "ratio": 1.0009852437037845,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": 0.0017857080576588
+      },
+      {
+        "second": 1,
+        "relative_error": -0.004779204830374
+      },
+      {
+        "second": 2,
+        "relative_error": -0.0012671122263907
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0038467577327681
+      },
+      {
+        "second": 4,
+        "relative_error": 0.0010535699813598
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0049859093865163
+      },
+      {
+        "second": 6,
+        "relative_error": 0.0001094810597765
+      },
+      {
+        "second": 7,
+        "relative_error": 0.0017308143628256
+      },
+      {
+        "second": 8,
+        "relative_error": -0.0002815156804234
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0036379511059372
+      }
+    ]
+  },
+  {
+    "pool": "sz-all",
+    "channel": 2014,
+    "seq_rate_sum": 4874241.575757576,
+    "messages": 4874914,
+    "ratio": 0.9998620643887413,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": 0.0019125704788185
+      },
+      {
+        "second": 1,
+        "relative_error": -0.0097037626612296
+      },
+      {
+        "second": 2,
+        "relative_error": -0.0022201521502872
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0057310063023755
+      },
+      {
+        "second": 4,
+        "relative_error": 0.0029725273449292
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0104838016670962
+      },
+      {
+        "second": 6,
+        "relative_error": 0.0003950450069132
+      },
+      {
+        "second": 7,
+        "relative_error": -0.0004756619628983
+      },
+      {
+        "second": 8,
+        "relative_error": -0.0028631893439561
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0019356153219234
+      }
+    ]
+  },
+  {
+    "pool": "sz-all",
+    "channel": 2015,
+    "seq_rate_sum": 5189235.888888889,
+    "messages": 5191486,
+    "ratio": 0.9995665766774463,
+    "positive_sequence_zero_message_buckets": 0,
+    "first10_errors": [
+      {
+        "second": 0,
+        "relative_error": -0.0047293708744459
+      },
+      {
+        "second": 1,
+        "relative_error": 0.000390255324546
+      },
+      {
+        "second": 2,
+        "relative_error": -0.0067227120871898
+      },
+      {
+        "second": 3,
+        "relative_error": -0.0042446156264738
+      },
+      {
+        "second": 4,
+        "relative_error": -0.0001886950687688
+      },
+      {
+        "second": 5,
+        "relative_error": -0.0100401606425702
+      },
+      {
+        "second": 6,
+        "relative_error": 0.0034858507397139
+      },
+      {
+        "second": 7,
+        "relative_error": -0.000891342476782
+      },
+      {
+        "second": 8,
+        "relative_error": -0.0042845343795168
+      },
+      {
+        "second": 9,
+        "relative_error": 0.0020911604168143
+      }
+    ]
+  }
+]
