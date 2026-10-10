@@ -28,3 +28,8 @@ def test_quote_grid_records_sentinels_and_alignment_failures():
     result = quote_grid_counts(pd.DataFrame({'price':[0, 100, 201, -1, np.nan]}))
     assert result == dict(rows=5, positive_prices=2, zero_prices=1, negative_prices=1,
                           missing_prices=1, alignment_failure_count=1)
+
+
+def test_decimal_yuan_grid_uses_exact_decimal_conversion():
+    result = quote_grid_counts(pd.DataFrame({'price':[12.33, 12.3301, 0]}), source_unit='yuan')
+    assert result['alignment_failure_count'] == 1 and result['positive_prices'] == 2

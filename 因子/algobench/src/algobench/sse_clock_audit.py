@@ -1,4 +1,5 @@
 """Compare event distances with an integrated reference clock on retained L2."""
+from decimal import Decimal
 import numpy as np
 import pandas as pd
 
@@ -89,10 +90,16 @@ def audit_event_distances(raw, reference, *, day, sample_per_channel=10000, seed
                 sample_seed=seed, channels=result)
 
 
-def quote_grid_counts(frame, *, raw_per_tick=100):
+def quote_grid_counts(frame, *, raw_per_tick=100, source_unit='raw', price_scale=10000):
     prices = pd.to_numeric(frame.price, errors='raise')
     positive = prices.gt(0)
-    aligned = prices.mod(raw_per_tick).eq(0) & prices.mod(1).eq(0)
+    if source_unit not in ('yuan', 'raw'):
+        raise ValueError('unknown quote source unit')
+    multiplier = price_scale if source_unit == 'yuan' else 1
+    # Convert unique decimal spellings, without a binary-floating tolerance.
+    grid = {v: (Decimal(str(v))*multiplier) % raw_per_tick == 0
+            for v in prices.loc[positive].unique()}
+    aligned = prices.map(grid).fillna(False).astype(bool)
     return dict(rows=len(frame), positive_prices=int(positive.sum()), zero_prices=int(prices.eq(0).sum()),
                 negative_prices=int(prices.lt(0).sum()), missing_prices=int(prices.isna().sum()),
                 alignment_failure_count=int((positive & ~aligned).sum()))

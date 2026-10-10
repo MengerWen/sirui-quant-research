@@ -30,7 +30,10 @@ def main():
     raw_paths = []
     if a.existing_raw:
         raw_paths = [a.existing_raw/f'{t}.parquet' for t in TABLES]
-        quotes = pd.read_csv(a.existing_raw/'quotes.csv', dtype={'code':str}).to_dict('records')
+        for table, path in zip(TABLES, raw_paths):
+            if table != 'cancel':
+                for code, f in pd.read_parquet(path, columns=['code','price']).groupby('code'):
+                    quotes.append(dict(code=code, table=table, **quote_grid_counts(f, source_unit='yuan')))
     else:
         ensure_reuse_paths()
         from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
@@ -46,15 +49,16 @@ def main():
                     f = f.loc[pd.to_datetime(f.data_time).lt(f'{a.date} 09:35:00')]
                     parts[table].append(f)
                     if table != 'cancel':
-                        quotes.append(dict(code=stock.code, table=table, **quote_grid_counts(f)))
+                        quotes.append(dict(code=stock.code, table=table, **quote_grid_counts(f, source_unit='yuan')))
         for table, frames in parts.items():
             path = a.output/f'{table}.parquet'
             pd.concat(frames, ignore_index=True).to_parquet(path, index=False)
             raw_paths.append(path)
-        pd.DataFrame(quotes).to_csv(a.output/'quotes.csv', index=False)
+    pd.DataFrame(quotes).to_csv(a.output/'quotes.csv', index=False)
     read_seconds = time.perf_counter()-started
     result = dict(date=a.date, revision=subprocess.check_output(['git','rev-parse','HEAD'], cwd=ROOT, text=True).strip(),
-        pilot=a.pilot, existing_raw=str(a.existing_raw) if a.existing_raw else None,
+        pilot=a.pilot, source_price_unit='yuan', normalized_price_scale=10000, raw_units_per_tick=100,
+        existing_raw=str(a.existing_raw) if a.existing_raw else None,
         telemetry=telemetry, input_files=[dict(path=str(p), bytes=p.stat().st_size,
             sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in raw_paths],
         query_count=sum(r['query_count'] for r in telemetry), bytes_read=sum(r['bytes_read'] for r in telemetry),
