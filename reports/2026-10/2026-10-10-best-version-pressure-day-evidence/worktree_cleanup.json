@@ -1,0 +1,114 @@
+{
+  "worktree": "/home/wangly/src/calibration-pressure-702325e9-20261010T1245Z",
+  "source_revision": "702325e9a8fae6a8762ddc8ac31149324d68742f",
+  "working_tree_clean": true,
+  "uncommitted_changes": false,
+  "active_references": [],
+  "ignored_caches": [
+    {
+      "root": "\u56e0\u5b50/algobench/.pytest_cache",
+      "files": [
+        {
+          "path": "\u56e0\u5b50/algobench/.pytest_cache/.gitignore",
+          "bytes": 37
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/.pytest_cache/README.md",
+          "bytes": 302
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/.pytest_cache/CACHEDIR.TAG",
+          "bytes": 191
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/.pytest_cache/v/cache/nodeids",
+          "bytes": 5776
+        }
+      ],
+      "purpose": "regenerable pytest or Numba cache; no scientific result"
+    },
+    {
+      "root": "\u56e0\u5b50/algobench/src/algobench/__pycache__",
+      "files": [
+        {
+          "path": "\u56e0\u5b50/algobench/src/algobench/__pycache__/event_prestate_accel._compiled_replay_impl-755.py314.1.nbc",
+          "bytes": 780812
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/src/algobench/__pycache__/formal_primitives._exponential_array_impl-27.py314.1.nbc",
+          "bytes": 30863
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/src/algobench/__pycache__/formal_bbo_response_features._linear_features-11.py314.1.nbc",
+          "bytes": 95797
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/src/algobench/__pycache__/event_prestate_accel._compiled_replay_impl-755.py314.2.nbc",
+          "bytes": 786266
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/src/algobench/__pycache__/formal_bbo_matching._zero_penalty_amplitudes-601.py314.1.nbc",
+          "bytes": 82122
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/src/algobench/__pycache__/formal_lifecycle_accel._replay-20.py314.1.nbc",
+          "bytes": 185397
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/src/algobench/__pycache__/formal_bbo_matching._update_response_best_impl-167.py314.nbi",
+          "bytes": 1832
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/src/algobench/__pycache__/formal_bbo_matching._update_response_best_impl-167.py314.1.nbc",
+          "bytes": 26209
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/src/algobench/__pycache__/event_prestate_accel._compiled_replay_impl-755.py314.nbi",
+          "bytes": 3227
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/src/algobench/__pycache__/formal_bbo_matching._zero_penalty_product_count-624.py314.nbi",
+          "bytes": 1674
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/src/algobench/__pycache__/formal_bbo_matching._zero_penalty_product_count-624.py314.1.nbc",
+          "bytes": 31436
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/src/algobench/__pycache__/formal_recovery._recovery_kernel-55.py314.1.nbc",
+          "bytes": 167578
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/src/algobench/__pycache__/formal_recovery._recovery_kernel-55.py314.nbi",
+          "bytes": 1726
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/src/algobench/__pycache__/formal_bbo_matching._action_group_codes-696.py314.1.nbc",
+          "bytes": 71131
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/src/algobench/__pycache__/formal_primitives._exponential_array_impl-27.py314.nbi",
+          "bytes": 1541
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/src/algobench/__pycache__/formal_bbo_matching._zero_penalty_amplitudes-601.py314.nbi",
+          "bytes": 1666
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/src/algobench/__pycache__/formal_bbo_response_features._linear_features-11.py314.nbi",
+          "bytes": 1796
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/src/algobench/__pycache__/formal_bbo_matching._action_group_codes-696.py314.nbi",
+          "bytes": 2080
+        },
+        {
+          "path": "\u56e0\u5b50/algobench/src/algobench/__pycache__/formal_lifecycle_accel._replay-20.py314.nbi",
+          "bytes": 1657
+        }
+      ],
+      "purpose": "regenerable pytest or Numba cache; no scientific result"
+    }
+  ],
+  "removed": true
+}

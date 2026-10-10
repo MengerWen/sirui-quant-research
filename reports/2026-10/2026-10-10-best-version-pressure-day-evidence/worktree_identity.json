@@ -1,0 +1,9 @@
+{
+  "task": "Test best measured ordinary-day revision on 2024-12-30 pressure day",
+  "worktree": "/home/wangly/src/calibration-pressure-702325e9-20261010T1245Z",
+  "business_revision": "702325e9a8fae6a8762ddc8ac31149324d68742f",
+  "main_revision": "19adcda338698efee4313043d665905f9a14fd09",
+  "detached": true,
+  "launcher_sha256": "11d62ab14cde7392cc7d6662624b607b5ae7e0c770c877b14aa53e061a535912",
+  "config_sha256": "e55a185d6e5679ba4f9c488f49b2783938da6b25c99268aec1d75841b4a9d60a"
+}

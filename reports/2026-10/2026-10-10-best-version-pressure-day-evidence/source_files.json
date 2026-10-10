@@ -1,0 +1,131 @@
+{
+  "source_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z",
+  "files": [
+    {
+      "relative": "launcher.sh",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/launcher.sh",
+      "bytes": 3253,
+      "sha256": "11d62ab14cde7392cc7d6662624b607b5ae7e0c770c877b14aa53e061a535912"
+    },
+    {
+      "relative": "launcher_exit.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/launcher_exit.json",
+      "bytes": 16,
+      "sha256": "d24219f6de94b955cf36d25bd2aca88e2d35eef45b9317b7083f55ec8fe9653c"
+    },
+    {
+      "relative": "worktree_identity.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/worktree_identity.json",
+      "bytes": 488,
+      "sha256": "249a6253313f5029d4696d2326cbb9b469794f317774efd5db43550dbf754bcc"
+    },
+    {
+      "relative": "worktree_cleanup.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/worktree_cleanup.json",
+      "bytes": 4354,
+      "sha256": "ab66fb6ec91016501b02720aca04e6281184adbaa1bb0972733dfc4dc553b786"
+    },
+    {
+      "relative": "baseline_summary.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/baseline_summary.json",
+      "bytes": 1173,
+      "sha256": "027dcd873bfbebbe6f316cef5bf297d66068c4191408c8744b7db2a2e2cb5c8e"
+    },
+    {
+      "relative": "runtime_cache.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/runtime_cache.json",
+      "bytes": 3188,
+      "sha256": "cbdbaec0c73e54908a86e3db088ac770fd95ace5a7dfd18d5c769952cfa46098"
+    },
+    {
+      "relative": "001391_profile.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/001391_profile.json",
+      "bytes": 7234,
+      "sha256": "24010f4b8aa6a432f404ec132144b4322aede69a03f2866761e5f338ede6450b"
+    },
+    {
+      "relative": "linux-tests/guard_manifest.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/linux-tests/guard_manifest.json",
+      "bytes": 6153,
+      "sha256": "f3d8ab6036a6f93da42062c5f9bac07bcdfe1578e1df457a10490291d6b8f779"
+    },
+    {
+      "relative": "linux-tests/formal.log",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/linux-tests/formal.log",
+      "bytes": 723,
+      "sha256": "6afcd846ff3a9f80d46d4763b75594f65956306a420385b410b29d2e3ceae6be"
+    },
+    {
+      "relative": "pressure/guard_manifest.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/pressure/guard_manifest.json",
+      "bytes": 6756,
+      "sha256": "3c897cde3589aedc8b3791269a7f4d36d7875dd88ca3d5f2372f4fce1bc0ea76"
+    },
+    {
+      "relative": "compare-pressure/guard_manifest.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/compare-pressure/guard_manifest.json",
+      "bytes": 6186,
+      "sha256": "b1f3367f19fab1569e7f0d3607420a426a7219363c017cfc2e19f584bab09e19"
+    },
+    {
+      "relative": "pressure/comparison.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/pressure/comparison.json",
+      "bytes": 1246,
+      "sha256": "0d051ec771f180012ecd5adf3ede5c0f005bd7703cc6caf44be1b53943c3fde2"
+    },
+    {
+      "relative": "pressure/collection/run_identity.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/pressure/collection/run_identity.json",
+      "bytes": 9023,
+      "sha256": "15ee7894a0f6b7dc548f0b5f7d0d34268b237a9cd3d1e8f870398853dc861a2a"
+    },
+    {
+      "relative": "pressure/collection/run_summary.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/pressure/collection/run_summary.json",
+      "bytes": 1477,
+      "sha256": "cc384ba57e5f8fad6a1e0df1d495988a3ea88c7000f1caee3263ccae8d5dc912"
+    },
+    {
+      "relative": "pressure/collection/business_correctness.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/pressure/collection/business_correctness.json",
+      "bytes": 195,
+      "sha256": "4cf9c3edc32b967d405085d1849a267a459bce84ed63142a748d4c3d896ef27e"
+    },
+    {
+      "relative": "pressure/collection/result.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/pressure/collection/result.json",
+      "bytes": 262,
+      "sha256": "61685dd0b77a5795ff591165f6ff338e9dbf48520bd512cfc8cf7c9c70fa3c61"
+    },
+    {
+      "relative": "pressure/collection/daily_evidence/date=2024-12-30/collection_timing.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/pressure/collection/daily_evidence/date=2024-12-30/collection_timing.json",
+      "bytes": 262,
+      "sha256": "2ce3d443a3b17bd4432e7dd5a939b953c61333d80c39b029c529a1d551fa7814"
+    },
+    {
+      "relative": "pressure/collection/daily_supports/date=2024-12-30/day_summary.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/pressure/collection/daily_supports/date=2024-12-30/day_summary.json",
+      "bytes": 5506,
+      "sha256": "2c6977ba24eab956d28a7e67705eb967b9a53d68688beca9fbee1d6fd49f0617"
+    },
+    {
+      "relative": "pressure/collection/daily_supports/date=2024-12-30/input_receipt.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/pressure/collection/daily_supports/date=2024-12-30/input_receipt.json",
+      "bytes": 1218,
+      "sha256": "4a2ebf5e1e99fd050877c06313802538abeab67f07cd934c80f431ae6aa2d758"
+    },
+    {
+      "relative": "pressure/collection/daily_supports/date=2024-12-30/receipt.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/pressure/collection/daily_supports/date=2024-12-30/receipt.json",
+      "bytes": 941,
+      "sha256": "2f51a1e33ef72108892a186bdcc5867e55c2e0cb08576991348aa7f7c2bc61a1"
+    },
+    {
+      "relative": "pressure/collection/daily_supports/date=2024-12-30/f40_source_validation.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/pressure/collection/daily_supports/date=2024-12-30/f40_source_validation.json",
+      "bytes": 159,
+      "sha256": "7ccda04373f5af752528c818cca7047516eecc952d343ae08510f228dc7d1af9"
+    }
+  ]
+}

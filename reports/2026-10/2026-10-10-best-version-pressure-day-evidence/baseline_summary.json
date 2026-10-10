@@ -1,0 +1,29 @@
+{
+  "source_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection",
+  "timing": {
+    "boundary": "before child launch through child exit, daily publication validation and manifest write",
+    "child_command_wall_seconds": 420.84768851380795,
+    "collection_and_publication_wall_seconds": 422.6521196467802,
+    "collection_day_concurrency": 2,
+    "date": "2024-12-30"
+  },
+  "business_revision": "01c81273934751781a5a8c8ec993b9bdbd0fd67f",
+  "stage_telemetry": {
+    "all_worker_seconds": 816.6309330482036,
+    "date_merge_and_write_seconds": 9.408507297746837,
+    "normalize_and_replay_worker_seconds": 697.5886184545234,
+    "replay_kernel_compile_seconds": 0.15080329682677984,
+    "setup_and_metadata_seconds": 1.6394864497706294,
+    "source_read_and_scheduler_seconds": 406.2263470971957,
+    "structural_collection_worker_seconds": 117.40746456291527
+  },
+  "rows": {
+    "cancel": 1985590,
+    "events": 20105685,
+    "order": 11735155,
+    "trade": 6384940
+  },
+  "stock_days": 2848,
+  "evidence_stock_days": 2837,
+  "business_command_wall_seconds": 418.43114474695176
+}

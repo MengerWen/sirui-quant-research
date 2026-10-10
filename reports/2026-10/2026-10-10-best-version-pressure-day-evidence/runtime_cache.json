@@ -1,0 +1,91 @@
+{
+  "source": "/home/wangly/hdd-store/.venvs/sirui/lib/python3.14/site-packages",
+  "destination": "/tmp/wangly-normal-60s-f010bbbc-20261010T1035Z/site-packages",
+  "packages": {
+    "numpy": {
+      "version": "2.4.6",
+      "record_sha256": "d004a8403d1f8e38efe0df13f0b54be3ed4e21290955a622de3cd99f65246755"
+    },
+    "pandas": {
+      "version": "2.3.3",
+      "record_sha256": "3427faecce5c8d76a9559ab6148264c825cb975ba411c553722b4ce6d583b34b"
+    },
+    "pyarrow": {
+      "version": "25.0.0",
+      "record_sha256": "15f1d451c390a07fd986ab759dd4017842619ca7a604853dac3deaecccf461c7"
+    },
+    "numba": {
+      "version": "0.66.0",
+      "record_sha256": "c4a99eb54ef4ce58df94c03b4df0af26307b7a9f987d61b4916590259d35c3b1"
+    },
+    "llvmlite": {
+      "version": "0.48.0",
+      "record_sha256": "ee7f536f872f6bded911aaba8766db979a3a4715ae9c3eb3e9bfa0d6c4a460ce"
+    },
+    "scipy": {
+      "version": "1.18.0",
+      "record_sha256": "3c317b93cc1706a2827d89cc134d39fbe57a35e8d637ca4666a85f14aa7f83b2"
+    },
+    "psutil": {
+      "version": "7.2.2",
+      "record_sha256": "2af7e87b12ad6542c1eaaf20a299c109fa09b9dc5d69faf745219bd61e8cfca6"
+    },
+    "PyYAML": {
+      "version": "6.0.3",
+      "record_sha256": "ff79cfea878c121f7303fa909541ab46881da0393d65c8f41c62f7af822d5693"
+    },
+    "python-dateutil": {
+      "version": "2.9.0.post0",
+      "record_sha256": "e15e868a50b9c4e71df17b31369843617780146ac5adb1bbfdcced0ebe501824"
+    },
+    "pytz": {
+      "version": "2026.3.post1",
+      "record_sha256": "1a35d5890fd5dcfc29e5d4c0f22132f98cd32e51e58d95e7908ebbfae0029667"
+    },
+    "tzdata": {
+      "version": "2026.3",
+      "record_sha256": "031878bab19ea0c4ce5d227eaa31da6573fb1b3764b1b906c4a7f7e5aae085e0"
+    },
+    "six": {
+      "version": "1.17.0",
+      "record_sha256": "d16e50f347969b1e1919fb0c88bac4b9c644f5305bcfcfb00f72b646dbd4065d"
+    },
+    "packaging": {
+      "version": "26.3",
+      "record_sha256": "1b8655965b0d83e9a067fd7f84b977bd1e117e0fb9f2874b2572781bdc9e2147"
+    },
+    "pytest": {
+      "version": "9.1.1",
+      "record_sha256": "c47f6f21c982e8b2ad2caed21756aaa1f4e7e4b5623372f3971d7ded0872a4a3"
+    },
+    "iniconfig": {
+      "version": "2.3.0",
+      "record_sha256": "4b560f65489a4dc0f32d8403da676d2e6338c371fe844160934b3fe469785185"
+    },
+    "pluggy": {
+      "version": "1.6.0",
+      "record_sha256": "a42a63bcba12ddb7e7db19158c8d05d8fc41d51f48686b411ad3a0213fbd7721"
+    },
+    "Pygments": {
+      "version": "2.20.0",
+      "record_sha256": "12b57fa15fb2ef325b6c3f924c14892815ef6912a672dd358356dac1cd0480b2"
+    },
+    "threadpoolctl": {
+      "version": "3.6.0",
+      "record_sha256": "21fd60a7b59ad0785db0d87b7f45a58b9c6961097749168c577efa5b1619e95e"
+    },
+    "joblib": {
+      "version": "1.5.3",
+      "record_sha256": "de09a1190b65801ed7ada8395671b94da2278e33d15356223b2b2d3201180e76"
+    },
+    "setuptools": {
+      "version": "83.0.0",
+      "record_sha256": "2fe8f339e0ea1a1762bd8b21edcc2609e36aebaf13d993f6ce9e236a0fd2ebd1"
+    }
+  },
+  "files": 7904,
+  "bytes": 580046356,
+  "budget_bytes": 2147483648,
+  "lock_sha256": "ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44",
+  "content_verified": true
+}
