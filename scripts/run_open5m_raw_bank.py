@@ -148,18 +148,19 @@ def run(args):
         if not args.date or getattr(args, 'exchange', 'XSHE') != 'XSHG' or args.build_labels:
             raise ValueError('clock-only requires one XSHG date without labels')
         from algobench.sse_clock_runtime import prepare_daily_clock, prepare_saved_daily_clock
+        from algobench.formal_reference import load_formal_universe
+        cfg=load_config(args.config)
+        target_universe=load_formal_universe(cfg,[args.date],exchanges=('XSHG',))
         if getattr(args,'clock_existing_raw',None) or getattr(args,'clock_existing_reference',None):
             if not (args.clock_existing_raw and args.clock_existing_reference):
                 raise ValueError('saved clock-only needs both raw and reference observations')
             prepare_saved_daily_clock(args.date,raw_root=args.clock_existing_raw,
                 reference_path=args.clock_existing_reference,root=args.output_root/'sse-clock'/args.date,
                 revision=revision,bucket_seconds=args.clock_bucket_seconds,resume=args.resume,
-                rate_basis=args.clock_rate_basis)
+                rate_basis=args.clock_rate_basis,target_codes=target_universe.code.tolist(),
+                target_pool_identity=target_universe.attrs['xshg_reference_identity'])
             return 0
-        from algobench.formal_reference import load_formal_universe
-        cfg=load_config(args.config)
         reference_codes=load_formal_universe(cfg,[args.date]).code.tolist()
-        target_universe=load_formal_universe(cfg,[args.date],exchanges=('XSHG',))
         prepare_daily_clock(args.date,sse_codes=target_universe.code.tolist(),szse_codes=reference_codes,
             root=args.output_root/'sse-clock'/args.date,revision=revision,
             bucket_seconds=args.clock_bucket_seconds,resume=args.resume,rate_basis=args.clock_rate_basis,

@@ -140,6 +140,9 @@ def load_reference(root,dates,*,require_accepted=True):
     allowed=('accepted',) if require_accepted else ('complete','accepted')
     if manifest.get('schema_version')!=SCHEMA or manifest.get('exchange')!='XSHG' or manifest.get('status') not in allowed:
         raise ValueError('XSHG reference schema/exchange/acceptance differs')
+    if manifest.get('acceptance'):
+        receipt=manifest['acceptance']
+        if sha256(receipt['audit_path'])!=receipt['audit_sha256']: raise ValueError('XSHG acceptance audit hash differs')
     if set(dates).difference(manifest['dates']): raise ValueError('XSHG dates outside reference coverage')
     pieces=[]
     for month in sorted(set(d[:7] for d in dates)):

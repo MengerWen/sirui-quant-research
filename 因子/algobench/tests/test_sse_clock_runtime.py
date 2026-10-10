@@ -173,10 +173,12 @@ def test_saved_clock_only_cannot_query_and_excludes_future_payload(tmp_path):
     raw=tmp_path/'raw'
     raw.mkdir()
     for table in ('order','trade','cancel'):
-        b.to_parquet(raw/f'{table}.parquet',index=False)
+        pd.concat([b,b.assign(code='689009',seq=b.seq*2)]).to_parquet(raw/f'{table}.parquet',index=False)
+    scope=dict(target_codes=['600000'],target_pool_identity={'manifest_sha256':'a'*64})
     p,proof=prepare_saved_daily_clock(DAY,raw_root=raw,reference_path=reference,
-                                   root=tmp_path/'out',revision='v1')
+                                   root=tmp_path/'out',revision='v1',**scope)
     assert proof['query_count']==0 and p[4].scales==(10.,)*300
     q,other=prepare_saved_daily_clock(DAY,raw_root=raw,reference_path=reference,
-                                     root=tmp_path/'out',revision='v1',resume=True)
+                                     root=tmp_path/'out',revision='v1',resume=True,**scope)
     assert other['reused'] and p==q
+    assert proof['identity']['target_pool_identity']==scope['target_pool_identity']

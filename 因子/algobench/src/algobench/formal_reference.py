@@ -281,11 +281,19 @@ def load_formal_turnover(
     *,
     start_date: str,
     end_date: str,
+    exchanges: Sequence[str] = ('XSHE',),
 ) -> pd.DataFrame:
     """Read locked L1 turnover_rate rows for an explicit historical range."""
 
     start = _canonical_date(start_date, label="turnover start_date")
     end = _canonical_date(end_date, label="turnover end_date")
+    if not exchanges or set(exchanges).difference({'XSHE','XSHG'}):raise ValueError('formal turnover supports XSHE and XSHG only')
+    if 'XSHG' in exchanges:
+        result=_load_sse_annotations(cfg,start,end,('turnover_rate',))
+        if 'XSHE' in exchanges:
+            result=pd.concat([load_formal_turnover(cfg,start_date=start,end_date=end),result],ignore_index=True)
+        return result.sort_values(['date','code'],kind='stable').reset_index(drop=True)
+    if tuple(exchanges)!=('XSHE',):raise ValueError('formal turnover supports XSHE and XSHG only')
     frame = _read_l1_dataset(
         cfg,
         "turnover",
@@ -303,11 +311,19 @@ def load_formal_tradability(
     *,
     start_date: str,
     end_date: str,
+    exchanges: Sequence[str] = ('XSHE',),
 ) -> pd.DataFrame:
     """Read locked daily suspension state used by the calibration universe."""
 
     start = _canonical_date(start_date, label="tradability start_date")
     end = _canonical_date(end_date, label="tradability end_date")
+    if not exchanges or set(exchanges).difference({'XSHE','XSHG'}):raise ValueError('formal tradability supports XSHE and XSHG only')
+    if 'XSHG' in exchanges:
+        result=_load_sse_annotations(cfg,start,end,('is_suspended',))
+        if 'XSHE' in exchanges:
+            result=pd.concat([load_formal_tradability(cfg,start_date=start,end_date=end),result],ignore_index=True)
+        return result.sort_values(['date','code'],kind='stable').reset_index(drop=True)
+    if tuple(exchanges)!=('XSHE',):raise ValueError('formal tradability supports XSHE and XSHG only')
     frame = _read_l1_dataset(
         cfg,
         "daily_price",
@@ -318,6 +334,13 @@ def load_formal_tradability(
     frame["code"] = frame["code"].astype("string").str.zfill(6)
     frame["date"] = _date_series(frame["date"])
     return frame.loc[frame["date"].between(start, end)].reset_index(drop=True)
+
+
+def _load_sse_annotations(cfg,start,end,columns):
+    from .anchors.sse_reference import load_reference,reference_root
+    dates=load_formal_dates(cfg,start_date=start,end_date=end)
+    if not dates:return pd.DataFrame(columns=['code','date',*columns])
+    return load_reference(reference_root(cfg),dates)[['code','date',*columns]].copy()
 
 
 def _read_l1_dataset(

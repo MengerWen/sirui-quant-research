@@ -180,7 +180,7 @@ def prepare_daily_clock(day, *, sse_codes, szse_codes, root, revision, bucket_se
 
 
 def prepare_saved_daily_clock(day, *, raw_root, reference_path, root, revision,
-                             bucket_seconds=1., resume=False, rate_basis='sequence'):
+                             bucket_seconds=1., resume=False, rate_basis='sequence',target_codes=None,target_pool_identity=None):
     """Clock-only from retained company-server observations, with no reader."""
     base_identity(day,revision,bucket_seconds,rate_basis)
     started=time.perf_counter()
@@ -194,13 +194,17 @@ def prepare_saved_daily_clock(day, *, raw_root, reference_path, root, revision,
                 digest.update(chunk)
         inputs.append(dict(path=str(path),sha256=digest.hexdigest(),bytes=path.stat().st_size))
         if path != Path(reference_path):
-            f=cutoff_points(pd.read_parquet(path,columns=list(FIELDS)),day)
+            f=pd.read_parquet(path,columns=list(FIELDS))
+            if target_codes is not None:f=f.loc[f.code.astype(str).isin(target_codes)]
+            f=cutoff_points(f,day)
             parts.append(f.groupby(['code','channel_no','data_time'],sort=False,as_index=False).seq.max())
     target=pd.concat(parts,ignore_index=True)
     output=Path(root)
     profiles,identity,reused=bind_clock(output/'clock.json',reference,target,day=day,revision=revision,
-        bucket_seconds=bucket_seconds,resume=resume,evidence=dict(input_files=inputs,query_telemetry=[],
-            reference_codes=sorted(reference.code.unique().tolist()),sse_codes=sorted(target.code.unique().tolist()),
+        bucket_seconds=bucket_seconds,resume=resume,target_pool_identity=target_pool_identity,
+        evidence=dict(input_files=inputs,query_telemetry=[],
+            reference_codes=sorted(reference.code.unique().tolist()),
+            sse_codes=sorted(target_codes if target_codes is not None else target.code.unique().tolist()),
             source_mode='retained-company-server-observations'))
     if not reused:
         reference.to_parquet(output/'reference.parquet',index=False)

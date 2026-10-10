@@ -192,6 +192,11 @@ def test_formal_universe_includes_sse_only_when_selected(tmp_path):
     document=json.loads(manifest.read_text());document['status']='accepted';manifest.write_text(json.dumps(document))
     both = load_formal_universe(cfg,[DAY1],exchanges=('XSHE','XSHG'))
     assert both.code.tolist() == ['000001','600000'] and both.iloc[1].is_st
+    from algobench.formal_reference import load_formal_tradability,load_formal_turnover
+    tradability=load_formal_tradability(cfg,start_date=DAY1,end_date=DAY1,exchanges=('XSHG',))
+    assert tradability.code.tolist()==['600000'] and not tradability.iloc[0].is_suspended
+    turnover=load_formal_turnover(cfg,start_date=DAY1,end_date=DAY1,exchanges=('XSHG',))
+    assert turnover.code.tolist()==['600000'] and turnover.iloc[0].turnover_rate==.01
 
 
 def test_paged_formal_query_audit_reports_actual_query_count():
