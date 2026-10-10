@@ -13,6 +13,10 @@ EXPERIMENT=Path(os.environ['SIRUI_REPO_ROOT'])
 sys.path.insert(0,str(EXPERIMENT/'因子/algobench/src'))
 sys.path.insert(0,str(EXPERIMENT/'lv2_snapshot_workspace/src'))
 sys.path.insert(0,str(Path(__file__).parent))
+import algobench
+from algobench.paths import ensure_reuse_paths
+assert Path(algobench.__file__).resolve().parent==EXPERIMENT/'因子/algobench/src/algobench'
+ensure_reuse_paths()
 from collect_inputs import load,sha,write
 from snapshot import query_plan,scheduler
 from snapshot.io import data_time_intervals_fingerprint
