@@ -298,6 +298,46 @@ def test_zero_penalty_group_counts_preserve_underflow_and_group_maxima():
     assert _zero_penalty_product_count(packed, offsets, minimum, queries, kernels) == expected_count
 
 
+def test_product_threshold_histogram_preserves_float64_underflow_boundaries():
+    from algobench.formal_bbo_matching import _positive_product_thresholds, _histogram_product_count
+    rng = np.random.default_rng(4210)
+    kernels = np.r_[np.nextafter(0., 1.), np.nextafter(.5, 0.), .5, np.nextafter(.5, 1.),
+                    np.exp(rng.uniform(-744., 0., 1501))]
+    raw = _positive_product_thresholds(kernels)
+    assert np.all(raw * kernels > 0.)
+    assert np.all(np.nextafter(raw, 0.) * kernels == 0.)
+    thresholds, counts = np.unique(raw, return_counts=True)
+    cumulative = np.cumsum(counts, dtype=np.int64)
+    values = np.r_[raw, np.nextafter(raw, 0.), np.nextafter(raw, 1.),
+                   np.exp(rng.uniform(-744., 0., 1501))]
+    values = values[values > 0.]
+    expected = sum(int(np.count_nonzero(value * kernels > 0.)) for value in values)
+    assert _histogram_product_count(values, 0, len(values), values.min(), thresholds, cumulative) == expected
+
+
+@pytest.mark.parametrize("logic", ["best_quote_response_own_bbo", "best_quote_response_opposite_bbo"])
+@pytest.mark.parametrize("cache_bytes", [0, 1024 * 1024])
+def test_whole_day_actions_preserve_cross_batch_support_and_positive_counts(logic, cache_bytes):
+    params = replace(PARAMS, lambda42=0., registered_logic=logic)
+    artifacts = _fixture(bid_after=100, ask_after=105) if "opposite" in logic else _fixture()
+    expected = BboResponseCollector(artifacts, params, support_only=True)
+    actual = BboResponseCollector(artifacts, params, support_only=True,
+                                  whole_day_actions=True, action_cache_max_bytes=cache_bytes)
+    for amplitude in (.9, .3, np.nextafter(0., 1.), .99):
+        batch = _pairs(edge_score=[amplitude], directed_price_change_ticks=[1.])
+        expected.consume(batch)
+        actual.consume(batch)
+    a, b = actual.finish(), expected.finish()
+    np.testing.assert_array_equal(a.best_positive.view(np.uint64), b.best_positive.view(np.uint64))
+    assert a.telemetry["positive_response_candidates"] == b.telemetry["positive_response_candidates"]
+    assert a.telemetry["action_diagnostics"]["unique_actions"] == 1
+    assert a.telemetry["action_diagnostics"]["cross_batch_duplicate_actions"] == 3
+    assert a.telemetry["action_diagnostics"]["window_traversals"] == 1
+    assert b.telemetry["action_diagnostics"]["window_traversals"] == 4
+    assert a.telemetry["action_diagnostics"]["cached_window_bytes"] <= cache_bytes
+    assert actual.retained_bytes() < 4096
+
+
 @pytest.mark.parametrize("logic", ["best_quote_response_own_bbo", "best_quote_response_opposite_bbo"])
 def test_zero_penalty_projects_lifetime_once_per_distinct_action(logic, monkeypatch):
     n = 257

@@ -669,7 +669,8 @@ def test_direct_pair_preparation_supports_structural_reducer():
         artifacts.pair_candidates.close(remove_owned_staging=True)
 
 
-def test_direct_pair_preparation_preserves_structural_supports():
+@pytest.mark.parametrize("whole_day_actions", [False, True])
+def test_direct_pair_preparation_preserves_structural_supports(whole_day_actions):
     from dataclasses import replace
 
     from algobench.formal_impacts import build_market_impacts
@@ -688,7 +689,7 @@ def test_direct_pair_preparation_preserves_structural_supports():
     block = canonicalize_event_block(_synthetic_events())
 
     def collect(*, direct: bool, skip_r19_only_supports: bool = False):
-        sink = _structural_pair_reducer_sink(parameters)
+        sink = _structural_pair_reducer_sink(parameters, whole_day_actions=whole_day_actions)
         artifacts = build_shared_artifacts(
             block,
             event_replay_mode="legacy",

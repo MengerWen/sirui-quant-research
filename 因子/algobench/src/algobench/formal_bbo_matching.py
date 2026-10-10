@@ -639,9 +639,43 @@ def _zero_penalty_product_count(values, offsets, minimum, groups, kernels):
     return positive
 
 
+def _positive_product_thresholds(kernels):
+    tiny = np.nextafter(0., 1.)
+    thresholds = np.empty(len(kernels))
+    for i in range(len(kernels)):
+        kernel = kernels[i]
+        value = (tiny / kernel) * .5
+        if value == 0.:
+            value = tiny
+        # 用原 float64 乘法校准边界，除法只提供起点，不决定资格。
+        while value * kernel == 0.:
+            value = np.nextafter(value, np.inf)
+        previous = np.nextafter(value, 0.)
+        while previous > 0. and previous * kernel > 0.:
+            value = previous
+            previous = np.nextafter(value, 0.)
+        thresholds[i] = value
+    return thresholds
+
+
+def _histogram_product_count(values, start, stop, minimum, thresholds, cumulative):
+    if start == stop or len(thresholds) == 0:
+        return 0
+    if minimum >= thresholds[-1]:
+        return (stop - start) * cumulative[-1]
+    positive = 0
+    for i in range(start, stop):
+        position = np.searchsorted(thresholds, values[i], side="right")
+        if position:
+            positive += cumulative[position - 1]
+    return positive
+
+
 if njit:
     _zero_penalty_amplitudes = njit(cache=True, nogil=True)(_zero_penalty_amplitudes)
     _zero_penalty_product_count = njit(cache=True, nogil=True)(_zero_penalty_product_count)
+    _positive_product_thresholds = njit(cache=True, nogil=True)(_positive_product_thresholds)
+    _histogram_product_count = njit(cache=True, nogil=True)(_histogram_product_count)
 
 
 def _action_group_codes(old, buy, action_ts, action_seq, lookup):
@@ -877,7 +911,7 @@ class BboResponseInputs:
             "submit_seq", "submit_ts", "terminal_ts", "terminal_seq", "old_price", "is_limit")}
         p["is_limit"] = p["is_limit"] & known
         p.update(buy=buy[representatives], action_ts=action_ts[representatives],
-                 action_seq=action_seq[representatives])
+                 action_seq=action_seq[representatives], old_id=old[representatives])
         starts = np.searchsorted(self.ts, p["action_ts"] - 3_110_000_000, side="left")
         stops = np.searchsorted(self.ts, p["action_ts"], side="right")
         starts = np.maximum(starts, np.searchsorted(self.ts, p["submit_ts"], side="right"))
@@ -924,13 +958,28 @@ class BboResponseCollector:
     mode retains the raw pair stream.
     """
 
-    def __init__(self, artifacts, params, *, support_only=False, inputs=None):
+    def __init__(self, artifacts, params, *, support_only=False, inputs=None,
+                 whole_day_actions=False, action_cache_max_bytes=512 * 1024**2,
+                 maximum_day_actions=4_000_000):
         self.params = params
         self.support_only = support_only
         self.own = params.registered_logic == "best_quote_response_own_bbo"
         if params.registered_logic not in {"best_quote_response_own_bbo", "best_quote_response_opposite_bbo"}:
             raise ValueError("unknown BBO response specification")
         self.penalty = float(params.lambda42)
+        if whole_day_actions and (not support_only or self.penalty != 0.):
+            raise ValueError("whole-day actions require zero-penalty calibration supports")
+        if action_cache_max_bytes < 0:
+            raise ValueError("action cache budget must be nonnegative")
+        self.whole_day_actions = bool(whole_day_actions)
+        self.action_cache_max_bytes = int(action_cache_max_bytes)
+        self.maximum_day_actions = int(maximum_day_actions)
+        self._day_actions = {}
+        self._action_cache_bytes = 0
+        self.action_diagnostics = dict(batch_action_groups=0, unique_actions=0,
+            cross_batch_duplicate_actions=0, window_traversals=0,
+            repeated_window_traversals=0, window_pairs=0, repeated_window_pairs=0,
+            cached_window_bytes=0, regenerated_window_traversals=0)
         self.inputs = inputs if inputs is not None else BboResponseInputs(artifacts)
         self._owns_inputs = inputs is None
         for name in ("orders", "ts", "seq", "seq_monotonic", "bid", "ask", "bid_changed", "delta", "strength", "event_count"):
@@ -964,7 +1013,11 @@ class BboResponseCollector:
             prepared = self.inputs.prepare_zero_penalty_actions(arrays, self.params)
             if prepared is None:
                 return
-            self._consume_actions(*prepared, zero_penalty_support=True)
+            if self.whole_day_actions:
+                self._accumulate_day_actions(*prepared)
+            else:
+                self._record_batch_actions(*prepared)
+                self._consume_actions(*prepared, zero_penalty_support=True)
         else:
             prepared = self.inputs.prepare_pairs(arrays, self.params)
             if prepared is None:
@@ -990,25 +1043,7 @@ class BboResponseCollector:
     def _consume_actions(self, p, amplitudes, *, zero_penalty_support, prepared=None):
         viable = p["is_limit"] & (p["old_price"] > 0) & (p["submit_ts"] != np.iinfo(np.int64).min)
         viable &= (amplitudes[0][2] > 0) | (amplitudes[1][2] > 0)
-        for edge, event in self.inputs.support_windows(p, viable, own=self.own):
-            if njit is not None and self.params.p == 1:
-                edge, event, chase, exponent = _linear_response_features(edge, event,
-                    self.bid_changed, self.bid, self.ask, self.ts, self.seq, self.own,
-                    p["buy"], p["old_price"], p["submit_seq"], p["submit_ts"], p["terminal_ts"],
-                    p["terminal_seq"], p["action_seq"], p["action_ts"], self.delta,
-                    float(self.params.theta_wall_seconds), float(self.params.theta_events))
-                kernel = np.exp(exponent)
-            else:
-                eligible = _eligible_response_pairs(edge, event, self.bid_changed, self.bid, self.ask,
-                    self.ts, self.seq, self.own, p["buy"], p["old_price"], p["submit_seq"], p["submit_ts"],
-                    p["terminal_ts"], p["terminal_seq"], p["action_seq"])
-                edge, event = edge[eligible], event[eligible]
-                chase = np.where(p["buy"][edge], 1, -1) * self.delta[event] > 0
-                wall = (p["action_ts"][edge] - self.ts[event]) / 1e9
-                gap = np.maximum(p["action_seq"][edge] - self.seq[event] - 1, 0)
-                kernel = np.exp(-.5 * (wall / self.params.theta_wall_seconds) ** self.params.p
-                                -.5 * (gap / self.params.theta_events) ** self.params.p)
-            weighted = self.strength[event] * kernel
+        for edge, event, chase, weighted in self._weighted_action_windows(p, viable):
             response = weighted * np.where(chase, amplitudes[0][2][edge], amplitudes[1][2][edge])
             _update_response_best(self.best, p["buy"], edge, event, response)
             for kind, wanted in enumerate((True, False)):
@@ -1052,6 +1087,117 @@ class BboResponseCollector:
                 else:
                     self.traversal_diagnostics["direct_candidates"] += candidate_count
                     self._accumulator.append_ranges(starts, stops, events, kernels, values, sources, prepared)
+
+    def _weighted_action_windows(self, p, viable):
+        for edge, event in self.inputs.support_windows(p, viable, own=self.own):
+            if njit is not None and self.params.p == 1:
+                edge, event, chase, exponent = _linear_response_features(edge, event,
+                    self.bid_changed, self.bid, self.ask, self.ts, self.seq, self.own,
+                    p["buy"], p["old_price"], p["submit_seq"], p["submit_ts"], p["terminal_ts"],
+                    p["terminal_seq"], p["action_seq"], p["action_ts"], self.delta,
+                    float(self.params.theta_wall_seconds), float(self.params.theta_events))
+                kernel = np.exp(exponent)
+            else:
+                eligible = _eligible_response_pairs(edge, event, self.bid_changed, self.bid, self.ask,
+                    self.ts, self.seq, self.own, p["buy"], p["old_price"], p["submit_seq"], p["submit_ts"],
+                    p["terminal_ts"], p["terminal_seq"], p["action_seq"])
+                edge, event = edge[eligible], event[eligible]
+                chase = np.where(p["buy"][edge], 1, -1) * self.delta[event] > 0
+                wall = (p["action_ts"][edge] - self.ts[event]) / 1e9
+                gap = np.maximum(p["action_seq"][edge] - self.seq[event] - 1, 0)
+                kernel = np.exp(-.5 * (wall / self.params.theta_wall_seconds) ** self.params.p
+                                -.5 * (gap / self.params.theta_events) ** self.params.p)
+            weighted = self.strength[event] * kernel
+            yield edge, event, chase, weighted
+
+    def _record_batch_actions(self, p, amplitudes):
+        viable = p["is_limit"] & (p["old_price"] > 0) & (p["submit_ts"] != np.iinfo(np.int64).min)
+        viable &= (amplitudes[0][2] > 0) | (amplitudes[1][2] > 0)
+        keys = list(zip(p["old_id"].tolist(), p["buy"].tolist(),
+                        p["action_ts"].tolist(), p["action_seq"].tolist()))
+        diagnostics = self.action_diagnostics
+        diagnostics["batch_action_groups"] += len(keys)
+        for group, key in enumerate(keys):
+            previous = self._day_actions.get(key)
+            if previous is None:
+                if len(self._day_actions) >= self.maximum_day_actions:
+                    raise MemoryError("whole-day BBO action metadata exceeds its admission budget")
+                previous = {"seen_window": False}
+                self._day_actions[key] = previous
+            else:
+                diagnostics["cross_batch_duplicate_actions"] += 1
+            if not viable[group]:
+                continue
+            axis = self.inputs.changed_axes[bool(p["buy"][group]) == self.own]
+            pairs = int(np.searchsorted(axis, p["stops"][group], side="left")
+                        - np.searchsorted(axis, p["starts"][group], side="left"))
+            if previous["seen_window"]:
+                diagnostics["repeated_window_traversals"] += 1
+                diagnostics["repeated_window_pairs"] += pairs
+            if not self.whole_day_actions or not previous["seen_window"]:
+                diagnostics["window_traversals"] += 1
+                diagnostics["window_pairs"] += pairs
+            previous["seen_window"] = True
+        diagnostics["unique_actions"] = len(self._day_actions)
+        return keys, viable
+
+    def _accumulate_day_actions(self, p, amplitudes):
+        keys, viable = self._record_batch_actions(p, amplitudes)
+        fresh = viable & np.asarray(["histograms" not in self._day_actions[key] for key in keys])
+        pieces = {int(group): [] for group in np.flatnonzero(fresh)}
+        for edge, event, chase, weighted in self._weighted_action_windows(p, fresh):
+            positive = np.isfinite(weighted) & (weighted > 0.)
+            edge, event, chase, weighted = edge[positive], event[positive], chase[positive], weighted[positive]
+            boundaries = np.r_[0, np.flatnonzero(edge[1:] != edge[:-1]) + 1, len(edge)]
+            for start, stop in zip(boundaries[:-1], boundaries[1:]):
+                if stop > start:
+                    pieces[int(edge[start])].append((event[start:stop], chase[start:stop], weighted[start:stop]))
+        for group, runs in pieces.items():
+            entry = self._day_actions[keys[group]]
+            vectors = tuple(np.concatenate([run[column] for run in runs]) if runs else
+                            np.empty(0, dtype=(np.int64, bool, np.float64)[column]) for column in range(3))
+            histograms = []
+            for wanted in (True, False):
+                weights = vectors[2][vectors[1] == wanted]
+                thresholds, counts = np.unique(_positive_product_thresholds(weights), return_counts=True)
+                histograms.append((thresholds, np.cumsum(counts, dtype=np.int64)))
+            entry["histograms"] = tuple(histograms)
+            entry["maximum"] = np.zeros(2)
+            entry["parameters"] = {name: value[group].item() for name, value in p.items()}
+            size = sum(vector.nbytes for vector in vectors)
+            entry["windows"] = None
+            if self._action_cache_bytes + size <= self.action_cache_max_bytes:
+                for vector in vectors:
+                    vector.setflags(write=False)
+                entry["windows"] = vectors
+                self._action_cache_bytes += size
+        self.action_diagnostics["cached_window_bytes"] = self._action_cache_bytes
+        for group in np.flatnonzero(viable):
+            entry = self._day_actions[keys[group]]
+            for kind in (0, 1):
+                values, offsets, maximum, minimum = amplitudes[kind]
+                entry["maximum"][kind] = max(entry["maximum"][kind], maximum[group])
+                thresholds, cumulative = entry["histograms"][kind]
+                self.positive_count += int(_histogram_product_count(values, int(offsets[group]),
+                    int(offsets[group + 1]), minimum[group], thresholds, cumulative))
+
+    def _finish_day_actions(self):
+        for entry in self._day_actions.values():
+            if "histograms" not in entry:
+                continue
+            p = {name: np.asarray([value]) for name, value in entry["parameters"].items()}
+            windows = entry["windows"]
+            if windows is None:
+                self.action_diagnostics["regenerated_window_traversals"] += 1
+                parts = [(event, chase, weighted) for _, event, chase, weighted in
+                         self._weighted_action_windows(p, np.asarray([True]))]
+            else:
+                parts = [windows]
+            for event, chase, weighted in parts:
+                response = weighted * np.where(chase, entry["maximum"][0], entry["maximum"][1])
+                _update_response_best(self.best, p["buy"], np.zeros(len(event), dtype=np.int64), event, response)
+        self._day_actions.clear()
+        self._action_cache_bytes = 0
 
     def _candidate_frame(self, prepared, pieces):
         """Reduce graph edges on source indices before expanding repeated row fields."""
@@ -1127,6 +1273,12 @@ class BboResponseCollector:
     def finish(self):
         if self._finished is not None:
             return self._finished
+        if self.whole_day_actions:
+            response_started = time.perf_counter()
+            self._finish_day_actions()
+            self.elapsed += time.perf_counter() - response_started
+        else:
+            self._day_actions.clear()
         started = time.perf_counter()
         if hasattr(self._accumulator, "telemetry"):
             self._storage_telemetry = self._accumulator.telemetry()
@@ -1169,6 +1321,7 @@ class BboResponseCollector:
             "positive_response_candidates": self.positive_count, "penalty_rejected_candidates": self.rejected_count,
             "matching_graph_edges": graph_edges, "matched_edges": len(result),
             "traversal_diagnostics": dict(self.traversal_diagnostics),
+            "action_diagnostics": dict(self.action_diagnostics),
             "graph_storage": self._storage_telemetry,
             "response_seconds": self.elapsed, "matching_seconds": time.perf_counter() - started})
         # Later scorers need selected edges and event support, not the candidate graph.
@@ -1176,4 +1329,6 @@ class BboResponseCollector:
         return self._finished
 
     def retained_bytes(self):
-        return self.best.nbytes + self._accumulator.retained_bytes() + int(self.edges.memory_usage(index=True, deep=True).sum()) + sum(int(run.memory_usage(index=True, deep=True).sum()) for run in self._edge_runs if run is not None) + (0 if self._finished is None else int(self._finished.matches.memory_usage(index=True, deep=True).sum()) + self._finished.best_positive.nbytes)
+        histograms = sum(array.nbytes for entry in self._day_actions.values()
+                         for pair in entry.get("histograms", ()) for array in pair)
+        return histograms + self._action_cache_bytes + self.best.nbytes + self._accumulator.retained_bytes() + int(self.edges.memory_usage(index=True, deep=True).sum()) + sum(int(run.memory_usage(index=True, deep=True).sum()) for run in self._edge_runs if run is not None) + (0 if self._finished is None else int(self._finished.matches.memory_usage(index=True, deep=True).sum()) + self._finished.best_positive.nbytes)

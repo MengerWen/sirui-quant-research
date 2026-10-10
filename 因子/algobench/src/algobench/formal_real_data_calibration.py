@@ -57,7 +57,7 @@ STRUCTURAL_EVENT_PRESTATE_COLUMNS = (
 STRUCTURAL_EVENT_PRESTATE_LEGS = ("order", "trade_bid", "cancel")
 
 
-def _structural_pair_reducer_sink(parameters: StructuralCalibrationParameters):
+def _structural_pair_reducer_sink(parameters: StructuralCalibrationParameters, *, whole_day_actions=False):
     from .formal_pair_reducers import (
         PairReducerSink,
         PairReductionPlan,
@@ -84,7 +84,8 @@ def _structural_pair_reducer_sink(parameters: StructuralCalibrationParameters):
         p=parameters.p, contract_version=2, sequence="seq_both", matching="match_global1to1")
     plan = PairReductionPlan.from_parameter_specs(("best_quote_response", replace(params, registered_logic=logic))
         for logic in ("best_quote_response_own_bbo", "best_quote_response_opposite_bbo"))
-    return PairReducerSink(replace(plan, signatures=tuple(sorted({signature, *plan.signatures})), bbo_support_only=True),
+    return PairReducerSink(replace(plan, signatures=tuple(sorted({signature, *plan.signatures})), bbo_support_only=True,
+                                  bbo_whole_day_actions=whole_day_actions),
         response_execution_mode="optimized")
 
 
@@ -725,6 +726,7 @@ class StructuralCalibrationConsumer:
     f40_source_root: Path | None = None
     reuse_depth_supports: bool = False
     skip_r19_only_supports: bool = False
+    bbo_whole_day_actions: bool = False
     kernel_parameter_table: Mapping[str, object] | None = None
 
     def stock_day_parameters(self, date, code):
@@ -762,7 +764,7 @@ class StructuralCalibrationConsumer:
         )
         event_stream_seconds = time.perf_counter() - normalize_started
         parameters = self.stock_day_parameters(item.date, item.code)
-        pair_reducer = _structural_pair_reducer_sink(parameters)
+        pair_reducer = _structural_pair_reducer_sink(parameters, whole_day_actions=self.bbo_whole_day_actions)
         artifacts = build_shared_artifacts(
             events,
             prestate_top_n=5,
@@ -824,6 +826,8 @@ class StructuralCalibrationConsumer:
                 f40_source.update(kernel_parameters=dict(resolve_stock_day_kernels(self.kernel_parameter_table, item.date, item.code)),
                                   kernel_table_manifest_sha256=self.kernel_parameter_table["manifest_sha256"])
         collect_seconds = time.perf_counter() - collect_started
+        bbo_telemetry = {result.telemetry["registered_logic"]: dict(result.telemetry) for result in
+            getattr(artifacts.pair_candidates, "_pair_reduction_result").bbo_results.values()}
         if artifacts.pair_candidates is not None:
             close = getattr(artifacts.pair_candidates, "close", None)
             if callable(close):
@@ -856,6 +860,7 @@ class StructuralCalibrationConsumer:
             "collect_seconds": collect_seconds,
             "worker_seconds": time.perf_counter() - started,
             "artifact_phase_seconds": dict(artifacts.phase_seconds),
+            "bbo_telemetry": bbo_telemetry,
         }
         update_worker_progress(
             event_type="consumer_progress",
@@ -872,5 +877,6 @@ class StructuralCalibrationConsumer:
             artifact_phase_seconds=dict(artifacts.phase_seconds),
             event_stream_seconds=event_stream_seconds,
             market_impacts_seconds=market_impacts_seconds,
+            bbo_telemetry=bbo_telemetry,
         )
         return ConsumerOutput(artifact_paths=(), payload=payload)

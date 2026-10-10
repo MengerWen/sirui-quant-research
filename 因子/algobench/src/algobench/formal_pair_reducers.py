@@ -256,6 +256,7 @@ class PairReductionPlan:
     transform_specs: tuple[TransformReductionSpec, ...] = ()
     bbo_specs: tuple[TransformReductionSpec, ...] = ()
     bbo_support_only: bool = False
+    bbo_whole_day_actions: bool = False
     response_plan: ResponseReductionPlan = field(
         default_factory=ResponseReductionPlan
     )
@@ -1955,7 +1956,9 @@ class PairReducerSink:
 
         from .formal_bbo_matching import BboResponseCollector, BboResponseInputs
         self._bbo_inputs = BboResponseInputs(artifacts) if self.plan.bbo_specs else None
-        self._bbo_collectors = {spec: BboResponseCollector(artifacts, spec.params, support_only=self.plan.bbo_support_only, inputs=self._bbo_inputs) for spec in self.plan.bbo_specs}
+        self._bbo_collectors = {spec: BboResponseCollector(artifacts, spec.params,
+            support_only=self.plan.bbo_support_only, inputs=self._bbo_inputs,
+            whole_day_actions=self.plan.bbo_whole_day_actions) for spec in self.plan.bbo_specs}
         projection_started = time.perf_counter()
         projection_workspace = ScoringWorkspace()
         with projection_workspace.activate():

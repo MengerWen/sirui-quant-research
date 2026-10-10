@@ -837,6 +837,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             kernel_parameter_table=kernel_identity.get("parameter_table") if kernel_identity else None,
             reuse_depth_supports=reuse_root is not None,
             skip_r19_only_supports=bool(section.get("skip_r19_only_supports", False)),
+            bbo_whole_day_actions=bool(section.get("bbo_whole_day_actions", False)),
             f40_source_root=(hot_progress_root(args.output_root, args.scratch_root) / "f40_sources") if section.get("f40_staged_calibration") else None,
         ),
     )
