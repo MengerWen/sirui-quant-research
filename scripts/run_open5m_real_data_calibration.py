@@ -692,6 +692,16 @@ def calibration_contract_hash():
         "execution_contract": PARAMETER_EXECUTION_CONTRACT})
 
 
+def structural_query_plan(day, codes, columns_by_table):
+    from snapshot.query_plan import QueryPlan
+
+    return QueryPlan.for_research(
+        day, codes, tables=("order", "trade", "cancel"),
+        data_time_upper_bound=f"{day} 09:35:00",
+        columns_by_table=columns_by_table,
+    )
+
+
 def validate_depth_reuse_source(root):
     root = Path(root).resolve()
     bundle_path = root / "calibration_bundle.json"
@@ -745,11 +755,10 @@ def reuse_depth_day_supports(pack, root):
 def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: float) -> None:
     from algobench.config import load_config
     from algobench.formal_evaluation_specs import load_formal_evaluation_specs
-    from algobench.formal_panel import FORMAL_L2_COLUMNS_BY_TABLE, FORMAL_L2_TABLE_PARALLELISM
+    from algobench.formal_panel import FORMAL_L2_COLUMNS_BY_TABLE
     from algobench.formal_real_data_calibration import StructuralCalibrationConsumer
     from algobench.formal_reference import load_formal_dates, load_formal_universe
     from algobench.paths import ensure_reuse_paths
-    from snapshot.query_plan import QueryPlan
     from snapshot.scheduler import DailyScheduler, SchedulerSettings
 
     setup_started = time.perf_counter()
@@ -823,14 +832,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             f40_source_root=(hot_progress_root(args.output_root, args.scratch_root) / "f40_sources") if section.get("f40_staged_calibration") else None,
         ),
     )
-    plan = QueryPlan.create(
-        args.date,
-        codes,
-        data_time_upper_bound=f"{args.date} 09:35:00",
-        columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
-        table_parallelism=FORMAL_L2_TABLE_PARALLELISM,
-        order_by_code_only=True,
-    )
+    plan = structural_query_plan(args.date, codes, FORMAL_L2_COLUMNS_BY_TABLE)
     setup_seconds = time.perf_counter() - setup_started
     scheduler_started = time.perf_counter()
     hot_root = hot_progress_root(args.output_root, args.scratch_root)

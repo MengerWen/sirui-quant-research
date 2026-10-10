@@ -43,6 +43,7 @@ from algobench.formal_structural_calibration import (  # noqa: E402
 )
 from algobench.ml.artifacts import atomic_write_json  # noqa: E402
 import run_open5m_real_data_calibration as day_runner  # noqa: E402
+from algobench.formal_calibration_scope import calibration_scope, validate_date_inventory  # noqa: E402
 
 
 BUNDLE_SCHEMA_VERSION = "open5m-structural-calibration-selected-date-bundle-v1"
@@ -705,7 +706,7 @@ def build_selected_date_bundle(
     bundle: dict[str, object] = {
         "schema_version": BUNDLE_SCHEMA_VERSION,
         "calibration_status": "complete",
-        "calibration_scope": "single_day_benchmark" if benchmark_only else "L1_market_regime_selected_200_dates",
+        "calibration_scope": "single_day_benchmark" if benchmark_only else calibration_scope(len(expected_dates)),
         "source_period": ["2024-01-02", "2026-06-30"],
         "business_revision": expected_revision,
         "numerical_kernel_revision": expected_revision,
@@ -817,10 +818,16 @@ def build_post_guard_acceptance(
         failures.append("determinism check failed")
     if summary.get("business_revision") != expected_revision:
         failures.append("business revision mismatch")
-    if int(summary.get("completed_date_count", 0)) != 200:
-        failures.append("selected date count is not 200")
-    if bundle.get("calibration_scope") != "L1_market_regime_selected_200_dates":
-        failures.append("bundle scope is not the selected 200-date contract")
+    count = int(summary.get("completed_date_count", 0))
+    if count == 601:
+        try:
+            validate_date_inventory(count, bundle.get("selected_dates_sha256"))
+        except ValueError as exc:
+            failures.append(str(exc))
+    elif count != 200:
+        failures.append("date count is outside the authorized inventories")
+    if bundle.get("calibration_scope") != calibration_scope(count):
+        failures.append("bundle scope differs from its authorized date inventory")
     if guard.get("exit_code") != 0:
         failures.append("guard exit is nonzero")
     if guard.get("git_revision") != expected_revision:

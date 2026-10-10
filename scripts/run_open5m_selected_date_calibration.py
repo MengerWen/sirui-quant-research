@@ -45,6 +45,9 @@ from algobench.formal_structural_calibration import SUPPORT_IDS  # noqa: E402
 from algobench.ml.artifacts import atomic_write_json  # noqa: E402
 import build_open5m_selected_date_calibration_result as result_builder  # noqa: E402
 import run_open5m_real_data_calibration as day_runner  # noqa: E402
+from algobench.formal_calibration_scope import (  # noqa: E402
+    FULL_DATES_SHA256, calibration_scope, validate_date_inventory,
+)
 
 
 SELECTED_MANIFEST_SCHEMA_VERSION = "open5m-structural-calibration-selected-daily-manifest-v1"
@@ -284,7 +287,7 @@ def _write_manifest(
     completed = [day for day in dates if day in rows_by_date]
     manifest = {
         "schema_version": SELECTED_MANIFEST_SCHEMA_VERSION,
-        "calibration_scope": "L1_market_regime_selected_200_dates",
+        "calibration_scope": calibration_scope(len(dates)),
         "selected_dates_sha256": selected_dates_sha256,
         "selected_date_count": len(dates),
         "completed_date_count": len(completed),
@@ -514,7 +517,7 @@ def _summarize_run(
         "status": "complete",
         "business_exit_code": 0,
         "business_revision": revision,
-        "calibration_scope": "L1_market_regime_selected_200_dates",
+        "calibration_scope": calibration_scope(len(dates)),
         "selected_dates_sha256": selected_dates_sha256,
         "completed_date_count": len(dates),
         "completed_dates": list(dates),
@@ -577,14 +580,12 @@ def run(args: argparse.Namespace) -> int:
         expected_sha256=args.expected_dates_sha256,
         expected_count=args.expected_date_count,
     )
+    validate_date_inventory(args.expected_date_count, args.expected_dates_sha256)
     collection_date = getattr(args, "collection_only_date", None)
     if collection_date is not None and immutable_source is not None:
         raise ValueError("collection benchmark cannot reuse completed dates")
     run_dates = collection_dates(dates, collection_date)
     if collection_date is not None:
-        from algobench.formal_structural_binding import SELECTED_DATES_SHA256
-        if args.expected_dates_sha256 != SELECTED_DATES_SHA256:
-            raise ValueError("single-day collection requires the authorized date-list SHA-256")
         for path in (output_root / "daily_supports", output_root / ".day_runs", scratch_root):
             if path.exists() and any(path.iterdir()):
                 raise ValueError("single-day collection requires fresh output and scratch")
@@ -882,8 +883,8 @@ def run(args: argparse.Namespace) -> int:
 def collection_dates(dates: Sequence[str], selected: str | None) -> tuple[str, ...]:
     if selected is None:
         return tuple(dates)
-    if len(dates) != 200 or selected not in dates:
-        raise ValueError("collection date must belong to the complete authorized 200-date list")
+    if len(dates) not in (200, 601) or selected not in dates:
+        raise ValueError("collection date must belong to the complete authorized date list")
     return (selected,)
 
 
@@ -900,7 +901,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--scratch-root", type=Path, required=True)
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--progress-path", type=Path, required=True)
-    parser.add_argument("--max-day-attempts", type=int, default=2)
+    parser.add_argument("--max-day-attempts", type=int, default=1)
     parser.add_argument("--f40-workers", type=int, default=2)
     parser.add_argument("--f40-day-concurrency", type=int, default=1)
     parser.add_argument("--collection-only-date", help="Collect one authorized date and stop before cross-date calibration")
@@ -910,10 +911,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         parser.error("F40 workers and day concurrency must be positive")
     if args.max_day_attempts < 1:
         parser.error("--max-day-attempts must be positive")
-    if args.collection_only_date is not None:
-        from algobench.formal_structural_binding import SELECTED_DATES_SHA256
-        if args.expected_date_count != 200 or args.expected_dates_sha256 != SELECTED_DATES_SHA256:
-            parser.error("single-day collection requires the complete authorized 200-date SHA-256")
+    try:
+        validate_date_inventory(args.expected_date_count, args.expected_dates_sha256)
+    except ValueError as exc:
+        parser.error(str(exc))
     return args
 
 

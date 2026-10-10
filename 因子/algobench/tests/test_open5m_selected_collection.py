@@ -48,6 +48,22 @@ def test_collection_cli_enforces_authorization(tmp_path, flag, value):
         runner().parse_args(argv)
 
 
+def test_collection_accepts_complete_601_inventory(tmp_path):
+    module = runner()
+    argv = arguments(tmp_path)
+    argv[argv.index("--dates-file") + 1] = str(ROOT / "因子/algobench/configs/open5m_calibration_dates_full_2024_2026q2_v1.txt")
+    argv[argv.index("--expected-date-count") + 1] = "601"
+    argv[argv.index("--expected-dates-sha256") + 1] = module.FULL_DATES_SHA256
+    args = module.parse_args(argv)
+    dates = module.read_selected_dates(args.dates_file, expected_sha256=args.expected_dates_sha256, expected_count=601)
+    for day in ("2025-04-02", "2024-12-30"):
+        assert module.collection_dates(dates, day) == (day,)
+    assert module.calibration_scope(len(dates)) == "full_period_601_dates"
+    assert args.max_day_attempts == 1
+    with pytest.raises(ValueError, match="SHA-256"):
+        module.validate_date_inventory(200, module.FULL_DATES_SHA256)
+
+
 def test_collection_main_returns_collection_result_with_kernel(tmp_path, monkeypatch):
     module = runner()
     called = []
