@@ -34,7 +34,7 @@ guard 从 `2026-10-10T04:59:31.752217Z` 至 `05:17:26.006390Z`，墙钟 1,073.19
 
 服务器根目录为 `/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/f40-pipeline-bd174420-20261010T0500Z/`。93 个文件合计 1,455,416,316 字节全部回读核验；`evidence/SHA256SUMS` 的 SHA-256 为 `453d5b6c996822c031004bdd93e79753e3fa4fbb11f386ac397014fd37b248dc`，封存后不修改。
 
-本地只回传 40 个清单、identity、receipt、阶段结果、资源及启动汇总文件。40 个文件逐项核对服务器封存清单；运输包 SHA-256 为 `b403f856af8478e3b67f4230f89c2fdf8f1946c292a9c0f75a56b1b31d4691eb`，两端一致。支持数组、episode 归档和逐股票审计留在服务器。
+本地保存 34 个清单、identity、receipt、阶段结果、资源及启动汇总文件，以及一份日期级 episode 数量、归档大小和身份哈希摘要。34 个原文件逐项核对服务器封存清单，摘要保留六份源清单的完整 SHA-256。逐股票日核参数、支持数组、episode 归档和逐股票审计留在服务器。
 
 ## 十项运行记录
 
