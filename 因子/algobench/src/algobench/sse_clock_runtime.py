@@ -13,7 +13,7 @@ from .paths import ensure_reuse_paths
 FIELDS = ('seq', 'channel_no', 'code', 'data_time')
 TABLES = ('order', 'trade', 'cancel')
 DEFAULT_REFERENCE_STOCKS_PER_CHANNEL = 3
-POOL_RULE = 'sse-all-szse-pre0930-top3-per-channel-v2'
+POOL_RULE = 'sse-formal-pit-szse-pre0930-top3-per-channel-v3'
 
 
 def sse_code_domain():
@@ -63,13 +63,14 @@ def base_identity(day, revision, bucket_seconds, rate_basis='sequence'):
         cutoff_exclusive=f'{day} 09:35:00',fields=list(FIELDS),target_rate_basis=rate_basis)
 
 
-def bind_clock(path, reference, target, *, day, revision, bucket_seconds=1., resume=False, evidence=None, target_message_rates=None):
+def bind_clock(path, reference, target, *, day, revision, bucket_seconds=1., resume=False, evidence=None, target_message_rates=None,target_pool_identity=None):
     """Compare causal input identities before accepting an existing profile."""
     path=Path(path)
     if target_message_rates is not None:
         raise ValueError('messages clock basis is incompatible with the native-sequence adapter unit')
     identity={**base_identity(day,revision,bucket_seconds),
         'input_hashes':dict(reference=frame_hash(reference,day),target=frame_hash(target,day))}
+    if target_pool_identity is not None: identity['target_pool_identity']=target_pool_identity
     receipt=path.with_suffix('.identity.json')
     if path.exists() or receipt.exists():
         if not resume:
@@ -97,7 +98,7 @@ def research_stream(day, codes, *, upper='09:35:00', columns=None, intervals=Non
 
 
 def prepare_daily_clock(day, *, sse_codes, szse_codes, root, revision, bucket_seconds=1., resume=False,
-        target_stream=None, raw_spool=None, reader=research_stream, target_telemetry=None, rate_basis='sequence'):
+        target_stream=None, raw_spool=None, reader=research_stream, target_telemetry=None, rate_basis='sequence',target_pool_identity=None):
     """Drain SSE once before scoring; retain formal inputs in a local stock spool.
 
     The persisted compact observations are company-server inputs. Resume verifies
@@ -112,6 +113,7 @@ def prepare_daily_clock(day, *, sse_codes, szse_codes, root, revision, bucket_se
     if receipt.exists():
         saved=json.loads(receipt.read_text())
         base=base_identity(day,revision,bucket_seconds,rate_basis)
+        if target_pool_identity is not None: base['target_pool_identity']=target_pool_identity
         if {k:saved['identity'].get(k) for k in base}!=base:
             raise ValueError('clock cache identity differs from requested date/rule/width/code')
     root.mkdir(parents=True,exist_ok=True)
@@ -124,7 +126,7 @@ def prepare_daily_clock(day, *, sse_codes, szse_codes, root, revision, bucket_se
         target=pd.read_parquet(target_path)
         # Check persisted observations and profile before opening a data stream.
         profiles,identity,_=bind_clock(path,reference,target,day=day,revision=revision,
-            bucket_seconds=bucket_seconds,resume=True)
+            bucket_seconds=bucket_seconds,resume=True,target_pool_identity=target_pool_identity)
         if target_stream is None:
             return profiles,dict(identity=identity,reused=True,query_telemetry=[],seconds=time.perf_counter()-started)
     parts=[]
@@ -171,7 +173,7 @@ def prepare_daily_clock(day, *, sse_codes, szse_codes, root, revision, bucket_se
     evidence=dict(reference_codes=selected,sse_codes=list(sse_codes),query_telemetry=telemetry,
         stage_seconds=dict(sse=sse_seconds,reference=time.perf_counter()-started-sse_seconds),target_raw_rows=raw_rows)
     profiles,identity,reused=bind_clock(path,reference,target,day=day,revision=revision,
-        bucket_seconds=bucket_seconds,resume=resume,evidence=evidence)
+        bucket_seconds=bucket_seconds,resume=resume,evidence=evidence,target_pool_identity=target_pool_identity)
     result=dict(identity=identity,reused=reused,query_telemetry=telemetry,seconds=time.perf_counter()-started)
     (root/'stage.json').write_text(json.dumps(result,indent=2)+'\n')
     return profiles,result

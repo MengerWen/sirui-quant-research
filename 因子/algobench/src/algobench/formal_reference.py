@@ -146,6 +146,17 @@ def load_formal_universe(
     if not requested:
         return pd.DataFrame(columns=FORMAL_UNIVERSE_COLUMNS)
 
+    if 'XSHG' in markets:
+        from .anchors.sse_reference import load_reference, reference_root
+        sse = load_reference(reference_root(cfg), requested)
+        identity = sse.attrs['xshg_reference_identity']
+        result = sse[list(FORMAL_UNIVERSE_COLUMNS)].copy()
+        if 'XSHE' in markets:
+            result = pd.concat([load_formal_universe(cfg, requested), result], ignore_index=True)
+        result = result.sort_values(['date','code'],kind='stable').reset_index(drop=True)
+        result.attrs['xshg_reference_identity'] = identity
+        return result
+
     calendar = set(
         load_formal_dates(
             cfg,

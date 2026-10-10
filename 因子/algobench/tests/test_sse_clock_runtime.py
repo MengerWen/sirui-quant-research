@@ -26,6 +26,8 @@ def test_cache_binds_date_rule_width_revision_inputs_and_profile_bytes(tmp_path)
     changed.loc[0,'seq']+=1
     with pytest.raises(ValueError,match='identity'):
         bind_clock(path,a,changed,day=DAY,revision='v1',resume=True)
+    with pytest.raises(ValueError,match='identity'):
+        bind_clock(path,a,b,day=DAY,revision='v1',resume=True,target_pool_identity={'manifest_sha256':'a'*64})
     path.write_text(path.read_text().replace('10.0','9.0'))
     with pytest.raises(ValueError,match='hash'):
         bind_clock(path,a,b,day=DAY,revision='v1',resume=True)
@@ -110,11 +112,16 @@ def test_clock_only_entry_runs_before_structural_parameters_and_score_preflight(
     calls=[]
     monkeypatch.setattr(module.subprocess,'check_output',lambda *a,**k:'v1\n')
     monkeypatch.setattr(module,'load_config',lambda *a:None)
-    monkeypatch.setattr('algobench.formal_reference.load_formal_universe',lambda *a,**k:pd.DataFrame(dict(code=['000001'])))
+    def universe(*args,**kwargs):
+        f=pd.DataFrame(dict(code=['600000'] if kwargs.get('exchanges')==('XSHG',) else ['000001']))
+        f.attrs['xshg_reference_identity']={'manifest_sha256':'a'*64}
+        return f
+    monkeypatch.setattr('algobench.formal_reference.load_formal_universe',universe)
     monkeypatch.setattr('algobench.sse_clock_runtime.prepare_daily_clock',lambda *a,**k:calls.append(k))
     args=SimpleNamespace(expected_revision='v1',clock_only=True,exchange='XSHG',date=DAY,build_labels=False,
         config=tmp_path/'config',output_root=tmp_path/'out',clock_bucket_seconds=1.,resume=False,clock_rate_basis='sequence')
     assert module.run(args)==0 and calls[0]['szse_codes']==['000001']
+    assert calls[0]['sse_codes']==['600000'] and calls[0]['target_pool_identity']['manifest_sha256']=='a'*64
 
 
 def test_boundary_map_preserves_each_second_and_integrates_long_native_gaps():

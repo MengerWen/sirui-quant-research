@@ -179,6 +179,17 @@ def test_formal_universe_includes_sse_only_when_selected(tmp_path):
                            st_status=[dict(code='000001',date=DAY1,is_st=False),dict(code='600000',date=DAY1,is_st=True)])
     cfg = SimpleNamespace(output_root=tmp_path)
     assert load_formal_universe(cfg,[DAY1]).code.tolist() == ['000001']
+    from algobench.anchors.sse_reference import build_reference, reference_root
+    import json
+    instrument = pd.DataFrame([dict(order_book_id='600000.XSHG',date=DAY1,name='浦发银行',exchange='XSHG',
+        status='Active',board_type='MainBoard',special_type='',listed_date='1999-11-10',de_listed_date='')])
+    sources={'instrument_daily':instrument,'daily_bar':pd.DataFrame([dict(order_book_id='600000.XSHG',date=DAY1,volume=1)]),
+        'st_status':pd.DataFrame([dict(order_book_id='600000.XSHG',date=DAY1,is_st=1)]),
+        'share_structure':pd.DataFrame([dict(order_book_id='600000.XSHG',date=DAY1,circulation_a=100)])}
+    root=reference_root(cfg)
+    build_reference(root,[DAY1],revision='test',reader=lambda table,**kwargs:sources[table])
+    manifest=root/'manifest.json'
+    document=json.loads(manifest.read_text());document['status']='accepted';manifest.write_text(json.dumps(document))
     both = load_formal_universe(cfg,[DAY1],exchanges=('XSHE','XSHG'))
     assert both.code.tolist() == ['000001','600000'] and both.iloc[1].is_st
 

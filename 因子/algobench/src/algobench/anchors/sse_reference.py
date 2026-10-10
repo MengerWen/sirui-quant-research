@@ -22,7 +22,7 @@ def sha256(path):
 
 
 def reference_root(cfg):
-    return Path(cfg.raw.get('l1',{}).get('xshg_reference_root',
+    return Path(getattr(cfg,'raw',{}).get('l1',{}).get('xshg_reference_root',
                 Path(cfg.output_root)/'anchors/raw/reference/XSHG/v1'))
 
 
