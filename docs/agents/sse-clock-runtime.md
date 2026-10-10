@@ -10,6 +10,6 @@
 
 深市额外取数分为 09:30 前的完整股票池排名页和选中股票的 09:35 前观测页；两次均只读 seq、channel_no、code、data_time。SQL 单日、code 区间、有界分页，不做聚合。行数、字节、失败重读、SQL 次数和阶段耗时记录在输出凭据中。
 
-输出为 `<output-root>/sse-clock/<date>/clock.json`、`clock.identity.json`、`stage.json`、两市观测 parquet，以及 `target-message-rates.json`。原始与逐股票观测只留在公司服务器。缓存绑定日期、股票池规则、分段宽度、计数口径、代码版本、四字段因果输入哈希、消息流速哈希和时钟文件哈希。`--resume` 核对所有身份和缓存输入；日期、规则、宽度、版本、输入或时钟文件不一致时拒绝复用。评分续跑还核对新读取的沪市输入；只生成时钟的续跑不再查询 Doris。
+输出为 `<output-root>/sse-clock/<date>/clock.json`、`clock.identity.json`、`stage.json`、两市观测 parquet，以及 `target-message-rates.json`。原始与逐股票观测只留在公司服务器。缓存绑定日期、股票池规则、分段宽度、计数口径、代码版本、时钟消费的四字段归并观测哈希、消息流速哈希和时钟文件哈希。`--resume` 核对所有身份和缓存输入；日期、规则、宽度、版本、输入或时钟文件不一致时拒绝复用。评分续跑还核对新读取的沪市输入；只生成时钟的续跑不再查询 Doris。
 
 `--clock-only --exchange XSHG --date YYYY-MM-DD` 只生成时钟，不做结构绑定、评分或标签计算。此模式可在沪市 L1 股票池缺失时使用普通 A 股代码区间发现有消息的股票，生成时仍读取完整范围。真实时钟验收和口径差异见 `reports/2026-10/2026-10-10-sse-clock-estimate-validation.md`。
