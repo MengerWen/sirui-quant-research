@@ -26,6 +26,13 @@ def quantiles(x):
         median=float(np.median(x)) if len(x) else None,p90=float(np.quantile(x,.9)) if len(x) else None,
         p99=float(np.quantile(x,.99)) if len(x) else None,maximum=float(x.max()) if len(x) else None)
 
+def opening_publication_gaps(times,lower,upper):
+    points=pd.DatetimeIndex(pd.to_datetime(times)).unique().sort_values()
+    points=points[(points>=lower)&(points<upper)]
+    starts=[lower]+list(points[:-1])
+    return [(a,b) for a,b in zip(starts,points)
+            if a<lower+pd.Timedelta(seconds=10) and (b-a).total_seconds()>=.3-1e-12]
+
 def diagnostic(day,raw,out,sealed=None,saved=None,extra_raw=None,coverage_catalog=None):
     out.mkdir(parents=True,exist_ok=True);started=time.perf_counter()
     frames={t:load(raw,t) for t in ('order','trade','cancel')}
@@ -83,6 +90,7 @@ def diagnostic(day,raw,out,sealed=None,saved=None,extra_raw=None,coverage_catalo
         inferred=int(idx.map_sequence(np.array([end],np.int64))[0]-idx.map_sequence(np.array([origin],np.int64))[0]) if origin>0 and end>0 else None
         first=in_window.data_time.min() if len(in_window) else None
         gap_end=first if first is not None and first>lower else None
+        publishing_gaps=opening_publication_gaps(all_events.data_time,lower,upper)
         row=dict(day=day,channel_no=ch,**idx.completeness,descriptive_kappa=kappas[ch],
             native_window_span=span,reconstructed_window_span=inferred,
             first_window_time=str(first) if first is not None else None,
@@ -111,7 +119,9 @@ def diagnostic(day,raw,out,sealed=None,saved=None,extra_raw=None,coverage_catalo
             ts=g.data_time.to_numpy('datetime64[ns]');seconds=np.diff(ts)/np.timedelta64(1,'s')
             dq=np.diff(g.q.to_numpy(np.int64));dv=np.diff(g.v2.to_numpy(float))
             in_pairs=(ts[1:]>=np.datetime64(lower))&(ts[1:]<np.datetime64(upper))
-            cross=(ts[:-1]<=np.datetime64(lower))&(ts[1:]>=np.datetime64(gap_end)) if gap_end is not None else np.zeros(len(seconds),bool)
+            cross=np.zeros(len(seconds),bool)
+            for gap_start,gap_finish in publishing_gaps:
+                cross|=(ts[:-1]<=np.datetime64(gap_start))&(ts[1:]>=np.datetime64(gap_finish))
             p=pd.DataFrame(dict(seconds=seconds,dq=dq,dv=dv,in_window=in_pairs,cross_opening_gap=cross))
             ratio_parts.append(p.loc[p.in_window])
         pairs=pd.concat(ratio_parts,ignore_index=True) if ratio_parts else pd.DataFrame(columns=['seconds','dq','dv','cross_opening_gap'])
@@ -124,8 +134,19 @@ def diagnostic(day,raw,out,sealed=None,saved=None,extra_raw=None,coverage_catalo
                 raw_sequence_ratio=quantiles(p.loc[raw_valid,'dq']/p.loc[raw_valid,'dv']),
                 q_distance=quantiles(strict_q),v2_distance=quantiles(strict_v)))
         negative=pairs.loc[pairs.seconds.lt(0)]
+        gap_details=[]
+        for gap_start,gap_finish in publishing_gaps:
+            left=all_events.loc[all_events.data_time.le(gap_start)].sort_values('seq').iloc[-1]
+            right=all_events.loc[all_events.data_time.eq(gap_finish)].sort_values('seq').iloc[0]
+            native=np.array([left.seq,right.seq],dtype=np.int64)
+            q=idx.map_sequence(native)
+            v=profiled_sequence(native,pd.Series([left.data_time,right.data_time]),profiles[ch]) if ch in profiles else None
+            gap_details.append(dict(start=str(gap_start),end=str(gap_finish),seconds=(gap_finish-gap_start).total_seconds(),
+                native_jump=int(native[1]-native[0]),q_jump=int(q[1]-q[0]),
+                v2_jump=int(v[1]-v[0]) if v is not None else None))
         gap_rows.append(dict(day=day,channel_no=ch,gap_start=str(lower),gap_end=str(gap_end) if gap_end is not None else None,
-            gap_seconds=(gap_end-lower).total_seconds() if gap_end is not None else 0.,negative_wall_time_pairs=len(negative)))
+            gap_seconds=(gap_end-lower).total_seconds() if gap_end is not None else 0.,negative_wall_time_pairs=len(negative),
+            publishing_gaps=gap_details,publishing_gap_rule='recorded timestamp gap >=0.30s, left endpoint in first 10s'))
     pd.DataFrame(channel_rows).drop(columns='table_rows').to_csv(out/'channels.csv',index=False)
     pd.DataFrame(segments).to_csv(out/'births-10s.csv',index=False)
     pd.DataFrame(members).to_csv(out/'members.csv',index=False)

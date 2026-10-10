@@ -9,7 +9,7 @@ ROOT=Path(__file__).resolve().parents[3]
 sys.path.insert(0,str(ROOT/'因子/algobench/src'))
 sys.path.insert(0,str(Path(__file__).parent))
 from collect_inputs import sha,write
-from diagnose_sse import diagnostic,quantiles
+from diagnose_sse import diagnostic,quantiles,opening_publication_gaps
 from audit_coverage_gaps import gap_summary
 
 def test_recorded_opening_gap_and_missing_v2_are_described(tmp_path):
@@ -63,3 +63,14 @@ def test_gap_locations_preserve_recorded_time_order():
     assert result['missing_positions_by_bracket']=={'cross_open':2,'preopen':1}
     assert result['backward_time_brackets']==1
     assert result['same_security_brackets']==1
+
+
+def test_opening_gap_after_first_record_is_identified():
+    lo=pd.Timestamp('2026-06-30 09:30:00');hi=lo+pd.Timedelta(minutes=5)
+    points=[lo,lo+pd.Timedelta(seconds=.55),lo+pd.Timedelta(seconds=2.31),
+            lo+pd.Timedelta(seconds=2.31),lo+pd.Timedelta(seconds=20)]
+    gaps=opening_publication_gaps(points,lo,hi)
+    assert gaps==[(lo,lo+pd.Timedelta(seconds=.55)),
+                  (lo+pd.Timedelta(seconds=.55),lo+pd.Timedelta(seconds=2.31)),
+                  (lo+pd.Timedelta(seconds=2.31),lo+pd.Timedelta(seconds=20))]
+    assert (gaps[1][1]-gaps[1][0]).total_seconds()==1.76
