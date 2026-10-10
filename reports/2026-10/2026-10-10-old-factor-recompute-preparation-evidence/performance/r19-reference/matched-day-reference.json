@@ -1,0 +1,31 @@
+{
+  "matched_days": [
+    {
+      "collection_seconds": 47.850200770422816,
+      "collection_source_revision": "fea499443a86af51281226f5f8e1fc585c338690",
+      "collection_summary_path": "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/daily_supports/date=2025-04-02/day_summary.json",
+      "collection_summary_sha256": "14708066539e843028d1dedf6108d6eee65c6a2e5452b93504038ff15e4718b5",
+      "date": "2025-04-02",
+      "f40_match_seconds": 91.60564587451518,
+      "f40_receipt_path": "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-b086eab-r19/f40_stages/match_1/date=2025-04-02/receipt.json",
+      "f40_receipt_sha256": "cf873731f0dd7c12ee420d280752c4e2c365925d7fa715b059ad628774d475d2"
+    },
+    {
+      "collection_seconds": 1995.7260469859466,
+      "collection_source_revision": "fea499443a86af51281226f5f8e1fc585c338690",
+      "collection_summary_path": "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/daily_supports/date=2024-12-30/day_summary.json",
+      "collection_summary_sha256": "7387e5699643c7bf3b468e29cd659d39208c1217c94e17af1c90357725b8ca25",
+      "date": "2024-12-30",
+      "f40_match_seconds": 1733.2116075633094,
+      "f40_receipt_path": "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-b086eab-r19/f40_stages/match_1/date=2024-12-30/receipt.json",
+      "f40_receipt_sha256": "ec8ae9afd5eff865adc3328d0ade715976b58532f6665e6bdc71c372fe3cb93d"
+    }
+  ],
+  "verified_source_summary_sha256": {
+    "f40-stage-timings.json": "da5fcd3279167950669cc5db5a387bf3d8e7ca682749b93ba49a7c3ee9d6bb79",
+    "final_acceptance.json": "73074c339d46beeb6e62ac5d3d02defe34dbf80d25bc5e91f8420d86e8097ffb",
+    "result.json": "f5b6fbb213c5056393b8bad0f4664e7a163182ec557fe2a3d208bc92ef95ae50",
+    "run_identity.json": "d6effa3844ec93b1f975efc24b57d1450e7b67c8e272e8d42abe68d323a3b461",
+    "run_summary.json": "eb729cc809eeb2738d898be4dab978d74750b51bbe27e6ecb67e4dd69ada7f2a"
+  }
+}

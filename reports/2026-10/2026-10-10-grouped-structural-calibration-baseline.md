@@ -57,6 +57,8 @@ R19 正式运行参数记录的结构来源：
 
 R19 自身汇总引用的日观测来自 `frozen-parameters-200-6cbeb48-r16`：均值 80.9676 秒、最大 1,995.7260 秒；2025-04-02 为 47.8502 秒。这组值与计划中的 94 / 155 / 2,236 秒不是同一组计时。报告保留两组来源，不用 200 日总墙钟 11,623 秒替代全流程时长，也不推定本运行已具备旧采集的跨日期重叠。
 
+按 R19 实际复用的日汇总和匹配 receipt，同日对照为：普通日采集 47.8502 秒、匹配 91.6056 秒；压力日采集 1,995.7260 秒、匹配 1,733.2116 秒。日采集源 revision 为 `fea499443a86af51281226f5f8e1fc585c338690`。各文件来源与哈希记录在 `performance/r19-reference/matched-day-reference.json`；本地五个 R19 总结文件均与服务器直接读取的 SHA-256 一致。
+
 ## 3. 版本、资源和证据
 
 默认值：extract=1、compute=12、queue_depth=24、parser=4、materialized_day_limit=1、worker_internal_threads=1；guard=100G、CPUQuota=1600%、heavy_task、watchdog=600 秒、30 秒检查间隔及 CPU 进度；交易窗口为默认 freeze；每个日期只尝试一次。普通日使用新的 Python 缓存目录，压力日复用普通日缓存，以避免重复计算一次性导入开销。
