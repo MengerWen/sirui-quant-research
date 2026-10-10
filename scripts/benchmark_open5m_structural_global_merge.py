@@ -16,6 +16,7 @@ from algobench.formal_structural_calibration import SUPPORT_IDS, F40_STAGED_SUPP
 from algobench.formal_calibration_quantiles import right_continuous_quantiles
 from algobench.formal_f40_stages import file_sha256
 from algobench.ml.artifacts import atomic_write_json
+from _open5m_structural_canary_sources import validated_canary_rows
 
 
 def run(args):
@@ -25,15 +26,7 @@ def run(args):
     root = args.output_root.resolve()
     root.mkdir(parents=True, exist_ok=False)
     groups, r19_source = _reused_r19_groups(args.r19_runtime)
-    rows = []
-    for day, source in zip(DATES, args.collection_root, strict=True):
-        correctness = json.loads((source / "business_correctness.json").read_text())
-        if correctness.get("passed") is not True or correctness.get("date") != day:
-            raise ValueError("merge benchmark requires both passed day collections")
-        _, day_rows = validate_daily_manifest(source, expected_dates=(day,),
-            expected_revision=args.source_revision, expected_dates_sha256=FULL_DATES_SHA256)
-        rows.extend(day_rows)
-    rows.sort(key=lambda row: row["date"])
+    rows = validated_canary_rows(args.collection_root, args.source_revision)
     names = tuple(name for name in SUPPORT_IDS if name not in R19_REUSED_SUPPORTS
                   and name not in F40_STAGED_SUPPORT_IDS)
     atomic_write_json(root / "identity.json", {"business_revision": revision,

@@ -55,8 +55,37 @@ def test_daily_episode_audit_is_compared_without_stock_keys(tmp_path):
     assert module().compare_stage(({"episode": run}, a, receipt), ({"episode": run}, b, receipt))["passed"]
     row["source_day_pack_sha256"] = "b" * 64
     b.write_text(json.dumps(row) + "\n")
+    assert module().compare_stage(({"episode": run}, a, receipt), ({"episode": run}, b, receipt))["passed"]
+    row["completed_stocks"] -= 1
+    b.write_text(json.dumps(row) + "\n")
     with pytest.raises(ValueError, match="stock audit"):
         module().compare_stage(({"episode": run}, a, receipt), ({"episode": run}, b, receipt))
+
+
+@pytest.mark.parametrize("change", [None, "date", "revision", "acceptance"])
+def test_canary_validates_complete_two_date_container(tmp_path, monkeypatch, change):
+    module()
+    import _open5m_structural_canary_sources as source
+    root = tmp_path / "collection"
+    (root / "daily_supports").mkdir(parents=True)
+    dates = sorted(source.DATES)
+    (root / "daily_supports/manifest.json").write_text(json.dumps({"dates": dates}))
+    (root / "run_summary.json").write_text(json.dumps({"business_revision": "revision" if change != "revision" else "other"}))
+    (root / "business_correctness.json").write_text(json.dumps({
+        "passed": change != "acceptance", "dates": dates if change != "date" else dates[:1]}))
+    checked = []
+    def validate(path, **kwargs):
+        checked.append(kwargs)
+        return {}, [{"date": day, "sha256": day} for day in dates]
+    monkeypatch.setattr(source, "validate_daily_manifest", validate)
+    if change:
+        with pytest.raises(ValueError, match="acceptance"):
+            source.validated_canary_rows([root, root], "revision")
+    else:
+        rows = source.validated_canary_rows([root, root], "revision")
+        assert [row["date"] for row in rows] == dates
+        assert len(checked) == 1
+        assert checked[0]["expected_dates"] == tuple(dates)
 
 
 def test_stage_date_schedule_uses_serial_anchor_and_two_date_cost_and_match():

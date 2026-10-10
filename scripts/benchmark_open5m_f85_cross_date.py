@@ -15,6 +15,7 @@ from build_open5m_selected_date_calibration_result import (
 from algobench.formal_calibration_scope import FULL_DATES_SHA256
 from algobench.formal_f40_stages import file_sha256
 from algobench.ml.artifacts import atomic_write_json
+from _open5m_structural_canary_sources import validated_canary_rows
 
 
 def run(args):
@@ -24,13 +25,7 @@ def run(args):
     reused, r19_source = _reused_r19_groups(args.r19_runtime)
     if set(reused) != {"z12_depth_scales", "lambda_RV"}:
         raise ValueError("f85 canary R19 reuse groups differ")
-    dates = ("2025-04-02", "2024-12-30")
-    rows = []
-    for day, root in zip(dates, args.collection_root, strict=True):
-        _, daily = validate_daily_manifest(root, expected_dates=(day,),
-            expected_revision=args.source_revision, expected_dates_sha256=FULL_DATES_SHA256)
-        rows.extend(daily)
-    rows.sort(key=lambda row: row["date"])
+    rows = validated_canary_rows(args.collection_root, args.source_revision)
     started = time.perf_counter()
     depth = _depth_statistics(rows, F85_SUPPORT, include_stock_scales=False)
     assignments, fallback_counts = {}, Counter()

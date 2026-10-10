@@ -16,6 +16,7 @@ from benchmark_open5m_f40_components import DATES, R19_HASH, frozen_parameters
 from calibrate_open5m_f40_stages import _load_sources, _matching_pool, _day_stage, _bounded_days, stage_concurrency
 from algobench.formal_f40_stages import file_sha256, validate_f40_sources, ValidatedF40SourceCache
 from algobench.ml.artifacts import atomic_write_json
+from _open5m_structural_canary_sources import validated_canary_rows
 
 CONFIGURATIONS = (("workers4-components3-days1", 4, 3, 1),
                   ("workers12-components1-days1", 12, 1, 1),
@@ -46,8 +47,12 @@ def compare_stage(reference, actual):
                 key = row.get("code", "daily")
                 if key in result:
                     raise ValueError("F40 stage audit contains duplicate stocks")
+                execution_fields = {"worker_pid", "worker_process_peak_rss_bytes", "worker_wall_seconds"}
+                if "code" not in row:
+                    # 日包容器身份随执行版本及停采支持变化；其余支持已逐位比较。
+                    execution_fields.add("source_day_pack_sha256")
                 result[key] = {k: v for k, v in row.items() if k not in
-                    {"worker_pid", "worker_process_peak_rss_bytes", "worker_wall_seconds"}}
+                    execution_fields}
         return result
     if audits(audit_a) != audits(audit_b):
         raise ValueError("F40 stage stock audit differs")
@@ -63,13 +68,8 @@ def run(args):
     root.mkdir(parents=True, exist_ok=False)
     parameters = frozen_parameters(json.loads(args.r19_runtime.read_text(encoding="utf-8")))
     sources = {}
+    validated_canary_rows(args.collection_root, args.source_revision)
     for day, source_root in zip(DATES, args.collection_root, strict=True):
-        result = json.loads((source_root / "business_correctness.json").read_text())
-        if result.get("passed") is not True or result.get("date") != day:
-            raise ValueError("benchmark requires passed collections in the fixed date order")
-        summary = json.loads((source_root / "run_summary.json").read_text())
-        if summary.get("business_revision") != args.source_revision:
-            raise ValueError("benchmark collection revision differs from its pinned source")
         sources.update(_load_sources(source_root, (day,), args.source_revision))
         validate_f40_sources(sources[day][0], read_only=True)
     manifests = {row.get("kernel_table_manifest_sha256") for _, source in sources.values() for row in source["sources"]}

@@ -24,7 +24,7 @@ def run(args):
     pipeline = json.loads((args.pipeline_root / "result.json").read_text())
     if pipeline.get("passed") is not True or pipeline.get("business_revision") != args.source_revision:
         raise ValueError("F40 reduction requires a passed pinned pipeline")
-    mode = "workers12-components1-days2"
+    mode = args.source_configuration
     if mode not in pipeline["measurements"]:
         raise ValueError("F40 reduction resource configuration is missing")
     dates = sorted(pipeline["dates"])
@@ -83,6 +83,8 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pipeline-root", type=Path, required=True)
+    parser.add_argument("--source-configuration", default="workers12-components1-days2",
+                        choices=("workers12-components1-days2", "workers12-components1-hybrid-cache"))
     parser.add_argument("--source-revision", required=True)
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--output-root", type=Path, required=True)
