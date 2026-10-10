@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import errno
+import hashlib
 import json
 import sys
 import threading
@@ -332,6 +333,18 @@ def test_fresh_day_transport_failure_keeps_the_day_uncommitted(tmp_path, monkeyp
     assert runner.load_reusable_day_pack(paths.pack_path, paths.receipt_path, expected_identity={}) is None
     with pytest.raises(FileExistsError, match="fresh"):
         runner.commit_day_pack({"date": "2026-04-22"}, **kwargs)
+
+
+def test_immutable_day_metadata_rejects_overwrite_and_corrupt_storage(tmp_path, monkeypatch):
+    runner = _load()
+    path = tmp_path / "identity.json"
+    digest = runner.write_immutable_day_json(path, {"date": "2026-04-22"})
+    assert digest == hashlib.sha256(path.read_bytes()).hexdigest()
+    with pytest.raises(FileExistsError):
+        runner.write_immutable_day_json(path, {"date": "2026-04-23"})
+    monkeypatch.setattr(runner, "_sha256_file", lambda path: "0" * 64)
+    with pytest.raises(ValueError, match="metadata hash"):
+        runner.write_immutable_day_json(tmp_path / "damaged.json", {"date": "2026-04-22"})
 
 
 def test_scratch_orphans_are_reported_not_silently_accepted(tmp_path: Path) -> None:

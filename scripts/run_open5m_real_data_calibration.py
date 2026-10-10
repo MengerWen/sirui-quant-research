@@ -306,6 +306,19 @@ def _sha256_file(path: Path) -> str:
     return file_sha256(path)
 
 
+def write_immutable_day_json(path: Path, payload: Mapping[str, object]) -> str:
+    """Write fresh metadata and verify its bytes before the completion receipt."""
+    content = _canonical_bytes(payload) + b"\n"
+    expected = hashlib.sha256(content).hexdigest()
+    with path.open("xb") as target:
+        target.write(content)
+        target.flush()
+        os.fsync(target.fileno())
+    if _sha256_file(path) != expected:
+        raise ValueError("immutable day metadata hash mismatch")
+    return expected
+
+
 def _read_day_pack_arrow(path: Path, *, materialize: bool) -> dict[str, object]:
     with pa.memory_map(str(path), "r") as source:
         reader = pa_ipc.open_file(source)
@@ -496,10 +509,10 @@ def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path, telemetr
     if telemetry is not None:
         telemetry["f40_persistent_archive_hash_seconds"] = time.perf_counter() - started
     started = time.perf_counter()
-    atomic_write_json(manifest_path, manifest)
+    write_immutable_day_json(manifest_path, manifest)
     if _sha256_file(manifest_path) != source_hash:
         raise ValueError("persisted F40 manifest hash mismatch")
-    atomic_write_json(manifest_path.with_name("f40_source_validation.json"), validation)
+    write_immutable_day_json(manifest_path.with_name("f40_source_validation.json"), validation)
     validate_f40_sources(manifest_path, release_cache=False)
     if telemetry is not None:
         telemetry["f40_persistent_commit_and_validation_seconds"] = time.perf_counter() - started

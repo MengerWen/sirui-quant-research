@@ -394,17 +394,8 @@ def _publish_child_day(
         "child_run_summary_sha256": _sha256_file(child_root / "run_summary.json"),
     }
     input_receipt_path = source_root / "input_receipt.json"
-    atomic_write_json(input_receipt_path, input_receipt)
-    input_receipt_sha256 = _sha256_file(input_receipt_path)
-    atomic_write_json(
-        receipt_path,
-        {
-            **receipt,
-            "selected_dates_sha256": selected_dates_sha256,
-            "input_receipt_sha256": input_receipt_sha256,
-        },
-    )
-    atomic_write_json(
+    input_receipt_sha256 = day_runner.write_immutable_day_json(input_receipt_path, input_receipt)
+    day_runner.write_immutable_day_json(
         source_root / "day_summary.json",
         {
             **summary,
@@ -413,6 +404,10 @@ def _publish_child_day(
             "input_receipt_sha256": input_receipt_sha256,
         },
     )
+    atomic_write_json(receipt_path, {
+        **receipt, "selected_dates_sha256": selected_dates_sha256,
+        "input_receipt_sha256": input_receipt_sha256,
+    })
     if day_runner.load_reusable_day_pack(
         pack_path,
         receipt_path,

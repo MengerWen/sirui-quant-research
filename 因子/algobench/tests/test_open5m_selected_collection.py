@@ -274,6 +274,10 @@ def test_daily_publication_keeps_package_at_owning_run_path(tmp_path, monkeypatc
     day = "2026-04-22"
     row = fixture._publish_day(output, day, .4, "u")
     receipt = json.loads(Path(row["receipt_path"]).read_text())
+    Path(row["input_receipt_path"]).unlink()
+    receipt.pop("selected_dates_sha256")
+    receipt.pop("input_receipt_sha256")
+    Path(row["receipt_path"]).write_text(json.dumps(receipt))
     identity = {key: receipt[key] for key in module.day_runner.RESUME_IDENTITY_FIELDS}
     identity["date"] = day
     scratch = tmp_path / "scratch" / f"date={day}"
