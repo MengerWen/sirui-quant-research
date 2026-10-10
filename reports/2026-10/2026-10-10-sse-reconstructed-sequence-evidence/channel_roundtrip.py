@@ -44,6 +44,16 @@ def publication_task(frames):
 def prepare(raw,out,day):
     out.mkdir(parents=True,exist_ok=True);start=time.perf_counter()
     tables={t:load(raw,t) for t in ('order','trade','cancel')}
+    retransmissions=[]
+    for name,f in tables.items():
+        duplicate=f.duplicated(['channel_no','seq'],keep=False)
+        if duplicate.any():
+            scientific=[c for c in f if c!='received_time']
+            normalized=f.loc[duplicate,scientific].drop_duplicates()
+            if normalized.duplicated(['channel_no','seq']).any():raise ValueError('conflicting publication payloads at one native position')
+            retransmissions.append(dict(table=name,duplicate_positions=int(f.loc[duplicate].groupby(['channel_no','seq']).ngroups),
+                removed_rows=int(f.duplicated(['channel_no','seq']).sum())))
+            tables[name]=f.drop_duplicates(['channel_no','seq']).reset_index(drop=True)
     all_codes=sorted(set().union(*(set(f.code.astype(str)) for f in tables.values())))
     fake={c:f'{600000+i:06}' for i,c in enumerate(all_codes)}
     assert len(set(fake.values()))==len(fake)
@@ -134,7 +144,7 @@ def prepare(raw,out,day):
             deleted_messages={k:len(np.unique(v)) for k,v in removed.get(int(ch),{}).items()}))
     for name,f in pub.items():f.to_parquet(out/f'{name}.parquet',index=False)
     write(out/'summary.json',dict(day=day,clock=CLOCK,kappa_enabled=False,codes=all_codes,fake_codes=fake,
-        stock_stats=stats,failures=failures,channels=decomposition,index_identities=identities,
+        stock_stats=stats,failures=failures,retransmissions=retransmissions,channels=decomposition,index_identities=identities,
         source_receipt_sha256=sha(Path(raw)/'receipt.json'),scientific_sha256=sha(Path(__file__)),wall_seconds=time.perf_counter()-start))
     print(json.dumps(dict(channels=decomposition,failures=failures,stocks=len(all_codes))),flush=True)
 
@@ -147,7 +157,7 @@ def roundtrip_from_environment(order,trade,cancel,*,date,code,window_spec,fallba
         f=pd.read_parquet(root/'stocks'/f'{code}-{name}.parquet')
         frames[name]=f
     ch=int(next(iter(set().union(*(set(f.channel_no) for f in frames.values())))))
-    if ch not in _indices:_indices[ch]=ChannelSequenceIndex.load(root/f'channel-{ch}.npz')
+    if mode=='R10' and ch not in _indices:_indices[ch]=ChannelSequenceIndex.load(root/f'channel-{ch}.npz')
     kwargs=dict(clock=CLOCK,channel_index=_indices[ch]) if mode=='R10' else dict(clock_scale=1.)
     record=dict(date=date,code=code,mode=mode,clock=CLOCK if mode=='R10' else 'native',kappa_enabled=False)
     try:
@@ -166,20 +176,29 @@ def roundtrip_from_environment(order,trade,cancel,*,date,code,window_spec,fallba
     return tuple(result)
 
 def split_stocks(root):
-    summary=json.loads((root/'summary.json').read_text());stocks=root/'stocks';stocks.mkdir(exist_ok=True)
+    summary=json.loads((root/'summary.json').read_text())
+    local=Path(os.environ.get('SIRUI_R10_LOCAL_PUBLICATION','/tmp/wenjie-sse-r10-publication-cache-20261010'))
+    stocks=local/'stocks';stocks.mkdir(parents=True,exist_ok=True)
+    receipts=[]
     for name in ('order','trade','cancel'):
         f=pd.read_parquet(root/f'{name}.parquet')
         raw=load(Path(os.environ['SIRUI_R10_RAW']),name) if name in ('trade','cancel') else None
         if raw is not None:
-            vendor=raw[['code','seq','side']].rename(columns={'code':'_source_code','seq':'_orig_seq','side':'_vendor_side'})
+            vendor=raw[['code','seq','side']].drop_duplicates(['code','seq']).rename(columns={'code':'_source_code','seq':'_orig_seq','side':'_vendor_side'})
             f=f.merge(vendor,on=['_source_code','_orig_seq'],how='left',validate='many_to_one')
             if f['_vendor_side'].isna().any():raise ValueError('vendor side provenance missing')
-        for code,g in f.groupby('_source_code',sort=False):g.sort_values('seq').to_parquet(stocks/f'{code}-{name}.parquet',index=False)
+        for code,g in f.groupby('_source_code',sort=False):
+            p=stocks/f'{code}-{name}.parquet';g.sort_values('seq').to_parquet(p,index=False)
+            receipts.append(dict(path=p.name,sha256=sha(p),bytes=p.stat().st_size))
     for code in summary['codes']:
         for name in ('order','trade','cancel'):
             p=stocks/f'{code}-{name}.parquet'
             if not p.exists():
                 f=pd.read_parquet(root/f'{name}.parquet').iloc[:0];f.to_parquet(p,index=False)
+                receipts.append(dict(path=p.name,sha256=sha(p),bytes=p.stat().st_size))
+    for p in root.glob('channel-*.npz*'):(local/p.name).write_bytes(p.read_bytes())
+    write(local/'identity.json',dict(clock=CLOCK,kappa_enabled=False,source_summary_sha256=sha(root/'summary.json'),files=receipts))
+    write(root/'local-stock-cache.json',dict(path=str(local),identity_sha256=sha(local/'identity.json'),files=len(receipts),bytes=sum(r['bytes'] for r in receipts)))
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--raw',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--date',required=True)

@@ -13,7 +13,7 @@ EXPERIMENT=Path(os.environ['SIRUI_REPO_ROOT'])
 sys.path.insert(0,str(EXPERIMENT/'因子/algobench/src'))
 sys.path.insert(0,str(EXPERIMENT/'lv2_snapshot_workspace/src'))
 sys.path.insert(0,str(Path(__file__).parent))
-from collect_inputs import load,sha
+from collect_inputs import load,sha,write
 from snapshot import query_plan,scheduler
 from snapshot.io import data_time_intervals_fingerprint
 from snapshot.query_plan import RawCodeFrames,QueryTelemetry
@@ -23,6 +23,13 @@ raw=Path(os.environ['SIRUI_R10_RAW'])
 receipt=json.loads((raw/'receipt.json').read_text())
 for r in receipt['files']:
     if sha(Path(r['path']))!=r['sha256']:raise ValueError('shared raw input changed')
+output=Path(sys.argv[sys.argv.index('--output-root')+1]);output.mkdir(parents=True,exist_ok=True)
+publication=Path(os.environ['SIRUI_R10_PUBLICATION'])
+write(output/'clock_identity.json',dict(clock='sse-reconstructed-seq-v1' if os.environ['SIRUI_R10_MODE']=='R10' else 'native-per-stock-birth',
+    kappa_enabled=False,input_receipt_sha256=sha(raw/'receipt.json'),publication_identity_sha256=sha(publication/'identity.json'),
+    code_version={str(p.relative_to(MAIN) if p.is_relative_to(MAIN) else p.relative_to(EXPERIMENT)):sha(p) for p in [Path(__file__),
+        Path(__file__).parent/'channel_roundtrip.py',EXPERIMENT/'因子/algobench/src/algobench/sse_order_flow.py',
+        EXPERIMENT/'因子/algobench/src/algobench/sse_channel_sequence.py']},cache_reuse_roots=[]))
 
 def cached(plan,*,telemetry_sink=None,**kwargs):
     start=time.perf_counter()

@@ -19,6 +19,9 @@ def test_channel_publication_and_source_decomposition(tmp_path):
         row(3,'000001',order_id=12,qty=10,price=10.,side='B',ord_type='L'),
         row(5,'000002',order_id=22,qty=20,price=10.,side='B',ord_type='L'),
         row(7,'000001',order_id=13,qty=10,price=9.99,side='B',ord_type='L')])
+    retransmission=order.iloc[[0]].copy()
+    retransmission['received_time']+=pd.Timedelta(milliseconds=1)
+    order=pd.concat([order,retransmission],ignore_index=True)
     trade=pd.DataFrame([row(4,'000001',bid_id=12,ask_id=11,qty=10,price=10.,side='B'),row(6,'000002',bid_id=22,ask_id=21,qty=10,price=10.,side='B')])
     cancel=pd.DataFrame(columns=['seq','code','channel_no','data_time','received_time','order_id','qty','side'])
     for table,f in [('order',order),('trade',trade),('cancel',cancel)]:
@@ -34,3 +37,5 @@ def test_channel_publication_and_source_decomposition(tmp_path):
     publication=pd.concat([pd.read_parquet(out/(t+'.parquet')) for t in ['order','trade','cancel']])
     assert sorted(publication.seq.tolist())==list(range(1,7))
     assert publication.code.nunique()==2
+    summary=json.loads((out/'summary.json').read_text())
+    assert summary['retransmissions']==[dict(table='order',duplicate_positions=1,removed_rows=1)]
