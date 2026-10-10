@@ -1,0 +1,118 @@
+{
+  "read_local_only": true,
+  "wangly_accessed": false,
+  "checkout_revision": "421df37e945dfc6a88c6a33babe56358277b12e1",
+  "reports": [
+    {
+      "path": "2026-10-09-grouped-kernel-calibration-spec.md",
+      "sha256": "3e873e1f80c85d2f278996080c5deb81209bfe3db5c34ccbab326bbf3d4ce813"
+    },
+    {
+      "path": "2026-10-10-grouped-kernel-calibration-v1.md",
+      "sha256": "23befd750ba888bc75b089f76eccccf6a0e8d7232f2919cd81f4a6bff13582b5"
+    },
+    {
+      "path": "2026-10-10-grouped-kernel-parameter-table.md",
+      "sha256": "22a6a72d96aa0d6ee25927e0db04f293b3926cca88668e72133396ee5594f7db"
+    },
+    {
+      "path": "2026-10-10-grouped-structural-calibration-baseline.md",
+      "sha256": "4fefdb8e6cd09b3bc77a2f1db9ffde4f2427cb6cbdb6fb83c4d9475aebba76f7"
+    },
+    {
+      "path": "2026-10-10-grouped-structural-collection-optimization.md",
+      "sha256": "1629d503218d991cda3e1e0fff6638445a0b287e16d9d9f23b3d7f869e980b2d"
+    },
+    {
+      "path": "2026-10-10-grouped-structural-action-projection.md",
+      "sha256": "9f2dd24e70473a96f8403b5e83d4e873d8812d4388eb0823e82038c6a5c52530"
+    },
+    {
+      "path": "2026-10-10-grouped-structural-f40-pipeline.md",
+      "sha256": "aa5fb4cd09813a72379901768eea3bbf9a35d59f3e6287239b808e26aa64b0dd"
+    },
+    {
+      "path": "2026-10-10-old-factor-recompute-preparation.md",
+      "sha256": "fbfcc363ccf3134893dfad1bd6612fd20d0accf398f5e2b6082dfc9621ab4f14"
+    },
+    {
+      "path": "2026-10-10-old-factor-acceleration.md",
+      "sha256": "108f6b229abd1d6bf5867be871bc452c5056065ed059f4411ed37981c5dbbc83",
+      "git_revision": "421df37e945dfc6a88c6a33babe56358277b12e1"
+    }
+  ],
+  "code_entrypoints": [
+    "scripts/run_open5m_kernel_calibration_szse_history.py",
+    "scripts/run_grouped_calibration_precheck_l2.py",
+    "scripts/build_grouped_calibration_precheck_panel.py",
+    "scripts/fetch_grouped_calibration_precheck_rqdata.py",
+    "scripts/run_grouped_kernel_calibration.py",
+    "scripts/build_grouped_kernel_parameter_table.py",
+    "scripts/run_open5m_real_data_calibration.py",
+    "scripts/calibrate_open5m_f40_stages.py",
+    "因子/algobench/src/algobench/grouped_calibration_precheck.py",
+    "因子/algobench/src/algobench/grouped_kernel_calibration.py",
+    "因子/algobench/src/algobench/formal_structural_binding.py",
+    "因子/algobench/src/algobench/formal_real_data_calibration.py",
+    "因子/algobench/src/algobench/formal_f40_stages.py",
+    "因子/algobench/src/algobench/formal_parameter_contracts.py"
+  ],
+  "code_sources": [
+    {
+      "path": "scripts/run_open5m_kernel_calibration_szse_history.py",
+      "sha256": "7d5ddd2d9bb28a2d0cc845a9df8ee88f0400b36e1b2811dbc7b46fb23ac770b0"
+    },
+    {
+      "path": "scripts/run_grouped_calibration_precheck_l2.py",
+      "sha256": "50366516ad8eab7ebd20f3333ba6a1a03f85f65f3b66a32c4c959780aee01b40"
+    },
+    {
+      "path": "scripts/build_grouped_calibration_precheck_panel.py",
+      "sha256": "5cbdd7da31baf56d254ded2ef1495ad52313c043d7143d0d666d2151fb36340f"
+    },
+    {
+      "path": "scripts/fetch_grouped_calibration_precheck_rqdata.py",
+      "sha256": "68e760640829da4cac168af5a76ef999be410feb422f0fff164c6d8b5bebb8f9"
+    },
+    {
+      "path": "scripts/run_grouped_kernel_calibration.py",
+      "sha256": "4e55b973ae7bcb1edda871359a07de74ec003611a936e791e70b6c9422957903"
+    },
+    {
+      "path": "scripts/build_grouped_kernel_parameter_table.py",
+      "sha256": "123d206a5a980ea8c66d0ecef153c1baadbf5cd1da924b61f78493ffeceaa5ff"
+    },
+    {
+      "path": "scripts/run_open5m_real_data_calibration.py",
+      "sha256": "b8ca524843e9c0c23ab3b58228e6053377f674957e6088fd6accbc7e6d9989f7"
+    },
+    {
+      "path": "scripts/calibrate_open5m_f40_stages.py",
+      "sha256": "33050045456298383302334222b6249eb9689e739de693bc745d66552d18d6b8"
+    },
+    {
+      "path": "因子/algobench/src/algobench/grouped_calibration_precheck.py",
+      "sha256": "859c13981bf7d8a7b258f173b54cd46228833b9bff21eb312a7571cac552d46c"
+    },
+    {
+      "path": "因子/algobench/src/algobench/grouped_kernel_calibration.py",
+      "sha256": "8e2c3568cdb418d0728e01fb7a4723afaf096749b1c82014e4d45318506e9812"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_structural_binding.py",
+      "sha256": "f5ad7b24fd5a394f4ab8a6ff376ce9b5810467fe541d7522585c2128c162b3dd"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_real_data_calibration.py",
+      "sha256": "861f7e949ba1c666b89d4bba186d4c7e850c38a81ed95950df16d36b1505e61b"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_f40_stages.py",
+      "sha256": "70809155c526a9f58502d68b113702150753047d038cbb4071e982d9c0422fd0"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_parameter_contracts.py",
+      "sha256": "dc157332a70bf6fa8104c67dc554f842be8f05fea356a1329faf186d7381cca7"
+    }
+  ]
+}

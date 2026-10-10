@@ -1,0 +1,36 @@
+{
+  "schema_version": "sse-planning-projection-v1",
+  "status": "mechanical_projection_not_measurement",
+  "stock_day_ratio": 0.7969943219749571,
+  "szse_measured_partial_projection_hours": 17.6768,
+  "xshg_scaled_partial_hours": 14.088309230686923,
+  "szse_older_projection_hours": 55.1276,
+  "xshg_older_scaled_hours": 43.93638418410665,
+  "szse_kernel_scope_seconds": 974.563,
+  "xshg_kernel_scaled_seconds": 776.7211774068801,
+  "szse_table_seconds": 185.38,
+  "xshg_table_scaled_seconds": 147.74680740771754,
+  "full_quote_missing_dates": 595,
+  "clock_query_four_field_baseline": {
+    "XSHG": {
+      "days": 5,
+      "queries": 158,
+      "bytes": 1448945850,
+      "read_rows": 36059945
+    },
+    "XSHE": {
+      "days": 5,
+      "queries": 195,
+      "bytes": 1938904097,
+      "read_rows": 44611823
+    }
+  },
+  "unmeasured": [
+    "XSHG complete L2 fields",
+    "XSHG reconstruction cost",
+    "XSHG kernel precheck",
+    "RQ inputs",
+    "XSHG z12 and lambda_RV fresh estimation",
+    "full-period sorting and publish"
+  ]
+}
