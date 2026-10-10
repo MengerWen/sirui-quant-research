@@ -1,0 +1,681 @@
+{
+  "schema_version": "sse-channel-gap-audit-v1",
+  "revision": "0eb48010460746782c6f6e1ebf989d0a22fc06be",
+  "days": [
+    {
+      "date": "2024-01-02",
+      "view": "channel-adjacent distinct timestamps",
+      "minimum_report_gap": 0.3,
+      "channels": {
+        "1": {
+          "timestamp_count": 11359,
+          "gap_count": 11358,
+          "p50": 0.020000000000038654,
+          "p90": 0.03000000000002956,
+          "p99": 0.09430000000000294,
+          "maximum": 0.35,
+          "maximum_after10": 0.1700000000000017,
+          "gaps": [
+            {
+              "start": "2024-01-02 09:30:00.560000",
+              "end": "2024-01-02 09:30:00.910000",
+              "start_seconds": 0.56,
+              "end_seconds": 0.91,
+              "seconds": 0.35,
+              "sequence_before_max": 267327,
+              "sequence_after_min": 267328,
+              "sequence_jump": 1,
+              "R100": 41663.48230151017,
+              "R1s": 69211.45000000001
+            }
+          ]
+        },
+        "2": {
+          "timestamp_count": 13844,
+          "gap_count": 13843,
+          "p50": 0.020000000000003126,
+          "p90": 0.030000000000001137,
+          "p99": 0.05000000000000426,
+          "maximum": 0.41000000000000003,
+          "maximum_after10": 0.16999999999999993,
+          "gaps": [
+            {
+              "start": "2024-01-02 09:30:00.380000",
+              "end": "2024-01-02 09:30:00.790000",
+              "start_seconds": 0.38,
+              "end_seconds": 0.79,
+              "seconds": 0.41000000000000003,
+              "sequence_before_max": 246531,
+              "sequence_after_min": 246532,
+              "sequence_jump": 1,
+              "R100": 55306.87794841219,
+              "R1s": 81076.27
+            }
+          ]
+        },
+        "3": {
+          "timestamp_count": 11596,
+          "gap_count": 11595,
+          "p50": 0.020000000000010232,
+          "p90": 0.030000000000001137,
+          "p99": 0.08999999999999991,
+          "maximum": 0.44000000000000006,
+          "maximum_after10": 0.16000000000000014,
+          "gaps": [
+            {
+              "start": "2024-01-02 09:30:00.370000",
+              "end": "2024-01-02 09:30:00.810000",
+              "start_seconds": 0.37,
+              "end_seconds": 0.81,
+              "seconds": 0.44000000000000006,
+              "sequence_before_max": 271440,
+              "sequence_after_min": 271441,
+              "sequence_jump": 1,
+              "R100": 59219.47090920026,
+              "R1s": 87008.68000000001
+            }
+          ]
+        },
+        "4": {
+          "timestamp_count": 16503,
+          "gap_count": 16502,
+          "p50": 0.01999999999999602,
+          "p90": 0.020000000000038654,
+          "p99": 0.040000000000000036,
+          "maximum": 0.14,
+          "maximum_after10": 0.120000000000001,
+          "gaps": []
+        },
+        "5": {
+          "timestamp_count": 12250,
+          "gap_count": 12249,
+          "p50": 0.020000000000010232,
+          "p90": 0.030000000000001137,
+          "p99": 0.05000000000000071,
+          "maximum": 0.18999999999999995,
+          "maximum_after10": 0.16000000000000014,
+          "gaps": []
+        },
+        "6": {
+          "timestamp_count": 14228,
+          "gap_count": 14227,
+          "p50": 0.019999999999999574,
+          "p90": 0.030000000000001137,
+          "p99": 0.040000000000020464,
+          "maximum": 0.36000000000000004,
+          "maximum_after10": 0.16000000000000014,
+          "gaps": [
+            {
+              "start": "2024-01-02 09:30:00.430000",
+              "end": "2024-01-02 09:30:00.790000",
+              "start_seconds": 0.43,
+              "end_seconds": 0.79,
+              "seconds": 0.36000000000000004,
+              "sequence_before_max": 255465,
+              "sequence_after_min": 255466,
+              "sequence_jump": 1,
+              "R100": 47556.299702377975,
+              "R1s": 71188.92000000001
+            }
+          ]
+        }
+      },
+      "reference_zero_shape_seconds": [],
+      "input_receipt": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-01-02/receipt.json"
+    },
+    {
+      "date": "2024-06-12",
+      "view": "channel-adjacent distinct timestamps",
+      "minimum_report_gap": 0.3,
+      "channels": {
+        "1": {
+          "timestamp_count": 14557,
+          "gap_count": 14556,
+          "p50": 0.01999999999999602,
+          "p90": 0.030000000000001137,
+          "p99": 0.0400000000000027,
+          "maximum": 0.35,
+          "maximum_after10": 0.17999999999999972,
+          "gaps": [
+            {
+              "start": "2024-06-12 09:30:00.470000",
+              "end": "2024-06-12 09:30:00.820000",
+              "start_seconds": 0.47,
+              "end_seconds": 0.82,
+              "seconds": 0.35,
+              "sequence_before_max": 236652,
+              "sequence_after_min": 236655,
+              "sequence_jump": 3,
+              "R100": 40581.235902076834,
+              "R1s": 62786.14999999998
+            }
+          ]
+        },
+        "2": {
+          "timestamp_count": 14194,
+          "gap_count": 14193,
+          "p50": 0.020000000000003126,
+          "p90": 0.030000000000001137,
+          "p99": 0.040000000000020464,
+          "maximum": 0.21999999999999975,
+          "maximum_after10": 0.16999999999999993,
+          "gaps": []
+        },
+        "3": {
+          "timestamp_count": 13281,
+          "gap_count": 13280,
+          "p50": 0.020000000000010232,
+          "p90": 0.030000000000001137,
+          "p99": 0.05000000000000071,
+          "maximum": 0.5,
+          "maximum_after10": 0.16999999999999993,
+          "gaps": [
+            {
+              "start": "2024-06-12 09:30:00.350000",
+              "end": "2024-06-12 09:30:00.850000",
+              "start_seconds": 0.35,
+              "end_seconds": 0.85,
+              "seconds": 0.5,
+              "sequence_before_max": 256027,
+              "sequence_after_min": 256028,
+              "sequence_jump": 1,
+              "R100": 59024.63458683751,
+              "R1s": 89694.5
+            }
+          ]
+        },
+        "4": {
+          "timestamp_count": 17693,
+          "gap_count": 17692,
+          "p50": 0.01999999999998181,
+          "p90": 0.020000000000010232,
+          "p99": 0.03000000000002956,
+          "maximum": 0.1499999999999999,
+          "maximum_after10": 0.0800000000000125,
+          "gaps": []
+        },
+        "5": {
+          "timestamp_count": 13559,
+          "gap_count": 13558,
+          "p50": 0.020000000000010232,
+          "p90": 0.030000000000001137,
+          "p99": 0.04999999999999716,
+          "maximum": 0.18000000000000005,
+          "maximum_after10": 0.16000000000000014,
+          "gaps": []
+        },
+        "6": {
+          "timestamp_count": 13711,
+          "gap_count": 13710,
+          "p50": 0.020000000000010232,
+          "p90": 0.030000000000001137,
+          "p99": 0.049999999999998934,
+          "maximum": 0.5,
+          "maximum_after10": 0.16000000000000014,
+          "gaps": [
+            {
+              "start": "2024-06-12 09:30:00.350000",
+              "end": "2024-06-12 09:30:00.850000",
+              "start_seconds": 0.35,
+              "end_seconds": 0.85,
+              "seconds": 0.5,
+              "sequence_before_max": 243463,
+              "sequence_after_min": 243464,
+              "sequence_jump": 1,
+              "R100": 59024.63458683751,
+              "R1s": 89694.5
+            }
+          ]
+        }
+      },
+      "reference_zero_shape_seconds": [],
+      "input_receipt": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-06-12/receipt.json"
+    },
+    {
+      "date": "2024-07-05",
+      "view": "channel-adjacent distinct timestamps",
+      "minimum_report_gap": 0.3,
+      "channels": {
+        "1": {
+          "timestamp_count": 13861,
+          "gap_count": 13860,
+          "p50": 0.020000000000003126,
+          "p90": 0.030000000000001137,
+          "p99": 0.04999999999999716,
+          "maximum": 0.29000000000000004,
+          "maximum_after10": 0.20999999999999908,
+          "gaps": []
+        },
+        "2": {
+          "timestamp_count": 13902,
+          "gap_count": 13901,
+          "p50": 0.020000000000003126,
+          "p90": 0.030000000000001137,
+          "p99": 0.04999999999999716,
+          "maximum": 0.1800000000000006,
+          "maximum_after10": 0.1700000000000017,
+          "gaps": []
+        },
+        "3": {
+          "timestamp_count": 14937,
+          "gap_count": 14936,
+          "p50": 0.01999999999999602,
+          "p90": 0.030000000000001137,
+          "p99": 0.040000000000000924,
+          "maximum": 0.18999999999999995,
+          "maximum_after10": 0.07000000000000739,
+          "gaps": []
+        },
+        "4": {
+          "timestamp_count": 17444,
+          "gap_count": 17443,
+          "p50": 0.01999999999998181,
+          "p90": 0.020000000000010232,
+          "p99": 0.03000000000002956,
+          "maximum": 0.17999999999999994,
+          "maximum_after10": 0.07000000000000739,
+          "gaps": []
+        },
+        "5": {
+          "timestamp_count": 13644,
+          "gap_count": 13643,
+          "p50": 0.020000000000003126,
+          "p90": 0.030000000000001137,
+          "p99": 0.04999999999999716,
+          "maximum": 0.24999999999999994,
+          "maximum_after10": 0.15000000000000036,
+          "gaps": []
+        },
+        "6": {
+          "timestamp_count": 14603,
+          "gap_count": 14602,
+          "p50": 0.01999999999999602,
+          "p90": 0.030000000000001137,
+          "p99": 0.040000000000000924,
+          "maximum": 0.33000000000000007,
+          "maximum_after10": 0.15000000000000036,
+          "gaps": [
+            {
+              "start": "2024-07-05 09:30:00.600000",
+              "end": "2024-07-05 09:30:00.930000",
+              "start_seconds": 0.6,
+              "end_seconds": 0.93,
+              "seconds": 0.33000000000000007,
+              "sequence_before_max": 202401,
+              "sequence_after_min": 202402,
+              "sequence_jump": 1,
+              "R100": 23627.128598884112,
+              "R1s": 49617.480000000025
+            }
+          ]
+        }
+      },
+      "reference_zero_shape_seconds": [],
+      "input_receipt": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-07-05/receipt.json"
+    },
+    {
+      "date": "2024-07-08",
+      "view": "channel-adjacent distinct timestamps",
+      "minimum_report_gap": 0.3,
+      "channels": {
+        "1": {
+          "timestamp_count": 14244,
+          "gap_count": 14243,
+          "p50": 0.019999999999999574,
+          "p90": 0.030000000000001137,
+          "p99": 0.04999999999999716,
+          "maximum": 0.26,
+          "maximum_after10": 0.16999999999999993,
+          "gaps": []
+        },
+        "2": {
+          "timestamp_count": 15434,
+          "gap_count": 15433,
+          "p50": 0.01999999999999602,
+          "p90": 0.02999999999999936,
+          "p99": 0.040000000000000036,
+          "maximum": 0.39,
+          "maximum_after10": 0.15000000000000036,
+          "gaps": [
+            {
+              "start": "2024-07-08 09:30:00.370000",
+              "end": "2024-07-08 09:30:00.760000",
+              "start_seconds": 0.37,
+              "end_seconds": 0.76,
+              "seconds": 0.39,
+              "sequence_before_max": 196719,
+              "sequence_after_min": 196720,
+              "sequence_jump": 1,
+              "R100": 37528.02899588732,
+              "R1s": 61271.535
+            }
+          ]
+        },
+        "3": {
+          "timestamp_count": 14650,
+          "gap_count": 14649,
+          "p50": 0.01999999999999602,
+          "p90": 0.030000000000001137,
+          "p99": 0.04000000000000625,
+          "maximum": 0.32000000000000006,
+          "maximum_after10": 0.120000000000001,
+          "gaps": [
+            {
+              "start": "2024-07-08 09:30:00.470000",
+              "end": "2024-07-08 09:30:00.790000",
+              "start_seconds": 0.47,
+              "end_seconds": 0.79,
+              "seconds": 0.32000000000000006,
+              "sequence_before_max": 186727,
+              "sequence_after_min": 186728,
+              "sequence_jump": 1,
+              "R100": 28411.851381596513,
+              "R1s": 50274.080000000016
+            }
+          ]
+        },
+        "4": {
+          "timestamp_count": 18162,
+          "gap_count": 18161,
+          "p50": 0.01999999999998181,
+          "p90": 0.020000000000010232,
+          "p99": 0.030000000000001137,
+          "maximum": 0.1499999999999999,
+          "maximum_after10": 0.0800000000000125,
+          "gaps": []
+        },
+        "5": {
+          "timestamp_count": 13720,
+          "gap_count": 13719,
+          "p50": 0.020000000000010232,
+          "p90": 0.030000000000001137,
+          "p99": 0.04000000000000625,
+          "maximum": 0.20999999999999996,
+          "maximum_after10": 0.15000000000000036,
+          "gaps": []
+        },
+        "6": {
+          "timestamp_count": 14552,
+          "gap_count": 14551,
+          "p50": 0.01999999999999602,
+          "p90": 0.030000000000001137,
+          "p99": 0.04999999999999716,
+          "maximum": 0.47000000000000003,
+          "maximum_after10": 0.16999999999999993,
+          "gaps": [
+            {
+              "start": "2024-07-08 09:30:00.320000",
+              "end": "2024-07-08 09:30:00.790000",
+              "start_seconds": 0.32,
+              "end_seconds": 0.79,
+              "seconds": 0.47000000000000003,
+              "sequence_before_max": 217223,
+              "sequence_after_min": 217224,
+              "sequence_jump": 1,
+              "R100": 47268.51615183895,
+              "R1s": 73840.05500000001
+            }
+          ]
+        }
+      },
+      "reference_zero_shape_seconds": [],
+      "input_receipt": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-07-08/receipt.json"
+    },
+    {
+      "date": "2024-08-06",
+      "view": "channel-adjacent distinct timestamps",
+      "minimum_report_gap": 0.3,
+      "channels": {
+        "1": {
+          "timestamp_count": 12984,
+          "gap_count": 12983,
+          "p50": 0.020000000000010232,
+          "p90": 0.030000000000001137,
+          "p99": 0.07180000000000283,
+          "maximum": 0.1899999999999995,
+          "maximum_after10": 0.1899999999999995,
+          "gaps": []
+        },
+        "2": {
+          "timestamp_count": 12926,
+          "gap_count": 12925,
+          "p50": 0.020000000000010232,
+          "p90": 0.030000000000001137,
+          "p99": 0.05999999999999872,
+          "maximum": 0.27999999999999997,
+          "maximum_after10": 0.23000000000000043,
+          "gaps": []
+        },
+        "3": {
+          "timestamp_count": 11005,
+          "gap_count": 11004,
+          "p50": 0.020000000000038654,
+          "p90": 0.03999999999999204,
+          "p99": 0.14000000000000057,
+          "maximum": 0.41000000000000003,
+          "maximum_after10": 0.19999999999998863,
+          "gaps": [
+            {
+              "start": "2024-08-06 09:30:00.380000",
+              "end": "2024-08-06 09:30:00.790000",
+              "start_seconds": 0.38,
+              "end_seconds": 0.79,
+              "seconds": 0.41000000000000003,
+              "sequence_before_max": 264437,
+              "sequence_after_min": 264438,
+              "sequence_jump": 1,
+              "R100": 57389.606915609314,
+              "R1s": 81352.81500000002
+            }
+          ]
+        },
+        "4": {
+          "timestamp_count": 15938,
+          "gap_count": 15937,
+          "p50": 0.01999999999999602,
+          "p90": 0.02999999999999403,
+          "p99": 0.0400000000000027,
+          "maximum": 0.1899999999999995,
+          "maximum_after10": 0.0999999999999659,
+          "gaps": []
+        },
+        "5": {
+          "timestamp_count": 10803,
+          "gap_count": 10802,
+          "p50": 0.029999999999972715,
+          "p90": 0.03999999999999204,
+          "p99": 0.14000000000000012,
+          "maximum": 1.42,
+          "maximum_after10": 0.23999999999999488,
+          "gaps": [
+            {
+              "start": "2024-08-06 09:30:00.380000",
+              "end": "2024-08-06 09:30:01.800000",
+              "start_seconds": 0.38,
+              "end_seconds": 1.8,
+              "seconds": 1.42,
+              "sequence_before_max": 280289,
+              "sequence_after_min": 280295,
+              "sequence_jump": 6,
+              "R100": 142799.0328578435,
+              "R1s": 183599.72999999998
+            }
+          ]
+        },
+        "6": {
+          "timestamp_count": 12967,
+          "gap_count": 12966,
+          "p50": 0.020000000000010232,
+          "p90": 0.030000000000001137,
+          "p99": 0.11000000000000035,
+          "maximum": 0.24999999999999994,
+          "maximum_after10": 0.1899999999999995,
+          "gaps": []
+        }
+      },
+      "reference_zero_shape_seconds": [],
+      "input_receipt": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-08-06/receipt.json"
+    },
+    {
+      "date": "2026-06-30",
+      "view": "channel-adjacent distinct timestamps",
+      "minimum_report_gap": 0.3,
+      "channels": {
+        "1": {
+          "timestamp_count": 7245,
+          "gap_count": 7244,
+          "p50": 0.030000000000001137,
+          "p90": 0.060000000000002274,
+          "p99": 0.1700000000000017,
+          "maximum": 1.3599999999999999,
+          "maximum_after10": 0.27000000000001023,
+          "gaps": [
+            {
+              "start": "2026-06-30 09:30:00.520000",
+              "end": "2026-06-30 09:30:01.880000",
+              "start_seconds": 0.52,
+              "end_seconds": 1.88,
+              "seconds": 1.3599999999999999,
+              "sequence_before_max": 453122,
+              "sequence_after_min": 453123,
+              "sequence_jump": 1,
+              "R100": 167152.38713272224,
+              "R1s": 219313.68
+            }
+          ]
+        },
+        "2": {
+          "timestamp_count": 7924,
+          "gap_count": 7923,
+          "p50": 0.030000000000001137,
+          "p90": 0.05000000000001137,
+          "p99": 0.16000000000000014,
+          "maximum": 1.52,
+          "maximum_after10": 0.18999999999999773,
+          "gaps": [
+            {
+              "start": "2026-06-30 09:30:00.520000",
+              "end": "2026-06-30 09:30:02.040000",
+              "start_seconds": 0.52,
+              "end_seconds": 2.04,
+              "seconds": 1.52,
+              "sequence_before_max": 455356,
+              "sequence_after_min": 455359,
+              "sequence_jump": 3,
+              "R100": 180425.91780234716,
+              "R1s": 233886.83999999997
+            }
+          ]
+        },
+        "3": {
+          "timestamp_count": 7493,
+          "gap_count": 7492,
+          "p50": 0.030000000000001137,
+          "p90": 0.060000000000002274,
+          "p99": 0.16999999999999993,
+          "maximum": 1.4799999999999998,
+          "maximum_after10": 0.19000000000000128,
+          "gaps": [
+            {
+              "start": "2026-06-30 09:30:00.530000",
+              "end": "2026-06-30 09:30:02.010000",
+              "start_seconds": 0.53,
+              "end_seconds": 2.01,
+              "seconds": 1.4799999999999998,
+              "sequence_before_max": 499162,
+              "sequence_after_min": 499163,
+              "sequence_jump": 1,
+              "R100": 175790.74423323618,
+              "R1s": 228923.46
+            }
+          ]
+        },
+        "4": {
+          "timestamp_count": 9679,
+          "gap_count": 9678,
+          "p50": 0.030000000000001137,
+          "p90": 0.04000000000000625,
+          "p99": 0.1022999999999966,
+          "maximum": 0.3400000000000034,
+          "maximum_after10": 0.3400000000000034,
+          "gaps": [
+            {
+              "start": "2026-06-30 09:33:31.370000",
+              "end": "2026-06-30 09:33:31.710000",
+              "start_seconds": 211.37,
+              "end_seconds": 211.71,
+              "seconds": 0.3400000000000034,
+              "sequence_before_max": 1878561,
+              "sequence_after_min": 1878563,
+              "sequence_jump": 2,
+              "R100": 4840.955970454961,
+              "R1s": 4593.060000000056
+            }
+          ]
+        },
+        "5": {
+          "timestamp_count": 7471,
+          "gap_count": 7470,
+          "p50": 0.030000000000001137,
+          "p90": 0.060000000000002274,
+          "p99": 0.16000000000000014,
+          "maximum": 0.6500000000000001,
+          "maximum_after10": 0.22999999999998977,
+          "gaps": [
+            {
+              "start": "2026-06-30 09:30:00.520000",
+              "end": "2026-06-30 09:30:00.960000",
+              "start_seconds": 0.52,
+              "end_seconds": 0.96,
+              "seconds": 0.43999999999999995,
+              "sequence_before_max": 495600,
+              "sequence_after_min": 495601,
+              "sequence_jump": 1,
+              "R100": 73960.68557819264,
+              "R1s": 122588.39999999997
+            },
+            {
+              "start": "2026-06-30 09:30:00.960000",
+              "end": "2026-06-30 09:30:01.610000",
+              "start_seconds": 0.96,
+              "end_seconds": 1.61,
+              "seconds": 0.6500000000000001,
+              "sequence_before_max": 495665,
+              "sequence_after_min": 495666,
+              "sequence_jump": 1,
+              "R100": 72952.68443283148,
+              "R1s": 70467.51000000001
+            }
+          ]
+        },
+        "6": {
+          "timestamp_count": 7924,
+          "gap_count": 7923,
+          "p50": 0.030000000000001137,
+          "p90": 0.05000000000001137,
+          "p99": 0.16000000000000014,
+          "maximum": 1.76,
+          "maximum_after10": 0.22999999999998977,
+          "gaps": [
+            {
+              "start": "2026-06-30 09:30:00.550000",
+              "end": "2026-06-30 09:30:02.310000",
+              "start_seconds": 0.55,
+              "end_seconds": 2.31,
+              "seconds": 1.76,
+              "sequence_before_max": 483740,
+              "sequence_after_min": 483741,
+              "sequence_jump": 1,
+              "R100": 198675.30282897176,
+              "R1s": 245124.06
+            }
+          ]
+        }
+      },
+      "reference_zero_shape_seconds": [],
+      "input_receipt": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2026-06-30/receipt.json"
+    }
+  ],
+  "query_count": 0,
+  "seconds": 15.391210819594562
+}

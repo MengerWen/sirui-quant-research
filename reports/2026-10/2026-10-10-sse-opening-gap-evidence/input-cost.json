@@ -1,0 +1,234 @@
+{
+  "schema_version": "sse-six-day-gap-input-cost-v1",
+  "input_files": [
+    {
+      "market": "XSHG",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-01-02/order.parquet",
+      "sha256": "acd41bd8be6c23fa4d305e4cd4afcf0ff7e278cb80da60e7e9c338e3674d3a84",
+      "bytes": 28942799
+    },
+    {
+      "market": "XSHG",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-01-02/trade.parquet",
+      "sha256": "9262b6ec03d25cbb4490d9af6abdc72249c6e563b90c80cd84040dbc94be1b94",
+      "bytes": 17162953
+    },
+    {
+      "market": "XSHG",
+      "table": "cancel",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-01-02/cancel.parquet",
+      "sha256": "77d432db42b90c6e3875eb2ce696f6a42a4aea2385461ca65091b882dadfef78",
+      "bytes": 7645128
+    },
+    {
+      "market": "XSHG",
+      "table": "observations",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-01-02/target-points.parquet",
+      "sha256": "8aec537f94b23540139ae1be6fea0cc6189d50802a2eb05a5df6d3c0e6749e34",
+      "bytes": 45312720
+    },
+    {
+      "market": "XSHE",
+      "table": "observations",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-01-02/reference.parquet",
+      "sha256": "b7f86817fd866af8fb1eb49ff09e705f11c0b293b8da3f6642cfb18e389518af",
+      "bytes": 3573722
+    },
+    {
+      "market": "XSHG",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-06-12/order.parquet",
+      "sha256": "ec91b0d8698dd8f1dcf32c51002fbe65fe702cac4315f564478bb24905efb712",
+      "bytes": 25052363
+    },
+    {
+      "market": "XSHG",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-06-12/trade.parquet",
+      "sha256": "4b0dbf4f375b526da9ffb6c3d3608c1b5100cc42d7c42c9e6df9a1dae6fcea6b",
+      "bytes": 14281155
+    },
+    {
+      "market": "XSHG",
+      "table": "cancel",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-06-12/cancel.parquet",
+      "sha256": "e561a03844d5347073bd9194671ad94a8950bd7d950c347e8c8d90851914ee6c",
+      "bytes": 6201950
+    },
+    {
+      "market": "XSHG",
+      "table": "observations",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-06-12/target-points.parquet",
+      "sha256": "cd0f87017ad564feef6ebe2341910eaf5b2c9a5748b66865bdaf389efe4e2132",
+      "bytes": 39641882
+    },
+    {
+      "market": "XSHE",
+      "table": "observations",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-06-12/reference.parquet",
+      "sha256": "d7361532844c9556c0cc55aa95e91544e6245a453d29606258637f9e9515fb01",
+      "bytes": 3043537
+    },
+    {
+      "market": "XSHG",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-07-05/order.parquet",
+      "sha256": "68fdb27482ae4074af986d8f6c59fb1c07ad2da981b50d31cc98a44af657c858",
+      "bytes": 21726745
+    },
+    {
+      "market": "XSHG",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-07-05/trade.parquet",
+      "sha256": "d061ff6dd9398b85a1271d611fbb39848e350d5b6d9bfe70ce5059a69b4e979a",
+      "bytes": 12838748
+    },
+    {
+      "market": "XSHG",
+      "table": "cancel",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-07-05/cancel.parquet",
+      "sha256": "ecda26f074e0cda6b647166b8c2bab1877ef2a2182715e6d5b405f5ac7fac3c1",
+      "bytes": 6080647
+    },
+    {
+      "market": "XSHG",
+      "table": "observations",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-07-05/target-points.parquet",
+      "sha256": "236881d42b39dc59ec371d08e97877c4e6de77075edc2c333af6c85d7f309784",
+      "bytes": 35169928
+    },
+    {
+      "market": "XSHE",
+      "table": "observations",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-07-05/reference.parquet",
+      "sha256": "8b41c1f3b02134f4e3de00c5d4ce30f3f82388e624fa92b78c099a87f1e98a20",
+      "bytes": 2425634
+    },
+    {
+      "market": "XSHG",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-07-08/order.parquet",
+      "sha256": "418d821e5d6bb3139fe5df56cad2cff3fb314bb7acf5d5fe8908625154014df8",
+      "bytes": 22718092
+    },
+    {
+      "market": "XSHG",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-07-08/trade.parquet",
+      "sha256": "706c8accb3acf0333f40f4a9defc1c2cf97923f1b27f61f3dfce20524913309a",
+      "bytes": 13069325
+    },
+    {
+      "market": "XSHG",
+      "table": "cancel",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-07-08/cancel.parquet",
+      "sha256": "f759533f734a5bc40e256b2e97a167ec714e9661e2c9f1c9992f99abb5d941d1",
+      "bytes": 6032327
+    },
+    {
+      "market": "XSHG",
+      "table": "observations",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-07-08/target-points.parquet",
+      "sha256": "3c6bfd92a9c94d0248d0d423aee7a0476190dedbe81810f60840ca7858b4f7b1",
+      "bytes": 36181630
+    },
+    {
+      "market": "XSHE",
+      "table": "observations",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-07-08/reference.parquet",
+      "sha256": "0bd3d183f331afd08c6cf2134d21507e43dc25b417e468a593899438d58d1cb2",
+      "bytes": 2439878
+    },
+    {
+      "market": "XSHG",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-08-06/order.parquet",
+      "sha256": "4a49d3227c492c13b2e4243213247bbc0733762334e9b734d91a04cf579de906",
+      "bytes": 28744374
+    },
+    {
+      "market": "XSHG",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-08-06/trade.parquet",
+      "sha256": "2a2d6c5811ccf4f14b9869e984745dfd96c4f16c545940aad50087aad1387395",
+      "bytes": 17759851
+    },
+    {
+      "market": "XSHG",
+      "table": "cancel",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-08-06/cancel.parquet",
+      "sha256": "13e9f496106ca825e5b5bca0abb61d4a957273b76693303bc44f599f1f563b4e",
+      "bytes": 8315217
+    },
+    {
+      "market": "XSHG",
+      "table": "observations",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-08-06/target-points.parquet",
+      "sha256": "33d770ba30471552cf01096452a60e897f42bfff4a612942903666be4b0f78b9",
+      "bytes": 43819870
+    },
+    {
+      "market": "XSHE",
+      "table": "observations",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2024-08-06/reference.parquet",
+      "sha256": "9a631e922ec3af0d83396351c51b0c084528e205d6983c4d5beee1277b69f9c3",
+      "bytes": 3438458
+    },
+    {
+      "market": "XSHG",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-clock-sequence-20261010/full/order.parquet",
+      "sha256": "271f26807a18a97b4ded9d8382f3060cffca7a13ccea5056cbf4609fcafe23b4",
+      "bytes": 76119255
+    },
+    {
+      "market": "XSHG",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-clock-sequence-20261010/full/trade.parquet",
+      "sha256": "fc0b40df343c5cb7818bb3c4d26206ba98bbceba0f5d6028b5f5193742c01813",
+      "bytes": 42001455
+    },
+    {
+      "market": "XSHG",
+      "table": "cancel",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-clock-sequence-20261010/full/cancel.parquet",
+      "sha256": "73081f4b03bcb412543abcf43aeaf0e7bc2a12e74e07c55967a521c7e6de120f",
+      "bytes": 21184825
+    },
+    {
+      "market": "XSHG",
+      "table": "observations",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2026-06-30/target-points.parquet",
+      "sha256": "2e98b2d65c98f4e90c39e8d03d2d5b8738df96708ee04f3bc48e4a093a46f31d",
+      "bytes": 64967980
+    },
+    {
+      "market": "XSHE",
+      "table": "reference",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-clock-runtime-20261010/clock-only/sse-clock/2026-06-30/reference.parquet",
+      "sha256": "f43e022f11e3300af1030ced4a6b34e89718c2ed3463f8e8aee57e29134bdf6b",
+      "bytes": 5997206
+    },
+    {
+      "market": "XSHE",
+      "table": "observations",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2026-06-30/reference.parquet",
+      "sha256": "13ce891ac3c11edf80968d9c807f9b12780490999ccca95ae6229a8791fd98cb",
+      "bytes": 5997214
+    }
+  ],
+  "markets": {
+    "XSHG": {
+      "query_count": 158,
+      "bytes_read": 1448945850,
+      "read_rows": 36059945
+    },
+    "XSHE": {
+      "query_count": 195,
+      "bytes_read": 1938904097,
+      "read_rows": 44611823
+    }
+  }
+}
