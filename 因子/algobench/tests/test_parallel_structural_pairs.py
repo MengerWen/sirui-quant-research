@@ -8,6 +8,32 @@ import pytest
 from algobench.formal_bbo_matching import BboMatchingResult
 from algobench.formal_pairing import PairCandidateBuildStats
 from algobench.formal_parallel_structural_pairs import merge_shards, _freeze_input
+from algobench.formal_parallel_structural_pairs import structural_cpu_slot, suspended_structural_cpu_slot
+
+
+def _single_slot_child(root, queue):
+    with structural_cpu_slot(root, capacity=1):
+        queue.put("admitted")
+
+
+@pytest.mark.skipif("fork" not in mp.get_all_start_methods(), reason="local Linux file locks and fork")
+def test_waiting_parent_releases_its_slot_before_fork_and_reacquires_before_reduce(tmp_path):
+    context = mp.get_context("fork")
+    queue = context.Queue()
+    root = tmp_path/"cpu_slots"
+    with structural_cpu_slot(root, capacity=1):
+        with suspended_structural_cpu_slot():
+            child = context.Process(target=_single_slot_child, args=(root, queue))
+            child.start()
+            try:
+                assert queue.get(timeout=5) == "admitted"
+                child.join(timeout=5)
+                assert child.exitcode == 0
+            finally:
+                if child.is_alive():
+                    child.terminate(); child.join(timeout=5)
+        assert root.is_dir()
+    queue.close()
 
 
 def _stats(count):

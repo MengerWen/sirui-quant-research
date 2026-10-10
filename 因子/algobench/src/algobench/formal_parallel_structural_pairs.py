@@ -6,11 +6,43 @@ from dataclasses import fields, is_dataclass
 import os
 from pathlib import Path
 import time
+import threading
 
 import numpy as np
 import pandas as pd
 
 _FORK_INPUT = None
+_CURRENT_CPU_SLOT = threading.local()
+
+
+class _CpuSlot:
+    def __init__(self, root, capacity):
+        self.handles = [(root / f"slot-{i:02d}.lock").open("a+b") for i in range(capacity)]
+        self.acquired = None
+
+    def acquire(self):
+        import fcntl
+        while self.acquired is None:
+            for handle in self.handles:
+                try:
+                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    self.acquired = handle
+                    break
+                except BlockingIOError:
+                    pass
+            if self.acquired is None:
+                time.sleep(.05)
+
+    def release(self):
+        import fcntl
+        if self.acquired is not None:
+            fcntl.flock(self.acquired, fcntl.LOCK_UN)
+            self.acquired = None
+
+    def close(self):
+        self.release()
+        for handle in self.handles:
+            handle.close()
 
 
 @contextmanager
@@ -18,30 +50,35 @@ def structural_cpu_slot(root, capacity=12):
     if root is None:
         yield
         return
-    import fcntl
     root = Path(root).resolve()
     if "hdd-store" in root.parts:
         raise ValueError("structural CPU slots require local file locks")
     root.mkdir(parents=True, exist_ok=True)
-    handles = [(root / f"slot-{i:02d}.lock").open("a+b") for i in range(capacity)]
-    acquired = None
+    slot = _CpuSlot(root, capacity)
+    previous = getattr(_CURRENT_CPU_SLOT, "lease", None)
     try:
-        while acquired is None:
-            for handle in handles:
-                try:
-                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    acquired = handle
-                    break
-                except BlockingIOError:
-                    pass
-            if acquired is None:
-                time.sleep(.05)
+        slot.acquire()
+        _CURRENT_CPU_SLOT.lease = slot
         yield
     finally:
-        if acquired is not None:
-            fcntl.flock(acquired, fcntl.LOCK_UN)
-        for handle in handles:
-            handle.close()
+        _CURRENT_CPU_SLOT.lease = previous
+        slot.close()
+
+
+@contextmanager
+def suspended_structural_cpu_slot():
+    """父进程等待分片时交还名额，归约前重新取得，避免耗尽名额后互等。"""
+    slot = getattr(_CURRENT_CPU_SLOT, "lease", None)
+    if slot is None:
+        yield
+        return
+    _CURRENT_CPU_SLOT.lease = None
+    slot.release()
+    try:
+        yield
+    finally:
+        slot.acquire()
+        _CURRENT_CPU_SLOT.lease = slot
 
 
 def _freeze_input(value, seen=None):
@@ -150,8 +187,9 @@ def produce_parallel_structural_pairs(*, lifecycle, prestate, context, plan, wor
     _FORK_INPUT = shared
     started = time.perf_counter()
     try:
-        with ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context("fork")) as pool:
-            shards = list(pool.map(_run_shard, range(workers)))
+        with suspended_structural_cpu_slot():
+            with ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context("fork")) as pool:
+                shards = list(pool.map(_run_shard, range(workers)))
     finally:
         _FORK_INPUT = None
     stats, result = merge_shards(shards)
