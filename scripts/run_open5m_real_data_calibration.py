@@ -454,15 +454,21 @@ def load_reusable_day_pack(
         return None
 
 
-def _prepare_f40_day_sources(source_root: Path, manifest_path: Path, manifest: Mapping[str, object]) -> Path:
+def _prepare_f40_day_sources(source_root: Path, manifest_path: Path, manifest: Mapping[str, object], telemetry=None) -> Path:
     from algobench.formal_f40_stages import archive_f40_sources, validate_f40_sources
+    started = time.perf_counter()
     archive = archive_f40_sources(source_root, manifest_path.with_name("f40_sources.tar"), manifest["sources"])
+    if telemetry is not None:
+        telemetry["f40_local_archive_seconds"] = time.perf_counter() - started
+    started = time.perf_counter()
     atomic_write_json(manifest_path, {**manifest, "archive": archive})
     validate_f40_sources(manifest_path)
+    if telemetry is not None:
+        telemetry["f40_local_validation_seconds"] = time.perf_counter() - started
     return manifest_path
 
 
-def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path) -> str:
+def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path, telemetry=None) -> str:
     from algobench.formal_f40_stages import SOURCE_SCHEMA, validate_f40_sources
     manifest = json.loads(local_manifest.read_text(encoding="utf-8"))
     validation = json.loads(local_manifest.with_name("f40_source_validation.json").read_text(encoding="utf-8"))
@@ -473,15 +479,24 @@ def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path) -> str:
     archive = manifest_path.with_name("f40_sources.tar")
     pending = archive.with_suffix(".pending")
     try:
+        started = time.perf_counter()
         shutil.copyfile(source, pending)
+        if telemetry is not None:
+            telemetry["f40_copy_to_persistent_seconds"] = time.perf_counter() - started
+        started = time.perf_counter()
         if pending.stat().st_size != manifest["archive"]["bytes"] or _sha256_file(pending) != manifest["archive"]["sha256"]:
             raise ValueError("persisted F40 archive hash mismatch")
+        if telemetry is not None:
+            telemetry["f40_persistent_staging_hash_seconds"] = time.perf_counter() - started
+        started = time.perf_counter()
         os.replace(pending, archive)
         atomic_write_json(manifest_path, manifest)
         if _sha256_file(manifest_path) != source_hash:
             raise ValueError("persisted F40 manifest hash mismatch")
         atomic_write_json(manifest_path.with_name("f40_source_validation.json"), validation)
         validate_f40_sources(manifest_path)
+        if telemetry is not None:
+            telemetry["f40_persistent_commit_and_validation_seconds"] = time.perf_counter() - started
     finally:
         pending.unlink(missing_ok=True)
     for path in (source, local_manifest, local_manifest.with_name("f40_source_validation.json")):
@@ -491,18 +506,28 @@ def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path) -> str:
 
 
 def commit_day_artifacts(pack_factory, *, output_root: Path, scratch_root: Path,
-                         f40_source_root: Path | None = None, f40_manifest=None):
+                         f40_source_root: Path | None = None, f40_manifest=None, telemetry=None):
     """Prepare independent day artifacts concurrently and publish verified bytes."""
     with ThreadPoolExecutor(max_workers=1) as preparation:
         future = None
         if f40_source_root is not None:
             manifest_path = daily_artifact_paths(output_root, str(f40_manifest["date"])).pack_path.with_name("f40_sources.json")
             local_manifest = f40_source_root.parent / "f40_publication" / "f40_sources.json"
-            future = preparation.submit(_prepare_f40_day_sources, f40_source_root, local_manifest, f40_manifest)
+            future = preparation.submit(_prepare_f40_day_sources, f40_source_root, local_manifest, f40_manifest, telemetry)
+        started = time.perf_counter()
         pack = pack_factory()
+        if telemetry is not None:
+            telemetry["day_support_merge_seconds"] = time.perf_counter() - started
+        started = time.perf_counter()
         paths = commit_day_pack(pack, output_root=output_root, scratch_root=scratch_root)
+        if telemetry is not None:
+            telemetry["day_pack_commit_seconds"] = time.perf_counter() - started
         if future is not None:
-            source_hash = _persist_f40_day_sources(future.result(), manifest_path)
+            started = time.perf_counter()
+            prepared = future.result()
+            if telemetry is not None:
+                telemetry["f40_prepare_wait_seconds"] = time.perf_counter() - started
+            source_hash = _persist_f40_day_sources(prepared, manifest_path, telemetry)
             receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
             atomic_write_json(paths.receipt_path, {**receipt, "f40_sources_sha256": source_hash})
     return pack, paths
@@ -967,8 +992,9 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             reuse_depth_day_supports(pack, reuse_root)
         return pack
     merge_started = time.perf_counter()
+    publication_telemetry = {}
     pack, paths = commit_day_artifacts(build_pack, output_root=daily_output_root, scratch_root=args.scratch_root,
-        f40_source_root=(hot_root / "f40_sources") if f40_manifest is not None else None, f40_manifest=f40_manifest)
+        f40_source_root=(hot_root / "f40_sources") if f40_manifest is not None else None, f40_manifest=f40_manifest, telemetry=publication_telemetry)
     if any(hot_root.iterdir()):
         raise RuntimeError("scheduler left hot progress files behind")
     hot_root.rmdir()
@@ -1038,6 +1064,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             "all_worker_seconds": worker_seconds,
             "date_merge_and_write_seconds": merge_write_seconds,
         },
+        "publication_telemetry": publication_telemetry,
         "query_telemetry": query_telemetry,
         "business_command_wall_seconds": total,
         "single_day_wall_limit_seconds": SINGLE_DAY_WALL_LIMIT_SECONDS,
