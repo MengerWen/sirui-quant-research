@@ -1,0 +1,134 @@
+{
+  "schema_version": "sse-v2-r1s-acceptance-v1",
+  "mapping": "v2",
+  "reference": "R1s",
+  "query_count": 0,
+  "channel_days": 36,
+  "hard_checks": 108,
+  "passed": true,
+  "failures": [],
+  "summary": [
+    {
+      "date": "2024-01-02",
+      "channel_days": 6,
+      "passed": true,
+      "full_window": {
+        "min": 0.9951806593301639,
+        "max": 0.999805039291679
+      },
+      "seconds_10_60": {
+        "min": 1.000802344937577,
+        "max": 1.0021709141627704
+      },
+      "seconds_60_300": {
+        "min": 0.9998737310896997,
+        "max": 0.9999895059487243
+      }
+    },
+    {
+      "date": "2024-06-12",
+      "channel_days": 6,
+      "passed": true,
+      "full_window": {
+        "min": 0.9920111038895144,
+        "max": 1.0092347659302061
+      },
+      "seconds_10_60": {
+        "min": 0.9996395121239107,
+        "max": 1.0022196814983748
+      },
+      "seconds_60_300": {
+        "min": 0.9999479734665147,
+        "max": 1.0000272716652578
+      }
+    },
+    {
+      "date": "2024-07-05",
+      "channel_days": 6,
+      "passed": true,
+      "full_window": {
+        "min": 0.9904166184023491,
+        "max": 1.0048083059829909
+      },
+      "seconds_10_60": {
+        "min": 0.9990621234430832,
+        "max": 1.0018517928911541
+      },
+      "seconds_60_300": {
+        "min": 0.9999398093547763,
+        "max": 1.000047492826476
+      }
+    },
+    {
+      "date": "2024-07-08",
+      "channel_days": 6,
+      "passed": true,
+      "full_window": {
+        "min": 0.9915472026467643,
+        "max": 1.000221615584602
+      },
+      "seconds_10_60": {
+        "min": 0.9989202855389245,
+        "max": 1.0015449556480824
+      },
+      "seconds_60_300": {
+        "min": 0.9999083777433622,
+        "max": 1.00003990179433
+      }
+    },
+    {
+      "date": "2024-08-06",
+      "channel_days": 6,
+      "passed": true,
+      "full_window": {
+        "min": 0.9908569676164917,
+        "max": 1.0029738702165625
+      },
+      "seconds_10_60": {
+        "min": 1.0003239260991907,
+        "max": 1.0018490418073382
+      },
+      "seconds_60_300": {
+        "min": 0.9999153576774716,
+        "max": 1.000157934888382
+      }
+    },
+    {
+      "date": "2026-06-30",
+      "channel_days": 6,
+      "passed": true,
+      "full_window": {
+        "min": 0.9923984791263558,
+        "max": 0.9970300367962641
+      },
+      "seconds_10_60": {
+        "min": 1.0008082125808182,
+        "max": 1.0013586429800012
+      },
+      "seconds_60_300": {
+        "min": 0.9999736769867139,
+        "max": 1.0001409902588385
+      }
+    }
+  ],
+  "source_files": [
+    {
+      "path": "reports\\2026-10\\2026-10-10-sse-gap-map-evidence\\distance-matrix.csv",
+      "sha256": "8cc2fa48a20050f78e6a026da0284b7165b2595ee6c409928206ba8835bed981"
+    },
+    {
+      "path": "reports\\2026-10\\2026-10-10-sse-gap-map-evidence\\period-totals.csv",
+      "sha256": "327b3040072a83989fa0d3bdf06bf6f2b3d9165e6c6bb81bbedd604ecba37f06"
+    },
+    {
+      "path": "reports\\2026-10\\2026-10-10-sse-gap-map-evidence\\window-and-spans.csv",
+      "sha256": "7d3cb540c9cc249c0d60545e8d1c86e445b2fd621fa0fe44597cc194e1f2499c"
+    }
+  ],
+  "limits": {
+    "full_window": 0.02,
+    "seconds_10_60": 0.01,
+    "seconds_60_300": 0.01
+  },
+  "known_limit_checks": "reported_only"
+}

@@ -1,0 +1,56 @@
+{
+  "identity": {
+    "schema_version": "sse-sequence-gap-clock-v3",
+    "date": "2026-06-30",
+    "pool_rule": "sse-formal-pit-szse-pre0930-top3-per-channel-v3",
+    "segment_seconds": 1.0,
+    "code_revision": "206a63f6d001f3e004737b01ea38509344aaaaaf",
+    "cutoff_exclusive": "2026-06-30 09:35:00",
+    "fields": [
+      "seq",
+      "channel_no",
+      "code",
+      "data_time",
+      "seq_min"
+    ],
+    "target_rate_basis": "sequence",
+    "mapping": "v2",
+    "gap_seconds": 0.3,
+    "within_second_reference": "R100-100ms-positive-sequence-channel-median-v1",
+    "input_hashes": {
+      "reference": "6243e23a3d0736c473bae627def45b93a24f6208d167ef6db4a46dc1d9a6cec0",
+      "target": "066b13b6862135fce248c8fa267091c5e04767da2a77af0c83f2061500f66509"
+    },
+    "target_pool_identity": {
+      "schema_version": "xshg-pit-reference-v1",
+      "manifest_sha256": "a0e36df4a67fd4672227b0c3ab98b7bfb81f63f083126359ab00563297fd3ce5",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1"
+    }
+  },
+  "reused": false,
+  "query_telemetry": [],
+  "query_count": 0,
+  "input_files": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-opening-gap-clock-20261010/inputs/2026-06-30/reference.parquet",
+      "sha256": "13ce891ac3c11edf80968d9c807f9b12780490999ccca95ae6229a8791fd98cb",
+      "bytes": 5997214
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-clock-sequence-20261010/full/order.parquet",
+      "sha256": "271f26807a18a97b4ded9d8382f3060cffca7a13ccea5056cbf4609fcafe23b4",
+      "bytes": 76119255
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-clock-sequence-20261010/full/trade.parquet",
+      "sha256": "fc0b40df343c5cb7818bb3c4d26206ba98bbceba0f5d6028b5f5193742c01813",
+      "bytes": 42001455
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-clock-sequence-20261010/full/cancel.parquet",
+      "sha256": "73081f4b03bcb412543abcf43aeaf0e7bc2a12e74e07c55967a521c7e6de120f",
+      "bytes": 21184825
+    }
+  ],
+  "seconds": 33.475059527903795
+}

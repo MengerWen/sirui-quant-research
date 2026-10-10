@@ -29,7 +29,7 @@ def inputs(gap=True):
 
 
 def test_batch_gap_batch_assigns_exact_r100_endpoint_mass_and_keeps_second_anchors():
-    ref,target=inputs();profiles,proof=calibrate_clock_profiles(ref,target,day=DAY)
+    ref,target=inputs();profiles,proof=calibrate_clock_profiles(ref,target,day=DAY,mapping='v3')
     p=profiles[5];clock=reference_clocks(ref,DAY)
     assert p.map_sequence(127)-p.map_sequence(120)==pytest.approx(
         float(cumulative_reference(1.8,clock)-cumulative_reference(.2,clock)))
@@ -43,7 +43,7 @@ def test_batch_gap_batch_assigns_exact_r100_endpoint_mass_and_keeps_second_ancho
 def test_continuous_publication_has_identical_v2_and_v3_map_and_window_extrapolation():
     ref,target=inputs(False)
     a,_=calibrate_clock_profiles(ref,target,day=DAY,mapping='v2')
-    b,proof=calibrate_clock_profiles(ref,target,day=DAY)
+    b,proof=calibrate_clock_profiles(ref,target,day=DAY,mapping='v3')
     assert a==b and proof['target_channels'][5]['gap_nodes']==[]
     p=b[5];s1,s2=p.native_boundaries[0],p.native_boundaries[-1]
     assert p.map_sequence(s1-10)==pytest.approx(p.equivalent_boundaries[0]-10*p.default)
@@ -51,7 +51,7 @@ def test_continuous_publication_has_identical_v2_and_v3_map_and_window_extrapola
 
 
 def test_gap_map_preserves_integer_uniqueness_and_execution_entry_slot():
-    ref,target=inputs();p=calibrate_clock_profiles(ref,target,day=DAY)[0][5]
+    ref,target=inputs();p=calibrate_clock_profiles(ref,target,day=DAY,mapping='v3')[0][5]
     seq=np.arange(120,150);stamps=pd.Series(pd.Timestamp(DAY+' 09:30:01.8'),index=range(len(seq)))
     assert np.all(np.diff(profiled_sequence(seq,stamps,p))>0)
     order,trade,cancel=tables(book(),[(130,'09:30:01.8',10,2,'B',600,10.)],[(160,'09:30:02',1,'B',500)])
@@ -62,25 +62,25 @@ def test_gap_map_preserves_integer_uniqueness_and_execution_entry_slot():
 
 def test_gap_cache_binds_threshold_mapping_timestamp_minima_and_rejects_v2(tmp_path):
     ref,target=inputs();path=tmp_path/'clock.json'
-    bind_clock(path,ref,target,day=DAY,revision='science')
+    bind_clock(path,ref,target,day=DAY,revision='science',mapping='v3')
     for change in (dict(gap_seconds=.4),dict(mapping='v2')):
         with pytest.raises(ValueError,match='identity'):
-            bind_clock(path,ref,target,day=DAY,revision='science',resume=True,**change)
+            bind_clock(path,ref,target,day=DAY,revision='science',resume=True,**{**dict(mapping='v3'),**change})
     changed=target.copy();changed.loc[3,'seq_min']+=1
     with pytest.raises(ValueError,match='identity'):
-        bind_clock(path,ref,changed,day=DAY,revision='science',resume=True)
+        bind_clock(path,ref,changed,day=DAY,revision='science',mapping='v3',resume=True)
     doc=json.loads(path.read_text());doc['schema_version']='sse-sequence-boundary-clock-v2'
     path.write_text(json.dumps(doc))
     with pytest.raises(ValueError,match='schema/date'):load_clock_profiles(path,day=DAY)
 
 
 def test_gap_map_ignores_all_payload_at_causal_cutoff_and_rejects_overlapping_extrema():
-    ref,target=inputs();expected=calibrate_clock_profiles(ref,target,day=DAY)[0]
+    ref,target=inputs();expected=calibrate_clock_profiles(ref,target,day=DAY,mapping='v3')[0]
     future=pd.DataFrame([dict(code='bad',seq='bad',seq_min='bad',channel_no='bad',data_time=DAY+' 09:35:00')])
-    actual=calibrate_clock_profiles(pd.concat([ref,future]),pd.concat([target,future]),day=DAY)[0]
+    actual=calibrate_clock_profiles(pd.concat([ref,future]),pd.concat([target,future]),day=DAY,mapping='v3')[0]
     assert actual==expected
     target.loc[3,'seq_min']=119
-    with pytest.raises(ValueError,match='strictly'):calibrate_clock_profiles(ref,target,day=DAY)
+    with pytest.raises(ValueError,match='strictly'):calibrate_clock_profiles(ref,target,day=DAY,mapping='v3')
 
 
 def test_timestamp_adjacent_audit_counts_batches_and_all_four_reference_comparisons():
@@ -115,3 +115,16 @@ def test_acceptance_uses_sparse_reporting_and_exact_deviation_increase_gates():
     assert any(f['gate']=='e' for f in acceptance({'5':ch})['failures']['v3'])
     ch=accepted_channel();ch['periods'][PERIODS[0]]['comparisons']['v3_R100']['weighted_ratio']=.9999
     assert any(f['gate']=='d' for f in acceptance({'5':ch})['failures']['v3'])
+
+
+def test_default_clock_uses_second_boundary_v2_and_v3_remains_explicit(tmp_path):
+    ref,target=inputs()
+    default,proof=calibrate_clock_profiles(ref,target,day=DAY)
+    v2,_=calibrate_clock_profiles(ref,target,day=DAY,mapping='v2')
+    v3,_=calibrate_clock_profiles(ref,target,day=DAY,mapping='v3')
+    assert default==v2 and default!=v3 and proof['mapping']=='v2'
+    assert len(default[5].native_boundaries)==301
+    _,identity,_=bind_clock(tmp_path/'clock.json',ref,target,day=DAY,revision='science')
+    assert identity['mapping']=='v2'
+    with pytest.raises(ValueError,match='identity'):
+        bind_clock(tmp_path/'clock.json',ref,target,day=DAY,revision='science',mapping='v3',resume=True)

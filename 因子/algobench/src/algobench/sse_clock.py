@@ -67,7 +67,7 @@ def channel_rates(frame, *, day, start="09:30:00", cutoff="09:35:00", bucket_sec
 
 
 def calibrate_clock_profiles(szse, sse, *, day, bucket_seconds=DEFAULT_BUCKET_SECONDS, target_message_rates=None,
-                             mapping='v3',gap_seconds=DEFAULT_GAP_SECONDS):
+                             mapping='v2',gap_seconds=DEFAULT_GAP_SECONDS):
     if target_message_rates is not None:
         raise ValueError('messages clock basis is incompatible with the native-sequence adapter unit')
     if mapping not in ('v2','v3') or not np.isfinite(gap_seconds) or gap_seconds<=0:
@@ -136,7 +136,7 @@ def calibrate_clock_profiles(szse, sse, *, day, bucket_seconds=DEFAULT_BUCKET_SE
 
 
 def fetch_clock_profiles(day, *, reference_codes, sse_codes, bucket_seconds=DEFAULT_BUCKET_SECONDS, telemetry_sink=None,
-                         mapping='v3',gap_seconds=DEFAULT_GAP_SECONDS):
+                         mapping='v2',gap_seconds=DEFAULT_GAP_SECONDS):
     """Read bounded single-day pages of only the four clock fields through the gateway."""
     from .paths import ensure_reuse_paths
     ensure_reuse_paths()

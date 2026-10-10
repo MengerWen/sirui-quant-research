@@ -17,7 +17,7 @@ def main():
     parser.add_argument('--reference-code', action='append', required=True)
     parser.add_argument('--sse-code', action='append', required=True)
     parser.add_argument('--bucket-seconds', type=float, default=DEFAULT_BUCKET_SECONDS)
-    parser.add_argument('--mapping',choices=('v2','v3'),default='v3')
+    parser.add_argument('--mapping',choices=('v2','v3'),default='v2')
     parser.add_argument('--gap-seconds',type=float,default=.3)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()

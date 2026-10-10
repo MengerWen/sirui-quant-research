@@ -159,14 +159,14 @@ def run(args):
                 revision=revision,bucket_seconds=args.clock_bucket_seconds,resume=args.resume,
                 rate_basis=args.clock_rate_basis,target_codes=target_universe.code.tolist(),
                 target_pool_identity=target_universe.attrs['xshg_reference_identity'],
-                mapping=getattr(args,'clock_mapping','v3'),gap_seconds=getattr(args,'clock_gap_seconds',.3))
+                mapping=getattr(args,'clock_mapping','v2'),gap_seconds=getattr(args,'clock_gap_seconds',.3))
             return 0
         reference_codes=load_formal_universe(cfg,[args.date]).code.tolist()
         prepare_daily_clock(args.date,sse_codes=target_universe.code.tolist(),szse_codes=reference_codes,
             root=args.output_root/'sse-clock'/args.date,revision=revision,
             bucket_seconds=args.clock_bucket_seconds,resume=args.resume,rate_basis=args.clock_rate_basis,
             target_pool_identity=target_universe.attrs['xshg_reference_identity'],
-            mapping=getattr(args,'clock_mapping','v3'),gap_seconds=getattr(args,'clock_gap_seconds',.3))
+            mapping=getattr(args,'clock_mapping','v2'),gap_seconds=getattr(args,'clock_gap_seconds',.3))
         return 0
     if "formal-results" in args.output_root.resolve().parts or args.output_root.resolve() == args.scratch_root.resolve():
         raise ValueError("output and scratch must be separate physical run roots")
@@ -239,7 +239,7 @@ def run(args):
             profiles,_=prepare_daily_clock(args.date,sse_codes=sse_codes,szse_codes=reference_codes,
                 root=args.output_root/'sse-clock'/args.date,revision=revision,bucket_seconds=args.clock_bucket_seconds,
                 resume=args.resume,target_stream=target,raw_spool=spool,target_telemetry=clock_telemetry,
-                rate_basis=args.clock_rate_basis,mapping=getattr(args,'clock_mapping','v3'),gap_seconds=getattr(args,'clock_gap_seconds',.3),
+                rate_basis=args.clock_rate_basis,mapping=getattr(args,'clock_mapping','v2'),gap_seconds=getattr(args,'clock_gap_seconds',.3),
                 target_pool_identity=target_universe.attrs['xshg_reference_identity'])
         except BaseException:
             args._sse_spool_owner.cleanup()
@@ -352,7 +352,7 @@ def main(argv=None):
     parser.add_argument('--exchange',choices=('XSHE','XSHG'),default='XSHE')
     parser.add_argument('--clock-only',action='store_true',help='Generate causal XSHG clocks without parameter binding or scoring')
     parser.add_argument('--clock-bucket-seconds',type=float,default=1.)
-    parser.add_argument('--clock-mapping',choices=('v2','v3'),default='v3')
+    parser.add_argument('--clock-mapping',choices=('v2','v3'),default='v2')
     parser.add_argument('--clock-gap-seconds',type=float,default=.3)
     parser.add_argument('--clock-rate-basis',choices=('messages','sequence'),default='sequence',
         help='Native sequence boundary mapping; messages is rejected because its unit differs')

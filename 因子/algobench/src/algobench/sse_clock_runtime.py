@@ -58,7 +58,7 @@ def message_buckets(frame, day, bucket_seconds):
             for ch,g in during.groupby('channel_no')}
 
 
-def base_identity(day, revision, bucket_seconds, rate_basis='sequence',mapping='v3',gap_seconds=DEFAULT_GAP_SECONDS):
+def base_identity(day, revision, bucket_seconds, rate_basis='sequence',mapping='v2',gap_seconds=DEFAULT_GAP_SECONDS):
     if rate_basis != 'sequence':
         raise ValueError('messages clock basis is incompatible with the native-sequence adapter unit')
     if mapping not in ('v2','v3') or not np.isfinite(gap_seconds) or gap_seconds<=0:
@@ -69,7 +69,7 @@ def base_identity(day, revision, bucket_seconds, rate_basis='sequence',mapping='
 
 
 def bind_clock(path, reference, target, *, day, revision, bucket_seconds=1., resume=False, evidence=None, target_message_rates=None,target_pool_identity=None,
-               mapping='v3',gap_seconds=DEFAULT_GAP_SECONDS):
+               mapping='v2',gap_seconds=DEFAULT_GAP_SECONDS):
     """Compare causal input identities before accepting an existing profile."""
     path=Path(path)
     if target_message_rates is not None:
@@ -106,7 +106,7 @@ def research_stream(day, codes, *, upper='09:35:00', columns=None, intervals=Non
 
 def prepare_daily_clock(day, *, sse_codes, szse_codes, root, revision, bucket_seconds=1., resume=False,
         target_stream=None, raw_spool=None, reader=research_stream, target_telemetry=None, rate_basis='sequence',target_pool_identity=None,
-        mapping='v3',gap_seconds=DEFAULT_GAP_SECONDS):
+        mapping='v2',gap_seconds=DEFAULT_GAP_SECONDS):
     """Drain SSE once before scoring; retain formal inputs in a local stock spool.
 
     The persisted compact observations are company-server inputs. Resume verifies
@@ -189,7 +189,7 @@ def prepare_daily_clock(day, *, sse_codes, szse_codes, root, revision, bucket_se
 
 def prepare_saved_daily_clock(day, *, raw_root, reference_path, root, revision,
                              bucket_seconds=1., resume=False, rate_basis='sequence',target_codes=None,target_pool_identity=None,
-                             mapping='v3',gap_seconds=DEFAULT_GAP_SECONDS):
+                             mapping='v2',gap_seconds=DEFAULT_GAP_SECONDS):
     """Clock-only from retained company-server observations, with no reader."""
     from .sse_clock_gaps import compact_observations
     base_identity(day,revision,bucket_seconds,rate_basis,mapping,gap_seconds)

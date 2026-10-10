@@ -1,0 +1,16 @@
+{
+  "schema_version": "sse-v2-clock-seal-v1",
+  "accepted": true,
+  "config_sha256": "dd754f532fba25e7474c783479c75b7ac12c08a5b71700ab5c8ae79ebbcd6f75",
+  "config_path": "/home/wenjie/hdd-store/outputs/sirui/sse-clock-v2-seal-20261010/clock-only/sse-clock/2026-06-30/clock.json",
+  "mapping": "v2",
+  "unit": "sequence",
+  "main_reference": "R1s",
+  "date": "2026-06-30",
+  "runtime_revision": "206a63f6d001f3e004737b01ea38509344aaaaaf",
+  "acceptance_sha256": "056f316babc0e7faac5721fb0b6e9680dac4b4af2c0cf7f469ffdf27a3d3b9df",
+  "scope_wall_seconds": 143.8771674176678,
+  "scope_peak_bytes": 3400126464,
+  "stage_seconds": 33.475059527903795,
+  "query_count": 0
+}
