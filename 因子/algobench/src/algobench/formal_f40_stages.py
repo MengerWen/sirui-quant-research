@@ -15,7 +15,8 @@ import tarfile
 import tempfile
 import shutil
 import threading
-from collections import OrderedDict
+from collections import OrderedDict, deque
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pandas as pd
@@ -322,6 +323,10 @@ def _validate_f40_table(table, expected):
         raise ValueError("F40 compact source row count mismatch")
 
 
+def _validate_f40_source_bytes(data, row):
+    _validate_f40_table(pq.ParquetFile(pa.BufferReader(data)).read(use_threads=False), row)
+
+
 def validate_f40_sources(manifest_path, *, read_only=False, release_cache=True):
     """Decode once at publication; later checks bind the verified file bytes."""
     from .ml.artifacts import atomic_write_json
@@ -341,7 +346,9 @@ def validate_f40_sources(manifest_path, *, read_only=False, release_cache=True):
     if archive:
         expected = {row["file"]: row for row in manifest["sources"]}
         found = set()
-        with f40_archive_reader(manifest_path, archive, release_cache=release_cache) as handle, tarfile.open(fileobj=handle, mode="r|") as bundle:
+        pending = deque()
+        retained = 0
+        with ThreadPoolExecutor(max_workers=4) as validation, f40_archive_reader(manifest_path, archive, release_cache=release_cache) as handle, tarfile.open(fileobj=handle, mode="r|") as bundle:
             for entry in bundle:
                 if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
                     raise ValueError("unexpected F40 archive entry")
@@ -351,7 +358,17 @@ def validate_f40_sources(manifest_path, *, read_only=False, release_cache=True):
                     data = source.read()
                 if len(data) != row["bytes"] or hashlib.sha256(data).hexdigest() != row["sha256"]:
                     raise ValueError("F40 compact source hash mismatch")
-                _validate_f40_table(pq.ParquetFile(pa.BufferReader(data)).read(), row)
+                while pending and (len(pending) >= 8 or retained + len(data) > 64 * 1024**2):
+                    future, size = pending.popleft()
+                    future.result()
+                    retained -= size
+                if len(data) > 64 * 1024**2:
+                    _validate_f40_source_bytes(data, row)
+                else:
+                    pending.append((validation.submit(_validate_f40_source_bytes, data, row), len(data)))
+                    retained += len(data)
+            for future, _ in pending:
+                future.result()
         if found != set(expected):
             raise ValueError("F40 source archive is incomplete")
     else:

@@ -295,6 +295,18 @@ def test_segmented_archive_preserves_complete_facts_and_rejects_bad_parts(tmp_pa
         assert (extracted / source["file"]).read_bytes() == expected
 
 
+def test_parallel_content_validation_requires_every_members_declared_row_counts(tmp_path):
+    from algobench.formal_f40_stages import validate_f40_sources
+    path, source = write_source(tmp_path / "sources")
+    source["orders"] += 1
+    archive = archive_f40_sources(path.parent, tmp_path / "facts.tar", [source])
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"sources": [source], "archive": archive}))
+    with pytest.raises(ValueError, match="row count mismatch"):
+        validate_f40_sources(manifest)
+    assert not manifest.with_name("f40_source_validation.json").exists()
+
+
 def test_reduced_cost_support_and_positive_matching_equal_complete_candidates():
     rng = np.random.default_rng(728)
     start = pd.Timestamp("2026-04-22 09:30")
