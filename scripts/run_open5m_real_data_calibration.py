@@ -775,6 +775,9 @@ def reuse_depth_day_supports(pack, root):
 
 
 def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: float) -> None:
+    if "shared_compute_slots" in raw_config["structural_calibration"]["resource"]:
+        from run_open5m_selected_date_calibration import validate_collection_resources
+        validate_collection_resources(raw_config, 1)
     from algobench.config import load_config
     from algobench.formal_evaluation_specs import load_formal_evaluation_specs
     from algobench.formal_panel import FORMAL_L2_COLUMNS_BY_TABLE
@@ -819,9 +822,6 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
 
     section = raw_config["structural_calibration"]
     resources = section["resource"]
-    if "shared_compute_slots" in resources:
-        from run_open5m_selected_date_calibration import validate_collection_resources
-        validate_collection_resources(raw, 1)
     settings = SchedulerSettings.from_env(
         extract_workers=int(resources["extract_workers"]),
         compute_workers=int(resources["compute_workers"]),

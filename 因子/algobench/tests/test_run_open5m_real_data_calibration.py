@@ -295,6 +295,15 @@ def test_selected_child_directory_is_bound_to_owner_and_date(tmp_path, local_chi
             runner.validate_daily_output_owner(args, config)
 
 
+def test_day_collection_checks_cpu_capacity_before_loading_data(monkeypatch):
+    runner = _load()
+    monkeypatch.setenv("SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY", "14")
+    config = {"structural_calibration": {"resource": {"compute_workers": 12,
+        "shared_compute_slots": 12, "parser_threads_per_stream": 2}}}
+    with pytest.raises(ValueError, match="matching local Linux CPU slots"):
+        runner._run(SimpleNamespace(), config, 0.)
+
+
 def test_completed_scheduler_checkpoint_is_removed_without_touching_other_files(
     tmp_path: Path,
 ) -> None:
