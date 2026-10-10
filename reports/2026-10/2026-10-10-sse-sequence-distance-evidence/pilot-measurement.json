@@ -1,0 +1,138 @@
+{
+  "date": "2026-06-30",
+  "revision": "c1444b354c83a3e38a2e26b982eabb7090be1ed1",
+  "pilot": true,
+  "existing_raw": null,
+  "telemetry": [
+    {
+      "date": "2026-06-30",
+      "table": "order",
+      "code_count": 57,
+      "rows": 267538,
+      "bytes_read": 12825445,
+      "first_row_seconds": 0.051350172609090805,
+      "elapsed_seconds": 0.2907170346006751,
+      "peak_rss_bytes": 244555776,
+      "planned_tables": [
+        "order",
+        "trade",
+        "cancel"
+      ],
+      "data_time_upper_bound": "2026-06-30 09:35:00",
+      "data_time_intervals": [
+        {
+          "start_inclusive": null,
+          "end_exclusive": "2026-06-30 09:35:00"
+        }
+      ],
+      "data_time_intervals_fingerprint": "aee5883dc40654eb065007f816a606c6c222fec3292e9af33b5d02cfc1890783",
+      "query_pushdown_fallback": false,
+      "read_rows": 267538,
+      "retained_rows": 267538,
+      "discarded_rows": 0,
+      "table_parallelism": 1,
+      "query_count": 1,
+      "parser_threads_per_query": 4,
+      "drain_seconds": 0.14375719893723726,
+      "parse_seconds": 0.05501497909426689,
+      "grouping_seconds": 0.08757784031331539,
+      "max_completed_query_rows": 267538,
+      "max_completed_query_bytes": 12825445
+    },
+    {
+      "date": "2026-06-30",
+      "table": "trade",
+      "code_count": 57,
+      "rows": 137976,
+      "bytes_read": 6666990,
+      "first_row_seconds": 0.03479869570583105,
+      "elapsed_seconds": 0.13347978238016367,
+      "peak_rss_bytes": 244555776,
+      "planned_tables": [
+        "order",
+        "trade",
+        "cancel"
+      ],
+      "data_time_upper_bound": "2026-06-30 09:35:00",
+      "data_time_intervals": [
+        {
+          "start_inclusive": null,
+          "end_exclusive": "2026-06-30 09:35:00"
+        }
+      ],
+      "data_time_intervals_fingerprint": "aee5883dc40654eb065007f816a606c6c222fec3292e9af33b5d02cfc1890783",
+      "query_pushdown_fallback": false,
+      "read_rows": 137976,
+      "retained_rows": 137976,
+      "discarded_rows": 0,
+      "table_parallelism": 1,
+      "query_count": 1,
+      "parser_threads_per_query": 4,
+      "drain_seconds": 0.07061922457069159,
+      "parse_seconds": 0.012750506401062012,
+      "grouping_seconds": 0.048152594827115536,
+      "max_completed_query_rows": 137976,
+      "max_completed_query_bytes": 6666990
+    },
+    {
+      "date": "2026-06-30",
+      "table": "cancel",
+      "code_count": 57,
+      "rows": 66632,
+      "bytes_read": 2722680,
+      "first_row_seconds": 0.03617188800126314,
+      "elapsed_seconds": 0.08523259498178959,
+      "peak_rss_bytes": 244555776,
+      "planned_tables": [
+        "order",
+        "trade",
+        "cancel"
+      ],
+      "data_time_upper_bound": "2026-06-30 09:35:00",
+      "data_time_intervals": [
+        {
+          "start_inclusive": null,
+          "end_exclusive": "2026-06-30 09:35:00"
+        }
+      ],
+      "data_time_intervals_fingerprint": "aee5883dc40654eb065007f816a606c6c222fec3292e9af33b5d02cfc1890783",
+      "query_pushdown_fallback": false,
+      "read_rows": 66632,
+      "retained_rows": 66632,
+      "discarded_rows": 0,
+      "table_parallelism": 1,
+      "query_count": 1,
+      "parser_threads_per_query": 4,
+      "drain_seconds": 0.06008306052535772,
+      "parse_seconds": 0.008386841043829918,
+      "grouping_seconds": 0.015805679373443127,
+      "max_completed_query_rows": 66632,
+      "max_completed_query_bytes": 2722680
+    }
+  ],
+  "input_files": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-clock-sequence-20261010/pilot/order.parquet",
+      "bytes": 2443355,
+      "sha256": "2349c1f09c3189b52db0229fe123e51db8b7a1647f4833dfb359af10b24f5f31"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-clock-sequence-20261010/pilot/trade.parquet",
+      "bytes": 1202003,
+      "sha256": "1431b6c3f728c46622b437698360e8c56ed57e0aef25c9c6e2825ed19e6e102a"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-clock-sequence-20261010/pilot/cancel.parquet",
+      "bytes": 630613,
+      "sha256": "611652cc552763b45589342d628209f41f6421e5db04879ef34f49f105050874"
+    }
+  ],
+  "query_count": 3,
+  "bytes_read": 22215115,
+  "read_rows": 472146,
+  "retained_rows": 472146,
+  "read_and_persist_seconds": 4.216142917983234,
+  "quote_alignment_failure_count": 405514,
+  "observed_stock_count": 57,
+  "total_seconds": 4.253712088800967
+}

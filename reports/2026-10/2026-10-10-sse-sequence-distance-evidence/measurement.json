@@ -1,0 +1,141 @@
+{
+  "date": "2026-06-30",
+  "revision": "c3cb55fd64adb163e8bc412c4322c429c9ae61ed",
+  "pilot": false,
+  "source_price_unit": "yuan",
+  "normalized_price_scale": 10000,
+  "raw_units_per_tick": 100,
+  "existing_raw": null,
+  "telemetry": [
+    {
+      "date": "2026-06-30",
+      "table": "order",
+      "code_count": 2297,
+      "rows": 9452246,
+      "bytes_read": 506457619,
+      "first_row_seconds": 0.03328621853142977,
+      "elapsed_seconds": 17.54368861578405,
+      "peak_rss_bytes": 1423339520,
+      "planned_tables": [
+        "order",
+        "trade",
+        "cancel"
+      ],
+      "data_time_upper_bound": "2026-06-30 09:35:00",
+      "data_time_intervals": [
+        {
+          "start_inclusive": null,
+          "end_exclusive": "2026-06-30 09:35:00"
+        }
+      ],
+      "data_time_intervals_fingerprint": "aee5883dc40654eb065007f816a606c6c222fec3292e9af33b5d02cfc1890783",
+      "query_pushdown_fallback": false,
+      "read_rows": 10452504,
+      "retained_rows": 9452246,
+      "discarded_rows": 1000258,
+      "table_parallelism": 1,
+      "query_count": 25,
+      "parser_threads_per_query": 4,
+      "drain_seconds": 10.696220906451344,
+      "parse_seconds": 1.847894735634327,
+      "grouping_seconds": 4.5623779008165,
+      "max_completed_query_rows": 946404,
+      "max_completed_query_bytes": 46069413
+    },
+    {
+      "date": "2026-06-30",
+      "table": "trade",
+      "code_count": 2297,
+      "rows": 6296432,
+      "bytes_read": 306532331,
+      "first_row_seconds": 0.030249775387346745,
+      "elapsed_seconds": 9.127863978035748,
+      "peak_rss_bytes": 1423339520,
+      "planned_tables": [
+        "order",
+        "trade",
+        "cancel"
+      ],
+      "data_time_upper_bound": "2026-06-30 09:35:00",
+      "data_time_intervals": [
+        {
+          "start_inclusive": null,
+          "end_exclusive": "2026-06-30 09:35:00"
+        }
+      ],
+      "data_time_intervals_fingerprint": "aee5883dc40654eb065007f816a606c6c222fec3292e9af33b5d02cfc1890783",
+      "query_pushdown_fallback": false,
+      "read_rows": 6296432,
+      "retained_rows": 6296432,
+      "discarded_rows": 0,
+      "table_parallelism": 1,
+      "query_count": 23,
+      "parser_threads_per_query": 4,
+      "drain_seconds": 4.7984249936416745,
+      "parse_seconds": 1.2467847587540746,
+      "grouping_seconds": 2.964141007512808,
+      "max_completed_query_rows": 676067,
+      "max_completed_query_bytes": 32792373
+    },
+    {
+      "date": "2026-06-30",
+      "table": "cancel",
+      "code_count": 2297,
+      "rows": 3205042,
+      "bytes_read": 130973030,
+      "first_row_seconds": 0.03577763866633177,
+      "elapsed_seconds": 4.022539732046425,
+      "peak_rss_bytes": 1423339520,
+      "planned_tables": [
+        "order",
+        "trade",
+        "cancel"
+      ],
+      "data_time_upper_bound": "2026-06-30 09:35:00",
+      "data_time_intervals": [
+        {
+          "start_inclusive": null,
+          "end_exclusive": "2026-06-30 09:35:00"
+        }
+      ],
+      "data_time_intervals_fingerprint": "aee5883dc40654eb065007f816a606c6c222fec3292e9af33b5d02cfc1890783",
+      "query_pushdown_fallback": false,
+      "read_rows": 3205042,
+      "retained_rows": 3205042,
+      "discarded_rows": 0,
+      "table_parallelism": 1,
+      "query_count": 23,
+      "parser_threads_per_query": 4,
+      "drain_seconds": 2.2397695062682033,
+      "parse_seconds": 0.4614903684705496,
+      "grouping_seconds": 1.2336647817865014,
+      "max_completed_query_rows": 360381,
+      "max_completed_query_bytes": 14731674
+    }
+  ],
+  "input_files": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-clock-sequence-20261010/full/order.parquet",
+      "bytes": 76119255,
+      "sha256": "271f26807a18a97b4ded9d8382f3060cffca7a13ccea5056cbf4609fcafe23b4"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-clock-sequence-20261010/full/trade.parquet",
+      "bytes": 42001455,
+      "sha256": "fc0b40df343c5cb7818bb3c4d26206ba98bbceba0f5d6028b5f5193742c01813"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-clock-sequence-20261010/full/cancel.parquet",
+      "bytes": 21184825,
+      "sha256": "73081f4b03bcb412543abcf43aeaf0e7bc2a12e74e07c55967a521c7e6de120f"
+    }
+  ],
+  "query_count": 71,
+  "bytes_read": 943962980,
+  "read_rows": 19953978,
+  "retained_rows": 18953720,
+  "read_and_persist_seconds": 51.51798855792731,
+  "quote_alignment_failure_count": 0,
+  "observed_stock_count": 2297,
+  "total_seconds": 94.86638762895018
+}
