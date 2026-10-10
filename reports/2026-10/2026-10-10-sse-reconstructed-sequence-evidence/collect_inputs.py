@@ -74,7 +74,8 @@ def collect(day,market,out,budget_path):
             selected=seed[position:position+width];position+=len(selected)
             right=bounds[1] if position==len(seed) else (int(selected[-1])+int(seed[position]))//2
             codes=tuple(f'{n:06}' for n in range(left,right+1))
-            spec=replace(plan.code_range_spec(table,selected),codes=codes,code_range=(f'{left:06}',f'{right:06}'))
+            spec=replace(plan.code_range_spec(table,selected),codes=codes,
+                code_range=(f'{left:06}',f'{right:06}'),data_time_intervals=())
             path=out/f'{table}-page-{page_no:04}.parquet';receipt=path.with_suffix('.json')
             if receipt.exists():
                 r=json.loads(receipt.read_text());assert r['code_range']==list(spec.code_range) and sha(path)==r['sha256']

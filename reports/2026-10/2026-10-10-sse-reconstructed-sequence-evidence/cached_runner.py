@@ -46,8 +46,9 @@ def cached(plan,*,telemetry_sink=None,**kwargs):
 query_plan.iter_raw_day_by_code=cached
 scheduler.iter_raw_day_by_code=cached
 # The archived hook imports this module in workers as well as the parent process.
-sys.path.insert(0,str(EXPERIMENT/'因子/algobench/src/algobench'))
-import szse_sse_roundtrip
+hook=EXPERIMENT/'因子/algobench/src/algobench/szse_sse_roundtrip.py'
+hook.write_text('import sys\nsys.path.insert(0,'+repr(str(Path(__file__).parent))+')\nfrom channel_roundtrip import roundtrip_from_environment\n',encoding='utf-8')
+import algobench.szse_sse_roundtrip as szse_sse_roundtrip
 from channel_roundtrip import roundtrip_from_environment
 szse_sse_roundtrip.roundtrip_from_environment=roundtrip_from_environment
 sys.argv=[str(EXPERIMENT/'scripts/run_open5m_raw_bank.py'),*sys.argv[1:]]
