@@ -142,10 +142,20 @@ def run(args):
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if revision != args.expected_revision:
         raise ValueError("business revision differs from the deployed checkout")
+    if getattr(args,'clock_rate_basis','sequence') != 'sequence':
+        raise ValueError('messages clock basis is incompatible with the native-sequence adapter unit')
     if getattr(args, 'clock_only', False):
         if not args.date or getattr(args, 'exchange', 'XSHE') != 'XSHG' or args.build_labels:
             raise ValueError('clock-only requires one XSHG date without labels')
-        from algobench.sse_clock_runtime import prepare_daily_clock, sse_code_domain
+        from algobench.sse_clock_runtime import prepare_daily_clock, prepare_saved_daily_clock, sse_code_domain
+        if getattr(args,'clock_existing_raw',None) or getattr(args,'clock_existing_reference',None):
+            if not (args.clock_existing_raw and args.clock_existing_reference):
+                raise ValueError('saved clock-only needs both raw and reference observations')
+            prepare_saved_daily_clock(args.date,raw_root=args.clock_existing_raw,
+                reference_path=args.clock_existing_reference,root=args.output_root/'sse-clock'/args.date,
+                revision=revision,bucket_seconds=args.clock_bucket_seconds,resume=args.resume,
+                rate_basis=args.clock_rate_basis)
+            return 0
         from algobench.formal_reference import load_formal_universe
         cfg=load_config(args.config)
         reference_codes=load_formal_universe(cfg,[args.date]).code.tolist()
@@ -335,8 +345,10 @@ def main(argv=None):
     parser.add_argument('--exchange',choices=('XSHE','XSHG'),default='XSHE')
     parser.add_argument('--clock-only',action='store_true',help='Generate causal XSHG clocks without parameter binding or scoring')
     parser.add_argument('--clock-bucket-seconds',type=float,default=1.)
-    parser.add_argument('--clock-rate-basis',choices=('messages','sequence'),default='messages',
-        help='Full SSE message counts avoid status-message sequence gaps; sequence retains the audited comparison basis')
+    parser.add_argument('--clock-rate-basis',choices=('messages','sequence'),default='sequence',
+        help='Native sequence boundary mapping; messages is rejected because its unit differs')
+    parser.add_argument('--clock-existing-raw',type=Path,help='Retained three-table directory for query-free clock-only')
+    parser.add_argument('--clock-existing-reference',type=Path,help='Retained top3 reference parquet for query-free clock-only')
     parser.add_argument("--sse-clock-profiles", type=Path,
         help="Accepted stock-day channel profiles built by build_sse_clock_profiles.py")
     parser.add_argument('--quote-tick-validation-root', type=Path,

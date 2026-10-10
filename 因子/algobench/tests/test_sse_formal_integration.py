@@ -28,7 +28,7 @@ def source():
 
 
 def profile():
-    return ClockProfile('09:30:00', 1., (1.,)*300, 1.)
+    return ClockProfile('09:30:00', 1., tuple(range(301)), tuple(range(301)), 1.)
 
 
 def test_formal_schema_and_marker_survive_normalization_windows_and_serialization(tmp_path):

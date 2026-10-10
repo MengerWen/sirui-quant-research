@@ -13,8 +13,8 @@ does not publish with the registered convention ``sse-visible-v1``:
 - type: ``L``, because SSE publishes only resting residuals.
 
 Message distances use an SZSE-equivalent clock: the native channel sequence
-scaled by ``clock_scale`` (or, with a ``ClockProfile``, each gap scaled by the
-SZSE/SSE channel-rate ratio of its time bucket), plus one slot before the first
+scaled by ``clock_scale`` (or mapped through the sequence boundaries of a
+``ClockProfile``), plus one slot before the first
 execution of each own order whose entry SSE did not publish. A single daily
 scale is not enough: SSE channel rates fall far below SZSE in the opening
 seconds. Residual A rows are merged into their entry rows; their native slots
@@ -45,42 +45,51 @@ class SZSEFormatTables:
 
 @dataclass(frozen=True)
 class ClockProfile:
-    """Time-bucketed clock scales: SZSE over SSE channel message rate per bucket.
-
-    ``scales[i]`` applies to messages in ``[start + i*bucket_seconds, start + (i+1)*bucket_seconds)``
-    of the exchange date; ``default`` applies outside the buckets.
-    """
+    """Monotone native-sequence to cumulative SZSE-equivalent message map."""
 
     start: str
     bucket_seconds: float
-    scales: tuple[float, ...]
+    native_boundaries: tuple[float, ...]
+    equivalent_boundaries: tuple[float, ...]
     default: float
 
     def __post_init__(self):
-        values = (*self.scales, self.default)
-        if not self.scales or not np.isfinite(self.bucket_seconds) or self.bucket_seconds <= 0 or not all(np.isfinite(v) and v > 0 for v in values):
-            raise ValueError("clock profile needs positive finite scales and bucket width")
+        native, equivalent = np.asarray(self.native_boundaries), np.asarray(self.equivalent_boundaries)
+        if (native.ndim != 1 or len(native) < 2 or native.shape != equivalent.shape
+                or not np.isfinite(native).all() or not np.isfinite(equivalent).all()
+                or np.any(np.diff(native) <= 0) or np.any(np.diff(equivalent) <= 0)
+                or not np.isfinite(self.bucket_seconds) or self.bucket_seconds <= 0
+                or not np.isfinite(self.default) or self.default <= 0):
+            raise ValueError("clock profile needs increasing finite sequence/message boundaries and positive width/scale")
 
-    def scale_at(self, ts: pd.Series) -> np.ndarray:
-        ts = pd.to_datetime(ts)
-        offset = (ts - (ts.dt.normalize() + pd.Timedelta(self.start))).dt.total_seconds().to_numpy()
-        bucket = np.floor(offset / self.bucket_seconds).astype(np.int64)
-        inside = (bucket >= 0) & (bucket < len(self.scales))
-        scales = np.asarray(self.scales, dtype=float)
-        return np.where(inside, scales[np.clip(bucket, 0, len(scales) - 1)], self.default)
+    @property
+    def scales(self):
+        return tuple(np.diff(self.equivalent_boundaries) / np.diff(self.native_boundaries))
 
+    def map_sequence(self, seqs) -> np.ndarray:
+        seqs = np.asarray(seqs, dtype=float)
+        native, equivalent = np.asarray(self.native_boundaries), np.asarray(self.equivalent_boundaries)
+        mapped = np.interp(seqs, native, equivalent)
+        # Auction batches can publish out of timestamp order, and the causal
+        # cutoff leaves the final boundary unobserved. A window-average slope
+        # avoids assigning either tail the extreme opening/last-second rate.
+        mapped = np.where(seqs < native[0], equivalent[0] + (seqs-native[0])*self.default, mapped)
+        return np.where(seqs > native[-1], equivalent[-1] + (seqs-native[-1])*self.default, mapped)
 
 def profiled_sequence(seqs: np.ndarray, ts: pd.Series, profile: ClockProfile) -> np.ndarray:
-    """Scale each gap between consecutive native messages by the bucket scale of the later message."""
+    """Map native endpoints, then retain integer uniqueness for entry slots."""
     seqs = np.asarray(seqs, dtype=np.int64)
     if len(seqs) and np.any(np.diff(seqs) <= 0):
         raise ValueError("native sequence must be strictly increasing")
     if not len(seqs):
         return seqs
-    scale = profile.scale_at(pd.Series(ts).reset_index(drop=True))
-    gaps = np.maximum(1, np.round(np.diff(seqs) * scale[1:])).astype(np.int64)
-    first = int(np.floor(seqs[0] * profile.default))
-    return np.concatenate([[first], first + np.cumsum(gaps)])
+    if len(ts) != len(seqs):
+        raise ValueError("clock timestamps and sequences differ in length")
+    # This constant origin keeps pre-open integer sequences nonnegative without
+    # changing any mapped distance. Uniqueness corrections are integer slots.
+    mapped = np.rint(profile.map_sequence(seqs) + profile.native_boundaries[0]*profile.default).astype(np.int64)
+    steps = np.arange(len(seqs), dtype=np.int64)
+    return np.maximum.accumulate(mapped-steps)+steps
 
 
 def equivalent_sequence(seqs: np.ndarray, scale: float) -> np.ndarray:
@@ -100,7 +109,7 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
                        clock_profile: ClockProfile | None = None) -> SZSEFormatTables:
     """Convert one SSE stock-day (pre-cutoff company tables) into SZSE-format tables.
 
-    ``clock_profile`` replaces the constant ``clock_scale`` with time-bucketed scales.
+    ``clock_profile`` replaces the constant ``clock_scale`` with a sequence map.
     """
     ensure_reuse_paths()
     from snapshot.events import build_event_stream

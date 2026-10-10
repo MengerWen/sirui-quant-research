@@ -4,7 +4,6 @@ import numpy as np
 import pandas as pd
 
 from .sse_clock import channel_rates, calibrate_clock_profiles
-from .sse_clock_runtime import message_buckets
 
 
 def distribution(values):
@@ -25,18 +24,16 @@ def reference_integral(seconds, rates, width=1.):
 
 
 def audit_event_distances(raw, reference, *, day, sample_per_channel=10000, seed=20261010):
-    """Retain true three-table multiplicity; sample only finite-time event pairs.
+    """Compare endpoint maps on timestamp-adjacent stock events only.
 
-    Raw adjacent messages with the same timestamp have zero integrated clock
-    distance. Their count is reported separately. The timestamp-pair view uses
-    the final native event at each stock timestamp and includes those sequence
-    gaps in the next observable interval.
+    Each timestamp retains its final sequence, including the batch's sequence
+    mass. Span bins count crossed second boundaries, so subsecond pairs crossing
+    a boundary belong to 1--10 seconds and every pair has exactly one span bin.
     """
     begin, end = pd.Timestamp(f'{day} 09:30:00'), pd.Timestamp(f'{day} 09:35:00')
     raw = raw.loc[raw.data_time.ge(begin) & raw.data_time.lt(end)].copy()
     seq_profiles, _ = calibrate_clock_profiles(reference, raw, day=day)
-    counts = message_buckets(raw, day, 1.)
-    msg_profiles, _ = calibrate_clock_profiles(reference, raw, day=day, target_message_rates=counts)
+    target_rates = channel_rates(raw, day=day)
     ref_rates = channel_rates(reference, day=day)
     stack = np.stack([v['rates'] for v in ref_rates.values()])
     default = np.median([v['default'] for v in ref_rates.values()])
@@ -45,49 +42,58 @@ def audit_event_distances(raw, reference, *, day, sample_per_channel=10000, seed
     result = {}
     for channel, events in raw.groupby('channel_no', sort=True):
         ch = int(channel)
-        channel_sequences = np.sort(events.seq.to_numpy('int64'))
-        result[str(ch)] = {}
-        for mode in ('native_adjacent', 'timestamp_adjacent'):
-            if mode == 'timestamp_adjacent':
-                f = events.groupby(['code', 'data_time'], as_index=False).seq.max()
-            else:
-                f = events[['code', 'data_time', 'seq']]
-            f = f.sort_values(['code', 'seq'], kind='stable')
-            seq = f.seq.to_numpy('int64')
-            times = (f.data_time-begin).dt.total_seconds().to_numpy()
-            codes = f.code.to_numpy()
-            same = codes[1:] == codes[:-1]
-            delta = seq[1:]-seq[:-1]
-            dt = times[1:]-times[:-1]
-            if ((dt < 0) & same).any():
-                raise ValueError(f'channel {ch} has backwards native event time')
-            valid = same & (delta > 0) & (dt > 0)
-            indices = np.flatnonzero(valid)
-            a, b = times[indices], times[indices+1]
-            denominator = reference_integral(b, ref)-reference_integral(a, ref)
-            bucket = np.minimum(b.astype(int), 299)
-            distances = {basis: delta[indices]*np.asarray(profiles[ch].scales)[bucket]
-                         for basis, profiles in [('sequence', seq_profiles), ('messages', msg_profiles)]}
-            true_messages = (np.searchsorted(channel_sequences, seq[indices+1], side='right')
-                             - np.searchsorted(channel_sequences, seq[indices], side='right'))
-            rng = np.random.default_rng(seed+ch)
-            chosen = rng.choice(len(indices), min(sample_per_channel, len(indices)), replace=False)
-            opening = b < 10
-            summary = dict(positive_time_pairs=int(valid.sum()), zero_time_pairs=int((same & (delta > 0) & (dt == 0)).sum()),
-                           duplicate_sequence_pairs=int((same & (delta == 0)).sum()), sampled_pairs=len(chosen),
-                           sequence_gap_over_true_messages=distribution(delta[indices][chosen]/true_messages[chosen]),
-                           same_second_pairs=int((a.astype(int) == b.astype(int)).sum()))
-            for basis, distance in distances.items():
-                summary[basis] = dict(ratio=distribution(distance[chosen]/denominator[chosen]),
-                    integral_weighted_ratio=float(distance.sum()/denominator.sum()),
-                    first10_ratio=distribution(distance[opening]/denominator[opening]),
-                    first10_integral_weighted_ratio=float(distance[opening].sum()/denominator[opening].sum()) if opening.any() else None,
-                    rounded_ratio=distribution(np.maximum(1, np.rint(distance[chosen]))/denominator[chosen]))
-            summary['messages_over_sequence'] = distribution(distances['messages'][chosen]/distances['sequence'][chosen])
-            result[str(ch)][mode] = summary
+        f = events.groupby(['code', 'data_time'], as_index=False).seq.max()
+        f = f.sort_values(['code', 'seq'], kind='stable')
+        seq = f.seq.to_numpy('int64')
+        times = (f.data_time-begin).dt.total_seconds().to_numpy()
+        codes = f.code.to_numpy()
+        same = codes[1:] == codes[:-1]
+        delta = seq[1:]-seq[:-1]
+        dt = times[1:]-times[:-1]
+        if ((dt < 0) & same).any():
+            raise ValueError(f'channel {ch} has backwards native event time')
+        indices = np.flatnonzero(same & (delta > 0) & (dt > 0))
+        a, b = times[indices], times[indices+1]
+        denominator = reference_integral(b, ref)-reference_integral(a, ref)
+        # The comparison preserves the published v1 right-end coefficient,
+        # including its partial-edge and unobserved-bucket fallback rules.
+        value = target_rates[ch]
+        good = np.isfinite(value['rates']) & (value['rates'] > 0)
+        old_scales = np.full(300, default/value['default'])
+        old_scales[good] = ref[good]/value['rates'][good]
+        distances = dict(
+            old_right_endpoint=delta[indices]*old_scales[np.minimum(b.astype(int),299)],
+            sequence_map=seq_profiles[ch].map_sequence(seq[indices+1])-seq_profiles[ch].map_sequence(seq[indices]))
+        span = b.astype(int)-a.astype(int)
+        groups = dict(full_window=np.ones(len(a),bool),same_second=span==0,
+                      span_1_10_seconds=(span>=1)&(span<=10),span_over_10_seconds=span>10,
+                      first10_seconds=b<10)
+        periods = dict(opening_0_10=b<10,seconds_10_60=(b>=10)&(b<60),seconds_60_300=b>=60)
+        rng = np.random.default_rng(seed+ch)
+        chosen = rng.choice(len(indices),min(sample_per_channel,len(indices)),replace=False)
+        def summary(mask):
+            reference_sum=float(denominator[mask].sum())
+            return dict(pairs=int(mask.sum()),reference_integral_sum=reference_sum,
+                elapsed_seconds=distribution((b-a)[mask]),
+                **{name:dict(distance_sum=float(distance[mask].sum()),
+                    weighted_ratio=float(distance[mask].sum()/reference_sum) if reference_sum else None,
+                    residual_sum=float((distance[mask]-denominator[mask]).sum()),
+                    ratio_quantiles=distribution((distance/denominator)[chosen][mask[chosen]]))
+                   for name,distance in distances.items()})
+        result[str(ch)] = dict(view='timestamp_adjacent',groups={k:summary(v) for k,v in groups.items()},
+            periods={k:summary(v) for k,v in periods.items()},
+            span_periods={k:{p:summary(mask&pmask) for p,pmask in periods.items()} for k,mask in groups.items()},
+            per_second={str(k):summary(b.astype(int)==k) for k in range(300)})
+    hard_groups=('full_window','same_second','span_1_10_seconds','span_over_10_seconds')
+    failures=[dict(channel=ch,group=g,ratio=row['groups'][g]['sequence_map']['weighted_ratio'])
+              for ch,row in result.items() for g in hard_groups
+              if row['groups'][g]['sequence_map']['weighted_ratio'] is not None
+              and abs(row['groups'][g]['sequence_map']['weighted_ratio']-1)>0.02]
     return dict(date=day, reference='median of positive SZSE channel sequence rates; integrated over each event interval',
-                endpoint_convention='(native sequence left, native sequence right]; three-table rows retain duplicates',
-                sample_seed=seed, channels=result)
+                endpoint_convention='final sequence per stock timestamp; mapped endpoint difference',
+                span_convention='number of crossed one-second boundaries; bins are exhaustive',
+                sample_seed=seed,channels=result,acceptance=dict(hard_tolerance=.02,passed=not failures,
+                    failures=failures,opening_tolerance_desired=.03))
 
 
 def quote_grid_counts(frame, *, raw_per_tick=100, source_unit='raw', price_scale=10000):

@@ -7,13 +7,13 @@ import time
 import numpy as np
 
 import pandas as pd
-from .sse_clock import calibrate_clock_profiles, save_clock_profiles, load_clock_profiles
+from .sse_clock import CLOCK_SCHEMA, calibrate_clock_profiles, save_clock_profiles, load_clock_profiles
 from .paths import ensure_reuse_paths
 
 FIELDS = ('seq', 'channel_no', 'code', 'data_time')
 TABLES = ('order', 'trade', 'cancel')
 DEFAULT_REFERENCE_STOCKS_PER_CHANNEL = 3
-POOL_RULE = 'sse-all-szse-pre0930-top3-per-channel-v1'
+POOL_RULE = 'sse-all-szse-pre0930-top3-per-channel-v2'
 
 
 def sse_code_domain():
@@ -57,17 +57,19 @@ def message_buckets(frame, day, bucket_seconds):
 
 
 def base_identity(day, revision, bucket_seconds, rate_basis='sequence'):
-    return dict(date=day,pool_rule=POOL_RULE,segment_seconds=bucket_seconds,code_revision=revision,
+    if rate_basis != 'sequence':
+        raise ValueError('messages clock basis is incompatible with the native-sequence adapter unit')
+    return dict(schema_version=CLOCK_SCHEMA,date=day,pool_rule=POOL_RULE,segment_seconds=bucket_seconds,code_revision=revision,
         cutoff_exclusive=f'{day} 09:35:00',fields=list(FIELDS),target_rate_basis=rate_basis)
 
 
 def bind_clock(path, reference, target, *, day, revision, bucket_seconds=1., resume=False, evidence=None, target_message_rates=None):
     """Compare causal input identities before accepting an existing profile."""
     path=Path(path)
-    identity={**base_identity(day,revision,bucket_seconds,'messages' if target_message_rates is not None else 'sequence'),
-        'input_hashes':dict(reference=frame_hash(reference,day),target=frame_hash(target,day))}
     if target_message_rates is not None:
-        identity['input_hashes']['message_rates']=hashlib.sha256(json.dumps({str(k):list(v) for k,v in target_message_rates.items()},sort_keys=True).encode()).hexdigest()
+        raise ValueError('messages clock basis is incompatible with the native-sequence adapter unit')
+    identity={**base_identity(day,revision,bucket_seconds),
+        'input_hashes':dict(reference=frame_hash(reference,day),target=frame_hash(target,day))}
     receipt=path.with_suffix('.identity.json')
     if path.exists() or receipt.exists():
         if not resume:
@@ -95,12 +97,13 @@ def research_stream(day, codes, *, upper='09:35:00', columns=None, intervals=Non
 
 
 def prepare_daily_clock(day, *, sse_codes, szse_codes, root, revision, bucket_seconds=1., resume=False,
-        target_stream=None, raw_spool=None, reader=research_stream, target_telemetry=None, rate_basis='messages'):
+        target_stream=None, raw_spool=None, reader=research_stream, target_telemetry=None, rate_basis='sequence'):
     """Drain SSE once before scoring; retain formal inputs in a local stock spool.
 
     The persisted compact observations are company-server inputs. Resume verifies
     their hashes; a scoring resume also checks newly read SSE against that identity.
     """
+    base_identity(day,revision,bucket_seconds,rate_basis)
     root=Path(root)
     path=root/'clock.json'
     receipt=path.with_suffix('.identity.json')
@@ -113,23 +116,20 @@ def prepare_daily_clock(day, *, sse_codes, szse_codes, root, revision, bucket_se
             raise ValueError('clock cache identity differs from requested date/rule/width/code')
     root.mkdir(parents=True,exist_ok=True)
     reference_path,target_path=root/'reference.parquet',root/'target.parquet'
-    counts_path=root/'target-message-rates.json'
     telemetry=[]
     capture=lambda row:telemetry.append(asdict(row))
     started=time.perf_counter()
     if resume:
         reference=pd.read_parquet(reference_path)
         target=pd.read_parquet(target_path)
-        rates=({int(k):v for k,v in json.loads(counts_path.read_text()).items()} if rate_basis=='messages' else None)
         # Check persisted observations and profile before opening a data stream.
         profiles,identity,_=bind_clock(path,reference,target,day=day,revision=revision,
-            bucket_seconds=bucket_seconds,resume=True,target_message_rates=rates)
+            bucket_seconds=bucket_seconds,resume=True)
         if target_stream is None:
             return profiles,dict(identity=identity,reused=True,query_telemetry=[],seconds=time.perf_counter()-started)
     parts=[]
-    rates={}
     count=300/bucket_seconds if bucket_seconds>0 else 0
-    if not np.isfinite(count) or count<1 or not np.isclose(count,round(count)) or rate_basis not in ('messages','sequence'):
+    if not np.isfinite(count) or count<1 or not np.isclose(count,round(count)):
         raise ValueError('invalid clock width or rate basis')
     stream=target_stream if target_stream is not None else reader(day,sse_codes,telemetry_sink=capture)
     raw_rows=0
@@ -139,9 +139,6 @@ def prepare_daily_clock(day, *, sse_codes, szse_codes, root, revision, bucket_se
             raw_rows+=len(frame)
             if not frame.empty:
                 f=cutoff_points(frame,day)
-                for ch,value in message_buckets(f,day,bucket_seconds).items():
-                    rates.setdefault(ch,np.zeros(round(count)))
-                    rates[ch]+=value
                 parts.append(f.groupby(['code','channel_no','data_time'],sort=False,as_index=False).seq.max())
             if raw_spool is not None:
                 raw_spool=Path(raw_spool)
@@ -168,18 +165,47 @@ def prepare_daily_clock(day, *, sse_codes, szse_codes, root, revision, bucket_se
         reference=pd.concat(reference_parts,ignore_index=True)
         reference.to_parquet(reference_path,index=False)
         target.to_parquet(target_path,index=False)
-        if rate_basis=='messages':
-            counts_path.write_text(json.dumps({str(k):v.tolist() for k,v in rates.items()},sort_keys=True)+'\n')
     else:
         selected=json.loads(path.read_text())['evidence']['reference_codes']
     telemetry=list(target_telemetry or [])+telemetry
     evidence=dict(reference_codes=selected,sse_codes=list(sse_codes),query_telemetry=telemetry,
         stage_seconds=dict(sse=sse_seconds,reference=time.perf_counter()-started-sse_seconds),target_raw_rows=raw_rows)
     profiles,identity,reused=bind_clock(path,reference,target,day=day,revision=revision,
-        bucket_seconds=bucket_seconds,resume=resume,evidence=evidence,
-        target_message_rates=rates if rate_basis=='messages' else None)
+        bucket_seconds=bucket_seconds,resume=resume,evidence=evidence)
     result=dict(identity=identity,reused=reused,query_telemetry=telemetry,seconds=time.perf_counter()-started)
     (root/'stage.json').write_text(json.dumps(result,indent=2)+'\n')
+    return profiles,result
+
+
+def prepare_saved_daily_clock(day, *, raw_root, reference_path, root, revision,
+                             bucket_seconds=1., resume=False, rate_basis='sequence'):
+    """Clock-only from retained company-server observations, with no reader."""
+    base_identity(day,revision,bucket_seconds,rate_basis)
+    started=time.perf_counter()
+    reference=pd.read_parquet(reference_path,columns=list(FIELDS))
+    parts=[]
+    inputs=[]
+    for path in [Path(reference_path),*(Path(raw_root)/f'{t}.parquet' for t in TABLES)]:
+        digest=hashlib.sha256()
+        with path.open('rb') as stream:
+            for chunk in iter(lambda:stream.read(1024*1024),b''):
+                digest.update(chunk)
+        inputs.append(dict(path=str(path),sha256=digest.hexdigest(),bytes=path.stat().st_size))
+        if path != Path(reference_path):
+            f=cutoff_points(pd.read_parquet(path,columns=list(FIELDS)),day)
+            parts.append(f.groupby(['code','channel_no','data_time'],sort=False,as_index=False).seq.max())
+    target=pd.concat(parts,ignore_index=True)
+    output=Path(root)
+    profiles,identity,reused=bind_clock(output/'clock.json',reference,target,day=day,revision=revision,
+        bucket_seconds=bucket_seconds,resume=resume,evidence=dict(input_files=inputs,query_telemetry=[],
+            reference_codes=sorted(reference.code.unique().tolist()),sse_codes=sorted(target.code.unique().tolist()),
+            source_mode='retained-company-server-observations'))
+    if not reused:
+        reference.to_parquet(output/'reference.parquet',index=False)
+        target.to_parquet(output/'target.parquet',index=False)
+    result=dict(identity=identity,reused=reused,query_telemetry=[],query_count=0,input_files=inputs,
+                seconds=time.perf_counter()-started)
+    (output/'stage.json').write_text(json.dumps(result,indent=2)+'\n')
     return profiles,result
 
 

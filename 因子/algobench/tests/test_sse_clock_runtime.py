@@ -61,15 +61,17 @@ def test_automatic_stage_generates_then_reuses_without_queries_and_rejects_chang
         prepare_daily_clock(DAY,**kwargs,resume=True,target_stream=iter([stock]))
 
 
-def test_complete_message_counts_keep_sequence_gaps_out_of_target_rates(tmp_path):
+def test_messages_basis_fails_before_any_input_or_cache_is_consumed(tmp_path):
     from algobench.sse_clock import calibrate_clock_profiles
     a,b=frame('000001',1,100),frame('600000',4,30)
     rates={4:np.full(300,2.)}
-    p,proof=calibrate_clock_profiles(a,b,day=DAY,target_message_rates=rates)
-    assert p[4].scales==(50.,)*300 and proof['target_rate_basis']=='messages'
-    bind_clock(tmp_path/'clock.json',a,b,day=DAY,revision='v1',target_message_rates=rates)
-    with pytest.raises(ValueError,match='identity'):
-        bind_clock(tmp_path/'clock.json',a,b,day=DAY,revision='v1',resume=True,target_message_rates={4:np.full(300,3.)})
+    with pytest.raises(ValueError,match='incompatible'):
+        calibrate_clock_profiles(a,b,day=DAY,target_message_rates=rates)
+    with pytest.raises(ValueError,match='incompatible'):
+        bind_clock(tmp_path/'clock.json',a,b,day=DAY,revision='v1',target_message_rates=rates)
+    with pytest.raises(ValueError,match='incompatible'):
+        prepare_daily_clock(DAY,sse_codes=[],szse_codes=[],root=tmp_path,revision='v1',rate_basis='messages',
+                            reader=lambda *a,**k:pytest.fail('reader must not open'))
 
 
 def test_decimal_message_segments_use_exact_boundaries():
@@ -111,5 +113,63 @@ def test_clock_only_entry_runs_before_structural_parameters_and_score_preflight(
     monkeypatch.setattr('algobench.formal_reference.load_formal_universe',lambda *a,**k:pd.DataFrame(dict(code=['000001'])))
     monkeypatch.setattr('algobench.sse_clock_runtime.prepare_daily_clock',lambda *a,**k:calls.append(k))
     args=SimpleNamespace(expected_revision='v1',clock_only=True,exchange='XSHG',date=DAY,build_labels=False,
-        config=tmp_path/'config',output_root=tmp_path/'out',clock_bucket_seconds=1.,resume=False,clock_rate_basis='messages')
+        config=tmp_path/'config',output_root=tmp_path/'out',clock_bucket_seconds=1.,resume=False,clock_rate_basis='sequence')
     assert module.run(args)==0 and calls[0]['szse_codes']==['000001']
+
+
+def test_boundary_map_preserves_each_second_and_integrates_long_native_gaps():
+    from algobench.sse_clock import calibrate_clock_profiles
+    from algobench.sse_order_flow import profiled_sequence
+    from test_sse_formal_integration import curve
+    reference=curve({1:[100,200,100],2:[100,200,100]})
+    target=curve({4:[10,40,20],5:[50,100,100]})
+    profiles,_=calibrate_clock_profiles(reference,target,day=DAY)
+    for p in profiles.values():
+        for left,right,z1,z2 in zip(p.native_boundaries[:-1],p.native_boundaries[1:],
+                                  p.equivalent_boundaries[:-1],p.equivalent_boundaries[1:]):
+            distances=np.diff(p.map_sequence(np.linspace(left,right,21)))
+            assert distances.sum()==pytest.approx(z2-z1,abs=1e-9)
+        # The integrated path spans unequal slopes; the last slope alone fails.
+        actual=p.map_sequence(p.native_boundaries[3])-p.map_sequence(p.native_boundaries[0])
+        assert actual==400.
+        assert actual!=(p.native_boundaries[3]-p.native_boundaries[0])*p.scales[2]
+    p=profiles[4]
+    seq=np.asarray([1005,1030,1060])
+    mapped=profiled_sequence(seq,pd.to_datetime([f'{DAY} 09:30:00.5',f'{DAY} 09:30:01.5',f'{DAY} 09:30:02.5']),p)
+    np.testing.assert_array_equal(np.diff(mapped),[150,150])
+
+
+def test_old_clock_schema_and_cache_identity_are_not_reused(tmp_path):
+    import json
+    from algobench.sse_clock import load_clock_profiles
+    path=tmp_path/'clock.json'
+    a,b=frame('000001',1,100),frame('600000',4,10)
+    bind_clock(path,a,b,day=DAY,revision='v1')
+    document=json.loads(path.read_text())
+    document['schema_version']='sse-channel-clock-v1'
+    path.write_text(json.dumps(document))
+    with pytest.raises(ValueError,match='schema/date'):
+        load_clock_profiles(path,day=DAY)
+    receipt=path.with_suffix('.identity.json')
+    document=json.loads(receipt.read_text())
+    document['identity'].pop('schema_version')
+    receipt.write_text(json.dumps(document))
+    with pytest.raises(ValueError,match='identity'):
+        bind_clock(path,a,b,day=DAY,revision='v1',resume=True)
+
+
+def test_saved_clock_only_cannot_query_and_excludes_future_payload(tmp_path):
+    from algobench.sse_clock_runtime import prepare_saved_daily_clock
+    a,b=frame('000001',1,100),frame('600000',4,10)
+    reference=tmp_path/'saved-reference.parquet'
+    a.to_parquet(reference,index=False)
+    raw=tmp_path/'raw'
+    raw.mkdir()
+    for table in ('order','trade','cancel'):
+        b.to_parquet(raw/f'{table}.parquet',index=False)
+    p,proof=prepare_saved_daily_clock(DAY,raw_root=raw,reference_path=reference,
+                                   root=tmp_path/'out',revision='v1')
+    assert proof['query_count']==0 and p[4].scales==(10.,)*300
+    q,other=prepare_saved_daily_clock(DAY,raw_root=raw,reference_path=reference,
+                                     root=tmp_path/'out',revision='v1',resume=True)
+    assert other['reused'] and p==q

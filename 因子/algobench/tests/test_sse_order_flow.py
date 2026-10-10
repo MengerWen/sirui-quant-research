@@ -103,18 +103,20 @@ def test_szse_replay_of_adapted_tables_reproduces_the_native_book():
     assert szse.bid_book == native.bid_book and szse.ask_book == native.ask_book
 
 
-def test_profiled_sequence_scales_each_gap_by_its_bucket():
-    profile = ClockProfile(start="09:30:00", bucket_seconds=10, scales=(1.0, 2.0), default=1.0)
+def test_profiled_sequence_integrates_native_boundaries_across_seconds():
+    profile = ClockProfile("09:30:00", 10, (10., 20., 30.), (0., 10., 30.), 1.5)
     ts = pd.Series([at("09:29:59"), at("09:30:05"), at("09:30:15")])
-    assert profiled_sequence([10, 20, 30], ts, profile).tolist() == [10, 20, 40]
+    assert profiled_sequence([10, 20, 30], ts, profile).tolist() == [15, 25, 45]
+    np = __import__('numpy')
+    np.testing.assert_array_equal(profile.map_sequence([5, 10, 15, 20, 25, 30, 40]), [-7.5, 0, 5, 10, 20, 30, 45])
     with pytest.raises(ValueError):
-        ClockProfile(start="09:30:00", bucket_seconds=10, scales=(0.0,), default=1.0)
+        ClockProfile("09:30:00", 10, (10., 10.), (0., 20.), 1.)
 
 
 def test_clock_profile_matches_constant_scale_and_keeps_entry_slots():
     order, trade, cancel = tables(book(), [(10, "09:30:00", 10, 2, "B", 600, 10.00)],
                                   [(20, "09:30:02", 1, "B", 500)])
-    profile = ClockProfile(start="09:30:00", bucket_seconds=10, scales=(2.0,), default=2.0)
+    profile = ClockProfile("09:30:00", 10, (0., 100.), (0., 200.), 2.0)
     out = sse_to_szse_tables(order, trade, cancel, window_spec=WINDOW, clock_profile=profile)
     assert out.order.seq.tolist() == [2, 4, 6, 20]
     assert out.trade.seq.tolist() == [21] and out.cancel.seq.tolist() == [41]

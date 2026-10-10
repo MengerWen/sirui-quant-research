@@ -18,10 +18,11 @@ def test_distance_audit_preserves_message_units_and_causal_cutoff():
     ref = raw.assign(code='000001', seq=np.arange(len(t))*10)
     future = raw.iloc[-1:].assign(data_time=pd.Timestamp(f'{DAY} 09:35:00'), seq=-1)
     audit = audit_event_distances(pd.concat([raw, future]), ref, day=DAY, sample_per_channel=100)
-    channel = audit['channels']['1']['timestamp_adjacent']
-    assert channel['sequence']['ratio']['p50'] == pytest.approx(1)
-    assert channel['messages']['ratio']['p50'] == pytest.approx(2)
-    assert channel['sequence_gap_over_true_messages']['p50'] == 2
+    channel = audit['channels']['1']['groups']['full_window']
+    assert channel['sequence_map']['ratio_quantiles']['p50'] == pytest.approx(1)
+    assert channel['sequence_map']['weighted_ratio'] == pytest.approx(1)
+    assert channel['old_right_endpoint']['weighted_ratio'] == pytest.approx(1)
+    assert audit['acceptance']['passed']
 
 
 def test_quote_grid_records_sentinels_and_alignment_failures():

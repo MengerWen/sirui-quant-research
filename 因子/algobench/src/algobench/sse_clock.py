@@ -10,7 +10,7 @@ import pandas as pd
 from .sse_order_flow import ClockProfile
 
 DEFAULT_BUCKET_SECONDS = 1.0
-CLOCK_SCHEMA = "sse-channel-clock-v1"
+CLOCK_SCHEMA = "sse-sequence-boundary-clock-v2"
 
 
 def channel_rates(frame, *, day, start="09:30:00", cutoff="09:35:00", bucket_seconds=DEFAULT_BUCKET_SECONDS):
@@ -57,41 +57,38 @@ def channel_rates(frame, *, day, start="09:30:00", cutoff="09:35:00", bucket_sec
         mean = float(increments[valid].sum()/covered[valid].sum()) if valid.any() else 0
         if not np.isfinite(mean) or mean <= 0:
             raise ValueError(f"channel {channel} has no observed positive clock rate")
-        result[int(channel)] = dict(rates=rate, default=mean, covered_seconds=covered)
+        boundary_sequences = np.interp(edges, t, seq)
+        boundary_sequences[edges < t[0]] = seq[0] + (edges[edges < t[0]]-t[0])*mean
+        boundary_sequences[edges > t[-1]] = seq[-1] + (edges[edges > t[-1]]-t[-1])*mean
+        result[int(channel)] = dict(rates=rate, default=mean, covered_seconds=covered,
+                                    sequence_boundaries=boundary_sequences)
     return result
 
 
 def calibrate_clock_profiles(szse, sse, *, day, bucket_seconds=DEFAULT_BUCKET_SECONDS, target_message_rates=None):
+    if target_message_rates is not None:
+        raise ValueError('messages clock basis is incompatible with the native-sequence adapter unit')
     reference = channel_rates(szse, day=day, bucket_seconds=bucket_seconds)
     target = channel_rates(sse, day=day, bucket_seconds=bucket_seconds)
-    if target_message_rates is not None:
-        if set(target_message_rates) != set(target):
-            raise ValueError('message clock channels differ from sequence observations')
-        for channel, rates in target_message_rates.items():
-            rates=np.asarray(rates,float)
-            if rates.shape != target[channel]['rates'].shape or not np.isfinite(rates).all() or (rates < 0).any() or rates.mean() <= 0:
-                raise ValueError('invalid complete-market message clock rates')
-            target[channel]={**target[channel], 'rates':rates, 'default':float(rates.mean()),
-                             'covered_seconds':np.full(len(rates),bucket_seconds)}
     stack = np.stack([v['rates'] for v in reference.values()])
     valid = np.isfinite(stack) & (stack > 0)
     ref_default = float(np.median([v['default'] for v in reference.values()]))
     ref = np.array([np.median(column[mask]) if mask.any() else ref_default
                     for column, mask in zip(stack.T, valid.T)])
     profiles, evidence = {}, {}
+    cumulative = np.r_[0., np.cumsum(ref)*bucket_seconds]
     for channel, value in target.items():
         good = np.isfinite(value['rates']) & (value['rates'] > 0)
-        default = ref_default/value['default']
-        scales = np.full(len(ref), default)
-        scales[good] = ref[good]/value['rates'][good]
-        profiles[channel] = ClockProfile('09:30:00', bucket_seconds, tuple(scales), default)
+        native = value['sequence_boundaries']
+        default = float(cumulative[-1]/(native[-1]-native[0]))
+        profiles[channel] = ClockProfile('09:30:00', bucket_seconds, tuple(native), tuple(cumulative), default)
         evidence[channel] = dict(sse_rate=value['default'], reference_rate=ref_default,
                                  fallback_buckets=np.flatnonzero(~good).tolist(),
                                  covered_seconds=value['covered_seconds'].tolist())
     return profiles, dict(day=day, cutoff_exclusive=f"{day} 09:35:00",
-                         estimator='sequence-reference-complete-target-messages' if target_message_rates is not None else 'sequence-curve-linear-boundaries',
+                         estimator='sequence-boundary-integral-map',
                          reference_channels=list(reference), target_channels=evidence,
-                         target_rate_basis='messages' if target_message_rates is not None else 'sequence')
+                         target_rate_basis='sequence')
 
 
 def fetch_clock_profiles(day, *, reference_codes, sse_codes, bucket_seconds=DEFAULT_BUCKET_SECONDS, telemetry_sink=None):
@@ -126,7 +123,9 @@ def fetch_clock_profiles(day, *, reference_codes, sse_codes, bucket_seconds=DEFA
 def save_clock_profiles(path, profiles, evidence):
     document = dict(schema_version=CLOCK_SCHEMA, evidence=evidence,
                     channels={str(k):dict(start=p.start, bucket_seconds=p.bucket_seconds,
-                                          scales=p.scales, default=p.default) for k,p in profiles.items()})
+                                          native_boundaries=p.native_boundaries,
+                                          equivalent_boundaries=p.equivalent_boundaries,
+                                          default=p.default) for k,p in profiles.items()})
     Path(path).write_text(json.dumps(document, allow_nan=False, indent=2)+'\n', encoding='utf-8')
 
 
@@ -136,7 +135,8 @@ def load_clock_profiles(path, *, day):
         raise ValueError("clock profile schema/date differs from the stock-day")
     if document['evidence'].get('cutoff_exclusive') != f"{day} 09:35:00":
         raise ValueError("clock profile must exclude data at and after 09:35")
-    profiles = {int(k):ClockProfile(p['start'], p['bucket_seconds'], tuple(p['scales']), p['default'])
+    profiles = {int(k):ClockProfile(p['start'], p['bucket_seconds'], tuple(p['native_boundaries']),
+                                  tuple(p['equivalent_boundaries']), p['default'])
                 for k,p in document['channels'].items()}
     if not profiles:
         raise ValueError("clock profiles must include SSE channels")
