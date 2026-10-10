@@ -1,0 +1,12 @@
+{"console_isolated": true, "console_pids": [61692], "pid": 61692, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench
+configfile: pyproject.toml
+plugins: anyio-4.14.1, typeguard-3.0.2
+collected 15 items
+
+因子\algobench\tests\test_sse_clock_gaps.py .....                        [ 33%]
+因子\algobench\tests\test_sse_clock_runtime.py ..........                [100%]
+
+============================= 15 passed in 6.57s ==============================

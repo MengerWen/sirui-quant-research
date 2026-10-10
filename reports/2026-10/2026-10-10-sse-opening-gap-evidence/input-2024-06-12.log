@@ -1,0 +1,2 @@
+Running as unit: guard-sse-gap-input-2024-06-12-30e517b1.scope; invocation ID: 6eac1e72cc7143be85ae5d2388867b3e
+{"date": "2024-06-12", "query_totals": {"XSHG": {"query_count": 30, "bytes_read": 267705750, "read_rows": 6667828}, "XSHE": {"query_count": 37, "bytes_read": 340259285, "read_rows": 7835312}}, "raw_rows": {"order": 3575390, "trade": 2229619, "cancel": 862819}, "target_points": 3167423, "reference_points": 190832, "target_seconds": 16.771675010211766, "total_seconds": 31.628138090483844}

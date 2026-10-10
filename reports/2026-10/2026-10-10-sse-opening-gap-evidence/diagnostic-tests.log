@@ -1,0 +1,11 @@
+Running as unit: guard-sse-gap-diagnostic-tests-91aab005.scope; invocation ID: 99532fe7606b4f2ab4729e978a4bbba2
+============================= test session starts ==============================
+platform linux -- Python 3.14.4, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/wenjie/src/sirui-quant-research/因子/algobench
+configfile: pyproject.toml
+collected 15 items
+
+因子/algobench/tests/test_sse_clock_gaps.py .....                        [ 33%]
+因子/algobench/tests/test_sse_clock_runtime.py ..........                [100%]
+
+============================= 15 passed in 58.72s ==============================
