@@ -28,7 +28,11 @@ F40 的日期调度按阶段配置：日期预算为 2 时，anchor 用 1，epis
 
 父进程在 fork 前交还 CPU 名额，等待分片时不占用名额，在确定性合并前重新取得名额；这样多个长股同时等待分片时，子进程仍能进入预算。单名额 fork 回归检查父进程让出及恢复，须在 Linux 上运行；本地批次 4 项通过、3 项平台跳过，日志 `.artifacts/structural-parent-slot-20261010.log`。
 
-长股代码相关本地回归 153 项通过、2 项 Linux fork 测试因 Windows 平台跳过；分片归约及只读共享输入的补充批次 2 项通过。日志为 `.artifacts/structural-pair-shards-20261010.log` 和 `.artifacts/structural-pair-shards-merge-20261010.log`。wangly 在 `421df37e` 上完成 6 项 Linux 回归，耗时 16.58 秒，包含两种 BBO 模式下单进程与撤单分片的完整支持一致性。证据目录为 `published/structural-calibration-grouped-v1/linux-shards-421df37e-20261010T0810Z`。`001391` 实测待完成，尚未据此启用生产分片。
+长股代码相关本地回归 153 项通过、2 项 Linux fork 测试因 Windows 平台跳过；分片归约及只读共享输入的补充批次 2 项通过。日志为 `.artifacts/structural-pair-shards-20261010.log` 和 `.artifacts/structural-pair-shards-merge-20261010.log`。wangly 在 `421df37e` 上完成 6 项 Linux 回归，耗时 16.58 秒，包含两种 BBO 模式下单进程与撤单分片的完整支持一致性；在 `b6a8292b` 上的 7 项 Linux 回归也通过，耗时 3.20 秒。
+
+`b6a8292b` 上的 `001391` 局部测速完整通过：逐批单进程为 846.2128 秒，4 撤单分片为 358.7369 秒，快 2.3589 倍。两者使用同一份完整输入：订单 683,615 行、成交 332,076 行、撤单 237,188 行；所有支持数组哈希、覆盖、F40 事实和 λ42 正值候选计数一致。scope 峰值 11,494,998,016 字节，scope 与父 slice 的 OOM 增量为 0。`artifact_phase_seconds` 中分片配对项为各子进程的累计计时，不能与 358.7 秒整体墙钟相加。元数据证据为 `stock-b6a8292b-result.json` 与 `stock-b6a8292b-guard.json`。
+
+完整两日候选配置为 `formal_real_data_calibration_open5m_grouped_601_accelerated_v1.yaml`：长股起始阈值为三表合计 100 万行、4 分片，停采 R19 专用的三项支持，全日 BBO 复用及精确动作诊断关闭。日期 compute=6、parser=2，双日共享 12 个计算名额。分片初始化隔离父进程后台进度报告的线程状态；完整候选在 `0135b034` 上通过 20 项 Linux 回归后进入真实两日采集。
 
 紧凑输入缓存只复用通过归档及成员哈希验证的事实与冻结 episode，身份包含归档哈希、逐股输入和参数记录；读取成员仍校验字节、行数及科学身份。执行者选定上限为 8 GiB，使用中的条目不能被逐出；超预算走原有临时读取。阶段归约前按最大组的输入项数×48 字节预留数组，并将缓存缩到不超过“72 GiB−数组估算”，另留 16 GiB 给运行时，计算设计上限为 88 GiB。缓存生命周期限本次运行，最终清理自建本地目录。41 项相关回归通过、1 项平台跳过，日志 `.artifacts/f40-input-cache-20261010.log`。真实金丝雀单列缓存命中/未命中及保留字节；全期外推不能把两日全部命中假定为 601 日全部命中。
 
@@ -54,7 +58,9 @@ BBO 全日支持路径先按旧单、买卖侧、动作时间和动作序号识�
 
 该对照包含精确诊断统计，不能与此前未开启诊断的 858.8676 秒混作加速比。诊断开关 `bbo_record_action_diagnostics` 默认关闭；常规逐批响应不构建动作轴或位图，全日复用才构建资格证明所需的动作轴。关闭诊断的 154 项回归通过，2 项 Linux fork 平台跳过，日志 `.artifacts/bbo-optional-statistics-20261010.log`。该对照的 guard 正常退出，scope 峰值 13,322,858,496 字节（12.408 GiB），scope 与父 slice 的 OOM 增量均为 0。元数据证据为 `2026-10-10-old-factor-acceleration-evidence/stock-bbo-41c62d18-result.json` 与 `stock-bbo-41c62d18-guard.json`，服务器原始运行材料已经哈希封存。
 
-目前尚未取得本轮提速实测。既有可测阶段小计为 17.6768 小时，整体关卡未通过；本轮按 BBO 跨批次、长股分片、F40 分阶段配置与计时、紧凑缓存、精确归并、取数计时的顺序验证。全量结构定标、正式 v2 和两日就绪试算尚未启动。
+F40 在 `b6a8292b` 的八个完整阶段日输出再次通过支持位身份、计数及逐股审计验收，流水线为 778.6331 秒，scope 峰值 22,760,251,392 字节，无 OOM。该局部测速的高频进度路径位于 S3FS，anchor 的两个日期墙钟合计 320.7318 秒，而逐股 worker 累计计算仅 25.124 与 26.089 秒；不能把这份配置的耗时当作本地进度配置的算法收益。正式两日候选按规约使用本地临时目录写高频进度，阶段结束后持久化。对应完整结果与 guard 为 `f40-b6a8292b-result.json`、`f40-b6a8292b-guard.json`。
+
+既有可测阶段小计为 17.6768 小时；本轮已取得局部长股分片和精确归并收益，完整两日候选关卡仍在执行。候选运行目录为 wangly 的 `published/structural-calibration-grouped-v1/final-canary-0135b034-20261010T0910Z`，业务 revision 为 `0135b034ceb103f2be49d6054e5d01edec6b7d0b`。全量结构定标、正式 v2 和两日就绪试算尚未启动。
 
 执行者选定的来源标识为 `601d_kernel_independent_estimate`；日支持跳过开关默认关闭。guard 保持 100G、heavy_task、watchdog、交易窗口冻结；长任务在本会话检查，不创建定时监控。
 
