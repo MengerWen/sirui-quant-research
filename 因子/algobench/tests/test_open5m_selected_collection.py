@@ -223,9 +223,12 @@ def test_collection_main_returns_collection_result_with_kernel(tmp_path, monkeyp
 
 @pytest.mark.parametrize("days", [1, 2])
 @pytest.mark.parametrize("local_children", [False, True])
-def test_collection_stops_after_daily_publication(tmp_path, monkeypatch, days, local_children):
+@pytest.mark.parametrize("partial_retry", [False, True])
+def test_collection_stops_after_daily_publication(tmp_path, monkeypatch, days, local_children, partial_retry):
     module = runner()
     args = module.parse_args(arguments(tmp_path))
+    if partial_retry:
+        args.max_day_attempts = 2
     dates = module.read_selected_dates(args.dates_file, expected_sha256=args.expected_dates_sha256, expected_count=200)
     raw_config = module.day_runner._load_raw_config(args.config)
     raw_config["structural_calibration"]["resource"]["child_runs_in_scratch"] = local_children
@@ -245,10 +248,21 @@ def test_collection_stops_after_daily_publication(tmp_path, monkeypatch, days, l
     monkeypatch.setattr(module.day_runner, "bind_calibration_dependencies", lambda *a: None)
     monkeypatch.setattr(module, "_load_context", lambda cfg, dates: (None, dates))
     monkeypatch.setattr(module, "_expected_day_identity", lambda **kw: (identity, metadata))
-    monkeypatch.setattr(module, "_validate_completed_day", lambda **kw: {"bytes": 1} if seen else None)
+    monkeypatch.setattr(module, "_validate_completed_day", lambda **kw: {"bytes": 1} if kw["day"] in seen else None)
+    failed = set()
     def run_child(**kwargs):
         owner = args.scratch_root if local_children else args.output_root
         assert kwargs["child_root"] == owner / ".day_runs" / f"date={kwargs['day']}"
+        target = args.output_root / "daily_supports" / f"date={kwargs['day']}"
+        evidence = args.output_root / "daily_evidence" / f"date={kwargs['day']}"
+        if partial_retry and kwargs["day"] not in failed:
+            failed.add(kwargs["day"])
+            target.mkdir(parents=True)
+            (target / "day_pack.arrow").write_bytes(b"partial transfer")
+            evidence.mkdir(parents=True)
+            (evidence / "scheduler_progress.jsonl.gz").write_bytes(b"partial evidence")
+            raise RuntimeError("incomplete publication")
+        assert not target.exists() and not evidence.exists()
         seen.append(kwargs["day"])
     monkeypatch.setattr(module, "_run_child", run_child)
     monkeypatch.setattr(module, "_publish_child_day", lambda **kw: {"bytes": 1, "universe_hash": "u"})

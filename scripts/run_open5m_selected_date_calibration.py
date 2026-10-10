@@ -878,6 +878,15 @@ def run(args: argparse.Namespace) -> int:
                 _safe_remove_tree(scratch_day, allowed_root=scratch_root)
                 if attempt >= args.max_day_attempts:
                     raise
+                date_root = output_root / "daily_supports" / f"date={day}"
+                if date_root.exists() and _validate_completed_day(output_root=output_root, day=day,
+                        expected_identity=identity, selected_dates_sha256=args.expected_dates_sha256) is None:
+                    _invalid_published_day_record(output_root=output_root, day=day, date_root=date_root,
+                        reason="incomplete artifact publication before a bounded retry")
+                    _safe_remove_tree(date_root, allowed_root=output_root)
+                evidence_root = output_root / "daily_evidence" / f"date={day}"
+                if not date_root.exists() and evidence_root.exists():
+                    _safe_remove_tree(evidence_root, allowed_root=output_root)
         return row, scratch_bytes, collection_started, child_command_seconds
     scratch_peak = 0
     pending_dates = [day for day in run_dates if day not in rows_by_date]
