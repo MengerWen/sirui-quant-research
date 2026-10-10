@@ -8,7 +8,7 @@
   "main_reference": "R1s",
   "date": "2026-06-30",
   "runtime_revision": "206a63f6d001f3e004737b01ea38509344aaaaaf",
-  "acceptance_sha256": "056f316babc0e7faac5721fb0b6e9680dac4b4af2c0cf7f469ffdf27a3d3b9df",
+  "acceptance_sha256": "d1fec7760b61bd5ac1d153bfeb60f9cfcb9cb011068a9dc666569b56d435a8a2",
   "scope_wall_seconds": 143.8771674176678,
   "scope_peak_bytes": 3400126464,
   "stage_seconds": 33.475059527903795,
