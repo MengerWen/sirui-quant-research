@@ -26,9 +26,29 @@ def quantiles(x):
         median=float(np.median(x)) if len(x) else None,p90=float(np.quantile(x,.9)) if len(x) else None,
         p99=float(np.quantile(x,.99)) if len(x) else None,maximum=float(x.max()) if len(x) else None)
 
-def diagnostic(day,raw,out,sealed=None,saved=None):
+def diagnostic(day,raw,out,sealed=None,saved=None,extra_raw=None,coverage_catalog=None):
     out.mkdir(parents=True,exist_ok=True);started=time.perf_counter()
     frames={t:load(raw,t) for t in ('order','trade','cancel')}
+    receipt=json.loads((Path(raw)/'receipt.json').read_text());seed=set(receipt['reference_seed_codes'])
+    target_channels=set().union(*(set(f.loc[f.code.isin(seed),'channel_no']) for f in frames.values()))
+    coverage=None
+    if coverage_catalog:
+        catalogue={t:load(coverage_catalog,t) for t in frames}
+        lower_members=sorted(set().union(*(set(f.loc[f.channel_no.isin(target_channels),'code']) for f in catalogue.values())))
+        available=set().union(*(set(f.code) for f in frames.values()))
+        if extra_raw:available.update(set().union(*(set(load(extra_raw,t).code) for t in frames)))
+        if not set(lower_members).issubset(available):raise ValueError('channel members require supplemental narrow fields')
+        coverage=dict(path=str(coverage_catalog),receipt_sha256=sha(Path(coverage_catalog)/'receipt.json'),
+            bounds=json.loads((Path(coverage_catalog)/'receipt.json').read_text())['bounds'],
+            catalogue_rows={t:len(f) for t,f in catalogue.items()},
+            target_channel_lower_members=lower_members)
+    supplementary=[]
+    if extra_raw:
+        for table in frames:
+            f=load(extra_raw,table);selected=f.loc[f.channel_no.isin(target_channels)]
+            supplementary.append(dict(table=table,rows=len(selected),codes=int(selected.code.nunique())))
+            if len(selected):frames[table]=pd.concat([frames[table],selected[list(frames[table].columns)]],ignore_index=True)
+    frames={t:f.loc[f.channel_no.isin(target_channels)].drop_duplicates().reset_index(drop=True) for t,f in frames.items()}
     indices=[]
     for ch in sorted(set().union(*(set(f.channel_no) for f in frames.values()))):
         indices.append(build_channel_index(frames['trade'],frames['order'],frames['cancel'],
@@ -113,10 +133,14 @@ def diagnostic(day,raw,out,sealed=None,saved=None):
         channels=channel_rows,segments=segments,distance_ratios=ratios,opening_gaps=gap_rows,
         v2_config_path=str(v2_path) if v2_path else None,v2_sha256=sha(v2_path) if v2_path else None,
         v2_query_count=0,v2_skip_reason=v2_note,source_receipt_sha256=sha(Path(raw)/'receipt.json'),
+        supplementary_sources=supplementary,target_channels=sorted(map(int,target_channels)),
+        coverage_catalog=coverage,
         scientific_sha256=sha(Path(__file__)),wall_seconds=time.perf_counter()-started))
     print(json.dumps(dict(day=day,channels=channel_rows,v2_skip_reason=v2_note,seconds=time.perf_counter()-started)),flush=True)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--date',required=True);p.add_argument('--raw',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--sealed-v2',type=Path);p.add_argument('--saved-v2-inputs',type=Path)
-    a=p.parse_args();diagnostic(a.date,a.raw,a.output,a.sealed_v2,a.saved_v2_inputs)
+    p.add_argument('--extra-raw',type=Path)
+    p.add_argument('--coverage-catalog',type=Path)
+    a=p.parse_args();diagnostic(a.date,a.raw,a.output,a.sealed_v2,a.saved_v2_inputs,a.extra_raw,a.coverage_catalog)

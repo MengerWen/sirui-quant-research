@@ -32,13 +32,17 @@ def sha(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 def write(p,x):p.write_text(json.dumps(x,indent=2,allow_nan=False)+'\n',encoding='utf-8')
 
-def collect(day,market,out,budget_path):
+def collect(day,market,out,budget_path,*,seed_market=None,fields_mode='flow',bounds=None,codes_file=None):
     out.mkdir(parents=True,exist_ok=True)
-    fields=TABLE_COLUMNS if market=='XSHE' else NARROW
-    bounds=(0,399999) if market=='XSHE' else (400000,999999)
+    fields=({t:('code','channel_no') for t in NARROW} if fields_mode=='membership'
+        else TABLE_COLUMNS if market=='XSHE' else NARROW)
+    bounds=bounds or ((0,399999) if market=='XSHE' else (400000,999999))
     cfg=load_config(ROOT/'因子/algobench/configs/formal_scoring_open5m_raw_bank_v1.yaml')
-    pool=load_formal_universe(cfg,[day],exchanges=(market,))
+    pool=load_formal_universe(cfg,[day],exchanges=(seed_market or market,))
     seed=sorted(pool.code.astype(str).unique().tolist())
+    if codes_file:seed=sorted(json.loads(codes_file.read_text()))
+    seed=[c for c in seed if bounds[0]<=int(c)<=bounds[1]]
+    if not seed:raise ValueError('range has no pagination seed codes')
     plan=QueryPlan.for_research(day,seed,tables=('order','trade','cancel'),
         columns_by_table=fields,data_time_upper_bound=f'{day} 09:35:00')
     budget=json.loads(budget_path.read_text()) if budget_path.exists() else dict(
@@ -82,7 +86,7 @@ def collect(day,market,out,budget_path):
             else:
                 metrics=StreamMetrics();frames=load_table_code_range(spec,arrow_threads=4,metrics=metrics)
                 frame=pd.concat(list(frames.values()),ignore_index=True) if frames else pd.DataFrame(columns=fields[table])
-                if len(frame) and pd.to_datetime(frame.data_time).ge(f'{day} 09:35:00').any():raise ValueError('noncausal input')
+                if len(frame) and 'data_time' in frame and pd.to_datetime(frame.data_time).ge(f'{day} 09:35:00').any():raise ValueError('noncausal input')
                 frame.to_parquet(path,index=False)
                 r=dict(path=str(path),sha256=sha(path),bytes=path.stat().st_size,rows=len(frame),
                     actual_codes=int(frame.code.nunique()),code_range=list(spec.code_range),metrics=asdict(metrics),seed_count=len(selected))
@@ -107,4 +111,8 @@ def load(root,table):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--date',required=True)
     p.add_argument('--market',choices=['XSHE','XSHG'],required=True);p.add_argument('--output',type=Path,required=True)
-    p.add_argument('--budget',type=Path,required=True);a=p.parse_args();collect(a.date,a.market,a.output,a.budget)
+    p.add_argument('--budget',type=Path,required=True);p.add_argument('--seed-market',choices=['XSHE','XSHG'])
+    p.add_argument('--fields',choices=['flow','membership'],default='flow');p.add_argument('--bounds',type=int,nargs=2)
+    p.add_argument('--codes-file',type=Path)
+    a=p.parse_args();collect(a.date,a.market,a.output,a.budget,seed_market=a.seed_market,fields_mode=a.fields,
+        bounds=tuple(a.bounds) if a.bounds else None,codes_file=a.codes_file)
