@@ -477,28 +477,24 @@ def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path, telemetr
         raise ValueError("F40 local publication proof differs from its manifest")
     source = local_manifest.with_name(manifest["archive"]["file"])
     archive = manifest_path.with_name("f40_sources.tar")
-    pending = archive.with_suffix(".pending")
-    try:
-        started = time.perf_counter()
-        shutil.copyfile(source, pending)
-        if telemetry is not None:
-            telemetry["f40_copy_to_persistent_seconds"] = time.perf_counter() - started
-        started = time.perf_counter()
-        if pending.stat().st_size != manifest["archive"]["bytes"] or _sha256_file(pending) != manifest["archive"]["sha256"]:
-            raise ValueError("persisted F40 archive hash mismatch")
-        if telemetry is not None:
-            telemetry["f40_persistent_staging_hash_seconds"] = time.perf_counter() - started
-        started = time.perf_counter()
-        os.replace(pending, archive)
-        atomic_write_json(manifest_path, manifest)
-        if _sha256_file(manifest_path) != source_hash:
-            raise ValueError("persisted F40 manifest hash mismatch")
-        atomic_write_json(manifest_path.with_name("f40_source_validation.json"), validation)
-        validate_f40_sources(manifest_path)
-        if telemetry is not None:
-            telemetry["f40_persistent_commit_and_validation_seconds"] = time.perf_counter() - started
-    finally:
-        pending.unlink(missing_ok=True)
+    # The day receipt binds this archive only after complete byte verification.
+    started = time.perf_counter()
+    shutil.copyfile(source, archive)
+    if telemetry is not None:
+        telemetry["f40_copy_to_persistent_seconds"] = time.perf_counter() - started
+    started = time.perf_counter()
+    if archive.stat().st_size != manifest["archive"]["bytes"] or _sha256_file(archive) != manifest["archive"]["sha256"]:
+        raise ValueError("persisted F40 archive hash mismatch")
+    if telemetry is not None:
+        telemetry["f40_persistent_archive_hash_seconds"] = time.perf_counter() - started
+    started = time.perf_counter()
+    atomic_write_json(manifest_path, manifest)
+    if _sha256_file(manifest_path) != source_hash:
+        raise ValueError("persisted F40 manifest hash mismatch")
+    atomic_write_json(manifest_path.with_name("f40_source_validation.json"), validation)
+    validate_f40_sources(manifest_path)
+    if telemetry is not None:
+        telemetry["f40_persistent_commit_and_validation_seconds"] = time.perf_counter() - started
     for path in (source, local_manifest, local_manifest.with_name("f40_source_validation.json")):
         path.unlink()
     local_manifest.parent.rmdir()

@@ -263,6 +263,9 @@ def _validate_completed_day(
             return None
         if summary.get("status") != "complete" or summary.get("business_revision") != receipt["business_revision"]:
             return None
+        f40_required = summary.get("correctness", {}).get("checks", {}).get("f40_source_capture", False)
+        if (f40_required or (date_root / "f40_sources.json").is_file()) and "f40_sources_sha256" not in receipt:
+            return None
         if "f40_sources_sha256" in receipt:
             if receipt["f40_sources_sha256"] != _sha256_file(date_root / "f40_sources.json"):
                 return None
@@ -358,6 +361,8 @@ def _publish_child_day(
         raise ValueError(f"child run is incomplete: {day}")
     if correctness.get("passed") is not True or scratch.get("orphan_files"):
         raise ValueError(f"child correctness or scratch audit failed: {day}")
+    if correctness.get("checks", {}).get("f40_source_capture") and "f40_sources_sha256" not in receipt:
+        raise ValueError(f"child day receipt is missing its required F40 identity: {day}")
     if any(receipt.get(key) != value for key, value in expected_identity.items()):
         raise ValueError(f"child day identity mismatch: {day}")
     if day_runner.load_reusable_day_pack(

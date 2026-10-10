@@ -300,3 +300,21 @@ def test_daily_publication_keeps_package_at_owning_run_path(tmp_path, monkeypatc
     assert Path(actual["path"]).exists()
     assert (output / "daily_evidence" / f"date={day}" / "scheduler_manifest.jsonl").exists()
     assert not child.exists() and not scratch.exists()
+
+
+def test_completed_day_requires_a_receipt_bound_f40_archive(tmp_path):
+    from test_open5m_selected_date_calibration import _publish_day
+    module = runner()
+    day = "2026-04-22"
+    row = _publish_day(tmp_path / "out", day, .4, "u")
+    root = Path(row["path"]).parent
+    receipt = json.loads(Path(row["receipt_path"]).read_text())
+    identity = {key: receipt[key] for key in module.day_runner.RESUME_IDENTITY_FIELDS}
+    summary = {"status": "complete", "business_revision": receipt["business_revision"],
+        "correctness": {"checks": {"f40_source_capture": False}}}
+    (root / "day_summary.json").write_text(json.dumps(summary))
+    kwargs = dict(output_root=tmp_path / "out", day=day, expected_identity=identity, selected_dates_sha256="d" * 64)
+    assert module._validate_completed_day(**kwargs) is not None
+    summary["correctness"]["checks"]["f40_source_capture"] = True
+    (root / "day_summary.json").write_text(json.dumps(summary))
+    assert module._validate_completed_day(**kwargs) is None
