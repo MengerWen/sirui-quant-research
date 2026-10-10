@@ -389,11 +389,14 @@ def _read_day_pack_arrow(path: Path, *, materialize: bool) -> dict[str, object]:
 
 
 def commit_day_pack(
-    pack: Mapping[str, object], *, output_root: Path, scratch_root: Path
+    pack: Mapping[str, object], *, output_root: Path, scratch_root: Path,
+    publish_receipt: bool = True,
 ) -> DailyArtifactPaths:
     day = str(pack["date"])
     paths = daily_artifact_paths(output_root, day)
     paths.pack_path.parent.mkdir(parents=True, exist_ok=True)
+    if not publish_receipt and (paths.pack_path.exists() or paths.receipt_path.exists()):
+        raise FileExistsError("combined day publication requires a fresh artifact target")
     pending_root = scratch_root / "pending"
     pending_root.mkdir(parents=True, exist_ok=True)
     temporary = pending_root / f"{day}-{os.getpid()}-{time.monotonic_ns()}.arrow"
@@ -407,13 +410,15 @@ def commit_day_pack(
         except OSError as exc:
             if exc.errno != errno.EXDEV:
                 raise
-            with temporary.open("rb") as source, published_pending.open("xb") as target:
+            target_path = published_pending if publish_receipt else paths.pack_path
+            with temporary.open("rb") as source, target_path.open("xb") as target:
                 shutil.copyfileobj(source, target, length=1024 * 1024)
                 target.flush()
                 os.fsync(target.fileno())
-            if published_pending.stat().st_size != size or _sha256_file(published_pending) != digest:
+            if target_path.stat().st_size != size or _sha256_file(target_path) != digest:
                 raise RuntimeError("staged day pack failed hash verification")
-            os.replace(published_pending, paths.pack_path)
+            if publish_receipt:
+                os.replace(published_pending, paths.pack_path)
     finally:
         temporary.unlink(missing_ok=True)
         published_pending.unlink(missing_ok=True)
@@ -425,7 +430,8 @@ def commit_day_pack(
         "pack_sha256": digest,
         "pack_bytes": size,
     }
-    atomic_write_json(paths.receipt_path, receipt)
+    if publish_receipt:
+        atomic_write_json(paths.receipt_path, receipt)
     return paths
 
 
@@ -505,29 +511,36 @@ def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path, telemetr
 
 def commit_day_artifacts(pack_factory, *, output_root: Path, scratch_root: Path,
                          f40_source_root: Path | None = None, f40_manifest=None, telemetry=None):
-    """Prepare independent day artifacts concurrently and publish verified bytes."""
+    """Publish independent verified artifacts before committing one day receipt."""
     with ThreadPoolExecutor(max_workers=1) as preparation:
         future = None
         if f40_source_root is not None:
             manifest_path = daily_artifact_paths(output_root, str(f40_manifest["date"])).pack_path.with_name("f40_sources.json")
             local_manifest = f40_source_root.parent / "f40_publication" / "f40_sources.json"
-            future = preparation.submit(_prepare_f40_day_sources, f40_source_root, local_manifest, f40_manifest, telemetry)
+            def publish_facts():
+                prepared = _prepare_f40_day_sources(f40_source_root, local_manifest, f40_manifest, telemetry)
+                return _persist_f40_day_sources(prepared, manifest_path, telemetry)
+            future = preparation.submit(publish_facts)
         started = time.perf_counter()
         pack = pack_factory()
         if telemetry is not None:
             telemetry["day_support_merge_seconds"] = time.perf_counter() - started
         started = time.perf_counter()
-        paths = commit_day_pack(pack, output_root=output_root, scratch_root=scratch_root)
+        paths = commit_day_pack(pack, output_root=output_root, scratch_root=scratch_root,
+                                publish_receipt=future is None)
         if telemetry is not None:
             telemetry["day_pack_commit_seconds"] = time.perf_counter() - started
         if future is not None:
             started = time.perf_counter()
-            prepared = future.result()
+            source_hash = future.result()
             if telemetry is not None:
                 telemetry["f40_prepare_wait_seconds"] = time.perf_counter() - started
-            source_hash = _persist_f40_day_sources(prepared, manifest_path, telemetry)
-            receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
-            atomic_write_json(paths.receipt_path, {**receipt, "f40_sources_sha256": source_hash})
+            atomic_write_json(paths.receipt_path, {
+                "schema_version": RECEIPT_SCHEMA_VERSION, **_resume_identity(pack),
+                "pack_sha256": _sha256_file(paths.pack_path),
+                "pack_bytes": paths.pack_path.stat().st_size,
+                "f40_sources_sha256": source_hash,
+            })
     return pack, paths
 
 

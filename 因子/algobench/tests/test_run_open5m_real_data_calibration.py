@@ -287,6 +287,7 @@ def test_concurrent_day_publication_binds_only_verified_f40_facts(tmp_path, monk
     original = runner._prepare_f40_day_sources
     def publish(*args):
         assert pack_started.wait(3), "the independent day pack must start before F40 publication finishes"
+        assert not runner.daily_artifact_paths(tmp_path / "out", "2026-04-22").receipt_path.exists()
         return original(*args)
     monkeypatch.setattr(runner, "_prepare_f40_day_sources", publish)
     if corruption == "transport":
@@ -313,7 +314,24 @@ def test_concurrent_day_publication_binds_only_verified_f40_facts(tmp_path, monk
         with pytest.raises(ValueError, match=expected):
             runner.commit_day_artifacts(build_pack, **kwargs)
         paths = runner.daily_artifact_paths(kwargs["output_root"], "2026-04-22")
-        assert "f40_sources_sha256" not in json.loads(paths.receipt_path.read_text())
+        assert not paths.receipt_path.exists()
+
+
+def test_fresh_day_transport_failure_keeps_the_day_uncommitted(tmp_path, monkeypatch):
+    runner = _load()
+    monkeypatch.setattr(runner, "_write_day_pack_arrow", lambda pack, path: path.write_bytes(b"complete package"))
+    def cross_device(source, target):
+        raise OSError(errno.EXDEV, "cross device")
+    monkeypatch.setattr(runner.os, "replace", cross_device)
+    monkeypatch.setattr(runner.shutil, "copyfileobj", lambda source, target, length: target.write(b"damaged"))
+    kwargs = dict(output_root=tmp_path / "out", scratch_root=tmp_path / "scratch", publish_receipt=False)
+    with pytest.raises(RuntimeError, match="staged day pack"):
+        runner.commit_day_pack({"date": "2026-04-22"}, **kwargs)
+    paths = runner.daily_artifact_paths(kwargs["output_root"], "2026-04-22")
+    assert not paths.receipt_path.exists()
+    assert runner.load_reusable_day_pack(paths.pack_path, paths.receipt_path, expected_identity={}) is None
+    with pytest.raises(FileExistsError, match="fresh"):
+        runner.commit_day_pack({"date": "2026-04-22"}, **kwargs)
 
 
 def test_scratch_orphans_are_reported_not_silently_accepted(tmp_path: Path) -> None:

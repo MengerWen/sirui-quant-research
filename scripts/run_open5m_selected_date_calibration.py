@@ -859,6 +859,11 @@ def run(args: argparse.Namespace) -> int:
             from algobench.formal_f40_stages import _archive_reader
             with _archive_reader(Path(row["path"])):
                 pass
+            facts_path = Path(row["path"]).with_name("f40_sources.json")
+            if facts_path.is_file():
+                facts = _load_mapping(facts_path, "F40 source manifest")
+                with _archive_reader(facts_path.with_name(facts["archive"]["file"])):
+                    pass
         print(json.dumps({"date": day, "completed": len(rows_by_date), "selected": len(dates),
                           "pack_bytes": row["bytes"]}, ensure_ascii=False, sort_keys=True), flush=True)
 
