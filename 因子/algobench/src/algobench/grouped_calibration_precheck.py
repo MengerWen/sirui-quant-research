@@ -11,8 +11,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import QuantileRegressor
-from sklearn.model_selection import KFold
 
 KERNELS = ("theta_wall_seconds", "theta_events", "theta_qty", "theta_price_ticks",
            "theta_bbo_ticks", "theta_marketability_ticks")
@@ -311,6 +309,8 @@ def _prepare_quantile_fold(context, fold, seed, max_train):
 
 
 def _quantile_fold(job, context=None):
+    from sklearn.linear_model import QuantileRegressor
+
     alpha, fold, features, solver = job
     context = context if context is not None else _QUANTILE_CONTEXT
     f, evaluation, held_fold, evaluation_fold, weights, y, x, evaluation_x, prepared = context
@@ -344,6 +344,8 @@ def _quantile_fold(job, context=None):
 
 def crossfit_prediction(frame, target, features, alphas=(0,), seed=20261008, max_train=60000, folds=5, workers=1, solver="highs"):
     """Stock-held-out median regression; predict every feature-complete stock-day."""
+    from sklearn.model_selection import KFold
+
     start = time.perf_counter()
     if solver not in ("highs", "highs-ds", "highs-ipm"):
         raise ValueError("unsupported median regression solver")

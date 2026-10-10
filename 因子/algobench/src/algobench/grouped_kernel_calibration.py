@@ -8,7 +8,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import yaml
-from sklearn.linear_model import QuantileRegressor
 
 from algobench.grouped_calibration_precheck import (
     KERNELS, BucketBoundaryCache, assign_buckets, hierarchical_centers, stock_weights,
@@ -72,6 +71,8 @@ def load_config(path, repo_root, expected_sha256=None):
 
 
 def fit_full_model(frame, model_config, fit_config):
+    from sklearn.linear_model import QuantileRegressor
+
     before = time.perf_counter()
     features = model_config["features"]
     x = frame[features].to_numpy(dtype=float)
