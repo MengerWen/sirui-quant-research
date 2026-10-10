@@ -278,6 +278,23 @@ def test_scratch_orphans_are_reported_not_silently_accepted(tmp_path: Path) -> N
     assert inventory["orphan_files"] == ["orphan.bin"]
 
 
+@pytest.mark.parametrize("local_children", [False, True])
+def test_selected_child_directory_is_bound_to_owner_and_date(tmp_path, local_children):
+    runner = _load()
+    config = {"structural_calibration": {"resource": {"child_runs_in_scratch": local_children}}}
+    output = tmp_path / "output"
+    scratch = tmp_path / "scratch"
+    owner = scratch if local_children else output
+    args = SimpleNamespace(date="2026-04-22", daily_output_root=output,
+        output_root=owner / ".day_runs" / "date=2026-04-22",
+        scratch_root=scratch / "date=2026-04-22")
+    runner.validate_daily_output_owner(args, config)
+    for invalid in (owner / ".day_runs" / "date=2026-04-21", tmp_path / "unowned" / ".day_runs" / "date=2026-04-22"):
+        args.output_root = invalid
+        with pytest.raises(ValueError, match="own"):
+            runner.validate_daily_output_owner(args, config)
+
+
 def test_completed_scheduler_checkpoint_is_removed_without_touching_other_files(
     tmp_path: Path,
 ) -> None:

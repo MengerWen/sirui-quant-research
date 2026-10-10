@@ -1021,14 +1021,23 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def validate_daily_output_owner(args: argparse.Namespace, config: Mapping[str, object]) -> None:
+    if args.daily_output_root is None:
+        return
+    owner = args.daily_output_root
+    if config["structural_calibration"]["resource"].get("child_runs_in_scratch", False):
+        owner = args.scratch_root.parent
+    expected = owner / ".day_runs" / f"date={args.date}"
+    if args.output_root != expected or args.scratch_root.name != f"date={args.date}":
+        raise ValueError("daily output root must own this selected-run child directory")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     started = time.perf_counter()
     args = parse_args(argv)
     args.output_root = args.output_root.resolve()
     if args.daily_output_root is not None:
         args.daily_output_root = args.daily_output_root.resolve()
-        if args.output_root.parent.name != ".day_runs" or args.daily_output_root != args.output_root.parent.parent:
-            raise ValueError("daily output root must own this selected-run child directory")
     args.scratch_root = args.scratch_root.resolve()
     args.config = args.config.resolve()
     args.progress_path = (
@@ -1037,6 +1046,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         else args.output_root / "progress.json"
     )
     raw = _load_raw_config(args.config)
+    validate_daily_output_owner(args, raw)
     validate_run_contract(
         start_date=args.date,
         end_date=args.date,
