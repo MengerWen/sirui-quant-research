@@ -14,8 +14,11 @@ hot="/tmp/wangly-grouped-formal-$run_id"
 cache=/tmp/wangly-normal-60s-f010bbbc-20261010T1035Z/site-packages
 quote="$SIRUI_OUTPUT_ROOT/published/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z/inputs/quote-cache"
 kernel="$SIRUI_OUTPUT_ROOT/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/kernel_table_reference.json"
+r19="$SIRUI_OUTPUT_ROOT/published/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z/inputs/runtime_parameters.json"
 test -d "$cache"
 test -d "$quote"
+test -f "$r19"
+test "$(sha256sum "$r19" | cut -d ' ' -f 1)" = d7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc
 mkdir -p "$hot/tmp" "$hot/locks" "$hot/bulk" "$hot/progress" "$ready"
 export TMPDIR="$hot/tmp"
 export SIRUI_F40_TEMP_ROOT="$hot/tmp"
@@ -36,7 +39,7 @@ run_case() {
   /usr/bin/python3.14 scripts/run_guarded.py --name "grouped-formal-$name-$run_id" --memory-max 100G --cpu-quota 1600% --lock-name heavy_task --watchdog-timeout 600 --watchdog-check-interval 30 --watchdog-path "$hot" --watchdog-cpu-progress --manifest-out "$target/guard_manifest.path" --log "$target/formal.log" -- "$@"
   cp "$(cat "$target/guard_manifest.path")" "$target/guard_manifest.json"
 }
-run_case structural "$run" /usr/bin/python3.14 scripts/run_open5m_selected_date_calibration.py --config 因子/algobench/configs/formal_real_data_calibration_open5m_grouped_601_elastic_v1.yaml --kernel-bundle "$kernel" --r19-runtime reports/2026-09/2026-09-21-end-to-end-leakage-audit-evidence/runtime_parameters.json --dates-file 因子/algobench/configs/open5m_calibration_dates_full_2024_2026q2_v1.txt --expected-dates-sha256 1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1 --expected-date-count 601 --output-root "$run/calibration" --scratch-root "$hot/collection-scratch" --expected-revision "$expected" --progress-path "$hot/progress/structural.json" --max-day-attempts 1 --collection-day-concurrency 1 --f40-workers 12 --f40-day-concurrency 2 --f40-component-workers 1 --mode selected-date-calibration
+run_case structural "$run" /usr/bin/python3.14 scripts/run_open5m_selected_date_calibration.py --config 因子/algobench/configs/formal_real_data_calibration_open5m_grouped_601_elastic_v1.yaml --kernel-bundle "$kernel" --r19-runtime "$r19" --dates-file 因子/algobench/configs/open5m_calibration_dates_full_2024_2026q2_v1.txt --expected-dates-sha256 1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1 --expected-date-count 601 --output-root "$run/calibration" --scratch-root "$hot/collection-scratch" --expected-revision "$expected" --progress-path "$hot/progress/structural.json" --max-day-attempts 1 --collection-day-concurrency 1 --f40-workers 12 --f40-day-concurrency 2 --f40-component-workers 1 --mode selected-date-calibration
 /usr/bin/python3.14 - "$run/calibration" <<'PY'
 import json,sys
 from pathlib import Path
