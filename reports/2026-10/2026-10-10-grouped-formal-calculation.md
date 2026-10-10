@@ -20,4 +20,17 @@
 
 [启动脚本](2026-10-10-grouped-formal-calculation-evidence/launcher.sh) 顺序执行全期定标、v2 合同校验、两个就绪试算日；阶段失败时立即退出。结果、运行身份、guard、launcher 和调度证据保留在服务器，原始数据不回传。
 
-业务 revision、运行 PID、实际路径、服务器校验和逐阶段验收记录随本次运行证据保存。完整计算结果与耗时以最终验收为准。
+Linux 同范围的 80 项回归通过。已核对本地依赖缓存的 7,884 个带 RECORD 哈希文件、参数表 manifest，以及两个试算日的报价证据。R19 输入文件 SHA-256 为 `d7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc`，内容身份为 `40513893b34f31abf82ea5c7e54aa5d3be15456169e05ef0a52cd84f68826f27`。
+
+## 运行状态
+
+2026-10-10 21:24:10（北京时间）启动。业务 revision 为 `3efd51f8b62ad304a797ae20cb9ce2b84251228e`，launcher PID 为 `2906049`。启动后已核对 guard 与业务进程存活。
+
+- 定标结果根目录：`/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration`。
+- 启动与资源证据：上述目录的父目录，含 `launcher.sh`、`launcher.log`、`launch_identity.json`、`guard_manifest.path`、`formal.log` 和 `preflight/`。
+- 热目录：`/tmp/wangly-grouped-formal-full-601d-20261010T1330Z`，进度文件为 `progress/structural.json`。
+- 就绪试算：`/home/wangly/hdd-store/outputs/sirui/published/old-factor-readiness-grouped-v1/full-601d-20261010T1330Z`。
+
+本地代码已提交，GitHub main 已核验包含业务 revision，wangly 已同步且检出清洁，业务已启动。wenjie 本次只读核对为 main `3b29e0c6f6a7445ef555848344352b11b3c9b57d`；本任务使用 wangly。
+
+完整计算结果、耗时及峰值内存以最终验收为准。

@@ -1,0 +1,11 @@
+{
+  "launcher_pid": 2895631,
+  "business_revision": "2cb15d9f7369b081454d3c65f3129534881624f3",
+  "run_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1325Z",
+  "calibration_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1325Z/calibration",
+  "readiness_root": "/home/wangly/hdd-store/outputs/sirui/published/old-factor-readiness-grouped-v1/full-601d-20261010T1325Z",
+  "hot_root": "/tmp/wangly-grouped-formal-full-601d-20261010T1325Z",
+  "started_at": "2026-10-10T13:21:09.154682+00:00",
+  "monitoring": "active_chat_5_minutes",
+  "scope": "601d_structural_then_2d_readiness"
+}
