@@ -30,6 +30,7 @@ import pandas as pd
 from .formal_evaluation_specs import FactorWindowSpec
 from .paths import ensure_reuse_paths
 from .sse_reconstruction import reconstruct_sse_orders
+from .sse_channel_sequence import CLOCK as RECONSTRUCTED_CLOCK, ChannelSequenceIndex
 
 CONVENTION = "sse-visible-v1"
 PRICE_SCALE = 10000
@@ -106,10 +107,14 @@ def equivalent_sequence(seqs: np.ndarray, scale: float) -> np.ndarray:
 
 def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.DataFrame, *,
                        window_spec: FactorWindowSpec, clock_scale: float = 1.0,
-                       clock_profile: ClockProfile | None = None) -> SZSEFormatTables:
+                       clock_profile: ClockProfile | None = None,
+                       clock: str | None = None,
+                       channel_index: ChannelSequenceIndex | None = None) -> SZSEFormatTables:
     """Convert one SSE stock-day (pre-cutoff company tables) into SZSE-format tables.
 
     ``clock_profile`` replaces the constant ``clock_scale`` with a sequence map.
+    The reconstructed clock reads a daily all-security channel index; kappa is
+    descriptive and does not change these integer message positions.
     """
     ensure_reuse_paths()
     from snapshot.events import build_event_stream
@@ -118,6 +123,12 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
 
     if table_semantics(order, trade, cancel) is not None:
         raise ValueError("adapter requires native SSE tables")
+    if clock not in (None, RECONSTRUCTED_CLOCK):
+        raise ValueError("unsupported SSE adapter clock")
+    if (clock == RECONSTRUCTED_CLOCK) != (channel_index is not None):
+        raise ValueError("reconstructed clock requires an explicit channel index")
+    if channel_index is not None and (clock_profile is not None or clock_scale != 1.0):
+        raise ValueError("reconstructed sequence cannot combine with a scaled/profile clock")
 
     def pre_cutoff(table):
         timestamps = pd.to_datetime(table["data_time"], errors="raise")
@@ -135,9 +146,20 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
     seqs = frame.seq.to_numpy(np.int64)
     births = {o.initial_trades[0][0]: o for o in replay.orders.values() if o.initial_trades}
     is_birth = np.isin(seqs, np.fromiter(births, dtype=np.int64, count=len(births)))
-    base = (equivalent_sequence(seqs, clock_scale) if clock_profile is None
-            else profiled_sequence(seqs, frame.ts, clock_profile))
-    mapped = base + np.cumsum(is_birth)
+    if channel_index is None:
+        base = (equivalent_sequence(seqs, clock_scale) if clock_profile is None
+                else profiled_sequence(seqs, frame.ts, clock_profile))
+        mapped = base + np.cumsum(is_birth)
+    else:
+        if (channel_index.day != replay.day.strftime("%Y-%m-%d")
+                or channel_index.channel_no != replay.channel_no
+                or channel_index.completeness["cutoff_exclusive"] != str(replay.cutoff)):
+            raise ValueError("channel index date/channel/cutoff mismatch")
+        if not np.isin(seqs, channel_index.observed).all():
+            raise ValueError("stock input not covered by channel index")
+        if not np.isin(seqs[is_birth], channel_index.births).all():
+            raise ValueError("stock logical births differ from channel index")
+        mapped = channel_index.map_sequence(seqs)
     new_seq = dict(zip(seqs.tolist(), mapped.tolist()))
     code, channel = replay.code, replay.channel_no
 
@@ -202,6 +224,11 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
                        source_rows=int(len(frame)),
                        logical_orders=len(replay.orders), execution_born=len(births),
                        merged_residuals=len(merged_residuals), quantity_lower_bound=lower_bound)
+    if channel_index is not None:
+        if not np.isin(list(merged_residuals), channel_index.residuals).all():
+            raise ValueError("stock residuals differ from channel index")
+        diagnostics.update(clock=RECONSTRUCTED_CLOCK, kappa_enabled=False,
+                           channel_index_identity=channel_index.identity)
     outputs = [table[[c for c in TABLE_COLUMNS[name] if c != "received_time"]].reset_index(drop=True)
                for name, table in (("order", orders), ("trade", trades), ("cancel", cancels))]
     return SZSEFormatTables(*outputs, diagnostics)

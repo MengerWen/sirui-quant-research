@@ -1,0 +1,118 @@
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from algobench.cancel_phase_panel import WINDOW
+from algobench.sse_channel_sequence import CLOCK, ChannelSequenceIndex, build_channel_index, descriptive_kappas
+from algobench.sse_order_flow import sse_to_szse_tables
+from test_sse_order_flow import tables, book
+
+DAY = "2026-06-30"
+
+
+def index(o, t, c, channel=5):
+    return build_channel_index(t, o, c, day=DAY, channel_no=channel, code_version="synthetic-v1")
+
+
+def test_trade_splitting_preserves_one_birth_per_order():
+    o, t, c = tables(book(), [(5, "09:30:00", 10, 2, "B", 600, 10.)])
+    a = index(o, t, c)
+    extra = t.assign(seq=6, qty=300)
+    t = pd.concat([t.assign(qty=300), extra], ignore_index=True)
+    b = index(o, t, c)
+    np.testing.assert_array_equal(a.births, b.births)
+    assert len(b.births) == 1
+    assert b.map_sequence(np.array([5, 6])).tolist() == [6, 7]
+
+
+def test_other_channel_does_not_change_message_positions():
+    o, t, c = tables(book(), [(5, "09:30:00", 10, 2, "B", 600, 10.)])
+    a = index(o, t, c)
+    b = index(pd.concat([o, o.assign(channel_no=6)]),
+              pd.concat([t, t.assign(channel_no=6, seq=999)]), c)
+    assert a.identity == b.identity
+    np.testing.assert_array_equal(a.map_sequence(a.observed), b.map_sequence(b.observed))
+
+
+def test_full_channel_publication_restores_szse_positions_across_securities():
+    # SZSE positions: passive A=1, passive B=2, birth A=3, trades A=4/5,
+    # birth B=6, trade B=7, passive C=8, birth C=9, trade C=10.
+    o, t, c = tables([(1, "09:29:58", 10, "S", 600, 10.),
+                       (2, "09:29:58", 20, "S", 600, 10.),
+                       (6, "09:30:01", 200, "B", 400, 10.),
+                       (7, "09:30:02", 30, "S", 600, 10.)],
+                      [(3, "09:30:00", 100, 10, "B", 300, 10.),
+                       (4, "09:30:00", 100, 10, "B", 300, 10.),
+                       (5, "09:30:01", 200, 20, "B", 600, 10.),
+                       (8, "09:30:03", 300, 30, "B", 600, 10.)])
+    o.loc[o.order_id.eq(20) | o.order_id.eq(200), "code"] = "600001"
+    t.loc[t.bid_id.eq(200), "code"] = "600001"
+    i = index(o, t, c)
+    assert i.births.tolist() == [3, 5, 8] and i.residuals.tolist() == [6]
+    assert i.map_sequence(np.array([1, 2, 3, 4, 5, 7, 8])).tolist() == [1, 2, 4, 5, 7, 8, 10]
+    for code in ["600000", "600001"]:
+        out = sse_to_szse_tables(o.loc[o.code.eq(code)], t.loc[t.code.eq(code)], c,
+                                  window_spec=WINDOW, clock=CLOCK, channel_index=i)
+        all_seq = np.concatenate([f.seq.to_numpy() for f in [out.order, out.trade, out.cancel]])
+        assert len(np.unique(all_seq)) == len(all_seq)
+    out = sse_to_szse_tables(o.loc[o.code.eq("600001")], t.loc[t.code.eq("600001")], c,
+                              window_spec=WINDOW, clock=CLOCK, channel_index=i)
+    assert out.order.set_index("order_id").loc[200, "seq"] == 6
+    assert out.trade.seq.tolist() == [7]
+
+
+def test_residual_merge_and_all_channel_births_change_only_explicit_option():
+    o, t, c = tables(book() + [(6, "09:30:00", 10, "B", 400, 10.)],
+                      [(5, "09:30:00", 10, 2, "B", 600, 10.)],
+                      [(7, "09:30:02", 10, "B", 100)])
+    other = t.assign(seq=4, code="600001", bid_id=20, ask_id=21)
+    i = index(o, pd.concat([other, t]), c)
+    out = sse_to_szse_tables(o, t, c, window_spec=WINDOW, clock=CLOCK, channel_index=i)
+    assert out.order.seq.tolist() == [1, 2, 3, 6]
+    assert out.trade.seq.tolist() == [7] and out.cancel.seq.tolist() == [8]
+    native = sse_to_szse_tables(o, t, c, window_spec=WINDOW)
+    assert native.order.seq.tolist() == [1, 2, 3, 5]
+    assert out.diagnostics["clock"] == CLOCK
+    assert out.diagnostics["kappa_enabled"] is False
+
+
+def test_exclusive_0935_cutoff_and_cache_identity(tmp_path):
+    o, t, c = tables(book(), [(5, "09:30:00", 10, 2, "B", 600, 10.),
+                              (6, "09:35:00", 11, 3, "B", 100, 10.01)])
+    i = index(o, t, c)
+    assert i.births.tolist() == [5] and i.observed.tolist() == [1, 2, 3, 5]
+    out = sse_to_szse_tables(o, t, c, window_spec=WINDOW, clock=CLOCK, channel_index=i)
+    assert out.trade.seq.tolist() == [6]
+    path = tmp_path/"channel.npz"
+    i.save(path)
+    restored = ChannelSequenceIndex.load(path, expected_identity=i.identity)
+    np.testing.assert_array_equal(restored.births, i.births)
+    bad = dict(i.identity, code_version="other-code")
+    with pytest.raises(ValueError, match="identity"):
+        ChannelSequenceIndex.load(path, expected_identity=bad)
+    mpath = path.with_suffix(".npz.json")
+    m = json.loads(mpath.read_text()); m["clock"] = "v2"
+    mpath.write_text(json.dumps(m))
+    with pytest.raises(ValueError, match="incompatible"):
+        ChannelSequenceIndex.load(path)
+
+
+def test_descriptive_kappa_never_changes_q_and_clocks_cannot_be_combined():
+    o, t, c = tables(book(), [(5, "09:30:00", 10, 2, "B", 600, 10.)])
+    i = index(o, t, c)
+    assert descriptive_kappas([i]) == {5: 1.0}
+    with pytest.raises(ValueError, match="requires"):
+        sse_to_szse_tables(o, t, c, window_spec=WINDOW, clock=CLOCK)
+    with pytest.raises(ValueError, match="combine"):
+        sse_to_szse_tables(o, t, c, window_spec=WINDOW, clock=CLOCK, channel_index=i, clock_scale=2.)
+
+
+def test_conflicting_messages_fail_closed_and_native_gaps_remain():
+    o, t, c = tables(book(), [(5, "09:30:00", 10, 2, "B", 600, 10.)])
+    i = index(o, t, c)
+    assert i.completeness["observed_fraction"] == 4/5
+    assert i.map_sequence(np.array([3, 5])).tolist() == [3, 6]
+    with pytest.raises(ValueError, match="conflicting"):
+        index(o, pd.concat([t, t.assign(bid_id=11)]), c)

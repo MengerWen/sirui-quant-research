@@ -1,0 +1,181 @@
+"""Integer channel message positions reconstructed from SSE publication rows."""
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+CLOCK = "sse-reconstructed-seq-v1"
+FIELDS = {
+    "trade": ("seq", "channel_no", "code", "side", "bid_id", "ask_id", "data_time"),
+    "order": ("seq", "channel_no", "code", "order_id", "data_time"),
+    "cancel": ("seq", "channel_no", "code"),
+}
+
+
+def _digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"),
+                                     allow_nan=False).encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class ChannelSequenceIndex:
+    day: str
+    channel_no: int
+    births: np.ndarray
+    residuals: np.ndarray
+    observed: np.ndarray
+    completeness: dict
+    input_sha256: str
+    code_version: str
+    descriptive_kappa: float | None = None
+
+    def __post_init__(self):
+        for name in ("births", "residuals", "observed"):
+            a = np.array(getattr(self, name), dtype=np.int64, copy=True)
+            if np.any(a <= 0) or np.any(np.diff(a) <= 0):
+                raise ValueError(f"{name} must be unique increasing positive integers")
+            a.setflags(write=False)
+            object.__setattr__(self, name, a)
+        if not self.input_sha256 or not self.code_version:
+            raise ValueError("channel index requires input and scientific code identities")
+        if self.descriptive_kappa is not None and (
+                not np.isfinite(self.descriptive_kappa) or self.descriptive_kappa <= 0):
+            raise ValueError("descriptive kappa must be positive and finite")
+
+    def map_sequence(self, native):
+        a = np.asarray(native)
+        if not np.issubdtype(a.dtype, np.integer) or np.any(a <= 0):
+            raise ValueError("native sequence must contain positive integers")
+        a = a.astype(np.int64, copy=False)
+        return (a + np.searchsorted(self.births, a, side="right")
+                - np.searchsorted(self.residuals, a, side="right"))
+
+    @property
+    def identity(self):
+        arrays = {n: hashlib.sha256(getattr(self, n).tobytes()).hexdigest()
+                  for n in ("births", "residuals", "observed")}
+        value = dict(clock=CLOCK, day=self.day, channel_no=self.channel_no,
+                     kappa_enabled=False, descriptive_kappa=self.descriptive_kappa,
+                     input_sha256=self.input_sha256, code_version=self.code_version,
+                     arrays=arrays, completeness=self.completeness)
+        return dict(value, content_sha256=_digest(value))
+
+    def save(self, path):
+        path = Path(path)
+        with path.with_suffix(path.suffix + ".tmp").open("wb") as f:
+            np.savez_compressed(f, births=self.births, residuals=self.residuals,
+                                observed=self.observed)
+        path.with_suffix(path.suffix + ".tmp").replace(path)
+        manifest = dict(self.identity, payload_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+        path.with_suffix(path.suffix + ".json").write_text(
+            json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+
+    @classmethod
+    def load(cls, path, *, expected_identity=None):
+        path = Path(path)
+        m = json.loads(path.with_suffix(path.suffix + ".json").read_text(encoding="utf-8"))
+        if m.get("clock") != CLOCK or m.get("kappa_enabled") is not False:
+            raise ValueError("incompatible channel sequence cache")
+        if hashlib.sha256(path.read_bytes()).hexdigest() != m["payload_sha256"]:
+            raise ValueError("channel sequence payload hash mismatch")
+        with np.load(path, allow_pickle=False) as a:
+            result = cls(m["day"], m["channel_no"], a["births"], a["residuals"],
+                         a["observed"], m["completeness"], m["input_sha256"],
+                         m["code_version"], m["descriptive_kappa"])
+        if result.identity["content_sha256"] != m["content_sha256"]:
+            raise ValueError("channel sequence identity mismatch")
+        if expected_identity is not None and result.identity != expected_identity:
+            raise ValueError("channel sequence input/code identity mismatch")
+        return result
+
+
+def build_channel_index(trade, order, cancel, *, day, channel_no,
+                        input_sha256=None, code_version=None, cutoff="09:35:00"):
+    """Build once from all securities of one channel, including pre-open context.
+
+    Cancel rows without timestamps must already carry the gateway's exclusive
+    cutoff. Native gaps retain positions of messages absent from the three tables.
+    Active identity follows reconstruction: bid_id for B, ask_id for S; only an
+    active trade before an order's published A produces a birth.
+    """
+    day = pd.Timestamp(day).strftime("%Y-%m-%d")
+    end = pd.Timestamp(f"{day} {cutoff}")
+    frames = {}
+    hasher = hashlib.sha256()
+    for name, source in (("trade", trade), ("order", order), ("cancel", cancel)):
+        required = FIELDS[name]
+        if not set(required).issubset(source.columns):
+            raise ValueError(f"missing {name} channel fields: {set(required)-set(source.columns)}")
+        f = source.loc[source.channel_no.eq(channel_no), list(required) +
+                       (["data_time"] if name == "cancel" and "data_time" in source else [])].copy()
+        if "data_time" in f:
+            ts = pd.to_datetime(f.data_time, errors="raise")
+            if isinstance(ts.dtype, pd.DatetimeTZDtype):
+                ts = ts.dt.tz_convert("Asia/Shanghai").dt.tz_localize(None)
+            if ts.isna().any() or (ts.dt.normalize() != end.normalize()).any():
+                raise ValueError("channel index requires one exchange date")
+            f["data_time"] = ts
+            f = f.loc[ts.lt(end)]
+        f["code"] = f.code.astype(str).str.split(".").str[0].str.zfill(6)
+        for n in ("seq", "channel_no", "order_id", "bid_id", "ask_id"):
+            if n in f:
+                a = pd.to_numeric(f[n], errors="raise")
+                if a.isna().any() or (a != a.astype(np.int64)).any():
+                    raise ValueError(f"invalid integer {n}")
+                f[n] = a.astype(np.int64)
+        if "side" in f:
+            f["side"] = f.side.fillna("").astype(str).str.upper()
+        f = f.drop_duplicates().sort_values("seq", kind="stable").reset_index(drop=True)
+        if f.seq.duplicated().any():
+            raise ValueError(f"conflicting {name} channel message position")
+        hasher.update(name.encode())
+        hasher.update(pd.util.hash_pandas_object(f, index=False).to_numpy().tobytes())
+        frames[name] = f
+    t, o, c = (frames[n] for n in ("trade", "order", "cancel"))
+    observed = np.sort(np.concatenate([f.seq.to_numpy(np.int64) for f in frames.values()]))
+    if not len(observed) or np.any(np.diff(observed) <= 0):
+        raise ValueError("empty or conflicting channel message positions")
+    active = t.loc[t.side.isin(["B", "S"])].copy()
+    active["order_id"] = np.where(active.side.eq("B"), active.bid_id, active.ask_id)
+    active = active.loc[active.order_id.gt(0)]
+    first = active.drop_duplicates(["code", "order_id"], keep="first")
+    adds = o.drop_duplicates(["code", "order_id"], keep="first")
+    first = first.merge(adds[["code", "order_id", "seq"]].rename(columns={"seq": "add_seq"}),
+                        on=["code", "order_id"], how="left", validate="one_to_one")
+    first = first.loc[first.add_seq.isna() | first.seq.lt(first.add_seq)]
+    residual = o.merge(first[["code", "order_id", "seq"]].rename(columns={"seq": "birth_seq"}),
+                       on=["code", "order_id"], how="inner", validate="many_to_one")
+    residual = residual.loc[residual.seq.gt(residual.birth_seq)]
+    births = np.sort(first.seq.to_numpy(np.int64))
+    residuals = np.sort(residual.seq.to_numpy(np.int64))
+    codes = set().union(*(set(f.code) for f in frames.values()))
+    start = pd.Timestamp(f"{day} 09:30:00")
+    window_native = sum(int(f.data_time.ge(start).sum()) for f in frames.values() if "data_time" in f)
+    birth_window = int(first.data_time.ge(start).sum())
+    residual_window = int(residual.data_time.ge(start).sum())
+    span = int(observed[-1] - observed[0] + 1)
+    completeness = dict(observed_messages=len(observed), native_min=int(observed[0]),
+                        native_max=int(observed[-1]), native_span=span,
+                        observed_fraction=len(observed)/span, missing_positions=span-len(observed),
+                        securities=len(codes), births=len(births), residuals=len(residuals),
+                        native_window_messages=window_native, births_window=birth_window,
+                        residuals_window=residual_window,
+                        reconstructed_window_messages=window_native+birth_window-residual_window,
+                        cancel_window_known="data_time" in c, cutoff_exclusive=str(end))
+    return ChannelSequenceIndex(day, int(channel_no), births, residuals, observed, completeness,
+                                input_sha256 or hasher.hexdigest(), code_version or
+                                hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
+
+
+def descriptive_kappas(indices):
+    """Same-day counts are descriptive and never applied to sequence output."""
+    counts = {i.channel_no: i.completeness["reconstructed_window_messages"] for i in indices}
+    if any(not i.completeness["cancel_window_known"] for i in indices):
+        raise ValueError("window message counts require cancel timestamps")
+    mean = float(np.mean(list(counts.values())))
+    return {c: mean/n if n > 0 else None for c, n in counts.items()}
