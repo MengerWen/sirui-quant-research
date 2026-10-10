@@ -1,0 +1,36 @@
+{"console_isolated": true, "console_pids": [71224], "pid": 71224, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0 -- D:\miniconda\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench
+configfile: pyproject.toml
+plugins: anyio-4.14.1, typeguard-3.0.2
+collecting ... collected 25 items
+
+因子\algobench\tests\test_sse_channel_sequence.py::test_trade_splitting_preserves_one_birth_per_order PASSED [  4%]
+因子\algobench\tests\test_sse_channel_sequence.py::test_other_channel_does_not_change_message_positions PASSED [  8%]
+因子\algobench\tests\test_sse_channel_sequence.py::test_full_channel_publication_restores_szse_positions_across_securities PASSED [ 12%]
+因子\algobench\tests\test_sse_channel_sequence.py::test_residual_merge_and_all_channel_births_change_only_explicit_option PASSED [ 16%]
+因子\algobench\tests\test_sse_channel_sequence.py::test_exclusive_0935_cutoff_and_cache_identity PASSED [ 20%]
+因子\algobench\tests\test_sse_channel_sequence.py::test_descriptive_kappa_never_changes_q_and_clocks_cannot_be_combined PASSED [ 24%]
+因子\algobench\tests\test_sse_channel_sequence.py::test_conflicting_messages_fail_closed_and_native_gaps_remain PASSED [ 28%]
+因子\algobench\tests\test_sse_order_flow.py::test_residual_merges_into_entry_row_before_first_execution PASSED [ 32%]
+因子\algobench\tests\test_sse_order_flow.py::test_level_emptying_execution_uses_executed_quantity_and_execution_price PASSED [ 36%]
+因子\algobench\tests\test_sse_order_flow.py::test_multi_level_execution_is_complete_and_priced_at_the_worst_level PASSED [ 40%]
+因子\algobench\tests\test_sse_order_flow.py::test_clock_scale_stretches_native_gaps_and_keeps_entry_slots PASSED [ 44%]
+因子\algobench\tests\test_sse_order_flow.py::test_equivalent_sequence_stays_strictly_increasing_when_compressed PASSED [ 48%]
+因子\algobench\tests\test_sse_order_flow.py::test_szse_replay_of_adapted_tables_reproduces_the_native_book PASSED [ 52%]
+因子\algobench\tests\test_sse_order_flow.py::test_profiled_sequence_integrates_native_boundaries_across_seconds PASSED [ 56%]
+因子\algobench\tests\test_sse_order_flow.py::test_clock_profile_matches_constant_scale_and_keeps_entry_slots PASSED [ 60%]
+因子\algobench\tests\test_sse_clock_runtime.py::test_cache_binds_date_rule_width_revision_inputs_and_profile_bytes PASSED [ 64%]
+因子\algobench\tests\test_sse_clock_runtime.py::test_cache_and_pool_ignore_payloads_at_and_after_causal_cutoffs PASSED [ 68%]
+因子\algobench\tests\test_sse_clock_runtime.py::test_automatic_stage_generates_then_reuses_without_queries_and_rejects_changed_inputs PASSED [ 72%]
+因子\algobench\tests\test_sse_clock_runtime.py::test_messages_basis_fails_before_any_input_or_cache_is_consumed PASSED [ 76%]
+因子\algobench\tests\test_sse_clock_runtime.py::test_decimal_message_segments_use_exact_boundaries PASSED [ 80%]
+因子\algobench\tests\test_sse_clock_runtime.py::test_formal_spool_preserves_full_payload_and_original_query_receipts PASSED [ 84%]
+因子\algobench\tests\test_sse_clock_runtime.py::test_clock_only_entry_runs_before_structural_parameters_and_score_preflight PASSED [ 88%]
+因子\algobench\tests\test_sse_clock_runtime.py::test_boundary_map_preserves_each_second_and_integrates_long_native_gaps PASSED [ 92%]
+因子\algobench\tests\test_sse_clock_runtime.py::test_old_clock_schema_and_cache_identity_are_not_reused PASSED [ 96%]
+因子\algobench\tests\test_sse_clock_runtime.py::test_saved_clock_only_cannot_query_and_excludes_future_payload PASSED [100%]
+
+============================= 25 passed in 9.50s ==============================

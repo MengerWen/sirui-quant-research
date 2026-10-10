@@ -1,0 +1,155 @@
+{
+  "account": "wenjie",
+  "published_bundle_sha256": "277098375e95d0a7f69619cd454fd2726508cefcec58c5fd8a510f59dfdd3698",
+  "published_revision": "c2243357b1c13c0dca4380e4df3871e46eb7cce4",
+  "head": "9b32837fa3f7fb6f2fa707b76fd56f3b1bd90b56",
+  "main_revision": "c2243357b1c13c0dca4380e4df3871e46eb7cce4",
+  "bundle_sha256": "d209d1628e6c3faec8ffb26df027bb4dacd61d6e12824b0686a594622cd33af3",
+  "source_sha256": "828fb22c91e5cdd7798694c36bcfcd3cd8e1568c51623ea3df57aaa4eeed3df8",
+  "restored_member_count": 3201,
+  "restoration_verified": true,
+  "wangly_accessed": false,
+  "archive": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/experiment-archive",
+  "manifest_sha256": "b6a730e308831b8f8a356bccfa4b08061a7670225afeea0c90951cb38c610b06",
+  "removed": [
+    {
+      "path": "/tmp/wenjie-sse-r10-20261010",
+      "bytes": 181497081,
+      "allocated_bytes": 189571072,
+      "st_dev": 37,
+      "mtime_ns": 1791643153500250457,
+      "owner_uid": 1005
+    },
+    {
+      "path": "/tmp/wenjie-sse-r10-archive-verify-20261010",
+      "bytes": 169100275,
+      "allocated_bytes": 176496640,
+      "st_dev": 37,
+      "mtime_ns": 1791649556393934391,
+      "owner_uid": 1005
+    },
+    {
+      "path": "/tmp/wenjie-sse-r10-published-verify-20261010",
+      "bytes": 251737430,
+      "allocated_bytes": 261902336,
+      "st_dev": 37,
+      "mtime_ns": 1791649560354562699,
+      "owner_uid": 1005
+    },
+    {
+      "path": "/tmp/wenjie-sse-r10-publication-cache-20261010",
+      "bytes": 1032357641,
+      "allocated_bytes": 1050484736,
+      "st_dev": 37,
+      "mtime_ns": 1791645724930193315,
+      "owner_uid": 1005
+    },
+    {
+      "path": "/tmp/wenjie-sse-r10-local-R10",
+      "bytes": 3,
+      "allocated_bytes": 4096,
+      "st_dev": 37,
+      "mtime_ns": 1791646313786822307,
+      "owner_uid": 1005
+    },
+    {
+      "path": "/tmp/wenjie-sse-r10-spool-R10",
+      "bytes": 1243209956,
+      "allocated_bytes": 1243987968,
+      "st_dev": 37,
+      "mtime_ns": 1791646313786822307,
+      "owner_uid": 1005
+    },
+    {
+      "path": "/tmp/wenjie-sse-r10-local-valid-R10",
+      "bytes": 0,
+      "allocated_bytes": 0,
+      "st_dev": 37,
+      "mtime_ns": 1791648106669630299,
+      "owner_uid": 1005
+    },
+    {
+      "path": "/tmp/wenjie-sse-r10-local-valid-R10-native",
+      "bytes": 0,
+      "allocated_bytes": 0,
+      "st_dev": 37,
+      "mtime_ns": 1791649230056724011,
+      "owner_uid": 1005
+    },
+    {
+      "path": "/tmp/wenjie-sse-r10-spool-valid-R10",
+      "bytes": 0,
+      "allocated_bytes": 0,
+      "st_dev": 37,
+      "mtime_ns": 1791648106669630299,
+      "owner_uid": 1005
+    },
+    {
+      "path": "/tmp/wenjie-sse-r10-spool-valid-R10-native",
+      "bytes": 0,
+      "allocated_bytes": 0,
+      "st_dev": 37,
+      "mtime_ns": 1791649230055723977,
+      "owner_uid": 1005
+    },
+    {
+      "path": "/tmp/wenjie-sse-r10-logs-R10",
+      "bytes": 4075357,
+      "allocated_bytes": 11833344,
+      "st_dev": 37,
+      "mtime_ns": 1791647798412418119,
+      "owner_uid": 1005
+    },
+    {
+      "path": "/tmp/wenjie-sse-r10-logs-R10-native",
+      "bytes": 918762,
+      "allocated_bytes": 11833344,
+      "st_dev": 37,
+      "mtime_ns": 1791648616505791857,
+      "owner_uid": 1005
+    },
+    {
+      "path": "/tmp/wenjie-sse-r10-hook-test-20261010",
+      "bytes": 101051,
+      "allocated_bytes": 180224,
+      "st_dev": 37,
+      "mtime_ns": 1791647197984695493,
+      "owner_uid": 1005
+    }
+  ],
+  "process_references": [],
+  "permission_exceptions": [
+    [
+      "77727",
+      "cwd",
+      "systemd"
+    ],
+    [
+      "77727",
+      "exe",
+      "systemd"
+    ],
+    [
+      "77727",
+      "fd/maps",
+      "systemd"
+    ],
+    [
+      "77729",
+      "cwd",
+      "(sd-pam)"
+    ],
+    [
+      "77729",
+      "exe",
+      "(sd-pam)"
+    ],
+    [
+      "77729",
+      "fd/maps",
+      "(sd-pam)"
+    ]
+  ],
+  "persistent_inputs_preserved": true,
+  "utc": "2026-10-10T16:26:06.066227+00:00"
+}

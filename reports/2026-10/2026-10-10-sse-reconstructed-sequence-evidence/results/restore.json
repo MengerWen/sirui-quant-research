@@ -1,0 +1,9 @@
+{
+  "experiment": "/tmp/wenjie-sse-r10-20261010",
+  "base_revision": "9b32837fa3f7fb6f2fa707b76fd56f3b1bd90b56",
+  "main_revision": "7beee0aba7f6c5dbe267bf66d6f4773d883fecb7",
+  "archive_bundle_sha256": "a6e9806f1e0555aee0a186967a72667fb00f51e7dcb52fdd9f5f65284ab37343",
+  "archive_source_sha256": "f3a89ac32d8ec7ed4999963bb49ca65ad8dddead88a3456d8a028185ccf1c66f",
+  "r9_overlay_sha256": "e51573b23020e924a3f2bd06abc02d3859ac0ffbb3b5649fbe5949c3e8a1d314",
+  "wangly_accessed": false
+}

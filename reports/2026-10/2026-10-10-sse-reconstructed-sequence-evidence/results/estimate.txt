@@ -1,0 +1,2 @@
+Estimated tests 30s; R10 two runs 25-45 minutes; SSE diagnostics 10-25 minutes. Based on R9 719s full run; shared extraction; no calibration.
+Corrected experiment projection and independent local logs; estimated two runs 40-70 minutes, based on R9 719s plus fresh F40 and observed stock timings. No new SQL.

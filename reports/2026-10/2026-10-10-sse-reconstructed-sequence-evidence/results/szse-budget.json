@@ -1,0 +1,10 @@
+{
+  "market": "XSHE",
+  "query_count": 78,
+  "bytes_read": 3350985468,
+  "read_rows": 34999080,
+  "retained_rows": 28775051,
+  "discarded_rows": 6224029,
+  "max_queries": 300,
+  "max_bytes": 9000000000
+}

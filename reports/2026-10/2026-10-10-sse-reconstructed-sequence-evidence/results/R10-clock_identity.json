@@ -1,0 +1,13 @@
+{
+  "clock": "sse-reconstructed-seq-v1",
+  "kappa_enabled": false,
+  "input_receipt_sha256": "ba5cd579ea55dda5120d093708cd7d1005f846c2f43475ecf25d903f331eb242",
+  "publication_identity_sha256": "93204bcf6356dc7dd0ce75cfb044eeebc3478bc19f74ce728cfc5bc22c33da85",
+  "code_version": {
+    "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/cached_runner.py": "7e1f3c7fc2d40791df83e6dc7a482cca36214d6a97aba9accb2466527633f025",
+    "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/channel_roundtrip.py": "fddc0827583cf617b7f9ec967b1055329ebc7d876673d514fd000198420ba285",
+    "\u56e0\u5b50/algobench/src/algobench/sse_order_flow.py": "c5b80f0ed73330405e1e5d594fe251e8ccb48c44446daba05fc8372557fbd307",
+    "\u56e0\u5b50/algobench/src/algobench/sse_channel_sequence.py": "006063820c7546cb8cff228eed551bef5ac33fb013097e4c1a26fcdcf5beb13e"
+  },
+  "cache_reuse_roots": []
+}

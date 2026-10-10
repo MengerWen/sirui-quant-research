@@ -1,0 +1,14 @@
+{"console_isolated": true, "console_pids": [61040], "pid": 61040, "console_signal_audit": true}
+.                                                                        [100%]
+============================== warnings summary ===============================
+reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/test_channel_roundtrip.py::test_channel_publication_and_source_decomposition
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\reports\2026-10\2026-10-10-sse-reconstructed-sequence-evidence\test_channel_roundtrip.py:37: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    publication=pd.concat([pd.read_parquet(out/(t+'.parquet')) for t in ['order','trade','cancel']])
+
+reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/test_channel_roundtrip.py::test_channel_publication_and_source_decomposition
+reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/test_channel_roundtrip.py::test_channel_publication_and_source_decomposition
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\reports\2026-10\2026-10-10-sse-reconstructed-sequence-evidence\test_channel_roundtrip.py:61: FutureWarning: The behavior of array concatenation with empty entries is deprecated. In a future version, this will no longer exclude empty items when determining the result dtype. To retain the old behavior, exclude the empty entries before the concat operation.
+    assert sequences==sorted(pd.concat([f.seq for f in inputs]).tolist())
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 3 warnings in 1.40s
