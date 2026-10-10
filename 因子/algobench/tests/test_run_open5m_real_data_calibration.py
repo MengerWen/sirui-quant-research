@@ -269,13 +269,13 @@ def test_cross_device_publication_verifies_staged_bytes_before_replacing(tmp_pat
     assert not list((tmp_path / "scratch" / "pending").iterdir())
 
 
-@pytest.mark.parametrize("valid_fact", [True, False])
-def test_concurrent_day_publication_binds_only_verified_f40_facts(tmp_path, monkeypatch, valid_fact):
+@pytest.mark.parametrize("corruption", ["none", "fact", "transport"])
+def test_concurrent_day_publication_binds_only_verified_f40_facts(tmp_path, monkeypatch, corruption):
     from test_formal_f40_stages import write_source
     runner = _load()
     source_root = tmp_path / "hot" / "sources"
     _, source = write_source(source_root)
-    if not valid_fact:
+    if corruption == "fact":
         source["sha256"] = "0" * 64
     manifest = {"date": "2026-04-22", "sources": [source]}
     pack = runner.merge_worker_payloads([_payload("000001")], day="2026-04-22",
@@ -284,17 +284,24 @@ def test_concurrent_day_publication_binds_only_verified_f40_facts(tmp_path, monk
             "statistics_schema_version": STATISTICS_SCHEMA_VERSION},
         expected_stock_days=1, no_evidence_codes=())
     pack_started = threading.Event()
-    original = runner._publish_f40_day_sources
+    original = runner._prepare_f40_day_sources
     def publish(*args):
         assert pack_started.wait(3), "the independent day pack must start before F40 publication finishes"
         return original(*args)
-    monkeypatch.setattr(runner, "_publish_f40_day_sources", publish)
+    monkeypatch.setattr(runner, "_prepare_f40_day_sources", publish)
+    if corruption == "transport":
+        copyfile = runner.shutil.copyfile
+        def copy(source, destination):
+            if "out" in Path(destination).parts:
+                return Path(destination).write_bytes(b"damaged transport")
+            return copyfile(source, destination)
+        monkeypatch.setattr(runner.shutil, "copyfile", copy)
     def build_pack():
         pack_started.set()
         return pack
     kwargs = dict(output_root=tmp_path / "out", scratch_root=tmp_path / "scratch",
         f40_source_root=source_root, f40_manifest=manifest)
-    if valid_fact:
+    if corruption == "none":
         published, paths = runner.commit_day_artifacts(build_pack, **kwargs)
         assert published is pack
         receipt = json.loads(paths.receipt_path.read_text())
@@ -302,7 +309,8 @@ def test_concurrent_day_publication_binds_only_verified_f40_facts(tmp_path, monk
         assert runner.load_reusable_day_pack(paths.pack_path, paths.receipt_path,
             expected_identity={key: receipt[key] for key in runner.RESUME_IDENTITY_FIELDS}) is not None
     else:
-        with pytest.raises(ValueError, match="F40 compact source hash mismatch"):
+        expected = "F40 compact source hash mismatch" if corruption == "fact" else "persisted F40 archive hash mismatch"
+        with pytest.raises(ValueError, match=expected):
             runner.commit_day_artifacts(build_pack, **kwargs)
         paths = runner.daily_artifact_paths(kwargs["output_root"], "2026-04-22")
         assert "f40_sources_sha256" not in json.loads(paths.receipt_path.read_text())

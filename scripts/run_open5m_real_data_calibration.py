@@ -454,26 +454,55 @@ def load_reusable_day_pack(
         return None
 
 
-def _publish_f40_day_sources(source_root: Path, manifest_path: Path, manifest: Mapping[str, object]) -> str:
+def _prepare_f40_day_sources(source_root: Path, manifest_path: Path, manifest: Mapping[str, object]) -> Path:
     from algobench.formal_f40_stages import archive_f40_sources, validate_f40_sources
     archive = archive_f40_sources(source_root, manifest_path.with_name("f40_sources.tar"), manifest["sources"])
     atomic_write_json(manifest_path, {**manifest, "archive": archive})
     validate_f40_sources(manifest_path)
-    return _sha256_file(manifest_path)
+    return manifest_path
+
+
+def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path) -> str:
+    from algobench.formal_f40_stages import SOURCE_SCHEMA, validate_f40_sources
+    manifest = json.loads(local_manifest.read_text(encoding="utf-8"))
+    validation = json.loads(local_manifest.with_name("f40_source_validation.json").read_text(encoding="utf-8"))
+    source_hash = _sha256_file(local_manifest)
+    if validation != {"schema_version": SOURCE_SCHEMA, "manifest_sha256": source_hash, "content_validated": True}:
+        raise ValueError("F40 local publication proof differs from its manifest")
+    source = local_manifest.with_name(manifest["archive"]["file"])
+    archive = manifest_path.with_name("f40_sources.tar")
+    pending = archive.with_suffix(".pending")
+    try:
+        shutil.copyfile(source, pending)
+        if pending.stat().st_size != manifest["archive"]["bytes"] or _sha256_file(pending) != manifest["archive"]["sha256"]:
+            raise ValueError("persisted F40 archive hash mismatch")
+        os.replace(pending, archive)
+        atomic_write_json(manifest_path, manifest)
+        if _sha256_file(manifest_path) != source_hash:
+            raise ValueError("persisted F40 manifest hash mismatch")
+        atomic_write_json(manifest_path.with_name("f40_source_validation.json"), validation)
+        validate_f40_sources(manifest_path)
+    finally:
+        pending.unlink(missing_ok=True)
+    for path in (source, local_manifest, local_manifest.with_name("f40_source_validation.json")):
+        path.unlink()
+    local_manifest.parent.rmdir()
+    return source_hash
 
 
 def commit_day_artifacts(pack_factory, *, output_root: Path, scratch_root: Path,
                          f40_source_root: Path | None = None, f40_manifest=None):
-    """Publish independent day artifacts concurrently, then bind both verified identities."""
-    with ThreadPoolExecutor(max_workers=1) as publication:
+    """Prepare independent day artifacts concurrently and publish verified bytes."""
+    with ThreadPoolExecutor(max_workers=1) as preparation:
         future = None
         if f40_source_root is not None:
             manifest_path = daily_artifact_paths(output_root, str(f40_manifest["date"])).pack_path.with_name("f40_sources.json")
-            future = publication.submit(_publish_f40_day_sources, f40_source_root, manifest_path, f40_manifest)
+            local_manifest = f40_source_root.parent / "f40_publication" / "f40_sources.json"
+            future = preparation.submit(_prepare_f40_day_sources, f40_source_root, local_manifest, f40_manifest)
         pack = pack_factory()
         paths = commit_day_pack(pack, output_root=output_root, scratch_root=scratch_root)
         if future is not None:
-            source_hash = future.result()
+            source_hash = _persist_f40_day_sources(future.result(), manifest_path)
             receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
             atomic_write_json(paths.receipt_path, {**receipt, "f40_sources_sha256": source_hash})
     return pack, paths
