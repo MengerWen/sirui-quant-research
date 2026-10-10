@@ -1,0 +1,20 @@
+{
+  "business_revision": "b1e882531697d01710b7d7545d63082603d19768",
+  "parameter_pack_sha256": "34a71f477c1087471dab61c972866c359a3139c138033178f32e1f75b91ffcf5",
+  "panel_sha256": "1c1700c32d440c5c2b18387ac20143242254ae866bd3ae774759474a2b96ee9e",
+  "dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+  "parameter_table_directory": "/home/wangly/hdd-store/outputs/sirui/published/grouped-kernel-parameter-table/full-601d-b1e88253-20261010T0145Z/table",
+  "parameter_table_manifest_sha256": "ee9d01e99e606e946c00f28e7bceef98a4efcee300ccfd3367310017b512d6f7",
+  "phase": "parameter_table_full",
+  "stock_days": 1719612,
+  "date_count": 601,
+  "shard_bytes": 23875856,
+  "elapsed_seconds": 185.38083992805332,
+  "scope_memory_peak_bytes": 2187382784,
+  "scratch": "/home/wangly/hdd-store/scratch/sirui/grouped-kernel-parameter-table/full-601d-b1e88253-20261010T0145Z",
+  "local_temp": "/tmp/wangly-old-factor-parameters-b1e88253-full",
+  "theta_cell_equality": true,
+  "fallback_usage_matches_pack": true,
+  "guard_exit_code": 0,
+  "watchdog_triggered": false
+}

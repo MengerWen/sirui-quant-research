@@ -1,0 +1,13 @@
+{
+  "entry_contract_tests": {
+    "passed": 16,
+    "log": ".artifacts/old-factor-recompute-20261010-entry-tests-r02.log"
+  },
+  "parameter_table_tests": {
+    "passed": 3,
+    "log": ".artifacts/old-factor-parameter-table-20261010-tests.log"
+  },
+  "downloaded_manifest_hashes_verified": true,
+  "guard_exit_and_oom_checked": true,
+  "data_shards_returned": false
+}

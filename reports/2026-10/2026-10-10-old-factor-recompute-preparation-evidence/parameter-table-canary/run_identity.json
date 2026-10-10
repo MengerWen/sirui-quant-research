@@ -1,0 +1,13 @@
+{
+  "business_revision": "b1e882531697d01710b7d7545d63082603d19768",
+  "parameter_pack_sha256": "34a71f477c1087471dab61c972866c359a3139c138033178f32e1f75b91ffcf5",
+  "panel_sha256": "1c1700c32d440c5c2b18387ac20143242254ae866bd3ae774759474a2b96ee9e",
+  "dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+  "parameter_table_manifest_sha256": "f863425236ace8488b4c118f09319fe59616355658c32ca05f561ee760749bd9",
+  "phase": "parameter_table_canary",
+  "stock_days": 5772,
+  "elapsed_seconds": 3.8686549281701446,
+  "scope_memory_peak_bytes": 1252433920,
+  "scratch": "/home/wangly/hdd-store/scratch/sirui/grouped-kernel-parameter-table/canary-2d-b1e88253-20261010T0144Z",
+  "local_temp": "/tmp/wangly-old-factor-parameters-b1e88253-canary"
+}
