@@ -6,6 +6,8 @@
 
 **技术：** Python、NumPy、pandas、Arrow、研究网关、wenjie 正式环境与 systemd guard。
 
+**执行状态：** 诊断、v3 实现和六日复验完成；六日未通过，封存与 R9 按验收条件未启动。结果见 `reports/2026-10/2026-10-10-sse-opening-gap-reacceptance.md`。
+
 ## 1. 诊断与取数
 
 - 新建 `sse_clock_gaps.py`、`prepare_sse_clock_gap_inputs.py`、`audit_sse_clock_gaps.py` 和相应测试。
