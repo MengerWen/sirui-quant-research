@@ -133,6 +133,10 @@ def test_clock_and_adapter_ignore_all_post_cutoff_payloads():
     a = channel_rates(before, day=DAY)
     b = channel_rates(pd.concat([before,future]), day=DAY)
     np.testing.assert_array_equal(a[4]['rates'], b[4]['rates'])
+    auction = pd.DataFrame([dict(channel_no=4, seq=999999, data_time=f'{DAY} 09:29:58'),
+                            dict(channel_no=4, seq=999998, data_time=f'{DAY} 09:29:59')])
+    c = channel_rates(pd.concat([auction, before]), day=DAY)
+    np.testing.assert_array_equal(a[4]['rates'], c[4]['rates'])
     order, trade, cancel = source()
     appended = pd.concat([order, order.iloc[:1].assign(seq='invalid', data_time=pd.Timestamp(f'{DAY} 09:35:00'), qty='invalid')])
     baseline = sse_to_szse_tables(order, trade, cancel, window_spec=WINDOW)

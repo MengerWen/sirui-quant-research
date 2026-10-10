@@ -70,6 +70,7 @@ def main():
     p.add_argument('--date', required=True)
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--pilot', action='store_true')
+    p.add_argument('--existing-inputs',type=Path,help='Reuse already measured full-market observations and pool query costs')
     a=p.parse_args()
     a.output.mkdir(parents=True, exist_ok=True)
     cfg=load_config(ROOT/'因子/algobench/configs/formal_scoring_open5m_raw_bank_v1.yaml')
@@ -90,27 +91,41 @@ def main():
         return
     datasets, costs, ranks, observed = {}, {}, {}, {}
     for m,codes in pools.items():
-        f,r,c,cost=collect(a.date,codes,a.output,m+'-all')
+        if a.existing_inputs:
+            f=pd.read_parquet(a.existing_inputs/f'{m}-points.parquet')
+            r=pd.read_parquet(a.existing_inputs/f'{m}-preopen-ranking.parquet')
+            c=None
+            cost=json.loads((a.existing_inputs/f'{m}-all-cost.json').read_text())
+        else:
+            f,r,c,cost=collect(a.date,codes,a.output,m+'-all')
         datasets[m+'-all']=f
         costs[m+'-all']=cost
         ranks[m]=r
-        observed[m]=c
+        if c is not None:
+            observed[m]=c
         # Stock-level sequence observations remain on the company server.
-        f.to_parquet(a.output/f'{m}-points.parquet', index=False)
-        r.to_parquet(a.output/f'{m}-preopen-ranking.parquet',index=False)
+        if not a.existing_inputs:
+            f.to_parquet(a.output/f'{m}-points.parquet', index=False)
+            r.to_parquet(a.output/f'{m}-preopen-ranking.parquet',index=False)
+            c.to_csv(a.output/f'{m}-message-counts.csv',index=False)
     selected={}
     for m in ('sh','sz'):
         for n in (3,10,30):
             tag=f'{m}-{n}'
             codes=select(ranks[m],n)
             selected[tag]=codes
-            f,_,_,cost=collect(a.date,codes,a.output,tag)
+            if a.existing_inputs:
+                f=datasets[m+'-all'].loc[datasets[m+'-all'].code.isin(codes)]
+                cost=json.loads((a.existing_inputs/f'{tag}-cost.json').read_text())
+            else:
+                f,_,_,cost=collect(a.date,codes,a.output,tag)
             datasets[tag]=f
             costs[tag]=cost
     source=ROOT/f'reports/2026-10/2026-10-08-sse-adapter-roundtrip-evidence/results/channel-density-seconds-{a.date}.tsv'
     truth=pd.read_csv(source,sep='\t')
     result['truth_sha256']=hashlib.sha256(source.read_bytes()).hexdigest()
     result['selected_codes']=selected
+    result['existing_inputs']=str(a.existing_inputs) if a.existing_inputs else None
     result['costs']={k:{name:value for name,value in v.items() if name!='telemetry'} for k,v in costs.items()}
     result['message_count_reference_mismatches']={}
     for m,c in observed.items():

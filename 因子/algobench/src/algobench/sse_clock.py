@@ -30,7 +30,7 @@ def channel_rates(frame, *, day, start="09:30:00", cutoff="09:35:00", bucket_sec
     timestamps = pd.to_datetime(frame['data_time'], errors='raise')
     if isinstance(timestamps.dtype, pd.DatetimeTZDtype):
         timestamps = timestamps.dt.tz_convert('Asia/Shanghai').dt.tz_localize(None)
-    selected = timestamps.lt(end)
+    selected = timestamps.ge(begin) & timestamps.lt(end)
     frame = frame.loc[selected, ['seq', 'channel_no']].copy()
     frame['data_time'] = timestamps.loc[selected]
     if frame.empty or frame.data_time.isna().any() or not frame.data_time.dt.normalize().eq(begin.normalize()).all():
