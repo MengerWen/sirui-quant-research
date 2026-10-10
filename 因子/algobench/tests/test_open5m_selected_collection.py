@@ -64,6 +64,20 @@ def test_collection_accepts_complete_601_inventory(tmp_path):
         module.validate_date_inventory(200, module.FULL_DATES_SHA256)
 
 
+@pytest.mark.parametrize("workers,components", [(4, 3), (12, 1)])
+def test_collection_f40_component_budget(tmp_path, workers, components):
+    args = runner().parse_args(arguments(tmp_path) + ["--f40-workers", str(workers),
+        "--f40-component-workers", str(components)])
+    assert args.f40_workers * args.f40_component_workers == 12
+
+
+@pytest.mark.parametrize("workers,components", [(4, 4), (1, 0)])
+def test_collection_rejects_invalid_f40_component_budget(tmp_path, workers, components):
+    with pytest.raises(SystemExit):
+        runner().parse_args(arguments(tmp_path) + ["--f40-workers", str(workers),
+            "--f40-component-workers", str(components)])
+
+
 def test_collection_main_returns_collection_result_with_kernel(tmp_path, monkeypatch):
     module = runner()
     called = []
@@ -83,7 +97,7 @@ def test_collection_stops_after_daily_publication(tmp_path, monkeypatch):
     identity = {"business_revision": args.expected_revision}
     metadata = {"stock_days": 1}
     monkeypatch.setattr(module.day_runner, "_git_revision", lambda: args.expected_revision)
-    monkeypatch.setattr(module.day_runner, "load_calibration_kernels", lambda path: None)
+    monkeypatch.setattr(module.day_runner, "load_calibration_kernels", lambda path: (None, None))
     monkeypatch.setattr(module.day_runner, "validate_run_contract", lambda **kw: None)
     monkeypatch.setattr(module.day_runner, "bind_calibration_dependencies", lambda *a: None)
     monkeypatch.setattr(module, "_load_context", lambda cfg, dates: (None, dates))

@@ -840,6 +840,7 @@ def run(args: argparse.Namespace) -> int:
         calibrate_f40_stages(output_root=output_root, dates=dates, revision=args.expected_revision,
             dates_sha256=args.expected_dates_sha256, workers=getattr(args, "f40_workers", 2),
             day_concurrency=getattr(args, "f40_day_concurrency", 1), progress_path=args.progress_path.resolve(),
+            component_workers=getattr(args, "f40_component_workers", 1),
             initial_parameters=day_runner.load_calibration_kernels(getattr(args, "kernel_bundle", None))[0],
             source_root=immutable_source, reuse_root=immutable_source)
     f40_seconds = time.perf_counter() - f40_started
@@ -933,11 +934,14 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--max-day-attempts", type=int, default=1)
     parser.add_argument("--f40-workers", type=int, default=2)
     parser.add_argument("--f40-day-concurrency", type=int, default=1)
+    parser.add_argument("--f40-component-workers", type=int, default=1)
     parser.add_argument("--collection-only-date", help="Collect one authorized date and stop before cross-date calibration")
     parser.add_argument("--mode", choices=(MODE,), required=True)
     args = parser.parse_args(argv)
     if args.f40_workers < 1 or args.f40_day_concurrency < 1:
         parser.error("F40 workers and day concurrency must be positive")
+    if args.f40_component_workers < 1 or args.f40_workers * args.f40_component_workers > 12:
+        parser.error("F40 workers times component workers must be between 1 and 12")
     if args.max_day_attempts < 1:
         parser.error("--max-day-attempts must be positive")
     try:

@@ -29,19 +29,20 @@ def _canonical(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
 
 
-def _initialize_f40_worker(matching_lock):
+def _initialize_f40_worker(matching_lock, component_workers=1):
     # forkserver 可跨阶段存活；worker 必须使用当前阶段的锁路径。
     os.environ["SIRUI_F40_MATCH_LOCK"] = matching_lock
+    os.environ["SIRUI_F40_COMPONENT_WORKERS"] = str(component_workers)
 
 
 @contextmanager
-def _matching_pool(workers):
+def _matching_pool(workers, component_workers=1):
     with tempfile.TemporaryDirectory(prefix="sirui-f40-memory-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local:
         previous = os.environ.get("SIRUI_F40_MATCH_LOCK")
         os.environ["SIRUI_F40_MATCH_LOCK"] = str(Path(local) / "matching.lock")
         try:
             with ProcessPoolExecutor(max_workers=workers, initializer=_initialize_f40_worker,
-                    initargs=(os.environ["SIRUI_F40_MATCH_LOCK"],)) as pool:
+                    initargs=(os.environ["SIRUI_F40_MATCH_LOCK"], component_workers)) as pool:
                 yield pool
         finally:
             if previous is None:
@@ -258,9 +259,11 @@ def _bounded_days(items, worker, concurrency):
                 submit_next()
 
 
-def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None):
+def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, component_workers: int = 1):
     if workers < 1 or day_concurrency < 1:
         raise ValueError("F40 workers and day concurrency must be positive")
+    if component_workers < 1 or workers * component_workers > 12:
+        raise ValueError("F40 workers times component workers must be between 1 and 12")
     root = output_root.resolve()
     if reuse_root is not None:
         reuse_root = reuse_root.resolve()
@@ -281,7 +284,7 @@ def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha25
         by_name = {}
         receipts = {}
         # 阶段结束即关闭worker，归约前释放其堆与数值库临时内存。
-        with _matching_pool(workers) as pool:
+        with _matching_pool(workers, component_workers) as pool:
             def run_day(day, inputs):
                 path, source = inputs
                 return _day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
@@ -303,7 +306,7 @@ def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha25
         stages.append({"stage": stage, "input_parameters": asdict(parameters), "theta40_L_input": theta_length, "quantiles": quantiles, "daily_receipt_hashes": receipts})
         stage_timings[stage] = time.perf_counter() - stage_started
         atomic_write_json(timing_path, {"business_revision": revision, "stage_wall_seconds": stage_timings,
-            "workers": workers, "day_concurrency": day_concurrency,
+            "workers": workers, "day_concurrency": day_concurrency, "component_workers": component_workers,
             "boundary": "stage entry through all date tasks, pool shutdown, cache preparation, reduction and quantiles"})
         if stage == "episode":
             parameters = replace(parameters, f40_episode_wall_seconds=math.ceil(quantiles["episode_wall_seconds"]*1e9)/1e9, f40_episode_event_gap=math.ceil(quantiles["episode_event_gate"]))

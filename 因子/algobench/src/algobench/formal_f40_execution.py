@@ -12,6 +12,7 @@ import time
 @dataclass(frozen=True)
 class F40Execution:
     matching_lock: str | None = None
+    matching_component_workers: int = 1
     candidate_spool_root: str | None = None
     cache_root: str | None = None
     reuse_roots: tuple[str, ...] = ()
@@ -26,7 +27,13 @@ _ACTIVE = ContextVar("f40_execution", default=None)
 
 
 def current_f40_execution():
-    return _ACTIVE.get() or F40Execution(matching_lock=os.environ.get("SIRUI_F40_MATCH_LOCK"))
+    settings = _ACTIVE.get() or F40Execution(
+        matching_lock=os.environ.get("SIRUI_F40_MATCH_LOCK"),
+        matching_component_workers=int(os.environ.get("SIRUI_F40_COMPONENT_WORKERS", "1")),
+    )
+    if settings.matching_component_workers < 1:
+        raise ValueError("F40 component workers must be positive")
+    return settings
 
 
 @contextmanager

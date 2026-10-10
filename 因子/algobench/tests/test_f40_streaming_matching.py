@@ -82,6 +82,40 @@ def test_streaming_disconnected_components_and_empty_positive_graph():
             "node_count": 300, "edge_count": 0, "histogram": [{"degree": 0, "nodes": 300}]}
 
 
+@pytest.mark.parametrize("tied", [False, True])
+def test_parallel_independent_components_preserve_exact_matching(monkeypatch, tied):
+    from threading import Barrier, current_thread
+    from algobench import formal_f40_streaming as streaming
+    from algobench.formal_f40_execution import F40Execution, f40_execution
+    episodes, orders, params = graph_case(900, tied=tied)
+    for frame, column in ((episodes, "end_ts"), (orders, "submit_ts")):
+        frame[column] += pd.to_timedelta(np.repeat([0, 10, 20], 300), unit="s")
+    expected, expected_counts = stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
+    solve = streaming._solve_component
+    barrier = Barrier(3)
+    threads = set()
+
+    def concurrent_solve(*args):
+        threads.add(current_thread().name)
+        barrier.wait(timeout=10)
+        return solve(*args)
+
+    monkeypatch.setattr(streaming, "_solve_component", concurrent_solve)
+    with f40_execution(F40Execution(matching_component_workers=3)):
+        actual, counts = stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
+    assert len(threads) == 3
+    pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+    np.testing.assert_array_equal(actual.W.to_numpy().view(np.uint64), expected.W.to_numpy().view(np.uint64))
+    assert counts == expected_counts
+
+
+def test_component_worker_budget_is_positive(monkeypatch):
+    from algobench.formal_f40_execution import current_f40_execution
+    monkeypatch.setenv("SIRUI_F40_COMPONENT_WORKERS", "0")
+    with pytest.raises(ValueError, match="component workers must be positive"):
+        current_f40_execution()
+
+
 @pytest.mark.parametrize("penalty", [0., .001])
 def test_source_matching_preserves_small_active_graph_in_large_node_axes(penalty):
     episodes, orders, params = graph_case(300, tied=True)

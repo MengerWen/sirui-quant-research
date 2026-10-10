@@ -9,6 +9,7 @@ import tempfile
 import hashlib
 from pathlib import Path
 from contextlib import contextmanager
+from concurrent.futures import ThreadPoolExecutor
 from scipy import sparse, optimize
 
 from .formal_structural_calibration import njit
@@ -402,7 +403,8 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
         right_labels, column_starts, column_counts = np.unique(right_components, return_index=True, return_counts=True)
         if not np.array_equal(components, right_labels):
             raise ValueError("F40 component endpoints are incomplete")
-        for row_start, row_count, column_start, column_count in zip(row_starts, row_counts, column_starts, column_counts, strict=True):
+        def solve_component(bounds):
+            row_start, row_count, column_start, column_count = bounds
             rows = np.arange(row_start, row_start + row_count)
             columns = np.arange(column_start, column_start + column_count)
             if len(components) == 1:
@@ -416,10 +418,19 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
             matched_rows, matched_columns = _solve_component(part, parameters.lambda40, max(part.shape) <= threshold)
             actual = matched_columns < len(columns)
             matched_rows, matched_columns = matched_rows[actual], matched_columns[actual]
-            selected_rows.append(active_left[rows[matched_rows]])
-            selected_columns.append(active_right[columns[matched_columns]])
-            selected_weights.append(np.asarray(part[matched_rows, matched_columns]).reshape(-1))
-            del part
+            return (active_left[rows[matched_rows]], active_right[columns[matched_columns]],
+                    np.asarray(part[matched_rows, matched_columns]).reshape(-1))
+
+        from .formal_f40_execution import current_f40_execution
+        component_workers = min(current_f40_execution().matching_component_workers, len(components))
+        bounds = zip(row_starts, row_counts, column_starts, column_counts, strict=True)
+        # 分量没有共用节点；map 保留原分量次序，求解器内的节点次序也保持不变。
+        with ThreadPoolExecutor(max_workers=component_workers) as executor:
+            results = executor.map(solve_component, bounds) if component_workers > 1 else map(solve_component, bounds)
+            for part_rows, part_columns, part_weights in results:
+                selected_rows.append(part_rows)
+                selected_columns.append(part_columns)
+                selected_weights.append(part_weights)
         rows, columns = np.concatenate(selected_rows), np.concatenate(selected_columns)
         if edge_count >= 1000000:
             _observe("solved", edges=edge_count, components=len(components), matches=len(rows))
