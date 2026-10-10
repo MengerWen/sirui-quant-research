@@ -68,7 +68,7 @@
 | `lambda40` | 是 | `lambda40.best_W` 来自上述核权重；新核下重估 |
 | `lambda42` | 是 | BBO 响应 reducer 或完整候选响应计算使用核参数；新核下重估 |
 | `p03_depletion_scale` | 是 | `p03_depletions(..., theta_wall=..., theta_events=...)`；新核下重估 |
-| `f85_depth_scale` | 否 | `two_sided_best_depth(order_prestate)` 只读取盘口深度；沿用 R19 |
+| `f85_depth_scale` | 否 | `two_sided_best_depth(order_prestate)` 只读取盘口深度；在 601 日按 R19 的原分组与回退合同重估，来源说明为“601 日重估、与核尺度无关” |
 | `z12_depth_scales` | 否 | bid / ask top-N 深度来自因果事件状态；沿用 R19 |
 | `lambda_RV` | 否 | `complete_v32(event_prestate, raw_units_per_tick=...)` 使用事件状态和 tick；沿用 R19 |
 
