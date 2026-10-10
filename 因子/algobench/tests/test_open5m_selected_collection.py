@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -40,6 +42,90 @@ def test_collection_uses_authorized_full_list(tmp_path):
         module.collection_dates(("2026-04-22",), "2026-04-22")
 
 
+def test_overlapping_dates_publish_each_result_once_with_bounded_active_workers():
+    module = runner()
+    barrier = threading.Barrier(2)
+    lock = threading.Lock()
+    active, peak = 0, 0
+    def worker(day, cancel_event):
+        nonlocal active, peak
+        with lock:
+            active += 1
+            peak = max(peak, active)
+        if day in ("first", "second"):
+            barrier.wait(timeout=5)
+        with lock:
+            active -= 1
+        assert not cancel_event.is_set()
+        return {"date": day, "verified": True}
+    dates = ["first", "second", "third", "fourth"]
+    rows = dict(module._bounded_collection(dates, worker, 2))
+    assert set(rows) == set(dates)
+    assert all(row["date"] == day and row["verified"] for day, row in rows.items())
+    assert peak == 2
+
+
+def test_overlapping_failure_cancels_active_date_before_any_more_dates_start():
+    module = runner()
+    started = threading.Event()
+    seen = []
+    def worker(day, cancelled):
+        seen.append(day)
+        if day == "active":
+            started.set()
+            assert cancelled.wait(5)
+            raise RuntimeError("cancelled")
+        assert started.wait(5)
+        raise ValueError("source verification failed")
+    with pytest.raises(ValueError, match="source verification"):
+        list(module._bounded_collection(["active", "failed", "unstarted"], worker, 2))
+    assert set(seen) == {"active", "failed"}
+
+
+def test_overlapping_resource_budget_matches_committed_configuration():
+    module = runner()
+    config = module.day_runner._load_raw_config(ROOT / "因子/algobench/configs/formal_real_data_calibration_open5m_grouped_601_overlap_v1.yaml")
+    module.validate_collection_resources(config, 2)
+    module.validate_collection_resources(config, 1)
+    config["structural_calibration"]["resource"]["compute_workers"] = 7
+    with pytest.raises(ValueError, match="12 compute and 4 parser"):
+        module.validate_collection_resources(config, 2)
+    with pytest.raises(ValueError, match="one or two"):
+        module.validate_collection_resources(config, 3)
+
+
+def test_collection_cancellation_stops_its_child_process_tree(tmp_path, monkeypatch):
+    import psutil
+    module = runner()
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    record = tmp_path / "processes.json"
+    (scripts / "run_open5m_real_data_calibration.py").write_text(
+        "import json,os,subprocess,sys,time\n"
+        "from pathlib import Path\n"
+        "child=subprocess.Popen([sys.executable,'-c','import time; time.sleep(60)'])\n"
+        f"Path({str(record)!r}).write_text(json.dumps([os.getpid(),child.pid]))\n"
+        "time.sleep(60)\n", encoding="utf-8")
+    monkeypatch.setattr(module, "REPO_ROOT", tmp_path)
+    cancelled = threading.Event()
+    def cancel():
+        limit = time.monotonic() + 10
+        while not record.exists() and time.monotonic() < limit:
+            time.sleep(.02)
+        cancelled.set()
+    thread = threading.Thread(target=cancel)
+    thread.start()
+    with pytest.raises(RuntimeError, match="cancelled"):
+        module._run_child(config_path=tmp_path / "config", day="2024-12-30",
+            child_root=tmp_path / "child", scratch_day=tmp_path / "scratch", revision="a" * 40,
+            log_path=tmp_path / "child.log", cancel_event=cancelled)
+    thread.join(timeout=2)
+    assert record.exists()
+    for pid in json.loads(record.read_text()):
+        if psutil.pid_exists(pid):
+            assert psutil.Process(pid).status() == psutil.STATUS_ZOMBIE
+
+
 @pytest.mark.parametrize("flag,value", [("--expected-date-count", "1"), ("--expected-dates-sha256", "f" * 64)])
 def test_collection_cli_enforces_authorization(tmp_path, flag, value):
     argv = arguments(tmp_path)
@@ -58,6 +144,11 @@ def test_collection_accepts_complete_601_inventory(tmp_path):
     dates = module.read_selected_dates(args.dates_file, expected_sha256=args.expected_dates_sha256, expected_count=601)
     for day in ("2025-04-02", "2024-12-30"):
         assert module.collection_dates(dates, day) == (day,)
+    assert module.collection_dates(dates, ("2025-04-02", "2024-12-30")) == ("2024-12-30", "2025-04-02")
+    with pytest.raises(ValueError, match="complete authorized"):
+        module.collection_dates(dates, ("2025-04-02", "2025-04-02"))
+    with pytest.raises(ValueError, match="complete authorized"):
+        module.collection_dates(dates, dates[:3])
     assert module.calibration_scope(len(dates)) == "full_period_601_dates"
     assert args.max_day_attempts == 1
     with pytest.raises(ValueError, match="SHA-256"):
@@ -90,9 +181,19 @@ def test_collection_main_returns_collection_result_with_kernel(tmp_path, monkeyp
     assert not (tmp_path / "out/runtime_parameters.json").exists()
 
 
-def test_collection_stops_after_daily_publication(tmp_path, monkeypatch):
+@pytest.mark.parametrize("days", [1, 2])
+def test_collection_stops_after_daily_publication(tmp_path, monkeypatch, days):
     module = runner()
     args = module.parse_args(arguments(tmp_path))
+    dates = module.read_selected_dates(args.dates_file, expected_sha256=args.expected_dates_sha256, expected_count=200)
+    if days == 2:
+        args.collection_only_date = None
+        args.collection_only_dates = list(dates[-2:])
+        args.collection_day_concurrency = 2
+        raw_config = module.day_runner._load_raw_config(args.config)
+        raw_config["structural_calibration"]["resource"].update(compute_workers=6, parser_threads_per_stream=2,
+                                                            extract_workers=1, worker_internal_threads=1)
+        monkeypatch.setattr(module.day_runner, "_load_raw_config", lambda path: raw_config)
     seen = []
     identity = {"business_revision": args.expected_revision}
     metadata = {"stock_days": 1}
@@ -110,11 +211,11 @@ def test_collection_stops_after_daily_publication(tmp_path, monkeypatch):
         pytest.fail("cross-date merge must not run during collection")
     monkeypatch.setattr(module.result_builder, "build_selected_date_bundle", forbidden)
     assert module.run(args) == 0
-    assert seen == ["2026-04-22"]
+    assert set(seen) == (set(dates[-2:]) if days == 2 else {"2026-04-22"})
     progress = json.loads(args.progress_path.read_text())
     assert progress["phase"] == "collection_complete"
     assert progress["selected_date_count"] == 200
-    assert progress["completed_date_count"] == 1
+    assert progress["completed_date_count"] == days
     with pytest.raises(ValueError, match="fresh output"):
         module.run(args)
 

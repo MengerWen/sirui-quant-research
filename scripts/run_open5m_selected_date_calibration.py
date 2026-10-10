@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from datetime import date, datetime, timezone
 import hashlib
 import json
@@ -12,6 +13,8 @@ import math
 import os
 from pathlib import Path
 import shutil
+import signal
+import threading
 import subprocess
 import sys
 import time
@@ -426,7 +429,7 @@ def _publish_child_day(
 
 
 def _run_child(
-    *, config_path: Path, day: str, child_root: Path, scratch_day: Path, revision: str, log_path: Path, kernel_bundle=None, reuse_depth_root=None, daily_output_root=None
+    *, config_path: Path, day: str, child_root: Path, scratch_day: Path, revision: str, log_path: Path, kernel_bundle=None, reuse_depth_root=None, daily_output_root=None, cancel_event=None
 ) -> float:
     command = [
         sys.executable,
@@ -457,20 +460,86 @@ def _run_child(
     with log_path.open("a", encoding="utf-8") as log:
         log.write(f"[{datetime.now(timezone.utc).isoformat()}] start attempt\n")
         log.flush()
-        result = subprocess.run(
-            command,
-            cwd=REPO_ROOT,
-            stdout=log,
-            stderr=subprocess.STDOUT,
-            check=False,
-        )
+        if cancel_event is None:
+            result = subprocess.run(command, cwd=REPO_ROOT, stdout=log,
+                                    stderr=subprocess.STDOUT, check=False)
+            returncode = result.returncode
+        else:
+            with subprocess.Popen(command, cwd=REPO_ROOT, stdout=log,
+                    stderr=subprocess.STDOUT, start_new_session=os.name == "posix") as process:
+                while process.poll() is None:
+                    if cancel_event.wait(.25):
+                        if os.name == "posix":
+                            os.killpg(process.pid, signal.SIGTERM)
+                        else:
+                            import psutil
+                            for child in psutil.Process(process.pid).children(recursive=True):
+                                child.kill()
+                            process.kill()
+                        try:
+                            process.wait(timeout=10)
+                        except subprocess.TimeoutExpired:
+                            if os.name == "posix":
+                                os.killpg(process.pid, signal.SIGKILL)
+                            else:
+                                process.kill()
+                            process.wait()
+                        raise RuntimeError(f"date collection cancelled after another date failed: {day}")
+                returncode = process.returncode
         wall = time.perf_counter() - started
         log.write(
-            f"[{datetime.now(timezone.utc).isoformat()}] exit={result.returncode} wall_seconds={wall:.9f}\n"
+            f"[{datetime.now(timezone.utc).isoformat()}] exit={returncode} wall_seconds={wall:.9f}\n"
         )
-    if result.returncode != 0:
-        raise RuntimeError(f"single-day calibration exited {result.returncode}: {day}")
+    if returncode != 0:
+        raise RuntimeError(f"single-day calibration exited {returncode}: {day}")
     return wall
+
+
+def validate_collection_resources(config, concurrency):
+    if concurrency not in (1, 2):
+        raise ValueError("collection day concurrency must be one or two")
+    if concurrency == 1:
+        return
+    resources = config["structural_calibration"]["resource"]
+    computes = int(resources["compute_workers"]) * concurrency
+    parsers = int(resources["parser_threads_per_stream"]) * concurrency
+    if computes > 12 or parsers > 4 or computes + parsers > 16:
+        raise ValueError("overlapping collection exceeds 12 compute and 4 parser workers")
+    if int(resources["extract_workers"]) != 1 or int(resources["worker_internal_threads"]) != 1:
+        raise ValueError("overlapping collection requires one extractor and one internal thread per day")
+
+
+def _bounded_collection(dates, worker, concurrency):
+    if concurrency == 1:
+        for day in dates:
+            yield day, worker(day)
+        return
+    cancelled = threading.Event()
+    iterator = iter(dates)
+    with ThreadPoolExecutor(max_workers=concurrency) as executor:
+        pending = {}
+        def submit_next():
+            try:
+                day = next(iterator)
+            except StopIteration:
+                return
+            pending[executor.submit(worker, day, cancelled)] = day
+        for _ in range(concurrency):
+            submit_next()
+        try:
+            while pending:
+                completed, _ = wait(pending, return_when=FIRST_COMPLETED)
+                if any(future.exception() is not None for future in completed):
+                    cancelled.set()
+                    next(future for future in completed if future.exception() is not None).result()
+                for future in completed:
+                    yield pending.pop(future), future.result()
+                    submit_next()
+        finally:
+            if pending:
+                cancelled.set()
+                for future in pending:
+                    future.cancel()
 
 
 def _peak_rss_bytes() -> int:
@@ -581,7 +650,8 @@ def run(args: argparse.Namespace) -> int:
         expected_count=args.expected_date_count,
     )
     validate_date_inventory(args.expected_date_count, args.expected_dates_sha256)
-    collection_date = getattr(args, "collection_only_date", None)
+    collection_date = getattr(args, "collection_only_date", None) or (
+        tuple(args.collection_only_dates) if getattr(args, "collection_only_dates", None) else None)
     if collection_date is not None and immutable_source is not None:
         raise ValueError("collection benchmark cannot reuse completed dates")
     run_dates = collection_dates(dates, collection_date)
@@ -590,6 +660,7 @@ def run(args: argparse.Namespace) -> int:
             if path.exists() and any(path.iterdir()):
                 raise ValueError("single-day collection requires fresh output and scratch")
     raw_config = day_runner._load_raw_config(config_path)
+    validate_collection_resources(raw_config, getattr(args, "collection_day_concurrency", 1))
     if getattr(args, "reuse_depth_root", None) is not None:
         day_runner.validate_depth_reuse_source(args.reuse_depth_root)
     _, kernel_identity = day_runner.load_calibration_kernels(getattr(args, "kernel_bundle", None))
@@ -634,6 +705,7 @@ def run(args: argparse.Namespace) -> int:
             "immutable_source_root": str(immutable_source) if immutable_source is not None else None,
             "formal_calendar_date_count_between_bounds": len(calendar),
             "resources": raw_config["structural_calibration"]["resource"],
+            "collection_day_concurrency": getattr(args, "collection_day_concurrency", 1),
         },
     )
 
@@ -687,10 +759,8 @@ def run(args: argparse.Namespace) -> int:
         reused_dates=reused_dates,
     )
 
-    scratch_peak = 0
-    for position, day in enumerate(run_dates, start=1):
-        if day in rows_by_date:
-            continue
+    concurrency = getattr(args, "collection_day_concurrency", 1)
+    def collect_day(day, cancel_event=None):
         identity, metadata = expected_by_date[day]
         child_root = output_root / ".day_runs" / f"date={day}"
         scratch_day = scratch_root / f"date={day}"
@@ -706,14 +776,6 @@ def run(args: argparse.Namespace) -> int:
             _safe_remove_tree(child_root, allowed_root=output_root)
             _safe_remove_tree(scratch_day, allowed_root=scratch_root)
         for attempt in range(1, args.max_day_attempts + 1):
-            _write_progress(
-                path=args.progress_path.resolve(),
-                dates=dates,
-                rows_by_date=rows_by_date,
-                phase="computing_date",
-                active_date=day,
-                reused_dates=reused_dates,
-            )
             log_path = output_root / "daily_logs" / f"date={day}-attempt={attempt:02d}.log"
             try:
                 collection_started = time.perf_counter()
@@ -727,11 +789,10 @@ def run(args: argparse.Namespace) -> int:
                     kernel_bundle=getattr(args, "kernel_bundle", None),
                     reuse_depth_root=getattr(args, "reuse_depth_root", None),
                     daily_output_root=output_root,
+                    **({"cancel_event": cancel_event} if cancel_event is not None else {}),
                 )
-                scratch_peak = max(
-                    scratch_peak, int(_tree_inventory(scratch_day)["total_bytes"])
-                )
-                rows_by_date[day] = _publish_child_day(
+                scratch_bytes = int(_tree_inventory(scratch_day)["total_bytes"])
+                row = _publish_child_day(
                     output_root=output_root,
                     scratch_root=scratch_root,
                     child_root=child_root,
@@ -742,18 +803,6 @@ def run(args: argparse.Namespace) -> int:
                     selected_dates_sha256=args.expected_dates_sha256,
                     daily_output_root=output_root,
                 )
-                _write_manifest(
-                    output_root=output_root,
-                    dates=dates,
-                    selected_dates_sha256=args.expected_dates_sha256,
-                    rows_by_date=rows_by_date,
-                )
-                atomic_write_json(output_root / "daily_evidence" / f"date={day}" / "collection_timing.json", {
-                    "date": day, "attempt": attempt,
-                    "child_command_wall_seconds": child_command_seconds,
-                    "collection_and_publication_wall_seconds": time.perf_counter() - collection_started,
-                    "boundary": "before child launch through child exit, daily publication validation and manifest write",
-                })
                 break
             except Exception as exc:
                 _retry_record(
@@ -768,35 +817,33 @@ def run(args: argparse.Namespace) -> int:
                 _safe_remove_tree(scratch_day, allowed_root=scratch_root)
                 if attempt >= args.max_day_attempts:
                     raise
-        _write_progress(
-            path=args.progress_path.resolve(),
-            dates=dates,
-            rows_by_date=rows_by_date,
-            phase="date_published",
-            active_date=day,
-            reused_dates=reused_dates,
-        )
-        print(
-            json.dumps(
-                {
-                    "date": day,
-                    "position": position,
-                    "completed": len(rows_by_date),
-                    "selected": len(dates),
-                    "pack_bytes": rows_by_date[day]["bytes"],
-                },
-                ensure_ascii=False,
-                sort_keys=True,
-            ),
-            flush=True,
-        )
+        return row, scratch_bytes, collection_started, child_command_seconds
+    scratch_peak = 0
+    pending_dates = [day for day in run_dates if day not in rows_by_date]
+    _write_progress(path=args.progress_path.resolve(), dates=dates,
+        rows_by_date=rows_by_date, phase="computing_dates", reused_dates=reused_dates)
+    for day, (row, scratch_bytes, collection_started, child_command_seconds) in _bounded_collection(pending_dates, collect_day, concurrency):
+        rows_by_date[day] = row
+        scratch_peak = max(scratch_peak, scratch_bytes)
+        _write_manifest(output_root=output_root, dates=dates,
+            selected_dates_sha256=args.expected_dates_sha256, rows_by_date=rows_by_date)
+        atomic_write_json(output_root / "daily_evidence" / f"date={day}" / "collection_timing.json", {
+            "date": day, "child_command_wall_seconds": child_command_seconds,
+            "collection_and_publication_wall_seconds": time.perf_counter() - collection_started,
+            "boundary": "before child launch through child exit, daily publication validation and manifest write",
+            "collection_day_concurrency": concurrency,
+        })
+        _write_progress(path=args.progress_path.resolve(), dates=dates,
+            rows_by_date=rows_by_date, phase="date_published", active_date=day, reused_dates=reused_dates)
+        print(json.dumps({"date": day, "completed": len(rows_by_date), "selected": len(dates),
+                          "pack_bytes": row["bytes"]}, ensure_ascii=False, sort_keys=True), flush=True)
 
     if collection_date is not None:
-        row = _validate_completed_day(output_root=output_root, day=collection_date,
-            expected_identity=expected_by_date[collection_date][0],
-            selected_dates_sha256=args.expected_dates_sha256)
-        if row is None or reused_dates or set(rows_by_date) != {collection_date}:
-            raise RuntimeError("single-day collection publication validation failed")
+        verified = all(_validate_completed_day(output_root=output_root, day=day,
+            expected_identity=expected_by_date[day][0],
+            selected_dates_sha256=args.expected_dates_sha256) is not None for day in run_dates)
+        if not verified or reused_dates or set(rows_by_date) != set(run_dates):
+            raise RuntimeError("collection publication validation failed")
         summary = _summarize_run(output_root=output_root, scratch_root=scratch_root,
             dates=run_dates, revision=args.expected_revision,
             selected_dates_sha256=args.expected_dates_sha256,
@@ -810,8 +857,9 @@ def run(args: argparse.Namespace) -> int:
         atomic_write_json(output_root / "business_correctness.json", {
             "schema_version": "open5m-selected-collection-correctness-v1",
             "passed": not summary["scratch_orphan_files"],
-            "date": collection_date, "published_day_verified": True,
-            "authorized_date_count": len(dates), "completed_date_count": 1})
+            "date": collection_date if isinstance(collection_date, str) else None,
+            "dates": list(run_dates), "published_day_verified": True,
+            "authorized_date_count": len(dates), "completed_date_count": len(run_dates)})
         if summary["scratch_orphan_files"]:
             raise RuntimeError("single-day collection scratch contains orphan files")
         _write_progress(path=args.progress_path.resolve(), dates=dates,
@@ -891,12 +939,14 @@ def run(args: argparse.Namespace) -> int:
     return 0
 
 
-def collection_dates(dates: Sequence[str], selected: str | None) -> tuple[str, ...]:
+def collection_dates(dates: Sequence[str], selected: str | Sequence[str] | None) -> tuple[str, ...]:
     if selected is None:
         return tuple(dates)
-    if len(dates) not in (200, 601) or selected not in dates:
+    requested = (selected,) if isinstance(selected, str) else tuple(selected)
+    if (len(dates) not in (200, 601) or not 1 <= len(requested) <= 2
+            or len(set(requested)) != len(requested) or not set(requested).issubset(dates)):
         raise ValueError("collection date must belong to the complete authorized date list")
-    return (selected,)
+    return tuple(day for day in dates if day in requested)
 
 
 def publish_runtime(args):
@@ -933,10 +983,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--progress-path", type=Path, required=True)
     parser.add_argument("--max-day-attempts", type=int, default=1)
+    parser.add_argument("--collection-day-concurrency", type=int, choices=(1, 2), default=1)
     parser.add_argument("--f40-workers", type=int, default=2)
     parser.add_argument("--f40-day-concurrency", type=int, default=1)
     parser.add_argument("--f40-component-workers", type=int, default=1)
-    parser.add_argument("--collection-only-date", help="Collect one authorized date and stop before cross-date calibration")
+    collection = parser.add_mutually_exclusive_group()
+    collection.add_argument("--collection-only-date", help="Collect one authorized date and stop before cross-date calibration")
+    collection.add_argument("--collection-only-dates", nargs="+", help="Collect at most two authorized dates for a resource benchmark")
     parser.add_argument("--mode", choices=(MODE,), required=True)
     args = parser.parse_args(argv)
     if args.f40_workers < 1 or args.f40_day_concurrency < 1:
@@ -955,7 +1008,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
     started = time.perf_counter()
-    collection_only = args.collection_only_date is not None
+    collection_only = args.collection_only_date is not None or args.collection_only_dates is not None
     result = {"schema_version": "open5m-selected-collection-result-v1" if collection_only else "open5m-frozen-parameter-delivery-v1", "business_revision": args.expected_revision,
         "passed": False, "selected_date_count": args.expected_date_count}
     try:
@@ -965,7 +1018,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             runtime_path = publish_runtime(args)
             result["runtime_publication_wall_seconds"] = time.perf_counter() - runtime_started
             result["runtime_parameters"] = str(runtime_path)
-        result.update(passed=code == 0, collection_only_date=args.collection_only_date)
+        result.update(passed=code == 0, collection_only_date=args.collection_only_date,
+                      collection_only_dates=args.collection_only_dates)
         if not collection_only:
             result.update(structural_bundle=str(args.output_root / "calibration_bundle.json"))
         return code
