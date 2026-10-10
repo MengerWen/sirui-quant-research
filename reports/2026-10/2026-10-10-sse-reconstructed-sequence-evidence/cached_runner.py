@@ -63,7 +63,10 @@ import algobench.szse_sse_roundtrip as szse_sse_roundtrip
 from channel_roundtrip import roundtrip_from_environment
 szse_sse_roundtrip.roundtrip_from_environment=roundtrip_from_environment
 sys.argv=[str(EXPERIMENT/'scripts/run_open5m_raw_bank.py'),*sys.argv[1:]]
-runpy.run_path(sys.argv[0],run_name='__main__')
+try:
+    runpy.run_path(sys.argv[0],run_name='__main__')
+except SystemExit as error:
+    if error.code not in (None,0):raise
 log_root=Path(os.environ['SIRUI_R10_ADAPTER_LOG_DIR'])
 records=[json.loads(p.read_text()) for p in sorted(log_root.glob('*.json'))]
 if len({(r['date'],r['code']) for r in records})!=len(records):
