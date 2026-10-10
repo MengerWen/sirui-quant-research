@@ -280,6 +280,40 @@ def test_response_count_binary_search_keeps_subnormal_and_penalty_boundaries():
             np.testing.assert_array_equal(np.arange(starts[0], stops[0]), np.flatnonzero((response > 0) & (response > penalty)))
 
 
+def test_zero_penalty_group_counts_preserve_underflow_and_group_maxima():
+    from algobench.formal_bbo_matching import _zero_penalty_amplitudes, _zero_penalty_product_count
+    rng = np.random.default_rng(420610)
+    values = rng.choice([np.nan, -1., 0., np.nextafter(0., 1.), 1e-300, .25, .5, 1.], 3001)
+    groups = rng.integers(0, 31, len(values), dtype=np.int64)
+    packed, offsets, maximum, minimum = _zero_penalty_amplitudes(values, groups, 33)
+    for group in range(33):
+        expected = values[(groups == group) & np.isfinite(values) & (values > 0)]
+        np.testing.assert_array_equal(packed[offsets[group]:offsets[group + 1]], expected)
+        assert maximum[group] == (expected.max() if len(expected) else 0.)
+        assert minimum[group] == (expected.min() if len(expected) else np.inf)
+    queries = rng.integers(0, 33, 101, dtype=np.int64)
+    kernels = rng.choice([np.nan, np.inf, -1., 0., np.nextafter(0., 1.), 1e-100, .5, 1.], len(queries))
+    expected_count = sum(int(np.count_nonzero(kernel * packed[offsets[group]:offsets[group + 1]] > 0))
+        for group, kernel in zip(queries, kernels) if np.isfinite(kernel) and kernel > 0)
+    assert _zero_penalty_product_count(packed, offsets, minimum, queries, kernels) == expected_count
+
+
+@pytest.mark.parametrize("logic", ["best_quote_response_own_bbo", "best_quote_response_opposite_bbo"])
+def test_zero_penalty_support_preserves_exhaustive_response_values_and_counts(logic):
+    params = replace(PARAMS, lambda42=0., registered_logic=logic)
+    artifacts = _fixture(bid_after=100, ask_after=105) if "opposite" in logic else _fixture()
+    expected = ExhaustiveBboCollector(artifacts, params, support_only=True)
+    observed = BboResponseCollector(artifacts, params, support_only=True)
+    for batch in (_pairs(), _pairs(edge_score=[np.nextafter(0., 1.)]),
+            _pairs(replacement_order_id=[3], edge_score=[.5], directed_price_change_ticks=[2.])):
+        expected.consume(batch)
+        observed.consume(batch)
+    a, b = observed.finish(), expected.finish()
+    np.testing.assert_array_equal(a.best_positive.view(np.uint64), b.best_positive.view(np.uint64))
+    for name in ("positive_response_candidates", "penalty_rejected_candidates"):
+        assert a.telemetry[name] == b.telemetry[name]
+
+
 def test_dense_active_groups_use_index_when_other_batch_groups_have_no_events(monkeypatch):
     import algobench.formal_bbo_matching as matching
     monkeypatch.setattr(matching, "_INDEXED_MIN_CANDIDATES", 0)

@@ -595,6 +595,53 @@ def _group_amplitudes(values, group, count):
     return values, offsets, maximum, sources[order]
 
 
+def _zero_penalty_amplitudes(values, group, count):
+    counts = np.zeros(count, dtype=np.int64)
+    maximum, minimum = np.zeros(count), np.full(count, np.inf)
+    for i in range(len(values)):
+        value, key = values[i], group[i]
+        if np.isfinite(value) and value > 0:
+            counts[key] += 1
+            maximum[key] = max(maximum[key], value)
+            minimum[key] = min(minimum[key], value)
+    offsets = np.empty(count + 1, dtype=np.int64)
+    offsets[0] = 0
+    for i in range(count):
+        offsets[i + 1] = offsets[i] + counts[i]
+    grouped = np.empty(offsets[-1])
+    cursors = offsets[:-1].copy()
+    for i in range(len(values)):
+        value, key = values[i], group[i]
+        if np.isfinite(value) and value > 0:
+            grouped[cursors[key]] = value
+            cursors[key] += 1
+    return grouped, offsets, maximum, minimum
+
+
+def _zero_penalty_product_count(values, offsets, minimum, groups, kernels):
+    positive = 0
+    for i in range(len(groups)):
+        kernel, group = kernels[i], groups[i]
+        if not np.isfinite(kernel) or kernel <= 0:
+            continue
+        start, stop = offsets[group], offsets[group + 1]
+        if start == stop:
+            continue
+        if kernel * minimum[group] > 0:
+            positive += stop - start
+        else:
+            # 下溢边界逐项使用原乘法，不用除法或对数近似判定。
+            for j in range(start, stop):
+                if kernel * values[j] > 0:
+                    positive += 1
+    return positive
+
+
+if njit:
+    _zero_penalty_amplitudes = njit(cache=True, nogil=True)(_zero_penalty_amplitudes)
+    _zero_penalty_product_count = njit(cache=True, nogil=True)(_zero_penalty_product_count)
+
+
 class BboResponseInputs:
     """Common event axis and per-batch order projections for own/opp responses."""
 
@@ -629,6 +676,8 @@ class BboResponseInputs:
         self._cached_profile = None
         self._cached_projection = None
         self._cached_support = None
+        self._cached_support_groups = None
+        self._cached_zero_penalty_support = None
         self._cached_replacement_encoding = None
         self._cached_amplitude_encoding = {}
         self._cached_range_indexes = {}
@@ -639,6 +688,8 @@ class BboResponseInputs:
         self._cached_profile = None
         self._cached_projection = None
         self._cached_support = None
+        self._cached_support_groups = None
+        self._cached_zero_penalty_support = None
         self._cached_replacement_encoding = None
         self._cached_amplitude_encoding = {}
         self._cached_range_indexes = {}
@@ -658,9 +709,9 @@ class BboResponseInputs:
             self._cached_amplitude_encoding[kind] = rows, 2 * len(unique)
         return self._cached_amplitude_encoding[kind]
 
-    def prepare_support(self, prepared):
-        if self._cached_support is not None:
-            return self._cached_support
+    def support_groups(self, prepared):
+        if self._cached_support_groups is not None:
+            return self._cached_support_groups
         positions = prepared["positions"]
         old = prepared["old_id"][positions]
         keys = (old, prepared["buy"], prepared["action_ts"], prepared["action_seq"])
@@ -671,11 +722,28 @@ class BboResponseInputs:
         representatives = order[changed]
         group = np.empty(len(order), dtype=np.int64)
         group[order] = np.cumsum(changed) - 1
+        self._cached_support_groups = representatives, group
+        return self._cached_support_groups
+
+    def prepare_support(self, prepared):
+        if self._cached_support is not None:
+            return self._cached_support
+        positions = prepared["positions"]
+        representatives, group = self.support_groups(prepared)
         score = prepared["scores"][positions]
         amplitudes = tuple(_group_amplitudes(np.clip(score * prepared[name], 0, 1), group, len(representatives))
             for name in ("aggressive", "retreat"))
         self._cached_support = representatives, amplitudes
         return self._cached_support
+
+    def prepare_zero_penalty_support(self, prepared):
+        if self._cached_zero_penalty_support is None:
+            representatives, group = self.support_groups(prepared)
+            score = prepared["scores"][prepared["positions"]]
+            amplitudes = tuple(_zero_penalty_amplitudes(np.clip(score * prepared[name], 0, 1),
+                group, len(representatives)) for name in ("aggressive", "retreat"))
+            self._cached_zero_penalty_support = representatives, amplitudes
+        return self._cached_zero_penalty_support
 
     def group_priority(self, prepared):
         if self._cached_group_priority is None:
@@ -820,7 +888,9 @@ class BboResponseCollector:
     def _consume_grouped(self, prepared):
         # 同一旧单与动作锚具有相同的资格及时间核；仅响应幅度随新单变化。
         # 核非负，逐事件最大值可先对幅度取最大值，乘法顺序保持不变。
-        representatives, amplitudes = self.inputs.prepare_support(prepared)
+        zero_penalty_support = self.support_only and self.penalty == 0.0
+        representatives, amplitudes = (self.inputs.prepare_zero_penalty_support(prepared)
+            if zero_penalty_support else self.inputs.prepare_support(prepared))
         p = {name: prepared[name][representatives] for name in (
             "submit_seq", "submit_ts", "terminal_ts", "terminal_seq", "old_price", "is_limit",
             "buy", "action_ts", "action_seq", "starts", "stops")}
@@ -847,8 +917,14 @@ class BboResponseCollector:
             weighted = self.strength[event] * kernel
             response = weighted * np.where(chase, amplitudes[0][2][edge], amplitudes[1][2][edge])
             _update_response_best(self.best, p["buy"], edge, event, response)
-            for kind, (wanted, (values, offsets, _, sources)) in enumerate(zip((True, False), amplitudes)):
+            for kind, wanted in enumerate((True, False)):
                 use = chase == wanted
+                if zero_penalty_support:
+                    values, offsets, _, minimum = amplitudes[kind]
+                    self.positive_count += int(_zero_penalty_product_count(values, offsets, minimum,
+                        edge[use], weighted[use]))
+                    continue
+                values, offsets, _, sources = amplitudes[kind]
                 positive_count, rejected_count, starts, stops = _product_ranges(values, offsets, edge[use], weighted[use], self.penalty)
                 self.positive_count += int(positive_count)
                 self.rejected_count += int(rejected_count)
