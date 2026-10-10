@@ -44,6 +44,18 @@ def frame_hash(frame, day):
     return hashlib.sha256(pd.util.hash_pandas_object(f,index=False).values.tobytes()).hexdigest()
 
 
+def message_buckets(frame, day, bucket_seconds):
+    """Use integer time boundaries so decimal segment widths remain exact."""
+    width=pd.Timedelta(seconds=bucket_seconds).value
+    window=pd.Timedelta(minutes=5).value
+    if width<=0 or window%width:
+        raise ValueError('clock width must divide the five-minute window')
+    during=frame.loc[frame.data_time.ge(f'{day} 09:30:00') & frame.data_time.lt(f'{day} 09:35:00')].copy()
+    during['bucket']=(during.data_time-pd.Timestamp(f'{day} 09:30:00')).astype('timedelta64[ns]').astype('int64')//width
+    return {int(ch):np.bincount(g.bucket,minlength=window//width)/bucket_seconds
+            for ch,g in during.groupby('channel_no')}
+
+
 def base_identity(day, revision, bucket_seconds, rate_basis='sequence'):
     return dict(date=day,pool_rule=POOL_RULE,segment_seconds=bucket_seconds,code_revision=revision,
         cutoff_exclusive=f'{day} 09:35:00',fields=list(FIELDS),target_rate_basis=rate_basis)
@@ -127,11 +139,9 @@ def prepare_daily_clock(day, *, sse_codes, szse_codes, root, revision, bucket_se
             raw_rows+=len(frame)
             if not frame.empty:
                 f=cutoff_points(frame,day)
-                during=f.loc[f.data_time.ge(f'{day} 09:30:00')].copy()
-                during['bucket']=np.floor((during.data_time-pd.Timestamp(f'{day} 09:30:00')).dt.total_seconds()/bucket_seconds).astype(int)
-                for ch,g in during.groupby('channel_no'):
-                    rates.setdefault(int(ch),np.zeros(round(count)))
-                    rates[int(ch)]+=np.bincount(g.bucket,minlength=round(count))/bucket_seconds
+                for ch,value in message_buckets(f,day,bucket_seconds).items():
+                    rates.setdefault(ch,np.zeros(round(count)))
+                    rates[ch]+=value
                 parts.append(f.groupby(['code','channel_no','data_time'],sort=False,as_index=False).seq.max())
             if raw_spool is not None:
                 raw_spool=Path(raw_spool)

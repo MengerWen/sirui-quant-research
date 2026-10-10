@@ -72,6 +72,15 @@ def test_complete_message_counts_keep_sequence_gaps_out_of_target_rates(tmp_path
         bind_clock(tmp_path/'clock.json',a,b,day=DAY,revision='v1',resume=True,target_message_rates={4:np.full(300,3.)})
 
 
+def test_decimal_message_segments_use_exact_boundaries():
+    from algobench.sse_clock_runtime import message_buckets
+    f=pd.DataFrame(dict(channel_no=[4]*5,data_time=pd.to_datetime([f'{DAY} 09:30:00.299999999',
+        f'{DAY} 09:30:00.300000000',f'{DAY} 09:30:00.700000000',f'{DAY} 09:34:59.999999999',f'{DAY} 09:35:00.000000000'])))
+    rates=message_buckets(f,DAY,.1)[4]
+    assert len(rates)==3000 and rates[[2,3,7,2999]].tolist()==[10.]*4 and rates.sum()==40.
+    assert message_buckets(f,DAY,1.)[4].sum()==4.
+
+
 def test_formal_spool_preserves_full_payload_and_original_query_receipts(tmp_path):
     from dataclasses import asdict
     from algobench.sse_clock_runtime import spool_scheduler_factory
