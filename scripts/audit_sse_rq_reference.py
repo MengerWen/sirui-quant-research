@@ -39,10 +39,13 @@ def main():
             reference_only=sorted(left-right),rq_only=sorted(right-left),
             non_ordinary=sse.loc[~sse.code.str.fullmatch(ORDINARY_CODE),['code','symbol']].to_dict('records'),
             seconds=time.perf_counter()-before,source_sha256=sha256(a.output/f'instruments-{day}.parquet')))
+    with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+        st_probe=rq.is_st_stock(['600190.XSHG'],'2024-05-31','2024-06-05')
+    st_probe.to_parquet(a.output/'st-probe.parquet')
     receipt=dict(schema_version='xshg-rq-corroboration-v1',rqdatac_version=rq.__version__,initialization_seconds=initialization,
-        queries=1+len(a.days),calendar_days=len(calendar),calendar_missing=sorted(set(manifest['dates'])-set(calendar)),
+        queries=2+len(a.days),calendar_days=len(calendar),calendar_missing=sorted(set(manifest['dates'])-set(calendar)),
         calendar_extra=sorted(set(calendar)-set(manifest['dates'])),comparisons=comparisons,total_seconds=time.perf_counter()-start,
-        credential_transport='SSH stdin, process memory only')
+        st_probe_sha256=sha256(a.output/'st-probe.parquet'),credential_transport='SSH stdin, process memory only')
     (a.output/'receipt.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+'\n')
     print(json.dumps(dict(status='complete',queries=receipt['queries'],seconds=receipt['total_seconds'])),flush=True)
 
