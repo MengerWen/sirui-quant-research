@@ -55,11 +55,14 @@ def main():
                 pd.concat(frames,ignore_index=True).to_parquet(path,index=False)
                 files.append(dict(path=str(path),bytes=path.stat().st_size,sha256=sha256(path)))
         universe=load_reference(a.reference_root,[a.date],require_accepted=False)
+        if a.pilot:universe=universe.loc[universe.code.isin(sse_code_domain()[:80])]
+        (a.output/'query-receipts.json').write_text(json.dumps(receipts,indent=2)+'\n')
         members=set(universe.code.astype(str));missing=universe.loc[~universe.code.isin(observed)]
         discrepancies=[]
         for row in missing.itertuples(index=False):
             reason='suspended_zero_daily_volume' if row.is_suspended else 'no_early_window_l2_despite_daily_trades'
-            discrepancies.append(dict(code=row.code,name=row.name,reason=reason,volume=str(row.volume),status=row.status,de_listed_date=row.de_listed_date))
+            discrepancies.append(dict(code=row.code,name=None if pd.isna(row.name) else row.name,reason=reason,
+                volume=str(row.volume),source_status=row.status,de_listed_date=row.de_listed_date))
         measurement=dict(date=a.date,pilot=a.pilot,window='00:00:00<=data_time<09:35:00',
             revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
             query_count=sum(r['query_count'] for r in receipts),bytes_read=sum(r['bytes_read'] for r in receipts),
