@@ -1,0 +1,18 @@
+{
+  "business_revision": "3184ee9f8a5e115dfa600224883d00710bda7208",
+  "execution_dates": [
+    "2025-04-02"
+  ],
+  "authorized_date_count": 601,
+  "dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+  "kernel_parameter_table": {
+    "schema_version": "formal_grouped_kernel_parameter_table_reference_v1",
+    "directory": "/home/wangly/hdd-store/outputs/sirui/published/grouped-kernel-parameter-table/full-601d-b1e88253-20261010T0145Z/table",
+    "manifest_sha256": "ee9d01e99e606e946c00f28e7bceef98a4efcee300ccfd3367310017b512d6f7",
+    "parameter_pack_sha256": "34a71f477c1087471dab61c972866c359a3139c138033178f32e1f75b91ffcf5"
+  },
+  "kernel_reference_sha256": "9cdab6fbe8fea6f306d0e352cfcfba538b01192c60d4b9cd55c28dd627ba406e",
+  "r19_runtime_content_sha256": "40513893b34f31abf82ea5c7e54aa5d3be15456169e05ef0a52cd84f68826f27",
+  "pure_f40_cross_date_estimates_started": false,
+  "resource_config": "因子/algobench/configs/formal_real_data_calibration_open5m_grouped_601_v1.yaml"
+}
