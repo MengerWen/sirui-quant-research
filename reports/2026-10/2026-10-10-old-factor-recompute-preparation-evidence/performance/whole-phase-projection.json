@@ -1,0 +1,47 @@
+{
+  "schema_version": "old_factor_structural_gate_projection_v1",
+  "business_revision": "b63488b02298564e959916354484082040b08eec",
+  "date_count": 601,
+  "whole_phase_limit_hours": 15,
+  "whole_phase_gate_passed": false,
+  "projection_method": "two-point affine transfer of historical per-day wall times; sequential dates; collection and matching modelled separately",
+  "collection_hours": {
+    "plan_distribution": 16.69877051816,
+    "verified_r19_distribution": 14.848781278409
+  },
+  "matching_hours": {
+    "single_component": 8.568390192545719,
+    "three_components": 8.302208451722231
+  },
+  "merge_hours": {
+    "legacy_linear_601_over_200": 2.4315063992626995
+  },
+  "projected_stage_subtotals_hours": {
+    "plan_distribution": 27.43248536914493,
+    "verified_r19_distribution": 25.582496129393927
+  },
+  "r19_match_mean_seconds": 213.9113987405785,
+  "benchmark_guard_seconds": 705.4738966664299,
+  "four_matching_stage_seconds": 664.2517676791176,
+  "preparation_startup_comparison_shutdown_residual_seconds": 41.22212898731232,
+  "unmeasured_fresh_phases": [
+    "601-day episode preparation",
+    "episode gate estimation",
+    "anchor gate estimation",
+    "cost gate estimation",
+    "new full-support merge and runtime-v2 publication"
+  ],
+  "limitations": [
+    "These subtotals exclude unmeasured phases and are not a complete timing prediction or confidence interval.",
+    "Frozen R19 structural gates and grouped stock-day kernels were used only to benchmark complete matching.",
+    "R19 and current matching supports are not required to coincide; equality is checked between current component modes.",
+    "The historical merge is transferred linearly, not a fresh 601-day measurement."
+  ],
+  "scope_memory_peak_bytes": 20355301376,
+  "evidence": {
+    "current": "performance/f40-components/benchmark/result.json",
+    "guard": "performance/f40-components/evidence/guard_manifest.actual.json",
+    "historical_days": "performance/r19-reference/matched-day-reference.json",
+    "historical_stages": "performance/r19-reference/f40-stage-timings.json"
+  }
+}
