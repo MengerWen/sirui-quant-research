@@ -454,6 +454,31 @@ def load_reusable_day_pack(
         return None
 
 
+def _publish_f40_day_sources(source_root: Path, manifest_path: Path, manifest: Mapping[str, object]) -> str:
+    from algobench.formal_f40_stages import archive_f40_sources, validate_f40_sources
+    archive = archive_f40_sources(source_root, manifest_path.with_name("f40_sources.tar"), manifest["sources"])
+    atomic_write_json(manifest_path, {**manifest, "archive": archive})
+    validate_f40_sources(manifest_path)
+    return _sha256_file(manifest_path)
+
+
+def commit_day_artifacts(pack_factory, *, output_root: Path, scratch_root: Path,
+                         f40_source_root: Path | None = None, f40_manifest=None):
+    """Publish independent day artifacts concurrently, then bind both verified identities."""
+    with ThreadPoolExecutor(max_workers=1) as publication:
+        future = None
+        if f40_source_root is not None:
+            manifest_path = daily_artifact_paths(output_root, str(f40_manifest["date"])).pack_path.with_name("f40_sources.json")
+            future = publication.submit(_publish_f40_day_sources, f40_source_root, manifest_path, f40_manifest)
+        pack = pack_factory()
+        paths = commit_day_pack(pack, output_root=output_root, scratch_root=scratch_root)
+        if future is not None:
+            source_hash = future.result()
+            receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
+            atomic_write_json(paths.receipt_path, {**receipt, "f40_sources_sha256": source_hash})
+    return pack, paths
+
+
 def audit_scratch_files(scratch_root: Path) -> dict[str, object]:
     root = scratch_root.resolve()
     rows = [
@@ -889,48 +914,35 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         progress_checkpoint_interval_seconds=30.0,
     )
     cleanup_completed_scheduler_checkpoint(args.scratch_root)
-    f40_archive = None
-    if section.get("f40_staged_calibration"):
-        from algobench.formal_f40_stages import archive_f40_sources
-        all_sources = [task.payload["f40_source"] for task in run.tasks if isinstance(task.payload, Mapping) and task.payload.get("f40_source") is not None]
-        f40_archive = archive_f40_sources(hot_root / "f40_sources", daily_output_root / "daily_supports" / f"date={args.date}" / "f40_sources.tar", all_sources)
-    if any(hot_root.iterdir()):
-        raise RuntimeError("scheduler left hot progress files behind")
-    hot_root.rmdir()
     scheduler_seconds = time.perf_counter() - scheduler_started
     available, absent = partition_tasks(run.tasks, expected_codes_by_date={args.date: codes})
     payloads = [task.payload for task in available[args.date]]
     if any(not isinstance(payload, Mapping) for payload in payloads):
         raise ValueError("scheduler returned an invalid compact payload")
 
-    merge_started = time.perf_counter()
-    pack = merge_worker_payloads(
-        payloads,
-        day=args.date,
-        identity=identity,
-        expected_stock_days=len(codes),
-        no_evidence_codes=absent[args.date],
-        metadata_by_code=metadata_by_code,
-    )
-    pack["kernel_source"] = kernel_identity
-    if reuse_root is not None:
-        reuse_depth_day_supports(pack, reuse_root)
-    paths = commit_day_pack(pack, output_root=daily_output_root, scratch_root=args.scratch_root)
+    f40_manifest = None
     if section.get("f40_staged_calibration"):
         sources = [row["f40_source"] for row in payloads]
         if any(source is None for source in sources):
             raise RuntimeError("F40 compact facts are missing for an evidence stock-day")
-        atomic_write_json(paths.pack_path.parent / "f40_sources.json", {
+        f40_manifest = {
             "schema_version": "open5m-f40-daily-sources-v1", "business_revision": args.expected_revision,
             "date": args.date, "universe_hash": universe_hash, "expected_stock_days": len(codes),
             "no_evidence_codes": sorted(absent[args.date]), "sources": sorted(sources, key=lambda row: row["code"]),
-            "archive": f40_archive,
-        })
-        from algobench.formal_f40_stages import validate_f40_sources
-        validate_f40_sources(paths.pack_path.parent / "f40_sources.json")
-        source_receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
-        source_receipt["f40_sources_sha256"] = _sha256_file(paths.pack_path.parent / "f40_sources.json")
-        atomic_write_json(paths.receipt_path, source_receipt)
+        }
+    def build_pack():
+        pack = merge_worker_payloads(payloads, day=args.date, identity=identity,
+            expected_stock_days=len(codes), no_evidence_codes=absent[args.date], metadata_by_code=metadata_by_code)
+        pack["kernel_source"] = kernel_identity
+        if reuse_root is not None:
+            reuse_depth_day_supports(pack, reuse_root)
+        return pack
+    merge_started = time.perf_counter()
+    pack, paths = commit_day_artifacts(build_pack, output_root=daily_output_root, scratch_root=args.scratch_root,
+        f40_source_root=(hot_root / "f40_sources") if f40_manifest is not None else None, f40_manifest=f40_manifest)
+    if any(hot_root.iterdir()):
+        raise RuntimeError("scheduler left hot progress files behind")
+    hot_root.rmdir()
     merge_write_seconds = time.perf_counter() - merge_started
     receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
     if load_reusable_day_pack(

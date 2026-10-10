@@ -4,6 +4,7 @@ import importlib.util
 import errno
 import json
 import sys
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -266,6 +267,45 @@ def test_cross_device_publication_verifies_staged_bytes_before_replacing(tmp_pat
     assert pack_path.read_bytes() == b"previous verified package"
     assert not list(pack_path.parent.glob("*.pending"))
     assert not list((tmp_path / "scratch" / "pending").iterdir())
+
+
+@pytest.mark.parametrize("valid_fact", [True, False])
+def test_concurrent_day_publication_binds_only_verified_f40_facts(tmp_path, monkeypatch, valid_fact):
+    from test_formal_f40_stages import write_source
+    runner = _load()
+    source_root = tmp_path / "hot" / "sources"
+    _, source = write_source(source_root)
+    if not valid_fact:
+        source["sha256"] = "0" * 64
+    manifest = {"date": "2026-04-22", "sources": [source]}
+    pack = runner.merge_worker_payloads([_payload("000001")], day="2026-04-22",
+        identity={"business_revision": "a" * 40, "calculation_contract_hash": "b" * 64,
+            "config_hash": "c" * 64, "universe_hash": "d" * 64, "input_fingerprint": "e" * 64,
+            "statistics_schema_version": STATISTICS_SCHEMA_VERSION},
+        expected_stock_days=1, no_evidence_codes=())
+    pack_started = threading.Event()
+    original = runner._publish_f40_day_sources
+    def publish(*args):
+        assert pack_started.wait(3), "the independent day pack must start before F40 publication finishes"
+        return original(*args)
+    monkeypatch.setattr(runner, "_publish_f40_day_sources", publish)
+    def build_pack():
+        pack_started.set()
+        return pack
+    kwargs = dict(output_root=tmp_path / "out", scratch_root=tmp_path / "scratch",
+        f40_source_root=source_root, f40_manifest=manifest)
+    if valid_fact:
+        published, paths = runner.commit_day_artifacts(build_pack, **kwargs)
+        assert published is pack
+        receipt = json.loads(paths.receipt_path.read_text())
+        assert receipt["f40_sources_sha256"] == runner._sha256_file(paths.pack_path.with_name("f40_sources.json"))
+        assert runner.load_reusable_day_pack(paths.pack_path, paths.receipt_path,
+            expected_identity={key: receipt[key] for key in runner.RESUME_IDENTITY_FIELDS}) is not None
+    else:
+        with pytest.raises(ValueError, match="F40 compact source hash mismatch"):
+            runner.commit_day_artifacts(build_pack, **kwargs)
+        paths = runner.daily_artifact_paths(kwargs["output_root"], "2026-04-22")
+        assert "f40_sources_sha256" not in json.loads(paths.receipt_path.read_text())
 
 
 def test_scratch_orphans_are_reported_not_silently_accepted(tmp_path: Path) -> None:
