@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, replace
 from contextlib import contextmanager
 import hashlib
+import io
 import json
 import math
 import os
@@ -137,6 +138,73 @@ def file_sha256(path: Path, *, release_cache: bool = False) -> str:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
+def f40_archive_paths(manifest_path: Path, archive):
+    parts = archive.get("parts")
+    rows = parts if parts is not None else [archive]
+    if not rows or sum(row["bytes"] for row in rows) != archive["bytes"]:
+        raise ValueError("F40 archive part size inventory mismatch")
+    names = [row["file"] for row in rows]
+    if len(names) != len(set(names)) or any(Path(name).name != name for name in names):
+        raise ValueError("F40 archive parts must have unique basenames")
+    return [(manifest_path.parent / row["file"], row) for row in rows]
+
+
+class _ArchivePartsReader(io.RawIOBase):
+    def __init__(self, paths, *, release_cache):
+        super().__init__()
+        self.paths = iter(paths)
+        self.release_cache = release_cache
+        self.current = self.context = None
+
+    def readable(self):
+        return True
+
+    def readinto(self, target):
+        while True:
+            if self.current is None:
+                path = next(self.paths, None)
+                if path is None:
+                    return 0
+                self.context = _archive_reader(path, release_cache=self.release_cache)
+                self.current = self.context.__enter__()
+            size = self.current.readinto(target)
+            if size:
+                return size
+            self.context.__exit__(None, None, None)
+            self.current = self.context = None
+
+    def close(self):
+        try:
+            if self.context is not None:
+                self.context.__exit__(None, None, None)
+                self.current = self.context = None
+        finally:
+            super().close()
+
+
+@contextmanager
+def f40_archive_reader(manifest_path: Path, archive, *, release_cache=True):
+    paths = [path for path, _ in f40_archive_paths(manifest_path, archive)]
+    with io.BufferedReader(_ArchivePartsReader(paths, release_cache=release_cache)) as handle:
+        yield handle
+
+
+def verify_f40_archive(manifest_path: Path, archive, *, release_cache=True):
+    complete = hashlib.sha256()
+    for path, row in f40_archive_paths(manifest_path, archive):
+        if path.stat().st_size != row["bytes"]:
+            raise ValueError("F40 source archive hash mismatch")
+        digest = hashlib.sha256()
+        with _archive_reader(path, release_cache=release_cache) as handle:
+            for block in iter(lambda: handle.read(1024**2), b""):
+                digest.update(block)
+                complete.update(block)
+        if digest.hexdigest() != row["sha256"]:
+            raise ValueError("F40 source archive hash mismatch")
+    if complete.hexdigest() != archive["sha256"]:
+        raise ValueError("F40 source archive hash mismatch")
+
+
 def archive_f40_sources(source_root: Path, destination: Path, sources) -> dict[str, object]:
     """将一次回放的已哈希事实按日顺序打包，远程存储只接收一个文件。"""
     names = sorted(row["file"] for row in sources)
@@ -186,12 +254,10 @@ def local_f40_sources(manifest_path: Path, manifest, *, cache=None):
 
 def _extract_f40_archive(manifest_path, manifest, root):
     archive = manifest["archive"]
-    path = manifest_path.parent / archive["file"]
-    if path.stat().st_size != archive["bytes"] or file_sha256(path, release_cache=True) != archive["sha256"]:
-        raise ValueError("F40 source archive hash mismatch")
+    verify_f40_archive(manifest_path, archive)
     expected = {row["file"] for row in manifest["sources"]}
     found = set()
-    with _archive_reader(path) as handle, tarfile.open(fileobj=handle, mode="r|") as bundle:
+    with f40_archive_reader(manifest_path, archive) as handle, tarfile.open(fileobj=handle, mode="r|") as bundle:
         for entry in bundle:
             if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
                 raise ValueError("unexpected F40 archive entry")
@@ -263,9 +329,7 @@ def validate_f40_sources(manifest_path, *, read_only=False, release_cache=True):
     identity = {"schema_version": SOURCE_SCHEMA, "manifest_sha256": file_sha256(manifest_path)}
     archive = manifest.get("archive")
     if archive:
-        path = manifest_path.parent / archive["file"]
-        if path.stat().st_size != archive["bytes"] or file_sha256(path, release_cache=release_cache) != archive["sha256"]:
-            raise ValueError("F40 source archive hash mismatch")
+        verify_f40_archive(manifest_path, archive, release_cache=release_cache)
     else:
         for row in manifest["sources"]:
             path = manifest_path.parent / "f40_sources" / row["file"]
@@ -277,7 +341,7 @@ def validate_f40_sources(manifest_path, *, read_only=False, release_cache=True):
     if archive:
         expected = {row["file"]: row for row in manifest["sources"]}
         found = set()
-        with _archive_reader(path, release_cache=release_cache) as handle, tarfile.open(fileobj=handle, mode="r|") as bundle:
+        with f40_archive_reader(manifest_path, archive, release_cache=release_cache) as handle, tarfile.open(fileobj=handle, mode="r|") as bundle:
             for entry in bundle:
                 if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
                     raise ValueError("unexpected F40 archive entry")

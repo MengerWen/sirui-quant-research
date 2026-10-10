@@ -65,6 +65,7 @@ RUN_SCHEMA_VERSION = "open5m-structural-calibration-run-v2"
 DAY_PACK_SCHEMA_VERSION = "open5m-structural-calibration-day-pack-v2"
 DAY_PACK_FILE_SCHEMA_VERSION = "open5m-structural-calibration-arrow-pack-v2"
 RECEIPT_SCHEMA_VERSION = "open5m-structural-calibration-day-receipt-v3"
+F40_PUBLICATION_PART_BYTES = 16 * 1024**2
 SINGLE_DAY_WALL_LIMIT_SECONDS = 60.0
 DONE_STATUSES = frozenset({"done", "success"})
 NO_EVIDENCE_STATUSES = frozenset({"no_evidence", "skipped_no_data"})
@@ -490,7 +491,7 @@ def _prepare_f40_day_sources(source_root: Path, manifest_path: Path, manifest: M
 
 
 def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path, telemetry=None) -> str:
-    from algobench.formal_f40_stages import SOURCE_SCHEMA, validate_f40_sources
+    from algobench.formal_f40_stages import SOURCE_SCHEMA, validate_f40_sources, verify_f40_archive
     manifest = json.loads(local_manifest.read_text(encoding="utf-8"))
     validation = json.loads(local_manifest.with_name("f40_source_validation.json").read_text(encoding="utf-8"))
     source_hash = _sha256_file(local_manifest)
@@ -500,18 +501,38 @@ def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path, telemetr
     archive = manifest_path.with_name("f40_sources.tar")
     # The day receipt binds this archive only after complete byte verification.
     started = time.perf_counter()
-    shutil.copyfile(source, archive)
+    part_bytes = F40_PUBLICATION_PART_BYTES
+    if source.stat().st_size > part_bytes:
+        def copy_part(index):
+            offset = index * part_bytes
+            with source.open("rb") as handle:
+                handle.seek(offset)
+                data = handle.read(part_bytes)
+            target = archive.with_name(f"{archive.name}.part-{index:06d}")
+            digest = hashlib.sha256(data).hexdigest()
+            with target.open("xb") as handle:
+                handle.write(data)
+            if target.stat().st_size != len(data) or _sha256_file(target) != digest:
+                raise ValueError("persisted F40 archive hash mismatch")
+            return {"file": target.name, "bytes": len(data), "sha256": digest}
+        count = (source.stat().st_size + part_bytes - 1) // part_bytes
+        with ThreadPoolExecutor(max_workers=4) as copies:
+            parts = list(copies.map(copy_part, range(count)))
+        manifest = {**manifest, "archive": {**manifest["archive"], "parts": parts}}
+    else:
+        shutil.copyfile(source, archive)
     if telemetry is not None:
         telemetry["f40_copy_to_persistent_seconds"] = time.perf_counter() - started
     started = time.perf_counter()
-    if archive.stat().st_size != manifest["archive"]["bytes"] or _sha256_file(archive) != manifest["archive"]["sha256"]:
-        raise ValueError("persisted F40 archive hash mismatch")
+    try:
+        verify_f40_archive(manifest_path, manifest["archive"], release_cache=False)
+    except ValueError as exc:
+        raise ValueError("persisted F40 archive hash mismatch") from exc
     if telemetry is not None:
         telemetry["f40_persistent_archive_hash_seconds"] = time.perf_counter() - started
     started = time.perf_counter()
-    write_immutable_day_json(manifest_path, manifest)
-    if _sha256_file(manifest_path) != source_hash:
-        raise ValueError("persisted F40 manifest hash mismatch")
+    source_hash = write_immutable_day_json(manifest_path, manifest)
+    validation = {"schema_version": SOURCE_SCHEMA, "manifest_sha256": source_hash, "content_validated": True}
     write_immutable_day_json(manifest_path.with_name("f40_source_validation.json"), validation)
     validate_f40_sources(manifest_path, release_cache=False)
     if telemetry is not None:
