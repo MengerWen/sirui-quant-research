@@ -14,6 +14,21 @@ BASE = ROOT / "因子/algobench/configs/formal_scoring_open5m_raw_bank_v1.yaml"
 WINDOWS = ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
 
 
+def test_binding_regression_keeps_full_calendar_and_requires_its_explicit_day():
+    from algobench.formal_raw_bank_startup import frozen_formal_calendar
+    day = "2026-04-22"
+    runtime = dict(binding_regression_only=True, kernel_calibration=dict(dates=[day]))
+    calendar = frozen_formal_calendar(runtime, day)
+    assert len(calendar) == 601 and day in calendar
+    assert (calendar[0], calendar[-1]) == ("2024-01-02", "2026-06-30")
+    for selected in (None, "2026-01-13"):
+        with pytest.raises(ValueError, match="single explicit date"):
+            frozen_formal_calendar(runtime, selected)
+    with pytest.raises(ValueError, match="601 dates"):
+        frozen_formal_calendar(dict(kernel_calibration=dict(dates=[day])), day)
+    assert frozen_formal_calendar(dict(kernel_calibration=dict(dates=calendar)), None) == calendar
+
+
 @pytest.mark.skipif(importlib.util.find_spec('numba') is None, reason='preloaded full bank requires numba')
 def test_preloaded_core_preserves_business_gc_and_full_bank(tmp_path):
     import os

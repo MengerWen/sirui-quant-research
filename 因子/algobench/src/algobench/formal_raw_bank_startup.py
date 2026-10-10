@@ -111,18 +111,33 @@ def raw_bank_scheduler_factory():
         ProcessPoolExecutor, mp_context=multiprocessing.get_context("forkserver")))
 
 
-def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_path):
-    """Validate the complete calendar and separate file and loader identities."""
+def frozen_formal_calendar(runtime, selected_date):
+    """Keep the accepted full calendar while restricting a binding regression."""
     dates = list(runtime["kernel_calibration"]["dates"])
+    if runtime.get("binding_regression_only") is True:
+        if not selected_date or dates != [selected_date]:
+            raise ValueError("binding regression requires its single explicit date")
+        from .formal_calibration_scope import FULL_DATES_SHA256
+        from .paths import ALGOBENCH_ROOT
+        inventory = ALGOBENCH_ROOT / "configs/open5m_calibration_dates_full_2024_2026q2_v1.txt"
+        if sha256_file(inventory) != FULL_DATES_SHA256:
+            raise ValueError("binding regression full calendar SHA-256 mismatch")
+        dates = inventory.read_text(encoding="utf-8").splitlines()
     if len(dates) != 601 or dates != sorted(set(dates)) or (
         dates[0], dates[-1]) != ("2024-01-02", "2026-06-30"):
         raise ValueError("frozen formal calendar must contain the contracted 601 dates")
+    if selected_date and selected_date not in dates:
+        raise ValueError("single-day selection is outside the frozen formal calendar")
+    return dates
+
+
+def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_path):
+    """Validate the complete calendar and separate file and loader identities."""
+    dates = frozen_formal_calendar(runtime, args.date)
     accepted = load_formal_dates(cfg, start_date=dates[0], end_date=dates[-1])
     if accepted != dates:
         raise ValueError("runtime dates differ from accepted L1 calendar: "
             f"missing={sorted(set(dates)-set(accepted))}; extra={sorted(set(accepted)-set(dates))}")
-    if args.date and args.date not in dates:
-        raise ValueError("single-day selection is outside the frozen formal calendar")
     if cfg.output_root.resolve() == args.output_root.resolve():
         raise ValueError("accepted L1 cache root must differ from factor run output")
     price_scale = float(cfg.raw["runtime"]["price_scale"])
