@@ -1,0 +1,23 @@
+{"console_isolated": true, "console_pids": [28100], "pid": 28100, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0 -- D:\miniconda\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench
+configfile: pyproject.toml
+plugins: anyio-4.14.1, typeguard-3.0.2
+collecting ... collected 12 items
+
+因子\algobench\tests\test_formal_runtime_v2.py::test_constant_kernel_table_replay_equals_v1_entire_registered_bank PASSED [  8%]
+因子\algobench\tests\test_formal_runtime_v2.py::test_contract_rejects_missing_groups_wrong_manifest_and_wrong_provenance PASSED [ 16%]
+因子\algobench\tests\test_formal_runtime_v2.py::test_different_stock_kernels_change_actual_weights_reducer_window_and_cache_identity PASSED [ 25%]
+因子\algobench\tests\test_formal_runtime_v2.py::test_f40_stages_preserve_stock_day_kernels_through_prepared_sources PASSED [ 33%]
+因子\algobench\tests\test_formal_runtime_v2.py::test_constant_r19_regression_builder_binds_source_identity_and_rejects_changed_theta PASSED [ 41%]
+因子\algobench\tests\test_formal_runtime_v2.py::test_runtime_v2_cli_publishes_complete_registered_parameter_conformance PASSED [ 50%]
+因子\algobench\tests\test_formal_runtime_v2.py::test_selected_calibration_publishes_v2_with_six_estimated_and_three_r19_groups PASSED [ 58%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_depth_aggregation_releases_stock_supports_before_group_quantiles PASSED [ 66%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_single_day_bundle_preserves_benchmark_scope PASSED [ 75%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_selected_date_file_requires_exact_hash_count_uniqueness_and_order PASSED [ 83%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_selected_bundle_accepts_per_date_universe_hashes_and_is_deterministic PASSED [ 91%]
+因子\algobench\tests\test_open5m_selected_date_calibration.py::test_post_guard_acceptance_requires_the_frozen_guard_contract PASSED [100%]
+
+============================= 12 passed in 13.65s =============================

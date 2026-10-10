@@ -1,0 +1,20 @@
+{"console_isolated": true, "console_pids": [3860], "pid": 3860, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0 -- D:\miniconda\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench
+configfile: pyproject.toml
+plugins: anyio-4.14.1, typeguard-3.0.2
+collecting ... collected 9 items
+
+因子\algobench\tests\test_formal_raw_bank_startup.py::test_binding_regression_keeps_full_calendar_and_requires_its_explicit_day PASSED [ 11%]
+因子\algobench\tests\test_formal_raw_bank_startup.py::test_preloaded_core_preserves_business_gc_and_full_bank PASSED [ 22%]
+因子\algobench\tests\test_formal_raw_bank_startup.py::test_base_config_separates_l1_namespace_from_cli_output PASSED [ 33%]
+因子\algobench\tests\test_formal_raw_bank_startup.py::test_reclaim_threshold_requires_enabled_worker_release PASSED [ 44%]
+因子\algobench\tests\test_formal_raw_bank_startup.py::test_cli_overrides_do_not_inherit_calibration_worker_environment PASSED [ 55%]
+因子\algobench\tests\test_formal_raw_bank_startup.py::test_cli_reaches_real_window_scheduler_and_consumer[optimized] PASSED [ 66%]
+因子\algobench\tests\test_formal_raw_bank_startup.py::test_cli_reaches_real_window_scheduler_and_consumer[reference] PASSED [ 77%]
+因子\algobench\tests\test_formal_raw_bank_startup.py::test_events_converter_receives_configured_scale_and_explicit_continuous_policy PASSED [ 88%]
+因子\algobench\tests\test_formal_raw_bank_startup.py::test_runtime_receipt_binds_actual_interpreter_prefix_version_and_file PASSED [100%]
+
+============================== 9 passed in 8.85s ==============================

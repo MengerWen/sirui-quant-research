@@ -1,0 +1,12 @@
+{"console_isolated": true, "console_pids": [27956], "pid": 27956, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0 -- D:\miniconda\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench
+configfile: pyproject.toml
+plugins: anyio-4.14.1, typeguard-3.0.2
+collecting ... collected 1 item
+
+因子\algobench\tests\test_compare_open5m_registered_panels.py::test_registered_comparison_aligns_keys_and_enforces_nan_and_relative_contract PASSED [100%]
+
+============================== 1 passed in 0.98s ==============================
