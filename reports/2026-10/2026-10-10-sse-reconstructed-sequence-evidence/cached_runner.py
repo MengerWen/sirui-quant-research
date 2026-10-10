@@ -1,0 +1,54 @@
+"""Run the archived factor experiment with shared, hash-verified channel inputs."""
+from __future__ import annotations
+from dataclasses import replace
+import json
+import os
+from pathlib import Path
+import runpy
+import sys
+import time
+
+MAIN=Path(__file__).resolve().parents[3]
+EXPERIMENT=Path(os.environ['SIRUI_REPO_ROOT'])
+sys.path.insert(0,str(EXPERIMENT/'因子/algobench/src'))
+sys.path.insert(0,str(EXPERIMENT/'lv2_snapshot_workspace/src'))
+sys.path.insert(0,str(Path(__file__).parent))
+from collect_inputs import load,sha
+from snapshot import query_plan,scheduler
+from snapshot.io import data_time_intervals_fingerprint
+from snapshot.query_plan import RawCodeFrames,QueryTelemetry
+import pandas as pd
+
+raw=Path(os.environ['SIRUI_R10_RAW'])
+receipt=json.loads((raw/'receipt.json').read_text())
+for r in receipt['files']:
+    if sha(Path(r['path']))!=r['sha256']:raise ValueError('shared raw input changed')
+
+def cached(plan,*,telemetry_sink=None,**kwargs):
+    start=time.perf_counter()
+    fields={table:load(raw,table) for table in plan.tables}
+    selected={table:{str(c):f for c,f in frame.loc[frame.code.isin(plan.codes)].groupby('code',sort=False)} for table,frame in fields.items()}
+    rows={t:sum(len(f) for f in group.values()) for t,group in selected.items()}
+    counts={t:len(group) for t,group in selected.items()}
+    for code in plan.codes:
+        tables={t:g.pop(code,pd.DataFrame(columns=fields[t].columns)) for t,g in selected.items()}
+        yield RawCodeFrames(plan.date,code,tables['order'],tables['trade'],tables['cancel'])
+    if telemetry_sink:
+        for table in plan.tables:
+            intervals=tuple(plan.data_time_intervals_by_table.get(table,()))
+            telemetry_sink(QueryTelemetry(date=plan.date,table=table,code_count=counts[table],
+                rows=rows[table],bytes_read=0,first_row_seconds=0.,elapsed_seconds=time.perf_counter()-start,
+                peak_rss_bytes=0,planned_tables=plan.tables,data_time_upper_bound=plan.data_time_upper_bound,
+                data_time_intervals=intervals,data_time_intervals_fingerprint=data_time_intervals_fingerprint(intervals),
+                query_pushdown_fallback=False,read_rows=rows[table],retained_rows=rows[table],discarded_rows=0,
+                table_parallelism=1,query_count=0,parser_threads_per_query=4))
+
+query_plan.iter_raw_day_by_code=cached
+scheduler.iter_raw_day_by_code=cached
+# The archived hook imports this module in workers as well as the parent process.
+sys.path.insert(0,str(EXPERIMENT/'因子/algobench/src/algobench'))
+import szse_sse_roundtrip
+from channel_roundtrip import roundtrip_from_environment
+szse_sse_roundtrip.roundtrip_from_environment=roundtrip_from_environment
+sys.argv=[str(EXPERIMENT/'scripts/run_open5m_raw_bank.py'),*sys.argv[1:]]
+runpy.run_path(sys.argv[0],run_name='__main__')
