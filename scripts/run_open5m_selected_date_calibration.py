@@ -498,22 +498,23 @@ def _run_child(
 def validate_collection_resources(config, concurrency):
     if concurrency not in (1, 2):
         raise ValueError("collection day concurrency must be one or two")
-    if concurrency == 1:
-        return
     resources = config["structural_calibration"]["resource"]
+    if concurrency == 1 and resources.get("shared_compute_slots") is None:
+        return
     computes = int(resources["compute_workers"]) * concurrency
     parsers = int(resources["parser_threads_per_stream"]) * concurrency
     shared_slots = resources.get("shared_compute_slots")
     if shared_slots is not None:
         slot_root = os.environ.get("SIRUI_STRUCTURAL_CPU_SLOT_ROOT")
-        if (int(shared_slots) != 12 or os.name != "posix" or not slot_root
+        capacity = int(os.environ.get("SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY", "12"))
+        if (not 1 <= int(shared_slots) <= 16 or capacity != int(shared_slots) or os.name != "posix" or not slot_root
                 or "hdd-store" in Path(slot_root).resolve().parts):
-            raise ValueError("shared collection requires twelve local Linux CPU slots")
-        if int(resources["compute_workers"]) > 12:
-            raise ValueError("each shared collection pool is limited to twelve workers")
+            raise ValueError("shared collection requires matching local Linux CPU slots")
+        if int(resources["compute_workers"]) > int(shared_slots):
+            raise ValueError("each shared collection pool is limited to the shared CPU slots")
         computes = int(shared_slots)
-    if computes > 12 or parsers > 4 or computes + parsers > 16:
-        raise ValueError("overlapping collection exceeds 12 compute and 4 parser workers")
+    if (shared_slots is None and computes > 12) or parsers > 4 or computes + parsers > 16:
+        raise ValueError("overlapping collection exceeds 12 compute and 4 parser workers or the shared sixteen-core budget")
     if int(resources["extract_workers"]) != 1 or int(resources["worker_internal_threads"]) != 1:
         raise ValueError("overlapping collection requires one extractor and one internal thread per day")
 

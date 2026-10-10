@@ -46,10 +46,13 @@ class _CpuSlot:
 
 
 @contextmanager
-def structural_cpu_slot(root, capacity=12):
+def structural_cpu_slot(root, capacity=None):
     if root is None:
         yield
         return
+    capacity = int(os.environ.get("SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY", "12")) if capacity is None else capacity
+    if not 1 <= capacity <= 16:
+        raise ValueError("structural CPU slot capacity must be inside the sixteen-core budget")
     root = Path(root).resolve()
     if "hdd-store" in root.parts:
         raise ValueError("structural CPU slots require local file locks")

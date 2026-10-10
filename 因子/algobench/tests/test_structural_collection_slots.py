@@ -11,11 +11,15 @@ def config():
     }}}
 
 
-def test_shared_collection_admits_waiting_workers_with_twelve_active_slots(monkeypatch, tmp_path):
+@pytest.mark.parametrize("slots,parsers", [(12, 2), (14, 1)])
+def test_shared_collection_admits_pools_inside_active_compute_and_parser_budget(monkeypatch, tmp_path, slots, parsers):
     monkeypatch.setenv("SIRUI_STRUCTURAL_CPU_SLOT_ROOT", str(tmp_path / "slots"))
     monkeypatch.setattr(selected.os, "name", "posix")
     monkeypatch.setattr(selected, "Path", lambda value: tmp_path / "slots")
-    selected.validate_collection_resources(config(), 2)
+    monkeypatch.setenv("SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY", str(slots))
+    raw = config()
+    raw["structural_calibration"]["resource"].update(compute_workers=slots, shared_compute_slots=slots, parser_threads_per_stream=parsers)
+    selected.validate_collection_resources(raw, 2)
 
 
 def test_shared_collection_requires_slot_root(monkeypatch):
@@ -44,3 +48,10 @@ def test_independent_collection_pools_keep_combined_worker_budget():
     del raw["structural_calibration"]["resource"]["shared_compute_slots"]
     with pytest.raises(ValueError, match="12 compute"):
         selected.validate_collection_resources(raw, 2)
+
+
+def test_shared_collection_checks_capacity_even_for_one_date(monkeypatch, tmp_path):
+    monkeypatch.setenv("SIRUI_STRUCTURAL_CPU_SLOT_ROOT", str(tmp_path / "slots"))
+    monkeypatch.setenv("SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY", "14")
+    with pytest.raises(ValueError, match="matching local Linux CPU slots"):
+        selected.validate_collection_resources(config(), 1)

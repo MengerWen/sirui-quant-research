@@ -819,6 +819,9 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
 
     section = raw_config["structural_calibration"]
     resources = section["resource"]
+    if "shared_compute_slots" in resources:
+        from run_open5m_selected_date_calibration import validate_collection_resources
+        validate_collection_resources(raw, 1)
     settings = SchedulerSettings.from_env(
         extract_workers=int(resources["extract_workers"]),
         compute_workers=int(resources["compute_workers"]),
