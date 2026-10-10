@@ -1,0 +1,257 @@
+{
+  "schema": "sse-reconstructed-sequence-parameter-audit-v1",
+  "date": "2026-10-10",
+  "source_commit": "d95c3e8ba58e7d96dc7fbc051bf69e45cf5f7988",
+  "stop_condition": "fixed_sequence_unit_constant",
+  "fixed_constant": {
+    "value": 1,
+    "unit": "channel_message",
+    "meaning": "exclude_endpoints_from_sequence_distance",
+    "definition": "max(abs(seq_end-seq_start)-1,0)",
+    "locations": {
+      "formal_primitives.py": [
+        164
+      ],
+      "formal_cancel_primitives.py": [
+        88
+      ],
+      "formal_chains.py": [
+        515
+      ],
+      "formal_pairing.py": [
+        2588,
+        3128
+      ],
+      "formal_scorers.py": [
+        6828
+      ],
+      "formal_response_engine.py": [
+        2549,
+        6936
+      ],
+      "formal_bbo_response_features.py": [
+        29
+      ]
+    }
+  },
+  "source_files": {
+    "AGENT.md": {
+      "sha256": "6c39288e3098bff40a6b60c8cd6edb45ebd6972d9e9e39bf666a44b868d71f50",
+      "bytes": 18142
+    },
+    "AGENTS.md": {
+      "sha256": "56300b3bd496ede2a948cbecb5f7c76bb9b4f69607c423ecc23a9cdf730d89af",
+      "bytes": 4677
+    },
+    "docs/agents/compute-efficiency.md": {
+      "sha256": "63b93e1564e2465505cae975914520fea39abd328b9711e5e49bf1a94825d7c2",
+      "bytes": 11351
+    },
+    "CONTEXT.md": {
+      "sha256": "f31b45155ac1a43f3a489ff21ad4699769abb1820bb697233cda29416661d330",
+      "bytes": 7253
+    },
+    "scripts/run_open5m_raw_bank.py": {
+      "sha256": "8890398456b7dae6449653ebb40ff5b9daa5dec4c9cb1e743f99ee1d2894514a",
+      "bytes": 29257
+    },
+    "因子/algobench/src/algobench/formal_engine.py": {
+      "sha256": "450dff8809923d1f7099f6e2e48292f2e1070c09018cb3686bfe2f1a4cae2a44",
+      "bytes": 194321
+    },
+    "因子/algobench/src/algobench/formal_primitives.py": {
+      "sha256": "e9a4fb984ab6de683848045ffcbb89a61d3af59b30e4b883753545c6d889f781",
+      "bytes": 18452
+    },
+    "因子/algobench/src/algobench/formal_chains.py": {
+      "sha256": "1b094c46e5a0560830bff935bd733e1af49e466ca96ce1bd645960dfe34e7784",
+      "bytes": 30727
+    },
+    "因子/algobench/src/algobench/formal_cancel_primitives.py": {
+      "sha256": "9ace490ce8fefde7c4cf8fe45d2f2a82d23e8c3889394fdb83aab5df00026582",
+      "bytes": 4949
+    },
+    "因子/algobench/src/algobench/formal_scorers.py": {
+      "sha256": "560049088636d822d8532a75b752c2ba651443ffca00d0f5949876f3a1dfeb36",
+      "bytes": 261568
+    },
+    "因子/algobench/src/algobench/formal_pairing.py": {
+      "sha256": "611695a5bf85c3eab20363ff3d49294884b889ec7736886be26959b9d7de6c52",
+      "bytes": 201087
+    },
+    "因子/algobench/src/algobench/formal_pair_reducers.py": {
+      "sha256": "7b2e0e1cfb598aa8e7b37a657114efd18c9275ec8d72804a34644011f970d90a",
+      "bytes": 121402
+    },
+    "因子/algobench/src/algobench/formal_response_engine.py": {
+      "sha256": "22471645fc702638707ca74f439e590493b7ec95882400e22baa31c133819f28",
+      "bytes": 284335
+    },
+    "因子/algobench/src/algobench/formal_bbo_response_features.py": {
+      "sha256": "4649ce1a8e2108db2dae25baa8c2e547a6ed80629c7cfcb16760bc2d5b747dce",
+      "bytes": 2280
+    },
+    "因子/algobench/src/algobench/formal_response_templates.py": {
+      "sha256": "f7f4920549f6285d01ae3c40653e70124eaa808266ca5fea0ed386b471039ac4",
+      "bytes": 124251
+    },
+    "因子/algobench/src/algobench/formal_response_actions.py": {
+      "sha256": "85f2da38ce6d055f5b20ceff1948549450e1ccea3f46af9547e9a403b535cd7e",
+      "bytes": 11995
+    },
+    "因子/algobench/src/algobench/formal_calibration_statistics.py": {
+      "sha256": "1685c4bb6e61dd61c370d3f9f7e6b93e43c6fd880786b7900ac67194f42141ec",
+      "bytes": 44245
+    },
+    "因子/algobench/src/algobench/formal_structural_calibration.py": {
+      "sha256": "db150b7dd61ab31e05b41c9eabe1ed5a82a0e1890bc5f05e96115e4efe101736",
+      "bytes": 81843
+    },
+    "因子/algobench/src/algobench/formal_f40_candidates.py": {
+      "sha256": "e56228165c64a0e08a0b6ba3a70a8ac9cf730c3580b822858221794af1eb7738",
+      "bytes": 4009
+    },
+    "因子/algobench/src/algobench/formal_runtime_v2.py": {
+      "sha256": "4af9e5bd50ecd6cdfd7442b9b59ea29500da5a13430daaa3ea561bab9678ab68",
+      "bytes": 10118
+    },
+    "因子/algobench/src/algobench/formal_recovery.py": {
+      "sha256": "ee50f5045116f7afc6b6bac83798437862c46b918770051db0c701c548984067",
+      "bytes": 10953
+    },
+    "因子/algobench/src/algobench/grouped_kernel_calibration.py": {
+      "sha256": "b827e9cb5c141fa5b0f1e424b5af38236b6fb6336c7e21feb521b7da7742cddd",
+      "bytes": 12991
+    },
+    "reports/2026-10/2026-10-10-sse-v2-clock-contract.md": {
+      "sha256": "c3317a466c781d480391ad94ef8807a8f36d97eb2d93747035b6d82416766387",
+      "bytes": 5579
+    },
+    "reports/2026-10/2026-10-08-sse-adapter-roundtrip.md": {
+      "sha256": "7f51576d21b4a90719c3957f5aff69641a0e677064e707684499ac6cfa8f84fb",
+      "bytes": 12800
+    },
+    "reports/2026-10/2026-10-08-sse-hidden-ioc-remainder-estimate.md": {
+      "sha256": "22b4fc3060fe2fe8d69b42c3979e6119f398ad41e7ea968ab2d0dcd9996f6c56",
+      "bytes": 6172
+    },
+    "reports/2026-10/2026-10-08-sse-adapter-roundtrip-evidence/results/roundtrip-model-columns-2026-06-30.csv": {
+      "sha256": "3c9af18d6f561b5a888a28de23badf3c1d8c5a71572115f4617390cf90072184",
+      "bytes": 73022
+    },
+    "因子/algobench/src/algobench/formal_parameter_semantics.py": {
+      "sha256": "39418d34e411023acbfe62dedec6f9f68ad1c6578118a1323739b3afc9ef9db4",
+      "bytes": 32410
+    },
+    "因子/algobench/src/algobench/formal_grouped_kernel_parameters.py": {
+      "sha256": "cb1890e44a2f2ce9b44f5ec80ce3c84e4dd880ac6555f170988c0d206c4e7d22",
+      "bytes": 9326
+    }
+  },
+  "existing_roundtrip_summary": {
+    "R1": {
+      "model_columns": 258,
+      "ge099": 232,
+      "b_ge099": 9,
+      "b_min": 0.9920528278463578,
+      "b_median": 0.99987346152055
+    },
+    "R9": {
+      "model_columns": 258,
+      "ge099": 228,
+      "b_ge099": 6,
+      "b_min": 0.9726605189721512,
+      "b_median": 0.9919310995012316
+    }
+  },
+  "existing_b_columns": [
+    {
+      "column": "f122_cancel_impact_abs_250ms__side_sell__den_all_orders__win_0930_0935",
+      "rt": "0.9920528278463578",
+      "rt_tv100ms_v2": "0.9919310995012316"
+    },
+    {
+      "column": "f31_hcrun_c__side_sell__den_all_orders__win_0930_0935",
+      "rt": "0.9980114715691412",
+      "rt_tv100ms_v2": "0.9822561612078268"
+    },
+    {
+      "column": "f26_aggburst_c__side_buy__den_all_orders__win_0930_0935",
+      "rt": "0.9998856563801364",
+      "rt_tv100ms_v2": "0.99645205057805"
+    },
+    {
+      "column": "f31_hcrun_c__side_buy__den_all_orders__win_0930_0935",
+      "rt": "0.99956762847076",
+      "rt_tv100ms_v2": "0.9726605189721512"
+    },
+    {
+      "column": "f27_childseq_c__side_buy__den_all_orders__win_0930_0935",
+      "rt": "0.9999168183822555",
+      "rt_tv100ms_v2": "0.9956176680800992"
+    },
+    {
+      "column": "f30_longrun_c__side_sell__den_all_orders__win_0930_0935",
+      "rt": "0.9998219680654072",
+      "rt_tv100ms_v2": "0.990074650780948"
+    },
+    {
+      "column": "f27_childseq_c__side_sell__den_all_orders__win_0930_0935",
+      "rt": "0.9999369411199248",
+      "rt_tv100ms_v2": "0.9927961022267198"
+    },
+    {
+      "column": "f30_longrun_c__side_buy__den_all_orders__win_0930_0935",
+      "rt": "0.99987346152055",
+      "rt_tv100ms_v2": "0.9868544400426084"
+    },
+    {
+      "column": "f26_aggburst_c__side_sell__den_all_orders__win_0930_0935",
+      "rt": "0.9999727752631749",
+      "rt_tv100ms_v2": "0.9935164942412684"
+    }
+  ],
+  "new_market_queries": {
+    "XSHE": {
+      "sql_count": 0,
+      "bytes": 0,
+      "read_rows": 0,
+      "retained_rows": 0,
+      "discarded_rows": 0
+    },
+    "XSHG": {
+      "sql_count": 0,
+      "bytes": 0,
+      "read_rows": 0,
+      "retained_rows": 0,
+      "discarded_rows": 0
+    }
+  },
+  "business_runs": {
+    "implementation": "not_started",
+    "R10": "not_started",
+    "R10-native": "not_started",
+    "XSHG_diagnostics": "not_started",
+    "kappa_fixed_effect_test": "not_started"
+  },
+  "wangly_accessed": false,
+  "validation": "source locations and hashes checked; original CSV reread; no business/test run",
+  "server_preflight": {
+    "account": "wenjie",
+    "head": "3b29e0c6f6a7445ef555848344352b11b3c9b57d",
+    "clean": true,
+    "repository_process_references": 0,
+    "proc_permission_exceptions": {
+      "pids": [
+        77727,
+        77729
+      ],
+      "roles": [
+        "systemd --user",
+        "sd-pam"
+      ],
+      "cgroup": "/user.slice/user-1005.slice/user@1005.service/init.scope",
+      "evidence": "wenjie-process-exceptions.json"
+    }
+  }
+}
