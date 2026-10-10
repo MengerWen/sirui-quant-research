@@ -503,6 +503,15 @@ def validate_collection_resources(config, concurrency):
     resources = config["structural_calibration"]["resource"]
     computes = int(resources["compute_workers"]) * concurrency
     parsers = int(resources["parser_threads_per_stream"]) * concurrency
+    shared_slots = resources.get("shared_compute_slots")
+    if shared_slots is not None:
+        slot_root = os.environ.get("SIRUI_STRUCTURAL_CPU_SLOT_ROOT")
+        if (int(shared_slots) != 12 or os.name != "posix" or not slot_root
+                or "hdd-store" in Path(slot_root).resolve().parts):
+            raise ValueError("shared collection requires twelve local Linux CPU slots")
+        if int(resources["compute_workers"]) > 12:
+            raise ValueError("each shared collection pool is limited to twelve workers")
+        computes = int(shared_slots)
     if computes > 12 or parsers > 4 or computes + parsers > 16:
         raise ValueError("overlapping collection exceeds 12 compute and 4 parser workers")
     if int(resources["extract_workers"]) != 1 or int(resources["worker_internal_threads"]) != 1:

@@ -88,6 +88,7 @@ structural_calibration:
     heavy_lock: heavy_task
     extract_workers: 1
     compute_workers: 12
+    shared_compute_slots: 12
     compute_queue_depth: 24
     parser_threads_per_stream: 2
     materialized_day_limit: 1
