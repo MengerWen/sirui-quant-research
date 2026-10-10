@@ -1,0 +1,94 @@
+paths:
+  output_root: "${SIRUI_OUTPUT_ROOT}/algobench"
+  lowlat_src: ../lowlat/src
+  snapshot_src: ../../lv2_snapshot_workspace/src
+
+runtime:
+  price_scale: 10000
+  time_bucket_s: 1
+  continuous_only: true
+  skip_existing: false
+  max_stock_day_seconds: 120
+
+universe:
+  exchange: XSHE
+  security_type: CS
+  require_forward_label_for_inclusion: false
+  stocks: []
+  dates: []
+
+attention:
+  orientation: higher_is_more_attention
+  use_trade_direction: false
+  primary_weight: count
+  weights: [count]
+  factor_sets: [open5m_structural_calibration_v2]
+
+labels:
+  horizons_trading_days: []
+  primary_family: none
+  auxiliary_family: none
+  adjusted_price_required: false
+  forward_fill_suspended: false
+  fetch_skip_suspended: false
+  suspension_source: none
+
+evaluation:
+  neutralize: false
+  primary_ic: none
+  secondary_ic: none
+  min_cross_section_names: 0
+  group_count: 0
+  group_ties_policy: none
+  equal_width_bins: 0
+  scatter_max_points: 0
+  scatter_seed: 0
+  annualize_icir: false
+  newey_west_lags: {}
+  periods:
+    calibration: ["2024-01-02", "2026-06-30"]
+
+methods:
+  enabled: []
+
+eval: {}
+
+input_policy:
+  labels_and_returns: forbidden
+  prior_calibration_results: validated_dependencies_only
+
+structural_calibration:
+  skip_r19_only_supports: true
+  bbo_whole_day_actions: false
+  bbo_record_action_diagnostics: false
+  pair_cancel_workers: 4
+  pair_parallel_min_rows: 1000000
+  f40_staged_calibration: true
+  frozen_kernel_required: true
+  schema_version: open5m-structural-calibration-run-v2
+  evidence_start: "09:30:00"
+  evidence_end_exclusive: "09:35:00"
+  quantile_mode: exact_sorted_runs
+  weighting_contract: equal_event_then_stock_day_then_date
+  parameter_groups:
+    - f16_priority_scales
+    - f31_bottleneck_threshold
+    - f40_matching_gates
+    - lambda40
+    - lambda42
+    - f85_depth_scale
+    - lambda_RV
+    - z12_depth_scales
+    - p03_depletion_scale
+  return_labels_read: false
+  synthetic_data_used: false
+  single_day_wall_limit_seconds: 60.0
+  resource:
+    memory_max: 100G
+    heavy_lock: heavy_task
+    extract_workers: 1
+    compute_workers: 12
+    compute_queue_depth: 24
+    parser_threads_per_stream: 2
+    materialized_day_limit: 1
+    worker_internal_threads: 1
