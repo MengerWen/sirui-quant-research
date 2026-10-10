@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import asdict, replace
 from contextlib import contextmanager
 import hashlib
-import io
 import json
 import math
 import os
@@ -15,8 +14,7 @@ import tarfile
 import tempfile
 import shutil
 import threading
-from collections import OrderedDict, deque
-from concurrent.futures import ThreadPoolExecutor
+from collections import OrderedDict
 
 import numpy as np
 import pandas as pd
@@ -119,13 +117,13 @@ class ValidatedF40SourceCache:
 
 
 @contextmanager
-def _archive_reader(path: Path, *, release_cache: bool = True):
+def _archive_reader(path: Path):
     """归档读完即释放页缓存，避免多日文件驻留累计触及任务内存上限。"""
     with path.open("rb") as handle:
         try:
             yield handle
         finally:
-            if release_cache and hasattr(os, "posix_fadvise"):
+            if hasattr(os, "posix_fadvise"):
                 # 刚写入的归档先同步，否则DONTNEED可能保留脏页。
                 os.fsync(handle.fileno())
                 os.posix_fadvise(handle.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
@@ -137,73 +135,6 @@ def file_sha256(path: Path, *, release_cache: bool = False) -> str:
             return hashlib.file_digest(handle, "sha256").hexdigest()
     with path.open("rb") as handle:
         return hashlib.file_digest(handle, "sha256").hexdigest()
-
-
-def f40_archive_paths(manifest_path: Path, archive):
-    parts = archive.get("parts")
-    rows = parts if parts is not None else [archive]
-    if not rows or sum(row["bytes"] for row in rows) != archive["bytes"]:
-        raise ValueError("F40 archive part size inventory mismatch")
-    names = [row["file"] for row in rows]
-    if len(names) != len(set(names)) or any(Path(name).name != name for name in names):
-        raise ValueError("F40 archive parts must have unique basenames")
-    return [(manifest_path.parent / row["file"], row) for row in rows]
-
-
-class _ArchivePartsReader(io.RawIOBase):
-    def __init__(self, paths, *, release_cache):
-        super().__init__()
-        self.paths = iter(paths)
-        self.release_cache = release_cache
-        self.current = self.context = None
-
-    def readable(self):
-        return True
-
-    def readinto(self, target):
-        while True:
-            if self.current is None:
-                path = next(self.paths, None)
-                if path is None:
-                    return 0
-                self.context = _archive_reader(path, release_cache=self.release_cache)
-                self.current = self.context.__enter__()
-            size = self.current.readinto(target)
-            if size:
-                return size
-            self.context.__exit__(None, None, None)
-            self.current = self.context = None
-
-    def close(self):
-        try:
-            if self.context is not None:
-                self.context.__exit__(None, None, None)
-                self.current = self.context = None
-        finally:
-            super().close()
-
-
-@contextmanager
-def f40_archive_reader(manifest_path: Path, archive, *, release_cache=True):
-    paths = [path for path, _ in f40_archive_paths(manifest_path, archive)]
-    with io.BufferedReader(_ArchivePartsReader(paths, release_cache=release_cache)) as handle:
-        yield handle
-
-
-def verify_f40_archive(manifest_path: Path, archive, *, release_cache=True):
-    complete = hashlib.sha256()
-    for path, row in f40_archive_paths(manifest_path, archive):
-        if path.stat().st_size != row["bytes"]:
-            raise ValueError("F40 source archive hash mismatch")
-        digest = hashlib.sha256()
-        with _archive_reader(path, release_cache=release_cache) as handle:
-            for block in iter(lambda: handle.read(1024**2), b""):
-                digest.update(block)
-                complete.update(block)
-        if digest.hexdigest() != row["sha256"]:
-            raise ValueError("F40 source archive hash mismatch")
-    if complete.hexdigest() != archive["sha256"]:
-        raise ValueError("F40 source archive hash mismatch")
 
 
 def archive_f40_sources(source_root: Path, destination: Path, sources) -> dict[str, object]:
@@ -255,10 +186,12 @@ def local_f40_sources(manifest_path: Path, manifest, *, cache=None):
 
 def _extract_f40_archive(manifest_path, manifest, root):
     archive = manifest["archive"]
-    verify_f40_archive(manifest_path, archive)
+    path = manifest_path.parent / archive["file"]
+    if path.stat().st_size != archive["bytes"] or file_sha256(path, release_cache=True) != archive["sha256"]:
+        raise ValueError("F40 source archive hash mismatch")
     expected = {row["file"] for row in manifest["sources"]}
     found = set()
-    with f40_archive_reader(manifest_path, archive) as handle, tarfile.open(fileobj=handle, mode="r|") as bundle:
+    with _archive_reader(path) as handle, tarfile.open(fileobj=handle, mode="r|") as bundle:
         for entry in bundle:
             if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
                 raise ValueError("unexpected F40 archive entry")
@@ -323,18 +256,16 @@ def _validate_f40_table(table, expected):
         raise ValueError("F40 compact source row count mismatch")
 
 
-def _validate_f40_source_bytes(data, row):
-    _validate_f40_table(pq.ParquetFile(pa.BufferReader(data)).read(use_threads=False), row)
-
-
-def validate_f40_sources(manifest_path, *, read_only=False, release_cache=True):
+def validate_f40_sources(manifest_path, *, read_only=False):
     """Decode once at publication; later checks bind the verified file bytes."""
     from .ml.artifacts import atomic_write_json
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     identity = {"schema_version": SOURCE_SCHEMA, "manifest_sha256": file_sha256(manifest_path)}
     archive = manifest.get("archive")
     if archive:
-        verify_f40_archive(manifest_path, archive, release_cache=release_cache)
+        path = manifest_path.parent / archive["file"]
+        if path.stat().st_size != archive["bytes"] or file_sha256(path, release_cache=True) != archive["sha256"]:
+            raise ValueError("F40 source archive hash mismatch")
     else:
         for row in manifest["sources"]:
             path = manifest_path.parent / "f40_sources" / row["file"]
@@ -346,9 +277,7 @@ def validate_f40_sources(manifest_path, *, read_only=False, release_cache=True):
     if archive:
         expected = {row["file"]: row for row in manifest["sources"]}
         found = set()
-        pending = deque()
-        retained = 0
-        with ThreadPoolExecutor(max_workers=4) as validation, f40_archive_reader(manifest_path, archive, release_cache=release_cache) as handle, tarfile.open(fileobj=handle, mode="r|") as bundle:
+        with _archive_reader(path) as handle, tarfile.open(fileobj=handle, mode="r|") as bundle:
             for entry in bundle:
                 if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
                     raise ValueError("unexpected F40 archive entry")
@@ -358,17 +287,7 @@ def validate_f40_sources(manifest_path, *, read_only=False, release_cache=True):
                     data = source.read()
                 if len(data) != row["bytes"] or hashlib.sha256(data).hexdigest() != row["sha256"]:
                     raise ValueError("F40 compact source hash mismatch")
-                while pending and (len(pending) >= 8 or retained + len(data) > 64 * 1024**2):
-                    future, size = pending.popleft()
-                    future.result()
-                    retained -= size
-                if len(data) > 64 * 1024**2:
-                    _validate_f40_source_bytes(data, row)
-                else:
-                    pending.append((validation.submit(_validate_f40_source_bytes, data, row), len(data)))
-                    retained += len(data)
-            for future, _ in pending:
-                future.result()
+                _validate_f40_table(pq.ParquetFile(pa.BufferReader(data)).read(), row)
         if found != set(expected):
             raise ValueError("F40 source archive is incomplete")
     else:

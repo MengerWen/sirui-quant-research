@@ -8,7 +8,6 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from datetime import date, datetime, timezone
 import hashlib
-import gzip
 import json
 import math
 import os
@@ -63,7 +62,7 @@ MODE = "selected-date-calibration"
 
 def _sha256_file(path: Path) -> str:
     from algobench.formal_f40_stages import file_sha256
-    return file_sha256(path)
+    return file_sha256(path, release_cache=path.stat().st_size >= 8 * 1024**2)
 
 
 def _canonical_bytes(value: object) -> bytes:
@@ -74,50 +73,6 @@ def _canonical_bytes(value: object) -> bytes:
         separators=(",", ":"),
         allow_nan=False,
     ).encode("utf-8")
-
-
-def _verify_scheduler_progress(evidence_root: Path, progress):
-    if Path(progress["file"]).name != progress["file"] or progress["encoding"] != "gzip":
-        raise ValueError("scheduler evidence identity is invalid")
-    path = evidence_root / progress["file"]
-    if _sha256_file(path) != progress["sha256"]:
-        raise ValueError("persisted scheduler evidence hash mismatch")
-    digest = hashlib.sha256()
-    size = 0
-    with gzip.open(path, "rb") as handle:
-        for block in iter(lambda: handle.read(1024**2), b""):
-            digest.update(block)
-            size += len(block)
-    if digest.hexdigest() != progress["logical_sha256"] or size != progress["logical_bytes"]:
-        raise ValueError("scheduler evidence differs from its complete trace")
-
-
-def _publish_scheduler_evidence(scratch_day: Path, evidence_root: Path):
-    evidence_root.mkdir(parents=True, exist_ok=False)
-    progress = None
-    for source in sorted(scratch_day.glob("scheduler*")):
-        if not source.is_file():
-            continue
-        if source.name == "scheduler_progress.jsonl":
-            logical_hash = _sha256_file(source)
-            compressed = source.with_suffix(".jsonl.gz")
-            with source.open("rb") as original, compressed.open("xb") as target:
-                with gzip.GzipFile(filename="", mode="wb", fileobj=target, compresslevel=1, mtime=0) as encoded:
-                    shutil.copyfileobj(original, encoded, 1024**2)
-            with gzip.open(compressed, "rb") as handle:
-                if hashlib.file_digest(handle, "sha256").hexdigest() != logical_hash:
-                    raise ValueError("compressed scheduler evidence differs from its complete trace")
-            destination = evidence_root / compressed.name
-            shutil.copyfile(compressed, destination)
-            storage_hash = _sha256_file(compressed)
-            if _sha256_file(destination) != storage_hash:
-                raise ValueError("persisted scheduler evidence hash mismatch")
-            progress = {"file": destination.name, "encoding": "gzip", "sha256": storage_hash,
-                        "logical_sha256": logical_hash, "logical_bytes": source.stat().st_size}
-            _verify_scheduler_progress(evidence_root, progress)
-        else:
-            shutil.copyfile(source, evidence_root / source.name)
-    return progress
 
 
 def _load_mapping(path: Path, label: str) -> dict[str, object]:
@@ -289,7 +244,6 @@ def _validate_completed_day(
     expected_identity: Mapping[str, object],
     selected_dates_sha256: str,
     read_only: bool = False,
-    release_cache: bool = True,
 ) -> dict[str, object] | None:
     date_root = output_root / "daily_supports" / f"date={day}"
     pack_path = date_root / "day_pack.arrow"
@@ -309,31 +263,24 @@ def _validate_completed_day(
             return None
         if summary.get("status") != "complete" or summary.get("business_revision") != receipt["business_revision"]:
             return None
-        if "scheduler_progress_evidence" in input_receipt:
-            _verify_scheduler_progress(output_root / "daily_evidence" / f"date={day}",
-                                       input_receipt["scheduler_progress_evidence"])
-        f40_required = summary.get("correctness", {}).get("checks", {}).get("f40_source_capture", False)
-        if (f40_required or (date_root / "f40_sources.json").is_file()) and "f40_sources_sha256" not in receipt:
-            return None
         if "f40_sources_sha256" in receipt:
             if receipt["f40_sources_sha256"] != _sha256_file(date_root / "f40_sources.json"):
                 return None
             from algobench.formal_f40_stages import validate_f40_sources
             if read_only:
-                validate_f40_sources(date_root / "f40_sources.json", read_only=True, release_cache=release_cache)
+                validate_f40_sources(date_root / "f40_sources.json", read_only=True)
             else:
-                validate_f40_sources(date_root / "f40_sources.json", release_cache=release_cache)
+                validate_f40_sources(date_root / "f40_sources.json")
         if day_runner.load_reusable_day_pack(
             pack_path,
             receipt_path,
             expected_identity=compatible_identity,
             materialize=False,
-            release_cache=release_cache,
         ) is None:
             return None
         return {**_manifest_row(output_root, day), "source_business_revision": receipt["business_revision"],
             "compatible_for_business_revision": expected_identity["business_revision"]}
-    except (OSError, EOFError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+    except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
         return None
 
 
@@ -411,8 +358,6 @@ def _publish_child_day(
         raise ValueError(f"child run is incomplete: {day}")
     if correctness.get("passed") is not True or scratch.get("orphan_files"):
         raise ValueError(f"child correctness or scratch audit failed: {day}")
-    if correctness.get("checks", {}).get("f40_source_capture") and "f40_sources_sha256" not in receipt:
-        raise ValueError(f"child day receipt is missing its required F40 identity: {day}")
     if any(receipt.get(key) != value for key, value in expected_identity.items()):
         raise ValueError(f"child day identity mismatch: {day}")
     if day_runner.load_reusable_day_pack(
@@ -420,11 +365,9 @@ def _publish_child_day(
         receipt_path,
         expected_identity=expected_identity,
         materialize=False,
-        release_cache=False,
     ) is None:
         raise ValueError(f"child day pack failed verification: {day}")
     scheduler_manifest = scratch_day / "scheduler_manifest.jsonl"
-    progress_evidence = _publish_scheduler_evidence(scratch_day, output_root / "daily_evidence" / f"date={day}")
     input_receipt = {
         "schema_version": INPUT_RECEIPT_SCHEMA_VERSION,
         **dict(expected_identity),
@@ -442,11 +385,18 @@ def _publish_child_day(
         "scheduler_manifest_sha256": _sha256_file(scheduler_manifest),
         "child_run_summary_sha256": _sha256_file(child_root / "run_summary.json"),
     }
-    if progress_evidence is not None:
-        input_receipt["scheduler_progress_evidence"] = progress_evidence
     input_receipt_path = source_root / "input_receipt.json"
-    input_receipt_sha256 = day_runner.write_immutable_day_json(input_receipt_path, input_receipt)
-    day_runner.write_immutable_day_json(
+    atomic_write_json(input_receipt_path, input_receipt)
+    input_receipt_sha256 = _sha256_file(input_receipt_path)
+    atomic_write_json(
+        receipt_path,
+        {
+            **receipt,
+            "selected_dates_sha256": selected_dates_sha256,
+            "input_receipt_sha256": input_receipt_sha256,
+        },
+    )
+    atomic_write_json(
         source_root / "day_summary.json",
         {
             **summary,
@@ -455,16 +405,11 @@ def _publish_child_day(
             "input_receipt_sha256": input_receipt_sha256,
         },
     )
-    atomic_write_json(receipt_path, {
-        **receipt, "selected_dates_sha256": selected_dates_sha256,
-        "input_receipt_sha256": input_receipt_sha256,
-    })
     if day_runner.load_reusable_day_pack(
         pack_path,
         receipt_path,
         expected_identity=expected_identity,
         materialize=False,
-        release_cache=False,
     ) is None:
         raise ValueError(f"published child receipt failed final verification: {day}")
     final_root = output_root / "daily_supports" / f"date={day}"
@@ -473,6 +418,11 @@ def _publish_child_day(
     final_root.parent.mkdir(parents=True, exist_ok=True)
     if source_root != final_root:
         os.replace(source_root, final_root)
+    evidence_root = output_root / "daily_evidence" / f"date={day}"
+    evidence_root.mkdir(parents=True, exist_ok=False)
+    for source in sorted(scratch_day.glob("scheduler*")):
+        if source.is_file():
+            shutil.copyfile(source, evidence_root / source.name)
     _safe_remove_tree(child_root, allowed_root=(scratch_root if scratch_root.resolve() in child_root.resolve().parents else output_root))
     _safe_remove_tree(scratch_day, allowed_root=scratch_root)
     return _manifest_row(output_root, day)
@@ -878,15 +828,6 @@ def run(args: argparse.Namespace) -> int:
                 _safe_remove_tree(scratch_day, allowed_root=scratch_root)
                 if attempt >= args.max_day_attempts:
                     raise
-                date_root = output_root / "daily_supports" / f"date={day}"
-                if date_root.exists() and _validate_completed_day(output_root=output_root, day=day,
-                        expected_identity=identity, selected_dates_sha256=args.expected_dates_sha256) is None:
-                    _invalid_published_day_record(output_root=output_root, day=day, date_root=date_root,
-                        reason="incomplete artifact publication before a bounded retry")
-                    _safe_remove_tree(date_root, allowed_root=output_root)
-                evidence_root = output_root / "daily_evidence" / f"date={day}"
-                if not date_root.exists() and evidence_root.exists():
-                    _safe_remove_tree(evidence_root, allowed_root=output_root)
         return row, scratch_bytes, collection_started, child_command_seconds
     scratch_peak = 0
     pending_dates = [day for day in run_dates if day not in rows_by_date]
@@ -905,17 +846,6 @@ def run(args: argparse.Namespace) -> int:
         })
         _write_progress(path=args.progress_path.resolve(), dates=dates,
             rows_by_date=rows_by_date, phase="date_published", active_date=day, reused_dates=reused_dates)
-        if collection_date is None:
-            from algobench.formal_f40_stages import _archive_reader
-            with _archive_reader(Path(row["path"])):
-                pass
-            facts_path = Path(row["path"]).with_name("f40_sources.json")
-            if facts_path.is_file():
-                facts = _load_mapping(facts_path, "F40 source manifest")
-                from algobench.formal_f40_stages import f40_archive_paths
-                for archive_path, _ in f40_archive_paths(facts_path, facts["archive"]):
-                    with _archive_reader(archive_path):
-                        pass
         print(json.dumps({"date": day, "completed": len(rows_by_date), "selected": len(dates),
                           "pack_bytes": row["bytes"]}, ensure_ascii=False, sort_keys=True), flush=True)
 

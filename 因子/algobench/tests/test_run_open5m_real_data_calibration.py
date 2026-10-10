@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import importlib.util
 import errno
-import hashlib
 import json
 import sys
 import threading
@@ -270,17 +269,11 @@ def test_cross_device_publication_verifies_staged_bytes_before_replacing(tmp_pat
     assert not list((tmp_path / "scratch" / "pending").iterdir())
 
 
-@pytest.mark.parametrize("corruption", ["none", "fact", "transport", "segments", "segment_transport"])
+@pytest.mark.parametrize("corruption", ["none", "fact", "transport"])
 def test_concurrent_day_publication_binds_only_verified_f40_facts(tmp_path, monkeypatch, corruption):
     from test_formal_f40_stages import write_source
     runner = _load()
     source_root = tmp_path / "hot" / "sources"
-    if corruption in ("segments", "segment_transport"):
-        monkeypatch.setattr(runner, "F40_PUBLICATION_PART_BYTES", 4097)
-    if corruption == "segment_transport":
-        digest = runner._sha256_file
-        monkeypatch.setattr(runner, "_sha256_file", lambda path: "0" * 64
-            if "out" in path.parts and ".part-" in path.name else digest(path))
     _, source = write_source(source_root)
     if corruption == "fact":
         source["sha256"] = "0" * 64
@@ -294,7 +287,6 @@ def test_concurrent_day_publication_binds_only_verified_f40_facts(tmp_path, monk
     original = runner._prepare_f40_day_sources
     def publish(*args):
         assert pack_started.wait(3), "the independent day pack must start before F40 publication finishes"
-        assert not runner.daily_artifact_paths(tmp_path / "out", "2026-04-22").receipt_path.exists()
         return original(*args)
     monkeypatch.setattr(runner, "_prepare_f40_day_sources", publish)
     if corruption == "transport":
@@ -309,56 +301,19 @@ def test_concurrent_day_publication_binds_only_verified_f40_facts(tmp_path, monk
         return pack
     kwargs = dict(output_root=tmp_path / "out", scratch_root=tmp_path / "scratch",
         f40_source_root=source_root, f40_manifest=manifest)
-    if corruption in ("none", "segments"):
+    if corruption == "none":
         published, paths = runner.commit_day_artifacts(build_pack, **kwargs)
         assert published is pack
         receipt = json.loads(paths.receipt_path.read_text())
         assert receipt["f40_sources_sha256"] == runner._sha256_file(paths.pack_path.with_name("f40_sources.json"))
         assert runner.load_reusable_day_pack(paths.pack_path, paths.receipt_path,
             expected_identity={key: receipt[key] for key in runner.RESUME_IDENTITY_FIELDS}) is not None
-        if corruption == "segments":
-            from algobench.formal_f40_stages import local_f40_sources, validate_f40_sources
-            manifest_path = paths.pack_path.with_name("f40_sources.json")
-            validate_f40_sources(manifest_path, read_only=True)
-            stored = json.loads(manifest_path.read_text())
-            assert len(stored["archive"]["parts"]) > 1
-            with local_f40_sources(manifest_path, stored) as extracted:
-                assert runner._sha256_file(extracted / source["file"]) == source["sha256"]
     else:
         expected = "F40 compact source hash mismatch" if corruption == "fact" else "persisted F40 archive hash mismatch"
         with pytest.raises(ValueError, match=expected):
             runner.commit_day_artifacts(build_pack, **kwargs)
         paths = runner.daily_artifact_paths(kwargs["output_root"], "2026-04-22")
-        assert not paths.receipt_path.exists()
-
-
-def test_fresh_day_transport_failure_keeps_the_day_uncommitted(tmp_path, monkeypatch):
-    runner = _load()
-    monkeypatch.setattr(runner, "_write_day_pack_arrow", lambda pack, path: path.write_bytes(b"complete package"))
-    def cross_device(source, target):
-        raise OSError(errno.EXDEV, "cross device")
-    monkeypatch.setattr(runner.os, "replace", cross_device)
-    monkeypatch.setattr(runner.shutil, "copyfileobj", lambda source, target, length: target.write(b"damaged"))
-    kwargs = dict(output_root=tmp_path / "out", scratch_root=tmp_path / "scratch", publish_receipt=False)
-    with pytest.raises(RuntimeError, match="staged day pack"):
-        runner.commit_day_pack({"date": "2026-04-22"}, **kwargs)
-    paths = runner.daily_artifact_paths(kwargs["output_root"], "2026-04-22")
-    assert not paths.receipt_path.exists()
-    assert runner.load_reusable_day_pack(paths.pack_path, paths.receipt_path, expected_identity={}) is None
-    with pytest.raises(FileExistsError, match="fresh"):
-        runner.commit_day_pack({"date": "2026-04-22"}, **kwargs)
-
-
-def test_immutable_day_metadata_rejects_overwrite_and_corrupt_storage(tmp_path, monkeypatch):
-    runner = _load()
-    path = tmp_path / "identity.json"
-    digest = runner.write_immutable_day_json(path, {"date": "2026-04-22"})
-    assert digest == hashlib.sha256(path.read_bytes()).hexdigest()
-    with pytest.raises(FileExistsError):
-        runner.write_immutable_day_json(path, {"date": "2026-04-23"})
-    monkeypatch.setattr(runner, "_sha256_file", lambda path: "0" * 64)
-    with pytest.raises(ValueError, match="metadata hash"):
-        runner.write_immutable_day_json(tmp_path / "damaged.json", {"date": "2026-04-22"})
+        assert "f40_sources_sha256" not in json.loads(paths.receipt_path.read_text())
 
 
 def test_scratch_orphans_are_reported_not_silently_accepted(tmp_path: Path) -> None:

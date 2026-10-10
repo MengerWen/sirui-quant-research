@@ -28,46 +28,6 @@ def arguments(tmp_path):
         "--collection-only-date", "2026-04-22"]
 
 
-def test_low_latency_config_admits_one_date_with_the_full_account_budget(tmp_path, monkeypatch):
-    from types import SimpleNamespace
-    import os
-    module = runner()
-    config = module.day_runner._load_raw_config(ROOT / "因子/algobench/configs/formal_real_data_calibration_open5m_grouped_601_low_latency_v1.yaml")
-    monkeypatch.setenv("SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY", "15")
-    monkeypatch.setenv("SIRUI_STRUCTURAL_CPU_SLOT_ROOT", str(tmp_path / "slots"))
-    monkeypatch.setattr(module, "os", SimpleNamespace(name="posix", environ=os.environ))
-    module.validate_collection_resources(config, 1)
-    resources = config["structural_calibration"]["resource"]
-    assert resources["shared_compute_slots"] + resources["parser_threads_per_stream"] == 16
-    with pytest.raises(ValueError, match="sixteen-core"):
-        module.validate_collection_resources(config, 2)
-
-
-@pytest.mark.parametrize("damaged", [False, True])
-def test_scheduler_evidence_preserves_the_entire_trace_and_detects_corrupt_storage(tmp_path, monkeypatch, damaged):
-    import gzip
-    module = runner()
-    scratch = tmp_path / "scratch"
-    scratch.mkdir()
-    content = (json.dumps({"date": "2025-04-02", "code": "000001", "details": {"phase": "complete"}}) + "\n").encode() * 1000
-    (scratch / "scheduler_progress.jsonl").write_bytes(content)
-    (scratch / "scheduler_manifest.jsonl").write_text("{}\n")
-    copy = module.shutil.copyfile
-    if damaged:
-        monkeypatch.setattr(module.shutil, "copyfile", lambda source, destination:
-            Path(destination).write_bytes(b"broken") if Path(destination).suffix == ".gz" else copy(source, destination))
-        with pytest.raises(ValueError, match="persisted scheduler evidence"):
-            module._publish_scheduler_evidence(scratch, tmp_path / "evidence")
-        return
-    receipt = module._publish_scheduler_evidence(scratch, tmp_path / "evidence")
-    target = tmp_path / "evidence" / receipt["file"]
-    assert gzip.decompress(target.read_bytes()) == content
-    module._verify_scheduler_progress(target.parent, receipt)
-    target.write_bytes(target.read_bytes()[:-1] + b"x")
-    with pytest.raises(ValueError, match="persisted scheduler evidence"):
-        module._verify_scheduler_progress(target.parent, receipt)
-
-
 def test_collection_uses_authorized_full_list(tmp_path):
     module = runner()
     args = module.parse_args(arguments(tmp_path))
@@ -223,12 +183,9 @@ def test_collection_main_returns_collection_result_with_kernel(tmp_path, monkeyp
 
 @pytest.mark.parametrize("days", [1, 2])
 @pytest.mark.parametrize("local_children", [False, True])
-@pytest.mark.parametrize("partial_retry", [False, True])
-def test_collection_stops_after_daily_publication(tmp_path, monkeypatch, days, local_children, partial_retry):
+def test_collection_stops_after_daily_publication(tmp_path, monkeypatch, days, local_children):
     module = runner()
     args = module.parse_args(arguments(tmp_path))
-    if partial_retry:
-        args.max_day_attempts = 2
     dates = module.read_selected_dates(args.dates_file, expected_sha256=args.expected_dates_sha256, expected_count=200)
     raw_config = module.day_runner._load_raw_config(args.config)
     raw_config["structural_calibration"]["resource"]["child_runs_in_scratch"] = local_children
@@ -248,21 +205,10 @@ def test_collection_stops_after_daily_publication(tmp_path, monkeypatch, days, l
     monkeypatch.setattr(module.day_runner, "bind_calibration_dependencies", lambda *a: None)
     monkeypatch.setattr(module, "_load_context", lambda cfg, dates: (None, dates))
     monkeypatch.setattr(module, "_expected_day_identity", lambda **kw: (identity, metadata))
-    monkeypatch.setattr(module, "_validate_completed_day", lambda **kw: {"bytes": 1} if kw["day"] in seen else None)
-    failed = set()
+    monkeypatch.setattr(module, "_validate_completed_day", lambda **kw: {"bytes": 1} if seen else None)
     def run_child(**kwargs):
         owner = args.scratch_root if local_children else args.output_root
         assert kwargs["child_root"] == owner / ".day_runs" / f"date={kwargs['day']}"
-        target = args.output_root / "daily_supports" / f"date={kwargs['day']}"
-        evidence = args.output_root / "daily_evidence" / f"date={kwargs['day']}"
-        if partial_retry and kwargs["day"] not in failed:
-            failed.add(kwargs["day"])
-            target.mkdir(parents=True)
-            (target / "day_pack.arrow").write_bytes(b"partial transfer")
-            evidence.mkdir(parents=True)
-            (evidence / "scheduler_progress.jsonl.gz").write_bytes(b"partial evidence")
-            raise RuntimeError("incomplete publication")
-        assert not target.exists() and not evidence.exists()
         seen.append(kwargs["day"])
     monkeypatch.setattr(module, "_run_child", run_child)
     monkeypatch.setattr(module, "_publish_child_day", lambda **kw: {"bytes": 1, "universe_hash": "u"})
@@ -328,10 +274,6 @@ def test_daily_publication_keeps_package_at_owning_run_path(tmp_path, monkeypatc
     day = "2026-04-22"
     row = fixture._publish_day(output, day, .4, "u")
     receipt = json.loads(Path(row["receipt_path"]).read_text())
-    Path(row["input_receipt_path"]).unlink()
-    receipt.pop("selected_dates_sha256")
-    receipt.pop("input_receipt_sha256")
-    Path(row["receipt_path"]).write_text(json.dumps(receipt))
     identity = {key: receipt[key] for key in module.day_runner.RESUME_IDENTITY_FIELDS}
     identity["date"] = day
     scratch = tmp_path / "scratch" / f"date={day}"
@@ -358,21 +300,3 @@ def test_daily_publication_keeps_package_at_owning_run_path(tmp_path, monkeypatc
     assert Path(actual["path"]).exists()
     assert (output / "daily_evidence" / f"date={day}" / "scheduler_manifest.jsonl").exists()
     assert not child.exists() and not scratch.exists()
-
-
-def test_completed_day_requires_a_receipt_bound_f40_archive(tmp_path):
-    from test_open5m_selected_date_calibration import _publish_day
-    module = runner()
-    day = "2026-04-22"
-    row = _publish_day(tmp_path / "out", day, .4, "u")
-    root = Path(row["path"]).parent
-    receipt = json.loads(Path(row["receipt_path"]).read_text())
-    identity = {key: receipt[key] for key in module.day_runner.RESUME_IDENTITY_FIELDS}
-    summary = {"status": "complete", "business_revision": receipt["business_revision"],
-        "correctness": {"checks": {"f40_source_capture": False}}}
-    (root / "day_summary.json").write_text(json.dumps(summary))
-    kwargs = dict(output_root=tmp_path / "out", day=day, expected_identity=identity, selected_dates_sha256="d" * 64)
-    assert module._validate_completed_day(**kwargs) is not None
-    summary["correctness"]["checks"]["f40_source_capture"] = True
-    (root / "day_summary.json").write_text(json.dumps(summary))
-    assert module._validate_completed_day(**kwargs) is None

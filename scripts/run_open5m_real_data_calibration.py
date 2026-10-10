@@ -65,7 +65,6 @@ RUN_SCHEMA_VERSION = "open5m-structural-calibration-run-v2"
 DAY_PACK_SCHEMA_VERSION = "open5m-structural-calibration-day-pack-v2"
 DAY_PACK_FILE_SCHEMA_VERSION = "open5m-structural-calibration-arrow-pack-v2"
 RECEIPT_SCHEMA_VERSION = "open5m-structural-calibration-day-receipt-v3"
-F40_PUBLICATION_PART_BYTES = 16 * 1024**2
 SINGLE_DAY_WALL_LIMIT_SECONDS = 60.0
 DONE_STATUSES = frozenset({"done", "success"})
 NO_EVIDENCE_STATUSES = frozenset({"no_evidence", "skipped_no_data"})
@@ -304,20 +303,7 @@ def _write_day_pack_arrow(pack: Mapping[str, object], path: Path) -> None:
 
 def _sha256_file(path: Path) -> str:
     from algobench.formal_f40_stages import file_sha256
-    return file_sha256(path)
-
-
-def write_immutable_day_json(path: Path, payload: Mapping[str, object]) -> str:
-    """Write fresh metadata and verify its bytes before the completion receipt."""
-    content = _canonical_bytes(payload) + b"\n"
-    expected = hashlib.sha256(content).hexdigest()
-    with path.open("xb") as target:
-        target.write(content)
-        target.flush()
-        os.fsync(target.fileno())
-    if _sha256_file(path) != expected:
-        raise ValueError("immutable day metadata hash mismatch")
-    return expected
+    return file_sha256(path, release_cache=path.stat().st_size >= 8 * 1024**2)
 
 
 def _read_day_pack_arrow(path: Path, *, materialize: bool) -> dict[str, object]:
@@ -403,14 +389,11 @@ def _read_day_pack_arrow(path: Path, *, materialize: bool) -> dict[str, object]:
 
 
 def commit_day_pack(
-    pack: Mapping[str, object], *, output_root: Path, scratch_root: Path,
-    publish_receipt: bool = True,
+    pack: Mapping[str, object], *, output_root: Path, scratch_root: Path
 ) -> DailyArtifactPaths:
     day = str(pack["date"])
     paths = daily_artifact_paths(output_root, day)
     paths.pack_path.parent.mkdir(parents=True, exist_ok=True)
-    if not publish_receipt and (paths.pack_path.exists() or paths.receipt_path.exists()):
-        raise FileExistsError("combined day publication requires a fresh artifact target")
     pending_root = scratch_root / "pending"
     pending_root.mkdir(parents=True, exist_ok=True)
     temporary = pending_root / f"{day}-{os.getpid()}-{time.monotonic_ns()}.arrow"
@@ -424,15 +407,13 @@ def commit_day_pack(
         except OSError as exc:
             if exc.errno != errno.EXDEV:
                 raise
-            target_path = published_pending if publish_receipt else paths.pack_path
-            with temporary.open("rb") as source, target_path.open("xb") as target:
+            with temporary.open("rb") as source, published_pending.open("xb") as target:
                 shutil.copyfileobj(source, target, length=1024 * 1024)
                 target.flush()
                 os.fsync(target.fileno())
-            if target_path.stat().st_size != size or _sha256_file(target_path) != digest:
+            if published_pending.stat().st_size != size or _sha256_file(published_pending) != digest:
                 raise RuntimeError("staged day pack failed hash verification")
-            if publish_receipt:
-                os.replace(published_pending, paths.pack_path)
+            os.replace(published_pending, paths.pack_path)
     finally:
         temporary.unlink(missing_ok=True)
         published_pending.unlink(missing_ok=True)
@@ -444,8 +425,7 @@ def commit_day_pack(
         "pack_sha256": digest,
         "pack_bytes": size,
     }
-    if publish_receipt:
-        atomic_write_json(paths.receipt_path, receipt)
+    atomic_write_json(paths.receipt_path, receipt)
     return paths
 
 
@@ -455,17 +435,15 @@ def load_reusable_day_pack(
     *,
     expected_identity: Mapping[str, object],
     materialize: bool = True,
-    release_cache: bool = True,
 ) -> dict[str, object] | None:
     try:
         receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
         if receipt.get("schema_version") != RECEIPT_SCHEMA_VERSION:
             return None
-        from algobench.formal_f40_stages import file_sha256
-        if file_sha256(pack_path, release_cache=release_cache) != receipt.get("pack_sha256"):
+        if _sha256_file(pack_path) != receipt.get("pack_sha256"):
             return None
         from algobench.formal_f40_stages import _archive_reader
-        with _archive_reader(pack_path, release_cache=release_cache):
+        with _archive_reader(pack_path):
             pack = _read_day_pack_arrow(pack_path, materialize=materialize)
         if any(receipt.get(key) != value for key, value in expected_identity.items()):
             return None
@@ -476,22 +454,16 @@ def load_reusable_day_pack(
         return None
 
 
-def _prepare_f40_day_sources(source_root: Path, manifest_path: Path, manifest: Mapping[str, object], telemetry=None) -> Path:
+def _prepare_f40_day_sources(source_root: Path, manifest_path: Path, manifest: Mapping[str, object]) -> Path:
     from algobench.formal_f40_stages import archive_f40_sources, validate_f40_sources
-    started = time.perf_counter()
     archive = archive_f40_sources(source_root, manifest_path.with_name("f40_sources.tar"), manifest["sources"])
-    if telemetry is not None:
-        telemetry["f40_local_archive_seconds"] = time.perf_counter() - started
-    started = time.perf_counter()
     atomic_write_json(manifest_path, {**manifest, "archive": archive})
-    validate_f40_sources(manifest_path, release_cache=False)
-    if telemetry is not None:
-        telemetry["f40_local_validation_seconds"] = time.perf_counter() - started
+    validate_f40_sources(manifest_path)
     return manifest_path
 
 
-def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path, telemetry=None) -> str:
-    from algobench.formal_f40_stages import SOURCE_SCHEMA, validate_f40_sources, verify_f40_archive
+def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path) -> str:
+    from algobench.formal_f40_stages import SOURCE_SCHEMA, validate_f40_sources
     manifest = json.loads(local_manifest.read_text(encoding="utf-8"))
     validation = json.loads(local_manifest.with_name("f40_source_validation.json").read_text(encoding="utf-8"))
     source_hash = _sha256_file(local_manifest)
@@ -499,44 +471,19 @@ def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path, telemetr
         raise ValueError("F40 local publication proof differs from its manifest")
     source = local_manifest.with_name(manifest["archive"]["file"])
     archive = manifest_path.with_name("f40_sources.tar")
-    # The day receipt binds this archive only after complete byte verification.
-    started = time.perf_counter()
-    part_bytes = F40_PUBLICATION_PART_BYTES
-    if source.stat().st_size > part_bytes:
-        def copy_part(index):
-            offset = index * part_bytes
-            with source.open("rb") as handle:
-                handle.seek(offset)
-                data = handle.read(part_bytes)
-            target = archive.with_name(f"{archive.name}.part-{index:06d}")
-            digest = hashlib.sha256(data).hexdigest()
-            with target.open("xb") as handle:
-                handle.write(data)
-            if target.stat().st_size != len(data) or _sha256_file(target) != digest:
-                raise ValueError("persisted F40 archive hash mismatch")
-            return {"file": target.name, "bytes": len(data), "sha256": digest}
-        count = (source.stat().st_size + part_bytes - 1) // part_bytes
-        with ThreadPoolExecutor(max_workers=4) as copies:
-            parts = list(copies.map(copy_part, range(count)))
-        manifest = {**manifest, "archive": {**manifest["archive"], "parts": parts}}
-    else:
-        shutil.copyfile(source, archive)
-    if telemetry is not None:
-        telemetry["f40_copy_to_persistent_seconds"] = time.perf_counter() - started
-    started = time.perf_counter()
+    pending = archive.with_suffix(".pending")
     try:
-        verify_f40_archive(manifest_path, manifest["archive"], release_cache=False)
-    except ValueError as exc:
-        raise ValueError("persisted F40 archive hash mismatch") from exc
-    if telemetry is not None:
-        telemetry["f40_persistent_archive_hash_seconds"] = time.perf_counter() - started
-    started = time.perf_counter()
-    source_hash = write_immutable_day_json(manifest_path, manifest)
-    validation = {"schema_version": SOURCE_SCHEMA, "manifest_sha256": source_hash, "content_validated": True}
-    write_immutable_day_json(manifest_path.with_name("f40_source_validation.json"), validation)
-    validate_f40_sources(manifest_path, release_cache=False)
-    if telemetry is not None:
-        telemetry["f40_persistent_commit_and_validation_seconds"] = time.perf_counter() - started
+        shutil.copyfile(source, pending)
+        if pending.stat().st_size != manifest["archive"]["bytes"] or _sha256_file(pending) != manifest["archive"]["sha256"]:
+            raise ValueError("persisted F40 archive hash mismatch")
+        os.replace(pending, archive)
+        atomic_write_json(manifest_path, manifest)
+        if _sha256_file(manifest_path) != source_hash:
+            raise ValueError("persisted F40 manifest hash mismatch")
+        atomic_write_json(manifest_path.with_name("f40_source_validation.json"), validation)
+        validate_f40_sources(manifest_path)
+    finally:
+        pending.unlink(missing_ok=True)
     for path in (source, local_manifest, local_manifest.with_name("f40_source_validation.json")):
         path.unlink()
     local_manifest.parent.rmdir()
@@ -544,37 +491,20 @@ def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path, telemetr
 
 
 def commit_day_artifacts(pack_factory, *, output_root: Path, scratch_root: Path,
-                         f40_source_root: Path | None = None, f40_manifest=None, telemetry=None):
-    """Publish independent verified artifacts before committing one day receipt."""
+                         f40_source_root: Path | None = None, f40_manifest=None):
+    """Prepare independent day artifacts concurrently and publish verified bytes."""
     with ThreadPoolExecutor(max_workers=1) as preparation:
         future = None
         if f40_source_root is not None:
             manifest_path = daily_artifact_paths(output_root, str(f40_manifest["date"])).pack_path.with_name("f40_sources.json")
             local_manifest = f40_source_root.parent / "f40_publication" / "f40_sources.json"
-            def publish_facts():
-                prepared = _prepare_f40_day_sources(f40_source_root, local_manifest, f40_manifest, telemetry)
-                return _persist_f40_day_sources(prepared, manifest_path, telemetry)
-            future = preparation.submit(publish_facts)
-        started = time.perf_counter()
+            future = preparation.submit(_prepare_f40_day_sources, f40_source_root, local_manifest, f40_manifest)
         pack = pack_factory()
-        if telemetry is not None:
-            telemetry["day_support_merge_seconds"] = time.perf_counter() - started
-        started = time.perf_counter()
-        paths = commit_day_pack(pack, output_root=output_root, scratch_root=scratch_root,
-                                publish_receipt=future is None)
-        if telemetry is not None:
-            telemetry["day_pack_commit_seconds"] = time.perf_counter() - started
+        paths = commit_day_pack(pack, output_root=output_root, scratch_root=scratch_root)
         if future is not None:
-            started = time.perf_counter()
-            source_hash = future.result()
-            if telemetry is not None:
-                telemetry["f40_prepare_wait_seconds"] = time.perf_counter() - started
-            atomic_write_json(paths.receipt_path, {
-                "schema_version": RECEIPT_SCHEMA_VERSION, **_resume_identity(pack),
-                "pack_sha256": _sha256_file(paths.pack_path),
-                "pack_bytes": paths.pack_path.stat().st_size,
-                "f40_sources_sha256": source_hash,
-            })
+            source_hash = _persist_f40_day_sources(future.result(), manifest_path)
+            receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
+            atomic_write_json(paths.receipt_path, {**receipt, "f40_sources_sha256": source_hash})
     return pack, paths
 
 
@@ -1037,9 +967,8 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             reuse_depth_day_supports(pack, reuse_root)
         return pack
     merge_started = time.perf_counter()
-    publication_telemetry = {}
     pack, paths = commit_day_artifacts(build_pack, output_root=daily_output_root, scratch_root=args.scratch_root,
-        f40_source_root=(hot_root / "f40_sources") if f40_manifest is not None else None, f40_manifest=f40_manifest, telemetry=publication_telemetry)
+        f40_source_root=(hot_root / "f40_sources") if f40_manifest is not None else None, f40_manifest=f40_manifest)
     if any(hot_root.iterdir()):
         raise RuntimeError("scheduler left hot progress files behind")
     hot_root.rmdir()
@@ -1050,7 +979,6 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         paths.receipt_path,
         expected_identity={key: receipt[key] for key in RESUME_IDENTITY_FIELDS},
         materialize=False,
-        release_cache=False,
     ) is None:
         raise RuntimeError("day pack reread verification failed")
     manifest = {
@@ -1110,7 +1038,6 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             "all_worker_seconds": worker_seconds,
             "date_merge_and_write_seconds": merge_write_seconds,
         },
-        "publication_telemetry": publication_telemetry,
         "query_telemetry": query_telemetry,
         "business_command_wall_seconds": total,
         "single_day_wall_limit_seconds": SINGLE_DAY_WALL_LIMIT_SECONDS,

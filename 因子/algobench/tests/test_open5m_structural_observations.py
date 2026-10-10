@@ -44,8 +44,7 @@ def test_disabled_support_canary_checks_all_retained_arrays_counts_and_daily_boa
 
 
 @pytest.mark.parametrize("fault", [None, "missing", "conflicting", "date"])
-@pytest.mark.parametrize("compressed", [False, True])
-def test_positive_count_trace_covers_every_evidence_stock_and_rejects_conflicts(tmp_path, fault, compressed):
+def test_positive_count_trace_covers_every_evidence_stock_and_rejects_conflicts(tmp_path, fault):
     module = comparator()
     root = tmp_path/"daily_supports/date=2025-04-02"
     root.mkdir(parents=True)
@@ -61,12 +60,6 @@ def test_positive_count_trace_covers_every_evidence_stock_and_rejects_conflicts(
         records.append(duplicate)
     if fault == "date": records[0]["date"] = "2024-12-30"
     trace.write_text("\n".join(json.dumps(row) for row in records)+"\n")
-    if compressed:
-        import gzip
-        target = trace.with_suffix(".jsonl.gz")
-        target.write_bytes(gzip.compress(trace.read_bytes()))
-        trace.unlink()
-        trace = target
     identity = {"date": "2025-04-02", "facts": [{"code": code} for code in ("000001", "000002")]}
     if fault:
         with pytest.raises(ValueError): module.lambda42_positive_counts(root, identity)
