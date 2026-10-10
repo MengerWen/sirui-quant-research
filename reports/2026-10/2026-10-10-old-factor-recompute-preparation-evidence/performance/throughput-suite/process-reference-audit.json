@@ -1,0 +1,365 @@
+{
+  "repository": "/home/wangly/src/sirui-quant-research",
+  "uid": 1007,
+  "excluded_audit_process_and_ancestors": [
+    1638779,
+    1638840,
+    1638841,
+    1638843,
+    1638845,
+    3937270
+  ],
+  "processes": [
+    {
+      "pid": 353476,
+      "comm": "dbus-daemon",
+      "cwd": "/home/wangly",
+      "exe": "/usr/bin/dbus-daemon",
+      "command": "/usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only "
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 "
+    },
+    {
+      "pid": 531849,
+      "comm": "(sd-pam)",
+      "command": "(sd-pam) "
+    },
+    {
+      "pid": 532229,
+      "comm": "code-645f29cc31",
+      "cwd": "/home/wangly",
+      "exe": "/home/wangly/.vscode-server/code-645f29cc3176500b4b5762ba887cf2a7f0ffdf2c",
+      "command": "/home/wangly/.vscode-server/code-645f29cc3176500b4b5762ba887cf2a7f0ffdf2c --cli-data-dir /home/wangly/.vscode-server/cli agent host "
+    }
+  ],
+  "read_errors": [
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "cwd",
+      "error": "[Errno 13] Permission denied: '/proc/531847/cwd'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "exe",
+      "error": "[Errno 13] Permission denied: '/proc/531847/exe'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "maps",
+      "error": "[Errno 13] Permission denied: '/proc/531847/maps'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:0",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/0'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:1",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/1'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:2",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/2'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:3",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/3'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:4",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/4'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:5",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/5'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:6",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/6'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:7",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/7'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:8",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/8'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:9",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/9'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:11",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/11'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:12",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/12'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:13",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/13'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:15",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/15'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:16",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/16'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:17",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/17'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:18",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/18'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:19",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/19'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:20",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/20'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:21",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/21'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:22",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/22'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:23",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/23'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:24",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/24'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:25",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/25'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:26",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/26'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:27",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/27'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:28",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/28'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:29",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/29'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:30",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/30'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:33",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/33'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:34",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/34'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:35",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/35'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:36",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/36'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:37",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/37'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:39",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/39'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:40",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/40'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:41",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/41'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:42",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/42'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:43",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/43'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:45",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/45'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:46",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/46'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:47",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/47'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:48",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/48'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:49",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/49'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:50",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/50'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:58",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/58'"
+    },
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "field": "fd:59",
+      "error": "[Errno 13] Permission denied: '/proc/531847/fd/59'"
+    },
+    {
+      "pid": 531849,
+      "comm": "(sd-pam)",
+      "field": "cwd",
+      "error": "[Errno 13] Permission denied: '/proc/531849/cwd'"
+    },
+    {
+      "pid": 531849,
+      "comm": "(sd-pam)",
+      "field": "exe",
+      "error": "[Errno 13] Permission denied: '/proc/531849/exe'"
+    },
+    {
+      "pid": 531849,
+      "comm": "(sd-pam)",
+      "field": "maps",
+      "error": "[Errno 13] Permission denied: '/proc/531849/maps'"
+    },
+    {
+      "pid": 531849,
+      "comm": "(sd-pam)",
+      "field": "fd",
+      "error": "[Errno 13] Permission denied: '/proc/531849/fd'"
+    }
+  ],
+  "references": []
+}

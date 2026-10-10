@@ -1,0 +1,6 @@
+Running as unit: guard-f40-pipeline-bd174420-d4891192.scope; invocation ID: 3f6a4a6c33b843acba54a6caa9700d8a
+GUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/f40-pipeline-bd174420_20261010T045931Z_646b4540237a400891f002e763999f30.json
+Running as unit: guard-structural-overlap-bd174420-1b2de5be.scope; invocation ID: 5dd5b9e205434d1bbc335b6e91097446
+{"completed": 1, "date": "2025-04-02", "pack_bytes": 40270290, "selected": 601}
+{"completed": 2, "date": "2024-12-30", "pack_bytes": 54988730, "selected": 601}
+GUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/structural-overlap-bd174420_20261010T051729Z_35c17d4b7618456cba352a4852c27f6b.json

@@ -1,47 +1,134 @@
 {
-  "schema_version": "old_factor_structural_gate_projection_v1",
-  "business_revision": "b63488b02298564e959916354484082040b08eec",
-  "date_count": 601,
-  "whole_phase_limit_hours": 15,
-  "whole_phase_gate_passed": false,
-  "projection_method": "two-point affine transfer of historical per-day wall times; sequential dates; collection and matching modelled separately",
-  "collection_hours": {
-    "plan_distribution": 16.69877051816,
-    "verified_r19_distribution": 14.848781278409
-  },
-  "matching_hours": {
-    "single_component": 8.568390192545719,
-    "three_components": 8.302208451722231
-  },
-  "merge_hours": {
-    "legacy_linear_601_over_200": 2.4315063992626995
-  },
-  "projected_stage_subtotals_hours": {
-    "plan_distribution": 27.43248536914493,
-    "verified_r19_distribution": 25.582496129393927
-  },
-  "r19_match_mean_seconds": 213.9113987405785,
-  "benchmark_guard_seconds": 705.4738966664299,
-  "four_matching_stage_seconds": 664.2517676791176,
-  "preparation_startup_comparison_shutdown_residual_seconds": 41.22212898731232,
-  "unmeasured_fresh_phases": [
-    "601-day episode preparation",
-    "episode gate estimation",
-    "anchor gate estimation",
-    "cost gate estimation",
-    "new full-support merge and runtime-v2 publication"
+  "assumptions": [
+    "two-date observed contention transfers to the historical duration distribution",
+    "serialized Doris SQL lock stays enabled; modeled tasks do not imply extra SQL concurrency",
+    "anchor, episode and cost use collection duration as a workload proxy",
+    "frozen R19 gates differ from the new 601-date estimates",
+    "linear cross-date reduction transfer is conditional and does not bound sorting growth",
+    "two-point timing transfer and selected 200-day distribution are not a confidence interval"
   ],
-  "limitations": [
-    "These subtotals exclude unmeasured phases and are not a complete timing prediction or confidence interval.",
-    "Frozen R19 structural gates and grouped stock-day kernels were used only to benchmark complete matching.",
-    "R19 and current matching supports are not required to coincide; equality is checked between current component modes.",
-    "The historical merge is transferred linearly, not a fresh 601-day measurement."
-  ],
-  "scope_memory_peak_bytes": 20355301376,
-  "evidence": {
-    "current": "performance/f40-components/benchmark/result.json",
-    "guard": "performance/f40-components/evidence/guard_manifest.actual.json",
-    "historical_days": "performance/r19-reference/matched-day-reference.json",
-    "historical_stages": "performance/r19-reference/f40-stage-timings.json"
-  }
+  "authorized_date_count": 601,
+  "authorized_dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+  "full_601_calibration_started": false,
+  "gate": {
+    "passed": false,
+    "reason": "conditional modeled subtotal already exceeds 15 hours; unmeasured stages remain",
+    "whole_calibration_limit_hours": 15
+  },
+  "input_sha256": {
+    "collection-overlap/collection/daily_evidence/date=2024-12-30/collection_timing.json": "959c7b2d9256f65fd2a5e15e6c7a1b672cd136e03b068d7fdd6395817fd06809",
+    "collection-overlap/collection/daily_evidence/date=2025-04-02/collection_timing.json": "fa44f0da0c8415dc54889c7527e8af95efa2584f2071f9e0146f2760b0ffa8b4",
+    "collection-overlap/collection/result.json": "8781a26a352e764dc761abe3b16dd417530453535040dc1797601ef03ed49d90",
+    "f40-pipeline/benchmark/result.json": "f6c5d0331daf255ade2c222d33910bed58929a4a68aee068eda355b5965c7a8c",
+    "f40-reduction/benchmark/result.json": "38a447ee3b1bcfc0df3465348768cc20a06ed83bc0c831e9f5c0e7f752eef77f",
+    "global-merge/benchmark/result.json": "7072724f5a4ee89de966ef446a889ecfefd14918c1b143e39dd75299b011b256",
+    "r19-reference/per-date-timings.json": "7d13cbc1bf98a283d9f7ef0213fad8eb2c5bcd5eda5a49cea4948bd977c796d1"
+  },
+  "measured_phase_subtotal_hours": 17.676836717644502,
+  "model_source_sha256": "5c7b0e76d21e18ffeb8df63f836d7263db553adb409adee1d1e431c3484ff57a",
+  "models": {
+    "daily_mapping": "y=y_normal+(y_pressure-y_normal)*(x-x_normal)/(x_pressure-x_normal)",
+    "references": "collection from original daily summaries; matching from original cold receipts including reused immutable stages",
+    "schedule": "chronological 200-day reference; assign each next duration to earliest of two slots; makespan*601/200"
+  },
+  "new_runtime_parameters_published": false,
+  "phases": {
+    "collection": {
+      "concurrency": 2,
+      "historical_field": "collection_seconds",
+      "historical_normal_seconds": 47.850200770422816,
+      "historical_pressure_seconds": 1995.7260469859466,
+      "mapped_max_seconds": 904.7966301031411,
+      "mapped_mean_seconds": 113.27644545839628,
+      "mapped_min_seconds": 98.485759840917,
+      "measured_normal_seconds": 99.58641107846051,
+      "measured_pressure_seconds": 904.7966301031411,
+      "projected_601_hours": 9.482505153424556,
+      "two_slot_200_reference_wall_seconds": 11360.0727295602
+    },
+    "f40_anchor": {
+      "concurrency": 2,
+      "historical_field": "collection_seconds",
+      "historical_normal_seconds": 47.850200770422816,
+      "historical_pressure_seconds": 1995.7260469859466,
+      "mapped_max_seconds": 28.73294486898479,
+      "mapped_mean_seconds": 28.72970529618734,
+      "mapped_min_seconds": 28.55634029302746,
+      "measured_normal_seconds": 28.732703795656562,
+      "measured_pressure_seconds": 28.55634029302746,
+      "projected_601_hours": 2.398201570337555,
+      "two_slot_200_reference_wall_seconds": 2873.0534619684518
+    },
+    "f40_cost": {
+      "concurrency": 2,
+      "historical_field": "collection_seconds",
+      "historical_normal_seconds": 47.850200770422816,
+      "historical_pressure_seconds": 1995.7260469859466,
+      "mapped_max_seconds": 25.359592147171497,
+      "mapped_mean_seconds": 12.22495835884512,
+      "mapped_min_seconds": 11.979518959026088,
+      "measured_normal_seconds": 11.997783371247351,
+      "measured_pressure_seconds": 25.359592147171497,
+      "projected_601_hours": 1.0240421715191148,
+      "two_slot_200_reference_wall_seconds": 1226.8059292741475
+    },
+    "f40_episode": {
+      "concurrency": 2,
+      "historical_field": "collection_seconds",
+      "historical_normal_seconds": 47.850200770422816,
+      "historical_pressure_seconds": 1995.7260469859466,
+      "mapped_max_seconds": 2.0981852542608976,
+      "mapped_mean_seconds": 1.7912716154819652,
+      "mapped_min_seconds": 1.7855364956063637,
+      "measured_normal_seconds": 1.7859632754698396,
+      "measured_pressure_seconds": 2.0981852542608976,
+      "projected_601_hours": 0.14964902225973778,
+      "two_slot_200_reference_wall_seconds": 179.28002666723992
+    },
+    "f40_exact_reductions": {
+      "measured_two_date_seconds": 9.380488549359143,
+      "model": "two-date complete reduction times 601/2",
+      "projected_601_hours": 0.7830102247451174
+    },
+    "f40_match_1": {
+      "concurrency": 2,
+      "historical_field": "f40_match_seconds",
+      "historical_normal_seconds": 91.60564587451518,
+      "historical_pressure_seconds": 1733.2116075633094,
+      "mapped_max_seconds": 351.47495921292716,
+      "mapped_mean_seconds": 44.24034499094034,
+      "mapped_min_seconds": 13.210478973812535,
+      "measured_normal_seconds": 21.891049597412348,
+      "measured_pressure_seconds": 259.09049254562706,
+      "projected_601_hours": 3.7019426074829864,
+      "two_slot_200_reference_wall_seconds": 4434.939563041182
+    },
+    "five_global_supports": {
+      "measured_two_date_seconds": 1.647086470387876,
+      "model": "two-date complete global merge times 601/2",
+      "projected_601_hours": 0.13748596787543244
+    }
+  },
+  "plan_reference_optimistic": {
+    "boundary": "ideal two-slot capacity; no chronological plan-reference vector available",
+    "collection_capacity_only_hours": 10.226785808319804,
+    "phase_subtotal_hours": 18.421117372539747,
+    "reference_mean_seconds": 155,
+    "reference_normal_seconds": 94,
+    "reference_pressure_seconds": 2236
+  },
+  "r19_reference": {
+    "cold_matching_mean_seconds": 246.28027791220228,
+    "collection_mean_seconds": 80.96762361539993,
+    "matching_source_counts": {
+      "r19_fresh": 121,
+      "r19_reused_frozen_stage": 79
+    }
+  },
+  "schema_version": "whole_structural_calibration_performance_projection_v2",
+  "unmeasured": [
+    "601-date final runtime construction, v2 validation and publication",
+    "601-date sorting and peak memory",
+    "newly estimated gates and their later-stage workloads"
+  ]
 }

@@ -1,0 +1,4 @@
+Running as unit: guard-structural-global-merge-12b3ef2b-213ffa48.scope; invocation ID: 597ebfa355c44309b8f6829376fa732f
+GUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/structural-global-merge-12b3ef2b_20261010T053650Z_c7ef537ff81445a5bbfc0da86a0e36c4.json
+Running as unit: guard-f40-reduction-12b3ef2b-a0797593.scope; invocation ID: 5022b6417de34929bebff64abe9569d4
+GUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/f40-reduction-12b3ef2b_20261010T053702Z_d3cbc8f96db941eb9580168a6d4c6915.json
