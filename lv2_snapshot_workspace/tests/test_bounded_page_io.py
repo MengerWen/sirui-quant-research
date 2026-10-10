@@ -55,7 +55,9 @@ def test_bounded_reader_preserves_values_types_and_stock_row_order(parser):
 
 
 @pytest.mark.parametrize("parser", ["incremental", "buffered"])
-def test_page_budget_splits_disjoint_codes_and_never_returns_partial_data(parser):
+@pytest.mark.parametrize("cutoff", [None, "2026-06-30 09:35:00"])
+def test_page_budget_splits_disjoint_codes_and_never_returns_partial_data(parser, cutoff):
+    page = replace(spec(), data_time_upper_bound=cutoff)
     class Input(io.BytesIO):
         def __init__(self, process):
             super().__init__()
@@ -65,6 +67,8 @@ def test_page_budget_splits_disjoint_codes_and_never_returns_partial_data(parser
             if self.closed:
                 return
             sql = self.getvalue().decode()
+            if cutoff:
+                assert f"data_time < '{cutoff}'" in sql
             lo, hi = re.findall(r"code (?:>=|<=) '([0-9]{6})'", sql)
             data = b"".join(
                 line + b"\n" for line in DATA.splitlines() if lo <= line.split(b"\t")[2].decode() <= hi
@@ -82,7 +86,7 @@ def test_page_budget_splits_disjoint_codes_and_never_returns_partial_data(parser
         return owner
 
     metrics = gateway.StreamMetrics()
-    actual = load_bounded_code_range(spec(), popen_factory=factory, max_rows=3,
+    actual = load_bounded_code_range(page, popen_factory=factory, max_rows=3,
                                      page_parser=parser, metrics=metrics)
     assert list(actual) == ["000001", "000002"]
     assert list(actual["000001"].seq) == [1, 4]

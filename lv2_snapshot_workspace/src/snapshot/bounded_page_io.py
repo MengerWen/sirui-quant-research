@@ -205,7 +205,8 @@ def load_bounded_code_range(
             midpoint = len(codes) // 2
             frames = {}
             for subset in (codes[:midpoint], codes[midpoint:]):
-                child = replace(page, codes=subset, code_range=(subset[0], subset[-1]))
+                child = replace(page, codes=subset, code_range=(subset[0], subset[-1]),
+                                data_time_intervals=() if page.data_time_upper_bound is not None else page.data_time_intervals)
                 frames.update(load(child))
             return frames
 
