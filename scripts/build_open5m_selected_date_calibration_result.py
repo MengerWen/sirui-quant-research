@@ -97,11 +97,12 @@ def _selected_runs(path: Path, support_id: str, *, kinds: Iterable[str]):
 
 def _selected_runs_mapped(
     path: Path,
-    support_id: str,
+    support_id: str | Sequence[str],
     *,
     kinds: Iterable[str],
-) -> tuple[dict[str, object], list[tuple[str, str, WeightedSupportRun]]]:
+) -> tuple[dict[str, object], list[tuple]]:
     accepted_kinds = frozenset(kinds)
+    names = frozenset((support_id,)) if isinstance(support_id, str) else frozenset(support_id)
     with pa.memory_map(str(path), "r") as source:
         reader = pa_ipc.open_file(source)
         metadata = reader.schema.metadata or {}
@@ -112,7 +113,7 @@ def _selected_runs_mapped(
             raise ValueError("day pack file schema mismatch")
         pack = json.loads(metadata[b"day_pack_metadata"])
         descriptors = json.loads(metadata[b"support_descriptors"])
-        result: list[tuple[str, str, WeightedSupportRun]] = []
+        result: list[tuple] = []
         selected_batches: dict[int, tuple[np.ndarray, np.ndarray]] = {}
         for descriptor in descriptors:
             offset = int(descriptor["offset"])
@@ -121,7 +122,7 @@ def _selected_runs_mapped(
             if not 0 <= batch_index < reader.num_record_batches or length < 0:
                 raise ValueError("day pack support offsets are invalid")
             if (
-                str(descriptor["name"]) != support_id
+                str(descriptor["name"]) not in names
                 or str(descriptor["kind"]) not in accepted_kinds
             ):
                 continue
@@ -144,9 +145,8 @@ def _selected_runs_mapped(
                 != descriptor["array_sha256"]
             ):
                 raise ValueError("selected day pack support hash mismatch")
-            result.append(
-                (str(descriptor["kind"]), str(descriptor["group"]), run)
-            )
+            entry = (str(descriptor["kind"]), str(descriptor["group"]), run)
+            result.append(entry if isinstance(support_id, str) else (str(descriptor["name"]), *entry))
     return pack, result
 
 
@@ -256,6 +256,43 @@ def _global_support(
         "eligible_observations": eligible_observations,
         "support_count": len(merged.values),
     }
+
+
+def _global_supports(rows, support_ids, *, max_source_bytes=16 * 1024**3):
+    """逐日一次读取所需支持，依原日期顺序归约并逐组释放源数组。"""
+    names = tuple(support_ids)
+    if not names or len(names) != len(set(names)):
+        raise ValueError("global support names must be nonempty and unique")
+    day_runs = {name: [] for name in names}
+    totals = {name: {key: 0 for key in ("eligible_stock_days", "eligible_observations", "missing_stock_days")}
+              for name in names}
+    source_bytes = 0
+    for row in rows:
+        pack, selected = _selected_runs(Path(row["pack_path"]), names, kinds=("support",))
+        present = {}
+        for name, _, _, run in selected:
+            if name in present:
+                raise ValueError(f"day pack has duplicate global support: {name}")
+            present[name] = run
+        if set(present) != set(names):
+            raise ValueError("day pack global support inventory differs")
+        for name in names:
+            run = present[name]
+            if run.eligible_observations > 0:
+                source_bytes += run.values.nbytes + run.weights.nbytes
+                if source_bytes > max_source_bytes:
+                    raise ValueError("global support source arrays exceed the 16 GiB admission budget")
+                day_runs[name].append(run)
+            for key in totals[name]:
+                totals[name][key] += int(pack["coverage"][name][key])
+        del pack, selected, present, run
+    for name in names:
+        runs = day_runs.pop(name)
+        merged = merge_equal_dates(runs)
+        coverage = {**totals[name], "eligible_dates": len(runs),
+                    "missing_dates": len(rows) - len(runs), "support_count": len(merged.values)}
+        del runs
+        yield name, merged, coverage
 
 
 def _quantile(run: WeightedSupportRun, probability: float) -> float:
@@ -524,13 +561,22 @@ def build_selected_date_bundle(
     coverage: dict[str, dict[str, int]] = {}
     quality: dict[str, dict[str, object]] = {}
     nonempty_supports: set[str] = set()
+    estimated_supports = [name for name in SUPPORT_IDS
+        if not (reused_source is not None and name in R19_REUSED_SUPPORTS)
+        and not (staged is not None and name in F40_STAGED_SUPPORT_IDS)]
+    combined_supports = iter(_global_supports(rows, estimated_supports)) if reused_source is not None else None
     for support_id in SUPPORT_IDS:
         if reused_source is not None and support_id in R19_REUSED_SUPPORTS:
             continue
         if staged is not None and support_id in F40_STAGED_SUPPORT_IDS:
             nonempty_supports.add(support_id)
             continue
-        run, coverage[support_id] = _global_support(rows, support_id)
+        if combined_supports is None:
+            run, coverage[support_id] = _global_support(rows, support_id)
+        else:
+            name, run, coverage[support_id] = next(combined_supports)
+            if name != support_id:
+                raise AssertionError("global support order differs")
         if run.eligible_observations == 0:
             raise ValueError(f"required selected-date support is empty: {support_id}")
         nonempty_supports.add(support_id)

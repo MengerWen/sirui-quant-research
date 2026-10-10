@@ -184,18 +184,19 @@ def test_r19_groups_are_preserved_without_depth_or_volatility_aggregation(
     kwargs = dict(output_root=root, expected_dates=[day], expected_revision="a" * 40,
                   expected_dates_sha256="single_day_benchmark_not_formal_200_date_calibration", benchmark_only=True)
     baseline, _ = builder.build_selected_date_bundle(**kwargs)
-    original = builder._global_support
+    original = builder._selected_runs
     observed = []
 
-    def aggregate(rows, support_id):
-        assert support_id not in builder.R19_REUSED_SUPPORTS
-        observed.append(support_id)
-        return original(rows, support_id)
+    def aggregate(path, support_ids, *, kinds):
+        assert not isinstance(support_ids, str)
+        assert not set(support_ids) & builder.R19_REUSED_SUPPORTS
+        observed.append(tuple(support_ids))
+        return original(path, support_ids, kinds=kinds)
 
     def depth(*args, **kwargs):
         raise AssertionError("R19 groups are supplied by the validated runtime")
 
-    monkeypatch.setattr(builder, "_global_support", aggregate)
+    monkeypatch.setattr(builder, "_selected_runs", aggregate)
     monkeypatch.setattr(builder, "_depth_statistics", depth)
     actual, acceptance = builder.build_selected_date_bundle(**kwargs, r19_runtime=r19_path)
     reused = actual["reused_parameter_groups_source"]
@@ -206,7 +207,8 @@ def test_r19_groups_are_preserved_without_depth_or_volatility_aggregation(
         expected = (r19["structural_calibration"]["parameter_groups"][name]
                     if name in reused["group_ids"] else baseline["parameter_groups"][name])
         assert actual["parameter_groups"][name] == expected
-    assert set(observed) == set(SUPPORT_IDS) - builder.R19_REUSED_SUPPORTS
+    assert len(observed) == 1
+    assert set(observed[0]) == set(SUPPORT_IDS) - builder.R19_REUSED_SUPPORTS
     assert acceptance["checks"]["all_required_supports_nonempty"]
     assert acceptance["checks"]["r19_groups_preserved_exactly"]
     assert acceptance["bundle_logical_sha256"] == hashlib.sha256(builder.canonical_bytes(actual)).hexdigest()
@@ -233,6 +235,32 @@ def test_r19_reuse_rejects_changed_runtime_and_non_full_inventory(runtime_fixtur
     with pytest.raises(ValueError, match="full 601-date"):
         builder.build_selected_date_bundle(output_root=tmp_path, expected_dates=["2026-04-22"],
             expected_revision="a" * 40, expected_dates_sha256="d" * 64, r19_runtime=r19_path)
+
+
+def test_one_pass_global_supports_match_individual_exact_merge_and_bound_source_arrays(tmp_path, monkeypatch):
+    builder = _load(BUILDER_PATH, "selected_one_pass_global_merge")
+    root = tmp_path / "run"
+    rows = [_publish_day(root, "2026-04-21", 1., "1" * 64),
+            _publish_day(root, "2026-04-22", 3., "2" * 64)]
+    rows = [{**row, "pack_path": Path(row["path"])} for row in rows]
+    names = tuple(name for name in SUPPORT_IDS if name not in builder.R19_REUSED_SUPPORTS)
+    expected = {name: builder._global_support(rows, name) for name in names}
+    calls = []
+    original = builder._selected_runs
+    def selected(path, support_ids, *, kinds):
+        calls.append(path)
+        return original(path, support_ids, kinds=kinds)
+    monkeypatch.setattr(builder, "_selected_runs", selected)
+    actual = dict((name, (run, coverage)) for name, run, coverage in builder._global_supports(rows, names))
+    assert calls == [row["pack_path"] for row in rows]
+    for name in names:
+        a, b = expected[name][0], actual[name][0]
+        np.testing.assert_array_equal(a.values.view(np.uint64), b.values.view(np.uint64))
+        np.testing.assert_array_equal(a.weights.view(np.uint64), b.weights.view(np.uint64))
+        assert a.eligible_observations == b.eligible_observations
+        assert expected[name][1] == actual[name][1]
+    with pytest.raises(ValueError, match="admission budget"):
+        list(builder._global_supports(rows, names, max_source_bytes=1))
 
 
 def test_selected_bundle_accepts_per_date_universe_hashes_and_is_deterministic(
