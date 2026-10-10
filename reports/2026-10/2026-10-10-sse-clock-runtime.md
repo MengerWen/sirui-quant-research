@@ -1,0 +1,37 @@
+# 2026-10-10 沪市每日时钟正式入口验收
+
+正式入口已自动生成当日时钟，无需手工股票清单或独立生成脚本。代码 `b66176663f38fe1421e725666369b0ddd681c427` 在 wenjie 正式环境通过 209 项回归；Windows 通过 208 项、1 项 POSIX 平台测试跳过。真实 clock-only 阶段与选定组合的 1,797 个非零消息段逐值相同，最大差 0。真实沪市评分在取数前因缺独立结构参数停止，未启动。
+
+## 接入与成本
+
+`run_open5m_raw_bank.py --exchange XSHG --date YYYY-MM-DD` 先检查独立 XSHG 结构参数和核参数。通过后，以完整沪市正式字段读取一次输入，截断 09:35，生成时钟，再将完整输入及原始查询回执交给正式 scheduler。第一只股票处理之前配置已写入输出，正式面板指纹包含实际时钟。scheduler 从本次自有本地暂存读取三表，不再重复读取沪市大表；临时目录随退出清理。正式评分还要求接受的 XSHG L1 股票池及报价校验。
+
+默认目标为沪市三表每秒消息条数，深市参考为每通道当日 09:30 前消息最多的 3 只股票，以代码升序处理同量。参考流速使用三表序号曲线，不把选中股票的消息条数当作整个深市通道条数。段宽默认 1 秒。默认规则及纯序号口径的实测偏差见 [真实时钟验收](2026-10-10-sse-clock-estimate-validation.md)。
+
+2026-06-30 自动阶段的深市额外成本：开盘前排名保留 **2,833,434 行**，参考 15 只保留 **2,707,064 行**；含未选中股票及超预算重读实际返回 **24,668,279 行**、传输 **1,076,865,635 字节**、**54 条 SQL**。查询 drain 合计 10.22 秒，排名/参考与观测持久化阶段 14.68 秒。后续同类日可按约 540 万保留行、2,470 万返回行、1.00 GiB 传输、15 秒本地阶段作此次样本外推，不能当作跨日速度保证。沪市已由评分本来需要的完整输入提供，不需要额外完整表读取。
+
+## 输出与缓存身份
+
+配置位于 `<output-root>/sse-clock/<date>/clock.json`，配套为 `clock.identity.json`、`stage.json`、`reference.parquet`、`target.parquet`、`target-message-rates.json`。逐股票观测留在公司服务器；入库配置、哈希、汇总和测试证据。
+
+身份包含：日期、股票池规则、分段宽度、目标计数口径、代码完整 SHA、排他截止时间、输入字段契约、两市因果输入哈希、完整沪市消息流速哈希及配置文件哈希。`--resume` 验证配置和缓存输入；身份不一致拒绝复用。评分续跑还核对新读取的沪市输入，只生成时钟的续跑无需发 SQL。不存在兼容身份时，不能只因文件存在而复用。
+
+`--clock-only --exchange XSHG --date YYYY-MM-DD` 只生成时钟，不进入结构绑定、评分或标签路径。此模式允许从沪市 A 股代码区间发现观测范围，正式评分仍要求已经接受的股票池。仅单日使用此模式，不扩大至全历史。
+
+## 检查与真实运行
+
+合成测试覆盖自动生成、读缓存时不再调用 reader、日期/规则/宽度/版本/输入/文件哈希不一致拒绝、09:30 排名截断、09:35 因果截断、消息计数不含序号空缺、完整三表暂存及查询回执传递，以及 clock-only 在结构参数预检前独立执行。Linux 同时覆盖加速前态、原生沪市重建、完整旧库和 forkserver 回归。
+
+Windows 使用 `scripts/run_windows_pytest.py`，控制台隔离成功；本任务的独立依赖目录提供 Numba，不修改全局环境。日志 [windows-tests.log](2026-10-10-sse-clock-runtime-evidence/windows-tests.log)，208 passed、1 skipped、pytest 20.85 秒。Linux 使用正式 Python 3.14 运行环境，日志 [linux-tests.log](2026-10-10-sse-clock-runtime-evidence/linux-tests.log)，209 passed、pytest 6.40 秒；guard 8.37 秒，内存峰值 0.503 GiB。
+
+真实运行目录 `/home/wenjie/hdd-store/outputs/sirui/sse-clock-runtime-20261010/`。沪市 clock-only 实际 guard **69.529 秒、内存峰值 2.299 GiB**，无 swap/OOM；[clock-only-guard.json](2026-10-10-sse-clock-runtime-evidence/clock-only-guard.json) 包含完整参数、SHA、资源和退出码。沪市消息条数与参照 1,800 格完全相同，参考股票与任务 1 清单完全相同；配置 SHA256 `b20def564589f9d16e0efb2bb05aae22f7fd73b288ea0b2edf13c82af4ff2dec`。
+
+实际同身份续跑成功，guard **11.149 秒、内存峰值 1.790 GiB**，仅读取缓存并计算哈希，配置未改写。无 SQL 路径由合成 reader 调用计数和实际执行代码/回执核对；[resume-guard.json](2026-10-10-sse-clock-runtime-evidence/resume-guard.json) 保存该次命令与资源证据。
+
+`--preflight-only --exchange XSHG --diagnostic-stock 600000` 在 `validate_sse_runtime → resolve_stock_structural_scales → resolve_stock_metadata` 抛出 `SSEStructuralCalibrationRequired`；[preflight.log](2026-10-10-sse-clock-runtime-evidence/preflight.log)。guard 1.180 秒、退出码 1，确认未创建评分输出目录，也没有时钟取数或评分。没有使用深市参数填补 XSHG。
+
+## 启动沪市结构标定前仍缺
+
+接受的 XSHG L1 股票池、报价最小单位校验及其范围；独立沪市 stock_metadata 与九组结构参数的样本/分组/质量证据；独立 XSHG 核标定；冻结日期、窗口、此次时钟契约、输入与代码哈希；以及单独的结构标定运行授权。九组为 f16_priority_scales、f31_bottleneck_threshold、f40_matching_gates、lambda40、lambda42、f85_depth_scale、lambda_RV、z12_depth_scales、p03_depletion_scale。
+
+沪市结构标定、核标定、真实评分与全历史均未启动。仅 wenjie 完成上述运行；wangly 未访问、未同步。

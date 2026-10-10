@@ -1,0 +1,22 @@
+{
+  "identity": {
+    "date": "2026-06-30",
+    "pool_rule": "sse-all-szse-pre0930-top3-per-channel-v1",
+    "segment_seconds": 1.0,
+    "code_revision": "b66176663f38fe1421e725666369b0ddd681c427",
+    "cutoff_exclusive": "2026-06-30 09:35:00",
+    "fields": [
+      "seq",
+      "channel_no",
+      "code",
+      "data_time"
+    ],
+    "target_rate_basis": "messages",
+    "input_hashes": {
+      "reference": "28009457a9244d82dfecb29b599472ac1bfd8887e3187eeb5c8e0574680e459f",
+      "target": "09674a44cd47b4f2dea52d86731a0e824977e9455a57d9d6f0480ff2dbfa37d1",
+      "message_rates": "a9691df985be7956bca1aa4f9fa302dcf5d47bea9e2d4749b90ce9e5f93a00e1"
+    }
+  },
+  "profile_sha256": "b20def564589f9d16e0efb2bb05aae22f7fd73b288ea0b2edf13c82af4ff2dec"
+}
