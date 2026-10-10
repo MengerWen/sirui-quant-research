@@ -1,0 +1,9 @@
+{
+  "checks_passed": true,
+  "source_revision": "62820538e5b71eae1dfa9122604eeba40ad1cd86",
+  "source_hashes_current": true,
+  "consumer_index_source_rows_current": true,
+  "preexisting_modified_files_unchanged": 23,
+  "json_and_report_links_valid": true,
+  "business_tests_run": false
+}

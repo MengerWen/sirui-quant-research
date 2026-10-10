@@ -1,0 +1,71 @@
+{
+  "observed_at": "2026-10-10T01:25:07.936948+00:00",
+  "account": "wangly",
+  "home": "/home/wangly",
+  "root": "/home/wangly/src/sirui-quant-research",
+  "head": "5e1b5cf9f0587597522adfb58eb07a9ff5f0e220",
+  "branch": "main",
+  "fetch_remote": "git@github.com:MengerWen/sirui-quant-research.git",
+  "push_remote": "git@github.com:MengerWen/sirui-quant-research.git",
+  "github_main": "983a3c2619073213e7e9fd96211769615972b76c",
+  "status": "",
+  "worktrees": "worktree /home/wangly/src/sirui-quant-research\nHEAD 5e1b5cf9f0587597522adfb58eb07a9ff5f0e220\nbranch refs/heads/main",
+  "submodules": "",
+  "ignored_count": 88,
+  "ignored_paths_first_30": [
+    "lv2_snapshot_workspace/src/__pycache__/sirui_trading_window.cpython-314.pyc",
+    "lv2_snapshot_workspace/src/snapshot/__pycache__/__init__.cpython-314.pyc",
+    "lv2_snapshot_workspace/src/snapshot/__pycache__/auction.cpython-314.pyc",
+    "lv2_snapshot_workspace/src/snapshot/__pycache__/events.cpython-314.pyc",
+    "lv2_snapshot_workspace/src/snapshot/__pycache__/io.cpython-314.pyc",
+    "lv2_snapshot_workspace/src/snapshot/__pycache__/order_semantics.cpython-314.pyc",
+    "lv2_snapshot_workspace/src/snapshot/__pycache__/orderbook.cpython-314.pyc",
+    "lv2_snapshot_workspace/src/snapshot/__pycache__/paths.cpython-314.pyc",
+    "lv2_snapshot_workspace/src/snapshot/__pycache__/query_plan.cpython-314.pyc",
+    "lv2_snapshot_workspace/src/snapshot/__pycache__/scheduler.cpython-314.pyc",
+    "lv2_snapshot_workspace/src/snapshot/__pycache__/sessions.cpython-314.pyc",
+    "lv2_snapshot_workspace/src/snapshot/__pycache__/snapshot.cpython-314.pyc",
+    "lv2_snapshot_workspace/src/snapshot/__pycache__/storage_policy.cpython-314.pyc",
+    "scripts/__pycache__/_grouped_calibration_checkpoints.cpython-314.pyc",
+    "scripts/__pycache__/_grouped_calibration_execution.cpython-314.pyc",
+    "scripts/__pycache__/_trading_window.cpython-314.pyc",
+    "scripts/__pycache__/build_grouped_calibration_precheck_panel.cpython-314.pyc",
+    "scripts/__pycache__/calibrate_kernel_scales.cpython-314.pyc",
+    "scripts/__pycache__/continue_grouped_calibration_precheck.cpython-314.pyc",
+    "scripts/__pycache__/fetch_grouped_calibration_precheck_rqdata.cpython-314.pyc",
+    "scripts/__pycache__/run_grouped_calibration_precheck_analysis.cpython-314.pyc",
+    "scripts/__pycache__/run_grouped_kernel_calibration.cpython-314.pyc",
+    "scripts/__pycache__/run_guarded.cpython-314.pyc",
+    "scripts/__pycache__/run_open5m_kernel_calibration_szse_history.cpython-314.pyc",
+    "\"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/__pycache__/__init__.cpython-314.pyc\"",
+    "\"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/__pycache__/algorithm_purpose_factors.cpython-314.pyc\"",
+    "\"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/__pycache__/cancel_lag_distribution.cpython-314.pyc\"",
+    "\"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/__pycache__/cancel_phase_factors.cpython-314.pyc\"",
+    "\"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/__pycache__/cancel_phase_registry.cpython-314.pyc\"",
+    "\"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/__pycache__/config.cpython-314.pyc\""
+  ],
+  "processes": [
+    {
+      "pid": 353476,
+      "command": "/usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only",
+      "cwd": "/home/wangly"
+    },
+    {
+      "pid": 532229,
+      "command": "/home/wangly/.vscode-server/code-645f29cc3176500b4b5762ba887cf2a7f0ffdf2c --cli-data-dir /home/wangly/.vscode-server/cli agent host",
+      "cwd": "/home/wangly"
+    },
+    {
+      "pid": 1323529,
+      "command": "bash -s",
+      "cwd": "/home/wangly"
+    },
+    {
+      "pid": 1323530,
+      "command": "/usr/bin/python3.14 -",
+      "cwd": "/home/wangly"
+    }
+  ],
+  "checkout_references": [],
+  "reference_read_errors": []
+}

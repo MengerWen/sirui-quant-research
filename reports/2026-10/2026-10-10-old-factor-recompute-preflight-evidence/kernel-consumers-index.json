@@ -1,0 +1,715 @@
+{
+  "search_pattern": "\\b(?:theta_wall_seconds|theta_events|theta_qty|theta_price_ticks|theta_bbo_ticks|theta_marketability_ticks|theta_price|c_price|theta_wall)\\b",
+  "matching_source_lines": 394,
+  "files": {
+    "因子/algobench/src/algobench/algorithm_purpose_factors.py": "5322a229d2d5292aacf81df089d1f39237c86b0f6f08b331c606c93ba208b830",
+    "因子/algobench/src/algobench/formal_aggregation.py": "84dae37da48f7b2fbce24888a42dd9cfbcb229deef9000f2d4266c696eb49224",
+    "因子/algobench/src/algobench/formal_bbo_matching.py": "654b778cb59513342894cd7039201ea391db5be69501e1b2a7c160cdeaa7120a",
+    "因子/algobench/src/algobench/formal_bbo_response_features.py": "4649ce1a8e2108db2dae25baa8c2e547a6ed80629c7cfcb16760bc2d5b747dce",
+    "因子/algobench/src/algobench/formal_cancel_primitives.py": "9ace490ce8fefde7c4cf8fe45d2f2a82d23e8c3889394fdb83aab5df00026582",
+    "因子/algobench/src/algobench/formal_chains.py": "1b094c46e5a0560830bff935bd733e1af49e466ca96ce1bd645960dfe34e7784",
+    "因子/algobench/src/algobench/formal_engine.py": "6ca593750b5c279a159ea4fcada73a15c79da2b3ed07600c4f51dd660fd17e0c",
+    "因子/algobench/src/algobench/formal_f40_candidates.py": "e56228165c64a0e08a0b6ba3a70a8ac9cf730c3580b822858221794af1eb7738",
+    "因子/algobench/src/algobench/formal_pair_reducers.py": "5e67cb723194503d4576c366cae11fe63db4e744d0656876515beacae3eaf1ec",
+    "因子/algobench/src/algobench/formal_pairing.py": "611695a5bf85c3eab20363ff3d49294884b889ec7736886be26959b9d7de6c52",
+    "因子/algobench/src/algobench/formal_primitives.py": "e9a4fb984ab6de683848045ffcbb89a61d3af59b30e4b883753545c6d889f781",
+    "因子/algobench/src/algobench/formal_real_data_calibration.py": "b55cf471a1be0086e7b1885b1b47cdff48d96efc6a8596af81552066c3d95e00",
+    "因子/algobench/src/algobench/formal_recovery.py": "ee50f5045116f7afc6b6bac83798437862c46b918770051db0c701c548984067",
+    "因子/algobench/src/algobench/formal_response_actions.py": "85f2da38ce6d055f5b20ceff1948549450e1ccea3f46af9547e9a403b535cd7e",
+    "因子/algobench/src/algobench/formal_response_audit.py": "db47d06247d32efe1aa7a08b24cb65dc87d36c140233cde1712156f34294ebff",
+    "因子/algobench/src/algobench/formal_response_engine.py": "22471645fc702638707ca74f439e590493b7ec95882400e22baa31c133819f28",
+    "因子/algobench/src/algobench/formal_response_templates.py": "f7f4920549f6285d01ae3c40653e70124eaa808266ca5fea0ed386b471039ac4",
+    "因子/algobench/src/algobench/formal_scorers.py": "560049088636d822d8532a75b752c2ba651443ffca00d0f5949876f3a1dfeb36",
+    "因子/algobench/src/algobench/formal_scoring_workspace.py": "9515f048d927793a1e77a00eb63336706d9346aea16eaf190ff3772ba13f1e06",
+    "因子/algobench/src/algobench/formal_structural_binding.py": "9deb45a5e683c15af2a94e802a92cac15f596a3926b87354a47743b2c9c63b0a",
+    "因子/algobench/src/algobench/formal_structural_calibration.py": "dbe2ceac37271c8ed9c0f626ac34dacc6878392cc9cac0500f29abf2be113312",
+    "因子/algobench/src/algobench/grouped_calibration_precheck.py": "859c13981bf7d8a7b258f173b54cd46228833b9bff21eb312a7571cac552d46c"
+  },
+  "functions": {
+    "因子/algobench/src/algobench/algorithm_purpose_factors.py": {
+      "build_shared_retreat_profile": [
+        97,
+        178
+      ]
+    },
+    "因子/algobench/src/algobench/formal_aggregation.py": {
+      "HorizonSpec": [
+        95
+      ],
+      "HorizonSpec.__post_init__": [
+        110,
+        111
+      ],
+      "HorizonSpec.horizon_seconds": [
+        122
+      ],
+      "kernel_horizon_seconds": [
+        601,
+        607
+      ]
+    },
+    "因子/algobench/src/algobench/formal_bbo_matching.py": {
+      "BboResponseInputs.prepare_pairs": [
+        701,
+        723,
+        728
+      ],
+      "BboResponseCollector._consume_grouped": [
+        831,
+        841,
+        842
+      ]
+    },
+    "因子/algobench/src/algobench/formal_bbo_response_features.py": {
+      "_linear_features": [
+        13,
+        30
+      ]
+    },
+    "因子/algobench/src/algobench/formal_cancel_primitives.py": {
+      "score_cancel_primitives": [
+        65,
+        68,
+        86,
+        88
+      ]
+    },
+    "因子/algobench/src/algobench/formal_chains.py": {
+      "build_aggressive_clusters": [
+        386,
+        387,
+        388,
+        396,
+        397,
+        398
+      ],
+      "_volume_alignment": [
+        706,
+        714
+      ],
+      "_volume_alignment_rows": [
+        721,
+        730
+      ]
+    },
+    "因子/algobench/src/algobench/formal_engine.py": {
+      "ScoreParameters": [
+        243,
+        244,
+        246,
+        247,
+        248,
+        249,
+        250
+      ],
+      "ScoreParameters.__post_init__": [
+        280,
+        281,
+        283,
+        284,
+        285,
+        286,
+        287
+      ],
+      "ScoreParameters.from_mapping": [
+        350,
+        365,
+        366,
+        368,
+        369,
+        370,
+        372,
+        373,
+        375,
+        377,
+        378,
+        380,
+        382,
+        383
+      ],
+      "FormalFactorEngine._count_proxy_retreat_profile": [
+        2326
+      ],
+      "FormalFactorEngine.run_stock_day": [
+        2636,
+        3030,
+        3033,
+        3249,
+        3259
+      ],
+      "_merge_intraday_gate_parameters": [
+        4228,
+        4229,
+        4230,
+        4231,
+        4232,
+        4233,
+        4255,
+        4256,
+        4257,
+        4258,
+        4259,
+        4260,
+        4265
+      ]
+    },
+    "因子/algobench/src/algobench/formal_f40_candidates.py": {
+      "_linear_features": [
+        14,
+        41
+      ],
+      "linear_candidate_blocks": [
+        64,
+        65
+      ]
+    },
+    "因子/algobench/src/algobench/formal_pair_reducers.py": {
+      "PairScoreSignature": [
+        161,
+        162,
+        163,
+        164
+      ],
+      "PairScoreSignature.from_parameters": [
+        184,
+        185,
+        186,
+        187,
+        190,
+        191
+      ],
+      "PairScoreSignature.cache_key": [
+        207,
+        208,
+        209,
+        210
+      ],
+      "_BurstReducer.consume": [
+        1227,
+        1230
+      ],
+      "_BurstReducer.finish": [
+        1362
+      ],
+      "_ArrayBurstReducer.consume": [
+        1563,
+        1564
+      ],
+      "_ArrayBurstReducer.finish": [
+        1690
+      ],
+      "PairReducerSink._score_view_signature": [
+        2688,
+        2689,
+        2690,
+        2691
+      ],
+      "PairReducerSink._score_view_signature_arrays": [
+        2758,
+        2759,
+        2767,
+        2773,
+        2785,
+        2792,
+        2800,
+        2854
+      ]
+    },
+    "因子/algobench/src/algobench/formal_pairing.py": {
+      "score_candidate_components": [
+        2039,
+        2040,
+        2041,
+        2042,
+        2043,
+        2078,
+        2079,
+        2080,
+        2084,
+        2087,
+        2089
+      ],
+      "iter_scored_pair_frames": [
+        2201,
+        2202,
+        2203,
+        2204,
+        2205,
+        2244,
+        2245,
+        2246,
+        2247,
+        2248,
+        2249,
+        2250,
+        2251
+      ]
+    },
+    "因子/algobench/src/algobench/formal_primitives.py": {
+      "time_kernels": [
+        251,
+        252,
+        288,
+        289,
+        293
+      ]
+    },
+    "因子/algobench/src/algobench/formal_real_data_calibration.py": {
+      "_structural_pair_reducer_sink": [
+        69,
+        70,
+        71,
+        72,
+        81,
+        82,
+        83
+      ]
+    },
+    "因子/algobench/src/algobench/formal_recovery.py": {
+      "_recovery_kernel": [
+        56,
+        77
+      ],
+      "_reference": [
+        127
+      ],
+      "_reference.rank": [
+        140
+      ],
+      "build_recovery_primitives": [
+        152,
+        153,
+        193,
+        198
+      ]
+    },
+    "因子/algobench/src/algobench/formal_response_actions.py": {
+      "_replacement_features": [
+        22,
+        45,
+        49,
+        50
+      ],
+      "encoded_response_actions": [
+        96,
+        103,
+        196
+      ]
+    },
+    "因子/algobench/src/algobench/formal_response_audit.py": {
+      "response_winner_summary": [
+        224,
+        226
+      ],
+      "prepare_response_winner_audit": [
+        230,
+        234
+      ],
+      "_response_winner_summary": [
+        237,
+        241
+      ],
+      "verify_response_winners": [
+        292,
+        293
+      ]
+    },
+    "因子/algobench/src/algobench/formal_response_engine.py": {
+      "ResponseKernelSignature": [
+        477,
+        478
+      ],
+      "ResponseKernelSignature.from_parameters": [
+        484,
+        485,
+        487
+      ],
+      "ResponseActionProfileSignature": [
+        502
+      ],
+      "response_reduction_semantics": [
+        1704
+      ],
+      "response_query_cache_key": [
+        1761
+      ],
+      "_response_time_kernel_hybrid_exact": [
+        2524,
+        2525,
+        2554,
+        2562
+      ],
+      "_response_time_kernel_hybrid_batch_impl": [
+        2587,
+        2588
+      ],
+      "_response_time_kernel_hybrid_exact_array": [
+        2608,
+        2609,
+        2630
+      ],
+      "ResponseBatchEvaluator._build_time_weighted_node_bounds": [
+        3342,
+        3346
+      ],
+      "ResponseBatchEvaluator._time_weighted_batch_lookup": [
+        4191,
+        4192
+      ],
+      "ResponseBatchEvaluator._batch_action_profiles": [
+        4606,
+        4613,
+        4616
+      ],
+      "ResponseBatchEvaluator._scan_impact_chunk": [
+        6135,
+        6136,
+        6138
+      ],
+      "ResponseBatchEvaluator._node_group_upper_bound": [
+        6921,
+        6925,
+        6932,
+        6936,
+        6979,
+        6980
+      ],
+      "_response_action_profile_values": [
+        7153
+      ],
+      "response_action_profile_values": [
+        7166,
+        7178,
+        7181
+      ],
+      "response_retreat_profile_array": [
+        7220,
+        7227,
+        7237
+      ]
+    },
+    "因子/algobench/src/algobench/formal_response_templates.py": {
+      "<module>": [
+        230,
+        231
+      ],
+      "response_price_action_strength": [
+        274,
+        281,
+        283
+      ],
+      "response_marketability_gain": [
+        324,
+        331,
+        333
+      ],
+      "response_pair_quality": [
+        362,
+        363,
+        364,
+        382
+      ],
+      "response_event_action_kernel": [
+        422,
+        423,
+        433,
+        434
+      ],
+      "build_response_action_table": [
+        1065,
+        1066,
+        1067,
+        1075,
+        1079
+      ],
+      "_build_response_action_table_reference": [
+        1084,
+        1153,
+        1154,
+        1155
+      ],
+      "_score_response_factor_bank_reference": [
+        1339,
+        1340,
+        1414,
+        1415
+      ],
+      "_score_response_factor_bank_kernel": [
+        1524,
+        1525,
+        1637,
+        1639
+      ],
+      "_score_response_factor_bank_indexed_kernel": [
+        1984,
+        1985,
+        2112,
+        2115,
+        2229,
+        2231
+      ],
+      "score_response_factor_bank": [
+        2531,
+        2532,
+        2547,
+        2548,
+        2720,
+        2721,
+        2735,
+        2736
+      ],
+      "prewarm_response_factor_bank_kernel": [
+        2839,
+        2840
+      ]
+    },
+    "因子/algobench/src/algobench/formal_scorers.py": {
+      "_incremental_cancel_scores": [
+        285,
+        286
+      ],
+      "score_near_touch_fleeting": [
+        353
+      ],
+      "score_queue_priority_component": [
+        640,
+        641,
+        642,
+        644,
+        689,
+        695
+      ],
+      "score_response_template": [
+        741,
+        742,
+        743,
+        772,
+        773,
+        774,
+        788,
+        789
+      ],
+      "score_repricing_run": [
+        1418
+      ],
+      "score_bbo_following_run": [
+        1439
+      ],
+      "score_cost_saving_run": [
+        1456
+      ],
+      "score_aggressive_escalation_run": [
+        1481
+      ],
+      "score_active_revision_cycle": [
+        1611,
+        1614,
+        1631
+      ],
+      "score_cost_improving_completed_cycle": [
+        1753
+      ],
+      "_score_f40_staged_paths": [
+        1775,
+        1776
+      ],
+      "score_iceberg_like_replenishment": [
+        1903,
+        1907
+      ],
+      "_scored_pair_edges": [
+        2357,
+        2358,
+        2359,
+        2360,
+        2361
+      ],
+      "_iter_scored_pair_edges": [
+        2399,
+        2400,
+        2401,
+        2402,
+        2403
+      ],
+      "_aggressive_cluster_artifact.build": [
+        2764,
+        2765,
+        2766
+      ],
+      "_marketability_by_order": [
+        3185
+      ],
+      "_marketability_by_order.build": [
+        3259
+      ],
+      "_execution_speed_by_order": [
+        3283,
+        3284
+      ],
+      "_execution_speed_by_order.build": [
+        3373,
+        3374
+      ],
+      "_best_split_groups": [
+        3979
+      ],
+      "_best_merge_groups": [
+        4030
+      ],
+      "_reallocation_group_score_arrays": [
+        4057,
+        4065
+      ],
+      "_best_group_prefixes_impl": [
+        4081,
+        4143
+      ],
+      "_best_split_group_view": [
+        4194,
+        4205,
+        4236
+      ],
+      "_best_merge_group_view": [
+        4290,
+        4301,
+        4332
+      ],
+      "_reallocation_group_score": [
+        4436,
+        4448
+      ],
+      "_burst_evidence.close_edges": [
+        4492,
+        4495
+      ],
+      "_burst_evidence": [
+        4563
+      ],
+      "build_pair_stream_array_transform.transform": [
+        5018,
+        5019,
+        5055
+      ],
+      "build_pair_stream_transform.transform": [
+        5455
+      ],
+      "_response_action_profile": [
+        5879,
+        5880
+      ],
+      "_two_sided_leg_quality": [
+        6251,
+        6252,
+        6258,
+        6260
+      ],
+      "_unified_response_scores_for_edges": [
+        6321
+      ],
+      "_causal_cost_references": [
+        6589
+      ],
+      "_hybrid_kernel_values": [
+        6833,
+        6839
+      ],
+      "_hybrid_kernel": [
+        6955,
+        6956
+      ],
+      "_marketability_for_order": [
+        7016
+      ],
+      "_v1_score_subhuman_latency_cancel": [
+        7226
+      ],
+      "_v1_score_near_touch_fleeting": [
+        7333
+      ]
+    },
+    "因子/algobench/src/algobench/formal_scoring_workspace.py": {
+      "pair_score_key": [
+        54,
+        55,
+        56,
+        60,
+        61
+      ],
+      "cluster_cache_key": [
+        100,
+        101,
+        102
+      ]
+    },
+    "因子/algobench/src/algobench/formal_structural_binding.py": {
+      "<module>": [
+        14
+      ],
+      "overlay_structural_scales": [
+        73
+      ]
+    },
+    "因子/algobench/src/algobench/formal_structural_calibration.py": {
+      "StructuralCalibrationParameters": [
+        90,
+        91,
+        92,
+        93
+      ],
+      "_f40_weighted_blocks": [
+        726,
+        739,
+        740,
+        741,
+        742
+      ],
+      "build_f40_candidates": [
+        820,
+        821,
+        825,
+        826
+      ],
+      "_p03_depletions_python": [
+        1362,
+        1363,
+        1367
+      ],
+      "p03_depletions": [
+        1375,
+        1376,
+        1387
+      ],
+      "_scored_local_best_edges": [
+        1416,
+        1417,
+        1418,
+        1419
+      ],
+      "_f42_best_responses": [
+        1764,
+        1769,
+        1793,
+        1795,
+        1818,
+        1820,
+        1853,
+        1854
+      ],
+      "collect_structural_calibration_observations": [
+        1934,
+        1935,
+        1940,
+        1941,
+        1951
+      ]
+    },
+    "因子/algobench/src/algobench/grouped_calibration_precheck.py": {
+      "<module>": [
+        17,
+        18,
+        19
+      ]
+    }
+  },
+  "scope": "Top-level algobench Python modules; formal production callers reviewed separately. Roles identify use families and include declarations."
+}

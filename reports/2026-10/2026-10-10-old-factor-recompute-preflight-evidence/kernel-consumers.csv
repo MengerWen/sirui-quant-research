@@ -1,0 +1,395 @@
+file,line,scope,fields,roles,source
+因子/algobench/src/algobench/algorithm_purpose_factors.py,97,build_shared_retreat_profile,c_price,weight,"c_price: float,"
+因子/algobench/src/algobench/algorithm_purpose_factors.py,178,build_shared_retreat_profile,c_price,weight,"c_price=float(c_price),"
+因子/algobench/src/algobench/formal_aggregation.py,95,HorizonSpec,theta_wall_seconds,window_or_upper_bound,theta_wall_seconds: float
+因子/algobench/src/algobench/formal_aggregation.py,110,HorizonSpec.__post_init__,theta_wall_seconds,window_or_upper_bound,"""theta_wall_seconds"","
+因子/algobench/src/algobench/formal_aggregation.py,111,HorizonSpec.__post_init__,theta_wall_seconds,window_or_upper_bound,"_positive(self.theta_wall_seconds, ""theta_wall_seconds""),"
+因子/algobench/src/algobench/formal_aggregation.py,122,HorizonSpec.horizon_seconds,theta_wall_seconds,window_or_upper_bound,"theta_wall_seconds=self.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_aggregation.py,601,kernel_horizon_seconds,theta_wall_seconds,window_or_upper_bound,"theta_wall_seconds: float,"
+因子/algobench/src/algobench/formal_aggregation.py,607,kernel_horizon_seconds,theta_wall_seconds,window_or_upper_bound,"theta = _positive(theta_wall_seconds, ""theta_wall_seconds"")"
+因子/algobench/src/algobench/formal_bbo_matching.py,701,BboResponseInputs.prepare_pairs,c_price,weight,"profile = (params.c_price, params.c_quantity_reduction)"
+因子/algobench/src/algobench/formal_bbo_matching.py,723,BboResponseInputs.prepare_pairs,c_price,weight,"aggressive = -np.expm1(-np.maximum(directed, 0) / params.c_price)"
+因子/algobench/src/algobench/formal_bbo_matching.py,728,BboResponseInputs.prepare_pairs,c_price,weight,"c_price=params.c_price, c_quantity_reduction=params.c_quantity_reduction)"
+因子/algobench/src/algobench/formal_bbo_matching.py,831,BboResponseCollector._consume_grouped,"theta_events,theta_wall_seconds",weight,"float(self.params.theta_wall_seconds), float(self.params.theta_events))"
+因子/algobench/src/algobench/formal_bbo_matching.py,841,BboResponseCollector._consume_grouped,theta_wall_seconds,weight,kernel = np.exp(-.5 * (wall / self.params.theta_wall_seconds) ** self.params.p
+因子/algobench/src/algobench/formal_bbo_matching.py,842,BboResponseCollector._consume_grouped,theta_events,weight,-.5 * (gap / self.params.theta_events) ** self.params.p)
+因子/algobench/src/algobench/formal_bbo_response_features.py,13,_linear_features,"theta_events,theta_wall",weight,"action_ts, delta, theta_wall, theta_events):"
+因子/algobench/src/algobench/formal_bbo_response_features.py,30,_linear_features,"theta_events,theta_wall",weight,exponent[count] = -.5 * (wall / theta_wall) - .5 * (gap / theta_events)
+因子/algobench/src/algobench/formal_cancel_primitives.py,65,score_cancel_primitives,"theta_events,theta_wall",weight,"def score_cancel_primitives(primitives: CancelPrimitives, *, theta_wall: float, theta_events: float, p: float, kind: str) -> np.ndarray:"
+因子/algobench/src/algobench/formal_cancel_primitives.py,68,score_cancel_primitives,"theta_events,theta_wall",weight,"if any(not math.isfinite(x) or x <= 0 for x in (theta_wall, theta_events, p)):"
+因子/algobench/src/algobench/formal_cancel_primitives.py,86,score_cancel_primitives,theta_wall,weight,energy = (wall[used]/theta_wall)**p
+因子/algobench/src/algobench/formal_cancel_primitives.py,88,score_cancel_primitives,theta_events,weight,"energy = .5*(energy + (np.maximum(gap[used]-1., 0.)/theta_events)**p)"
+因子/algobench/src/algobench/formal_chains.py,386,build_aggressive_clusters,theta_wall_seconds,weight,"theta_wall_seconds: float,"
+因子/algobench/src/algobench/formal_chains.py,387,build_aggressive_clusters,theta_events,weight,"theta_events: float,"
+因子/algobench/src/algobench/formal_chains.py,388,build_aggressive_clusters,theta_qty,weight,"theta_qty: float,"
+因子/algobench/src/algobench/formal_chains.py,396,build_aggressive_clusters,theta_wall_seconds,weight,"wall_scale = _positive(theta_wall_seconds, ""theta_wall_seconds"")"
+因子/algobench/src/algobench/formal_chains.py,397,build_aggressive_clusters,theta_events,weight,"event_scale = _positive(theta_events, ""theta_events"")"
+因子/algobench/src/algobench/formal_chains.py,398,build_aggressive_clusters,theta_qty,weight,"qty_scale = _positive(theta_qty, ""theta_qty"")"
+因子/algobench/src/algobench/formal_chains.py,706,_volume_alignment,theta_qty,weight,"def _volume_alignment(group: pd.DataFrame, theta_qty: float) -> float:"
+因子/algobench/src/algobench/formal_chains.py,714,_volume_alignment,theta_qty,weight,math.exp(-abs(math.log(submitted / recent)) / theta_qty)
+因子/algobench/src/algobench/formal_chains.py,721,_volume_alignment_rows,theta_qty,weight,"theta_qty: float,"
+因子/algobench/src/algobench/formal_chains.py,730,_volume_alignment_rows,theta_qty,weight,math.exp(-abs(math.log(submitted / recent)) / theta_qty)
+因子/algobench/src/algobench/formal_engine.py,243,ScoreParameters,theta_wall_seconds,parameter_binding,theta_wall_seconds: float
+因子/algobench/src/algobench/formal_engine.py,244,ScoreParameters,theta_events,parameter_binding,theta_events: float
+因子/algobench/src/algobench/formal_engine.py,246,ScoreParameters,theta_qty,parameter_binding,theta_qty: float = 1.0
+因子/algobench/src/algobench/formal_engine.py,247,ScoreParameters,theta_price,parameter_binding,theta_price: float = 1.0
+因子/algobench/src/algobench/formal_engine.py,248,ScoreParameters,theta_bbo_ticks,parameter_binding,theta_bbo_ticks: float = 1.0
+因子/algobench/src/algobench/formal_engine.py,249,ScoreParameters,theta_marketability_ticks,parameter_binding,theta_marketability_ticks: float = 1.0
+因子/algobench/src/algobench/formal_engine.py,250,ScoreParameters,c_price,parameter_binding,c_price: float = 1.0
+因子/algobench/src/algobench/formal_engine.py,280,ScoreParameters.__post_init__,theta_wall_seconds,parameter_binding,"""theta_wall_seconds"","
+因子/algobench/src/algobench/formal_engine.py,281,ScoreParameters.__post_init__,theta_events,parameter_binding,"""theta_events"","
+因子/algobench/src/algobench/formal_engine.py,283,ScoreParameters.__post_init__,theta_qty,parameter_binding,"""theta_qty"","
+因子/algobench/src/algobench/formal_engine.py,284,ScoreParameters.__post_init__,theta_price,parameter_binding,"""theta_price"","
+因子/algobench/src/algobench/formal_engine.py,285,ScoreParameters.__post_init__,theta_bbo_ticks,parameter_binding,"""theta_bbo_ticks"","
+因子/algobench/src/algobench/formal_engine.py,286,ScoreParameters.__post_init__,theta_marketability_ticks,parameter_binding,"""theta_marketability_ticks"","
+因子/algobench/src/algobench/formal_engine.py,287,ScoreParameters.__post_init__,c_price,parameter_binding,"""c_price"","
+因子/algobench/src/algobench/formal_engine.py,350,ScoreParameters.from_mapping,theta_wall_seconds,parameter_binding,"wall = _mapping_number(values, ""theta_wall_seconds"", default=theta_time)"
+因子/algobench/src/algobench/formal_engine.py,365,ScoreParameters.from_mapping,theta_wall_seconds,parameter_binding,"theta_wall_seconds=wall,"
+因子/algobench/src/algobench/formal_engine.py,366,ScoreParameters.from_mapping,theta_events,parameter_binding,"theta_events=_mapping_number(values, ""theta_events"", default=1.0),"
+因子/algobench/src/algobench/formal_engine.py,368,ScoreParameters.from_mapping,theta_qty,parameter_binding,"theta_qty=_mapping_number(values, ""theta_qty"", default=1.0),"
+因子/algobench/src/algobench/formal_engine.py,369,ScoreParameters.from_mapping,theta_price,parameter_binding,"theta_price=_mapping_number(values, ""theta_price"", default=1.0),"
+因子/algobench/src/algobench/formal_engine.py,370,ScoreParameters.from_mapping,theta_bbo_ticks,parameter_binding,theta_bbo_ticks=_mapping_number(
+因子/algobench/src/algobench/formal_engine.py,372,ScoreParameters.from_mapping,theta_bbo_ticks,parameter_binding,"""theta_bbo_ticks"","
+因子/algobench/src/algobench/formal_engine.py,373,ScoreParameters.from_mapping,theta_price,parameter_binding,"default=_mapping_number(values, ""theta_price"", default=1.0),"
+因子/algobench/src/algobench/formal_engine.py,375,ScoreParameters.from_mapping,theta_marketability_ticks,parameter_binding,theta_marketability_ticks=_mapping_number(
+因子/algobench/src/algobench/formal_engine.py,377,ScoreParameters.from_mapping,theta_marketability_ticks,parameter_binding,"""theta_marketability_ticks"","
+因子/algobench/src/algobench/formal_engine.py,378,ScoreParameters.from_mapping,theta_price,parameter_binding,"default=_mapping_number(values, ""theta_price"", default=1.0),"
+因子/algobench/src/algobench/formal_engine.py,380,ScoreParameters.from_mapping,c_price,parameter_binding,c_price=_mapping_number(
+因子/algobench/src/algobench/formal_engine.py,382,ScoreParameters.from_mapping,c_price,parameter_binding,"""c_price"","
+因子/algobench/src/algobench/formal_engine.py,383,ScoreParameters.from_mapping,theta_price,parameter_binding,"default=_mapping_number(values, ""theta_price"", default=1.0),"
+因子/algobench/src/algobench/formal_engine.py,2326,FormalFactorEngine._count_proxy_retreat_profile,c_price,parameter_binding,"c_price=float(parameters.c_price),"
+因子/algobench/src/algobench/formal_engine.py,2636,FormalFactorEngine.run_stock_day,theta_wall_seconds,parameter_binding,"theta_wall_seconds=params.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_engine.py,3030,FormalFactorEngine.run_stock_day,"theta_bbo_ticks,theta_marketability_ticks",parameter_binding,"context_options = {""depth_scale"": scales[""depth_scale""], ""marketability_scale_ticks"": common_params.theta_marketability_ticks, ""book_decay_ticks"": common_params.theta_bbo_ticks}"
+因子/algobench/src/algobench/formal_engine.py,3033,FormalFactorEngine.run_stock_day,"theta_events,theta_wall,theta_wall_seconds",parameter_binding,"theta_wall=common_params.theta_wall_seconds, theta_events=common_params.theta_events), phase=""proxy_context"")"
+因子/algobench/src/algobench/formal_engine.py,3249,FormalFactorEngine.run_stock_day,theta_marketability_ticks,parameter_binding,common_params.theta_marketability_ticks)
+因子/algobench/src/algobench/formal_engine.py,3259,FormalFactorEngine.run_stock_day,"theta_events,theta_wall_seconds",parameter_binding,"common_params.theta_wall_seconds, common_params.theta_events,"
+因子/algobench/src/algobench/formal_engine.py,4228,_merge_intraday_gate_parameters,theta_wall_seconds,parameter_binding,"""theta_wall_seconds"","
+因子/algobench/src/algobench/formal_engine.py,4229,_merge_intraday_gate_parameters,theta_events,parameter_binding,"""theta_events"","
+因子/algobench/src/algobench/formal_engine.py,4230,_merge_intraday_gate_parameters,theta_qty,parameter_binding,"""theta_qty"","
+因子/algobench/src/algobench/formal_engine.py,4231,_merge_intraday_gate_parameters,theta_price_ticks,parameter_binding,"""theta_price_ticks"","
+因子/algobench/src/algobench/formal_engine.py,4232,_merge_intraday_gate_parameters,theta_bbo_ticks,parameter_binding,"""theta_bbo_ticks"","
+因子/algobench/src/algobench/formal_engine.py,4233,_merge_intraday_gate_parameters,theta_marketability_ticks,parameter_binding,"""theta_marketability_ticks"","
+因子/algobench/src/algobench/formal_engine.py,4255,_merge_intraday_gate_parameters,theta_wall_seconds,parameter_binding,"""theta_wall_seconds"": resolved[""theta_wall_seconds""],"
+因子/algobench/src/algobench/formal_engine.py,4256,_merge_intraday_gate_parameters,theta_events,parameter_binding,"""theta_events"": resolved[""theta_events""],"
+因子/algobench/src/algobench/formal_engine.py,4257,_merge_intraday_gate_parameters,theta_qty,parameter_binding,"""theta_qty"": resolved[""theta_qty""],"
+因子/algobench/src/algobench/formal_engine.py,4258,_merge_intraday_gate_parameters,"theta_price,theta_price_ticks",parameter_binding,"""theta_price"": resolved[""theta_price_ticks""],"
+因子/algobench/src/algobench/formal_engine.py,4259,_merge_intraday_gate_parameters,theta_bbo_ticks,parameter_binding,"""theta_bbo_ticks"": resolved[""theta_bbo_ticks""],"
+因子/algobench/src/algobench/formal_engine.py,4260,_merge_intraday_gate_parameters,theta_marketability_ticks,parameter_binding,"""theta_marketability_ticks"": resolved[""theta_marketability_ticks""],"
+因子/algobench/src/algobench/formal_engine.py,4265,_merge_intraday_gate_parameters,"theta_price,theta_qty",parameter_binding,"for legacy in (""theta_time"", ""theta_qty"", ""theta_price"", ""theta_other""):"
+因子/algobench/src/algobench/formal_f40_candidates.py,14,_linear_features,"theta_price,theta_wall","weight,window_or_upper_bound","theta_wall, theta_event, theta_price):"
+因子/algobench/src/algobench/formal_f40_candidates.py,41,_linear_features,"theta_price,theta_wall","weight,window_or_upper_bound",base[retained] = -0.5 * (wall / theta_wall) - 0.5 * (gap / theta_event) - distance / theta_price
+因子/algobench/src/algobench/formal_f40_candidates.py,64,linear_candidate_blocks,"theta_events,theta_price_ticks,theta_wall_seconds","weight,window_or_upper_bound","float(parameters.theta_wall_seconds), float(parameters.theta_events), float(parameters.theta_price_ticks))"
+因子/algobench/src/algobench/formal_f40_candidates.py,65,linear_candidate_blocks,theta_qty,"weight,window_or_upper_bound",weight = np.exp((base - np.abs(np.log(ratios)) / parameters.theta_qty) / 3.0)
+因子/algobench/src/algobench/formal_pair_reducers.py,161,PairScoreSignature,theta_wall_seconds,cache_identity,theta_wall_seconds: float
+因子/algobench/src/algobench/formal_pair_reducers.py,162,PairScoreSignature,theta_events,cache_identity,theta_events: float
+因子/algobench/src/algobench/formal_pair_reducers.py,163,PairScoreSignature,theta_qty,cache_identity,theta_qty: float
+因子/algobench/src/algobench/formal_pair_reducers.py,164,PairScoreSignature,theta_price,cache_identity,theta_price: float
+因子/algobench/src/algobench/formal_pair_reducers.py,184,PairScoreSignature.from_parameters,theta_wall_seconds,cache_identity,"theta_wall_seconds=float(getattr(params, ""theta_wall_seconds"")),"
+因子/algobench/src/algobench/formal_pair_reducers.py,185,PairScoreSignature.from_parameters,theta_events,cache_identity,"theta_events=float(getattr(params, ""theta_events"")),"
+因子/algobench/src/algobench/formal_pair_reducers.py,186,PairScoreSignature.from_parameters,theta_qty,cache_identity,"theta_qty=float(getattr(params, ""theta_qty"")),"
+因子/algobench/src/algobench/formal_pair_reducers.py,187,PairScoreSignature.from_parameters,theta_price,cache_identity,theta_price=float(
+因子/algobench/src/algobench/formal_pair_reducers.py,190,PairScoreSignature.from_parameters,theta_price_ticks,cache_identity,"""theta_price_ticks"","
+因子/algobench/src/algobench/formal_pair_reducers.py,191,PairScoreSignature.from_parameters,theta_price,cache_identity,"getattr(params, ""theta_price""),"
+因子/algobench/src/algobench/formal_pair_reducers.py,207,PairScoreSignature.cache_key,theta_wall_seconds,cache_identity,"self.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_pair_reducers.py,208,PairScoreSignature.cache_key,theta_events,cache_identity,"self.theta_events,"
+因子/algobench/src/algobench/formal_pair_reducers.py,209,PairScoreSignature.cache_key,theta_qty,cache_identity,"self.theta_qty,"
+因子/algobench/src/algobench/formal_pair_reducers.py,210,PairScoreSignature.cache_key,theta_price,cache_identity,"self.theta_price,"
+因子/algobench/src/algobench/formal_pair_reducers.py,1227,_BurstReducer.consume,theta_wall_seconds,window_or_upper_bound,(delta_time <= self.spec.signature.theta_wall_seconds * horizon_multiplier)
+因子/algobench/src/algobench/formal_pair_reducers.py,1230,_BurstReducer.consume,theta_events,window_or_upper_bound,<= self.spec.signature.theta_events * horizon_multiplier
+因子/algobench/src/algobench/formal_pair_reducers.py,1362,_BurstReducer.finish,theta_qty,weight,/ self.spec.signature.theta_qty
+因子/algobench/src/algobench/formal_pair_reducers.py,1563,_ArrayBurstReducer.consume,theta_wall_seconds,window_or_upper_bound,(delta_time <= self.spec.signature.theta_wall_seconds * horizon_multiplier)
+因子/algobench/src/algobench/formal_pair_reducers.py,1564,_ArrayBurstReducer.consume,theta_events,window_or_upper_bound,& (delta_events <= self.spec.signature.theta_events * horizon_multiplier)
+因子/algobench/src/algobench/formal_pair_reducers.py,1690,_ArrayBurstReducer.finish,theta_qty,weight,/ self.spec.signature.theta_qty
+因子/algobench/src/algobench/formal_pair_reducers.py,2688,PairReducerSink._score_view_signature,theta_wall_seconds,cache_identity,"theta_wall_seconds=signature.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_pair_reducers.py,2689,PairReducerSink._score_view_signature,theta_events,cache_identity,"theta_events=signature.theta_events,"
+因子/algobench/src/algobench/formal_pair_reducers.py,2690,PairReducerSink._score_view_signature,theta_qty,cache_identity,"theta_qty=signature.theta_qty,"
+因子/algobench/src/algobench/formal_pair_reducers.py,2691,PairReducerSink._score_view_signature,"theta_price,theta_price_ticks",cache_identity,"theta_price_ticks=signature.theta_price,"
+因子/algobench/src/algobench/formal_pair_reducers.py,2758,PairReducerSink._score_view_signature_arrays,theta_wall_seconds,cache_identity,"signature.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_pair_reducers.py,2759,PairReducerSink._score_view_signature_arrays,theta_events,cache_identity,"signature.theta_events,"
+因子/algobench/src/algobench/formal_pair_reducers.py,2767,PairReducerSink._score_view_signature_arrays,theta_wall_seconds,cache_identity,"wall_distance / signature.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_pair_reducers.py,2773,PairReducerSink._score_view_signature_arrays,theta_events,cache_identity,"event_distance / signature.theta_events,"
+因子/algobench/src/algobench/formal_pair_reducers.py,2785,PairReducerSink._score_view_signature_arrays,theta_qty,cache_identity,"signature.theta_qty,"
+因子/algobench/src/algobench/formal_pair_reducers.py,2792,PairReducerSink._score_view_signature_arrays,theta_qty,cache_identity,-quantity_distance / signature.theta_qty
+因子/algobench/src/algobench/formal_pair_reducers.py,2800,PairReducerSink._score_view_signature_arrays,theta_price,cache_identity,"signature.theta_price,"
+因子/algobench/src/algobench/formal_pair_reducers.py,2854,PairReducerSink._score_view_signature_arrays,theta_price,cache_identity,/ signature.theta_price
+因子/algobench/src/algobench/formal_pairing.py,2039,score_candidate_components,theta_wall_seconds,weight,"theta_wall_seconds: float,"
+因子/algobench/src/algobench/formal_pairing.py,2040,score_candidate_components,theta_events,weight,"theta_events: float,"
+因子/algobench/src/algobench/formal_pairing.py,2041,score_candidate_components,theta_qty,weight,"theta_qty: float,"
+因子/algobench/src/algobench/formal_pairing.py,2042,score_candidate_components,theta_price,weight,"theta_price: float | None = None,"
+因子/algobench/src/algobench/formal_pairing.py,2043,score_candidate_components,theta_price_ticks,weight,"theta_price_ticks: float | None = None,"
+因子/algobench/src/algobench/formal_pairing.py,2078,score_candidate_components,theta_wall_seconds,weight,"wall_scale = _positive(theta_wall_seconds, ""theta_wall_seconds"")"
+因子/algobench/src/algobench/formal_pairing.py,2079,score_candidate_components,theta_events,weight,"event_scale = _positive(theta_events, ""theta_events"")"
+因子/algobench/src/algobench/formal_pairing.py,2080,score_candidate_components,theta_qty,weight,"qty_scale = _positive(theta_qty, ""theta_qty"")"
+因子/algobench/src/algobench/formal_pairing.py,2084,score_candidate_components,"theta_price,theta_price_ticks",weight,theta_price_ticks if has_lane_price else theta_price
+因子/algobench/src/algobench/formal_pairing.py,2087,score_candidate_components,theta_price,weight,price_scale_value = theta_price
+因子/algobench/src/algobench/formal_pairing.py,2089,score_candidate_components,"theta_price,theta_price_ticks",weight,"""theta_price_ticks"" if has_lane_price else ""theta_price"""
+因子/algobench/src/algobench/formal_pairing.py,2201,iter_scored_pair_frames,theta_wall_seconds,weight,"theta_wall_seconds: float,"
+因子/algobench/src/algobench/formal_pairing.py,2202,iter_scored_pair_frames,theta_events,weight,"theta_events: float,"
+因子/algobench/src/algobench/formal_pairing.py,2203,iter_scored_pair_frames,theta_qty,weight,"theta_qty: float,"
+因子/algobench/src/algobench/formal_pairing.py,2204,iter_scored_pair_frames,theta_price,weight,"theta_price: float | None = None,"
+因子/algobench/src/algobench/formal_pairing.py,2205,iter_scored_pair_frames,theta_price_ticks,weight,"theta_price_ticks: float | None = None,"
+因子/algobench/src/algobench/formal_pairing.py,2244,iter_scored_pair_frames,theta_wall_seconds,weight,"theta_wall_seconds=theta_wall_seconds,"
+因子/algobench/src/algobench/formal_pairing.py,2245,iter_scored_pair_frames,theta_events,weight,"theta_events=theta_events,"
+因子/algobench/src/algobench/formal_pairing.py,2246,iter_scored_pair_frames,theta_qty,weight,"theta_qty=theta_qty,"
+因子/algobench/src/algobench/formal_pairing.py,2247,iter_scored_pair_frames,theta_price,weight,"theta_price=theta_price,"
+因子/algobench/src/algobench/formal_pairing.py,2248,iter_scored_pair_frames,theta_price_ticks,weight,theta_price_ticks=(
+因子/algobench/src/algobench/formal_pairing.py,2249,iter_scored_pair_frames,theta_price_ticks,weight,theta_price_ticks
+因子/algobench/src/algobench/formal_pairing.py,2250,iter_scored_pair_frames,theta_price_ticks,weight,if theta_price_ticks is not None
+因子/algobench/src/algobench/formal_pairing.py,2251,iter_scored_pair_frames,theta_price,weight,else theta_price
+因子/algobench/src/algobench/formal_primitives.py,251,time_kernels,theta_wall_seconds,weight,"theta_wall_seconds: float,"
+因子/algobench/src/algobench/formal_primitives.py,252,time_kernels,theta_events,weight,"theta_events: float,"
+因子/algobench/src/algobench/formal_primitives.py,288,time_kernels,theta_wall_seconds,weight,"wall = stretched_exponential_kernel(wall_distance, theta=theta_wall_seconds, p=p)"
+因子/algobench/src/algobench/formal_primitives.py,289,time_kernels,theta_events,weight,"event = stretched_exponential_kernel(event_distance, theta=theta_events, p=p)"
+因子/algobench/src/algobench/formal_primitives.py,293,time_kernels,theta_events,weight,"theta=theta_events if theta_activity is None else theta_activity,"
+因子/algobench/src/algobench/formal_real_data_calibration.py,69,_structural_pair_reducer_sink,theta_wall_seconds,parameter_binding,"theta_wall_seconds=parameters.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_real_data_calibration.py,70,_structural_pair_reducer_sink,theta_events,parameter_binding,"theta_events=parameters.theta_events,"
+因子/algobench/src/algobench/formal_real_data_calibration.py,71,_structural_pair_reducer_sink,theta_qty,parameter_binding,"theta_qty=parameters.theta_qty,"
+因子/algobench/src/algobench/formal_real_data_calibration.py,72,_structural_pair_reducer_sink,"theta_price,theta_price_ticks",parameter_binding,"theta_price=parameters.theta_price_ticks,"
+因子/algobench/src/algobench/formal_real_data_calibration.py,81,_structural_pair_reducer_sink,theta_wall_seconds,parameter_binding,"params = ScoreParameters(theta_wall_seconds=parameters.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_real_data_calibration.py,82,_structural_pair_reducer_sink,"theta_events,theta_qty",parameter_binding,"theta_events=parameters.theta_events, theta_qty=parameters.theta_qty,"
+因子/algobench/src/algobench/formal_real_data_calibration.py,83,_structural_pair_reducer_sink,"c_price,theta_price,theta_price_ticks",parameter_binding,"theta_price=parameters.theta_price_ticks, c_price=parameters.theta_price_ticks,"
+因子/algobench/src/algobench/formal_recovery.py,56,_recovery_kernel,"theta_events,theta_wall",window_or_upper_bound,"def _recovery_kernel(times, seq, strengths, depths, order_positions, sides, visible_qty, lookback_ns, theta_wall, theta_events):"
+因子/algobench/src/algobench/formal_recovery.py,77,_recovery_kernel,"theta_events,theta_wall",weight,"priorities[side, pos] = math.log(strength) + .5 * ((times[pos] - times[0]) / 1e9 / theta_wall + (seq[pos] - seq[0]) / theta_events)"
+因子/algobench/src/algobench/formal_recovery.py,127,_reference,"theta_events,theta_wall",window_or_upper_bound,"def _reference(times, seq, strengths, depths, positions, sides, visible, lookback, theta_wall, theta_events):"
+因子/algobench/src/algobench/formal_recovery.py,140,_reference.rank,"theta_events,theta_wall",weight,"return (math.log(strengths[side, e]) + .5 * ((times[e] - times[0]) / 1e9 / theta_wall + (seq[e] - seq[0]) / theta_events), times[e], seq[e], -e)"
+因子/algobench/src/algobench/formal_recovery.py,152,build_recovery_primitives,"theta_events,theta_wall",weight,"def build_recovery_primitives(event_prestate: pd.DataFrame, market_impacts: pd.DataFrame, *, theta_wall: float = 1.9476383052001007, theta_events: float = 24785.500802472394, max_latency_seconds: float = 3.11, reference: bool = False) -> RecoveryPrimitives:"
+因子/algobench/src/algobench/formal_recovery.py,153,build_recovery_primitives,"theta_events,theta_wall",weight,"if not all(np.isfinite(v) and v > 0 for v in (theta_wall, theta_events, max_latency_seconds)):"
+因子/algobench/src/algobench/formal_recovery.py,193,build_recovery_primitives,"theta_events,theta_wall",weight,"winners, depletion, added, observed = kernel(times, seq, strengths, depths, positions, sides, visible, int(max_latency_seconds * 1e9), theta_wall, theta_events)"
+因子/algobench/src/algobench/formal_recovery.py,198,build_recovery_primitives,"theta_events,theta_wall",weight,"weighted[chosen] = strengths[sides[chosen], selected] * np.exp(-.5 * ((times[positions[chosen]] - times[selected]) / 1e9 / theta_wall + (seq[positions[chosen]] - seq[selected]) / theta_events))"
+因子/algobench/src/algobench/formal_response_actions.py,22,_replacement_features,"theta_events,theta_price,theta_qty,theta_wall",weight,"new_price, bbo, buy, market, theta_wall, theta_events, theta_qty, theta_price, theta_market):"
+因子/algobench/src/algobench/formal_response_actions.py,45,_replacement_features,"theta_events,theta_qty,theta_wall",weight,strength = math.sqrt(math.exp(-t / theta_wall) * math.exp(-e / theta_events)) * math.exp(-residual / theta_qty)
+因子/algobench/src/algobench/formal_response_actions.py,49,_replacement_features,theta_price,weight,"values[1, i] = min(max(1.0 - math.exp(-max(directed[i], 0.0) / theta_price), 0.0), 1.0)"
+因子/algobench/src/algobench/formal_response_actions.py,50,_replacement_features,theta_price,weight,"values[4, i] = min(max(1.0 - math.exp(-max(-directed[i], 0.0) / theta_price), 0.0), 1.0)"
+因子/algobench/src/algobench/formal_response_actions.py,96,encoded_response_actions,"theta_events,theta_qty,theta_wall_seconds",weight,"def encoded_response_actions(lifecycle, prestate, edges, *, theta_wall_seconds, theta_events, theta_qty):"
+因子/algobench/src/algobench/formal_response_actions.py,103,encoded_response_actions,"theta_events,theta_qty,theta_wall_seconds",weight,"for value in (theta_wall_seconds, theta_events, theta_qty)):"
+因子/algobench/src/algobench/formal_response_actions.py,196,encoded_response_actions,"theta_events,theta_qty,theta_wall_seconds",weight,"bbo, edge_side == ""B"", market, float(theta_wall_seconds), float(theta_events), float(theta_qty),"
+因子/algobench/src/algobench/formal_response_audit.py,224,response_winner_summary,"theta_events,theta_wall_seconds",weight,"def response_winner_summary(frame, theta_wall_seconds, theta_events):"
+因子/algobench/src/algobench/formal_response_audit.py,226,response_winner_summary,"theta_events,theta_wall_seconds",weight,"return _response_winner_summary(frame, theta_wall_seconds, theta_events,"
+因子/algobench/src/algobench/formal_response_audit.py,230,prepare_response_winner_audit,"theta_events,theta_wall_seconds",weight,"def prepare_response_winner_audit(frame, theta_wall_seconds, theta_events, *, date, code):"
+因子/algobench/src/algobench/formal_response_audit.py,234,prepare_response_winner_audit,"theta_events,theta_wall_seconds",weight,"return prepared, _response_winner_summary(canonical, theta_wall_seconds, theta_events, identity)"
+因子/algobench/src/algobench/formal_response_audit.py,237,_response_winner_summary,"theta_events,theta_wall_seconds",weight,"def _response_winner_summary(frame, theta_wall_seconds, theta_events, identity):"
+因子/algobench/src/algobench/formal_response_audit.py,241,_response_winner_summary,"theta_events,theta_wall_seconds",weight,"theta_wall_seconds=float(theta_wall_seconds), theta_events=float(theta_events),"
+因子/algobench/src/algobench/formal_response_audit.py,292,verify_response_winners,theta_wall_seconds,weight,"kernel = np.sqrt(exponential_array_exact(-frame.wall_seconds.to_numpy()/summary[""theta_wall_seconds""])"
+因子/algobench/src/algobench/formal_response_audit.py,293,verify_response_winners,theta_events,weight,"* exponential_array_exact(-frame.event_distance.to_numpy()/summary[""theta_events""]))"
+因子/algobench/src/algobench/formal_response_engine.py,477,ResponseKernelSignature,theta_wall_seconds,cache_identity,theta_wall_seconds: float
+因子/algobench/src/algobench/formal_response_engine.py,478,ResponseKernelSignature,theta_events,cache_identity,theta_events: float
+因子/algobench/src/algobench/formal_response_engine.py,484,ResponseKernelSignature.from_parameters,theta_wall_seconds,cache_identity,theta_wall_seconds=float(
+因子/algobench/src/algobench/formal_response_engine.py,485,ResponseKernelSignature.from_parameters,theta_wall_seconds,cache_identity,"getattr(params, ""theta_wall_seconds"")"
+因子/algobench/src/algobench/formal_response_engine.py,487,ResponseKernelSignature.from_parameters,theta_events,cache_identity,"theta_events=float(getattr(params, ""theta_events"")),"
+因子/algobench/src/algobench/formal_response_engine.py,502,ResponseActionProfileSignature,c_price,cache_identity,c_price: float = 0.0
+因子/algobench/src/algobench/formal_response_engine.py,1704,response_reduction_semantics,c_price,weight,"c_price=float(getattr(params, ""c_price"")),"
+因子/algobench/src/algobench/formal_response_engine.py,1761,response_query_cache_key,c_price,cache_identity,"c_price=float(getattr(params, ""c_price"")),"
+因子/algobench/src/algobench/formal_response_engine.py,2524,_response_time_kernel_hybrid_exact,theta_wall_seconds,weight,"theta_wall_seconds: float,"
+因子/algobench/src/algobench/formal_response_engine.py,2525,_response_time_kernel_hybrid_exact,theta_events,weight,"theta_events: float,"
+因子/algobench/src/algobench/formal_response_engine.py,2554,_response_time_kernel_hybrid_exact,theta_wall_seconds,weight,wall_distance / float(theta_wall_seconds)
+因子/algobench/src/algobench/formal_response_engine.py,2562,_response_time_kernel_hybrid_exact,theta_events,weight,event_distance / float(theta_events)
+因子/algobench/src/algobench/formal_response_engine.py,2587,_response_time_kernel_hybrid_batch_impl,theta_wall_seconds,weight,"theta_wall_seconds=wall_scale,"
+因子/algobench/src/algobench/formal_response_engine.py,2588,_response_time_kernel_hybrid_batch_impl,theta_events,weight,"theta_events=event_scale,"
+因子/algobench/src/algobench/formal_response_engine.py,2608,_response_time_kernel_hybrid_exact_array,theta_wall_seconds,weight,"theta_wall_seconds: float,"
+因子/algobench/src/algobench/formal_response_engine.py,2609,_response_time_kernel_hybrid_exact_array,theta_events,weight,"theta_events: float,"
+因子/algobench/src/algobench/formal_response_engine.py,2630,_response_time_kernel_hybrid_exact_array,"theta_events,theta_wall_seconds",weight,"float(theta_wall_seconds), float(theta_events), float(p),"
+因子/algobench/src/algobench/formal_response_engine.py,3342,ResponseBatchEvaluator._build_time_weighted_node_bounds,theta_wall_seconds,weight,/ kernel.theta_wall_seconds
+因子/algobench/src/algobench/formal_response_engine.py,3346,ResponseBatchEvaluator._build_time_weighted_node_bounds,theta_events,weight,/ kernel.theta_events
+因子/algobench/src/algobench/formal_response_engine.py,4191,ResponseBatchEvaluator._time_weighted_batch_lookup,theta_wall_seconds,weight,"theta_wall_seconds=kernel.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_response_engine.py,4192,ResponseBatchEvaluator._time_weighted_batch_lookup,theta_events,weight,"theta_events=kernel.theta_events,"
+因子/algobench/src/algobench/formal_response_engine.py,4606,ResponseBatchEvaluator._batch_action_profiles,c_price,weight,"signature.c_price,"
+因子/algobench/src/algobench/formal_response_engine.py,4613,ResponseBatchEvaluator._batch_action_profiles,c_price,weight,-aggressive_evidence / signature.c_price
+因子/algobench/src/algobench/formal_response_engine.py,4616,ResponseBatchEvaluator._batch_action_profiles,c_price,weight,-retreat_price_evidence / signature.c_price
+因子/algobench/src/algobench/formal_response_engine.py,6135,ResponseBatchEvaluator._scan_impact_chunk,theta_wall_seconds,weight,theta_wall_seconds=(
+因子/algobench/src/algobench/formal_response_engine.py,6136,ResponseBatchEvaluator._scan_impact_chunk,theta_wall_seconds,weight,kernel.theta_wall_seconds
+因子/algobench/src/algobench/formal_response_engine.py,6138,ResponseBatchEvaluator._scan_impact_chunk,theta_events,weight,"theta_events=kernel.theta_events,"
+因子/algobench/src/algobench/formal_response_engine.py,6921,ResponseBatchEvaluator._node_group_upper_bound,theta_wall_seconds,weight,/ kernel.theta_wall_seconds
+因子/algobench/src/algobench/formal_response_engine.py,6925,ResponseBatchEvaluator._node_group_upper_bound,theta_events,weight,/ kernel.theta_events
+因子/algobench/src/algobench/formal_response_engine.py,6932,ResponseBatchEvaluator._node_group_upper_bound,theta_wall_seconds,weight,0.5e-6 / kernel.theta_wall_seconds
+因子/algobench/src/algobench/formal_response_engine.py,6936,ResponseBatchEvaluator._node_group_upper_bound,theta_events,weight,action_exponent += 0.5 / kernel.theta_events
+因子/algobench/src/algobench/formal_response_engine.py,6979,ResponseBatchEvaluator._node_group_upper_bound,theta_wall_seconds,weight,"theta_wall_seconds=kernel.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_response_engine.py,6980,ResponseBatchEvaluator._node_group_upper_bound,theta_events,weight,"theta_events=kernel.theta_events,"
+因子/algobench/src/algobench/formal_response_engine.py,7153,_response_action_profile_values,c_price,weight,"c_price=signature.c_price,"
+因子/algobench/src/algobench/formal_response_engine.py,7166,response_action_profile_values,c_price,weight,"c_price: float = 1.0,"
+因子/algobench/src/algobench/formal_response_engine.py,7178,response_action_profile_values,c_price,weight,"sat(max(directed, 0.0), c=c_price) if directed is not None else 0.0"
+因子/algobench/src/algobench/formal_response_engine.py,7181,response_action_profile_values,c_price,weight,"sat(max(-directed, 0.0), c=c_price) if directed is not None else 0.0"
+因子/algobench/src/algobench/formal_response_engine.py,7220,response_retreat_profile_array,c_price,weight,"c_price: float = 1.0,"
+因子/algobench/src/algobench/formal_response_engine.py,7227,response_retreat_profile_array,c_price,weight,"sat(0.0, c=float(c_price))"
+因子/algobench/src/algobench/formal_response_engine.py,7237,response_retreat_profile_array,c_price,weight,"-np.maximum(-directed[finite_directed], 0.0) / float(c_price)"
+因子/algobench/src/algobench/formal_response_templates.py,230,<module>,theta_price_ticks,weight,"""theta_price_ticks"": THETA_PRICE_TICKS,"
+因子/algobench/src/algobench/formal_response_templates.py,231,<module>,theta_marketability_ticks,weight,"""theta_marketability_ticks"": THETA_MARKETABILITY_TICKS,"
+因子/algobench/src/algobench/formal_response_templates.py,274,response_price_action_strength,theta_price_ticks,weight,"theta_price_ticks: float = THETA_PRICE_TICKS,"
+因子/algobench/src/algobench/formal_response_templates.py,281,response_price_action_strength,theta_price_ticks,weight,theta = float(theta_price_ticks)
+因子/algobench/src/algobench/formal_response_templates.py,283,response_price_action_strength,theta_price_ticks,weight,"raise ValueError(""theta_price_ticks must be positive"")"
+因子/algobench/src/algobench/formal_response_templates.py,324,response_marketability_gain,theta_marketability_ticks,weight,"theta_marketability_ticks: float = THETA_MARKETABILITY_TICKS,"
+因子/algobench/src/algobench/formal_response_templates.py,331,response_marketability_gain,theta_marketability_ticks,weight,theta = float(theta_marketability_ticks)
+因子/algobench/src/algobench/formal_response_templates.py,333,response_marketability_gain,theta_marketability_ticks,weight,"raise ValueError(""theta_marketability_ticks must be positive"")"
+因子/algobench/src/algobench/formal_response_templates.py,362,response_pair_quality,theta_wall_seconds,weight,"theta_wall_seconds: float,"
+因子/algobench/src/algobench/formal_response_templates.py,363,response_pair_quality,theta_events,weight,"theta_events: float,"
+因子/algobench/src/algobench/formal_response_templates.py,364,response_pair_quality,theta_qty,weight,"theta_qty: float,"
+因子/algobench/src/algobench/formal_response_templates.py,382,response_pair_quality,"theta_events,theta_qty,theta_wall_seconds",weight,"scales = (float(theta_wall_seconds), float(theta_events), float(theta_qty))"
+因子/algobench/src/algobench/formal_response_templates.py,422,response_event_action_kernel,theta_wall_seconds,weight,"theta_wall_seconds: float,"
+因子/algobench/src/algobench/formal_response_templates.py,423,response_event_action_kernel,theta_events,weight,"theta_events: float,"
+因子/algobench/src/algobench/formal_response_templates.py,433,response_event_action_kernel,theta_wall_seconds,weight,math.exp(-delta_seconds / float(theta_wall_seconds))
+因子/algobench/src/algobench/formal_response_templates.py,434,response_event_action_kernel,theta_events,weight,* math.exp(-delta_events / float(theta_events))
+因子/algobench/src/algobench/formal_response_templates.py,1065,build_response_action_table,theta_wall_seconds,weight,"theta_wall_seconds: float,"
+因子/algobench/src/algobench/formal_response_templates.py,1066,build_response_action_table,theta_events,weight,"theta_events: float,"
+因子/algobench/src/algobench/formal_response_templates.py,1067,build_response_action_table,theta_qty,weight,"theta_qty: float,"
+因子/algobench/src/algobench/formal_response_templates.py,1075,build_response_action_table,"theta_events,theta_qty,theta_wall_seconds",weight,"theta_wall_seconds=theta_wall_seconds, theta_events=theta_events, theta_qty=theta_qty)"
+因子/algobench/src/algobench/formal_response_templates.py,1079,build_response_action_table,"theta_events,theta_qty,theta_wall_seconds",weight,"theta_wall_seconds=theta_wall_seconds, theta_events=theta_events, theta_qty=theta_qty,"
+因子/algobench/src/algobench/formal_response_templates.py,1084,_build_response_action_table_reference,"theta_events,theta_qty,theta_wall_seconds",weight,"theta_wall_seconds, theta_events, theta_qty, encoded_only=False):"
+因子/algobench/src/algobench/formal_response_templates.py,1153,_build_response_action_table_reference,theta_wall_seconds,weight,"theta_wall_seconds=theta_wall_seconds,"
+因子/algobench/src/algobench/formal_response_templates.py,1154,_build_response_action_table_reference,theta_events,weight,"theta_events=theta_events,"
+因子/algobench/src/algobench/formal_response_templates.py,1155,_build_response_action_table_reference,theta_qty,weight,"theta_qty=theta_qty,"
+因子/algobench/src/algobench/formal_response_templates.py,1339,_score_response_factor_bank_reference,theta_wall_seconds,weight,"theta_wall_seconds: float,"
+因子/algobench/src/algobench/formal_response_templates.py,1340,_score_response_factor_bank_reference,theta_events,weight,"theta_events: float,"
+因子/algobench/src/algobench/formal_response_templates.py,1414,_score_response_factor_bank_reference,theta_wall_seconds,weight,"theta_wall_seconds=theta_wall_seconds,"
+因子/algobench/src/algobench/formal_response_templates.py,1415,_score_response_factor_bank_reference,theta_events,weight,"theta_events=theta_events,"
+因子/algobench/src/algobench/formal_response_templates.py,1524,_score_response_factor_bank_kernel,theta_wall_seconds,weight,"theta_wall_seconds: float,"
+因子/algobench/src/algobench/formal_response_templates.py,1525,_score_response_factor_bank_kernel,theta_events,weight,"theta_events: float,"
+因子/algobench/src/algobench/formal_response_templates.py,1637,_score_response_factor_bank_kernel,theta_wall_seconds,weight,math.exp(-(delta_ns / 1e9) / theta_wall_seconds)
+因子/algobench/src/algobench/formal_response_templates.py,1639,_score_response_factor_bank_kernel,theta_events,weight,-(int(action_seq[action_index]) - sequence) / theta_events
+因子/algobench/src/algobench/formal_response_templates.py,1984,_score_response_factor_bank_indexed_kernel,theta_wall_seconds,weight,"theta_wall_seconds: float,"
+因子/algobench/src/algobench/formal_response_templates.py,1985,_score_response_factor_bank_indexed_kernel,theta_events,weight,"theta_events: float,"
+因子/algobench/src/algobench/formal_response_templates.py,2112,_score_response_factor_bank_indexed_kernel,theta_wall_seconds,weight,math.exp(-(delta_ns / 1e9) / theta_wall_seconds)
+因子/algobench/src/algobench/formal_response_templates.py,2115,_score_response_factor_bank_indexed_kernel,theta_events,weight,/ theta_events
+因子/algobench/src/algobench/formal_response_templates.py,2229,_score_response_factor_bank_indexed_kernel,theta_wall_seconds,weight,math.exp(-(delta_ns / 1e9) / theta_wall_seconds)
+因子/algobench/src/algobench/formal_response_templates.py,2231,_score_response_factor_bank_indexed_kernel,theta_events,weight,-(sequence - int(event_seq[event_index])) / theta_events
+因子/algobench/src/algobench/formal_response_templates.py,2531,score_response_factor_bank,theta_wall_seconds,weight,"theta_wall_seconds: float,"
+因子/algobench/src/algobench/formal_response_templates.py,2532,score_response_factor_bank,theta_events,weight,"theta_events: float,"
+因子/algobench/src/algobench/formal_response_templates.py,2547,score_response_factor_bank,theta_wall_seconds,weight,"theta_wall_seconds=theta_wall_seconds,"
+因子/algobench/src/algobench/formal_response_templates.py,2548,score_response_factor_bank,theta_events,weight,"theta_events=theta_events,"
+因子/algobench/src/algobench/formal_response_templates.py,2720,score_response_factor_bank,theta_wall_seconds,weight,"float(theta_wall_seconds),"
+因子/algobench/src/algobench/formal_response_templates.py,2721,score_response_factor_bank,theta_events,weight,"float(theta_events),"
+因子/algobench/src/algobench/formal_response_templates.py,2735,score_response_factor_bank,theta_wall_seconds,weight,"float(theta_wall_seconds),"
+因子/algobench/src/algobench/formal_response_templates.py,2736,score_response_factor_bank,theta_events,weight,"float(theta_events),"
+因子/algobench/src/algobench/formal_response_templates.py,2839,prewarm_response_factor_bank_kernel,theta_wall_seconds,weight,"theta_wall_seconds=1.0,"
+因子/algobench/src/algobench/formal_response_templates.py,2840,prewarm_response_factor_bank_kernel,theta_events,weight,"theta_events=10.0,"
+因子/algobench/src/algobench/formal_scorers.py,285,_incremental_cancel_scores,"theta_wall,theta_wall_seconds",weight,"values = score_cancel_primitives(primitives, theta_wall=params.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_scorers.py,286,_incremental_cancel_scores,theta_events,weight,"theta_events=params.theta_events, p=params.p, kind=kind)"
+因子/algobench/src/algobench/formal_scorers.py,353,score_near_touch_fleeting,theta_bbo_ticks,weight,scores[joint] = fleeting[joint] * (1-marketable[joint]) * np.exp(-distances[joint]/params.theta_bbo_ticks)
+因子/algobench/src/algobench/formal_scorers.py,640,score_queue_priority_component,theta_wall_seconds,weight,"float(params.theta_wall_seconds),"
+因子/algobench/src/algobench/formal_scorers.py,641,score_queue_priority_component,theta_events,weight,"float(params.theta_events),"
+因子/algobench/src/algobench/formal_scorers.py,642,score_queue_priority_component,theta_qty,weight,"float(params.theta_qty),"
+因子/algobench/src/algobench/formal_scorers.py,644,score_queue_priority_component,c_price,weight,"float(params.c_price),"
+因子/algobench/src/algobench/formal_scorers.py,689,score_queue_priority_component,c_price,weight,multiplier[selected] = 1.0 - np.exp(-directed[selected] / params.c_price)
+因子/algobench/src/algobench/formal_scorers.py,695,score_queue_priority_component,c_price,weight,multiplier[price_worse] = 1.0 - np.exp(directed[price_worse] / params.c_price)
+因子/algobench/src/algobench/formal_scorers.py,741,score_response_template,theta_wall_seconds,weight,"float(params.theta_wall_seconds),"
+因子/algobench/src/algobench/formal_scorers.py,742,score_response_template,theta_events,weight,"float(params.theta_events),"
+因子/algobench/src/algobench/formal_scorers.py,743,score_response_template,theta_qty,weight,"float(params.theta_qty),"
+因子/algobench/src/algobench/formal_scorers.py,772,score_response_template,theta_wall_seconds,weight,"theta_wall_seconds=params.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_scorers.py,773,score_response_template,theta_events,weight,"theta_events=params.theta_events,"
+因子/algobench/src/algobench/formal_scorers.py,774,score_response_template,theta_qty,weight,"theta_qty=params.theta_qty,"
+因子/algobench/src/algobench/formal_scorers.py,788,score_response_template,theta_wall_seconds,weight,"theta_wall_seconds=params.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_scorers.py,789,score_response_template,theta_events,weight,"theta_events=params.theta_events,"
+因子/algobench/src/algobench/formal_scorers.py,1418,score_repricing_run,c_price,weight,"* sat(absolute_change, c=params.c_price)"
+因子/algobench/src/algobench/formal_scorers.py,1439,score_bbo_following_run,theta_bbo_ticks,weight,* math.exp(-residual / params.theta_bbo_ticks)
+因子/algobench/src/algobench/formal_scorers.py,1456,score_cost_saving_run,c_price,weight,"* sat(float(chain.saving_price_change_total), c=params.c_price)"
+因子/algobench/src/algobench/formal_scorers.py,1481,score_aggressive_escalation_run,c_price,weight,"sat(float(chain.aggressive_price_change_total), c=params.c_price),"
+因子/algobench/src/algobench/formal_scorers.py,1611,score_active_revision_cycle,theta_bbo_ticks,weight,"bbo_proximity(old_distance, theta_bbo=params.theta_bbo_ticks)"
+因子/algobench/src/algobench/formal_scorers.py,1614,score_active_revision_cycle,theta_bbo_ticks,weight,"bbo_proximity(new_distance, theta_bbo=params.theta_bbo_ticks)"
+因子/algobench/src/algobench/formal_scorers.py,1631,score_active_revision_cycle,c_price,weight,"sat(abs(directed), c=params.c_price)"
+因子/algobench/src/algobench/formal_scorers.py,1753,score_cost_improving_completed_cycle,c_price,weight,"minimum, c=params.c_price * references[""normalizer""]"
+因子/algobench/src/algobench/formal_scorers.py,1775,_score_f40_staged_paths,theta_wall_seconds,weight,"parameters = StructuralCalibrationParameters(theta_wall_seconds=params.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_scorers.py,1776,_score_f40_staged_paths,"theta_events,theta_price,theta_price_ticks,theta_qty",weight,"theta_events=params.theta_events, theta_qty=params.theta_qty, theta_price_ticks=params.theta_price, p=params.p,"
+因子/algobench/src/algobench/formal_scorers.py,1903,score_iceberg_like_replenishment,theta_price,weight,-price_distances / float(params.theta_price)
+因子/algobench/src/algobench/formal_scorers.py,1907,score_iceberg_like_replenishment,theta_qty,weight,/ float(params.theta_qty)
+因子/algobench/src/algobench/formal_scorers.py,2357,_scored_pair_edges,theta_wall_seconds,weight,"theta_wall_seconds=params.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_scorers.py,2358,_scored_pair_edges,theta_events,weight,"theta_events=params.theta_events,"
+因子/algobench/src/algobench/formal_scorers.py,2359,_scored_pair_edges,theta_qty,weight,"theta_qty=params.theta_qty,"
+因子/algobench/src/algobench/formal_scorers.py,2360,_scored_pair_edges,theta_price_ticks,weight,theta_price_ticks=getattr(
+因子/algobench/src/algobench/formal_scorers.py,2361,_scored_pair_edges,"theta_price,theta_price_ticks",weight,"params, ""theta_price_ticks"", params.theta_price"
+因子/algobench/src/algobench/formal_scorers.py,2399,_iter_scored_pair_edges,theta_wall_seconds,weight,"theta_wall_seconds=params.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_scorers.py,2400,_iter_scored_pair_edges,theta_events,weight,"theta_events=params.theta_events,"
+因子/algobench/src/algobench/formal_scorers.py,2401,_iter_scored_pair_edges,theta_qty,weight,"theta_qty=params.theta_qty,"
+因子/algobench/src/algobench/formal_scorers.py,2402,_iter_scored_pair_edges,theta_price_ticks,weight,theta_price_ticks=getattr(
+因子/algobench/src/algobench/formal_scorers.py,2403,_iter_scored_pair_edges,"theta_price,theta_price_ticks",weight,"params, ""theta_price_ticks"", params.theta_price"
+因子/algobench/src/algobench/formal_scorers.py,2764,_aggressive_cluster_artifact.build,theta_wall_seconds,weight,"theta_wall_seconds=params.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_scorers.py,2765,_aggressive_cluster_artifact.build,theta_events,weight,"theta_events=params.theta_events,"
+因子/algobench/src/algobench/formal_scorers.py,2766,_aggressive_cluster_artifact.build,theta_qty,weight,"theta_qty=params.theta_qty,"
+因子/algobench/src/algobench/formal_scorers.py,3185,_marketability_by_order,theta_marketability_ticks,weight,"float(params.theta_marketability_ticks),"
+因子/algobench/src/algobench/formal_scorers.py,3259,_marketability_by_order.build,theta_marketability_ticks,weight,"theta=float(params.theta_marketability_ticks),"
+因子/algobench/src/algobench/formal_scorers.py,3283,_execution_speed_by_order,theta_wall_seconds,weight,"float(params.theta_wall_seconds),"
+因子/algobench/src/algobench/formal_scorers.py,3284,_execution_speed_by_order,theta_events,weight,"float(params.theta_events),"
+因子/algobench/src/algobench/formal_scorers.py,3373,_execution_speed_by_order.build,theta_wall_seconds,weight,"theta_wall_seconds=params.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_scorers.py,3374,_execution_speed_by_order.build,theta_events,weight,"theta_events=params.theta_events,"
+因子/algobench/src/algobench/formal_scorers.py,3979,_best_split_groups,theta_qty,weight,"theta_qty=params.theta_qty,"
+因子/algobench/src/algobench/formal_scorers.py,4030,_best_merge_groups,theta_qty,weight,"theta_qty=params.theta_qty,"
+因子/algobench/src/algobench/formal_scorers.py,4057,_reallocation_group_score_arrays,theta_qty,weight,"theta_qty: float,"
+因子/algobench/src/algobench/formal_scorers.py,4065,_reallocation_group_score_arrays,theta_qty,weight,"/ params_or_positive(theta_qty, ""theta_qty"")"
+因子/algobench/src/algobench/formal_scorers.py,4081,_best_group_prefixes_impl,theta_qty,weight,"theta_qty: float,"
+因子/algobench/src/algobench/formal_scorers.py,4143,_best_group_prefixes_impl,theta_qty,weight,/ theta_qty
+因子/algobench/src/algobench/formal_scorers.py,4194,_best_split_group_view,theta_qty,weight,"theta_qty = params_or_positive(params.theta_qty, ""theta_qty"")"
+因子/algobench/src/algobench/formal_scorers.py,4205,_best_split_group_view,theta_qty,weight,"theta_qty,"
+因子/algobench/src/algobench/formal_scorers.py,4236,_best_split_group_view,theta_qty,weight,/ theta_qty
+因子/algobench/src/algobench/formal_scorers.py,4290,_best_merge_group_view,theta_qty,weight,"theta_qty = params_or_positive(params.theta_qty, ""theta_qty"")"
+因子/algobench/src/algobench/formal_scorers.py,4301,_best_merge_group_view,theta_qty,weight,"theta_qty,"
+因子/algobench/src/algobench/formal_scorers.py,4332,_best_merge_group_view,theta_qty,weight,/ theta_qty
+因子/algobench/src/algobench/formal_scorers.py,4436,_reallocation_group_score,theta_qty,weight,"theta_qty: float,"
+因子/algobench/src/algobench/formal_scorers.py,4448,_reallocation_group_score,theta_qty,weight,"/ params_or_positive(theta_qty, ""theta_qty"")"
+因子/algobench/src/algobench/formal_scorers.py,4492,_burst_evidence.close_edges,theta_wall_seconds,window_or_upper_bound,params.theta_wall_seconds * horizon_multiplier
+因子/algobench/src/algobench/formal_scorers.py,4495,_burst_evidence.close_edges,theta_events,window_or_upper_bound,params.theta_events * horizon_multiplier
+因子/algobench/src/algobench/formal_scorers.py,4563,_burst_evidence,theta_qty,weight,"/ params_or_positive(params.theta_qty, ""theta_qty"")"
+因子/algobench/src/algobench/formal_scorers.py,5018,build_pair_stream_array_transform.transform,theta_wall_seconds,weight,"theta_wall_seconds=params.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_scorers.py,5019,build_pair_stream_array_transform.transform,theta_events,weight,"theta_events=params.theta_events,"
+因子/algobench/src/algobench/formal_scorers.py,5055,build_pair_stream_array_transform.transform,c_price,weight,-evidence / params.c_price
+因子/algobench/src/algobench/formal_scorers.py,5455,build_pair_stream_transform.transform,c_price,weight,"max(direction * float(value), 0.0), c=params.c_price"
+因子/algobench/src/algobench/formal_scorers.py,5879,_response_action_profile,c_price,weight,"aggressive = sat(max(directed, 0.0), c=params.c_price) if directed is not None else 0.0"
+因子/algobench/src/algobench/formal_scorers.py,5880,_response_action_profile,c_price,weight,"retreat_price = sat(max(-directed, 0.0), c=params.c_price) if directed is not None else 0.0"
+因子/algobench/src/algobench/formal_scorers.py,6251,_two_sided_leg_quality,theta_bbo_ticks,weight,old_distance > params.theta_bbo_ticks
+因子/algobench/src/algobench/formal_scorers.py,6252,_two_sided_leg_quality,theta_bbo_ticks,weight,or replacement_distance > params.theta_bbo_ticks
+因子/algobench/src/algobench/formal_scorers.py,6258,_two_sided_leg_quality,theta_bbo_ticks,weight,"bbo_proximity(old_distance, theta_bbo=params.theta_bbo_ticks),"
+因子/algobench/src/algobench/formal_scorers.py,6260,_two_sided_leg_quality,theta_bbo_ticks,weight,"replacement_distance, theta_bbo=params.theta_bbo_ticks"
+因子/algobench/src/algobench/formal_scorers.py,6321,_unified_response_scores_for_edges,c_price,weight,"c_price=float(params.c_price),"
+因子/algobench/src/algobench/formal_scorers.py,6589,_causal_cost_references,theta_wall_seconds,weight,start = cancel_ts - pd.Timedelta(seconds=params.theta_wall_seconds)
+因子/algobench/src/algobench/formal_scorers.py,6833,_hybrid_kernel_values,theta_wall_seconds,weight,"distance[selected] / float(params.theta_wall_seconds),"
+因子/algobench/src/algobench/formal_scorers.py,6839,_hybrid_kernel_values,theta_events,weight,"event_distance / float(params.theta_events),"
+因子/algobench/src/algobench/formal_scorers.py,6955,_hybrid_kernel,theta_wall_seconds,weight,"theta_wall_seconds=params.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_scorers.py,6956,_hybrid_kernel,theta_events,weight,"theta_events=params.theta_events,"
+因子/algobench/src/algobench/formal_scorers.py,7016,_marketability_for_order,theta_marketability_ticks,weight,"theta_ticks=params.theta_marketability_ticks,"
+因子/algobench/src/algobench/formal_scorers.py,7226,_v1_score_subhuman_latency_cancel,theta_wall_seconds,weight,"theta=params.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_scorers.py,7333,_v1_score_near_touch_fleeting,theta_bbo_ticks,weight,-distances[active] / float(params.theta_bbo_ticks)
+因子/algobench/src/algobench/formal_scoring_workspace.py,54,pair_score_key,theta_wall_seconds,cache_identity,"float(getattr(params, ""theta_wall_seconds"")),"
+因子/algobench/src/algobench/formal_scoring_workspace.py,55,pair_score_key,theta_events,cache_identity,"float(getattr(params, ""theta_events"")),"
+因子/algobench/src/algobench/formal_scoring_workspace.py,56,pair_score_key,theta_qty,cache_identity,"float(getattr(params, ""theta_qty"")),"
+因子/algobench/src/algobench/formal_scoring_workspace.py,60,pair_score_key,theta_price_ticks,cache_identity,"""theta_price_ticks"","
+因子/algobench/src/algobench/formal_scoring_workspace.py,61,pair_score_key,theta_price,cache_identity,"getattr(params, ""theta_price""),"
+因子/algobench/src/algobench/formal_scoring_workspace.py,100,cluster_cache_key,theta_wall_seconds,cache_identity,"float(getattr(params, ""theta_wall_seconds"")),"
+因子/algobench/src/algobench/formal_scoring_workspace.py,101,cluster_cache_key,theta_events,cache_identity,"float(getattr(params, ""theta_events"")),"
+因子/algobench/src/algobench/formal_scoring_workspace.py,102,cluster_cache_key,theta_qty,cache_identity,"float(getattr(params, ""theta_qty"")),"
+因子/algobench/src/algobench/formal_structural_binding.py,14,<module>,"theta_bbo_ticks,theta_events,theta_marketability_ticks,theta_price_ticks,theta_qty,theta_wall_seconds",parameter_binding,"KERNEL_FIELDS = (""theta_wall_seconds"", ""theta_events"", ""theta_qty"", ""theta_price_ticks"", ""theta_bbo_ticks"", ""theta_marketability_ticks"")"
+因子/algobench/src/algobench/formal_structural_binding.py,73,overlay_structural_scales,c_price,parameter_binding,"params[""c_price""] = groups[""f16_priority_scales""][""values""][""c_priceprio""]"
+因子/algobench/src/algobench/formal_structural_calibration.py,90,StructuralCalibrationParameters,theta_wall_seconds,weight,theta_wall_seconds: float = 1.9476383052001007
+因子/algobench/src/algobench/formal_structural_calibration.py,91,StructuralCalibrationParameters,theta_events,weight,theta_events: float = 24785.500802472394
+因子/algobench/src/algobench/formal_structural_calibration.py,92,StructuralCalibrationParameters,theta_qty,weight,theta_qty: float = 0.1069152039165119
+因子/algobench/src/algobench/formal_structural_calibration.py,93,StructuralCalibrationParameters,theta_price_ticks,weight,theta_price_ticks: float = 5.7707801635558535
+因子/algobench/src/algobench/formal_structural_calibration.py,726,_f40_weighted_blocks,"theta_events,theta_price_ticks,theta_qty,theta_wall_seconds","weight,window_or_upper_bound","parameters.theta_wall_seconds, parameters.theta_events, parameters.theta_price_ticks, parameters.theta_qty)):"
+因子/algobench/src/algobench/formal_structural_calibration.py,739,_f40_weighted_blocks,theta_wall_seconds,"weight,window_or_upper_bound",weight = np.exp((-0.5 * (wall / parameters.theta_wall_seconds) ** parameters.p
+因子/algobench/src/algobench/formal_structural_calibration.py,740,_f40_weighted_blocks,theta_events,"weight,window_or_upper_bound",-0.5 * (gap / parameters.theta_events) ** parameters.p
+因子/algobench/src/algobench/formal_structural_calibration.py,741,_f40_weighted_blocks,theta_price_ticks,"weight,window_or_upper_bound",-distance / parameters.theta_price_ticks
+因子/algobench/src/algobench/formal_structural_calibration.py,742,_f40_weighted_blocks,theta_qty,"weight,window_or_upper_bound","-np.abs(np.log(index[""quantity""][op] / consumed[ep])) / parameters.theta_qty) / 3.0)"
+因子/algobench/src/algobench/formal_structural_calibration.py,820,build_f40_candidates,"theta_events,theta_price_ticks,theta_wall_seconds","weight,window_or_upper_bound","parameters.theta_wall_seconds, parameters.theta_events, parameters.theta_price_ticks,"
+因子/algobench/src/algobench/formal_structural_calibration.py,821,build_f40_candidates,theta_qty,"weight,window_or_upper_bound","parameters.theta_qty, parameters.p)):"
+因子/algobench/src/algobench/formal_structural_calibration.py,825,build_f40_candidates,theta_qty,"weight,window_or_upper_bound",log_ratio_limit = limit * parameters.theta_qty
+因子/algobench/src/algobench/formal_structural_calibration.py,826,build_f40_candidates,theta_price_ticks,"weight,window_or_upper_bound","weight_envelope = (limit * parameters.theta_price_ticks,"
+因子/algobench/src/algobench/formal_structural_calibration.py,1362,_p03_depletions_python,theta_wall,weight,"theta_wall: float = 1.9476383052001007,"
+因子/algobench/src/algobench/formal_structural_calibration.py,1363,_p03_depletions_python,theta_events,weight,"theta_events: float = 24785.500802472394,"
+因子/algobench/src/algobench/formal_structural_calibration.py,1367,_p03_depletions_python,"theta_events,theta_wall",weight,"theta_wall=theta_wall, theta_events=theta_events, reference=True)"
+因子/algobench/src/algobench/formal_structural_calibration.py,1375,p03_depletions,theta_wall,weight,"theta_wall: float = 1.9476383052001007,"
+因子/algobench/src/algobench/formal_structural_calibration.py,1376,p03_depletions,theta_events,weight,"theta_events: float = 24785.500802472394,"
+因子/algobench/src/algobench/formal_structural_calibration.py,1387,p03_depletions,"theta_events,theta_wall",weight,"theta_wall=theta_wall, theta_events=theta_events, reference=reference,"
+因子/algobench/src/algobench/formal_structural_calibration.py,1416,_scored_local_best_edges,theta_wall_seconds,weight,"theta_wall_seconds=parameters.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_structural_calibration.py,1417,_scored_local_best_edges,theta_events,weight,"theta_events=parameters.theta_events,"
+因子/algobench/src/algobench/formal_structural_calibration.py,1418,_scored_local_best_edges,theta_qty,weight,"theta_qty=parameters.theta_qty,"
+因子/algobench/src/algobench/formal_structural_calibration.py,1419,_scored_local_best_edges,theta_price_ticks,weight,"theta_price_ticks=parameters.theta_price_ticks,"
+因子/algobench/src/algobench/formal_structural_calibration.py,1764,_f42_best_responses,theta_wall_seconds,weight,/ parameters.theta_wall_seconds
+因子/algobench/src/algobench/formal_structural_calibration.py,1769,_f42_best_responses,theta_events,weight,/ parameters.theta_events
+因子/algobench/src/algobench/formal_structural_calibration.py,1793,_f42_best_responses,theta_wall_seconds,weight,* (wall / parameters.theta_wall_seconds) ** parameters.p
+因子/algobench/src/algobench/formal_structural_calibration.py,1795,_f42_best_responses,theta_events,weight,* (event_gap / parameters.theta_events) ** parameters.p
+因子/algobench/src/algobench/formal_structural_calibration.py,1818,_f42_best_responses,theta_wall_seconds,weight,* (wall / parameters.theta_wall_seconds) ** parameters.p
+因子/algobench/src/algobench/formal_structural_calibration.py,1820,_f42_best_responses,theta_events,weight,* (event_gap / parameters.theta_events) ** parameters.p
+因子/algobench/src/algobench/formal_structural_calibration.py,1853,_f42_best_responses,theta_wall_seconds,weight,-0.5 * (wall / parameters.theta_wall_seconds) ** parameters.p
+因子/algobench/src/algobench/formal_structural_calibration.py,1854,_f42_best_responses,theta_events,weight,-0.5 * (event_gap / parameters.theta_events) ** parameters.p
+因子/algobench/src/algobench/formal_structural_calibration.py,1934,collect_structural_calibration_observations,theta_wall_seconds,weight,"all_edges = score_candidate_components(replay.pair_candidates, theta_wall_seconds=parameters.theta_wall_seconds,"
+因子/algobench/src/algobench/formal_structural_calibration.py,1935,collect_structural_calibration_observations,"theta_events,theta_price_ticks,theta_qty",weight,"theta_events=parameters.theta_events, theta_qty=parameters.theta_qty, theta_price_ticks=parameters.theta_price_ticks,"
+因子/algobench/src/algobench/formal_structural_calibration.py,1940,collect_structural_calibration_observations,"theta_events,theta_wall_seconds",weight,"base = ScoreParameters(theta_wall_seconds=parameters.theta_wall_seconds, theta_events=parameters.theta_events,"
+因子/algobench/src/algobench/formal_structural_calibration.py,1941,collect_structural_calibration_observations,"c_price,theta_price,theta_price_ticks,theta_qty",weight,"theta_qty=parameters.theta_qty, theta_price=parameters.theta_price_ticks, c_price=parameters.theta_price_ticks,"
+因子/algobench/src/algobench/formal_structural_calibration.py,1951,collect_structural_calibration_observations,"theta_events,theta_wall,theta_wall_seconds",weight,"depletion = p03_depletions(event_prestate, market_impacts=getattr(replay, ""market_impacts"", None), theta_wall=parameters.theta_wall_seconds, theta_events=parameters.theta_events)"
+因子/algobench/src/algobench/grouped_calibration_precheck.py,17,<module>,"theta_events,theta_price_ticks,theta_qty,theta_wall_seconds",field_definition,"KERNELS = (""theta_wall_seconds"", ""theta_events"", ""theta_qty"", ""theta_price_ticks"","
+因子/algobench/src/algobench/grouped_calibration_precheck.py,18,<module>,"theta_bbo_ticks,theta_marketability_ticks",field_definition,"""theta_bbo_ticks"", ""theta_marketability_ticks"")"
+因子/algobench/src/algobench/grouped_calibration_precheck.py,19,<module>,"theta_bbo_ticks,theta_events,theta_marketability_ticks,theta_price_ticks",field_definition,"INTEGER_KERNELS = (""theta_events"", ""theta_price_ticks"", ""theta_bbo_ticks"", ""theta_marketability_ticks"")"

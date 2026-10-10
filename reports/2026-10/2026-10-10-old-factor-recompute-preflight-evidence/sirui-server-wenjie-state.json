@@ -1,0 +1,76 @@
+{
+  "observed_at": "2026-10-10T01:25:12.513918+00:00",
+  "account": "wenjie",
+  "home": "/home/wenjie",
+  "root": "/home/wenjie/src/sirui-quant-research",
+  "head": "983a3c2619073213e7e9fd96211769615972b76c",
+  "branch": "main",
+  "fetch_remote": "git@github.com:MengerWen/sirui-quant-research.git",
+  "push_remote": "DISABLED_SERVER_PULL_ONLY",
+  "github_main": "983a3c2619073213e7e9fd96211769615972b76c",
+  "status": "",
+  "worktrees": "worktree /home/wenjie/src/sirui-quant-research\nHEAD 983a3c2619073213e7e9fd96211769615972b76c\nbranch refs/heads/main",
+  "submodules": "",
+  "ignored_count": 2300,
+  "ignored_paths_first_30": [
+    ".local-output/outputs/algobench/reports/guard/mlnorf_adapt_e1f318b_20260818T202150Z_4135f53fb9004c4dbe7a301ba1912137.json",
+    ".local-output/outputs/algobench/reports/guard/mlnorf_overlap_401873c_20260818T210326Z_f226276b5726458198cf5bbc9025eb35.json",
+    ".local-output/outputs/algobench/reports/guard/old-factor-acceptance-linux-r01_20260914T185345Z_4b63e0cffcd7432a8b7c5f4a23322b3d.json",
+    ".local-output/outputs/algobench/reports/guard/rawbank-storage-cleanup-20260911_20260911T073404Z_8075bf8b0fa743ac99b1fafcff4f6b6b.json",
+    ".local-output/scratch/locks/heavy_task.lock",
+    ".pytest_cache/.gitignore",
+    ".pytest_cache/CACHEDIR.TAG",
+    ".pytest_cache/README.md",
+    ".pytest_cache/v/cache/lastfailed",
+    ".pytest_cache/v/cache/nodeids",
+    ".pytest_tmp/a/test_backup_failure_retries_af0/events.jsonl",
+    ".pytest_tmp/a/test_backup_failure_retries_af0/scope/cgroup.events",
+    ".pytest_tmp/a/test_backup_failure_retries_af0/scope/cgroup.freeze",
+    ".pytest_tmp/a/test_backup_failure_retries_afcurrent",
+    ".pytest_tmp/a/test_backup_test_thaw_plan_and0/events.jsonl",
+    ".pytest_tmp/a/test_backup_test_thaw_plan_and0/scope/cgroup.events",
+    ".pytest_tmp/a/test_backup_test_thaw_plan_and0/scope/cgroup.freeze",
+    ".pytest_tmp/a/test_backup_test_thaw_plan_andcurrent",
+    ".pytest_tmp/a/test_cgroup_oom_without_sentin0/manifest.path",
+    ".pytest_tmp/a/test_cgroup_oom_without_sentin0/parent/cpu.stat",
+    ".pytest_tmp/a/test_cgroup_oom_without_sentin0/parent/io.stat",
+    ".pytest_tmp/a/test_cgroup_oom_without_sentin0/parent/memory.current",
+    ".pytest_tmp/a/test_cgroup_oom_without_sentin0/parent/memory.events",
+    ".pytest_tmp/a/test_cgroup_oom_without_sentin0/parent/memory.events.local",
+    ".pytest_tmp/a/test_cgroup_oom_without_sentin0/parent/memory.high",
+    ".pytest_tmp/a/test_cgroup_oom_without_sentin0/parent/memory.max",
+    ".pytest_tmp/a/test_cgroup_oom_without_sentin0/parent/memory.peak",
+    ".pytest_tmp/a/test_cgroup_oom_without_sentincurrent",
+    ".pytest_tmp/a/test_closed_day_freeze_records0/cgroup/cgroup.events",
+    ".pytest_tmp/a/test_closed_day_freeze_records0/cgroup/cgroup.freeze"
+  ],
+  "processes": [
+    {
+      "pid": 77858,
+      "command": "/home/wenjie/.vscode-server/code-125df4672b8a6a34975303c6b0baa124e560a4f7 --cli-data-dir /home/wenjie/.vscode-server/cli agent host",
+      "cwd": "/home/wenjie"
+    },
+    {
+      "pid": 1171539,
+      "command": "/home/wenjie/.vscode-server/code-a5b500951314efd502d07465bd138dfbd714a960 --cli-data-dir /home/wenjie/.vscode-server/cli agent host",
+      "cwd": "/home/wenjie"
+    },
+    {
+      "pid": 1982990,
+      "command": "/usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only",
+      "cwd": "/home/wenjie"
+    },
+    {
+      "pid": 2641481,
+      "command": "bash -s",
+      "cwd": "/home/wenjie"
+    },
+    {
+      "pid": 2641482,
+      "command": "/usr/bin/python3.14 -",
+      "cwd": "/home/wenjie"
+    }
+  ],
+  "checkout_references": [],
+  "reference_read_errors": []
+}

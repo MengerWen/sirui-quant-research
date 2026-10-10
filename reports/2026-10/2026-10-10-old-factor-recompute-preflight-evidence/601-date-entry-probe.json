@@ -1,0 +1,19 @@
+{
+  "method": "Execute only the unmodified collection_dates AST function; no dependencies, server calculation or database query",
+  "source_sha256": "9d3298cb89de5248d7ae914de6a16e381ae9e8f9b4d1425eb76965aa1ae097e1",
+  "dates_path": "因子/algobench/configs/open5m_calibration_dates_full_2024_2026q2_v1.txt",
+  "date_count": 601,
+  "dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+  "probes": [
+    {
+      "date": "2025-04-02",
+      "exception": "ValueError",
+      "message": "collection date must belong to the complete authorized 200-date list"
+    },
+    {
+      "date": "2024-12-30",
+      "exception": "ValueError",
+      "message": "collection date must belong to the complete authorized 200-date list"
+    }
+  ]
+}

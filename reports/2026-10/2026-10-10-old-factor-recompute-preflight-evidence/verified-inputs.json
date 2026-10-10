@@ -1,0 +1,36 @@
+{
+  "observed_date": "2026-10-10",
+  "grouped_pack": {
+    "account": "wangly",
+    "formal_entry": "/home/wangly/hdd-store/outputs/sirui/formal-results/grouped-kernel-scales-szse-v1",
+    "resolved_run_root": "/home/wangly/hdd-store/outputs/sirui/published/grouped-kernel-calibration/szse-v1-5e1b5cf9-20261009T160920Z",
+    "sha256sums_exit_code": 0,
+    "sha256sums_verified_files": 22,
+    "pack_json_sha256": "34a71f477c1087471dab61c972866c359a3139c138033178f32e1f75b91ffcf5",
+    "cells_parquet_sha256": "7b50692875ccab4ad3df792d612bc505c9162c3d86f49731a1d833a7ac432d62",
+    "fallback_usage_csv_sha256": "3015a088540d7f98085fd4b2c222c765fa8806a307923d9576e16118981ec95b"
+  },
+  "precheck_panel": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/panel/precheck_panel.parquet",
+    "size_bytes": 969578824,
+    "sha256": "1c1700c32d440c5c2b18387ac20143242254ae866bd3ae774759474a2b96ee9e"
+  },
+  "r19_comparison_shard": {
+    "account": "wenjie",
+    "path": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/shards/date=2026-04-22.parquet",
+    "size_bytes": 8779213,
+    "sha256": "0ebebc3c40cc32fc0ba1ff16858436eb7ff40ac3ec522f35f107f20ca6584883",
+    "parquet_rows": 2889,
+    "parquet_columns": 2226,
+    "factor_values_transferred": false,
+    "formal_column_compatibility_checked": false
+  },
+  "execution": {
+    "wangly_python": "3.14.4",
+    "business_calculation_started": false,
+    "doris_queries_sent": false,
+    "server_checkout_updated": false,
+    "worktrees_created": false,
+    "note": "Live SSH checks of existing hashes, file metadata, Git state and process references only; no factor values, panel or parameter rows copied."
+  }
+}

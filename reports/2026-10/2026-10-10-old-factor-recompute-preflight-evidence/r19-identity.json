@@ -1,0 +1,27 @@
+{
+  "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-09\\2026-09-21-end-to-end-leakage-audit-evidence\\runtime_parameters.json",
+  "file_sha256": "d7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc",
+  "bundle_content_sha256": "40513893b34f31abf82ea5c7e54aa5d3be15456169e05ef0a52cd84f68826f27",
+  "calculated_content_sha256": "40513893b34f31abf82ea5c7e54aa5d3be15456169e05ef0a52cd84f68826f27",
+  "passed": true,
+  "parameters": {
+    "theta_bbo_ticks": 4.328085122666891,
+    "theta_events": 24785.500802472394,
+    "theta_marketability_ticks": 2.8853900817779268,
+    "theta_price_ticks": 5.7707801635558535,
+    "theta_qty": 0.1069152039165119,
+    "theta_wall_seconds": 1.9476383052001007
+  },
+  "structural_date_count": 200,
+  "groups": [
+    "f16_priority_scales",
+    "f31_bottleneck_threshold",
+    "f40_matching_gates",
+    "f85_depth_scale",
+    "lambda40",
+    "lambda42",
+    "lambda_RV",
+    "p03_depletion_scale",
+    "z12_depth_scales"
+  ]
+}

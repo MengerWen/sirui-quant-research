@@ -1,0 +1,61 @@
+{
+  "source_revision": "62820538e5b71eae1dfa9122604eeba40ad1cd86",
+  "source_file_hashes": {
+    "scripts/run_open5m_raw_bank.py": "18f9a44affba88f9bfe953ec52d9a2935ba1b9f388fb3743f1367497ff0db87c",
+    "scripts/run_open5m_selected_date_calibration.py": "9d3298cb89de5248d7ae914de6a16e381ae9e8f9b4d1425eb76965aa1ae097e1",
+    "scripts/run_open5m_real_data_calibration.py": "156ba346d54b9276ec3082434290b64bb26e83a29c1619098e5e19d3ca2bf9d7",
+    "scripts/build_open5m_selected_date_calibration_result.py": "404d0eb14f454f12faa9c7d6fdc9112059cbcdd3acb6523303cc1d0233f4a799",
+    "因子/algobench/src/algobench/formal_structural_binding.py": "9deb45a5e683c15af2a94e802a92cac15f596a3926b87354a47743b2c9c63b0a",
+    "因子/algobench/src/algobench/formal_f40_cache.py": "c6c3b6bac731acde4d6f08814043c67854563b36726f2fa1d24f6c30de293f51",
+    "lv2_snapshot_workspace/src/snapshot/query_plan.py": "9a9b7d8b542cc246a21ba39a203cd48e72020aa4c1a8d1550186106a4871b91e",
+    "lv2_snapshot_workspace/src/snapshot/io.py": "173595c4a306a9925714dd5eb22407f9a5a2c9e2a45cd8e6ce82cb4c3f58c15f"
+  },
+  "raw_bank_research_entry": {
+    "passed": true,
+    "file": "scripts/run_open5m_raw_bank.py",
+    "line": 94,
+    "research_queries": true
+  },
+  "structural_research_entry": {
+    "passed": false,
+    "file": "scripts/run_open5m_real_data_calibration.py",
+    "line": 826,
+    "entry": "QueryPlan.create",
+    "table_parallelism": 3,
+    "order_by_code_only": true,
+    "code_range_page_size_supplied": false
+  },
+  "601_day_collection_entry": {
+    "passed": false,
+    "hardcoded_gates": [
+      {
+        "file": "scripts/run_open5m_selected_date_calibration.py",
+        "line": 585
+      },
+      {
+        "file": "scripts/run_open5m_selected_date_calibration.py",
+        "line": 885
+      },
+      {
+        "file": "scripts/run_open5m_selected_date_calibration.py",
+        "line": 915
+      }
+    ]
+  },
+  "601_day_result_binding": {
+    "passed": false,
+    "hardcoded_gates": [
+      {
+        "file": "scripts/build_open5m_selected_date_calibration_result.py",
+        "line": 820
+      },
+      {
+        "file": "因子/algobench/src/algobench/formal_structural_binding.py",
+        "line": 39
+      }
+    ]
+  },
+  "structural_dependency_conclusions_match_plan": true,
+  "mixed_stock_theta_computation_found_in_formal_callers": false,
+  "decision": "stop_before_task_1_and_business_calculation_under_plan_section_2"
+}
