@@ -7,10 +7,12 @@ import weakref
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from algobench.formal_calibration_quantiles import reduce_stock_day
 from algobench.formal_calibration_statistics import PARAMETER_GROUP_IDS, STATISTICS_SCHEMA_VERSION
 from algobench.formal_structural_calibration import GROUPED_SUPPORT_IDS, SUPPORT_IDS, StockMetadata
+from test_formal_runtime_v2 import runtime_fixture
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -162,6 +164,75 @@ def test_selected_date_file_requires_exact_hash_count_uniqueness_and_order(tmp_p
     assert selected.read_selected_dates(
         path, expected_sha256=digest, expected_count=2
     ) == ("2026-04-21", "2026-04-22")
+
+
+def test_r19_groups_are_preserved_without_depth_or_volatility_aggregation(
+    runtime_fixture, tmp_path, monkeypatch,
+):
+    _, _, r19_path, r19, _ = runtime_fixture
+    import build_open5m_runtime_parameters_v2 as publisher
+    monkeypatch.setattr(publisher, "R19_CONTENT_SHA256", r19["bundle_content_sha256"])
+    builder = _load(BUILDER_PATH, "selected_r19_group_reuse")
+    root = tmp_path / "output"
+    day = "2026-04-22"
+    row = _publish_day(root, day, .4, "e" * 64)
+    (root / "daily_supports/manifest.json").write_text(json.dumps({"dates": [day], "files": [row]}), encoding="utf-8")
+    summary = json.loads(Path(row["input_receipt_path"]).read_text(encoding="utf-8"))
+    summary["dates"] = [day]
+    (root / "run_summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    (root / "business_correctness.json").write_text(json.dumps({"passed": True}), encoding="utf-8")
+    kwargs = dict(output_root=root, expected_dates=[day], expected_revision="a" * 40,
+                  expected_dates_sha256="single_day_benchmark_not_formal_200_date_calibration", benchmark_only=True)
+    baseline, _ = builder.build_selected_date_bundle(**kwargs)
+    original = builder._global_support
+    observed = []
+
+    def aggregate(rows, support_id):
+        assert support_id not in builder.R19_REUSED_SUPPORTS
+        observed.append(support_id)
+        return original(rows, support_id)
+
+    def depth(*args, **kwargs):
+        raise AssertionError("R19 groups are supplied by the validated runtime")
+
+    monkeypatch.setattr(builder, "_global_support", aggregate)
+    monkeypatch.setattr(builder, "_depth_statistics", depth)
+    actual, acceptance = builder.build_selected_date_bundle(**kwargs, r19_runtime=r19_path)
+    reused = actual["reused_parameter_groups_source"]
+    assert reused["sha256"] == hashlib.sha256(r19_path.read_bytes()).hexdigest()
+    assert reused["dates"] == r19["structural_calibration"]["dates"]
+    assert len(reused["dates"]) == 200
+    for name in PARAMETER_GROUP_IDS:
+        expected = (r19["structural_calibration"]["parameter_groups"][name]
+                    if name in reused["group_ids"] else baseline["parameter_groups"][name])
+        assert actual["parameter_groups"][name] == expected
+    assert set(observed) == set(SUPPORT_IDS) - builder.R19_REUSED_SUPPORTS
+    assert acceptance["checks"]["all_required_supports_nonempty"]
+    assert acceptance["checks"]["r19_groups_preserved_exactly"]
+    assert acceptance["bundle_logical_sha256"] == hashlib.sha256(builder.canonical_bytes(actual)).hexdigest()
+
+
+def test_r19_reuse_rejects_changed_runtime_and_non_full_inventory(runtime_fixture, tmp_path, monkeypatch):
+    _, _, r19_path, r19, _ = runtime_fixture
+    import build_open5m_runtime_parameters_v2 as publisher
+    from algobench.formal_structural_binding import structural_content_hash
+    monkeypatch.setattr(publisher, "R19_CONTENT_SHA256", r19["bundle_content_sha256"])
+    builder = _load(BUILDER_PATH, "selected_r19_identity")
+    modified = json.loads(r19_path.read_text(encoding="utf-8"))
+    modified["parameters"]["theta_wall_seconds"] *= 2
+    path = tmp_path / "changed.json"
+    path.write_text(json.dumps(modified), encoding="utf-8")
+    with pytest.raises(ValueError, match="content hash"):
+        builder._reused_r19_groups(path)
+    modified = json.loads(r19_path.read_text(encoding="utf-8"))
+    modified["source_identity"] = "different-runtime"
+    modified["bundle_content_sha256"] = structural_content_hash({k: v for k, v in modified.items() if k != "bundle_content_sha256"})
+    path.write_text(json.dumps(modified), encoding="utf-8")
+    with pytest.raises(ValueError, match="authorized source"):
+        builder._reused_r19_groups(path)
+    with pytest.raises(ValueError, match="full 601-date"):
+        builder.build_selected_date_bundle(output_root=tmp_path, expected_dates=["2026-04-22"],
+            expected_revision="a" * 40, expected_dates_sha256="d" * 64, r19_runtime=r19_path)
 
 
 def test_selected_bundle_accepts_per_date_universe_hashes_and_is_deterministic(

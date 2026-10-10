@@ -850,6 +850,7 @@ def run(args: argparse.Namespace) -> int:
         expected_dates=dates,
         expected_revision=args.expected_revision,
         expected_dates_sha256=args.expected_dates_sha256,
+        r19_runtime=(args.r19_runtime if kernel_identity and kernel_identity.get("parameter_table") else None),
     )
     first_bytes = result_builder.canonical_bytes(first_bundle)
     determinism = {

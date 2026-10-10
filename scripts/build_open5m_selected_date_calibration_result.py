@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+from copy import deepcopy
 import hashlib
 import json
 import math
@@ -52,6 +53,7 @@ MIN_Z12_STOCK_DAYS = 20
 MIN_GROUP_STOCK_DAYS = 50
 F85_SUPPORT = "f85.two_sided_best_depth"
 Z12_SUPPORTS = ("z12.bid_top5_depth", "z12.ask_top5_depth")
+R19_REUSED_SUPPORTS = frozenset((F85_SUPPORT, *Z12_SUPPORTS, "lambda_RV.v32"))
 
 
 def canonical_bytes(value: object) -> bytes:
@@ -420,6 +422,25 @@ def _group_result(
     }
 
 
+def _reused_r19_groups(path: Path) -> tuple[dict[str, object], dict[str, object]]:
+    from algobench.formal_structural_binding import validate_runtime_parameters
+    from algobench.formal_runtime_v2 import REESTIMATED_GROUPS
+    from build_open5m_runtime_parameters_v2 import R19_CONTENT_SHA256
+
+    runtime = _load_mapping(path, "R19 runtime")
+    validate_runtime_parameters(runtime)
+    if runtime["bundle_content_sha256"] != R19_CONTENT_SHA256:
+        raise ValueError("R19 runtime differs from the authorized source")
+    structural = runtime["structural_calibration"]
+    groups = {name: deepcopy(structural["parameter_groups"][name])
+              for name in PARAMETER_GROUP_IDS if name not in REESTIMATED_GROUPS}
+    source = {"path": str(path.resolve()), "sha256": sha256_file(path),
+              "content_sha256": runtime["bundle_content_sha256"],
+              "dates": structural["dates"], "dates_sha256": structural["selected_dates_sha256"],
+              "group_ids": list(groups)}
+    return groups, source
+
+
 def build_selected_date_bundle(
     *,
     output_root: Path,
@@ -427,8 +448,16 @@ def build_selected_date_bundle(
     expected_revision: str,
     expected_dates_sha256: str,
     benchmark_only: bool = False,
+    r19_runtime: Path | None = None,
 ) -> tuple[dict[str, object], dict[str, object]]:
     root = output_root.resolve()
+    reused_groups, reused_source = {}, None
+    if r19_runtime is not None:
+        if not benchmark_only:
+            from algobench.formal_calibration_scope import FULL_DATES_SHA256
+            if len(expected_dates) != 601 or expected_dates_sha256 != FULL_DATES_SHA256:
+                raise ValueError("R19 group reuse requires the full 601-date inventory")
+        reused_groups, reused_source = _reused_r19_groups(r19_runtime)
     if benchmark_only:
         if len(expected_dates) != 1 or expected_dates_sha256 != "single_day_benchmark_not_formal_200_date_calibration":
             raise ValueError("benchmark bundle requires one explicitly non-formal date")
@@ -496,6 +525,8 @@ def build_selected_date_bundle(
     quality: dict[str, dict[str, object]] = {}
     nonempty_supports: set[str] = set()
     for support_id in SUPPORT_IDS:
+        if reused_source is not None and support_id in R19_REUSED_SUPPORTS:
+            continue
         if staged is not None and support_id in F40_STAGED_SUPPORT_IDS:
             nonempty_supports.add(support_id)
             continue
@@ -573,101 +604,104 @@ def build_selected_date_bundle(
             {support_id: quality[support_id]},
         )
 
-    f85 = _depth_statistics(rows, F85_SUPPORT, include_stock_scales=False)
-    f85_assignments: dict[str, dict[str, object]] = {}
-    f85_fallbacks: Counter[str] = Counter()
-    full_groups = sorted(
-        {
-            _group_keys(metadata)["exchange_board_liquidity"]
+    if reused_source is not None:
+        groups.update(reused_groups)
+    else:
+        f85 = _depth_statistics(rows, F85_SUPPORT, include_stock_scales=False)
+        f85_assignments: dict[str, dict[str, object]] = {}
+        f85_fallbacks: Counter[str] = Counter()
+        full_groups = sorted(
+            {
+                _group_keys(metadata)["exchange_board_liquidity"]
+                for metadata in f85["metadata_by_stock"].values()
+            }
+        )
+        representative = {
+            _group_keys(metadata)["exchange_board_liquidity"]: metadata
             for metadata in f85["metadata_by_stock"].values()
         }
-    )
-    representative = {
-        _group_keys(metadata)["exchange_board_liquidity"]: metadata
-        for metadata in f85["metadata_by_stock"].values()
-    }
-    for key in full_groups:
-        level, source_key, scale = _resolve_group_fallback(representative[key], f85)
-        f85_fallbacks[level] += 1
-        f85_assignments[key] = {
-            "theta_D_f85": scale,
-            "source_level": level,
-            "source_key": source_key,
-        }
-    groups["f85_depth_scale"] = _group_result(
-        "f85_depth_scale",
-        "positive_weighted_median_preregistered_fallback_v1",
-        {
-            "theta_D_f85_by_exchange_board_liquidity": f85_assignments,
-            "group_depth_scales": f85["group_scales"],
-            "stock_metadata": f85["metadata_by_stock"],
-            "minimum_group_stock_days": MIN_GROUP_STOCK_DAYS,
-        },
-        {
-            "global": quality[F85_SUPPORT],
-            "groups": f85["group_quality"],
-        },
-        fallback_counts=f85_fallbacks,
-    )
-    groups["lambda_RV"] = _group_result(
-        "lambda_RV",
-        "spread_normalized_contiguous_32s_positive_weighted_p10_v1",
-        {"lambda_RV": q("lambda_RV.v32", 0.1)},
-        {"lambda_RV.v32": quality["lambda_RV.v32"]},
-    )
-
-    z12_depth = {
-        support_id: _depth_statistics(rows, support_id, include_stock_scales=True)
-        for support_id in Z12_SUPPORTS
-    }
-    z12_assignments: dict[str, dict[str, object]] = {}
-    z12_fallbacks: Counter[str] = Counter()
-    all_stocks = sorted(
-        set().union(
-            *(set(depth["metadata_by_stock"]) for depth in z12_depth.values())
-        )
-    )
-    for code in all_stocks:
-        row: dict[str, object] = {}
-        for side, support_id in (("bid", Z12_SUPPORTS[0]), ("ask", Z12_SUPPORTS[1])):
-            depth = z12_depth[support_id]
-            metadata = depth["metadata_by_stock"].get(code)
-            if metadata is None:
-                raise ValueError(f"z12 stock metadata missing for {code}/{side}")
-            stock_row = depth["stock_quality"].get(code)
-            if stock_row is not None and int(stock_row["eligible_stock_days"]) >= MIN_Z12_STOCK_DAYS:
-                level, source_key, scale = "stock", code, float(depth["stock_scales"][code])
-            else:
-                level, source_key, scale = _resolve_group_fallback(metadata, depth)
-            z12_fallbacks[f"{side}.{level}"] += 1
-            row[side] = {
-                "depth_scale": scale,
+        for key in full_groups:
+            level, source_key, scale = _resolve_group_fallback(representative[key], f85)
+            f85_fallbacks[level] += 1
+            f85_assignments[key] = {
+                "theta_D_f85": scale,
                 "source_level": level,
                 "source_key": source_key,
-                "eligible_stock_days": int(stock_row["eligible_stock_days"]) if stock_row else 0,
             }
-        z12_assignments[code] = row
-    groups["z12_depth_scales"] = _group_result(
-        "z12_depth_scales",
-        "top5_positive_weighted_median_preregistered_fallback_v1",
-        {
-            "depth_scale_by_stock": z12_assignments,
-            "group_depth_scales": {"bid": z12_depth[Z12_SUPPORTS[0]]["group_scales"], "ask": z12_depth[Z12_SUPPORTS[1]]["group_scales"]},
-            "minimum_stock_days": MIN_Z12_STOCK_DAYS,
-            "minimum_group_stock_days": MIN_GROUP_STOCK_DAYS,
-        },
-        {
-            "bid": {
-                "global": quality[Z12_SUPPORTS[0]],
-                "groups": z12_depth[Z12_SUPPORTS[0]]["group_quality"],
+        groups["f85_depth_scale"] = _group_result(
+            "f85_depth_scale",
+            "positive_weighted_median_preregistered_fallback_v1",
+            {
+                "theta_D_f85_by_exchange_board_liquidity": f85_assignments,
+                "group_depth_scales": f85["group_scales"],
+                "stock_metadata": f85["metadata_by_stock"],
+                "minimum_group_stock_days": MIN_GROUP_STOCK_DAYS,
             },
-            "ask": {
-                "global": quality[Z12_SUPPORTS[1]],
-                "groups": z12_depth[Z12_SUPPORTS[1]]["group_quality"],
+            {
+                "global": quality[F85_SUPPORT],
+                "groups": f85["group_quality"],
             },
-        },
-        fallback_counts=z12_fallbacks,
-    )
+            fallback_counts=f85_fallbacks,
+        )
+        groups["lambda_RV"] = _group_result(
+            "lambda_RV",
+            "spread_normalized_contiguous_32s_positive_weighted_p10_v1",
+            {"lambda_RV": q("lambda_RV.v32", 0.1)},
+            {"lambda_RV.v32": quality["lambda_RV.v32"]},
+        )
+
+        z12_depth = {
+            support_id: _depth_statistics(rows, support_id, include_stock_scales=True)
+            for support_id in Z12_SUPPORTS
+        }
+        z12_assignments: dict[str, dict[str, object]] = {}
+        z12_fallbacks: Counter[str] = Counter()
+        all_stocks = sorted(
+            set().union(
+                *(set(depth["metadata_by_stock"]) for depth in z12_depth.values())
+            )
+        )
+        for code in all_stocks:
+            row: dict[str, object] = {}
+            for side, support_id in (("bid", Z12_SUPPORTS[0]), ("ask", Z12_SUPPORTS[1])):
+                depth = z12_depth[support_id]
+                metadata = depth["metadata_by_stock"].get(code)
+                if metadata is None:
+                    raise ValueError(f"z12 stock metadata missing for {code}/{side}")
+                stock_row = depth["stock_quality"].get(code)
+                if stock_row is not None and int(stock_row["eligible_stock_days"]) >= MIN_Z12_STOCK_DAYS:
+                    level, source_key, scale = "stock", code, float(depth["stock_scales"][code])
+                else:
+                    level, source_key, scale = _resolve_group_fallback(metadata, depth)
+                z12_fallbacks[f"{side}.{level}"] += 1
+                row[side] = {
+                    "depth_scale": scale,
+                    "source_level": level,
+                    "source_key": source_key,
+                    "eligible_stock_days": int(stock_row["eligible_stock_days"]) if stock_row else 0,
+                }
+            z12_assignments[code] = row
+        groups["z12_depth_scales"] = _group_result(
+            "z12_depth_scales",
+            "top5_positive_weighted_median_preregistered_fallback_v1",
+            {
+                "depth_scale_by_stock": z12_assignments,
+                "group_depth_scales": {"bid": z12_depth[Z12_SUPPORTS[0]]["group_scales"], "ask": z12_depth[Z12_SUPPORTS[1]]["group_scales"]},
+                "minimum_stock_days": MIN_Z12_STOCK_DAYS,
+                "minimum_group_stock_days": MIN_GROUP_STOCK_DAYS,
+            },
+            {
+                "bid": {
+                    "global": quality[Z12_SUPPORTS[0]],
+                    "groups": z12_depth[Z12_SUPPORTS[0]]["group_quality"],
+                },
+                "ask": {
+                    "global": quality[Z12_SUPPORTS[1]],
+                    "groups": z12_depth[Z12_SUPPORTS[1]]["group_quality"],
+                },
+            },
+            fallback_counts=z12_fallbacks,
+        )
     groups["p03_depletion_scale"] = _group_result(
         "p03_depletion_scale",
         "positive_real_depletion_weighted_median_v1",
@@ -748,7 +782,8 @@ def build_selected_date_bundle(
             "all_day_packs_verified": len(rows) == len(expected_dates),
             "daily_universe_hashes_kept_separate": len(universe_hashes) == len(expected_dates),
             "exact_nine_parameter_groups": tuple(groups) == PARAMETER_GROUP_IDS,
-            "all_required_supports_nonempty": nonempty_supports == set(SUPPORT_IDS),
+            "all_required_supports_nonempty": nonempty_supports == (
+                set(SUPPORT_IDS) - R19_REUSED_SUPPORTS if reused_source is not None else set(SUPPORT_IDS)),
             "right_continuous_exact_merge": True,
             "labels_or_returns_read": False,
             "future_information_read": False,
@@ -766,6 +801,12 @@ def build_selected_date_bundle(
         "manifest_sha256": bundle["daily_manifest_sha256"],
         "bundle_logical_sha256": hashlib.sha256(canonical_bytes(bundle)).hexdigest(),
     }
+    if reused_source is not None:
+        bundle["reused_parameter_groups_source"] = reused_source
+        acceptance["checks"]["r19_group_source_verified"] = True
+        acceptance["checks"]["r19_groups_preserved_exactly"] = all(
+            groups[name] == reused_groups[name] for name in reused_groups)
+        acceptance["bundle_logical_sha256"] = hashlib.sha256(canonical_bytes(bundle)).hexdigest()
     return bundle, acceptance
 
 
