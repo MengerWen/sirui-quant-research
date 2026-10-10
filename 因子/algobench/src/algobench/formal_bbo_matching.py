@@ -8,7 +8,9 @@ import numpy as np
 import pandas as pd
 
 try:
-    from numba import njit
+    from numba import njit, types
+    from numba.typed import Dict
+    _ACTION_GROUP_KEY_TYPE = types.UniTuple(types.int64, 4)
 except ImportError:
     njit = None
 
@@ -642,6 +644,35 @@ if njit:
     _zero_penalty_product_count = njit(cache=True, nogil=True)(_zero_penalty_product_count)
 
 
+def _action_group_codes(old, buy, action_ts, action_seq, lookup):
+    representatives = np.empty(len(old), dtype=np.int64)
+    groups = np.empty(len(old), dtype=np.int64)
+    count = 0
+    for i in range(len(old)):
+        key = (old[i], np.int64(buy[i]), action_ts[i], action_seq[i])
+        group = lookup.get(key, -1)
+        if group == -1:
+            group = count
+            lookup[key] = group
+            representatives[count] = i
+            count += 1
+        groups[i] = group
+    return representatives[:count], groups
+
+
+_action_group_codes = njit(cache=True, nogil=True)(_action_group_codes) if njit else _action_group_codes
+
+
+def _canonical_action_groups(old, buy, action_ts, action_seq):
+    lookup = Dict.empty(key_type=_ACTION_GROUP_KEY_TYPE, value_type=types.int64) if njit else {}
+    representatives, groups = _action_group_codes(old, buy, action_ts, action_seq, lookup)
+    order = np.lexsort((action_seq[representatives], action_ts[representatives],
+                       buy[representatives], old[representatives]))
+    rank = np.empty(len(order), dtype=np.int64)
+    rank[order] = np.arange(len(order))
+    return representatives[order], rank[groups]
+
+
 class BboResponseInputs:
     """Common event axis and per-batch order projections for own/opp responses."""
 
@@ -678,6 +709,9 @@ class BboResponseInputs:
         self._cached_support = None
         self._cached_support_groups = None
         self._cached_zero_penalty_support = None
+        self._cached_zero_pair_batch = None
+        self._cached_zero_pair_profile = None
+        self._cached_zero_pairs = None
         self._cached_replacement_encoding = None
         self._cached_amplitude_encoding = {}
         self._cached_range_indexes = {}
@@ -690,6 +724,9 @@ class BboResponseInputs:
         self._cached_support = None
         self._cached_support_groups = None
         self._cached_zero_penalty_support = None
+        self._cached_zero_pair_batch = None
+        self._cached_zero_pair_profile = None
+        self._cached_zero_pairs = None
         self._cached_replacement_encoding = None
         self._cached_amplitude_encoding = {}
         self._cached_range_indexes = {}
@@ -818,6 +855,54 @@ class BboResponseInputs:
         self._cached_group_priority = None
         return projection
 
+    def prepare_zero_penalty_actions(self, arrays, params):
+        profile = (params.c_price, params.c_quantity_reduction)
+        if arrays is self._cached_zero_pair_batch and profile == self._cached_zero_pair_profile:
+            return self._cached_zero_pairs
+        a = arrays.array
+        scores = np.asarray(a("edge_score"), dtype=float)
+        positions = np.flatnonzero(np.isfinite(scores) & (scores > 0))
+        if not len(positions) or not len(self.orders):
+            return None
+        old = np.asarray(a("cancel_order_id"), dtype=np.int64)[positions]
+        buy = np.asarray(a("side"))[positions] == "B"
+        action_ts = np.minimum(_ns(a("cancel_ts"))[positions], _ns(a("replacement_submit_ts"))[positions])
+        action_seq = np.minimum(np.asarray(a("cancel_seq"), dtype=np.int64)[positions],
+                                np.asarray(a("replacement_submit_seq"), dtype=np.int64)[positions])
+        representatives, groups = _canonical_action_groups(old, buy, action_ts, action_seq)
+        locations = self.orders.index.get_indexer(old[representatives])
+        known = locations >= 0
+        locations = np.maximum(locations, 0)
+        p = {name: self.order_projection[name][locations] for name in (
+            "submit_seq", "submit_ts", "terminal_ts", "terminal_seq", "old_price", "is_limit")}
+        p["is_limit"] = p["is_limit"] & known
+        p.update(buy=buy[representatives], action_ts=action_ts[representatives],
+                 action_seq=action_seq[representatives])
+        starts = np.searchsorted(self.ts, p["action_ts"] - 3_110_000_000, side="left")
+        stops = np.searchsorted(self.ts, p["action_ts"], side="right")
+        starts = np.maximum(starts, np.searchsorted(self.ts, p["submit_ts"], side="right"))
+        stops = np.minimum(stops, np.searchsorted(self.ts, p["terminal_ts"], side="right"))
+        if self.seq_monotonic:
+            starts = np.maximum(starts, np.searchsorted(self.seq, p["submit_seq"], side="right"))
+            stops = np.minimum(stops, np.searchsorted(self.seq, p["action_seq"], side="left"))
+            terminal_stop = np.searchsorted(self.seq, np.where(np.isfinite(p["terminal_seq"]),
+                p["terminal_seq"], np.inf), side="right")
+            stops = np.minimum(stops, terminal_stop)
+        p.update(starts=starts, stops=np.maximum(starts, stops))
+        directed = np.asarray(a("directed_price_change_ticks"), dtype=float)[positions]
+        aggressive = -np.expm1(-np.maximum(directed, 0) / params.c_price)
+        from .formal_response_engine import response_retreat_profile_array
+        retreat = response_retreat_profile_array(directed_price_change=directed,
+            cancel_remaining_before=np.asarray(a("cancel_remaining_before"))[positions],
+            replacement_submit_qty=np.asarray(a("replacement_submit_qty"))[positions],
+            c_price=params.c_price, c_quantity_reduction=params.c_quantity_reduction)
+        # 每个动作只查一次寿命和事件窗；全部候选幅度仍进入原乘法及精确计数。
+        amplitudes = tuple(_zero_penalty_amplitudes(np.clip(scores[positions] * action, 0, 1),
+            groups, len(representatives)) for action in (aggressive, retreat))
+        self._cached_zero_pair_batch, self._cached_zero_pair_profile = arrays, profile
+        self._cached_zero_pairs = p, amplitudes
+        return self._cached_zero_pairs
+
     def support_windows(self, prepared, viable, *, own):
         """Enumerate the exact BBO side sub-axis, retaining original event IDs."""
         for buy in (True, False):
@@ -875,10 +960,16 @@ class BboResponseCollector:
         started = time.perf_counter()
         if not len(self.ts) or arrays.num_rows == 0:
             return
-        prepared = self.inputs.prepare_pairs(arrays, self.params)
-        if prepared is None:
-            return
-        self._consume_grouped(prepared)
+        if self.support_only and self.penalty == 0.0:
+            prepared = self.inputs.prepare_zero_penalty_actions(arrays, self.params)
+            if prepared is None:
+                return
+            self._consume_actions(*prepared, zero_penalty_support=True)
+        else:
+            prepared = self.inputs.prepare_pairs(arrays, self.params)
+            if prepared is None:
+                return
+            self._consume_grouped(prepared)
         if hasattr(self._accumulator, "clear_batch"):
             self._accumulator.clear_batch()
         if self._owns_inputs:
@@ -894,6 +985,9 @@ class BboResponseCollector:
         p = {name: prepared[name][representatives] for name in (
             "submit_seq", "submit_ts", "terminal_ts", "terminal_seq", "old_price", "is_limit",
             "buy", "action_ts", "action_seq", "starts", "stops")}
+        self._consume_actions(p, amplitudes, zero_penalty_support=zero_penalty_support, prepared=prepared)
+
+    def _consume_actions(self, p, amplitudes, *, zero_penalty_support, prepared=None):
         viable = p["is_limit"] & (p["old_price"] > 0) & (p["submit_ts"] != np.iinfo(np.int64).min)
         viable &= (amplitudes[0][2] > 0) | (amplitudes[1][2] > 0)
         for edge, event in self.inputs.support_windows(p, viable, own=self.own):

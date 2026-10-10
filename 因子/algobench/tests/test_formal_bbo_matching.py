@@ -299,6 +299,61 @@ def test_zero_penalty_group_counts_preserve_underflow_and_group_maxima():
 
 
 @pytest.mark.parametrize("logic", ["best_quote_response_own_bbo", "best_quote_response_opposite_bbo"])
+def test_zero_penalty_projects_lifetime_once_per_distinct_action(logic, monkeypatch):
+    n = 257
+    params = replace(PARAMS, registered_logic=logic, lambda42=0.)
+    artifacts = _fixture()
+    batch = _pairs(edge_score=np.resize([.9, .3, np.nan, 0., np.inf], n),
+        cancel_order_id=np.resize([1, 2, 1, 999], n), replacement_order_id=np.arange(n) + 100,
+        side=np.resize(["B", "S"], n), cancel_ts=[_ts(2)] * n,
+        replacement_submit_ts=[_ts(2.01 if i % 3 else 1.9) for i in range(n)],
+        cancel_seq=np.full(n, 30), replacement_submit_seq=np.resize([31, 29], n),
+        directed_price_change_ticks=np.resize([-2., 0., 1., 3.], n),
+        cancel_remaining_before=np.full(n, 100.), replacement_submit_qty=np.resize([50., 100., 130.], n))
+    actual = BboResponseCollector(artifacts, params, support_only=True)
+    order_index = actual.inputs.orders.index
+    projected = []
+    original = pd.Index.get_indexer
+    def record(index, target, *args, **kwargs):
+        if index is order_index:
+            projected.append(len(target))
+        return original(index, target, *args, **kwargs)
+    monkeypatch.setattr(pd.Index, "get_indexer", record)
+    actual.consume(batch)
+    scores = batch.array("edge_score")
+    positive = np.flatnonzero(np.isfinite(scores) & (scores > 0))
+    keys = {(int(batch.array("cancel_order_id")[i]), batch.array("side")[i] == "B",
+             min(batch.array("cancel_ts")[i], batch.array("replacement_submit_ts")[i]),
+             min(batch.array("cancel_seq")[i], batch.array("replacement_submit_seq")[i])) for i in positive}
+    assert sum(projected) <= len(keys)
+    reference = ExhaustiveBboCollector(artifacts, params)
+    reference.consume(batch)
+    observed, expected = actual.finish(), reference.finish()
+    np.testing.assert_array_equal(observed.best_positive.view(np.uint64), expected.best_positive.view(np.uint64))
+    assert observed.telemetry["positive_response_candidates"] == expected.telemetry["positive_response_candidates"]
+
+
+def test_action_group_keys_preserve_int64_extremes_and_canonical_first_rows():
+    from algobench.formal_bbo_matching import _canonical_action_groups
+    rng = np.random.default_rng(420711)
+    old = rng.choice(np.array([-(2**63), 2**63-1, 2**53+1, 7], dtype=np.int64), 10003)
+    buy = rng.choice([True, False], len(old))
+    ts = rng.choice(np.array([-(2**63), 0, 2**63-1], dtype=np.int64), len(old))
+    seq = rng.integers(-3, 4, len(old), dtype=np.int64)
+    order = np.lexsort((seq, ts, buy, old))
+    changed = np.ones(len(order), dtype=bool)
+    changed[1:] = np.logical_or.reduce([key[order[1:]] != key[order[:-1]] for key in (old, buy, ts, seq)])
+    expected_groups = np.empty(len(old), dtype=np.int64)
+    expected_groups[order] = np.cumsum(changed) - 1
+    for readonly in (False, True):
+        for values in (old, buy, ts, seq):
+            values.setflags(write=not readonly)
+        representatives, groups = _canonical_action_groups(old, buy, ts, seq)
+        np.testing.assert_array_equal(representatives, order[changed])
+        np.testing.assert_array_equal(groups, expected_groups)
+
+
+@pytest.mark.parametrize("logic", ["best_quote_response_own_bbo", "best_quote_response_opposite_bbo"])
 def test_zero_penalty_support_preserves_exhaustive_response_values_and_counts(logic):
     params = replace(PARAMS, lambda42=0., registered_logic=logic)
     artifacts = _fixture(bid_after=100, ask_after=105) if "opposite" in logic else _fixture()
