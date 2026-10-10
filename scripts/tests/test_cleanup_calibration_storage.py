@@ -37,6 +37,10 @@ class CleanupGuards(unittest.TestCase):
                 cleanup.checked_stat(p, root / "another")
 
     @unittest.skipUnless(os.name == "posix", "Linux process descriptors")
+    def test_unreferenced_path_passes_process_check(self):
+        cleanup.no_references(["/tmp/sirui-nonexistent-cleanup-test-identity"])
+
+    @unittest.skipUnless(os.name == "posix", "Linux process descriptors")
     def test_open_file_in_other_process_is_rejected(self):
         import subprocess
         import sys

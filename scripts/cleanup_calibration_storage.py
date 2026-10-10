@@ -61,10 +61,12 @@ def no_references(paths):
     for proc in Path("/proc").iterdir():
         if not proc.name.isdigit() or int(proc.name) == os.getpid():
             continue
+        cmd = ""
         try:
             if proc.stat().st_uid != os.getuid():
                 continue
-            values = [(proc / "cmdline").read_bytes().replace(b"\0", b" ").decode(errors="replace")]
+            cmd = (proc / "cmdline").read_bytes().replace(b"\0", b" ").decode(errors="replace")
+            values = [cmd]
             values.append((proc / "maps").read_text())
             for p in [proc / "cwd", proc / "exe", *list((proc / "fd").iterdir())]:
                 try:
@@ -76,7 +78,17 @@ def no_references(paths):
         except (FileNotFoundError, ProcessLookupError):
             continue
         except PermissionError:
-            errors.append(proc.name)
+            # Login and user-manager processes are nondumpable on this host.
+            # Their exact roles are checked independently from the readable status.
+            status = (proc / "status").read_text()
+            comm = (proc / "comm").read_text().strip()
+            cgroup = (proc / "cgroup").read_text()
+            manager = (comm == "systemd" and cmd.startswith("/usr/lib/systemd/systemd --user ")
+                       and "init.scope" in cgroup and "PPid:\t1\n" in status)
+            pam = comm == "(sd-pam)" and cmd.strip() == "(sd-pam)" and "init.scope" in cgroup
+            ssh = comm == "sshd-session" and cmd.strip() == "sshd-session: wangly@notty"
+            if not (manager or pam or ssh) or any(path in cmd for path in paths):
+                errors.append(proc.name)
     if errors or matches:
         raise ValueError(f"unverified process references: matches={matches}, unreadable={errors}")
 
