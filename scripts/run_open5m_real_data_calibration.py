@@ -827,6 +827,8 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         validate_depth_reuse_source(reuse_root)
     if section.get("frozen_kernel_required") and kernel_identity is None:
         raise ValueError("selected-date calibration requires an explicit frozen kernel bundle")
+    if int(section.get("pair_cancel_workers", 1)) > 1 and not os.environ.get("SIRUI_STRUCTURAL_CPU_SLOT_ROOT"):
+        raise ValueError("parallel structural pairs require one shared CPU slot root across date runners")
     scheduler.register(
         "open5m_structural_calibration_v2",
         StructuralCalibrationConsumer(
@@ -838,6 +840,9 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             reuse_depth_supports=reuse_root is not None,
             skip_r19_only_supports=bool(section.get("skip_r19_only_supports", False)),
             bbo_whole_day_actions=bool(section.get("bbo_whole_day_actions", False)),
+            pair_cancel_workers=int(section.get("pair_cancel_workers", 1)),
+            pair_parallel_min_rows=int(section.get("pair_parallel_min_rows", 1_000_000)),
+            pair_cpu_slot_root=(Path(os.environ["SIRUI_STRUCTURAL_CPU_SLOT_ROOT"]) if os.environ.get("SIRUI_STRUCTURAL_CPU_SLOT_ROOT") else None),
             f40_source_root=(hot_progress_root(args.output_root, args.scratch_root) / "f40_sources") if section.get("f40_staged_calibration") else None,
         ),
     )

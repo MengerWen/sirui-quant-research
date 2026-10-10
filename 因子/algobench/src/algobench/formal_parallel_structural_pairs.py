@@ -1,0 +1,163 @@
+"""撤单锚分片共享只读输入，各自归约后按固定顺序合并结构支持。"""
+from __future__ import annotations
+
+from contextlib import contextmanager
+from dataclasses import fields, is_dataclass
+import os
+from pathlib import Path
+import time
+
+import numpy as np
+import pandas as pd
+
+_FORK_INPUT = None
+
+
+@contextmanager
+def structural_cpu_slot(root, capacity=12):
+    if root is None:
+        yield
+        return
+    import fcntl
+    root = Path(root).resolve()
+    if "hdd-store" in root.parts:
+        raise ValueError("structural CPU slots require local file locks")
+    root.mkdir(parents=True, exist_ok=True)
+    handles = [(root / f"slot-{i:02d}.lock").open("a+b") for i in range(capacity)]
+    acquired = None
+    try:
+        while acquired is None:
+            for handle in handles:
+                try:
+                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    acquired = handle
+                    break
+                except BlockingIOError:
+                    pass
+            if acquired is None:
+                time.sleep(.05)
+        yield
+    finally:
+        if acquired is not None:
+            fcntl.flock(acquired, fcntl.LOCK_UN)
+        for handle in handles:
+            handle.close()
+
+
+def _freeze_input(value, seen=None):
+    seen = seen if seen is not None else set()
+    if id(value) in seen:
+        return
+    seen.add(id(value))
+    if isinstance(value, np.ndarray):
+        value.setflags(write=False)
+    elif isinstance(value, pd.DataFrame):
+        for block in value._mgr.blocks:
+            if isinstance(block.values, np.ndarray):
+                block.values.setflags(write=False)
+    elif is_dataclass(value):
+        for field in fields(value):
+            _freeze_input(getattr(value, field.name), seen)
+    elif isinstance(value, dict):
+        for child in value.values():
+            _freeze_input(child, seen)
+    elif isinstance(value, (tuple, list)):
+        for child in value:
+            _freeze_input(child, seen)
+
+
+def _run_shard(index):
+    from .formal_engine import _produce_pair_candidate_source
+    from .formal_pair_reducers import PairReducerSink
+    source = _FORK_INPUT
+    started = time.perf_counter()
+    with structural_cpu_slot(source["cpu_slots"]):
+        admitted = time.perf_counter()
+        sink = PairReducerSink(source["plan"], response_execution_mode="optimized")
+        sink.bind_context(source["context"])
+        result = _produce_pair_candidate_source(source["lifecycle"], source["prestate"],
+            pair_candidate_sinks=(sink,), cancel_shard_index=index,
+            cancel_shard_count=source["shards"], cancel_shard_mode="contiguous", **source["kwargs"])
+        reduced = result._pair_reduction_result
+        if reduced.split_groups or reduced.merge_groups or reduced.burst_evidence or reduced.transformed_local_best or reduced.transform_errors:
+            raise ValueError("structural parallel pairs require only local best and BBO supports")
+        return {"index": index, "pid": os.getpid(), "stats": result.stats,
+            "local_best": dict(reduced.local_best), "bbo_results": dict(reduced.bbo_results),
+            "telemetry_counts": dict(reduced.telemetry_counts), "stream_telemetry": dict(result.stream_telemetry),
+            "slot_wait_seconds": admitted-started, "compute_seconds": time.perf_counter()-admitted}
+
+
+def merge_shards(shards):
+    from .formal_bbo_matching import BboMatchingResult
+    from .formal_pair_reducers import PairReductionResult
+    from .formal_pairing import PairCandidateBuildStats, reduce_local_best
+    ordered = sorted(shards, key=lambda row: row["index"])
+    if [row["index"] for row in ordered] != list(range(len(ordered))):
+        raise ValueError("structural pair shard inventory is incomplete")
+    inventories = [(set(row["local_best"]), set(row["bbo_results"])) for row in ordered]
+    if any(item != inventories[0] for item in inventories):
+        raise ValueError("structural pair shard reduction inventories differ")
+    stats = {}
+    for field in fields(PairCandidateBuildStats):
+        values = [getattr(row["stats"], field.name) for row in ordered]
+        # 输入轴在每片中完整保留；漏斗和输出计数覆盖互不相交的撤单锚。
+        stats[field.name] = max(values) if field.name in {"order_count", "valid_cancel_count", "max_raw_pair_count", "max_output_batch_rows"} else sum(values)
+    local = {}
+    for signature in ordered[0]["local_best"]:
+        current = None
+        for row in ordered:
+            current = reduce_local_best(current, row["local_best"][signature])
+        local[signature] = current
+    bbo = {}
+    for identity in ordered[0]["bbo_results"]:
+        parts = [row["bbo_results"][identity] for row in ordered]
+        first = parts[0]
+        if any(part.event_best is None or not part.matches.empty for part in parts):
+            raise ValueError("structural pair shards require event-indexed zero-penalty supports")
+        best = np.zeros_like(first.event_best)
+        for part in parts:
+            if part.event_best.shape != best.shape:
+                raise ValueError("structural pair shard event axes differ")
+            np.maximum(best, part.event_best, out=best)
+        best.setflags(write=False)
+        telemetry = dict(first.telemetry)
+        for name in ("observable_transition_candidates", "positive_response_candidates", "penalty_rejected_candidates", "matching_graph_edges", "matched_edges", "response_seconds", "matching_seconds"):
+            telemetry[name] = sum(part.telemetry[name] for part in parts)
+        telemetry["action_diagnostics"] = {"scope": "per_shard", "shards": [part.telemetry["action_diagnostics"] for part in parts]}
+        bbo[identity] = BboMatchingResult(first.matches, best[best > 0], telemetry, event_best=best)
+    counts = ordered[0]["telemetry_counts"]
+    if any(row["telemetry_counts"] != counts for row in ordered):
+        raise ValueError("structural pair shard plans differ")
+    reduced = PairReductionResult(local, {}, {}, {}, {}, {}, counts,
+        telemetry_details={"parallel_shards": len(ordered)}, bbo_results=bbo)
+    return PairCandidateBuildStats(**stats), reduced
+
+
+def produce_parallel_structural_pairs(*, lifecycle, prestate, context, plan, workers, cpu_slots=None, **kwargs):
+    import multiprocessing as mp
+    from concurrent.futures import ProcessPoolExecutor
+    from .formal_pair_stream import PairStreamSummary, ReducedPairCandidateSource
+    if workers < 2 or workers > 4 or "fork" not in mp.get_all_start_methods():
+        raise ValueError("structural pair workers require Linux fork and a budget from two to four")
+    if not plan.bbo_support_only or plan.transform_specs or plan.group_specs or plan.burst_specs:
+        raise ValueError("parallel structural pair plan must contain only exact local best and BBO supports")
+    global _FORK_INPUT
+    if _FORK_INPUT is not None:
+        raise RuntimeError("structural pair fork input is already active")
+    shared = {"lifecycle": lifecycle, "prestate": prestate, "context": context, "plan": plan,
+        "shards": workers, "kwargs": kwargs, "cpu_slots": cpu_slots}
+    _freeze_input(shared)
+    _FORK_INPUT = shared
+    started = time.perf_counter()
+    try:
+        with ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context("fork")) as pool:
+            shards = list(pool.map(_run_shard, range(workers)))
+    finally:
+        _FORK_INPUT = None
+    stats, result = merge_shards(shards)
+    phases = {name: sum(row["stream_telemetry"].get("phase_seconds", {}).get(name, 0.) for row in shards)
+        for name in shards[0]["stream_telemetry"].get("phase_seconds", {})}
+    return ReducedPairCandidateSource(PairStreamSummary(stats, np.empty(0, dtype=np.int64), None),
+        "stream", result, {"phase_seconds": phases, "parallel_wall_seconds": time.perf_counter()-started,
+            "parallel_workers": workers, "shards": [{key: row[key] for key in ("index", "pid", "slot_wait_seconds", "compute_seconds")} for row in shards]},
+        date=context.date, code=context.code)

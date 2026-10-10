@@ -57,11 +57,16 @@ def run(args):
     prepare_event_prestate_kernel()
     baseline = None
     try:
-        for mode, whole in (("batch", False), ("whole_day", True)):
+        for mode in args.modes:
+            whole = mode != "batch"
             atomic_write_json(progress, {"phase": mode, "completed_modes": list(result["modes"])})
             consumer = StructuralCalibrationConsumer(cfg=cfg, window_spec=window, metadata_by_code=metadata,
                 parameters=parameters, kernel_parameter_table=kernel.get("parameter_table") if kernel else None,
                 bbo_whole_day_actions=whole, f40_source_root=args.hot_root / mode)
+            if mode == "sharded":
+                from dataclasses import replace
+                consumer = replace(consumer, pair_cancel_workers=args.pair_workers, pair_parallel_min_rows=0,
+                    pair_cpu_slot_root=args.hot_root / "cpu_slots")
             mark = time.perf_counter()
             payload = consumer(item).payload
             facts = payload["f40_source"]
@@ -83,7 +88,7 @@ def run(args):
             from algobench.formal_f40_stages import archive_f40_sources
             archive_f40_sources(args.hot_root / mode, args.output_root / (mode + "-f40-facts.tar"), [facts])
         result["passed"] = True
-        result["speedup"] = result["modes"]["batch"]["wall_seconds"] / result["modes"]["whole_day"]["wall_seconds"]
+        result["speedup"] = result["modes"][args.modes[0]]["wall_seconds"] / result["modes"][args.modes[-1]]["wall_seconds"]
     finally:
         atomic_write_json(args.output_root / "result.json", result)
         atomic_write_json(progress, {"phase": "complete" if result["passed"] else "failed",
@@ -98,6 +103,8 @@ def parse_args(argv=None):
         parser.add_argument("--" + name, type=Path, required=True)
     for name in ("date", "code", "expected-revision"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument("--modes", nargs="+", choices=("batch", "whole_day", "sharded"), default=("batch", "whole_day"))
+    parser.add_argument("--pair-workers", type=int, default=4)
     return parser.parse_args(argv)
 
 

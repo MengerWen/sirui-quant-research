@@ -727,7 +727,14 @@ class StructuralCalibrationConsumer:
     reuse_depth_supports: bool = False
     skip_r19_only_supports: bool = False
     bbo_whole_day_actions: bool = False
+    pair_cancel_workers: int = 1
+    pair_parallel_min_rows: int = 1_000_000
+    pair_cpu_slot_root: Path | None = None
     kernel_parameter_table: Mapping[str, object] | None = None
+
+    def __post_init__(self):
+        if not 1 <= self.pair_cancel_workers <= 4 or self.pair_parallel_min_rows < 0:
+            raise ValueError("structural pair worker budget or long-stock threshold is invalid")
 
     def stock_day_parameters(self, date, code):
         if self.kernel_parameter_table is None:
@@ -738,6 +745,11 @@ class StructuralCalibrationConsumer:
         return replace(self.parameters, **{name: kernels[name] for name in names})
 
     def __call__(self, item):
+        from .formal_parallel_structural_pairs import structural_cpu_slot
+        with structural_cpu_slot(self.pair_cpu_slot_root):
+            return self._consume(item)
+
+    def _consume(self, item):
         from snapshot.scheduler import ConsumerOutput, update_worker_progress
 
         from .data import build_event_stream_from_tables
@@ -797,6 +809,8 @@ class StructuralCalibrationConsumer:
             pair_lifecycle_projection=True,
             pair_direct_preparation=True,
             pair_candidate_projected_columns=PAIR_REDUCER_STREAM_COLUMNS,
+            pair_cancel_workers=(self.pair_cancel_workers if sum(len(frame) for frame in (item.order, item.trade, item.cancel)) >= self.pair_parallel_min_rows else 1),
+            pair_cpu_slot_root=self.pair_cpu_slot_root,
         )
         impact_started = time.perf_counter()
         artifacts = replace(

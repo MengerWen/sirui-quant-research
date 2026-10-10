@@ -91,6 +91,7 @@ class BboMatchingResult:
     matches: pd.DataFrame
     best_positive: np.ndarray
     telemetry: dict
+    event_best: np.ndarray | None = None
 
 
 def _number(frame, name):
@@ -1390,6 +1391,8 @@ class BboResponseCollector:
         return self._finish_result(result, len(self.edges), started)
 
     def _finish_result(self, result, graph_edges, started):
+        if self.support_only:
+            self.best.setflags(write=False)
         self._finished = BboMatchingResult(result, self.best[self.best > 0], {
             "registered_logic": self.params.registered_logic,
             "single_side_bbo_events": len(self.ts), "observable_transition_candidates": self.event_count,
@@ -1398,7 +1401,8 @@ class BboResponseCollector:
             "traversal_diagnostics": dict(self.traversal_diagnostics),
             "action_diagnostics": dict(self.action_diagnostics),
             "graph_storage": self._storage_telemetry,
-            "response_seconds": self.elapsed, "matching_seconds": time.perf_counter() - started})
+            "response_seconds": self.elapsed, "matching_seconds": time.perf_counter() - started},
+            event_best=self.best if self.support_only else None)
         # Later scorers need selected edges and event support, not the candidate graph.
         self.edges = self.edges.iloc[:0].copy()
         return self._finished

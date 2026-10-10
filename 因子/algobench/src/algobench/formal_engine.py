@@ -1751,6 +1751,8 @@ def build_shared_artifacts(
     pair_cancel_shard_index: int = 0,
     pair_cancel_shard_count: int = 1,
     pair_cancel_shard_mode: str = "contiguous",
+    pair_cancel_workers: int = 1,
+    pair_cpu_slot_root: str | Path | None = None,
     quote_tick_metadata: QuoteTickMetadata | None = None,
     pair_candidate_batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
     pair_candidate_projected_columns: Sequence[str] | None = None,
@@ -1997,13 +1999,10 @@ def build_shared_artifacts(
             )
             for sink in reduction_sinks:
                 sink.bind_context(transform_context)
-        value = _produce_pair_candidate_source(
-            lifecycle,
-            event_prestate,
+        producer_arguments = dict(
             execution=execution,
             pair_scoring_mode=pair_scoring_mode,
             pair_candidate_staging_path=pair_candidate_staging_path,
-            pair_candidate_sinks=pair_candidate_sinks,
             source_events=windows.evidence_events,
             max_wall_seconds=pair_candidate_window_seconds,
             max_event_count=pair_candidate_window_events,
@@ -2018,9 +2017,6 @@ def build_shared_artifacts(
             full_enumeration_audit=full_pair_enumeration_audit,
             candidate_batch_workers=pair_candidate_batch_workers,
             candidate_batch_queue_depth=pair_candidate_batch_queue_depth,
-            cancel_shard_index=pair_cancel_shard_index,
-            cancel_shard_count=pair_cancel_shard_count,
-            cancel_shard_mode=pair_cancel_shard_mode,
             prepared_inputs=(
                 direct_pair_inputs
                 if pair_direct_preparation
@@ -2028,6 +2024,17 @@ def build_shared_artifacts(
             ),
             projected_columns=pair_candidate_projected_columns,
         )
+        if pair_cancel_workers > 1:
+            if len(reduction_sinks) != 1 or len(pair_candidate_sinks) != 1 or pair_cancel_shard_count != 1 or execution.create_parquet_sink or compute_pair_logical_fingerprint or collect_pair_replacement_order_ids:
+                raise ValueError("parallel structural pairs require one support sink and no persisted pair rows")
+            from .formal_parallel_structural_pairs import produce_parallel_structural_pairs
+            value = produce_parallel_structural_pairs(lifecycle=lifecycle, prestate=event_prestate,
+                context=transform_context, plan=reduction_sinks[0].plan, workers=pair_cancel_workers,
+                cpu_slots=pair_cpu_slot_root, **producer_arguments)
+        else:
+            value = _produce_pair_candidate_source(lifecycle, event_prestate, pair_candidate_sinks=pair_candidate_sinks,
+                cancel_shard_index=pair_cancel_shard_index, cancel_shard_count=pair_cancel_shard_count,
+                cancel_shard_mode=pair_cancel_shard_mode, **producer_arguments)
         stats = value.stats
         stream_telemetry = dict(value.stream_telemetry)
         stream_phases = dict(stream_telemetry.get("phase_seconds", {}))

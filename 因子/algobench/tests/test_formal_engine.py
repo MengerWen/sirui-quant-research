@@ -670,7 +670,11 @@ def test_direct_pair_preparation_supports_structural_reducer():
 
 
 @pytest.mark.parametrize("whole_day_actions", [False, True])
-def test_direct_pair_preparation_preserves_structural_supports(whole_day_actions):
+@pytest.mark.parametrize("pair_workers", [1, 2])
+def test_direct_pair_preparation_preserves_structural_supports(whole_day_actions, pair_workers):
+    import multiprocessing as mp
+    if pair_workers > 1 and "fork" not in mp.get_all_start_methods():
+        pytest.skip("structural fork workers require Linux")
     from dataclasses import replace
 
     from algobench.formal_impacts import build_market_impacts
@@ -708,6 +712,7 @@ def test_direct_pair_preparation_preserves_structural_supports(whole_day_actions
             pair_lifecycle_projection=True,
             pair_direct_preparation=direct,
             pair_candidate_projected_columns=PAIR_REDUCER_STREAM_COLUMNS if direct else None,
+            pair_cancel_workers=pair_workers if direct else 1,
             compute_pair_logical_fingerprint=False,
             collect_pair_replacement_order_ids=False,
         )
