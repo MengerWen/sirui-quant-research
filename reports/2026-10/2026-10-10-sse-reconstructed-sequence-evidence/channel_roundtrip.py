@@ -2,6 +2,7 @@
 from __future__ import annotations
 import argparse
 from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 import importlib.util
 import json
 import os
@@ -31,30 +32,42 @@ def distribution(a):
         p99=float(np.quantile(a,.99)) if len(a) else None,maximum=int(a.max()) if len(a) else None,
         equal_zero=int((a==0).sum()),unique_values=int(len(np.unique(a))))
 
+_converter=None
+def publication_task(frames):
+    global _converter
+    if _converter is None:_converter=legacy_converter()
+    try:
+        if frames[0].empty:raise ValueError('no orders')
+        return _converter.szse_to_sse_publication(*frames),None
+    except Exception as e:return None,f'{type(e).__name__}: {e}'
+
 def prepare(raw,out,day):
     out.mkdir(parents=True,exist_ok=True);start=time.perf_counter()
     tables={t:load(raw,t) for t in ('order','trade','cancel')}
     all_codes=sorted(set().union(*(set(f.code.astype(str)) for f in tables.values())))
     fake={c:f'{600000+i:06}' for i,c in enumerate(all_codes)}
     assert len(set(fake.values()))==len(fake)
-    mod=legacy_converter();parts={t:[] for t in tables};removed={};stats=[];failures=[]
+    parts={t:[] for t in tables};removed={};stats=[];failures=[]
     bycode={t:{str(c):f for c,f in frame.groupby('code',sort=False)} for t,frame in tables.items()}
-    for code in all_codes:
-        o,t,c=[bycode[n].get(code,pd.DataFrame(columns=tables[n].columns)).sort_values('seq').reset_index(drop=True) for n in tables]
+    def stock_input(code):
+        return tuple(bycode[n].get(code,pd.DataFrame(columns=tables[n].columns)).sort_values('seq').reset_index(drop=True) for n in tables)
+    executor=ProcessPoolExecutor(max_workers=12) if len(all_codes)>80 else None
+    inputs=(stock_input(c) for c in all_codes)
+    converted=executor.map(publication_task,inputs,chunksize=1,buffersize=24) if executor else map(publication_task,inputs)
+    for number,(code,(conversion,error)) in enumerate(zip(all_codes,converted,strict=True)):
+        o,t,c=stock_input(code)
         channels=set().union(*(set(f.channel_no) for f in (o,t,c)))
         if len(channels)!=1:
             failures.append(dict(code=code,error='multiple channels',channels=sorted(channels)));continue
         ch=int(next(iter(channels)));drop=removed.setdefault(ch,dict(hidden_remainders=[],zero_fill_market=[],other=[]))
-        try:
-            if o.empty:raise ValueError('no orders')
-            po,pt,pc,s,v=mod.szse_to_sse_publication(o,t,c)
-        except Exception as e:
-            failures.append(dict(code=code,channel_no=ch,error=f'{type(e).__name__}: {e}'))
+        if error:
+            failures.append(dict(code=code,channel_no=ch,error=error))
             # Preserve observations of this security in the channel population.
             po,pt,pc=o.copy(),t.copy(),c.copy();s=dict(unconverted=True)
             pt['side']='N'
             for f in (po,pt,pc):f['_anchor']=f.seq;f['_orig_seq']=f.seq;f['_slot']=0
         else:
+            po,pt,pc,s,v=conversion
             residual=po.seq.to_numpy(np.int64)%2==1
             oid_seq=o.set_index('order_id').seq
             po['_orig_seq']=po.order_id.map(oid_seq).astype('int64')
@@ -82,6 +95,8 @@ def prepare(raw,out,day):
         for name,f in zip(tables,(po,pt,pc)):
             f=f.assign(code=fake[code],_source_code=code);parts[name].append(f)
         stats.append(dict(code=code,channel_no=ch,**s))
+        if number%100==0:print(json.dumps(dict(stage='convert',completed=number+1,total=len(all_codes))),flush=True)
+    if executor:executor.shutdown()
     pub={t:pd.concat(parts[t],ignore_index=True) for t in tables}
     identities={};decomposition=[]
     for ch in sorted(set().union(*(set(f.channel_no) for f in pub.values()))):
@@ -153,8 +168,9 @@ def split_stocks(root):
         f=pd.read_parquet(root/f'{name}.parquet')
         raw=load(Path(os.environ['SIRUI_R10_RAW']),name) if name in ('trade','cancel') else None
         if raw is not None:
-            vendor=raw.set_index(['code','seq']).side
-            f['_vendor_side']=[vendor.loc[(c,int(s))] for c,s in zip(f._source_code,f._orig_seq)]
+            vendor=raw[['code','seq','side']].rename(columns={'code':'_source_code','seq':'_orig_seq','side':'_vendor_side'})
+            f=f.merge(vendor,on=['_source_code','_orig_seq'],how='left',validate='many_to_one')
+            if f['_vendor_side'].isna().any():raise ValueError('vendor side provenance missing')
         for code,g in f.groupby('_source_code',sort=False):g.sort_values('seq').to_parquet(stocks/f'{code}-{name}.parquet',index=False)
     for code in summary['codes']:
         for name in ('order','trade','cancel'):
