@@ -1,0 +1,90 @@
+{
+  "anchor_sequential_same_model": {
+    "concurrency": 1,
+    "historical_field": "collection_seconds",
+    "historical_normal_seconds": 47.850200770422816,
+    "historical_pressure_seconds": 1995.7260469859466,
+    "mapped_max_seconds": 12.633437883108854,
+    "mapped_mean_seconds": 9.279552286652246,
+    "mapped_min_seconds": 9.216880142067017,
+    "measured_normal_seconds": 9.221543899737298,
+    "measured_pressure_seconds": 12.633437883108854,
+    "projected_601_hours": 1.5491697011883327,
+    "two_slot_200_reference_wall_seconds": 1855.9104573304487
+  },
+  "anchor_sequential_subtotal_hours": 16.82780484849528,
+  "baseline_subtotal_hours": 17.676836717644502,
+  "collection_only_reduction_to_15h": 0.2822921447796711,
+  "historical_distributions": {
+    "collection_seconds": {
+      "largest_day_share": 0.12324222682301635,
+      "mean_seconds": 80.96762361539993,
+      "median_seconds": 65.20810394966975,
+      "top10_days_share": 0.22567070254370697
+    },
+    "f40_match_seconds": {
+      "largest_day_share": 0.048168381748657486,
+      "mean_seconds": 246.28027791220228,
+      "median_seconds": 151.22308598738164,
+      "top10_days_share": 0.25321261500463177
+    }
+  },
+  "lambda40_support_capacity_scenario": {
+    "601_scaled_values": 1521897275.0,
+    "assumption": "two representative date support sizes scaled linearly; unique support count and actual peak remain unmeasured",
+    "one_values_weights_pair_GiB": 22.678036615252495,
+    "two_day_values": 5064550
+  },
+  "phases": {
+    "collection": {
+      "hours": 9.482505153424556,
+      "share_percent": 53.643676778206576
+    },
+    "f40_anchor": {
+      "hours": 2.398201570337555,
+      "share_percent": 13.566915894763799
+    },
+    "f40_cost": {
+      "hours": 1.0240421715191148,
+      "share_percent": 5.793130229555981
+    },
+    "f40_episode": {
+      "hours": 0.14964902225973778,
+      "share_percent": 0.8465825908227262
+    },
+    "f40_exact_reductions": {
+      "hours": 0.7830102247451174,
+      "share_percent": 4.429583399181028
+    },
+    "f40_match_1": {
+      "hours": 3.7019426074829864,
+      "share_percent": 20.942336384132663
+    },
+    "five_global_supports": {
+      "hours": 0.13748596787543244,
+      "share_percent": 0.7777747233372245
+    }
+  },
+  "scenario_only_not_measured": [
+    {
+      "anchor_sequential_model_subtotal_hours": 14.005818165939623,
+      "baseline_model_subtotal_hours": 14.854850035088845,
+      "collection_reduction": 0.2,
+      "matching_reduction": 0.25
+    },
+    {
+      "anchor_sequential_model_subtotal_hours": 12.872470520223017,
+      "baseline_model_subtotal_hours": 13.721502389372239,
+      "collection_reduction": 0.3,
+      "matching_reduction": 0.3
+    },
+    {
+      "anchor_sequential_model_subtotal_hours": 11.183831483383964,
+      "baseline_model_subtotal_hours": 12.032863352533186,
+      "collection_reduction": 0.4,
+      "matching_reduction": 0.5
+    }
+  ],
+  "source_projection_sha256": "a487f97efecb9bd980e0e7624349b09bf052f723134862310a1284b3294d7822",
+  "verified_projection_input_files": 7
+}
