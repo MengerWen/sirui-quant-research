@@ -182,18 +182,20 @@ def test_collection_main_returns_collection_result_with_kernel(tmp_path, monkeyp
 
 
 @pytest.mark.parametrize("days", [1, 2])
-def test_collection_stops_after_daily_publication(tmp_path, monkeypatch, days):
+@pytest.mark.parametrize("local_children", [False, True])
+def test_collection_stops_after_daily_publication(tmp_path, monkeypatch, days, local_children):
     module = runner()
     args = module.parse_args(arguments(tmp_path))
     dates = module.read_selected_dates(args.dates_file, expected_sha256=args.expected_dates_sha256, expected_count=200)
+    raw_config = module.day_runner._load_raw_config(args.config)
+    raw_config["structural_calibration"]["resource"]["child_runs_in_scratch"] = local_children
     if days == 2:
         args.collection_only_date = None
         args.collection_only_dates = list(dates[-2:])
         args.collection_day_concurrency = 2
-        raw_config = module.day_runner._load_raw_config(args.config)
         raw_config["structural_calibration"]["resource"].update(compute_workers=6, parser_threads_per_stream=2,
                                                             extract_workers=1, worker_internal_threads=1)
-        monkeypatch.setattr(module.day_runner, "_load_raw_config", lambda path: raw_config)
+    monkeypatch.setattr(module.day_runner, "_load_raw_config", lambda path: raw_config)
     seen = []
     identity = {"business_revision": args.expected_revision}
     metadata = {"stock_days": 1}
@@ -204,7 +206,11 @@ def test_collection_stops_after_daily_publication(tmp_path, monkeypatch, days):
     monkeypatch.setattr(module, "_load_context", lambda cfg, dates: (None, dates))
     monkeypatch.setattr(module, "_expected_day_identity", lambda **kw: (identity, metadata))
     monkeypatch.setattr(module, "_validate_completed_day", lambda **kw: {"bytes": 1} if seen else None)
-    monkeypatch.setattr(module, "_run_child", lambda **kw: seen.append(kw["day"]))
+    def run_child(**kwargs):
+        owner = args.scratch_root if local_children else args.output_root
+        assert kwargs["child_root"] == owner / ".day_runs" / f"date={kwargs['day']}"
+        seen.append(kwargs["day"])
+    monkeypatch.setattr(module, "_run_child", run_child)
     monkeypatch.setattr(module, "_publish_child_day", lambda **kw: {"bytes": 1, "universe_hash": "u"})
     monkeypatch.setattr(module, "_summarize_run", lambda **kw: {"scratch_orphan_files": []})
     def forbidden(**kw):
@@ -258,7 +264,8 @@ def test_complete_process_time_gate(tmp_path, monkeypatch, wall, passed):
     assert builder.build_result(tmp_path,tmp_path/'guard.json',revision)['passed'] is False
 
 
-def test_daily_publication_keeps_package_at_owning_run_path(tmp_path, monkeypatch):
+@pytest.mark.parametrize("local_children", [False, True])
+def test_daily_publication_keeps_package_at_owning_run_path(tmp_path, monkeypatch, local_children):
     module = runner()
     spec = importlib.util.spec_from_file_location("day_publish_fixture", ROOT / "因子/algobench/tests/test_open5m_selected_date_calibration.py")
     fixture = importlib.util.module_from_spec(spec)
@@ -269,8 +276,8 @@ def test_daily_publication_keeps_package_at_owning_run_path(tmp_path, monkeypatc
     receipt = json.loads(Path(row["receipt_path"]).read_text())
     identity = {key: receipt[key] for key in module.day_runner.RESUME_IDENTITY_FIELDS}
     identity["date"] = day
-    child = output / ".day_runs" / f"date={day}"
     scratch = tmp_path / "scratch" / f"date={day}"
+    child = (scratch.parent if local_children else output) / ".day_runs" / f"date={day}"
     child.mkdir(parents=True)
     scratch.mkdir(parents=True)
     (scratch / "scheduler_manifest.jsonl").write_text('{}\n')

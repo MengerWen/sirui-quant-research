@@ -423,7 +423,7 @@ def _publish_child_day(
     for source in sorted(scratch_day.glob("scheduler*")):
         if source.is_file():
             shutil.copyfile(source, evidence_root / source.name)
-    _safe_remove_tree(child_root, allowed_root=output_root)
+    _safe_remove_tree(child_root, allowed_root=(scratch_root if scratch_root.resolve() in child_root.resolve().parents else output_root))
     _safe_remove_tree(scratch_day, allowed_root=scratch_root)
     return _manifest_row(output_root, day)
 
@@ -769,9 +769,10 @@ def run(args: argparse.Namespace) -> int:
     )
 
     concurrency = getattr(args, "collection_day_concurrency", 1)
+    child_owner = (scratch_root if raw_config["structural_calibration"]["resource"].get("child_runs_in_scratch", False) else output_root)
     def collect_day(day, cancel_event=None):
         identity, metadata = expected_by_date[day]
-        child_root = output_root / ".day_runs" / f"date={day}"
+        child_root = child_owner / ".day_runs" / f"date={day}"
         scratch_day = scratch_root / f"date={day}"
         if child_root.exists() or scratch_day.exists():
             _retry_record(
@@ -782,7 +783,7 @@ def run(args: argparse.Namespace) -> int:
                 child_root=child_root,
                 scratch_day=scratch_day,
             )
-            _safe_remove_tree(child_root, allowed_root=output_root)
+            _safe_remove_tree(child_root, allowed_root=child_owner)
             _safe_remove_tree(scratch_day, allowed_root=scratch_root)
         for attempt in range(1, args.max_day_attempts + 1):
             log_path = output_root / "daily_logs" / f"date={day}-attempt={attempt:02d}.log"
@@ -822,7 +823,7 @@ def run(args: argparse.Namespace) -> int:
                     child_root=child_root,
                     scratch_day=scratch_day,
                 )
-                _safe_remove_tree(child_root, allowed_root=output_root)
+                _safe_remove_tree(child_root, allowed_root=child_owner)
                 _safe_remove_tree(scratch_day, allowed_root=scratch_root)
                 if attempt >= args.max_day_attempts:
                     raise
