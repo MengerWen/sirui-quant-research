@@ -158,7 +158,9 @@ def merge_shards(shards):
             np.maximum(best, part.event_best, out=best)
         best.setflags(write=False)
         telemetry = dict(first.telemetry)
-        for name in ("observable_transition_candidates", "positive_response_candidates", "penalty_rejected_candidates", "matching_graph_edges", "matched_edges", "response_seconds", "matching_seconds"):
+        if any(part.telemetry["observable_transition_candidates"] != first.telemetry["observable_transition_candidates"] for part in parts):
+            raise ValueError("structural pair shard observable event axes differ")
+        for name in ("positive_response_candidates", "penalty_rejected_candidates", "matching_graph_edges", "matched_edges", "response_seconds", "matching_seconds"):
             telemetry[name] = sum(part.telemetry[name] for part in parts)
         telemetry["action_diagnostics"] = {"scope": "per_shard", "shards": [part.telemetry["action_diagnostics"] for part in parts]}
         bbo[identity] = BboMatchingResult(first.matches, best[best > 0], telemetry, event_best=best)

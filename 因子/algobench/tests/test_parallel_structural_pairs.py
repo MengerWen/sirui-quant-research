@@ -60,6 +60,7 @@ def test_shards_merge_event_maxima_and_exact_candidate_counts_before_weighting()
     expected = np.maximum(*maxima)
     np.testing.assert_array_equal(result.bbo_results["own"].best_positive.view(np.uint64), expected[expected > 0].view(np.uint64))
     assert result.bbo_results["own"].telemetry["positive_response_candidates"] == 14
+    assert result.bbo_results["own"].telemetry["observable_transition_candidates"] == 11
     assert result.local_best["signature"].cancel_order_id.tolist() == [1, 2]
     assert not result.bbo_results["own"].event_best.flags.writeable
     with pytest.raises(ValueError, match="inventory"):
