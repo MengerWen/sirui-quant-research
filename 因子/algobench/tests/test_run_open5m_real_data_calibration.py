@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -65,7 +66,13 @@ def test_v2_config_contains_exactly_nine_parameter_groups() -> None:
     source = SCRIPT.read_text(encoding="utf-8")
     assert "CalibrationStageAConsumer" not in source
     assert "FormalFactorEngine" not in source
-    assert "order_by_code_only=True" in source
+    sys.path.insert(0, str(REPO_ROOT / "lv2_snapshot_workspace/src"))
+    from algobench.formal_panel import FORMAL_L2_COLUMNS_BY_TABLE
+    plan = runner.structural_query_plan("2026-04-22", ("000001", "300001"), FORMAL_L2_COLUMNS_BY_TABLE)
+    assert plan.date == "2026-04-22"
+    assert plan.code_range_page_size == 80
+    assert plan.table_parallelism == 1
+    assert plan.order_by_code_only is False
 
 
 @pytest.mark.parametrize(

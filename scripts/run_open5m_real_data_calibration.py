@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from dataclasses import asdict
 from datetime import date
 from functools import partial
 import hashlib
@@ -817,7 +818,8 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             ProcessPoolExecutor, mp_context=multiprocessing.get_context("fork")
         )
     replay_kernel_compile_seconds = time.perf_counter() - compile_started
-    scheduler = DailyScheduler(settings, **kwargs)
+    query_telemetry = []
+    scheduler = DailyScheduler(settings, telemetry_sink=lambda row: query_telemetry.append(asdict(row)), **kwargs)
     spec_path = REPO_ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
     window_spec = load_formal_evaluation_specs(spec_path).factor_windows["open5m_v1"]
     metadata_by_code = _metadata(universe)
@@ -968,6 +970,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             "all_worker_seconds": worker_seconds,
             "date_merge_and_write_seconds": merge_write_seconds,
         },
+        "query_telemetry": query_telemetry,
         "business_command_wall_seconds": total,
         "single_day_wall_limit_seconds": SINGLE_DAY_WALL_LIMIT_SECONDS,
         "single_day_wall_pass": total <= SINGLE_DAY_WALL_LIMIT_SECONDS,
