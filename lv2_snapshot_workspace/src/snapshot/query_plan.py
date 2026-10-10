@@ -404,6 +404,11 @@ class QueryTelemetry:
     query_count: int = 1
     parser_threads_per_query: int = 1
     drain_seconds: float = 0.0
+    sql_lock_wait_seconds: float = 0.0
+    trading_window_wait_seconds: float = 0.0
+    sql_first_byte_seconds: float = 0.0
+    transfer_after_first_byte_seconds: float = 0.0
+    sql_timing_boundary: str = "unmeasured legacy path"
     parse_seconds: float = 0.0
     grouping_seconds: float = 0.0
     max_completed_query_rows: int = 0
@@ -1084,6 +1089,11 @@ def _iter_code_range_pages(
                         query_count=sum(item.query_count or 1 for item in metrics_list),
                         parser_threads_per_query=int(arrow_threads or 4),
                         drain_seconds=sum(item.drain_seconds for item in metrics_list),
+                        sql_lock_wait_seconds=sum(item.sql_lock_wait_seconds for item in metrics_list),
+                        trading_window_wait_seconds=sum(item.trading_window_wait_seconds for item in metrics_list),
+                        sql_first_byte_seconds=sum(item.sql_first_byte_seconds for item in metrics_list),
+                        transfer_after_first_byte_seconds=sum(item.transfer_after_first_byte_seconds for item in metrics_list),
+                        sql_timing_boundary="client submission to first returned chunk; remaining transfer may overlap Doris execution",
                         parse_seconds=sum(item.parse_seconds for item in metrics_list),
                         grouping_seconds=sum(item.grouping_seconds for item in metrics_list),
                         max_completed_query_rows=max(item.max_completed_query_rows for item in metrics_list),

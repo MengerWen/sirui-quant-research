@@ -138,6 +138,10 @@ class StreamMetrics:
     peak_rss_bytes: int = 0
     query_count: int = 0
     drain_seconds: float = 0.0
+    sql_lock_wait_seconds: float = 0.0
+    trading_window_wait_seconds: float = 0.0
+    sql_first_byte_seconds: float = 0.0
+    transfer_after_first_byte_seconds: float = 0.0
     parse_seconds: float = 0.0
     grouping_seconds: float = 0.0
     max_completed_query_rows: int = 0

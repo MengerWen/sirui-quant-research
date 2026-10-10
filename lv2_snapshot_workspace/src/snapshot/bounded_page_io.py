@@ -55,12 +55,15 @@ class _BudgetRaw(gateway._CountingRaw):
         self.max_bytes, self.max_rows = max_bytes, max_rows
         self.lines = 0
         self.last_byte = b""
+        self.started = started
+        self.last_byte_seconds = 0.
 
     def readinto(self, buffer):
         # Limit over-read when the Arrow reader requests an entire parser block.
         view = memoryview(buffer)[:min(len(buffer), 1 << 20, self.max_bytes - self.bytes_read + 1)]
         count = super().readinto(view)
         if count:
+            self.last_byte_seconds = time.perf_counter()-self.started
             data = bytes(view[:count])
             self.lines += data.count(b"\n")
             self.last_byte = data[-1:]
@@ -77,9 +80,13 @@ def _read_one(
 ):
     query_started = time.perf_counter()
     parts, data = [], b""
+    slot_started = time.perf_counter()
     with query_slot():
+        metrics.sql_lock_wait_seconds += time.perf_counter()-slot_started
+        window_started = time.perf_counter()
         while (remaining := seconds_until_page_allowed(query_timeout_seconds)) > 0:
             time.sleep(min(60.0, remaining))
+        metrics.trading_window_wait_seconds += time.perf_counter()-window_started
         started = time.perf_counter()
         process = popen_factory(
             gateway._mysql_command(login_path=login_path, database=database),
@@ -105,6 +112,7 @@ def _read_one(
         try:
             process.stdin.write((gateway.build_select_sql(spec) + "\n").encode("utf-8"))
             process.stdin.close()
+            submitted_at = time.perf_counter()
             if page_parser == "buffered" and backend == "pyarrow":
                 data = io.BufferedReader(raw, buffer_size=1 << 20).read()
             else:
@@ -134,6 +142,9 @@ def _read_one(
             if metrics.query_count == 1:
                 metrics.first_row_seconds = raw.first_byte_seconds
             metrics.drain_seconds += time.perf_counter() - started
+            if raw.bytes_read:
+                metrics.sql_first_byte_seconds += max(0., raw.first_byte_seconds-(submitted_at-started))
+                metrics.transfer_after_first_byte_seconds += max(0., raw.last_byte_seconds-raw.first_byte_seconds)
             if expired.is_set():
                 raise gateway.DorisQueryError("Doris page exceeded query time budget")
             if completed and returncode:

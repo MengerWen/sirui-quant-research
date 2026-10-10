@@ -120,6 +120,30 @@ def test_sql_slot_serializes_query_threads():
     assert maximum == 1
 
 
+def test_query_timing_separates_lock_first_chunk_transfer_and_parse(monkeypatch):
+    from contextlib import contextmanager
+    from snapshot import bounded_page_io as bounded
+    @contextmanager
+    def delayed_slot():
+        time.sleep(.01)
+        yield
+    class Delayed(io.BytesIO):
+        def readinto(self, buffer):
+            time.sleep(.01)
+            return super().readinto(memoryview(buffer)[:16])
+    process = Process()
+    process.stdout = Delayed(DATA)
+    metrics = gateway.StreamMetrics()
+    monkeypatch.setattr(bounded, "query_slot", delayed_slot)
+    actual = load_bounded_code_range(spec(), popen_factory=lambda *a, **k: process, metrics=metrics)
+    assert sum(len(frame) for frame in actual.values()) == 4
+    assert metrics.sql_lock_wait_seconds >= .009
+    assert metrics.sql_first_byte_seconds >= .009
+    assert metrics.transfer_after_first_byte_seconds >= .009
+    assert metrics.elapsed_seconds >= metrics.sql_lock_wait_seconds + metrics.drain_seconds
+    assert metrics.parse_seconds > 0 and metrics.grouping_seconds >= 0
+
+
 def test_query_timeout_reaps_mysql_and_reports_time_budget():
     released = threading.Event()
 
