@@ -117,6 +117,10 @@ def _product_ranges_impl(values, offsets, groups, kernels, penalty):
                 high = mid
         first_positive = low
         positive += stop - first_positive
+        if penalty == 0.0:
+            # 零门限与严格正值具有同一边界，包括乘积下溢到零的情况。
+            starts[i] = first_positive
+            continue
         low, high = first_positive, stop
         while low < high:
             mid = (low + high) // 2
