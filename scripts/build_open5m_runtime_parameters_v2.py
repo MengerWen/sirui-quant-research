@@ -15,8 +15,8 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 import pandas as pd
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_grouped_kernel_parameters import TABLE_SCHEMA, table_from_reference
-from algobench.formal_runtime_v2 import build_runtime_parameters_v2, REESTIMATED_GROUPS
-from algobench.formal_structural_binding import validate_runtime_parameters, KERNEL_FIELDS
+from algobench.formal_runtime_v2 import build_runtime_parameters_v2, structural_binding_v2, REESTIMATED_GROUPS
+from algobench.formal_structural_binding import validate_runtime_parameters, resolve_stock_structural_scales, KERNEL_FIELDS
 from algobench.grouped_kernel_calibration import file_sha256
 from algobench.ml.artifacts import atomic_write_json
 
@@ -79,7 +79,28 @@ def run(args):
     window = load_formal_evaluation_specs(ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml").factor_windows["open5m_v1"]
     document = build_runtime_parameters_v2(reference, structural, args.r19_runtime,
                                           window_spec=window, binding_regression_only=regression)
-    atomic_write_json(args.output, document)
+    staging = args.output.with_name(args.output.name + ".pending")
+    if staging.exists():
+        raise ValueError("runtime staging output already exists")
+    atomic_write_json(staging, document)
+    from algobench.formal_engine import PreregisterCatalog, ScoreParameters
+    from algobench.formal_preregister_loader import load_count_proxy_registry
+    catalog = PreregisterCatalog.from_path(ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml",
+                                          frozen_parameters_path=staging, window_spec=window)
+    for item in catalog.specifications:
+        ScoreParameters.from_mapping(item.parameters, registered_scale=item.scale)
+    binding = structural_binding_v2(document)
+    stocks = sorted(document["structural_calibration"]["parameter_groups"]["f85_depth_scale"]["values"]["stock_metadata"])
+    for code in (*stocks, "000000", "300000"):
+        resolve_stock_structural_scales(binding, code)
+    staging.replace(args.output)
+    atomic_write_json(args.output.with_name("parameter_conformance.json"), {
+        "schema_version": "formal_open5m_parameter_conformance_v2", "passed": True,
+        "runtime_content_sha256": document["bundle_content_sha256"],
+        "registered_specifications": len(catalog.specifications), "known_stock_scales_checked": len(stocks),
+        "registered_output_columns": len(load_count_proxy_registry(ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml").factor_ids),
+        "unseen_stock_fallback_checked": True, "execution_policy": document["execution_policy"],
+        "binding_regression_only": regression, "kernel_parameter_table": reference})
     print(json.dumps({"output": str(args.output), "sha256": file_sha256(args.output),
                       "content_sha256": document["bundle_content_sha256"], "revision": revision}))
     return 0

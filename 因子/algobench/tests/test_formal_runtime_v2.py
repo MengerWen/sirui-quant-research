@@ -209,3 +209,55 @@ def test_constant_r19_regression_builder_binds_source_identity_and_rejects_chang
     changed["kernel_parameter_table"]["manifest_sha256"] = file_sha256(manifest_path)
     with pytest.raises(ValueError, match="differs from R19 constants"):
         validate_runtime_parameters_v2(rehash(changed))
+
+
+def test_runtime_v2_cli_publishes_complete_registered_parameter_conformance(runtime_fixture, tmp_path, monkeypatch):
+    import importlib.util
+    _, _, r19_path, r19, original = runtime_fixture
+    spec = importlib.util.spec_from_file_location("v2_delivery", ROOT / "scripts/build_open5m_runtime_parameters_v2.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(module.subprocess, "check_output", lambda *a, **k: "revision")
+    ref = original["kernel_parameter_table"]
+    output = tmp_path / "runtime_parameters_v2.json"
+    args = module.parse_args(["--parameter-table", ref["directory"],
+        "--parameter-table-manifest-sha256", ref["manifest_sha256"],
+        "--parameter-pack-sha256", ref["parameter_pack_sha256"],
+        "--r19-runtime", str(r19_path), "--expected-r19-content-sha256", r19["bundle_content_sha256"],
+        "--expected-revision", "revision", "--regression-date", "2024-01-02", "--output", str(output)])
+    assert module.run(args) == 0
+    runtime = json.loads(output.read_text(encoding="utf-8"))
+    conformance = json.loads((tmp_path / "parameter_conformance.json").read_text(encoding="utf-8"))
+    assert conformance["passed"] and conformance["runtime_content_sha256"] == runtime["bundle_content_sha256"]
+    assert conformance["registered_specifications"] > 0 and conformance["registered_output_columns"] == 288
+    assert conformance["unseen_stock_fallback_checked"]
+    assert not output.with_name(output.name + ".pending").exists()
+
+
+def test_selected_calibration_publishes_v2_with_six_estimated_and_three_r19_groups(runtime_fixture, tmp_path, monkeypatch):
+    import importlib.util
+    import sys
+    from types import SimpleNamespace
+    _, _, r19_path, r19, original = runtime_fixture
+    builder_spec = importlib.util.spec_from_file_location("build_open5m_runtime_parameters_v2", ROOT / "scripts/build_open5m_runtime_parameters_v2.py")
+    builder = importlib.util.module_from_spec(builder_spec)
+    builder_spec.loader.exec_module(builder)
+    monkeypatch.setitem(sys.modules, "build_open5m_runtime_parameters_v2", builder)
+    monkeypatch.setattr(builder, "R19_CONTENT_SHA256", r19["bundle_content_sha256"])
+    monkeypatch.setattr(builder.subprocess, "check_output", lambda *a, **k: "revision")
+    from algobench.formal_grouped_kernel_parameters import TABLE_REFERENCE_SCHEMA
+    ref = tmp_path / "reference.json"
+    ref.write_text(json.dumps({"schema_version": TABLE_REFERENCE_SCHEMA, **original["kernel_parameter_table"]}), encoding="utf-8")
+    output = tmp_path / "structural"
+    output.mkdir()
+    (output / "calibration_bundle.json").write_text(json.dumps(original["structural_calibration"]), encoding="utf-8")
+    selected_spec = importlib.util.spec_from_file_location("v2_selected_delivery", ROOT / "scripts/run_open5m_selected_date_calibration.py")
+    selected = importlib.util.module_from_spec(selected_spec)
+    selected_spec.loader.exec_module(selected)
+    path = selected.publish_runtime(SimpleNamespace(kernel_bundle=ref, r19_runtime=r19_path,
+        output_root=output, expected_revision="revision"))
+    document = json.loads(path.read_text(encoding="utf-8"))
+    from collections import Counter
+    assert path.name == "runtime_parameters_v2.json"
+    assert Counter(v["source"] for v in document["group_sources"].values()) == {"grouped_v1_estimate": 6, "r19": 3}
+    assert (output / "parameter_conformance.json").is_file()

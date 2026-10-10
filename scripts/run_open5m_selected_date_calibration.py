@@ -592,7 +592,16 @@ def run(args: argparse.Namespace) -> int:
     raw_config = day_runner._load_raw_config(config_path)
     if getattr(args, "reuse_depth_root", None) is not None:
         day_runner.validate_depth_reuse_source(args.reuse_depth_root)
-    day_runner.load_calibration_kernels(getattr(args, "kernel_bundle", None))
+    _, kernel_identity = day_runner.load_calibration_kernels(getattr(args, "kernel_bundle", None))
+    if kernel_identity and kernel_identity.get("parameter_table") and collection_date is None:
+        if getattr(args, "r19_runtime", None) is None:
+            raise ValueError("grouped full-period calibration requires the frozen R19 runtime")
+        from algobench.formal_structural_binding import validate_runtime_parameters
+        from build_open5m_runtime_parameters_v2 import R19_CONTENT_SHA256
+        r19 = _load_mapping(args.r19_runtime, "R19 runtime")
+        validate_runtime_parameters(r19)
+        if r19["bundle_content_sha256"] != R19_CONTENT_SHA256:
+            raise ValueError("R19 runtime differs from the authorized source")
     day_runner.validate_run_contract(
         start_date=dates[0],
         end_date=dates[0],
@@ -888,10 +897,30 @@ def collection_dates(dates: Sequence[str], selected: str | None) -> tuple[str, .
     return (selected,)
 
 
+def publish_runtime(args):
+    _, identity = day_runner.load_calibration_kernels(args.kernel_bundle)
+    reference = identity.get("parameter_table") if identity else None
+    if reference:
+        from build_open5m_runtime_parameters_v2 import run as build_runtime, parse_args as runtime_args
+        output = args.output_root / "runtime_parameters_v2.json"
+        build_runtime(runtime_args(["--parameter-table", reference["directory"],
+            "--parameter-table-manifest-sha256", reference["manifest_sha256"],
+            "--parameter-pack-sha256", reference["parameter_pack_sha256"],
+            "--r19-runtime", str(args.r19_runtime), "--expected-revision", args.expected_revision,
+            "--structural-root", str(args.output_root), "--output", str(output)]))
+    else:
+        from build_open5m_runtime_parameters import main as build_runtime
+        output = args.output_root / "runtime_parameters.json"
+        build_runtime(["--kernel-bundle", str(args.kernel_bundle), "--structural-root", str(args.output_root),
+                       "--output", str(output)])
+    return output
+
+
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--kernel-bundle", type=Path)
+    parser.add_argument("--r19-runtime", type=Path, help="Hash-checked R19 source for grouped v2 parameter delivery")
     parser.add_argument("--reuse-depth-root", type=Path)
     parser.add_argument("--reuse-completed-root", type=Path, help="Read complete day packs and compatible F40 stages from an immutable source")
     parser.add_argument("--dates-file", type=Path, required=True)
@@ -928,14 +957,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         code = run(args)
         if args.kernel_bundle is not None and not collection_only:
             runtime_started = time.perf_counter()
-            from build_open5m_runtime_parameters import main as build_runtime
-            build_runtime(["--kernel-bundle", str(args.kernel_bundle), "--structural-root", str(args.output_root),
-                "--output", str(args.output_root / "runtime_parameters.json")])
+            runtime_path = publish_runtime(args)
             result["runtime_publication_wall_seconds"] = time.perf_counter() - runtime_started
+            result["runtime_parameters"] = str(runtime_path)
         result.update(passed=code == 0, collection_only_date=args.collection_only_date)
         if not collection_only:
-            result.update(structural_bundle=str(args.output_root / "calibration_bundle.json"),
-                runtime_parameters=str(args.output_root / "runtime_parameters.json"))
+            result.update(structural_bundle=str(args.output_root / "calibration_bundle.json"))
         return code
     except Exception as exc:
         result.update(error_type=type(exc).__name__, error=str(exc))

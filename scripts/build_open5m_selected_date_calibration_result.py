@@ -803,9 +803,14 @@ def build_post_guard_acceptance(
     if correctness.get("passed") is not True:
         failures.append("business correctness failed")
     runtime_path = root / "runtime_parameters.json"
+    v2_path = root / "runtime_parameters_v2.json"
+    if v2_path.exists():
+        if runtime_path.exists():
+            failures.append("multiple runtime parameter deliveries")
+        runtime_path = v2_path
     conformance_path = root / "parameter_conformance.json"
     if runtime_path.exists() or conformance_path.exists():
-        from algobench.formal_structural_binding import validate_runtime_parameters
+        from algobench.formal_runtime_v2 import validate_runtime_document as validate_runtime_parameters
         try:
             runtime = _load_mapping(runtime_path, "runtime parameters")
             conformance = _load_mapping(conformance_path, "parameter conformance")
