@@ -1,0 +1,558 @@
+{
+  "temporary_paths": [
+    {
+      "path": "/tmp/wenjie-sse-r9-20261010",
+      "exists_before": true,
+      "device": 37,
+      "uid": 1005,
+      "allocated_bytes": 189583360,
+      "entries": 3767,
+      "exists_after": false
+    },
+    {
+      "path": "/tmp/wenjie-sse-r9-local-20261010",
+      "exists_before": true,
+      "device": 37,
+      "uid": 1005,
+      "allocated_bytes": 0,
+      "entries": 0,
+      "exists_after": false
+    },
+    {
+      "path": "/tmp/wenjie-sse-r9-spool-20261010",
+      "exists_before": true,
+      "device": 37,
+      "uid": 1005,
+      "allocated_bytes": 0,
+      "entries": 0,
+      "exists_after": false
+    },
+    {
+      "path": "/tmp/wenjie-sse-r9-records-20261010",
+      "exists_before": true,
+      "device": 37,
+      "uid": 1005,
+      "allocated_bytes": 11833344,
+      "entries": 2889,
+      "exists_after": false
+    },
+    {
+      "path": "/tmp/sirui-formal-progress/formal-multi-73b39bb9233642ea9805ea36b1073104",
+      "exists_before": true,
+      "device": 37,
+      "uid": 1005,
+      "allocated_bytes": 8146944,
+      "entries": 3,
+      "exists_after": false
+    },
+    {
+      "path": "/tmp/sirui-formal-progress/formal-multi-9b3a2bc6446046fb9c0f1dff86ea0b96",
+      "exists_before": true,
+      "device": 37,
+      "uid": 1005,
+      "allocated_bytes": 0,
+      "entries": 1,
+      "exists_after": false
+    }
+  ],
+  "observed_runtime_references": [],
+  "proc_visibility_exceptions": [
+    {
+      "pid": 77727,
+      "where": "maps",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "cwd",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "root",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "exe",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77727,
+      "where": "fd-link",
+      "reason": "PermissionError",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77729,
+      "where": "maps",
+      "reason": "PermissionError",
+      "command": "(sd-pam) ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77729,
+      "where": "cwd",
+      "reason": "PermissionError",
+      "command": "(sd-pam) ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77729,
+      "where": "root",
+      "reason": "PermissionError",
+      "command": "(sd-pam) ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77729,
+      "where": "exe",
+      "reason": "PermissionError",
+      "command": "(sd-pam) ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 77729,
+      "where": "fd",
+      "reason": "PermissionError",
+      "command": "(sd-pam) ",
+      "verification": "protected user service process"
+    },
+    {
+      "pid": 2222818,
+      "where": "maps",
+      "reason": "PermissionError",
+      "command": "sshd-session: wenjie@notty               ",
+      "verification": "current SSH ancestor; command and child references inspected"
+    },
+    {
+      "pid": 2222818,
+      "where": "cwd",
+      "reason": "PermissionError",
+      "command": "sshd-session: wenjie@notty               ",
+      "verification": "current SSH ancestor; command and child references inspected"
+    },
+    {
+      "pid": 2222818,
+      "where": "root",
+      "reason": "PermissionError",
+      "command": "sshd-session: wenjie@notty               ",
+      "verification": "current SSH ancestor; command and child references inspected"
+    },
+    {
+      "pid": 2222818,
+      "where": "exe",
+      "reason": "PermissionError",
+      "command": "sshd-session: wenjie@notty               ",
+      "verification": "current SSH ancestor; command and child references inspected"
+    },
+    {
+      "pid": 2222818,
+      "where": "fd",
+      "reason": "PermissionError",
+      "command": "sshd-session: wenjie@notty               ",
+      "verification": "current SSH ancestor; command and child references inspected"
+    }
+  ],
+  "source_archive_readback_verified": true,
+  "progress_archive_sha256": "98f8dc09d8e9e75040cbddf02174c65a04db3216c3d15898e73e67ae96fa3fd7",
+  "progress_members": [
+    {
+      "path": "/tmp/sirui-formal-progress/formal-multi-73b39bb9233642ea9805ea36b1073104/scheduler-progress/scheduler_2026-06-30_2026-06-30.progress.jsonl",
+      "member": "formal-multi-73b39bb9233642ea9805ea36b1073104/scheduler_2026-06-30_2026-06-30.progress.jsonl",
+      "bytes": 8143817,
+      "sha256": "7196b3f118c5aa7ad28553debf83b76c1bd8686faac6562398d03c5a965beda5"
+    }
+  ],
+  "released_allocated_bytes": 209563648,
+  "persistent_run_outputs_preserved": true,
+  "main_runtime_preserved": true,
+  "wangly_accessed": false
+}

@@ -1,0 +1,104 @@
+{
+  "members": [
+    {
+      "name": "r9-completion-20261010.json",
+      "bytes": 4021,
+      "sha256": "90b17afc6fb276f80053b415b00b056f26b8a34c81bc36952e09bfee32fbb8d8"
+    },
+    {
+      "name": "r9-run-receipt-20261010.json",
+      "bytes": 10271,
+      "sha256": "45912199ca78a29eb8feeb3f02e135786546a84fe1a6d220d1f9fc60d7d2db7b"
+    },
+    {
+      "name": "r9-identity-20261010.json",
+      "bytes": 3643,
+      "sha256": "c950fb7438e4dc80971e76a1b2a81d25d1d2bd55f21f94e3dc423df6a965d041"
+    },
+    {
+      "name": "r9-source-archive-20261010.json",
+      "bytes": 3192,
+      "sha256": "00f933f0c8c0e3a653cd752d9cf4bf42536aed6ec12bae9482622b50df66c333"
+    },
+    {
+      "name": "r9-cleanup-20261010.json",
+      "bytes": 17137,
+      "sha256": "7a6720ae283ec46048ba10edb02d3c7aaf447f3d266126953d5159e375866b84"
+    },
+    {
+      "name": "r9-RESTORE-20261010.md",
+      "bytes": 591,
+      "sha256": "9253b2a2cb030746130e2030f18988c9506594c15d8ae00e3cfe84522656193b"
+    },
+    {
+      "name": "r9-analyze-20261010.py",
+      "bytes": 3852,
+      "sha256": "a859c8b309cecd7ac92eac82bde43938dee6369683c2c0b25e5a449a8fa88776"
+    },
+    {
+      "name": "r9-overlay-20261010.diff",
+      "bytes": 49179,
+      "sha256": "346a1809a5a86c7e846f447fe3391f7f8984c4fcb410cc97fb71f6482858e650"
+    },
+    {
+      "name": "r9-launcher-20261010.sh",
+      "bytes": 2814,
+      "sha256": "59f38bf3b24007fd4bfc4cc5c6a420e0faa374e948b867fb2ab03655aa164488"
+    },
+    {
+      "name": "r9-estimate-20261010.log",
+      "bytes": 122,
+      "sha256": "5e8408e52e483cfa07b545e2622ab5684dd46889f6e5ffd33d21a3cf3a59101d"
+    },
+    {
+      "name": "r9-source-overlay-20261010.tar.gz",
+      "bytes": 103036,
+      "sha256": "e51573b23020e924a3f2bd06abc02d3859ac0ffbb3b5649fbe5949c3e8a1d314"
+    },
+    {
+      "name": "r7-r8-r9-model-columns-2026-06-30.csv",
+      "bytes": 34090,
+      "sha256": "dfef6a5220838f20d5285995917ce772fc7a1e989c5a1af3f89b2b47d7258fa9"
+    },
+    {
+      "name": "r7-r8-r9-b-columns-2026-06-30.csv",
+      "bytes": 1388,
+      "sha256": "809f66abd8d3d8d5054f56bafad534adab9cae634b0adc8f32084343da3f7eb0"
+    },
+    {
+      "name": "compare-rt-tv100ms-v2-2026-06-30.csv",
+      "bytes": 256315,
+      "sha256": "abcb456a8be59b8ff479e52e05e4e30beb01d27478cb20126e531896ec045e44"
+    },
+    {
+      "name": "r9-query-telemetry-20261010.jsonl",
+      "bytes": 2571,
+      "sha256": "8b8901deb5c9e7641530d55ce7ac9a534dc7418f8669c6cf00d5e4ae0d459e6f"
+    },
+    {
+      "name": "r9-result-20261010.json",
+      "bytes": 2621,
+      "sha256": "e6b24d6526a51facaea2a79ba630b161894964d6faaf7932b442be9a3f9acc25"
+    },
+    {
+      "name": "r9-progress-20261010.json",
+      "bytes": 54,
+      "sha256": "9d7cd2d4b741b7dcb0e4ce05edc8a63130a02065392706a92000bb5bfa4cf12e"
+    },
+    {
+      "name": "r9-guard-20261010.json",
+      "bytes": 7680,
+      "sha256": "8bb7574266b5f99f4288715239055c66d509c82f617b79579bcc749e330e878c"
+    },
+    {
+      "name": "r9-compare-guard-20261010.json",
+      "bytes": 5523,
+      "sha256": "384b2426c297c65269962b846c1a7443f6d1862a1d195abdb30516b1b4755720"
+    },
+    {
+      "name": "r9-input-read-guard-20261010.json",
+      "bytes": 7651,
+      "sha256": "ab5d5024011b7c9c9fe566ef5ff9fd780851f61726b3730da2dd1b77c418b08c"
+    }
+  ]
+}

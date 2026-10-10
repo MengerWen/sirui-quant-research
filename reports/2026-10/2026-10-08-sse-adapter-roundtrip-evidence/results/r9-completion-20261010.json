@@ -1,0 +1,147 @@
+{
+  "date": "2026-06-30",
+  "stocks": 2894,
+  "numeric_columns": 2220,
+  "runs": {
+    "R7": {
+      "columns": 258,
+      "ge099": 232,
+      "nan_mismatch": 10,
+      "categories": {
+        "A_reuse": {
+          "columns": 217,
+          "ge099": 217,
+          "minimum": 0.991817275889182,
+          "median": 0.9996094552204108,
+          "nan_mismatch": 10
+        },
+        "B_reuse_after_event_scale_calibration": {
+          "columns": 9,
+          "ge099": 9,
+          "minimum": 0.9920514239278402,
+          "median": 0.9998726935833374,
+          "nan_mismatch": 0
+        },
+        "C_reuse_with_measured_bias": {
+          "columns": 22,
+          "ge099": 6,
+          "minimum": 0.9671540234511542,
+          "median": 0.9881528324561624,
+          "nan_mismatch": 0
+        },
+        "D_not_reusable_as_is": {
+          "columns": 10,
+          "ge099": 0,
+          "minimum": 0.8518524764467306,
+          "median": 0.9392975337560195,
+          "nan_mismatch": 0
+        }
+      }
+    },
+    "R8": {
+      "columns": 258,
+      "ge099": 221,
+      "nan_mismatch": 10,
+      "categories": {
+        "A_reuse": {
+          "columns": 217,
+          "ge099": 217,
+          "minimum": 0.9915818078003744,
+          "median": 0.9994273513746884,
+          "nan_mismatch": 10
+        },
+        "B_reuse_after_event_scale_calibration": {
+          "columns": 9,
+          "ge099": 1,
+          "minimum": 0.967116096338205,
+          "median": 0.986178578915203,
+          "nan_mismatch": 0
+        },
+        "C_reuse_with_measured_bias": {
+          "columns": 22,
+          "ge099": 3,
+          "minimum": 0.9663842823261312,
+          "median": 0.9873276825843531,
+          "nan_mismatch": 0
+        },
+        "D_not_reusable_as_is": {
+          "columns": 10,
+          "ge099": 0,
+          "minimum": 0.8514677143154398,
+          "median": 0.9342399994355028,
+          "nan_mismatch": 0
+        }
+      }
+    },
+    "R9": {
+      "columns": 258,
+      "ge099": 228,
+      "nan_mismatch": 10,
+      "categories": {
+        "A_reuse": {
+          "columns": 217,
+          "ge099": 217,
+          "minimum": 0.9918246105033648,
+          "median": 0.9995312535671824,
+          "nan_mismatch": 10
+        },
+        "B_reuse_after_event_scale_calibration": {
+          "columns": 9,
+          "ge099": 6,
+          "minimum": 0.9726605189721512,
+          "median": 0.9919310995012316,
+          "nan_mismatch": 0
+        },
+        "C_reuse_with_measured_bias": {
+          "columns": 22,
+          "ge099": 5,
+          "minimum": 0.9668159274463592,
+          "median": 0.9875117053773145,
+          "nan_mismatch": 0
+        },
+        "D_not_reusable_as_is": {
+          "columns": 10,
+          "ge099": 0,
+          "minimum": 0.8519517057330568,
+          "median": 0.9355409020827574,
+          "nan_mismatch": 0
+        }
+      }
+    }
+  },
+  "roundtrip": {
+    "rows": 2889,
+    "statuses": {
+      "ok": 2888,
+      "failed": 1
+    },
+    "failures": [
+      {
+        "date": "2026-06-30",
+        "code": "302132",
+        "compress": "profile",
+        "status": "failed",
+        "error": "ValueError: SSE missing passive order 736649"
+      }
+    ],
+    "missing_log_codes": [
+      "000524",
+      "002729",
+      "002731",
+      "300214",
+      "300332"
+    ],
+    "mapping": "v2",
+    "nodes": 301,
+    "unit": "sequence"
+  },
+  "baseline": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-roundtrip-20261008/orig-2026-06-30/panel_win0930_0935/shards/date=2026-06-30.parquet",
+    "sha256": "ede059d87e4c6411fd76df2a6fa655d0547dce2cadd5531e1c25b3c1d180e4fc",
+    "production_equality_columns": 2220,
+    "comparison_path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-roundtrip-20261008/run-logs/compare-orig-vs-production-2026-06-30.csv",
+    "comparison_sha256": "3e12b8f533a928ebb1c53bfb37c91ed814a636ea72ec4611b731ed7111aca120"
+  },
+  "runner_wall_seconds": 719.3100245585665,
+  "business_revision": "9b32837fa3f7fb6f2fa707b76fd56f3b1bd90b56"
+}

@@ -30,6 +30,7 @@ def main(day="2026-06-30"):
         "rt_tv1s_fix10": RESULTS / f"compare-rt-tv1s-fix10-{day}.csv",
         "rt_tv_fix10": RESULTS / f"compare-rt-tv-fix10-{day}.csv",
         "rt_tv100ms_fix1s": RESULTS / f"compare-rt-tv100ms-fix1s-{day}.csv",
+        "rt_tv100ms_v2": RESULTS / f"compare-rt-tv100ms-v2-{day}.csv",
     }
     table = pd.DataFrame({name: load(path).spearman for name, path in runs.items() if path.exists()})
     table = table.reindex(model.index)

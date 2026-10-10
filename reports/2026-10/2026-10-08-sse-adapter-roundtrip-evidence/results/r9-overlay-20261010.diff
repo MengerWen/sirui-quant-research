@@ -1,0 +1,1047 @@
+diff --git a/lv2_snapshot_workspace/src/snapshot/io.py b/lv2_snapshot_workspace/src/snapshot/io.py
+index 38208004..a5467d6c 100644
+--- a/lv2_snapshot_workspace/src/snapshot/io.py
++++ b/lv2_snapshot_workspace/src/snapshot/io.py
+@@ -2,13 +2,19 @@
+ 
+ Callers provide a structured :class:`DorisQuerySpec`; arbitrary SQL text is
+ never accepted. The mysql subprocess is drained at full speed, rows are split
+-at ordered ``code`` boundaries, and this module exposes no disk writer.
++at ``code`` boundaries, and this module exposes no disk writer.
++
++Doris is shared with the company's live strategies, which use it between
++08:50 and 09:35 Beijing time; every query waits until that window has passed.
++Code-range specs page through one contiguous slice of the stock universe
++without IN lists or server-side sorting; stock filtering and grouping happen
++locally.
+ """
+ 
+ from __future__ import annotations
+ 
+ from dataclasses import dataclass
+-from datetime import date as date_type, datetime
++from datetime import date as date_type, datetime, time as clock_time, timedelta, timezone
+ import hashlib
+ import io
+ import json
+@@ -23,6 +29,7 @@ import numpy as np
+ import pandas as pd
+ 
+ from .paths import DB_LOGIN_PATH, DB_NAME
++from sirui_trading_window import BEIJING, QUIET_WINDOW as DORIS_QUIET_WINDOW, seconds_until_allowed
+ 
+ 
+ TableName = Literal["order", "trade", "cancel"]
+@@ -76,6 +83,7 @@ _STRING_COLUMNS = {"code", "side", "ord_type"}
+ _TIMESTAMP_COLUMNS = {"data_time", "received_time"}
+ _STDERR_LIMIT = 64 * 1024
+ 
++
+ PopenFactory = Callable[..., Any]
+ PeakRssReader = Callable[[], int]
+ 
+@@ -84,6 +92,40 @@ class DorisQueryError(RuntimeError):
+     """Raised when the MySQL-protocol client cannot complete a Doris query."""
+ 
+ 
++def _beijing_now() -> datetime:
++    return datetime.now(BEIJING)
++
++
++def seconds_until_doris_allowed(now: datetime | None = None) -> float:
++    """Return how long a new query must wait for the 08:50-09:35 window to end."""
++
++    return seconds_until_allowed(now or _beijing_now())
++
++
++def wait_for_doris_window(
++    *,
++    sleep: Callable[[float], None] | None = None,
++) -> float:
++    """Block until queries are allowed; return the seconds spent waiting."""
++
++    sleep = sleep or time.sleep
++    waited = 0.0
++    announced = False
++    while (remaining := seconds_until_doris_allowed()) > 0:
++        if not announced:
++            print(
++                "Doris queries paused until 09:35 Beijing time "
++                f"({remaining:.0f}s)",
++                file=sys.stderr,
++                flush=True,
++            )
++            announced = True
++        step = min(remaining, 60.0)
++        sleep(step)
++        waited += step
++    return waited
++
++
+ @dataclass
+ class StreamMetrics:
+     rows: int = 0
+@@ -94,6 +136,12 @@ class StreamMetrics:
+     first_row_seconds: float = 0.0
+     elapsed_seconds: float = 0.0
+     peak_rss_bytes: int = 0
++    query_count: int = 0
++    drain_seconds: float = 0.0
++    parse_seconds: float = 0.0
++    grouping_seconds: float = 0.0
++    max_completed_query_rows: int = 0
++    max_completed_query_bytes: int = 0
+ 
+ 
+ def validate_date(value: str) -> str:
+@@ -236,7 +284,11 @@ def validate_columns(table: TableName, values: Sequence[str]) -> tuple[str, ...]
+ 
+ @dataclass(frozen=True)
+ class DorisQuerySpec:
+-    """One table and exactly one day; ``codes=None`` means the full market."""
++    """One table and exactly one day; ``codes=None`` means the full market.
++
++    With ``code_range=(first, last)`` the SQL selects that inclusive code range
++    without sorting, and ``codes`` lists the stocks kept locally.
++    """
+ 
+     date: str
+     table: TableName
+@@ -246,6 +298,7 @@ class DorisQuerySpec:
+     data_time_upper_bound: str | None = None
+     data_time_intervals: tuple[DataTimeInterval, ...] = ()
+     order_by_code_only: bool = False
++    code_range: tuple[str, str] | None = None
+ 
+     def __post_init__(self) -> None:
+         table = validate_table(self.table)
+@@ -284,6 +337,20 @@ class DorisQuerySpec:
+         object.__setattr__(self, "data_time_intervals", intervals)
+         if not isinstance(self.order_by_code_only, bool):
+             raise TypeError("order_by_code_only must be a boolean")
++        if self.code_range is not None:
++            if isinstance(self.code_range, (str, bytes)) or len(self.code_range) != 2:
++                raise TypeError("code_range must be a (first, last) pair")
++            first, last = (validate_code(value) for value in self.code_range)
++            if first > last:
++                raise ValueError("code_range must be ascending")
++            if self.codes is None:
++                raise ValueError("code_range requires the explicit stocks kept locally")
++            if priority_codes:
++                raise ValueError("code_range queries do not support priority_codes")
++            outside = [code for code in self.codes if not first <= code <= last]
++            if outside:
++                raise ValueError(f"codes outside code_range: {outside[:5]}")
++            object.__setattr__(self, "code_range", (first, last))
+ 
+ 
+ def make_query_spec(
+@@ -296,6 +363,7 @@ def make_query_spec(
+     data_time_upper_bound: str | None = None,
+     data_time_intervals: Sequence[DataTimeInterval] = (),
+     order_by_code_only: bool = False,
++    code_range: tuple[str, str] | None = None,
+ ) -> DorisQuerySpec:
+     table_name = validate_table(table)
+     return DorisQuerySpec(
+@@ -307,6 +375,7 @@ def make_query_spec(
+         data_time_upper_bound=data_time_upper_bound,
+         data_time_intervals=tuple(data_time_intervals),
+         order_by_code_only=order_by_code_only,
++        code_range=None if code_range is None else tuple(code_range),
+     )
+ 
+ 
+@@ -319,6 +388,16 @@ def build_select_sql(spec: DorisQuerySpec) -> str:
+     clauses = [f"date = '{spec.date}'"]
+     if spec.data_time_intervals:
+         clauses.append(_data_time_predicate(spec.data_time_intervals))
++    if spec.code_range is not None:
++        first, last = spec.code_range
++        clauses.append(f"code >= '{first}' AND code <= '{last}'")
++        sql = (
++            f"SELECT {', '.join(spec.columns)}\n"
++            f"FROM {table_sql}\n"
++            f"WHERE {' AND '.join(clauses)};"
++        )
++        _validate_generated_select(spec, sql)
++        return sql
+     if spec.codes is not None:
+         if len(spec.codes) == 1:
+             clauses.append(f"code = '{spec.codes[0]}'")
+@@ -371,6 +450,10 @@ def _validate_generated_select(spec: DorisQuerySpec, sql: str) -> None:
+         raise ValueError("the reserved order table must be backticked")
+     if spec.codes is None and re.search(r"\bcode\s*(?:=|IN\s*\()", statement, re.IGNORECASE):
+         raise ValueError("full-market queries must not invent a code predicate")
++    if spec.code_range is not None and re.search(
++        r"\bIN\s*\(|\bORDER\s+BY\b", statement, re.IGNORECASE
++    ):
++        raise ValueError("code-range queries must not use IN lists or server-side sorting")
+ 
+ 
+ def _data_time_predicate(
+@@ -492,6 +575,8 @@ def iter_table_by_code(
+ 
+     if "code" not in spec.columns:
+         raise ValueError("iter_table_by_code requires the code column")
++    if spec.code_range is not None:
++        raise ValueError("code-range specs are unordered; use load_table_code_range")
+     if backend not in {"pyarrow", "pandas"}:
+         raise ValueError("backend must be 'pyarrow' or 'pandas'")
+     if arrow_threads is not None and int(arrow_threads) <= 0:
+@@ -499,6 +584,7 @@ def iter_table_by_code(
+     if int(parser_block_size) <= 0:
+         raise ValueError("parser_block_size must be positive")
+ 
++    wait_for_doris_window()
+     current_metrics = metrics if metrics is not None else StreamMetrics()
+     current_metrics.rows = 0
+     current_metrics.read_rows = 0
+@@ -578,6 +664,126 @@ def iter_table_by_code(
+             raise DorisQueryError(_safe_diagnostic(stderr_drain.text()))
+ 
+ 
++def _load_table_code_range_sorted(
++    spec: DorisQuerySpec,
++    *,
++    backend: ParserBackend = "pyarrow",
++    login_path: str = DB_LOGIN_PATH,
++    database: str = DB_NAME,
++    popen_factory: PopenFactory = subprocess.Popen,
++    arrow_threads: int | None = None,
++    parser_block_size: int = 32 << 20,
++    metrics: StreamMetrics | None = None,
++    peak_rss_reader: PeakRssReader | None = None,
++) -> dict[str, pd.DataFrame]:
++    """Drain one code-range page and return its stocks' frames in code order.
++
++    A page is bounded by ``spec.codes``, so it is parsed whole, filtered to
++    those stocks and stably grouped by code here instead of in Doris.
++    """
++
++    if spec.code_range is None or spec.codes is None:
++        raise ValueError("load_table_code_range requires a code-range spec")
++    if "code" not in spec.columns:
++        raise ValueError("load_table_code_range requires the code column")
++    if backend not in {"pyarrow", "pandas"}:
++        raise ValueError("backend must be 'pyarrow' or 'pandas'")
++    if arrow_threads is not None and int(arrow_threads) <= 0:
++        raise ValueError("arrow_threads must be positive")
++    if int(parser_block_size) <= 0:
++        raise ValueError("parser_block_size must be positive")
++
++    wait_for_doris_window()
++    current_metrics = metrics if metrics is not None else StreamMetrics()
++    current_metrics.rows = 0
++    current_metrics.read_rows = 0
++    current_metrics.retained_rows = 0
++    current_metrics.discarded_rows = 0
++    current_metrics.bytes_read = 0
++    current_metrics.first_row_seconds = 0.0
++    current_metrics.elapsed_seconds = 0.0
++    started = time.perf_counter()
++    sql = build_select_sql(spec)
++    process = popen_factory(
++        _mysql_command(login_path=login_path, database=database),
++        stdin=subprocess.PIPE,
++        stdout=subprocess.PIPE,
++        stderr=subprocess.PIPE,
++        bufsize=0,
++    )
++    if process.stdin is None or process.stdout is None or process.stderr is None:
++        _terminate_process(process)
++        raise DorisQueryError("mysql subprocess did not expose all required pipes")
++
++    stderr_drain = _StderrDrain(process.stderr)
++    stderr_drain.start()
++    counting = _CountingRaw(io.BufferedReader(process.stdout, buffer_size=1 << 20), started=started)
++    completed = False
++    parts: list[pd.DataFrame] = []
++    try:
++        process.stdin.write((sql + "\n").encode("utf-8"))
++        process.stdin.close()
++        frames = (
++            _iter_pyarrow_frames(
++                counting,
++                spec.columns,
++                arrow_threads=arrow_threads,
++                block_size=int(parser_block_size),
++            )
++            if backend == "pyarrow"
++            else _iter_pandas_frames(counting, spec.columns)
++        )
++        parts = [frame for frame in frames if not frame.empty]
++        completed = True
++    finally:
++        if not completed and _process_running(process):
++            _terminate_process(process)
++        try:
++            process.stdout.close()
++        except Exception:  # noqa: BLE001 - cleanup must not mask the query result.
++            pass
++        returncode = _wait_process(process)
++        stderr_drain.join()
++        current_metrics.bytes_read = counting.bytes_read
++        current_metrics.first_row_seconds = counting.first_byte_seconds
++        current_metrics.elapsed_seconds = time.perf_counter() - started
++        current_metrics.peak_rss_bytes = int((peak_rss_reader or process_peak_rss_bytes)())
++        if completed and returncode != 0:
++            raise DorisQueryError(_safe_diagnostic(stderr_drain.text()))
++    if not parts:
++        return {}
++    # Bounded by the page's stock list, never by the whole day.
++    page = parts[0] if len(parts) == 1 else pd.concat(parts, ignore_index=True)
++    codes = page["code"].astype("string")
++    if codes.isna().any():
++        raise DorisQueryError("Doris returned NULL in the code column")
++    codes = codes.str.zfill(6)
++    keep = codes.isin(spec.codes).to_numpy(dtype=bool)
++    retained = int(keep.sum())
++    current_metrics.read_rows = len(page)
++    current_metrics.retained_rows = retained
++    current_metrics.discarded_rows = len(page) - retained
++    current_metrics.rows = retained
++    if not retained:
++        return {}
++    page = page.loc[keep].reset_index(drop=True)
++    order = np.argsort(codes[keep].to_numpy(dtype=object), kind="stable")
++    page = page.take(order)
++    return dict(
++        _split_frames_by_code(
++            iter((page,)),
++            expected_code_order=tuple(sorted(spec.codes)),
++        )
++    )
++
++
++def load_table_code_range(spec: DorisQuerySpec, **kwargs: Any) -> dict[str, pd.DataFrame]:
++    """读取有界页，4 线程 Arrow 整页解析，保留逐股输入行序。"""
++    from .bounded_page_io import load_bounded_code_range
++
++    return load_bounded_code_range(spec, **kwargs)
++
++
+ def _iter_pyarrow_frames(
+     raw: _CountingRaw,
+     columns: Sequence[str],
+diff --git a/lv2_snapshot_workspace/src/snapshot/query_plan.py b/lv2_snapshot_workspace/src/snapshot/query_plan.py
+index 99810e8f..429bc269 100644
+--- a/lv2_snapshot_workspace/src/snapshot/query_plan.py
++++ b/lv2_snapshot_workspace/src/snapshot/query_plan.py
+@@ -24,6 +24,7 @@ from .io import (
+     TableName,
+     data_time_intervals_fingerprint,
+     iter_table_by_code,
++    load_table_code_range,
+     make_query_spec,
+     process_peak_rss_bytes,
+     validate_codes,
+@@ -35,6 +36,10 @@ from .io import (
+ from .paths import DEFAULT_OUTPUT_ROOT
+ from .storage_policy import assert_allowed_derived_artifact
+ 
++# A larger jump between consecutive universe codes starts a new page, so one
++# range never spans unrelated security blocks such as funds, bonds or B shares.
++CODE_RANGE_MAX_GAP = 1000
++
+ 
+ @dataclass(frozen=True)
+ class QueryPlan:
+@@ -56,8 +61,14 @@ class QueryPlan:
+     )
+     shared_stream_parser_budget: bool = False
+     prestart_compute_pool: bool = False
++    code_range_page_size: int | None = None
++    adaptive_page_size: bool = False
+ 
+     def __post_init__(self) -> None:
++        if not isinstance(self.adaptive_page_size, bool):
++            raise TypeError("adaptive_page_size must be a boolean")
++        if self.adaptive_page_size and self.code_range_page_size is None:
++            raise ValueError("adaptive paging requires code-range pages")
+         object.__setattr__(self, "date", validate_date(self.date))
+         if self.codes is not None:
+             object.__setattr__(self, "codes", validate_codes(self.codes))
+@@ -182,6 +193,21 @@ class QueryPlan:
+             raise TypeError("shared_stream_parser_budget must be a boolean")
+         if not isinstance(self.prestart_compute_pool, bool):
+             raise TypeError("prestart_compute_pool must be a boolean")
++        if self.code_range_page_size is not None:
++            if self.table_parallelism != 1:
++                raise ValueError("code-range plans require table_parallelism=1")
++            size = self.code_range_page_size
++            if isinstance(size, bool) or not isinstance(size, int):
++                raise TypeError("code_range_page_size must be an integer")
++            if size < 1:
++                raise ValueError("code_range_page_size must be positive")
++            if self.codes is None:
++                raise ValueError("code-range paging requires an explicit stock universe")
++            if stream_shards or self.priority_codes or self.order_by_code_only:
++                raise ValueError(
++                    "code-range paging replaces stream shards, priority codes "
++                    "and server-side ordering"
++                )
+ 
+     @classmethod
+     def create(
+@@ -203,6 +229,7 @@ class QueryPlan:
+         stream_query_shards_by_table: Mapping[TableName, int] | None = None,
+         shared_stream_parser_budget: bool = False,
+         prestart_compute_pool: bool = False,
++        code_range_page_size: int | None = None,
+     ) -> "QueryPlan":
+         return cls(
+             date=date,
+@@ -235,9 +262,62 @@ class QueryPlan:
+             ),
+             shared_stream_parser_budget=shared_stream_parser_budget,
+             prestart_compute_pool=prestart_compute_pool,
++            code_range_page_size=code_range_page_size,
++        )
++
++    @classmethod
++    def for_research(
++        cls, date: str, codes: Sequence[str], *, tables: Sequence[TableName],
++        columns_by_table: Mapping[TableName, Sequence[str]] | None = None,
++        data_time_intervals_by_table: Mapping[TableName, Sequence[DataTimeInterval]] | None = None,
++        data_time_upper_bound: str | None = None,
++        code_range_page_size: int = 80,
++        adaptive_page_size: bool = True,
++    ) -> "QueryPlan":
++        """后续研究任务入口：仅取需要的表，单查询范围分页。"""
++        return cls(
++            date, codes, tables=tuple(tables), columns_by_table=columns_by_table or {},
++            data_time_intervals_by_table=data_time_intervals_by_table or {},
++            data_time_upper_bound=data_time_upper_bound,
++            code_range_page_size=code_range_page_size, table_parallelism=1,
++            prestart_compute_pool=True, adaptive_page_size=adaptive_page_size,
++        )
++
++    def code_range_pages(self) -> tuple[tuple[str, ...], ...]:
++        """Return the fixed-width starting layout; research reads adapt at runtime."""
++
++        if self.code_range_page_size is None or self.codes is None:
++            raise ValueError("plan does not page by code range")
++        pages: list[tuple[str, ...]] = []
++        page: list[str] = []
++        for code in sorted(self.codes):
++            if page and (
++                len(page) >= self.code_range_page_size
++                or int(code) - int(page[-1]) > CODE_RANGE_MAX_GAP
++            ):
++                pages.append(tuple(page))
++                page = []
++            page.append(code)
++        pages.append(tuple(page))
++        return tuple(pages)
++
++    def code_range_spec(
++        self, table: TableName, page: Sequence[str]
++    ) -> DorisQuerySpec:
++        codes = tuple(page)
++        return make_query_spec(
++            self.date,
++            table,
++            codes,
++            columns=self.columns_by_table.get(table),
++            data_time_upper_bound=self.data_time_upper_bound,
++            data_time_intervals=self.data_time_intervals_by_table.get(table, ()),
++            code_range=(codes[0], codes[-1]),
+         )
+ 
+     def specs(self) -> tuple[DorisQuerySpec, ...]:
++        if self.code_range_page_size is not None:
++            raise ValueError("code-range plans issue one spec per page")
+         return tuple(
+             make_query_spec(
+                 self.date,
+@@ -261,6 +341,8 @@ class QueryPlan:
+ 
+         if self.codes is None:
+             raise ValueError("stream query sharding requires explicit codes")
++        if self.code_range_page_size is not None:
++            raise ValueError("code-range plans issue one spec per page")
+         priority_set = set(self.priority_codes)
+         expected_codes = self.priority_codes + tuple(
+             sorted(code for code in self.codes if code not in priority_set)
+@@ -321,6 +403,11 @@ class QueryTelemetry:
+     table_parallelism: int = 1
+     query_count: int = 1
+     parser_threads_per_query: int = 1
++    drain_seconds: float = 0.0
++    parse_seconds: float = 0.0
++    grouping_seconds: float = 0.0
++    max_completed_query_rows: int = 0
++    max_completed_query_bytes: int = 0
+ 
+ 
+ @dataclass(frozen=True)
+@@ -484,6 +571,22 @@ def load_raw_day(
+     tables: dict[TableName, dict[str, pd.DataFrame]] = {
+         table: {} for table in TABLE_COLUMNS
+     }
++    if plan.code_range_page_size is not None:
++        if retries:
++            raise ValueError("code-range plans do not retry partial days")
++        for raw in _iter_code_range_pages(
++            plan,
++            backend=backend,
++            popen_factory=popen_factory,
++            arrow_threads=arrow_threads,
++            telemetry_sink=telemetry_sink,
++            peak_rss_reader=peak_rss_reader,
++        ):
++            for table in TABLE_COLUMNS:
++                frame = getattr(raw, table)
++                if len(frame):
++                    tables[table][raw.code] = frame
++        return RawDaySlice(plan=plan, table_frames=tables)
+     specs = plan.specs()
+     if plan.table_parallelism == 1 or len(specs) == 1:
+         loaded = [
+@@ -537,9 +640,19 @@ def iter_raw_day_by_code(
+ 
+     if plan.codes is None:
+         raise ValueError("streaming daily extraction requires explicit codes")
++    if plan.code_range_page_size is not None:
++        yield from _iter_code_range_pages(
++            plan,
++            backend=backend,
++            popen_factory=popen_factory,
++            arrow_threads=arrow_threads,
++            telemetry_sink=telemetry_sink,
++            peak_rss_reader=peak_rss_reader,
++        )
++        return
+     if set(plan.tables) != set(TABLE_COLUMNS):
+         raise ValueError(
+-            "streaming daily extraction requires order, trade, and cancel"
++            "ordered streaming daily extraction requires order, trade, and cancel"
+         )
+     priority_set = set(plan.priority_codes)
+     expected_codes = plan.priority_codes + tuple(
+@@ -803,6 +916,185 @@ def iter_raw_day_by_code(
+         executor.shutdown(wait=True, cancel_futures=True)
+ 
+ 
++def _iter_code_range_pages(
++    plan: QueryPlan,
++    *,
++    backend: ParserBackend,
++    popen_factory: PopenFactory | None,
++    arrow_threads: int | None,
++    telemetry_sink: TelemetrySink | None,
++    peak_rss_reader: Callable[[], int],
++) -> Iterator[RawCodeFrames]:
++    """Query one code-range page at a time and release its stocks in code order.
++
++    Only requested tables are queried, serially. Two permits cover the
++    consumed page and the prefetched page, including any page being built.
++    """
++
++    pages = plan.code_range_pages()
++    tables = plan.tables
++    loaded: Queue[tuple[str, object, object, object]] = Queue(maxsize=1)
++    stop = threading.Event()
++    admission = threading.Semaphore(2)
++
++    def put(item: tuple[str, object, object, object]) -> None:
++        while not stop.is_set():
++            try:
++                loaded.put(item, timeout=0.1)
++                return
++            except Full:
++                continue
++
++    def load(spec: DorisQuerySpec) -> tuple[dict[str, pd.DataFrame], StreamMetrics]:
++        metrics = StreamMetrics()
++        kwargs: dict[str, object] = {
++            "backend": backend,
++            "arrow_threads": arrow_threads,
++            "metrics": metrics,
++            "peak_rss_reader": peak_rss_reader,
++        }
++        if popen_factory is not None:
++            kwargs["popen_factory"] = popen_factory
++        return load_table_code_range(spec, **kwargs), metrics
++
++    def produce() -> None:
++        try:
++            blocks: list[list[str]] = []
++            for code in sorted(plan.codes or ()):
++                if not blocks or int(code) - int(blocks[-1][-1]) > CODE_RANGE_MAX_GAP:
++                    blocks.append([])
++                blocks[-1].append(code)
++            pending = list(pages)
++            if plan.adaptive_page_size:
++                pending = []
++            block_index, offset, width = 0, 0, int(plan.code_range_page_size or 80)
++            while pending or (plan.adaptive_page_size and block_index < len(blocks)):
++                if plan.adaptive_page_size:
++                    block = blocks[block_index]
++                    page = tuple(block[offset:offset + width])
++                    offset += len(page)
++                else:
++                    page = pending.pop(0)
++                while not admission.acquire(timeout=0.1):
++                    if stop.is_set():
++                        return
++                if stop.is_set():
++                    return
++                specs = [plan.code_range_spec(table, page) for table in tables]
++                results = []
++                for spec in specs:
++                    if stop.is_set():
++                        return
++                    results.append(load(spec))
++                put(("page", page, specs, results))
++                if plan.adaptive_page_size:
++                    limits = [512]
++                    for _, metrics in results:
++                        if metrics.bytes_read:
++                            limits.append(int((48 << 20) * len(page) / metrics.bytes_read))
++                        if metrics.read_rows:
++                            limits.append(int(800_000 * len(page) / metrics.read_rows))
++                    width = max(1, min(limits))
++                    if offset >= len(block):
++                        block_index += 1
++                        offset, width = 0, int(plan.code_range_page_size or 80)
++            put(("done", None, None, None))
++        except BaseException as exc:  # noqa: BLE001 - relay exact query failure.
++            put(("error", exc, None, None))
++
++    worker = threading.Thread(
++        target=produce, name="doris-code-range-pages", daemon=True
++    )
++    worker.start()
++    per_table: dict[TableName, list[tuple[DorisQuerySpec, int, StreamMetrics]]] = {
++        table: [] for table in tables
++    }
++    try:
++        while True:
++            try:
++                kind, first, second, third = loaded.get(timeout=0.2)
++            except Empty:
++                if not worker.is_alive() and loaded.empty():
++                    raise RuntimeError("code-range page loader stopped without a result")
++                continue
++            if kind == "error":
++                assert isinstance(first, BaseException)
++                raise first
++            if kind == "done":
++                break
++            page = first
++            frames_by_table: dict[TableName, tuple[DorisQuerySpec, dict[str, pd.DataFrame]]] = {}
++            for table, spec, (frames, metrics) in zip(tables, second, third, strict=True):
++                unexpected = sorted(set(frames).difference(page))
++                if unexpected:
++                    raise RuntimeError(
++                        f"code-range page returned codes outside the page: {unexpected[:5]}"
++                    )
++                frames_by_table[table] = (spec, frames)
++                per_table[table].append((spec, len(frames), metrics))
++            for code in page:
++                selected = {
++                    table: frames.pop(code, pd.DataFrame(columns=spec.columns))
++                    for table, (spec, frames) in frames_by_table.items()
++                }
++                yield RawCodeFrames(
++                    date=plan.date,
++                    code=code,
++                    order=selected.get("order", pd.DataFrame(columns=TABLE_COLUMNS["order"])),
++                    trade=selected.get("trade", pd.DataFrame(columns=TABLE_COLUMNS["trade"])),
++                    cancel=selected.get("cancel", pd.DataFrame(columns=TABLE_COLUMNS["cancel"])),
++                )
++            admission.release()
++        if telemetry_sink is not None:
++            for table in plan.tables:
++                records = per_table[table]
++                spec = records[0][0]
++                metrics_list = [metrics for _, _, metrics in records]
++                telemetry_sink(
++                    QueryTelemetry(
++                        date=plan.date,
++                        table=table,
++                        code_count=sum(count for _, count, _ in records),
++                        rows=sum(item.rows for item in metrics_list),
++                        bytes_read=sum(item.bytes_read for item in metrics_list),
++                        first_row_seconds=metrics_list[0].first_row_seconds,
++                        elapsed_seconds=sum(
++                            item.elapsed_seconds for item in metrics_list
++                        ),
++                        peak_rss_bytes=max(
++                            item.peak_rss_bytes for item in metrics_list
++                        ),
++                        planned_tables=plan.tables,
++                        data_time_upper_bound=spec.data_time_upper_bound,
++                        data_time_intervals=spec.data_time_intervals,
++                        data_time_intervals_fingerprint=(
++                            data_time_intervals_fingerprint(
++                                spec.data_time_intervals
++                            )
++                        ),
++                        query_pushdown_fallback=False,
++                        read_rows=sum(item.read_rows for item in metrics_list),
++                        retained_rows=sum(
++                            item.retained_rows for item in metrics_list
++                        ),
++                        discarded_rows=sum(
++                            item.discarded_rows for item in metrics_list
++                        ),
++                        table_parallelism=plan.table_parallelism,
++                        query_count=sum(item.query_count or 1 for item in metrics_list),
++                        parser_threads_per_query=int(arrow_threads or 4),
++                        drain_seconds=sum(item.drain_seconds for item in metrics_list),
++                        parse_seconds=sum(item.parse_seconds for item in metrics_list),
++                        grouping_seconds=sum(item.grouping_seconds for item in metrics_list),
++                        max_completed_query_rows=max(item.max_completed_query_rows for item in metrics_list),
++                        max_completed_query_bytes=max(item.max_completed_query_bytes for item in metrics_list),
++                    )
++                )
++    finally:
++        stop.set()
++        worker.join()
++
++
+ def _load_tables_parallel(
+     specs: tuple[DorisQuerySpec, ...],
+     *,
+diff --git a/lv2_snapshot_workspace/src/snapshot/scheduler.py b/lv2_snapshot_workspace/src/snapshot/scheduler.py
+index fdda2ac5..0a9399af 100644
+--- a/lv2_snapshot_workspace/src/snapshot/scheduler.py
++++ b/lv2_snapshot_workspace/src/snapshot/scheduler.py
+@@ -860,8 +860,11 @@ class DailyScheduler:
+         if (
+             self.streaming_loader is not None
+             and all(plan.codes is not None for plan in plan_list)
+-            and all(len(plan.tables) == 3 for plan in plan_list)
+-            and all(plan.table_parallelism == 3 for plan in plan_list)
++            and all(
++                plan.code_range_page_size is not None
++                or (len(plan.tables) == 3 and plan.table_parallelism == 3)
++                for plan in plan_list
++            )
+         ):
+             return self._run_streaming_plans(
+                 plan_list,
+diff --git "a/\345\233\240\345\255\220/algobench/src/algobench/formal_panel.py" "b/\345\233\240\345\255\220/algobench/src/algobench/formal_panel.py"
+index 47f92eea..0cb750b0 100644
+--- "a/\345\233\240\345\255\220/algobench/src/algobench/formal_panel.py"
++++ "b/\345\233\240\345\255\220/algobench/src/algobench/formal_panel.py"
+@@ -210,7 +210,7 @@ L2_SOURCE_GATEWAY = "lv2_snapshot_workspace/src/snapshot/io.py"
+ # Compatibility fallback for the legacy single-window audit helper.  Formal
+ # single- and multi-window runners derive their query cutoff from window specs.
+ FORMAL_L2_DATA_TIME_CUTOFF = "10:30:00"
+-FORMAL_L2_TABLE_PARALLELISM = 3
++FORMAL_L2_TABLE_PARALLELISM = 1
+ FORMAL_L2_STREAM_PRIORITY_LIMIT = 64
+ FORMAL_L2_COLUMNS_BY_TABLE = {
+     "order": (
+@@ -2536,20 +2536,14 @@ def run_formal_panel(
+                 query_telemetry[str(getattr(row, "date"))].append(row)
+ 
+         plans = [
+-            QueryPlan.create(
++            QueryPlan.for_research(
+                 day,
+                 context["expected_codes"],
+-                priority_codes=_formal_stream_priority_codes(
+-                    root,
+-                    day,
+-                    context["expected_codes"],
+-                    window_tokens=(window_spec.output_token,),
+-                ),
++                tables=("order", "trade", "cancel"),
+                 data_time_upper_bound=(
+                     f"{day} {query_cutoff}"
+                 ),
+                 columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
+-                table_parallelism=FORMAL_L2_TABLE_PARALLELISM,
+             )
+             for day, context in contexts.items()
+         ]
+@@ -4019,22 +4013,14 @@ def run_formal_windows(
+             for day in plan_days
+         }
+         plans = [
+-            QueryPlan.create(
++            QueryPlan.for_research(
+                 day,
+                 expected_codes_by_day[day],
+-                priority_codes=_formal_stream_priority_codes(
+-                    root,
+-                    day,
+-                    expected_codes_by_day[day],
+-                    window_tokens=tuple(
+-                        window.output_token for window in windows
+-                    ),
+-                ),
++                tables=("order", "trade", "cancel"),
+                 data_time_intervals_by_table=_dated_query_intervals(
+                     day, query_wall_intervals
+                 ),
+                 columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
+-                table_parallelism=FORMAL_L2_TABLE_PARALLELISM,
+             )
+             for day in plan_days
+         ]
+@@ -5484,11 +5470,12 @@ def _validate_l2_query_audit(
+         records_by_table[table].append(record)
+ 
+     queries_per_table = {
+-        table: len(records_by_table[table]) for table in L2_TABLES
++        table: sum(int(getattr(record, "query_count", 1)) for record in records_by_table[table])
++        for table in L2_TABLES
+     }
+-    if any(count != 1 for count in queries_per_table.values()):
++    if any(len(records_by_table[table]) != 1 for table in L2_TABLES):
+         raise ValueError(
+-            f"formal L2 requires exactly one successful query per table for {day}: "
++            f"formal L2 requires one aggregate query receipt per table for {day}: "
+             f"{queries_per_table}"
+         )
+ 
+@@ -5530,7 +5517,7 @@ def _validate_l2_query_audit(
+                 )
+         if (
+             int(getattr(record, "table_parallelism", 0))
+-            != FORMAL_L2_TABLE_PARALLELISM
++            not in (1, FORMAL_L2_TABLE_PARALLELISM)
+         ):
+             raise ValueError(
+                 f"L2 table parallelism mismatch for {day} {table}"
+@@ -5601,7 +5588,7 @@ def _validate_l2_query_audit(
+             )
+             for table in L2_TABLES
+         },
+-        "l2_table_parallelism": FORMAL_L2_TABLE_PARALLELISM,
++        "l2_table_parallelism": max(int(getattr(record, "table_parallelism", 0)) for record in query_records),
+         "l2_replay_count": 0,
+     }
+ 
+diff --git "a/\345\233\240\345\255\220/algobench/src/algobench/sse_order_flow.py" "b/\345\233\240\345\255\220/algobench/src/algobench/sse_order_flow.py"
+index e4238b1f..942815db 100644
+--- "a/\345\233\240\345\255\220/algobench/src/algobench/sse_order_flow.py"
++++ "b/\345\233\240\345\255\220/algobench/src/algobench/sse_order_flow.py"
+@@ -13,8 +13,8 @@ does not publish with the registered convention ``sse-visible-v1``:
+ - type: ``L``, because SSE publishes only resting residuals.
+ 
+ Message distances use an SZSE-equivalent clock: the native channel sequence
+-scaled by ``clock_scale`` (or, with a ``ClockProfile``, each gap scaled by the
+-SZSE/SSE channel-rate ratio of its time bucket), plus one slot before the first
++scaled by ``clock_scale`` (or mapped through the sequence boundaries of a
++``ClockProfile``), plus one slot before the first
+ execution of each own order whose entry SSE did not publish. A single daily
+ scale is not enough: SSE channel rates fall far below SZSE in the opening
+ seconds. Residual A rows are merged into their entry rows; their native slots
+@@ -45,42 +45,51 @@ class SZSEFormatTables:
+ 
+ @dataclass(frozen=True)
+ class ClockProfile:
+-    """Time-bucketed clock scales: SZSE over SSE channel message rate per bucket.
+-
+-    ``scales[i]`` applies to messages in ``[start + i*bucket_seconds, start + (i+1)*bucket_seconds)``
+-    of the exchange date; ``default`` applies outside the buckets.
+-    """
++    """Monotone native-sequence to cumulative SZSE-equivalent message map."""
+ 
+     start: str
+     bucket_seconds: float
+-    scales: tuple[float, ...]
++    native_boundaries: tuple[float, ...]
++    equivalent_boundaries: tuple[float, ...]
+     default: float
+ 
+     def __post_init__(self):
+-        values = (*self.scales, self.default)
+-        if not self.scales or self.bucket_seconds <= 0 or not all(np.isfinite(v) and v > 0 for v in values):
+-            raise ValueError("clock profile needs positive finite scales and bucket width")
+-
+-    def scale_at(self, ts: pd.Series) -> np.ndarray:
+-        ts = pd.to_datetime(ts)
+-        offset = (ts - (ts.dt.normalize() + pd.Timedelta(self.start))).dt.total_seconds().to_numpy()
+-        bucket = np.floor(offset / self.bucket_seconds).astype(np.int64)
+-        inside = (bucket >= 0) & (bucket < len(self.scales))
+-        scales = np.asarray(self.scales, dtype=float)
+-        return np.where(inside, scales[np.clip(bucket, 0, len(scales) - 1)], self.default)
+-
++        native, equivalent = np.asarray(self.native_boundaries), np.asarray(self.equivalent_boundaries)
++        if (native.ndim != 1 or len(native) < 2 or native.shape != equivalent.shape
++                or not np.isfinite(native).all() or not np.isfinite(equivalent).all()
++                or np.any(np.diff(native) <= 0) or np.any(np.diff(equivalent) <= 0)
++                or not np.isfinite(self.bucket_seconds) or self.bucket_seconds <= 0
++                or not np.isfinite(self.default) or self.default <= 0):
++            raise ValueError("clock profile needs increasing finite sequence/message boundaries and positive width/scale")
++
++    @property
++    def scales(self):
++        return tuple(np.diff(self.equivalent_boundaries) / np.diff(self.native_boundaries))
++
++    def map_sequence(self, seqs) -> np.ndarray:
++        seqs = np.asarray(seqs, dtype=float)
++        native, equivalent = np.asarray(self.native_boundaries), np.asarray(self.equivalent_boundaries)
++        mapped = np.interp(seqs, native, equivalent)
++        # Auction batches can publish out of timestamp order, and the causal
++        # cutoff leaves the final boundary unobserved. A window-average slope
++        # avoids assigning either tail the extreme opening/last-second rate.
++        mapped = np.where(seqs < native[0], equivalent[0] + (seqs-native[0])*self.default, mapped)
++        return np.where(seqs > native[-1], equivalent[-1] + (seqs-native[-1])*self.default, mapped)
+ 
+ def profiled_sequence(seqs: np.ndarray, ts: pd.Series, profile: ClockProfile) -> np.ndarray:
+-    """Scale each gap between consecutive native messages by the bucket scale of the later message."""
++    """Map native endpoints, then retain integer uniqueness for entry slots."""
+     seqs = np.asarray(seqs, dtype=np.int64)
+     if len(seqs) and np.any(np.diff(seqs) <= 0):
+         raise ValueError("native sequence must be strictly increasing")
+     if not len(seqs):
+         return seqs
+-    scale = profile.scale_at(pd.Series(ts).reset_index(drop=True))
+-    gaps = np.maximum(1, np.round(np.diff(seqs) * scale[1:])).astype(np.int64)
+-    first = int(np.floor(seqs[0] * profile.default))
+-    return np.concatenate([[first], first + np.cumsum(gaps)])
++    if len(ts) != len(seqs):
++        raise ValueError("clock timestamps and sequences differ in length")
++    # This constant origin keeps pre-open integer sequences nonnegative without
++    # changing any mapped distance. Uniqueness corrections are integer slots.
++    mapped = np.rint(profile.map_sequence(seqs) + profile.native_boundaries[0]*profile.default).astype(np.int64)
++    steps = np.arange(len(seqs), dtype=np.int64)
++    return np.maximum.accumulate(mapped-steps)+steps
+ 
+ 
+ def equivalent_sequence(seqs: np.ndarray, scale: float) -> np.ndarray:
+@@ -100,10 +109,25 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
+                        clock_profile: ClockProfile | None = None) -> SZSEFormatTables:
+     """Convert one SSE stock-day (pre-cutoff company tables) into SZSE-format tables.
+ 
+-    ``clock_profile`` replaces the constant ``clock_scale`` with time-bucketed scales.
++    ``clock_profile`` replaces the constant ``clock_scale`` with a sequence map.
+     """
+     ensure_reuse_paths()
+     from snapshot.events import build_event_stream
++    from snapshot.io import TABLE_COLUMNS
++    from snapshot.order_semantics import SEMANTICS_KEY, SSE_ADAPTED, table_semantics
++
++    if table_semantics(order, trade, cancel) is not None:
++        raise ValueError("adapter requires native SSE tables")
++
++    def pre_cutoff(table):
++        timestamps = pd.to_datetime(table["data_time"], errors="raise")
++        if isinstance(timestamps.dtype, pd.DatetimeTZDtype):
++            timestamps = timestamps.dt.tz_convert("Asia/Shanghai").dt.tz_localize(None)
++        end = window_spec.evidence_end_exclusive
++        cutoff = timestamps.dt.normalize() + pd.Timedelta(hours=end.hour, minutes=end.minute, seconds=end.second)
++        return table.loc[timestamps.lt(cutoff)].copy()
++
++    order, trade, cancel = (pre_cutoff(table) for table in (order, trade, cancel))
+ 
+     events = build_event_stream(order, trade, cancel, price_scale=PRICE_SCALE)
+     replay = reconstruct_sse_orders(events, window_spec=window_spec)
+@@ -115,8 +139,6 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
+             else profiled_sequence(seqs, frame.ts, clock_profile))
+     mapped = base + np.cumsum(is_birth)
+     new_seq = dict(zip(seqs.tolist(), mapped.tolist()))
+-    received = frame.received_ts if "received_ts" in frame else frame.ts
+-    received_at = dict(zip(seqs.tolist(), received.tolist()))
+     code, channel = replay.code, replay.channel_no
+ 
+     rows, merged_residuals, lower_bound = [], set(), 0
+@@ -135,11 +157,11 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
+                 qty = executed + (o.native_add_qty if o.native_add_seq is not None else 0)
+                 lower_bound += 1
+             rows.append((new_seq[first_seq] - 1, o.submit_ts if o.submit_ts is not None else o.first_ts,
+-                         received_at[first_seq], o.side, o.order_id, qty, price))
++                         o.side, o.order_id, qty, price))
+         else:
+-            rows.append((new_seq[o.native_add_seq], o.native_add_ts, received_at[o.native_add_seq],
++            rows.append((new_seq[o.native_add_seq], o.native_add_ts,
+                          o.side, o.order_id, o.native_add_qty, o.resting_price))
+-    orders = pd.DataFrame(rows, columns=["seq", "data_time", "received_time", "side", "order_id", "qty", "price_tick"])
++    orders = pd.DataFrame(rows, columns=["seq", "data_time", "side", "order_id", "qty", "price_tick"])
+     orders = orders.assign(channel_no=channel, code=code, ord_type="L",
+                            price=orders.price_tick / PRICE_SCALE).drop(columns="price_tick")
+ 
+@@ -147,7 +169,6 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
+         part = frame.loc[frame.etype.eq(kind)]
+         out = pd.DataFrame(dict(seq=part.seq.map(new_seq).to_numpy(np.int64), channel_no=channel, code=code,
+                                 qty=part.qty.to_numpy(np.int64), data_time=part.ts.to_numpy(),
+-                                received_time=part.seq.map(received_at).to_numpy(),
+                                 side=part.side.to_numpy()))
+         for column in columns:
+             out[column] = (part.price_tick.to_numpy() / PRICE_SCALE if column == "price"
+@@ -156,9 +177,21 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
+ 
+     trades = native("trade", ["price", "bid_id", "ask_id"])
+     cancels = native("cancel", ["order_id"])
+-    order_columns = ["seq", "channel_no", "code", "qty", "price", "data_time", "received_time", "side",
++    order_columns = ["seq", "channel_no", "code", "qty", "price", "data_time", "side",
+                      "order_id", "ord_type"]
+     orders = orders[order_columns].sort_values("seq", kind="stable").reset_index(drop=True)
++    # Keep the gateway schema unchanged; the explicit marker lives in metadata.
++    for table in (orders, trades, cancels):
++        for name in ("seq", "channel_no", "qty", "order_id", "bid_id", "ask_id"):
++            if name in table:
++                table[name] = table[name].astype("int64")
++        for name in ("code", "side", "ord_type"):
++            if name in table:
++                table[name] = table[name].astype("string")
++        if "price" in table:
++            table["price"] = table["price"].astype("float64")
++        table["data_time"] = pd.to_datetime(table["data_time"])
++        table.attrs[SEMANTICS_KEY] = SSE_ADAPTED
+     every = np.concatenate([orders.seq.to_numpy(), trades.seq.to_numpy(), cancels.seq.to_numpy()])
+     if len(np.unique(every)) != len(every):
+         raise ValueError("equivalent sequence is not unique")
+@@ -169,4 +202,6 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
+                        source_rows=int(len(frame)),
+                        logical_orders=len(replay.orders), execution_born=len(births),
+                        merged_residuals=len(merged_residuals), quantity_lower_bound=lower_bound)
+-    return SZSEFormatTables(orders, trades.reset_index(drop=True), cancels.reset_index(drop=True), diagnostics)
++    outputs = [table[[c for c in TABLE_COLUMNS[name] if c != "received_time"]].reset_index(drop=True)
++               for name, table in (("order", orders), ("trade", trades), ("cancel", cancels))]
++    return SZSEFormatTables(*outputs, diagnostics)
+diff --git "a/\345\233\240\345\255\220/algobench/src/algobench/szse_sse_roundtrip.py" "b/\345\233\240\345\255\220/algobench/src/algobench/szse_sse_roundtrip.py"
+index dc8d9fbc..cd44d391 100644
+--- "a/\345\233\240\345\255\220/algobench/src/algobench/szse_sse_roundtrip.py"
++++ "b/\345\233\240\345\255\220/algobench/src/algobench/szse_sse_roundtrip.py"
+@@ -189,9 +189,21 @@ def roundtrip_tables(order, trade, cancel, *, window_spec, compress=1.0, clock=N
+ 
+     o, t, c, stats, vendor = szse_to_sse_publication(order, trade, cancel, compress=compress)
+     scale = (0.5 / (compress["default"] if isinstance(compress, dict) else compress)) if clock is None else clock
+-    profile = None if clock_profile is None else ClockProfile(
+-        start=clock_profile["start"], bucket_seconds=float(clock_profile["bucket_seconds"]),
+-        scales=tuple(clock_profile["scales"]), default=float(clock_profile["default"]))
++    if os.environ.get('SIRUI_SSE_ROUNDTRIP_V2') == '1':
++        from algobench.sse_clock import calibrate_clock_profiles
++        fields=['seq','channel_no','code','data_time']
++        reference=pd.concat([f[fields] for f in (order,trade,cancel)],ignore_index=True)
++        target=pd.concat([f[fields] for f in (o,t,c)],ignore_index=True)
++        profiles,proof=calibrate_clock_profiles(reference,target,day=str(window_spec.date) if hasattr(window_spec,'date') else str(pd.Timestamp(reference.data_time.iloc[0]).date()),bucket_seconds=1.,mapping='v2')
++        channels=target.channel_no.unique()
++        if len(channels)!=1:raise ValueError('roundtrip stock must have one native channel')
++        profile=profiles[int(channels[0])]
++        stats.update(adapter_mapping='v2',adapter_node_count=len(profile.native_boundaries),adapter_reference='original-stock-channel-sequence',adapter_unit='sequence')
++    else:
++        profile = None if clock_profile is None else ClockProfile(
++            start=clock_profile['start'],bucket_seconds=float(clock_profile['bucket_seconds']),
++            native_boundaries=tuple(clock_profile['native_boundaries']),
++            equivalent_boundaries=tuple(clock_profile['equivalent_boundaries']),default=float(clock_profile['default']))
+     out = sse_to_szse_tables(o, t, c, window_spec=window_spec, clock_scale=scale, clock_profile=profile)
+     stats = dict(stats, **{f"adapter_{k}": v for k, v in out.diagnostics.items()})
+     code = order.code.iloc[0]
+@@ -235,6 +247,16 @@ def roundtrip_from_environment(order, trade, cancel, *, date, code, window_spec,
+     except Exception as error:  # record the failure and use the 2026-10-07 masking for this stock-day
+         o, t, c = fallback(order, trade, cancel, date=date, code=code)
+         record.update(status="failed", error=f"{type(error).__name__}: {error}"[:300])
++    record_root = os.environ.get("SIRUI_SSE_ROUNDTRIP_RECORD_ROOT")
++    if record_root:
++        from pathlib import Path
++        root = Path(record_root)
++        root.mkdir(parents=True, exist_ok=True)
++        target = root / (str(date) + "-" + str(code) + ".json")
++        temporary = target.with_suffix(".tmp")
++        temporary.write_text(json.dumps(record, default=lambda v: v.item() if hasattr(v, "item") else str(v)) + "\n", encoding="utf-8")
++        os.replace(temporary, target)
++        return o, t, c
+     path = os.environ.get("SIRUI_SSE_ROUNDTRIP_LOG")
+     if path:
+         line = json.dumps(record, default=lambda v: v.item() if hasattr(v, "item") else str(v)) + "\n"

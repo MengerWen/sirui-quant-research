@@ -17,3 +17,7 @@ reports/2026-10/2026-10-09-grouped-calibration-601d-result-evidence/** -text
 reports/2026-10/2026-10-10-sse-sequence-map-evidence/** -text
 reports/2026-10/2026-10-10-sse-formal-reference-evidence/** -text whitespace=cr-at-eol,-blank-at-eof
 reports/2026-10/2026-10-10-sse-v2-clock-contract-evidence/** -text whitespace=cr-at-eol,-blank-at-eof
+reports/2026-10/2026-10-08-sse-adapter-roundtrip-evidence/results/*r9* -text whitespace=cr-at-eol,-blank-at-eof
+reports/2026-10/2026-10-08-sse-adapter-roundtrip-evidence/results/compare-rt-tv100ms-v2-* -text whitespace=cr-at-eol,-blank-at-eof
+reports/2026-10/2026-10-08-sse-adapter-roundtrip-evidence/results/v2-linux-tests* -text whitespace=cr-at-eol,-blank-at-eof
+reports/2026-10/2026-10-08-sse-adapter-roundtrip-evidence/results/r9-overlay-20261010.diff -text whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab

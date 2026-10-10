@@ -1,0 +1,85 @@
+{
+  "task": "R9-v2-roundtrip-20261010",
+  "base_revision": "9b32837fa3f7fb6f2fa707b76fd56f3b1bd90b56",
+  "clock_scientific_revision": "49ad013c3d6474094d58251e9eeaec9508182fd8",
+  "sealed_clock_sha256": "dd754f532fba25e7474c783479c75b7ac12c08a5b71700ab5c8ae79ebbcd6f75",
+  "mapping": "v2",
+  "unit": "sequence",
+  "bucket_seconds": 1,
+  "compression_seconds": 0.1,
+  "clock_coordinates": "per-stock-original-channel-sequence-vs-compressed-publication",
+  "converter_profile_sha256": "ac6919bae2be1597b5cb80983f0f53271ecdb7185307b686f5d547022ba0c1ac",
+  "source_files": [
+    {
+      "path": "lv2_snapshot_workspace/src/sirui_trading_window.py",
+      "sha256": "205111c25e28d1fab9afe697f6c5190f955eeca940e659f4182f64fbdf242029"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/bounded_page_io.py",
+      "sha256": "4ae06d7a9abb60e19d0a77265cfca481aa2c72c410220e91978823ea82c39d57"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/io.py",
+      "sha256": "173595c4a306a9925714dd5eb22407f9a5a2c9e2a45cd8e6ce82cb4c3f58c15f"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/order_semantics.py",
+      "sha256": "887781a52625f5ac6f6cfec0bdc5b6d698e5fb24d12aa103127a952f7e9cc5ad"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/page_processing.py",
+      "sha256": "583f7466f1a84a84c557cce4acf0249b1e7e33eec4ad90ebf3032be5bfea7f6c"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/query_plan.py",
+      "sha256": "9a9b7d8b542cc246a21ba39a203cd48e72020aa4c1a8d1550186106a4871b91e"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/snapshot/scheduler.py",
+      "sha256": "fd200eceb2019989565e63165c84c68f0db3f7879ad09a82d657f755bf8710fd"
+    },
+    {
+      "path": "lv2_snapshot_workspace/src/trading_holidays.json",
+      "sha256": "ec1ab41b8e28c495e4b23611f701501269b9f96ec9a4e36c84ea706346926087"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_panel.py",
+      "sha256": "488a3cb56a2ed82c5be0688b561820b326a4d00691708e63269f97b25bd31a50"
+    },
+    {
+      "path": "因子/algobench/src/algobench/sse_clock.py",
+      "sha256": "4e7081c58916af7454f00d453fea4ab2fee745a544f48d4ba5b4b5e46682b987"
+    },
+    {
+      "path": "因子/algobench/src/algobench/sse_clock_gaps.py",
+      "sha256": "a41d161940a3b13eab423ec702e89a4f722728cfb5583819d8a9d3561c48e307"
+    },
+    {
+      "path": "因子/algobench/src/algobench/sse_clock_runtime.py",
+      "sha256": "bb20700b55110e7b8947b88a969a31e990367d65451fcb3cff1e047360becb89"
+    },
+    {
+      "path": "因子/algobench/src/algobench/sse_order_flow.py",
+      "sha256": "b4f5d63fc9eb0a9e0eba1e792b7d29bfb8d53acb7ce094bcbff7566e3448a86d"
+    },
+    {
+      "path": "因子/algobench/src/algobench/szse_sse_roundtrip.py",
+      "sha256": "9e2b7f1f3bca8e23dbaa95f26b3abedcd15afdd24e3639c2016311f494ddcf74"
+    }
+  ],
+  "query_mode": "single-day-for_research-code-range",
+  "estimated_seconds": 1300,
+  "estimate_reason": "R8 archived full-market runner wall plus v2 node construction",
+  "resource_limits": {
+    "memory_max": "100G",
+    "cpu_quota": "1600%",
+    "parser_threads": 4,
+    "compute_workers": 12,
+    "internal_threads": 1
+  },
+  "overlay_sha256": "346a1809a5a86c7e846f447fe3391f7f8984c4fcb410cc97fb71f6482858e650",
+  "query_validator_revision": "f5494836590e72c83a41e3242838281799cdc8bf",
+  "roundtrip_record_root": "/tmp/wenjie-sse-r9-records-20261010",
+  "f40_reuse_root": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-roundtrip-20261008/rt-tv100ms-boundary-v2-2026-06-30/f40_matches",
+  "estimate_log_sha256": "5e8408e52e483cfa07b545e2622ab5684dd46889f6e5ffd33d21a3cf3a59101d"
+}
