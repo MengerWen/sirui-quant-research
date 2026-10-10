@@ -24,6 +24,7 @@ from algobench.formal_panel import run_formal_windows, resolve_day_manifest
 from algobench.formal_preregister_loader import load_count_proxy_registry, COUNT_PROXY_RAW_BANK_SCHEMA_VERSION
 from algobench.formal_structural_binding import validate_runtime_parameters
 from algobench.formal_quote_tick_cache import load_cached_quote_tick_validations
+from algobench.formal_reference import load_formal_universe
 from algobench.ml.artifacts import atomic_write_json
 from algobench.formal_f40_execution import F40Execution, f40_execution
 from algobench.formal_f40_cache import index_matching_cache, validate_matching_references
@@ -93,7 +94,9 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
             return run_formal_windows(cfg or load_config(args.config), evaluation_config=specs,
                 research_queries=True,
                 sse_clock_profiles_by_date=getattr(args, "sse_profiles", {}),
-                scheduler_factory=raw_bank_scheduler_factory(),
+                scheduler_factory=getattr(args, '_sse_scheduler_factory', None) or raw_bank_scheduler_factory(),
+                universe_loader=(partial(load_formal_universe,
+                    exchanges=('XSHG',)) if getattr(args, 'exchange', 'XSHE') == 'XSHG' else None),
                 settings_factory=raw_bank_settings_factory(args),
                 evaluation_ids=["intraday_open5m_vwap0944_0945_v1"], start=dates[0], end=dates[-1], dates=dates,
                 workers=args.extract_workers, compute_workers=args.compute_workers,
@@ -139,6 +142,17 @@ def run(args):
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if revision != args.expected_revision:
         raise ValueError("business revision differs from the deployed checkout")
+    if getattr(args, 'clock_only', False):
+        if not args.date or getattr(args, 'exchange', 'XSHE') != 'XSHG' or args.build_labels:
+            raise ValueError('clock-only requires one XSHG date without labels')
+        from algobench.sse_clock_runtime import prepare_daily_clock, sse_code_domain
+        from algobench.formal_reference import load_formal_universe
+        cfg=load_config(args.config)
+        reference_codes=load_formal_universe(cfg,[args.date]).code.tolist()
+        prepare_daily_clock(args.date,sse_codes=sse_code_domain(),szse_codes=reference_codes,
+            root=args.output_root/'sse-clock'/args.date,revision=revision,
+            bucket_seconds=args.clock_bucket_seconds,resume=args.resume,rate_basis=args.clock_rate_basis)
+        return 0
     if "formal-results" in args.output_root.resolve().parts or args.output_root.resolve() == args.scratch_root.resolve():
         raise ValueError("output and scratch must be separate physical run roots")
     runtime = json.loads(args.runtime_parameters.read_text(encoding="utf-8"))
@@ -156,8 +170,9 @@ def run(args):
             raise ValueError("SSE clock profile requires an explicit stock-day")
         from algobench.sse_clock import load_clock_profiles
         args.sse_profiles = {args.date: load_clock_profiles(clock_path, day=args.date)}
-    if selected_code and str(selected_code).startswith("6") and not args.sse_profiles:
-        raise ValueError("SSE scoring requires explicit per-channel ClockProfiles")
+    include_sse=getattr(args,'exchange','XSHE')=='XSHG' or bool(selected_code and str(selected_code).startswith('6'))
+    if include_sse:
+        args.exchange='XSHG'
     dates = [args.date] if args.date else runtime["kernel_calibration"]["dates"]
     if (args.diagnostic_stock or getattr(args, "profile_stock", None)) and not args.date:
         raise ValueError("stock profiling requires an explicit date")
@@ -174,9 +189,47 @@ def run(args):
     cfg = load_config(args.config)
     if not args.preflight_only and getattr(args, 'quote_tick_validation_root', None) is None:
         raise ValueError('research scoring requires --quote-tick-validation-root with an accepted cached validation; live legacy L1 queries are disabled')
-    if args.sse_profiles and not args.diagnostic_stock:
+    if include_sse and not args.diagnostic_stock:
         from algobench.formal_reference import load_formal_universe
-        validate_sse_runtime(runtime, load_formal_universe(cfg, dates, exchanges=("XSHE", "XSHG")).code.unique())
+        sse_universe=load_formal_universe(cfg, dates, exchanges=('XSHG',))
+        if sse_universe.empty:
+            # Resolve a native SSE code so missing independent calibration is
+            # diagnosed before any clock or scoring data is read.
+            validate_sse_runtime(runtime,['600000'])
+            raise ValueError('accepted XSHG L1 universe is required for scoring')
+        validate_sse_runtime(runtime,sse_universe.code.unique())
+    if include_sse and not args.preflight_only:
+        if not args.date or args.build_labels:
+            raise ValueError('automatic SSE clocks require one pre-09:35 stock-day without labels')
+        from algobench.sse_clock_runtime import prepare_daily_clock, research_stream, spool_scheduler_factory
+        from algobench.formal_panel import FORMAL_L2_COLUMNS_BY_TABLE, _dated_query_intervals
+        from algobench.formal_reference import load_formal_universe
+        from dataclasses import asdict
+        sse_codes=load_formal_universe(cfg,dates,exchanges=('XSHG',)).code.tolist()
+        if not sse_codes:
+            raise ValueError('automatic message clocks require the complete accepted XSHG universe')
+        reference_codes=load_formal_universe(cfg,dates).code.tolist()
+        args.local_temp_root.mkdir(parents=True,exist_ok=True)
+        spool_parent=getattr(args,'local_spool_root',None) or args.local_temp_root
+        spool_parent.mkdir(parents=True,exist_ok=True)
+        args._sse_spool_owner=tempfile.TemporaryDirectory(prefix='sse-clock-input-',dir=spool_parent)
+        spool=Path(args._sse_spool_owner.name)
+        clock_telemetry=[]
+        target=research_stream(args.date,sse_codes,columns=FORMAL_L2_COLUMNS_BY_TABLE,
+            intervals=_dated_query_intervals(args.date,specs.consumer_required_time_intervals(
+                ['intraday_open5m_vwap0944_0945_v1'],build_labels=False)),
+            telemetry_sink=lambda row:clock_telemetry.append(asdict(row)))
+        try:
+            profiles,_=prepare_daily_clock(args.date,sse_codes=sse_codes,szse_codes=reference_codes,
+                root=args.output_root/'sse-clock'/args.date,revision=revision,bucket_seconds=args.clock_bucket_seconds,
+                resume=args.resume,target_stream=target,raw_spool=spool,target_telemetry=clock_telemetry,
+                rate_basis=args.clock_rate_basis)
+        except BaseException:
+            args._sse_spool_owner.cleanup()
+            raise
+        args.sse_profiles={args.date:profiles}
+        args.sse_clock_profiles=args.output_root/'sse-clock'/args.date/'clock.json'
+        args._sse_scheduler_factory=spool_scheduler_factory(raw_bank_scheduler_factory(),spool,args.date,clock_telemetry)
     effective = startup_record(cfg, args, runtime, registry, registry_path, specs, specs_path)
     args.output_root.mkdir(parents=True, exist_ok=True)
     if args.preflight_only:
@@ -258,6 +311,8 @@ def run(args):
         result.update(error_type=type(exc).__name__, error=str(exc))
         raise
     finally:
+        if getattr(args,'_sse_spool_owner',None) is not None:
+            args._sse_spool_owner.cleanup()
         result["wall_seconds"] = time.perf_counter() - started
         result["runner_body_300s_pass"] = bool(args.date and not args.diagnostic_stock
             and not result["profile_instrumented"]
@@ -277,6 +332,11 @@ def main(argv=None):
     parser.add_argument("--scratch-root", type=Path, required=True)
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--date")
+    parser.add_argument('--exchange',choices=('XSHE','XSHG'),default='XSHE')
+    parser.add_argument('--clock-only',action='store_true',help='Generate causal XSHG clocks without parameter binding or scoring')
+    parser.add_argument('--clock-bucket-seconds',type=float,default=1.)
+    parser.add_argument('--clock-rate-basis',choices=('messages','sequence'),default='messages',
+        help='Full SSE message counts avoid status-message sequence gaps; sequence retains the audited comparison basis')
     parser.add_argument("--sse-clock-profiles", type=Path,
         help="Accepted stock-day channel profiles built by build_sse_clock_profiles.py")
     parser.add_argument('--quote-tick-validation-root', type=Path,
@@ -323,7 +383,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.worker_reclaim_threshold_mib and not args.release_worker_memory:
         parser.error("--worker-reclaim-threshold-mib requires --release-worker-memory")
-    return run(args)
+    try:
+        return run(args)
+    finally:
+        if getattr(args,'_sse_spool_owner',None) is not None:
+            args._sse_spool_owner.cleanup()
 
 
 if __name__ == "__main__":

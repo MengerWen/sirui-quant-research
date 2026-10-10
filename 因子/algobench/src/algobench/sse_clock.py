@@ -61,9 +61,18 @@ def channel_rates(frame, *, day, start="09:30:00", cutoff="09:35:00", bucket_sec
     return result
 
 
-def calibrate_clock_profiles(szse, sse, *, day, bucket_seconds=DEFAULT_BUCKET_SECONDS):
+def calibrate_clock_profiles(szse, sse, *, day, bucket_seconds=DEFAULT_BUCKET_SECONDS, target_message_rates=None):
     reference = channel_rates(szse, day=day, bucket_seconds=bucket_seconds)
     target = channel_rates(sse, day=day, bucket_seconds=bucket_seconds)
+    if target_message_rates is not None:
+        if set(target_message_rates) != set(target):
+            raise ValueError('message clock channels differ from sequence observations')
+        for channel, rates in target_message_rates.items():
+            rates=np.asarray(rates,float)
+            if rates.shape != target[channel]['rates'].shape or not np.isfinite(rates).all() or (rates < 0).any() or rates.mean() <= 0:
+                raise ValueError('invalid complete-market message clock rates')
+            target[channel]={**target[channel], 'rates':rates, 'default':float(rates.mean()),
+                             'covered_seconds':np.full(len(rates),bucket_seconds)}
     stack = np.stack([v['rates'] for v in reference.values()])
     valid = np.isfinite(stack) & (stack > 0)
     ref_default = float(np.median([v['default'] for v in reference.values()]))
@@ -79,8 +88,10 @@ def calibrate_clock_profiles(szse, sse, *, day, bucket_seconds=DEFAULT_BUCKET_SE
         evidence[channel] = dict(sse_rate=value['default'], reference_rate=ref_default,
                                  fallback_buckets=np.flatnonzero(~good).tolist(),
                                  covered_seconds=value['covered_seconds'].tolist())
-    return profiles, dict(day=day, cutoff_exclusive=f"{day} 09:35:00", estimator='sequence-curve-linear-boundaries',
-                         reference_channels=list(reference), target_channels=evidence)
+    return profiles, dict(day=day, cutoff_exclusive=f"{day} 09:35:00",
+                         estimator='sequence-reference-complete-target-messages' if target_message_rates is not None else 'sequence-curve-linear-boundaries',
+                         reference_channels=list(reference), target_channels=evidence,
+                         target_rate_basis='messages' if target_message_rates is not None else 'sequence')
 
 
 def fetch_clock_profiles(day, *, reference_codes, sse_codes, bucket_seconds=DEFAULT_BUCKET_SECONDS, telemetry_sink=None):
