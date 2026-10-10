@@ -1,0 +1,11 @@
+Running as unit: guard-best-pressure-linux-tests-3f1f9b7f.scope; invocation ID: 3ca545ab9e744e50b02f30886f0ad5d8
+...................................................                      [100%]
+=============================== warnings summary ===============================
+tests/test_structural_calibration_worker.py: 1 warning
+tests/test_parallel_structural_pairs.py: 1 warning
+tests/test_formal_engine.py: 8 warnings
+  /usr/lib/python3.14/multiprocessing/popen_fork.py:70: DeprecationWarning: This process (pid=2760792) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+51 passed, 10 warnings in 12.19s
