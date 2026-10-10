@@ -75,3 +75,15 @@ def test_fork_inputs_are_read_only_and_private_response_state_stays_writable():
     private = np.zeros_like(source)
     private[0] = 7.
     assert private.flags.writeable
+
+
+def test_structural_shard_has_private_progress_context():
+    from snapshot.scheduler import _ACTIVE_WORKER_PROGRESS
+    from algobench.formal_parallel_structural_pairs import _initialize_structural_shard
+    parent = object()
+    token = _ACTIVE_WORKER_PROGRESS.set(parent)
+    try:
+        _initialize_structural_shard()
+        assert _ACTIVE_WORKER_PROGRESS.get() is None
+    finally:
+        _ACTIVE_WORKER_PROGRESS.reset(token)

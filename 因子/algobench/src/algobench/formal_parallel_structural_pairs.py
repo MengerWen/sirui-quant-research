@@ -124,6 +124,12 @@ def _run_shard(index):
             "slot_wait_seconds": admitted-started, "compute_seconds": time.perf_counter()-admitted}
 
 
+def _initialize_structural_shard():
+    # 子进程使用父 scope 的 CPU 进度；不继承父进程后台报告线程的锁。
+    from snapshot.scheduler import _ACTIVE_WORKER_PROGRESS
+    _ACTIVE_WORKER_PROGRESS.set(None)
+
+
 def merge_shards(shards):
     from .formal_bbo_matching import BboMatchingResult
     from .formal_pair_reducers import PairReductionResult
@@ -190,7 +196,8 @@ def produce_parallel_structural_pairs(*, lifecycle, prestate, context, plan, wor
     started = time.perf_counter()
     try:
         with suspended_structural_cpu_slot():
-            with ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context("fork")) as pool:
+            with ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context("fork"),
+                    initializer=_initialize_structural_shard) as pool:
                 shards = list(pool.map(_run_shard, range(workers)))
     finally:
         _FORK_INPUT = None
