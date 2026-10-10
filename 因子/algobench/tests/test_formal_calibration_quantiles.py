@@ -93,7 +93,8 @@ def test_single_support_shares_sorted_values_and_preserves_weight_bits(scale):
 
 
 @pytest.mark.parametrize("count", [2, 17, 601])
-def test_sorted_multirun_merge_matches_original_sort_and_fsum_bits(count):
+@pytest.mark.parametrize("merge", [merge_equal_dates, merge_equal_stock_days])
+def test_multirun_merge_matches_original_sort_and_fsum_bits(count, merge):
     from algobench.formal_calibration_quantiles import _rle
     rng = np.random.default_rng(8193)
     runs = []
@@ -103,7 +104,7 @@ def test_sorted_multirun_merge_matches_original_sort_and_fsum_bits(count):
         runs.append(WeightedSupportRun(values, weights, len(values)))
     expected = _rle(np.concatenate([run.values for run in runs]),
         np.concatenate([run.weights / (run.total_weight * count) for run in runs]), sum(run.eligible_observations for run in runs))
-    actual = merge_equal_dates(runs)
+    actual = merge(runs)
     np.testing.assert_array_equal(actual.values.view(np.uint64), expected.values.view(np.uint64))
     np.testing.assert_array_equal(actual.weights.view(np.uint64), expected.weights.view(np.uint64))
     assert actual.eligible_observations == expected.eligible_observations

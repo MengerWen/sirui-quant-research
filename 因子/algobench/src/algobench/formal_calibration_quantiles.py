@@ -270,7 +270,7 @@ if njit:
     _merge_sorted_runs = njit(cache=True, nogil=True)(_merge_sorted_runs)
 
 
-def _merge_equal(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
+def _merge_equal(runs: Sequence[WeightedSupportRun], *, sorted_merge: bool = True) -> WeightedSupportRun:
     present = tuple(run for run in runs if run.eligible_observations > 0)
     if not present:
         return WeightedSupportRun.empty()
@@ -280,6 +280,13 @@ def _merge_equal(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
         if total <= 0.0:
             raise ValueError("support run has no positive total weight")
         return WeightedSupportRun(run.values, run.weights / total, run.eligible_observations)
+    if not sorted_merge:
+        capacity = sum(len(run.values) for run in present)
+        if capacity * 96 > _REDUCTION_ARRAY_BUDGET:
+            raise MemoryError("daily stock support reduction exceeds its 72 GiB array admission budget")
+        return _rle(np.concatenate([run.values for run in present]),
+            np.concatenate([run.weights / (run.total_weight * len(present)) for run in present]),
+            sum(run.eligible_observations for run in present))
     values = List() if njit else []
     weights = List() if njit else []
     denominators = np.empty(len(present), dtype=np.float64)
@@ -308,7 +315,7 @@ def _merge_equal(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
 
 
 def merge_equal_stock_days(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
-    return _merge_equal(runs)
+    return _merge_equal(runs, sorted_merge=False)
 
 
 def merge_equal_dates(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
