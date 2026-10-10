@@ -62,7 +62,8 @@ def run(args):
             atomic_write_json(progress, {"phase": mode, "completed_modes": list(result["modes"])})
             consumer = StructuralCalibrationConsumer(cfg=cfg, window_spec=window, metadata_by_code=metadata,
                 parameters=parameters, kernel_parameter_table=kernel.get("parameter_table") if kernel else None,
-                bbo_whole_day_actions=whole, f40_source_root=args.hot_root / mode)
+                bbo_whole_day_actions=whole, bbo_record_action_diagnostics=args.record_action_diagnostics,
+                f40_source_root=args.hot_root / mode)
             if mode == "sharded":
                 from dataclasses import replace
                 consumer = replace(consumer, pair_cancel_workers=args.pair_workers, pair_parallel_min_rows=0,
@@ -105,6 +106,7 @@ def parse_args(argv=None):
         parser.add_argument("--" + name, required=True)
     parser.add_argument("--modes", nargs="+", choices=("batch", "whole_day", "sharded"), default=("batch", "whole_day"))
     parser.add_argument("--pair-workers", type=int, default=4)
+    parser.add_argument("--record-action-diagnostics", action="store_true")
     return parser.parse_args(argv)
 
 

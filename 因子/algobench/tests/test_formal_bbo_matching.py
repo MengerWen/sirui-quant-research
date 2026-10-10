@@ -352,9 +352,9 @@ def test_whole_day_singleton_actions_and_shared_statistics_match_batch_supports(
 def test_whole_day_actions_preserve_cross_batch_support_and_positive_counts(logic, cache_bytes):
     params = replace(PARAMS, lambda42=0., registered_logic=logic)
     artifacts = _fixture(bid_after=100, ask_after=105) if "opposite" in logic else _fixture()
-    expected = BboResponseCollector(artifacts, params, support_only=True)
+    expected = BboResponseCollector(artifacts, params, support_only=True, record_action_diagnostics=True)
     actual = BboResponseCollector(artifacts, params, support_only=True,
-                                  whole_day_actions=True, action_cache_max_bytes=cache_bytes)
+                                  whole_day_actions=True, action_cache_max_bytes=cache_bytes, record_action_diagnostics=True)
     for amplitude in (.9, .3, np.nextafter(0., 1.), .99):
         batch = _pairs(edge_score=[amplitude], directed_price_change_ticks=[1.])
         expected.consume(batch)
@@ -368,6 +368,20 @@ def test_whole_day_actions_preserve_cross_batch_support_and_positive_counts(logi
     assert b.telemetry["action_diagnostics"]["window_traversals"] == 4
     assert a.telemetry["action_diagnostics"]["cached_window_bytes"] <= cache_bytes
     assert actual.retained_bytes() < 4096
+
+
+def test_optional_action_statistics_do_not_enter_the_default_response_path(monkeypatch):
+    import algobench.formal_bbo_matching as matching
+    params = replace(PARAMS, lambda42=0.)
+    expected = BboResponseCollector(_fixture(), params, support_only=True, record_action_diagnostics=True)
+    expected.consume(_pairs())
+    monkeypatch.setattr(matching, "_register_action_bitmap", lambda *args: pytest.fail("disabled action statistics were evaluated"))
+    actual = BboResponseCollector(_fixture(), params, support_only=True)
+    actual.consume(_pairs())
+    a, b = actual.finish(), expected.finish()
+    np.testing.assert_array_equal(a.best_positive.view(np.uint64), b.best_positive.view(np.uint64))
+    assert a.telemetry["positive_response_candidates"] == b.telemetry["positive_response_candidates"]
+    assert actual.inputs.action_axis is None
 
 
 @pytest.mark.parametrize("logic", ["best_quote_response_own_bbo", "best_quote_response_opposite_bbo"])

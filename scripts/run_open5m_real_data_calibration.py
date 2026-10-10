@@ -840,6 +840,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             reuse_depth_supports=reuse_root is not None,
             skip_r19_only_supports=bool(section.get("skip_r19_only_supports", False)),
             bbo_whole_day_actions=bool(section.get("bbo_whole_day_actions", False)),
+            bbo_record_action_diagnostics=bool(section.get("bbo_record_action_diagnostics", False)),
             pair_cancel_workers=int(section.get("pair_cancel_workers", 1)),
             pair_parallel_min_rows=int(section.get("pair_parallel_min_rows", 1_000_000)),
             pair_cpu_slot_root=(Path(os.environ["SIRUI_STRUCTURAL_CPU_SLOT_ROOT"]) if os.environ.get("SIRUI_STRUCTURAL_CPU_SLOT_ROOT") else None),

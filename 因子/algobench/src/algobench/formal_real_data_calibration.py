@@ -57,7 +57,7 @@ STRUCTURAL_EVENT_PRESTATE_COLUMNS = (
 STRUCTURAL_EVENT_PRESTATE_LEGS = ("order", "trade_bid", "cancel")
 
 
-def _structural_pair_reducer_sink(parameters: StructuralCalibrationParameters, *, whole_day_actions=False):
+def _structural_pair_reducer_sink(parameters: StructuralCalibrationParameters, *, whole_day_actions=False, record_action_diagnostics=False):
     from .formal_pair_reducers import (
         PairReducerSink,
         PairReductionPlan,
@@ -85,7 +85,7 @@ def _structural_pair_reducer_sink(parameters: StructuralCalibrationParameters, *
     plan = PairReductionPlan.from_parameter_specs(("best_quote_response", replace(params, registered_logic=logic))
         for logic in ("best_quote_response_own_bbo", "best_quote_response_opposite_bbo"))
     return PairReducerSink(replace(plan, signatures=tuple(sorted({signature, *plan.signatures})), bbo_support_only=True,
-                                  bbo_whole_day_actions=whole_day_actions),
+                                  bbo_whole_day_actions=whole_day_actions, bbo_record_action_diagnostics=record_action_diagnostics),
         response_execution_mode="optimized")
 
 
@@ -727,6 +727,7 @@ class StructuralCalibrationConsumer:
     reuse_depth_supports: bool = False
     skip_r19_only_supports: bool = False
     bbo_whole_day_actions: bool = False
+    bbo_record_action_diagnostics: bool = False
     pair_cancel_workers: int = 1
     pair_parallel_min_rows: int = 1_000_000
     pair_cpu_slot_root: Path | None = None
@@ -776,7 +777,8 @@ class StructuralCalibrationConsumer:
         )
         event_stream_seconds = time.perf_counter() - normalize_started
         parameters = self.stock_day_parameters(item.date, item.code)
-        pair_reducer = _structural_pair_reducer_sink(parameters, whole_day_actions=self.bbo_whole_day_actions)
+        pair_reducer = _structural_pair_reducer_sink(parameters, whole_day_actions=self.bbo_whole_day_actions,
+            record_action_diagnostics=self.bbo_record_action_diagnostics)
         artifacts = build_shared_artifacts(
             events,
             prestate_top_n=5,
