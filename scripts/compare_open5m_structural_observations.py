@@ -17,6 +17,7 @@ from algobench.formal_f40_stages import validate_f40_sources
 from algobench.ml.artifacts import atomic_write_json
 
 R19_ONLY_SUPPORTS = frozenset({"z12.bid_top5_depth", "z12.ask_top5_depth", "lambda_RV.v32"})
+BBO_LOGICS = frozenset({"best_quote_response_own_bbo", "best_quote_response_opposite_bbo"})
 
 
 def digest(path):
@@ -51,8 +52,41 @@ def observation_identity(root):
         "facts": facts["sources"], "no_evidence_codes": facts["no_evidence_codes"]}
 
 
-def compare(reference, actual, *, r19_only_supports_disabled=False):
+def lambda42_positive_counts(root, identity):
+    trace = root.parent.parent/"daily_evidence"/root.name/"scheduler_progress.jsonl"
+    counts = {}
+    with trace.open(encoding="utf-8") as handle:
+        for line in handle:
+            row = json.loads(line)
+            details = row.get("details", {})
+            if details.get("phase") != "structural_calibration_stock_complete":
+                continue
+            if str(row["date"]) != identity["date"]:
+                raise ValueError("structural positive-count trace date differs")
+            telemetry = details["bbo_telemetry"]
+            if set(telemetry) != BBO_LOGICS:
+                raise ValueError("structural positive-count trace logic inventory differs")
+            values = {name: int(value["positive_response_candidates"]) for name, value in telemetry.items()}
+            code = str(row["code"])
+            if code in counts and counts[code] != values:
+                raise ValueError("structural positive-count trace contains conflicting stock records")
+            counts[code] = values
+    if set(counts) != {row["code"] for row in identity["facts"]}:
+        raise ValueError("structural positive-count trace does not cover all evidence stocks")
+    return counts, trace
+
+
+def compare(reference, actual, *, r19_only_supports_disabled=False, compare_positive_counts=False):
     a, b = observation_identity(reference), observation_identity(actual)
+    positive = {}
+    if compare_positive_counts:
+        counts_a, trace_a = lambda42_positive_counts(reference, a)
+        counts_b, trace_b = lambda42_positive_counts(actual, b)
+        if counts_a != counts_b:
+            raise ValueError("lambda42 positive response candidate counts differ")
+        positive = {"lambda42_positive_counts_equal": True, "positive_count_stock_count": len(counts_a),
+            "reference_trace_sha256": digest(trace_a), "actual_trace_sha256": digest(trace_b),
+            "lambda42_positive_count_totals": {name: sum(row[name] for row in counts_a.values()) for name in BBO_LOGICS}}
     if r19_only_supports_disabled:
         if any(key[0] in R19_ONLY_SUPPORTS for key in b["supports"]) or set(b["coverage"]) & R19_ONLY_SUPPORTS:
             raise ValueError("R19-only support collection is still enabled")
@@ -60,7 +94,7 @@ def compare(reference, actual, *, r19_only_supports_disabled=False):
         a["coverage"] = {key: row for key, row in a["coverage"].items() if key not in R19_ONLY_SUPPORTS}
     if a != b:
         raise ValueError("complete structural observations, coverage or F40 facts differ")
-    return {"passed": True, "date": a["date"], "support_count": len(a["supports"]),
+    return {"passed": True, **positive, "date": a["date"], "support_count": len(a["supports"]),
         "disabled_r19_only_supports": sorted(R19_ONLY_SUPPORTS) if r19_only_supports_disabled else [],
         "f40_stock_count": len(a["facts"]), "array_hashes_equal": True,
         "coverage_equal": True, "all_f40_source_identities_equal": True,
@@ -76,11 +110,13 @@ def main():
     parser.add_argument("--actual", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--r19-only-supports-disabled", action="store_true")
+    parser.add_argument("--compare-lambda42-positive-counts", action="store_true")
     args = parser.parse_args()
     if args.output.exists():
         raise ValueError("comparison output already exists")
     atomic_write_json(args.output, compare(args.reference, args.actual,
-        r19_only_supports_disabled=args.r19_only_supports_disabled))
+        r19_only_supports_disabled=args.r19_only_supports_disabled,
+        compare_positive_counts=args.compare_lambda42_positive_counts))
     return 0
 
 

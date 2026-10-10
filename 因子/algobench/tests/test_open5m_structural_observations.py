@@ -1,5 +1,6 @@
 from copy import deepcopy
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
@@ -40,3 +41,29 @@ def test_disabled_support_canary_checks_all_retained_arrays_counts_and_daily_boa
         result = module.compare(reference, actual, r19_only_supports_disabled=True)
         assert result["passed"] and result["support_count"] == 1
         assert result["disabled_r19_only_supports"] == sorted(module.R19_ONLY_SUPPORTS)
+
+
+@pytest.mark.parametrize("fault", [None, "missing", "conflicting", "date"])
+def test_positive_count_trace_covers_every_evidence_stock_and_rejects_conflicts(tmp_path, fault):
+    module = comparator()
+    root = tmp_path/"daily_supports/date=2025-04-02"
+    root.mkdir(parents=True)
+    trace = tmp_path/"daily_evidence/date=2025-04-02/scheduler_progress.jsonl"
+    trace.parent.mkdir(parents=True)
+    records = [{"date": "2025-04-02", "code": code,
+        "details": {"phase": "structural_calibration_stock_complete", "bbo_telemetry": {
+            name: {"positive_response_candidates": 44_236_042_322} for name in module.BBO_LOGICS}}}
+        for code in ("000001", "000002")]
+    if fault == "missing": records.pop()
+    if fault == "conflicting":
+        duplicate = deepcopy(records[0]); duplicate["details"]["bbo_telemetry"][next(iter(module.BBO_LOGICS))]["positive_response_candidates"] = 2
+        records.append(duplicate)
+    if fault == "date": records[0]["date"] = "2024-12-30"
+    trace.write_text("\n".join(json.dumps(row) for row in records)+"\n")
+    identity = {"date": "2025-04-02", "facts": [{"code": code} for code in ("000001", "000002")]}
+    if fault:
+        with pytest.raises(ValueError): module.lambda42_positive_counts(root, identity)
+    else:
+        counts, path = module.lambda42_positive_counts(root, identity)
+        assert path == trace and len(counts) == 2
+        assert counts["000001"][next(iter(module.BBO_LOGICS))] == 44_236_042_322
