@@ -1,0 +1,42 @@
+{
+  "started_at": "2026-10-10T04:47:54.653684+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "因子/algobench/tests/test_sse_order_flow.py",
+    "因子/algobench/tests/test_sse_clock_runtime.py",
+    "因子/algobench/tests/test_sse_clock_audit.py",
+    "因子/algobench/tests/test_sse_formal_integration.py",
+    "因子/algobench/tests/test_compare_raw_bank_exact.py",
+    "因子/algobench/tests/test_formal_reference.py",
+    "因子/algobench/tests/test_formal_panel_runner.py",
+    "因子/algobench/tests/test_formal_raw_bank_startup.py",
+    "因子/algobench/tests/test_formal_structural_binding.py",
+    "因子/algobench/tests/test_event_prestate.py",
+    "因子/algobench/tests/test_formal_event_replay.py",
+    "因子/algobench/tests/test_formal_lifecycle.py",
+    "因子/algobench/tests/test_sse_reconstruction.py",
+    "因子/algobench/tests/test_cancel_phase_panel.py",
+    "因子/algobench/tests/test_depth_match_panel.py",
+    "因子/algobench/tests/test_formal_window_states_v2.py",
+    "lv2_snapshot_workspace/tests/test_bounded_page_io.py",
+    "因子/algobench/tests/test_sse_formal_reference.py",
+    "因子/algobench/tests/test_sse_quote_reference.py",
+    "因子/algobench/tests/test_l1_fetch.py",
+    "因子/algobench/tests/test_formal_price_units.py",
+    "因子/algobench/tests/test_formal_quote_tick_metadata.py",
+    "因子/algobench/tests/test_formal_quote_tick_daily_validation.py",
+    "因子/algobench/tests/test_formal_bbo_matching.py"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 300.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 18308,
+  "exit_code": 0,
+  "wall_seconds": 35.625
+}

@@ -1,0 +1,13 @@
+Running as unit: guard-sse-reference-final-tests-7ff106d4.scope; invocation ID: 002c1eec521a4a3a89b51d8de28f5799
+........................................................................ [ 25%]
+........................................................................ [ 50%]
+........................................................................ [ 76%]
+....................................................................     [100%]
+=============================== warnings summary ===============================
+tests/test_sse_clock_audit.py::test_quote_grid_records_sentinels_and_alignment_failures
+tests/test_sse_clock_audit.py::test_decimal_yuan_grid_uses_exact_decimal_conversion
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_clock_audit.py:108: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+    aligned = prices.map(grid).fillna(False).astype(bool)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+284 passed, 2 warnings in 135.35s (0:02:15)

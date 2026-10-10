@@ -1,0 +1,28 @@
+{
+  "status": "passed",
+  "reference_identity": {
+    "schema_version": "xshg-pit-reference-v1",
+    "manifest_sha256": "a0e36df4a67fd4672227b0c3ab98b7bfb81f63f083126359ab00563297fd3ce5",
+    "root": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1"
+  },
+  "stock_counts": {
+    "2024-01-02": 2257,
+    "2024-06-12": 2268,
+    "2024-07-05": 2265,
+    "2024-07-08": 2265,
+    "2024-08-06": 2264,
+    "2026-06-30": 2310
+  },
+  "quote_status": {
+    "2024-01-02": "passed",
+    "2024-06-12": "passed",
+    "2024-07-05": "passed",
+    "2024-07-08": "passed",
+    "2024-08-06": "passed",
+    "2026-06-30": "passed"
+  },
+  "turnover_rows": 2310,
+  "suspension_rows": 2310,
+  "suspended_20260630": 14,
+  "new_queries": 0
+}

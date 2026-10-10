@@ -1,0 +1,16 @@
+{
+  "schema_version": "xshg-reference-seal-v1",
+  "status": "accepted",
+  "manifest_sha256": "a0e36df4a67fd4672227b0c3ab98b7bfb81f63f083126359ab00563297fd3ce5",
+  "audit_sha256": "8104a71d92a8079fad39f9d21affbe92dc4ee6452c3b17c554d95191bc35883f",
+  "reference_root": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1",
+  "quote_root": "/home/wenjie/hdd-store/outputs/sirui/sse-formal-reference-20261010/quote",
+  "quote_manifest_hashes": {
+    "2024-01-02": "6f3f6da4aa36862e22faad919c50ea058d247a2257fa1707a68cdbec7cba6861",
+    "2024-06-12": "8bc535a1311c81e76e4ebf4994db6bcade05b93b1054f4657fd07e9362bbe9b4",
+    "2024-07-05": "93be808537d9b8c6b7a9f2bd9ef0c78c1af55061a8dc4fa81d68fb130407d499",
+    "2024-07-08": "42aac11c041d266b8b64cdaecf9d39c398b4279831a2e74e61ddb2497ab8b5db",
+    "2024-08-06": "7e64aac0921036e15ae5528f01511ae4684b7c863cf7d7d62fbcd8627d1e807a",
+    "2026-06-30": "6f3fd4ecb66879eb1a5bd409e29ae5ca7f616d119a8c7181b912f184ae52116f"
+  }
+}

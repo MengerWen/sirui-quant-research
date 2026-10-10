@@ -6,6 +6,6 @@
 
 验收只用时间戳相邻视图。同时间戳内取每股最后序号；原生相邻视图排除零时间差会漏计序号增量。逐秒平均流速与秒内局部密度之间的差异仍会出现在分档统计中。完整新旧比值、分位数、跨度×时段和每秒贡献见 [秒边界序号映射复验](2026-10-10-sse-sequence-map-reacceptance.md)。
 
-代码已升级至 `sse-sequence-boundary-clock-v2`，默认 sequence，messages 显式失败，旧缓存身份不能复用。Windows 217 passed、1 skipped；wenjie 218 passed。正式配置未生成/未封存，正式 clock-only 及 R9 未启动。结构标定、核标定、真实沪市评分和全历史因子计算均未启动。
+代码已升级至 `sse-sequence-boundary-clock-v2`，默认 sequence，messages 显式失败，旧缓存身份不能复用。当前正式股票池规则为 v3，缓存绑定独立 XSHG manifest SHA256；股票池和报价合同已独立验收，见 [正式参考报告](2026-10-10-sse-formal-reference-and-quote-contract.md)。最终完整检查为 Windows 411 passed、1 skipped，wenjie 412 passed，见该报告的原始日志。正式时钟配置未生成/未封存，正式 clock-only 及 R9 未启动。结构标定、核标定、真实沪市评分和全历史因子计算均未启动。
 
 本轮仅从 wenjie 已保存的 2026-06-30 三表和深市 top3 读取数据，SQL 为 0。wangly 未访问、未同步。此前序号/条数密度的统计仅描述两种单位之间的口径差，不能作为序号边界映射的验收标准；其原始测量留在 [已有密度证据](2026-10-10-sse-clock-estimate-validation-evidence/)。

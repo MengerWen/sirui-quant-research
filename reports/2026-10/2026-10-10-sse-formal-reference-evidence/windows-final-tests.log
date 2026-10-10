@@ -1,0 +1,44 @@
+{"console_isolated": true, "console_pids": [41056], "pid": 41056, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench
+configfile: pyproject.toml
+plugins: anyio-4.14.1, typeguard-3.0.2
+collected 284 items
+
+因子\algobench\tests\test_sse_order_flow.py ........                     [  2%]
+因子\algobench\tests\test_sse_clock_runtime.py ..........                [  6%]
+因子\algobench\tests\test_sse_clock_audit.py ....                        [  7%]
+因子\algobench\tests\test_sse_formal_integration.py ...............      [ 13%]
+因子\algobench\tests\test_compare_raw_bank_exact.py ..                   [ 13%]
+因子\algobench\tests\test_formal_reference.py ..                         [ 14%]
+因子\algobench\tests\test_formal_panel_runner.py ....................... [ 22%]
+................                                                         [ 28%]
+因子\algobench\tests\test_formal_raw_bank_startup.py .........           [ 31%]
+因子\algobench\tests\test_formal_structural_binding.py ...               [ 32%]
+因子\algobench\tests\test_event_prestate.py ................             [ 38%]
+因子\algobench\tests\test_formal_event_replay.py ...........             [ 41%]
+因子\algobench\tests\test_formal_lifecycle.py ............               [ 46%]
+因子\algobench\tests\test_sse_reconstruction.py ........................ [ 54%]
+...                                                                      [ 55%]
+因子\algobench\tests\test_cancel_phase_panel.py ........................ [ 64%]
+....                                                                     [ 65%]
+因子\algobench\tests\test_depth_match_panel.py ............              [ 69%]
+因子\algobench\tests\test_formal_window_states_v2.py ......              [ 71%]
+因子\algobench .............s                                            [ 76%]
+因子\algobench\tests\test_sse_formal_reference.py .....                  [ 78%]
+因子\algobench\tests\test_sse_quote_reference.py ...                     [ 79%]
+因子\algobench\tests\test_l1_fetch.py ..............                     [ 84%]
+因子\algobench\tests\test_formal_price_units.py ...........              [ 88%]
+因子\algobench\tests\test_formal_quote_tick_metadata.py .....            [ 90%]
+因子\algobench\tests\test_formal_quote_tick_daily_validation.py ........ [ 92%]
+....................                                                     [100%]
+
+============================== warnings summary ===============================
+tests/test_sse_clock_audit.py::test_quote_grid_records_sentinels_and_alignment_failures
+tests/test_sse_clock_audit.py::test_decimal_yuan_grid_uses_exact_decimal_conversion
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\sse_clock_audit.py:108: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+    aligned = prices.map(grid).fillna(False).astype(bool)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 283 passed, 1 skipped, 2 warnings in 30.68s =================

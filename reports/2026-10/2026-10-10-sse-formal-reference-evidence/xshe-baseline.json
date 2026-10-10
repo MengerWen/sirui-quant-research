@@ -1,0 +1,56 @@
+{
+  "scope": "manifest plus one overlapping shard per reference dataset per year 2024-2026",
+  "files": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/batch_manifest.jsonl",
+      "bytes": 404297,
+      "sha256": "9465161720f685647f3d4982bd168d10c9c840081c8ed1792e80e2a9a4463fe2"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/trading_calendar/trading_calendar__2020-01-01_2026-07-10.parquet",
+      "bytes": 12065,
+      "sha256": "ab4d1714b39be32f971d9b7fb9b991060ed2cbe223a059f0c2443d4c16c4dc28"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/instruments/instruments__2020-01-01_2026-07-10.parquet",
+      "bytes": 59676,
+      "sha256": "54331fcc7268a3b33dad6d77ff7d906ff0c3ba75074b1a2f33d3acbba633d214"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/st_status/year=2024/month=07/st_status__2024-07-01_2024-07-31__xshe_all.parquet",
+      "bytes": 29545,
+      "sha256": "f968ef1923e610361e246f16915234fa9691af56e9c237fbec15c1d51d879737"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/st_status/year=2025/month=07/st_status__2025-07-01_2025-07-31__xshe_all.parquet",
+      "bytes": 29826,
+      "sha256": "9e10a8d78feb225233ca524d0746180b9418e1e89c342eb190d6bc5c89a39be3"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/st_status/year=2026/month=04/st_status__2026-04-01_2026-04-30__xshe_all.parquet",
+      "bytes": 29375,
+      "sha256": "ab173f6feb0dbeda361c3b7bdad5dde0fa5c22392110eefe57c5b2a154b7f22a"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/daily_price/year=2024/month=07/daily_price__2024-07-01_2024-07-31__xshe_all.parquet",
+      "bytes": 1704734,
+      "sha256": "bb5d2148ba311b79504a05af03767e5942068dfdd50df52967374191e4f70f74"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/daily_price/year=2025/month=07/daily_price__2025-07-01_2025-07-31__xshe_all.parquet",
+      "bytes": 1826680,
+      "sha256": "bf249eb26c14339725a1ff5c9a9372a9ff0cd731922dfd0b647c862200bc1b7e"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/daily_price/year=2026/month=04/daily_price__2026-04-01_2026-04-30__xshe_all.parquet",
+      "bytes": 1743009,
+      "sha256": "7ad6920f01a200b39619306e03bf643becb89f52d5048dd405fe3d5f122371ee"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-adapter-roundtrip-20261008/orig-2026-06-30/panel_win0930_0935/shards/date=2026-06-30.parquet",
+      "bytes": 8843771,
+      "sha256": "ede059d87e4c6411fd76df2a6fa655d0547dce2cadd5531e1c25b3c1d180e4fc",
+      "scope": "existing full-market 2026-06-30 downstream panel"
+    }
+  ]
+}

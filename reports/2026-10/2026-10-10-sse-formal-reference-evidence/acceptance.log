@@ -1,0 +1,2 @@
+Running as unit: guard-sse-reference-acceptance-b5bb0b2c.scope; invocation ID: d3de8d782529428a80b50b8c1212cbd1
+{"status": "passed", "days": 601, "stock_days": 1370521, "failures": [], "seconds": 12.813304401002824}

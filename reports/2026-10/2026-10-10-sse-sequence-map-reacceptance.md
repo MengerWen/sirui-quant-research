@@ -6,9 +6,9 @@
 
 运行代码 `f497d141d0f229132151938f9305b4d4c27f1093`。时钟使用连续竞价全市场 `(data_time, seq)`，同时间戳取通道最大序号，检查单调性，在线性时间插值及窗口平均尾部外推后求出每秒原生序号边界。深市 top3 参考保持不变，各深市通道正流速中位数逐秒累计为 Z。适配器按经过 `(seq_k, Z_k)` 的分段线性 E 映射取端点差；整数序号用单调唯一性修正，进场补位及因果截断不变。集合竞价前端和因果窗口末端的外推使用窗口平均系数，避免使用极端开盘或最后一秒系数。
 
-配置 schema 为 `sse-sequence-boundary-clock-v2`，股票池规则身份升至 v2。旧配置与身份拒绝复用。入口默认 sequence，显式 messages 在读取输入前报错。代码及合成验证已完成；没有已接受的运行配置，也没有真实沪市评分入口运行。
+配置 schema 为 `sse-sequence-boundary-clock-v2`，当前正式股票池规则身份为 `sse-formal-pit-szse-pre0930-top3-per-channel-v3`，绑定独立 XSHG manifest SHA256。旧配置与身份拒绝复用。入口默认 sequence，显式 messages 在读取输入前报错。代码及合成验证已完成；没有已接受的运行配置，也没有真实沪市评分入口运行。下表复验使用已保存的三表完整观测；正式股票池接入后未再次生成时钟配置。
 
-逐秒守恒、跨秒、长间隔、两端外推、缓存隔离、因果截断、补位及完整正式集成回归：Windows wrapper **217 passed、1 skipped**；wenjie 正式环境 **218 passed**。Windows 唯一跳过为平台条件；Linux 补齐。日志及完整 guard 资源证据位于 [证据目录](2026-10-10-sse-sequence-map-evidence/)。
+逐秒守恒、跨秒、长间隔、两端外推、缓存隔离、因果截断、补位及正式入口回归均通过。最终两部分及 BBO 依赖完整测试：Windows wrapper **411 passed、1 skipped**；wenjie 正式环境 **412 passed**。Windows 唯一跳过为平台条件；Linux 补齐。最终日志见 [正式参考凭据](2026-10-10-sse-formal-reference-evidence/)，距离审计及该阶段原始 guard 见 [时钟凭据](2026-10-10-sse-sequence-map-evidence/)。
 
 ## 新旧加权比值
 
@@ -52,6 +52,6 @@
 
 本地提交及 GitHub 推送：`f497d141d0f229132151938f9305b4d4c27f1093`（按秒序号边界积分映射沪市等效时钟）；`ls-remote origin refs/heads/main` 已返回此 SHA。wenjie main 已快进至此 SHA。运行目录 `/home/wenjie/hdd-store/outputs/sirui/sse-sequence-map-20261010/`。wangly 未访问、未同步。
 
-正式 sequence 配置 SHA256：**未生成/未封存**。正式 clock-only、R9、沪市结构标定、核标定、真实评分和全历史因子计算均未启动。第一部分按硬验收停止条件结束，正式股票池及报价合同独立继续。
+正式 sequence 配置 SHA256：**未生成/未封存**。正式 clock-only、R9、沪市结构标定、核标定、真实评分和全历史因子计算均未启动。第一部分按硬验收停止条件结束；[正式股票池及报价合同](2026-10-10-sse-formal-reference-and-quote-contract.md) 已独立验收并封存。
 
 三表共约 134 MiB，建议保留到时钟距离合同、股票池交叉检查及报价合同均可独立复现后，再做带文件哈希的公司存储归档；目前不删除。

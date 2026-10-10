@@ -1,0 +1,103 @@
+{
+  "schema_version": "xshg-rq-corroboration-v1",
+  "rqdatac_version": "3.5.3.1",
+  "initialization_seconds": 81.7505250768736,
+  "queries": 7,
+  "calendar_days": 601,
+  "calendar_missing": [],
+  "calendar_extra": [],
+  "comparisons": [
+    {
+      "date": "2024-01-02",
+      "reference_count": 2257,
+      "rq_count": 2257,
+      "reference_only": [],
+      "rq_only": [],
+      "non_ordinary": [
+        {
+          "code": "689009",
+          "symbol": "九号公司"
+        }
+      ],
+      "seconds": 1.1862303018569946,
+      "source_sha256": "5413efd819e1677bd0af90f86c7bd2aec256de333fd378f5e024aca6d38ea37f"
+    },
+    {
+      "date": "2024-06-12",
+      "reference_count": 2268,
+      "rq_count": 2268,
+      "reference_only": [],
+      "rq_only": [],
+      "non_ordinary": [
+        {
+          "code": "689009",
+          "symbol": "九号公司"
+        }
+      ],
+      "seconds": 0.2267261454835534,
+      "source_sha256": "40678e09e9ff69a6077ad091fb3b7514a0d9c6292fa9c8314635b4a5b1a2e01d"
+    },
+    {
+      "date": "2024-07-05",
+      "reference_count": 2265,
+      "rq_count": 2265,
+      "reference_only": [],
+      "rq_only": [],
+      "non_ordinary": [
+        {
+          "code": "689009",
+          "symbol": "九号公司"
+        }
+      ],
+      "seconds": 0.30726609006524086,
+      "source_sha256": "1b105c23853417932208db6698080639278cd4e3876cf0a0564571fae659f137"
+    },
+    {
+      "date": "2024-07-08",
+      "reference_count": 2265,
+      "rq_count": 2265,
+      "reference_only": [],
+      "rq_only": [],
+      "non_ordinary": [
+        {
+          "code": "689009",
+          "symbol": "九号公司"
+        }
+      ],
+      "seconds": 0.29548070300370455,
+      "source_sha256": "1b105c23853417932208db6698080639278cd4e3876cf0a0564571fae659f137"
+    },
+    {
+      "date": "2024-08-06",
+      "reference_count": 2264,
+      "rq_count": 2264,
+      "reference_only": [],
+      "rq_only": [],
+      "non_ordinary": [
+        {
+          "code": "689009",
+          "symbol": "九号公司"
+        }
+      ],
+      "seconds": 0.4390513775870204,
+      "source_sha256": "f15bd2a98d00c86ca59e0e77cffbf7cfebbe815135ed8a123ea93359927d60bc"
+    },
+    {
+      "date": "2026-06-30",
+      "reference_count": 2310,
+      "rq_count": 2310,
+      "reference_only": [],
+      "rq_only": [],
+      "non_ordinary": [
+        {
+          "code": "689009",
+          "symbol": "九号公司"
+        }
+      ],
+      "seconds": 0.18147182743996382,
+      "source_sha256": "c46ffd0be46e7fcb3510fa4524137315e27a60121eb4ec9e40beddf0a1affa53"
+    }
+  ],
+  "total_seconds": 84.45215127803385,
+  "credential_transport": "SSH stdin, process memory only"
+}

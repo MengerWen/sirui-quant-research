@@ -1,0 +1,14 @@
+{
+  "schema_version": "xshg-rq-corroboration-v1",
+  "rqdatac_version": "3.5.3.1",
+  "initialization_seconds": 21.31619529891759,
+  "queries": 1,
+  "calendar_source": "retained reference calendar",
+  "calendar_days": 601,
+  "calendar_missing": [],
+  "calendar_extra": [],
+  "comparisons": [],
+  "total_seconds": 23.318193002603948,
+  "st_probe_sha256": "cb739f0ee780e134cf7afcbb77432d0642e39a06ea119b21769458701299d053",
+  "credential_transport": "SSH stdin, process memory only"
+}

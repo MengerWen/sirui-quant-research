@@ -1,0 +1,11 @@
+{
+  "revision": "78c1c07f72934194992df49732cf648696ce5603",
+  "windows_receipt": "windows-main-tests.log.json",
+  "windows_log": "windows-main-tests.log",
+  "linux_guard": "guard-shared-main-tests.json",
+  "linux_log": "linux-main-tests.log",
+  "tests_files": 24,
+  "windows_passed": 411,
+  "windows_skipped": 1,
+  "linux_passed": 412
+}
