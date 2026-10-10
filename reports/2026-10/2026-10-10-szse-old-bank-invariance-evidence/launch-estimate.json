@@ -1,0 +1,32 @@
+{
+  "date": "2026-06-30",
+  "revision": "95a195e3f0ab7c7a637df413795c43fa9432f34a",
+  "runtime_parameters": "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-b086eab-r19/runtime_parameters.json",
+  "runtime_file_sha256": "d7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc",
+  "runtime_content_sha256": "40513893b34f31abf82ea5c7e54aa5d3be15456169e05ef0a52cd84f68826f27",
+  "registry": "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml",
+  "stocks": 2894,
+  "compute_workers": 12,
+  "parser_threads": 4,
+  "previous_samples": [
+    {
+      "code": "000001",
+      "rows": 16937,
+      "worker_seconds": 8.936,
+      "runner_seconds": 29.956577238626778
+    },
+    {
+      "code": "300750",
+      "rows": 65135,
+      "worker_seconds": 23.814,
+      "runner_seconds": 45.51635396294296
+    }
+  ],
+  "prior_full_market_guard_seconds": 512.8032545493916,
+  "prior_full_market_workers": 16,
+  "estimate_minutes": [
+    11,
+    15
+  ],
+  "estimate_reason": "dense-stock worker time scaled by L2 rows; startup/IO amortized using measured full-market execution; 16/12 process adjustment"
+}

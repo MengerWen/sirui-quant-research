@@ -1,0 +1,74 @@
+{
+  "prior_implementation_and_validation_commits": [
+    {
+      "sha": "2a3d6a3987c49185ce95e375ea5c09d7c655180b",
+      "title": "增加单日真实时钟股票池验收和取数计时入口",
+      "verified_in_origin_main": true
+    },
+    {
+      "sha": "983a3c2619073213e7e9fd96211769615972b76c",
+      "title": "支持沪市代码区间发现当天时钟观测股票",
+      "verified_in_origin_main": true
+    },
+    {
+      "sha": "8640221a4abebadacff2dc36a04cd3ab7a76cf6f",
+      "title": "保持超预算二分页的排他时间截止条件",
+      "verified_in_origin_main": true
+    },
+    {
+      "sha": "62820538e5b71eae1dfa9122604eeba40ad1cd86",
+      "title": "严格核对正式面板全部数值列和NaN位置",
+      "verified_in_origin_main": true
+    },
+    {
+      "sha": "b89826f4f13b8a4cc197509b1b904236f9802ed3",
+      "title": "检查既有时钟观测的时间与序号排序",
+      "verified_in_origin_main": true
+    },
+    {
+      "sha": "9ac0999bf78b75280fb303ff3bde5dac7f83e185",
+      "title": "分开检查连续竞价窗口内的时钟序号顺序",
+      "verified_in_origin_main": true
+    },
+    {
+      "sha": "c23da2c643d8cb3fcd9b4f9a1f44b939c2002742",
+      "title": "将通道时钟曲线限定于连续竞价窗口并复用验收观测",
+      "verified_in_origin_main": true
+    },
+    {
+      "sha": "b66176663f38fe1421e725666369b0ddd681c427",
+      "title": "在沪市正式入口自动生成并核对每日消息时钟",
+      "verified_in_origin_main": true
+    },
+    {
+      "sha": "485bb375a8daa3c7aeaaf4ed4b8388e75d7aeceb",
+      "title": "验收真实沪市时钟误差并选定完整消息参考规则",
+      "verified_in_origin_main": true
+    },
+    {
+      "sha": "03009c8f39ff6019983b8d4886fd73e9dc7c4eb2",
+      "title": "保持时钟验收证据的原始字节和校验值",
+      "verified_in_origin_main": true
+    },
+    {
+      "sha": "95a195e3f0ab7c7a637df413795c43fa9432f34a",
+      "title": "封存沪市自动时钟真实运行及缓存和双端测试验收",
+      "verified_in_origin_main": true
+    },
+    {
+      "sha": "188d111d9cf6e00b94b253f00828dd1f20e1b76b",
+      "title": "用整数时间边界保证分数秒消息时钟准确归桶",
+      "verified_in_origin_main": true
+    },
+    {
+      "sha": "4dfed27339efe17b124997ade3295f59d2cdc933",
+      "title": "封存每日时钟分数秒边界和最终双端回归凭据",
+      "verified_in_origin_main": true
+    },
+    {
+      "sha": "92e3404e41465744e644d6036a6e1f0499603e55",
+      "title": "统一时钟验收哈希清单的LF行尾",
+      "verified_in_origin_main": true
+    }
+  ]
+}
