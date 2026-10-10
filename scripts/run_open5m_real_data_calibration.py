@@ -8,11 +8,13 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import asdict
 from datetime import date
 from functools import partial
+import errno
 import hashlib
 import json
 import multiprocessing
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -395,13 +397,26 @@ def commit_day_pack(
     pending_root = scratch_root / "pending"
     pending_root.mkdir(parents=True, exist_ok=True)
     temporary = pending_root / f"{day}-{os.getpid()}-{time.monotonic_ns()}.arrow"
+    published_pending = paths.pack_path.with_name(f".{temporary.name}.pending")
     try:
         _write_day_pack_arrow(pack, temporary)
         digest = _sha256_file(temporary)
         size = temporary.stat().st_size
-        os.replace(temporary, paths.pack_path)
+        try:
+            os.replace(temporary, paths.pack_path)
+        except OSError as exc:
+            if exc.errno != errno.EXDEV:
+                raise
+            with temporary.open("rb") as source, published_pending.open("xb") as target:
+                shutil.copyfileobj(source, target, length=1024 * 1024)
+                target.flush()
+                os.fsync(target.fileno())
+            if published_pending.stat().st_size != size or _sha256_file(published_pending) != digest:
+                raise RuntimeError("staged day pack failed hash verification")
+            os.replace(published_pending, paths.pack_path)
     finally:
         temporary.unlink(missing_ok=True)
+        published_pending.unlink(missing_ok=True)
     if _sha256_file(paths.pack_path) != digest:
         raise RuntimeError("published day pack failed hash verification")
     receipt = {

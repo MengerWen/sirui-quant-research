@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import errno
 import json
 import sys
 from pathlib import Path
@@ -191,8 +192,16 @@ def test_worker_payload_merge_is_compact_exact_and_equal_stock_day() -> None:
     assert all(row["collector_status"] == "complete" for row in pack["coverage"].values())
 
 
-def test_day_pack_atomic_receipt_and_resume_identity(tmp_path: Path) -> None:
+@pytest.mark.parametrize("cross_device", [False, True])
+def test_day_pack_atomic_receipt_and_resume_identity(tmp_path: Path, monkeypatch, cross_device) -> None:
     runner = _load()
+    replace = runner.os.replace
+    if cross_device:
+        def publish(source, target):
+            if Path(source).parent.name == "pending":
+                raise OSError(errno.EXDEV, "cross device")
+            return replace(source, target)
+        monkeypatch.setattr(runner.os, "replace", publish)
     identity = {
         "business_revision": "a" * 40,
         "calculation_contract_hash": "b" * 64,
@@ -210,6 +219,8 @@ def test_day_pack_atomic_receipt_and_resume_identity(tmp_path: Path) -> None:
     )
     assert paths.pack_path.suffix == ".arrow"
     assert paths.pack_path.read_bytes().startswith(b"ARROW1")
+    assert not list(paths.pack_path.parent.glob("*.pending"))
+    assert not list((tmp_path / "scratch" / "pending").iterdir())
     receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
     expected = {key: receipt[key] for key in runner.RESUME_IDENTITY_FIELDS}
     loaded = runner.load_reusable_day_pack(
@@ -235,6 +246,26 @@ def test_day_pack_atomic_receipt_and_resume_identity(tmp_path: Path) -> None:
     assert runner.load_reusable_day_pack(
         paths.pack_path, paths.receipt_path, expected_identity=expected
     ) is None
+
+
+def test_cross_device_publication_verifies_staged_bytes_before_replacing(tmp_path, monkeypatch):
+    runner = _load()
+    pack_path = runner.daily_artifact_paths(tmp_path / "out", "2026-04-22").pack_path
+    pack_path.parent.mkdir(parents=True)
+    pack_path.write_bytes(b"previous verified package")
+    monkeypatch.setattr(runner, "_write_day_pack_arrow", lambda pack, path: path.write_bytes(b"new package"))
+    replace = runner.os.replace
+    def publish(source, target):
+        if Path(source).parent.name == "pending":
+            raise OSError(errno.EXDEV, "cross device")
+        return replace(source, target)
+    monkeypatch.setattr(runner.os, "replace", publish)
+    monkeypatch.setattr(runner.shutil, "copyfileobj", lambda source, target, length: target.write(b"corrupt package"))
+    with pytest.raises(RuntimeError, match="staged day pack"):
+        runner.commit_day_pack({"date": "2026-04-22"}, output_root=tmp_path / "out", scratch_root=tmp_path / "scratch")
+    assert pack_path.read_bytes() == b"previous verified package"
+    assert not list(pack_path.parent.glob("*.pending"))
+    assert not list((tmp_path / "scratch" / "pending").iterdir())
 
 
 def test_scratch_orphans_are_reported_not_silently_accepted(tmp_path: Path) -> None:
