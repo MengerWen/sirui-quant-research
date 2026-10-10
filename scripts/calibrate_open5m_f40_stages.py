@@ -126,7 +126,8 @@ def _prepared_day(root, day, source_path, source, parameters, pool, progress_pat
     cache.mkdir(parents=True, exist_ok=True)
     with local_f40_sources(source_path, source, cache=input_cache) as local, tempfile.TemporaryDirectory(
             prefix="sirui-f40-prepared-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as prepared_root:
-        prepared = Path(prepared_root)
+        prepared = Path(prepared_root)/"prepared"
+        prepared.mkdir()
         tasks = [(str(local / row["file"]), row, parameters, str(prepared / row["file"])) for row in source["sources"]]
         rows = []
         for row in _bounded_map(pool, tasks, prepare_f40_source):
