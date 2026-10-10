@@ -1,0 +1,10 @@
+Running as unit: guard-sse-diagnostic-test-b1b4851d.scope; invocation ID: b1bd725b478b49b4a3a5905691a2b698
+..                                                                       [100%]
+=============================== warnings summary ===============================
+reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/test_diagnose_sse.py::test_recorded_opening_gap_and_missing_v2_are_described
+reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/test_diagnose_sse.py::test_recorded_opening_gap_and_missing_v2_are_described
+  /home/wenjie/src/sirui-quant-research/reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/diagnose_sse.py:75: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    all_events=pd.concat(parts,ignore_index=True).sort_values('seq',kind='stable').reset_index(drop=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 2 warnings in 5.88s

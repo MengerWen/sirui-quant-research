@@ -1,0 +1,3164 @@
+{
+  "day": "2024-01-02",
+  "clock": "sse-reconstructed-seq-v1",
+  "kappa_enabled": false,
+  "kappa_basis": "same-day observed reconstructed messages; descriptive only",
+  "channels": [
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "observed_messages": 1629654,
+      "native_min": 637,
+      "native_max": 1630830,
+      "native_span": 1630194,
+      "observed_fraction": 0.9996687510811597,
+      "missing_positions": 540,
+      "securities": 540,
+      "births": 276951,
+      "residuals": 19279,
+      "native_window_messages": 1367312,
+      "births_window": 276951,
+      "residuals_window": 19279,
+      "reconstructed_window_messages": 1624984,
+      "cancel_window_known": true,
+      "cutoff_exclusive": "2024-01-02 09:35:00",
+      "descriptive_kappa": 0.8795305061465221,
+      "native_window_span": 1367313,
+      "reconstructed_window_span": 1624985,
+      "first_window_time": "2024-01-02 09:30:00",
+      "timestamp_backward_steps": 539,
+      "table_rows": {
+        "order": 860065,
+        "trade": 539901,
+        "cancel": 229688
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "observed_messages": 1582290,
+      "native_min": 631,
+      "native_max": 1583454,
+      "native_span": 1582824,
+      "observed_fraction": 0.9996626283149611,
+      "missing_positions": 534,
+      "securities": 534,
+      "births": 265529,
+      "residuals": 18866,
+      "native_window_messages": 1340262,
+      "births_window": 265529,
+      "residuals_window": 18866,
+      "reconstructed_window_messages": 1586925,
+      "cancel_window_known": true,
+      "cutoff_exclusive": "2024-01-02 09:35:00",
+      "descriptive_kappa": 0.9006241630826913,
+      "native_window_span": 1340263,
+      "reconstructed_window_span": 1586926,
+      "first_window_time": "2024-01-02 09:30:00.010000",
+      "timestamp_backward_steps": 533,
+      "table_rows": {
+        "order": 837839,
+        "trade": 514250,
+        "cancel": 230201
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "observed_messages": 1605668,
+      "native_min": 638,
+      "native_max": 1606849,
+      "native_span": 1606212,
+      "observed_fraction": 0.9996613149447271,
+      "missing_positions": 544,
+      "securities": 544,
+      "births": 279137,
+      "residuals": 19555,
+      "native_window_messages": 1338835,
+      "births_window": 279137,
+      "residuals_window": 19555,
+      "reconstructed_window_messages": 1598417,
+      "cancel_window_known": true,
+      "cutoff_exclusive": "2024-01-02 09:35:00",
+      "descriptive_kappa": 0.8941490236903136,
+      "native_window_span": 1338836,
+      "reconstructed_window_span": 1598418,
+      "first_window_time": "2024-01-02 09:30:00.010000",
+      "timestamp_backward_steps": 543,
+      "table_rows": {
+        "order": 839618,
+        "trade": 538781,
+        "cancel": 227269
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "observed_messages": 719953,
+      "native_min": 248,
+      "native_max": 720424,
+      "native_span": 720177,
+      "observed_fraction": 0.9996889653515733,
+      "missing_positions": 224,
+      "securities": 224,
+      "births": 119673,
+      "residuals": 7580,
+      "native_window_messages": 593214,
+      "births_window": 119673,
+      "residuals_window": 7580,
+      "reconstructed_window_messages": 705307,
+      "cancel_window_known": true,
+      "cutoff_exclusive": "2024-01-02 09:35:00",
+      "descriptive_kappa": 2.026384255366812,
+      "native_window_span": 593215,
+      "reconstructed_window_span": 705308,
+      "first_window_time": "2024-01-02 09:30:00.010000",
+      "timestamp_backward_steps": 223,
+      "table_rows": {
+        "order": 391203,
+        "trade": 234471,
+        "cancel": 94279
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "observed_messages": 1517289,
+      "native_min": 623,
+      "native_max": 1518457,
+      "native_span": 1517835,
+      "observed_fraction": 0.999640277105219,
+      "missing_positions": 546,
+      "securities": 546,
+      "births": 263043,
+      "residuals": 19459,
+      "native_window_messages": 1275586,
+      "births_window": 263043,
+      "residuals_window": 19459,
+      "reconstructed_window_messages": 1519170,
+      "cancel_window_known": true,
+      "cutoff_exclusive": "2024-01-02 09:35:00",
+      "descriptive_kappa": 0.9407920114272925,
+      "native_window_span": 1275587,
+      "reconstructed_window_span": 1519171,
+      "first_window_time": "2024-01-02 09:30:00",
+      "timestamp_backward_steps": 545,
+      "table_rows": {
+        "order": 803628,
+        "trade": 500068,
+        "cancel": 213593
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "observed_messages": 1542349,
+      "native_min": 631,
+      "native_max": 1543528,
+      "native_span": 1542898,
+      "observed_fraction": 0.9996441760894109,
+      "missing_positions": 549,
+      "securities": 549,
+      "births": 267468,
+      "residuals": 19268,
+      "native_window_messages": 1292335,
+      "births_window": 267468,
+      "residuals_window": 19268,
+      "reconstructed_window_messages": 1540535,
+      "cancel_window_known": true,
+      "cutoff_exclusive": "2024-01-02 09:35:00",
+      "descriptive_kappa": 0.927744582239287,
+      "native_window_span": 1292336,
+      "reconstructed_window_span": 1540536,
+      "first_window_time": "2024-01-02 09:30:00",
+      "timestamp_backward_steps": 548,
+      "table_rows": {
+        "order": 812243,
+        "trade": 511228,
+        "cancel": 218878
+      }
+    }
+  ],
+  "segments": [
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:30:00",
+      "native_messages": 128525,
+      "births": 23257,
+      "birth_ratio": 0.18095312196070804
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:30:10",
+      "native_messages": 144652,
+      "births": 27621,
+      "birth_ratio": 0.19094793020490555
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:30:20",
+      "native_messages": 73217,
+      "births": 14697,
+      "birth_ratio": 0.2007320704208039
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:30:30",
+      "native_messages": 63096,
+      "births": 13055,
+      "birth_ratio": 0.20690693546342082
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:30:40",
+      "native_messages": 58671,
+      "births": 12074,
+      "birth_ratio": 0.20579161766460433
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:30:50",
+      "native_messages": 48843,
+      "births": 9731,
+      "birth_ratio": 0.19923018651597976
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:31:00",
+      "native_messages": 52974,
+      "births": 11535,
+      "birth_ratio": 0.21774832936912447
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:31:10",
+      "native_messages": 51683,
+      "births": 10648,
+      "birth_ratio": 0.206025192036066
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:31:20",
+      "native_messages": 42161,
+      "births": 7981,
+      "birth_ratio": 0.18929816655202675
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:31:30",
+      "native_messages": 38631,
+      "births": 7481,
+      "birth_ratio": 0.19365276591338562
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:31:40",
+      "native_messages": 36996,
+      "births": 7533,
+      "birth_ratio": 0.20361660720077845
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:31:50",
+      "native_messages": 34488,
+      "births": 7146,
+      "birth_ratio": 0.2072025052192067
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:32:00",
+      "native_messages": 40585,
+      "births": 8963,
+      "birth_ratio": 0.22084513982998644
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:32:10",
+      "native_messages": 34797,
+      "births": 6975,
+      "birth_ratio": 0.20044831450987155
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:32:20",
+      "native_messages": 34396,
+      "births": 6441,
+      "birth_ratio": 0.18726014652866613
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:32:30",
+      "native_messages": 34423,
+      "births": 6376,
+      "birth_ratio": 0.18522499491618977
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:32:40",
+      "native_messages": 30869,
+      "births": 6482,
+      "birth_ratio": 0.2099841264699213
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:32:50",
+      "native_messages": 28197,
+      "births": 5907,
+      "birth_ratio": 0.20949037131609746
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:33:00",
+      "native_messages": 40227,
+      "births": 9571,
+      "birth_ratio": 0.23792477689114278
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:33:10",
+      "native_messages": 35955,
+      "births": 7773,
+      "birth_ratio": 0.21618690029203172
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:33:20",
+      "native_messages": 33604,
+      "births": 6957,
+      "birth_ratio": 0.20702892512796095
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:33:30",
+      "native_messages": 32781,
+      "births": 6806,
+      "birth_ratio": 0.20762026783807694
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:33:40",
+      "native_messages": 32454,
+      "births": 6617,
+      "birth_ratio": 0.20388858076046096
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:33:50",
+      "native_messages": 29041,
+      "births": 5934,
+      "birth_ratio": 0.2043318067559657
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:34:00",
+      "native_messages": 37865,
+      "births": 8412,
+      "birth_ratio": 0.22215766539020204
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:34:10",
+      "native_messages": 33535,
+      "births": 7001,
+      "birth_ratio": 0.20876695989264948
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:34:20",
+      "native_messages": 30373,
+      "births": 6323,
+      "birth_ratio": 0.2081783162677378
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:34:30",
+      "native_messages": 28652,
+      "births": 6074,
+      "birth_ratio": 0.2119921820466285
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:34:40",
+      "native_messages": 27939,
+      "births": 5746,
+      "birth_ratio": 0.2056623358029994
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "start": "09:34:50",
+      "native_messages": 27682,
+      "births": 5834,
+      "birth_ratio": 0.21075066830431327
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:30:00",
+      "native_messages": 128650,
+      "births": 22436,
+      "birth_ratio": 0.17439564710454722
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:30:10",
+      "native_messages": 140524,
+      "births": 25792,
+      "birth_ratio": 0.18354160143463039
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:30:20",
+      "native_messages": 78075,
+      "births": 14439,
+      "birth_ratio": 0.1849375600384246
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:30:30",
+      "native_messages": 62354,
+      "births": 12023,
+      "birth_ratio": 0.19281842383808576
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:30:40",
+      "native_messages": 60206,
+      "births": 12523,
+      "birth_ratio": 0.20800252466531574
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:30:50",
+      "native_messages": 52719,
+      "births": 10857,
+      "birth_ratio": 0.20594093211176237
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:31:00",
+      "native_messages": 54307,
+      "births": 11363,
+      "birth_ratio": 0.20923637836742962
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:31:10",
+      "native_messages": 49150,
+      "births": 9718,
+      "birth_ratio": 0.19772126144455748
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:31:20",
+      "native_messages": 39901,
+      "births": 7808,
+      "birth_ratio": 0.19568431868875466
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:31:30",
+      "native_messages": 39973,
+      "births": 7597,
+      "birth_ratio": 0.19005328596802842
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:31:40",
+      "native_messages": 36220,
+      "births": 7228,
+      "birth_ratio": 0.19955825510767533
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:31:50",
+      "native_messages": 33922,
+      "births": 7141,
+      "birth_ratio": 0.21051235186604564
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:32:00",
+      "native_messages": 41369,
+      "births": 8791,
+      "birth_ratio": 0.21250211511034833
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:32:10",
+      "native_messages": 35229,
+      "births": 7249,
+      "birth_ratio": 0.20576797524766527
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:32:20",
+      "native_messages": 33553,
+      "births": 6092,
+      "birth_ratio": 0.18156349655768486
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:32:30",
+      "native_messages": 32185,
+      "births": 6118,
+      "birth_ratio": 0.19008855056703433
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:32:40",
+      "native_messages": 28600,
+      "births": 5681,
+      "birth_ratio": 0.19863636363636364
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:32:50",
+      "native_messages": 27690,
+      "births": 5821,
+      "birth_ratio": 0.2102202961357891
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:33:00",
+      "native_messages": 41167,
+      "births": 9411,
+      "birth_ratio": 0.22860543639322758
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:33:10",
+      "native_messages": 34258,
+      "births": 6838,
+      "birth_ratio": 0.19960301243505166
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:33:20",
+      "native_messages": 31107,
+      "births": 6299,
+      "birth_ratio": 0.20249461535988683
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:33:30",
+      "native_messages": 31370,
+      "births": 6654,
+      "birth_ratio": 0.21211348422059292
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:33:40",
+      "native_messages": 30773,
+      "births": 6492,
+      "birth_ratio": 0.21096415689078088
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:33:50",
+      "native_messages": 27697,
+      "births": 5459,
+      "birth_ratio": 0.19709715853702567
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:34:00",
+      "native_messages": 35428,
+      "births": 7870,
+      "birth_ratio": 0.22214067968838208
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:34:10",
+      "native_messages": 31131,
+      "births": 6491,
+      "birth_ratio": 0.20850599081301596
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:34:20",
+      "native_messages": 27959,
+      "births": 5932,
+      "birth_ratio": 0.21216781716084265
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:34:30",
+      "native_messages": 26046,
+      "births": 5159,
+      "birth_ratio": 0.19807264071258543
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:34:40",
+      "native_messages": 24513,
+      "births": 5305,
+      "birth_ratio": 0.21641577938236853
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "start": "09:34:50",
+      "native_messages": 24186,
+      "births": 4942,
+      "birth_ratio": 0.2043330852559332
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:30:00",
+      "native_messages": 120543,
+      "births": 21620,
+      "birth_ratio": 0.1793550849074604
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:30:10",
+      "native_messages": 144553,
+      "births": 27795,
+      "birth_ratio": 0.19228241544623773
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:30:20",
+      "native_messages": 76514,
+      "births": 15880,
+      "birth_ratio": 0.20754371748960976
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:30:30",
+      "native_messages": 64460,
+      "births": 13769,
+      "birth_ratio": 0.2136053366428793
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:30:40",
+      "native_messages": 57856,
+      "births": 12722,
+      "birth_ratio": 0.2198907632743363
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:30:50",
+      "native_messages": 54451,
+      "births": 11747,
+      "birth_ratio": 0.215735248204808
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:31:00",
+      "native_messages": 57162,
+      "births": 12073,
+      "birth_ratio": 0.21120674574017703
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:31:10",
+      "native_messages": 50538,
+      "births": 10642,
+      "birth_ratio": 0.21057422137797302
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:31:20",
+      "native_messages": 42263,
+      "births": 8506,
+      "birth_ratio": 0.20126351655112037
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:31:30",
+      "native_messages": 37258,
+      "births": 7619,
+      "birth_ratio": 0.20449299479306457
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:31:40",
+      "native_messages": 36512,
+      "births": 7560,
+      "birth_ratio": 0.20705521472392638
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:31:50",
+      "native_messages": 32466,
+      "births": 7268,
+      "birth_ratio": 0.22386496642641532
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:32:00",
+      "native_messages": 40523,
+      "births": 9582,
+      "birth_ratio": 0.23645830762776696
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:32:10",
+      "native_messages": 34603,
+      "births": 7342,
+      "birth_ratio": 0.21217813484379966
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:32:20",
+      "native_messages": 35669,
+      "births": 7328,
+      "birth_ratio": 0.2054445036306036
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:32:30",
+      "native_messages": 33084,
+      "births": 6809,
+      "birth_ratio": 0.20580945472131543
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:32:40",
+      "native_messages": 30796,
+      "births": 6188,
+      "birth_ratio": 0.20093518638784258
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:32:50",
+      "native_messages": 27835,
+      "births": 5997,
+      "birth_ratio": 0.21544817675588288
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:33:00",
+      "native_messages": 39780,
+      "births": 8869,
+      "birth_ratio": 0.2229512317747612
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:33:10",
+      "native_messages": 35938,
+      "births": 7601,
+      "birth_ratio": 0.21150314430407924
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:33:20",
+      "native_messages": 32852,
+      "births": 7085,
+      "birth_ratio": 0.21566419091683917
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:33:30",
+      "native_messages": 28994,
+      "births": 6290,
+      "birth_ratio": 0.21694143615920536
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:33:40",
+      "native_messages": 30502,
+      "births": 6789,
+      "birth_ratio": 0.22257556881515966
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:33:50",
+      "native_messages": 28682,
+      "births": 6481,
+      "birth_ratio": 0.22596053273830277
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:34:00",
+      "native_messages": 35769,
+      "births": 8072,
+      "birth_ratio": 0.22567027314154714
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:34:10",
+      "native_messages": 28944,
+      "births": 6286,
+      "birth_ratio": 0.2171779988944168
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:34:20",
+      "native_messages": 26771,
+      "births": 5327,
+      "birth_ratio": 0.19898397519704158
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:34:30",
+      "native_messages": 25834,
+      "births": 5514,
+      "birth_ratio": 0.21343965317024077
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:34:40",
+      "native_messages": 24398,
+      "births": 5317,
+      "birth_ratio": 0.21792769899172063
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "start": "09:34:50",
+      "native_messages": 23285,
+      "births": 5059,
+      "birth_ratio": 0.2172643332617565
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:30:00",
+      "native_messages": 68101,
+      "births": 11745,
+      "birth_ratio": 0.17246442783512725
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:30:10",
+      "native_messages": 52326,
+      "births": 10428,
+      "birth_ratio": 0.19928907235408783
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:30:20",
+      "native_messages": 30776,
+      "births": 6490,
+      "birth_ratio": 0.21087860670652456
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:30:30",
+      "native_messages": 25336,
+      "births": 5380,
+      "birth_ratio": 0.21234606883485949
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:30:40",
+      "native_messages": 24254,
+      "births": 5152,
+      "birth_ratio": 0.2124185701327616
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:30:50",
+      "native_messages": 20521,
+      "births": 4203,
+      "birth_ratio": 0.20481458018615079
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:31:00",
+      "native_messages": 23310,
+      "births": 5091,
+      "birth_ratio": 0.2184041184041184
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:31:10",
+      "native_messages": 23525,
+      "births": 4976,
+      "birth_ratio": 0.21151965993623806
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:31:20",
+      "native_messages": 18179,
+      "births": 3481,
+      "birth_ratio": 0.19148468012541944
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:31:30",
+      "native_messages": 17508,
+      "births": 3557,
+      "birth_ratio": 0.2031642677633082
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:31:40",
+      "native_messages": 16083,
+      "births": 3245,
+      "birth_ratio": 0.20176583970652243
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:31:50",
+      "native_messages": 15360,
+      "births": 3252,
+      "birth_ratio": 0.21171875
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:32:00",
+      "native_messages": 17433,
+      "births": 3849,
+      "birth_ratio": 0.22078816038547583
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:32:10",
+      "native_messages": 15345,
+      "births": 3163,
+      "birth_ratio": 0.20612577386770936
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:32:20",
+      "native_messages": 16420,
+      "births": 3001,
+      "birth_ratio": 0.1827649208282582
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:32:30",
+      "native_messages": 15200,
+      "births": 2968,
+      "birth_ratio": 0.19526315789473683
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:32:40",
+      "native_messages": 13066,
+      "births": 2630,
+      "birth_ratio": 0.2012857798867289
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:32:50",
+      "native_messages": 11912,
+      "births": 2273,
+      "birth_ratio": 0.19081598388179988
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:33:00",
+      "native_messages": 17243,
+      "births": 3787,
+      "birth_ratio": 0.21962535521660964
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:33:10",
+      "native_messages": 14554,
+      "births": 2931,
+      "birth_ratio": 0.2013879345884293
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:33:20",
+      "native_messages": 16368,
+      "births": 3218,
+      "birth_ratio": 0.19660312805474095
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:33:30",
+      "native_messages": 13869,
+      "births": 3054,
+      "birth_ratio": 0.22020333117023577
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:33:40",
+      "native_messages": 13785,
+      "births": 2857,
+      "birth_ratio": 0.20725426187885382
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:33:50",
+      "native_messages": 13062,
+      "births": 2817,
+      "birth_ratio": 0.21566375746440056
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:34:00",
+      "native_messages": 15502,
+      "births": 3362,
+      "birth_ratio": 0.2168752419042704
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:34:10",
+      "native_messages": 15613,
+      "births": 3151,
+      "birth_ratio": 0.20181899698968808
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:34:20",
+      "native_messages": 13020,
+      "births": 2546,
+      "birth_ratio": 0.19554531490015362
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:34:30",
+      "native_messages": 12298,
+      "births": 2533,
+      "birth_ratio": 0.20596845015449666
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:34:40",
+      "native_messages": 11648,
+      "births": 2261,
+      "birth_ratio": 0.19411057692307693
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "start": "09:34:50",
+      "native_messages": 11597,
+      "births": 2272,
+      "birth_ratio": 0.19591273605242734
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:30:00",
+      "native_messages": 135268,
+      "births": 25209,
+      "birth_ratio": 0.18636336753703758
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:30:10",
+      "native_messages": 121109,
+      "births": 23722,
+      "birth_ratio": 0.19587313907306642
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:30:20",
+      "native_messages": 70601,
+      "births": 14502,
+      "birth_ratio": 0.20540785541281284
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:30:30",
+      "native_messages": 56401,
+      "births": 11985,
+      "birth_ratio": 0.2124962323363061
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:30:40",
+      "native_messages": 51770,
+      "births": 10999,
+      "birth_ratio": 0.2124589530616187
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:30:50",
+      "native_messages": 47060,
+      "births": 10020,
+      "birth_ratio": 0.2129196770080748
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:31:00",
+      "native_messages": 50867,
+      "births": 11472,
+      "birth_ratio": 0.22552932156407887
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:31:10",
+      "native_messages": 49003,
+      "births": 9963,
+      "birth_ratio": 0.20331408281125646
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:31:20",
+      "native_messages": 38635,
+      "births": 7709,
+      "birth_ratio": 0.1995341012035719
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:31:30",
+      "native_messages": 35007,
+      "births": 7460,
+      "birth_ratio": 0.21310023709543804
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:31:40",
+      "native_messages": 34324,
+      "births": 7028,
+      "birth_ratio": 0.2047546905955017
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:31:50",
+      "native_messages": 32051,
+      "births": 7011,
+      "birth_ratio": 0.21874512495709963
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:32:00",
+      "native_messages": 39280,
+      "births": 8815,
+      "birth_ratio": 0.22441446028513237
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:32:10",
+      "native_messages": 32971,
+      "births": 6953,
+      "birth_ratio": 0.2108822904977101
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:32:20",
+      "native_messages": 33152,
+      "births": 6341,
+      "birth_ratio": 0.1912705115830116
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:32:30",
+      "native_messages": 30944,
+      "births": 6368,
+      "birth_ratio": 0.20579110651499483
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:32:40",
+      "native_messages": 27937,
+      "births": 5667,
+      "birth_ratio": 0.2028492679958478
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:32:50",
+      "native_messages": 25437,
+      "births": 5600,
+      "birth_ratio": 0.22015174745449542
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:33:00",
+      "native_messages": 38298,
+      "births": 8860,
+      "birth_ratio": 0.2313436732988668
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:33:10",
+      "native_messages": 33996,
+      "births": 7012,
+      "birth_ratio": 0.2062595599482292
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:33:20",
+      "native_messages": 31415,
+      "births": 6445,
+      "birth_ratio": 0.2051567722425593
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:33:30",
+      "native_messages": 28613,
+      "births": 5937,
+      "birth_ratio": 0.20749309754307482
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:33:40",
+      "native_messages": 30492,
+      "births": 6153,
+      "birth_ratio": 0.20179063360881544
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:33:50",
+      "native_messages": 28584,
+      "births": 5791,
+      "birth_ratio": 0.20259585782255807
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:34:00",
+      "native_messages": 37330,
+      "births": 8314,
+      "birth_ratio": 0.22271631395660327
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:34:10",
+      "native_messages": 31346,
+      "births": 6338,
+      "birth_ratio": 0.2021948573980731
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:34:20",
+      "native_messages": 29278,
+      "births": 6087,
+      "birth_ratio": 0.20790354532413416
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:34:30",
+      "native_messages": 26549,
+      "births": 5492,
+      "birth_ratio": 0.20686278202568836
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:34:40",
+      "native_messages": 24876,
+      "births": 5094,
+      "birth_ratio": 0.20477568740955138
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "start": "09:34:50",
+      "native_messages": 22992,
+      "births": 4696,
+      "birth_ratio": 0.20424495476687543
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:30:00",
+      "native_messages": 133653,
+      "births": 25544,
+      "birth_ratio": 0.19112178551921769
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:30:10",
+      "native_messages": 133031,
+      "births": 26174,
+      "birth_ratio": 0.19675113319451856
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:30:20",
+      "native_messages": 68692,
+      "births": 13934,
+      "birth_ratio": 0.2028474931578641
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:30:30",
+      "native_messages": 57684,
+      "births": 12200,
+      "birth_ratio": 0.211497122252271
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:30:40",
+      "native_messages": 52388,
+      "births": 10969,
+      "birth_ratio": 0.20938001068947087
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:30:50",
+      "native_messages": 46274,
+      "births": 9458,
+      "birth_ratio": 0.20439123481868868
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:31:00",
+      "native_messages": 48846,
+      "births": 11093,
+      "birth_ratio": 0.22710150268189822
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:31:10",
+      "native_messages": 47450,
+      "births": 9856,
+      "birth_ratio": 0.20771338250790305
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:31:20",
+      "native_messages": 39084,
+      "births": 7986,
+      "birth_ratio": 0.20432913724286153
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:31:30",
+      "native_messages": 35268,
+      "births": 7660,
+      "birth_ratio": 0.2171940569354656
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:31:40",
+      "native_messages": 32609,
+      "births": 6966,
+      "birth_ratio": 0.21362200619460886
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:31:50",
+      "native_messages": 31188,
+      "births": 6824,
+      "birth_ratio": 0.21880210337309222
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:32:00",
+      "native_messages": 39244,
+      "births": 8888,
+      "birth_ratio": 0.2264804810926511
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:32:10",
+      "native_messages": 34048,
+      "births": 6884,
+      "birth_ratio": 0.20218515037593984
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:32:20",
+      "native_messages": 32952,
+      "births": 6461,
+      "birth_ratio": 0.1960730759893178
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:32:30",
+      "native_messages": 33428,
+      "births": 6809,
+      "birth_ratio": 0.2036915160942922
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:32:40",
+      "native_messages": 28128,
+      "births": 5863,
+      "birth_ratio": 0.2084399886234357
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:32:50",
+      "native_messages": 27267,
+      "births": 5672,
+      "birth_ratio": 0.2080170169068838
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:33:00",
+      "native_messages": 42693,
+      "births": 9852,
+      "birth_ratio": 0.23076382545147917
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:33:10",
+      "native_messages": 33754,
+      "births": 6903,
+      "birth_ratio": 0.20450909521834448
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:33:20",
+      "native_messages": 30861,
+      "births": 6561,
+      "birth_ratio": 0.2125984251968504
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:33:30",
+      "native_messages": 29263,
+      "births": 6030,
+      "birth_ratio": 0.2060622629258791
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:33:40",
+      "native_messages": 30469,
+      "births": 6016,
+      "birth_ratio": 0.1974465850536611
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:33:50",
+      "native_messages": 29002,
+      "births": 6007,
+      "birth_ratio": 0.20712364664505897
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:34:00",
+      "native_messages": 37895,
+      "births": 8421,
+      "birth_ratio": 0.22221929014381844
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:34:10",
+      "native_messages": 30417,
+      "births": 6267,
+      "birth_ratio": 0.2060360982345399
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:34:20",
+      "native_messages": 29066,
+      "births": 6101,
+      "birth_ratio": 0.2099016032477809
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:34:30",
+      "native_messages": 26925,
+      "births": 5868,
+      "birth_ratio": 0.21793871866295264
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:34:40",
+      "native_messages": 25074,
+      "births": 5104,
+      "birth_ratio": 0.20355746988912818
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "start": "09:34:50",
+      "native_messages": 25682,
+      "births": 5097,
+      "birth_ratio": 0.19846585156919244
+    }
+  ],
+  "distance_ratios": [
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "wall_time_bin": "opening_gap",
+      "event_pairs": 540,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 540,
+        "minimum": 0.028292361268519854,
+        "p01": 0.0285950655931589,
+        "p10": 0.029200107104338686,
+        "median": 0.034830216834984405,
+        "p90": 0.2054701982486627,
+        "p99": 0.40610303384717333,
+        "maximum": 0.5644625945410339
+      },
+      "raw_sequence_ratio": {
+        "count": 540,
+        "minimum": 0.028299035634805066,
+        "p01": 0.02860452405777041,
+        "p10": 0.02921369377906625,
+        "median": 0.034840141105312444,
+        "p90": 0.2054723061862091,
+        "p99": 0.4061039994586784,
+        "maximum": 0.5644630103039248
+      },
+      "q_distance": {
+        "count": 540,
+        "minimum": 18.0,
+        "p01": 70.0,
+        "p10": 411.9,
+        "median": 4053.5,
+        "p90": 74703.50000000004,
+        "p99": 259635.44000000047,
+        "maximum": 828818.0
+      },
+      "v2_distance": {
+        "count": 540,
+        "minimum": 567.0,
+        "p01": 2283.99,
+        "p10": 13533.0,
+        "median": 108574.0,
+        "p90": 376533.9,
+        "p99": 655171.730000001,
+        "maximum": 1577888.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "wall_time_bin": "[0,1)",
+      "event_pairs": 1596040,
+      "zero_v2_distance": 330067,
+      "strict_distance_ratio": {
+        "count": 1265973,
+        "minimum": 0.0,
+        "p01": 0.0,
+        "p10": 0.0,
+        "median": 0.5310344827586206,
+        "p90": 0.848314606741573,
+        "p99": 1.6578947368421053,
+        "maximum": 9.0
+      },
+      "raw_sequence_ratio": {
+        "count": 1596040,
+        "minimum": 0.012345679012345678,
+        "p01": 0.3333333333333333,
+        "p10": 0.4583333333333333,
+        "median": 0.5983766484689463,
+        "p90": 1.0,
+        "p99": 1.6065573770491803,
+        "maximum": 28.0
+      },
+      "q_distance": {
+        "count": 1596040,
+        "minimum": 0.0,
+        "p01": 0.0,
+        "p10": 0.0,
+        "median": 18.0,
+        "p90": 982.0,
+        "p99": 3824.0,
+        "maximum": 19182.0
+      },
+      "v2_distance": {
+        "count": 1596040,
+        "minimum": 0.0,
+        "p01": 0.0,
+        "p10": 0.0,
+        "median": 30.0,
+        "p90": 1624.0,
+        "p99": 6771.60999999987,
+        "maximum": 139022.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "wall_time_bin": "[1,10)",
+      "event_pairs": 27560,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 27560,
+        "minimum": 0.07372700588868024,
+        "p01": 0.44460196083099207,
+        "p10": 0.505969012521919,
+        "median": 0.5711705036738443,
+        "p90": 0.6548648751452214,
+        "p99": 0.9005603502390478,
+        "maximum": 1.6079290955875345
+      },
+      "raw_sequence_ratio": {
+        "count": 27560,
+        "minimum": 0.07373544934960757,
+        "p01": 0.4446337649138276,
+        "p10": 0.5060150323359923,
+        "median": 0.5711847690985796,
+        "p90": 0.6548848261437036,
+        "p99": 0.9005634842271192,
+        "maximum": 1.6078711644749382
+      },
+      "q_distance": {
+        "count": 27560,
+        "minimum": 2948.0,
+        "p01": 3417.0,
+        "p10": 4230.9,
+        "median": 7041.0,
+        "p90": 17129.300000000007,
+        "p99": 40425.78999999999,
+        "maximum": 163773.0
+      },
+      "v2_distance": {
+        "count": 27560,
+        "minimum": 4253.0,
+        "p01": 5545.360000000001,
+        "p10": 7247.0,
+        "median": 12415.5,
+        "p90": 28979.100000000024,
+        "p99": 70693.31999999998,
+        "maximum": 253938.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "wall_time_bin": "[10,60)",
+      "event_pairs": 443,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 443,
+        "minimum": 0.4904375964628427,
+        "p01": 0.4978226217011282,
+        "p10": 0.5342983067071819,
+        "median": 0.5643124652057291,
+        "p90": 0.6253278330402009,
+        "p99": 0.7300945550067283,
+        "maximum": 0.82156345655757
+      },
+      "raw_sequence_ratio": {
+        "count": 443,
+        "minimum": 0.4904413957649866,
+        "p01": 0.49782691509325777,
+        "p10": 0.5343042772516878,
+        "median": 0.5643179776560345,
+        "p90": 0.6253331576324337,
+        "p99": 0.7300955004110068,
+        "maximum": 0.8215642968481429
+      },
+      "q_distance": {
+        "count": 443,
+        "minimum": 33596.0,
+        "p01": 35102.36,
+        "p10": 41724.2,
+        "median": 67484.0,
+        "p90": 162833.0,
+        "p99": 303789.43999999994,
+        "maximum": 382223.0
+      },
+      "v2_distance": {
+        "count": 443,
+        "minimum": 51904.0,
+        "p01": 59029.54,
+        "p10": 71537.0,
+        "median": 118579.0,
+        "p90": 281870.0,
+        "p99": 457799.95999999915,
+        "maximum": 598091.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "wall_time_bin": "[60,300)",
+      "event_pairs": 387,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 387,
+        "minimum": 0.03001616254906488,
+        "p01": 0.06285830701503482,
+        "p10": 0.18533625033741347,
+        "median": 0.4059167617402085,
+        "p90": 0.5459201615906689,
+        "p99": 0.6194407176944406,
+        "maximum": 0.6700750371165224
+      },
+      "raw_sequence_ratio": {
+        "count": 387,
+        "minimum": 0.030027360570762288,
+        "p01": 0.06286743390081452,
+        "p10": 0.18534169775244336,
+        "median": 0.40591872063308876,
+        "p90": 0.5459207840366201,
+        "p99": 0.6194410114762416,
+        "maximum": 0.6700753529296898
+      },
+      "q_distance": {
+        "count": 387,
+        "minimum": 798.0,
+        "p01": 2617.76,
+        "p10": 18262.6,
+        "median": 101348.0,
+        "p90": 293556.2000000002,
+        "p99": 803400.8199999989,
+        "maximum": 1113048.0
+      },
+      "v2_distance": {
+        "count": 387,
+        "minimum": 11598.0,
+        "p01": 18325.42,
+        "p10": 91599.40000000001,
+        "median": 271134.0,
+        "p90": 556851.0,
+        "p99": 1383921.3399999999,
+        "maximum": 1860841.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "wall_time_bin": "opening_gap",
+      "event_pairs": 534,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 534,
+        "minimum": 0.02364864864864865,
+        "p01": 0.027155594405594403,
+        "p10": 0.028250829897549703,
+        "median": 0.028930979892183913,
+        "p90": 0.23333775831292977,
+        "p99": 0.33847486824650796,
+        "maximum": 0.35759211256719825
+      },
+      "raw_sequence_ratio": {
+        "count": 534,
+        "minimum": 0.026936026936026935,
+        "p01": 0.02753640662710463,
+        "p10": 0.028276831957602437,
+        "median": 0.02897027138370481,
+        "p90": 0.23333933887153255,
+        "p99": 0.3384761133311657,
+        "maximum": 0.3575931644980956
+      },
+      "q_distance": {
+        "count": 534,
+        "minimum": 7.0,
+        "p01": 29.66,
+        "p10": 380.6,
+        "median": 3011.5,
+        "p90": 102793.79999999999,
+        "p99": 198173.89999999997,
+        "maximum": 230047.0
+      },
+      "v2_distance": {
+        "count": 534,
+        "minimum": 296.0,
+        "p01": 1115.86,
+        "p10": 13514.2,
+        "median": 100510.0,
+        "p90": 435630.89999999997,
+        "p99": 650118.8599999999,
+        "maximum": 728548.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "wall_time_bin": "[0,1)",
+      "event_pairs": 1557531,
+      "zero_v2_distance": 310779,
+      "strict_distance_ratio": {
+        "count": 1246752,
+        "minimum": 0.0,
+        "p01": 0.0,
+        "p10": 0.0,
+        "median": 0.5138632162661737,
+        "p90": 0.8609501342240167,
+        "p99": 1.6628330578512391,
+        "maximum": 13.0
+      },
+      "raw_sequence_ratio": {
+        "count": 1557531,
+        "minimum": 0.011764705882352941,
+        "p01": 0.3333333333333333,
+        "p10": 0.4495967741935484,
+        "median": 0.5683814303638645,
+        "p90": 1.0,
+        "p99": 1.5663499959773646,
+        "maximum": 22.0
+      },
+      "q_distance": {
+        "count": 1557531,
+        "minimum": 0.0,
+        "p01": 0.0,
+        "p10": 0.0,
+        "median": 19.0,
+        "p90": 952.0,
+        "p99": 3785.0,
+        "maximum": 18630.0
+      },
+      "v2_distance": {
+        "count": 1557531,
+        "minimum": 0.0,
+        "p01": 0.0,
+        "p10": 0.0,
+        "median": 32.0,
+        "p90": 1619.0,
+        "p99": 6793.0,
+        "maximum": 114422.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "wall_time_bin": "[1,10)",
+      "event_pairs": 27898,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 27898,
+        "minimum": 0.05903881922361553,
+        "p01": 0.4488158067970383,
+        "p10": 0.49402080739004656,
+        "median": 0.5450258771424377,
+        "p90": 0.6285764328111316,
+        "p99": 0.9146619591306838,
+        "maximum": 1.6071759454223868
+      },
+      "raw_sequence_ratio": {
+        "count": 27898,
+        "minimum": 0.05904688437473215,
+        "p01": 0.44884898250615485,
+        "p10": 0.4940707720491316,
+        "median": 0.545064319129001,
+        "p90": 0.628605196368439,
+        "p99": 0.9146637846197208,
+        "maximum": 1.6071248105103588
+      },
+      "q_distance": {
+        "count": 27898,
+        "minimum": 2402.0,
+        "p01": 3039.9700000000003,
+        "p10": 3966.0,
+        "median": 6739.0,
+        "p90": 16803.199999999997,
+        "p99": 42305.869999999966,
+        "maximum": 165649.0
+      },
+      "v2_distance": {
+        "count": 27898,
+        "minimum": 4180.0,
+        "p01": 5521.9400000000005,
+        "p10": 7204.0,
+        "median": 12303.0,
+        "p90": 29324.199999999997,
+        "p99": 73859.7299999999,
+        "maximum": 240605.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "wall_time_bin": "[10,60)",
+      "event_pairs": 547,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 547,
+        "minimum": 0.49760473960703844,
+        "p01": 0.5038219637165688,
+        "p10": 0.5230965225110358,
+        "median": 0.5429452972622403,
+        "p90": 0.6026166767000463,
+        "p99": 0.7517808180477064,
+        "maximum": 0.8793893626452277
+      },
+      "raw_sequence_ratio": {
+        "count": 547,
+        "minimum": 0.4976086151567514,
+        "p01": 0.5038259925066156,
+        "p10": 0.52310144642108,
+        "median": 0.5429474768476571,
+        "p90": 0.6026176733025969,
+        "p99": 0.7517814360108558,
+        "maximum": 0.8793898531157994
+      },
+      "q_distance": {
+        "count": 547,
+        "minimum": 29907.0,
+        "p01": 33047.94,
+        "p10": 40051.2,
+        "median": 64505.0,
+        "p90": 159494.6,
+        "p99": 343800.37999999925,
+        "maximum": 516039.0
+      },
+      "v2_distance": {
+        "count": 547,
+        "minimum": 52396.0,
+        "p01": 58888.04,
+        "p10": 73486.0,
+        "median": 119727.0,
+        "p90": 266912.8000000001,
+        "p99": 532821.3799999999,
+        "maximum": 738957.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "wall_time_bin": "[60,300)",
+      "event_pairs": 35,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 35,
+        "minimum": 0.5317844115798465,
+        "p01": 0.5321128892351079,
+        "p10": 0.5349244160360402,
+        "median": 0.5511636209213768,
+        "p90": 0.6306739273193094,
+        "p99": 0.6676832665482,
+        "maximum": 0.6690708627493219
+      },
+      "raw_sequence_ratio": {
+        "count": 35,
+        "minimum": 0.5317849146285385,
+        "p01": 0.5321134708106436,
+        "p10": 0.5349251064294255,
+        "median": 0.5511641445576227,
+        "p90": 0.6306743199965006,
+        "p99": 0.6676835965999623,
+        "maximum": 0.6690711867858776
+      },
+      "q_distance": {
+        "count": 35,
+        "minimum": 237731.0,
+        "p01": 238688.44,
+        "p10": 279377.8,
+        "median": 441591.0,
+        "p90": 755055.4,
+        "p99": 1131846.9399999988,
+        "maximum": 1256358.0
+      },
+      "v2_distance": {
+        "count": 35,
+        "minimum": 436639.0,
+        "p01": 438532.8,
+        "p10": 518659.0,
+        "median": 774863.0,
+        "p90": 1217570.8000000003,
+        "p99": 1899490.279999998,
+        "maximum": 2104683.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "wall_time_bin": "opening_gap",
+      "event_pairs": 544,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 544,
+        "minimum": 0.019693654266958426,
+        "p01": 0.024363756910803846,
+        "p10": 0.0260714499670157,
+        "median": 0.02834310545043015,
+        "p90": 0.19921354460668222,
+        "p99": 0.31801691114971437,
+        "maximum": 0.5369512188415093
+      },
+      "raw_sequence_ratio": {
+        "count": 544,
+        "minimum": 0.021834061135371178,
+        "p01": 0.0247030675202108,
+        "p10": 0.026102030279793263,
+        "median": 0.02835076973841187,
+        "p90": 0.19921585654785204,
+        "p99": 0.3180181661718126,
+        "maximum": 0.5369514503499259
+      },
+      "q_distance": {
+        "count": 544,
+        "minimum": 9.0,
+        "p01": 70.3,
+        "p10": 494.40000000000003,
+        "median": 3092.0,
+        "p90": 75537.69999999998,
+        "p99": 189923.54000000117,
+        "maximum": 1073976.0
+      },
+      "v2_distance": {
+        "count": 544,
+        "minimum": 457.0,
+        "p01": 2883.0299999999997,
+        "p10": 18594.2,
+        "median": 101900.5,
+        "p90": 393625.0,
+        "p99": 610992.4700000007,
+        "maximum": 2000137.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "wall_time_bin": "[0,1)",
+      "event_pairs": 1569128,
+      "zero_v2_distance": 329954,
+      "strict_distance_ratio": {
+        "count": 1239174,
+        "minimum": 0.0,
+        "p01": 0.0,
+        "p10": 0.0,
+        "median": 0.5146627565982405,
+        "p90": 0.8571428571428571,
+        "p99": 1.5278786004653526,
+        "maximum": 8.076923076923077
+      },
+      "raw_sequence_ratio": {
+        "count": 1569128,
+        "minimum": 0.010869565217391304,
+        "p01": 0.32661290322580644,
+        "p10": 0.4444444444444444,
+        "median": 0.5900621118012422,
+        "p90": 1.0,
+        "p99": 1.5,
+        "maximum": 41.0
+      },
+      "q_distance": {
+        "count": 1569128,
+        "minimum": 0.0,
+        "p01": 0.0,
+        "p10": 0.0,
+        "median": 20.0,
+        "p90": 1005.0,
+        "p99": 3861.0,
+        "maximum": 19064.0
+      },
+      "v2_distance": {
+        "count": 1569128,
+        "minimum": 0.0,
+        "p01": 0.0,
+        "p10": 0.0,
+        "median": 33.0,
+        "p90": 1688.0,
+        "p99": 6803.0,
+        "maximum": 137714.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "wall_time_bin": "[1,10)",
+      "event_pairs": 27772,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 27772,
+        "minimum": 0.06374996873775562,
+        "p01": 0.4519629180078012,
+        "p10": 0.4921627503489668,
+        "median": 0.549494568315734,
+        "p90": 0.6401800543728221,
+        "p99": 0.8946094090837928,
+        "maximum": 1.422369964802503
+      },
+      "raw_sequence_ratio": {
+        "count": 27772,
+        "minimum": 0.0637577738132951,
+        "p01": 0.45201522324951243,
+        "p10": 0.49220773525095624,
+        "median": 0.5495390504552453,
+        "p90": 0.6402057995979572,
+        "p99": 0.8946136772872197,
+        "maximum": 1.4223369310183012
+      },
+      "q_distance": {
+        "count": 27772,
+        "minimum": 2517.0,
+        "p01": 3043.42,
+        "p10": 3954.0,
+        "median": 6810.0,
+        "p90": 16448.800000000003,
+        "p99": 41682.450000000004,
+        "maximum": 145071.0
+      },
+      "v2_distance": {
+        "count": 27772,
+        "minimum": 4163.0,
+        "p01": 5519.13,
+        "p10": 7165.1,
+        "median": 12292.0,
+        "p90": 28406.600000000006,
+        "p99": 69390.42000000017,
+        "maximum": 293792.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "wall_time_bin": "[10,60)",
+      "event_pairs": 548,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 548,
+        "minimum": 0.4972448794634765,
+        "p01": 0.5072027472320747,
+        "p10": 0.5244472802105759,
+        "median": 0.546184908103067,
+        "p90": 0.6113989581023956,
+        "p99": 0.7542759876798883,
+        "maximum": 0.9699937000347584
+      },
+      "raw_sequence_ratio": {
+        "count": 548,
+        "minimum": 0.4972494358398057,
+        "p01": 0.5072060143563891,
+        "p10": 0.5244510389225221,
+        "median": 0.546188254579033,
+        "p90": 0.6114039795395434,
+        "p99": 0.7542765459095311,
+        "maximum": 0.9699938629982241
+      },
+      "q_distance": {
+        "count": 548,
+        "minimum": 28092.0,
+        "p01": 32512.85,
+        "p10": 41133.1,
+        "median": 64835.5,
+        "p90": 164052.1,
+        "p99": 355918.8299999993,
+        "maximum": 496960.0
+      },
+      "v2_distance": {
+        "count": 548,
+        "minimum": 50968.0,
+        "p01": 61297.63,
+        "p10": 75347.3,
+        "median": 117364.0,
+        "p90": 287562.5,
+        "p99": 545902.6799999989,
+        "maximum": 690667.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "wall_time_bin": "[60,300)",
+      "event_pairs": 403,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 403,
+        "minimum": 0.032433162909074525,
+        "p01": 0.05223081621469932,
+        "p10": 0.14915234260762866,
+        "median": 0.3843434933940119,
+        "p90": 0.538819373013362,
+        "p99": 0.667322236580181,
+        "maximum": 0.68521114264505
+      },
+      "raw_sequence_ratio": {
+        "count": 403,
+        "minimum": 0.03244042703343894,
+        "p01": 0.05224127247089648,
+        "p10": 0.14915869768842202,
+        "median": 0.3843490304709141,
+        "p90": 0.538820196788729,
+        "p99": 0.6673225924006612,
+        "maximum": 0.6852114731618812
+      },
+      "q_distance": {
+        "count": 403,
+        "minimum": 2066.0,
+        "p01": 3704.46,
+        "p10": 14531.800000000001,
+        "median": 85094.0,
+        "p90": 302140.4,
+        "p99": 772922.5600000002,
+        "maximum": 1135072.0
+      },
+      "v2_distance": {
+        "count": 403,
+        "minimum": 4468.0,
+        "p01": 10770.320000000003,
+        "p10": 77924.6,
+        "median": 235385.0,
+        "p90": 559876.6,
+        "p99": 1272440.6600000001,
+        "maximum": 1895697.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "wall_time_bin": "opening_gap",
+      "event_pairs": 0,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 0,
+        "minimum": null,
+        "p01": null,
+        "p10": null,
+        "median": null,
+        "p90": null,
+        "p99": null,
+        "maximum": null
+      },
+      "raw_sequence_ratio": {
+        "count": 0,
+        "minimum": null,
+        "p01": null,
+        "p10": null,
+        "median": null,
+        "p90": null,
+        "p99": null,
+        "maximum": null
+      },
+      "q_distance": {
+        "count": 0,
+        "minimum": null,
+        "p01": null,
+        "p10": null,
+        "median": null,
+        "p90": null,
+        "p99": null,
+        "maximum": null
+      },
+      "v2_distance": {
+        "count": 0,
+        "minimum": null,
+        "p01": null,
+        "p10": null,
+        "median": null,
+        "p90": null,
+        "p99": null,
+        "maximum": null
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "wall_time_bin": "[0,1)",
+      "event_pairs": 694000,
+      "zero_v2_distance": 119843,
+      "strict_distance_ratio": {
+        "count": 574157,
+        "minimum": 0.0,
+        "p01": 0.0,
+        "p10": 0.0,
+        "median": 0.21666666666666667,
+        "p90": 0.31406303925798107,
+        "p99": 0.5889830508474576,
+        "maximum": 1.0
+      },
+      "raw_sequence_ratio": {
+        "count": 694000,
+        "minimum": 0.01098901098901099,
+        "p01": 0.125,
+        "p10": 0.19370443475479499,
+        "median": 0.25,
+        "p90": 1.0,
+        "p99": 1.0,
+        "maximum": 1.0
+      },
+      "q_distance": {
+        "count": 694000,
+        "minimum": 0.0,
+        "p01": 0.0,
+        "p10": 0.0,
+        "median": 8.0,
+        "p90": 425.0,
+        "p99": 1604.0,
+        "maximum": 12785.0
+      },
+      "v2_distance": {
+        "count": 694000,
+        "minimum": 0.0,
+        "p01": 0.0,
+        "p10": 0.0,
+        "median": 35.0,
+        "p90": 1687.0,
+        "p99": 6701.0,
+        "maximum": 149175.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "wall_time_bin": "[1,10)",
+      "event_pairs": 10841,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 10841,
+        "minimum": 0.04579074212582066,
+        "p01": 0.19112261151877408,
+        "p10": 0.2143176400476758,
+        "median": 0.24784688995215312,
+        "p90": 0.28694528220594573,
+        "p99": 0.35847292447250517,
+        "maximum": 0.5578939193911625
+      },
+      "raw_sequence_ratio": {
+        "count": 10841,
+        "minimum": 0.04579569831038441,
+        "p01": 0.19118640349824734,
+        "p10": 0.21436345410282115,
+        "median": 0.247904097782653,
+        "p90": 0.2870233520543896,
+        "p99": 0.35849498318301093,
+        "maximum": 0.5579282497282186
+      },
+      "q_distance": {
+        "count": 10841,
+        "minimum": 1106.0,
+        "p01": 1376.0,
+        "p10": 1806.0,
+        "median": 3053.0,
+        "p90": 7610.0,
+        "p99": 18759.20000000001,
+        "maximum": 54252.0
+      },
+      "v2_distance": {
+        "count": 10841,
+        "minimum": 4201.0,
+        "p01": 5490.0,
+        "p10": 7213.0,
+        "median": 12419.0,
+        "p90": 29877.0,
+        "p99": 75237.80000000005,
+        "maximum": 374711.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "wall_time_bin": "[10,60)",
+      "event_pairs": 230,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 230,
+        "minimum": 0.21423871071876435,
+        "p01": 0.21812946310419862,
+        "p10": 0.23265362983678292,
+        "median": 0.25002923504892594,
+        "p90": 0.2702011897408761,
+        "p99": 0.34682887032552395,
+        "maximum": 0.38603742934710045
+      },
+      "raw_sequence_ratio": {
+        "count": 230,
+        "minimum": 0.214248466638524,
+        "p01": 0.21813491131312712,
+        "p10": 0.23265838942679765,
+        "median": 0.2500340777398987,
+        "p90": 0.2702118866883289,
+        "p99": 0.34683142278825063,
+        "maximum": 0.3860408449372194
+      },
+      "q_distance": {
+        "count": 230,
+        "minimum": 13965.0,
+        "p01": 14075.21,
+        "p10": 18290.2,
+        "median": 29694.0,
+        "p90": 71595.9,
+        "p99": 123813.66000000008,
+        "maximum": 186764.0
+      },
+      "v2_distance": {
+        "count": 230,
+        "minimum": 52509.0,
+        "p01": 54428.73,
+        "p10": 71825.6,
+        "median": 120196.5,
+        "p90": 284104.3,
+        "p99": 520455.4100000004,
+        "maximum": 739105.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "wall_time_bin": "[60,300)",
+      "event_pairs": 100,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 100,
+        "minimum": 0.034791701995364875,
+        "p01": 0.08531498019231515,
+        "p10": 0.15128331775788328,
+        "median": 0.19955686880873727,
+        "p90": 0.24018659937258713,
+        "p99": 0.2619343437229166,
+        "maximum": 0.2763201808057802
+      },
+      "raw_sequence_ratio": {
+        "count": 100,
+        "minimum": 0.03481898086651782,
+        "p01": 0.085336697734642,
+        "p10": 0.15128979660803085,
+        "median": 0.1995588236250077,
+        "p90": 0.24018743361725453,
+        "p99": 0.26193486382624154,
+        "maximum": 0.2763208870091837
+      },
+      "q_distance": {
+        "count": 100,
+        "minimum": 421.0,
+        "p01": 1222.9,
+        "p10": 10651.5,
+        "median": 60725.5,
+        "p90": 117292.80000000015,
+        "p99": 373262.5200000002,
+        "maximum": 407271.0
+      },
+      "v2_distance": {
+        "count": 100,
+        "minimum": 2058.0,
+        "p01": 16637.73,
+        "p10": 64425.3,
+        "median": 315134.0,
+        "p90": 549001.3000000003,
+        "p99": 1426833.9800000011,
+        "maximum": 1657700.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "wall_time_bin": "opening_gap",
+      "event_pairs": 0,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 0,
+        "minimum": null,
+        "p01": null,
+        "p10": null,
+        "median": null,
+        "p90": null,
+        "p99": null,
+        "maximum": null
+      },
+      "raw_sequence_ratio": {
+        "count": 0,
+        "minimum": null,
+        "p01": null,
+        "p10": null,
+        "median": null,
+        "p90": null,
+        "p99": null,
+        "maximum": null
+      },
+      "q_distance": {
+        "count": 0,
+        "minimum": null,
+        "p01": null,
+        "p10": null,
+        "median": null,
+        "p90": null,
+        "p99": null,
+        "maximum": null
+      },
+      "v2_distance": {
+        "count": 0,
+        "minimum": null,
+        "p01": null,
+        "p10": null,
+        "median": null,
+        "p90": null,
+        "p99": null,
+        "maximum": null
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "wall_time_bin": "[0,1)",
+      "event_pairs": 1489958,
+      "zero_v2_distance": 294898,
+      "strict_distance_ratio": {
+        "count": 1195060,
+        "minimum": 0.0,
+        "p01": 0.0,
+        "p10": 0.0,
+        "median": 0.49781229479794237,
+        "p90": 0.7467745323330529,
+        "p99": 1.6756756756756757,
+        "maximum": 41.0
+      },
+      "raw_sequence_ratio": {
+        "count": 1489958,
+        "minimum": 0.016129032258064516,
+        "p01": 0.18939881442573495,
+        "p10": 0.4,
+        "median": 0.5425586418084779,
+        "p90": 1.0,
+        "p99": 1.6319018404907975,
+        "maximum": 28.0
+      },
+      "q_distance": {
+        "count": 1489958,
+        "minimum": 0.0,
+        "p01": 0.0,
+        "p10": 0.0,
+        "median": 23.0,
+        "p90": 998.0,
+        "p99": 3713.0,
+        "maximum": 19955.0
+      },
+      "v2_distance": {
+        "count": 1489958,
+        "minimum": 0.0,
+        "p01": 0.0,
+        "p10": 0.0,
+        "median": 41.0,
+        "p90": 1801.0,
+        "p99": 7152.0,
+        "maximum": 155752.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "wall_time_bin": "[1,10)",
+      "event_pairs": 28123,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 28123,
+        "minimum": 0.04019269523419596,
+        "p01": 0.4267936862946452,
+        "p10": 0.4719494313759982,
+        "median": 0.5314857418008667,
+        "p90": 0.6003683516687724,
+        "p99": 0.7437588689467775,
+        "maximum": 1.5238710789382972
+      },
+      "raw_sequence_ratio": {
+        "count": 28123,
+        "minimum": 0.04019779869197639,
+        "p01": 0.4268340076712631,
+        "p10": 0.4720026541774372,
+        "median": 0.5315221507004922,
+        "p90": 0.6004005839835809,
+        "p99": 0.7437666830495141,
+        "maximum": 1.5238259370960794
+      },
+      "q_distance": {
+        "count": 28123,
+        "minimum": 2510.0,
+        "p01": 3033.0,
+        "p10": 3918.0,
+        "median": 6647.0,
+        "p90": 15661.8,
+        "p99": 37154.359999999986,
+        "maximum": 133245.0
+      },
+      "v2_distance": {
+        "count": 28123,
+        "minimum": 4504.0,
+        "p01": 5610.66,
+        "p10": 7265.200000000001,
+        "median": 12539.0,
+        "p90": 29001.99999999999,
+        "p99": 71808.01999999999,
+        "maximum": 382707.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "wall_time_bin": "[10,60)",
+      "event_pairs": 509,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 509,
+        "minimum": 0.4700364615640649,
+        "p01": 0.47752868315643837,
+        "p10": 0.49845923562668953,
+        "median": 0.5283103502654588,
+        "p90": 0.5831788016709953,
+        "p99": 0.6791680004699935,
+        "maximum": 0.9138580659232803
+      },
+      "raw_sequence_ratio": {
+        "count": 509,
+        "minimum": 0.47004047051703923,
+        "p01": 0.4775325896161209,
+        "p10": 0.4984625902220103,
+        "median": 0.528312003252078,
+        "p90": 0.5831820185863439,
+        "p99": 0.6791687879293042,
+        "maximum": 0.9138585356278217
+      },
+      "q_distance": {
+        "count": 509,
+        "minimum": 28371.0,
+        "p01": 31770.44,
+        "p10": 39466.6,
+        "median": 64754.0,
+        "p90": 168632.39999999997,
+        "p99": 308502.6800000001,
+        "maximum": 480013.0
+      },
+      "v2_distance": {
+        "count": 509,
+        "minimum": 53179.0,
+        "p01": 58504.32,
+        "p10": 74042.8,
+        "median": 125295.0,
+        "p90": 309556.6,
+        "p99": 531370.8400000002,
+        "maximum": 732946.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "wall_time_bin": "[60,300)",
+      "event_pairs": 422,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 422,
+        "minimum": 0.045376098043398164,
+        "p01": 0.05343362827899249,
+        "p10": 0.15622520705131004,
+        "median": 0.3647644602828949,
+        "p90": 0.43131959421232735,
+        "p99": 0.583075999520564,
+        "maximum": 0.6393923085624573
+      },
+      "raw_sequence_ratio": {
+        "count": 422,
+        "minimum": 0.04539460926895482,
+        "p01": 0.05344569742331938,
+        "p10": 0.15623291936245826,
+        "median": 0.3647681401057927,
+        "p90": 0.4313215448675113,
+        "p99": 0.5830764258898296,
+        "maximum": 0.6393927205998295
+      },
+      "q_distance": {
+        "count": 422,
+        "minimum": 2147.0,
+        "p01": 3976.65,
+        "p10": 12487.1,
+        "median": 73300.0,
+        "p90": 211914.00000000003,
+        "p99": 835048.6900000016,
+        "maximum": 1030490.0
+      },
+      "v2_distance": {
+        "count": 422,
+        "minimum": 27928.0,
+        "p01": 33810.18,
+        "p10": 75216.1,
+        "median": 211252.0,
+        "p90": 492498.7,
+        "p99": 1520649.5900000012,
+        "maximum": 1957447.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "wall_time_bin": "opening_gap",
+      "event_pairs": 549,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 549,
+        "minimum": 0.022058823529411766,
+        "p01": 0.03197589592388827,
+        "p10": 0.03495615894120776,
+        "median": 0.03621958121109225,
+        "p90": 0.21013059033457485,
+        "p99": 0.34654233863171485,
+        "maximum": 0.41381526834525834
+      },
+      "raw_sequence_ratio": {
+        "count": 549,
+        "minimum": 0.029197080291970802,
+        "p01": 0.03301132582319206,
+        "p10": 0.034992815802611224,
+        "median": 0.036263451315960066,
+        "p90": 0.21013330618579928,
+        "p99": 0.346543472923584,
+        "maximum": 0.41381621983109146
+      },
+      "q_distance": {
+        "count": 549,
+        "minimum": 3.0,
+        "p01": 46.400000000000006,
+        "p10": 501.20000000000005,
+        "median": 3487.0,
+        "p90": 72737.59999999999,
+        "p99": 200251.9999999998,
+        "maximum": 254940.0
+      },
+      "v2_distance": {
+        "count": 549,
+        "minimum": 136.0,
+        "p01": 1434.88,
+        "p10": 13792.4,
+        "median": 85424.0,
+        "p90": 340852.2,
+        "p99": 595096.24,
+        "maximum": 650198.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "wall_time_bin": "[0,1)",
+      "event_pairs": 1510227,
+      "zero_v2_distance": 306338,
+      "strict_distance_ratio": {
+        "count": 1203889,
+        "minimum": 0.0,
+        "p01": 0.0,
+        "p10": 0.0,
+        "median": 0.5,
+        "p90": 0.8009259259259259,
+        "p99": 1.8461538461538463,
+        "maximum": 13.0
+      },
+      "raw_sequence_ratio": {
+        "count": 1510227,
+        "minimum": 0.014492753623188406,
+        "p01": 0.3,
+        "p10": 0.4074074074074074,
+        "median": 0.5555555555555556,
+        "p90": 1.0,
+        "p99": 1.7554523447883044,
+        "maximum": 27.0
+      },
+      "q_distance": {
+        "count": 1510227,
+        "minimum": 0.0,
+        "p01": 0.0,
+        "p10": 0.0,
+        "median": 20.0,
+        "p90": 1014.0,
+        "p99": 3774.0,
+        "maximum": 19342.0
+      },
+      "v2_distance": {
+        "count": 1510227,
+        "minimum": 0.0,
+        "p01": 0.0,
+        "p10": 0.0,
+        "median": 35.0,
+        "p90": 1778.0,
+        "p99": 7060.0,
+        "maximum": 123059.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "wall_time_bin": "[1,10)",
+      "event_pairs": 28866,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 28866,
+        "minimum": 0.07880090517505002,
+        "p01": 0.4123217399185872,
+        "p10": 0.4716464559962973,
+        "median": 0.5389747062884234,
+        "p90": 0.6185326139604902,
+        "p99": 0.8481605022942872,
+        "maximum": 1.8599934217739282
+      },
+      "raw_sequence_ratio": {
+        "count": 28866,
+        "minimum": 0.07880895381550666,
+        "p01": 0.41233681153164686,
+        "p10": 0.47168829944707924,
+        "median": 0.5390157012960463,
+        "p90": 0.6185623168736953,
+        "p99": 0.8481648305985464,
+        "maximum": 1.8598991449243587
+      },
+      "q_distance": {
+        "count": 28866,
+        "minimum": 2484.0,
+        "p01": 3174.65,
+        "p10": 3958.0,
+        "median": 6638.0,
+        "p90": 15868.0,
+        "p99": 38617.04999999994,
+        "maximum": 153230.0
+      },
+      "v2_distance": {
+        "count": 28866,
+        "minimum": 4325.0,
+        "p01": 5522.65,
+        "p10": 7241.0,
+        "median": 12390.0,
+        "p90": 28604.0,
+        "p99": 70514.59999999989,
+        "maximum": 198494.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "wall_time_bin": "[10,60)",
+      "event_pairs": 475,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 475,
+        "minimum": 0.46291710064421554,
+        "p01": 0.47554201188733997,
+        "p10": 0.49695823854267485,
+        "median": 0.5355054629818319,
+        "p90": 0.5815554083887989,
+        "p99": 0.7072483766221997,
+        "maximum": 0.9664602823918755
+      },
+      "raw_sequence_ratio": {
+        "count": 475,
+        "minimum": 0.4629212442908283,
+        "p01": 0.47554583508138754,
+        "p10": 0.4969603041859033,
+        "median": 0.5355072832940789,
+        "p90": 0.5815594167874494,
+        "p99": 0.7072496497378645,
+        "maximum": 0.9664604348596911
+      },
+      "q_distance": {
+        "count": 475,
+        "minimum": 29788.0,
+        "p01": 31257.72,
+        "p10": 39718.8,
+        "median": 64607.0,
+        "p90": 151041.40000000014,
+        "p99": 350850.27999999985,
+        "maximum": 447347.0
+      },
+      "v2_distance": {
+        "count": 475,
+        "minimum": 51137.0,
+        "p01": 56866.72,
+        "p10": 72607.2,
+        "median": 122210.0,
+        "p90": 278665.4,
+        "p99": 532295.1799999991,
+        "maximum": 711175.0
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "wall_time_bin": "[60,300)",
+      "event_pairs": 394,
+      "zero_v2_distance": 0,
+      "strict_distance_ratio": {
+        "count": 394,
+        "minimum": 0.03641174247196674,
+        "p01": 0.05412148372898673,
+        "p10": 0.19403425592878015,
+        "median": 0.37696701316467657,
+        "p90": 0.4378586925451982,
+        "p99": 0.5864768599795881,
+        "maximum": 0.6401511589508974
+      },
+      "raw_sequence_ratio": {
+        "count": 394,
+        "minimum": 0.036421859415192395,
+        "p01": 0.05412899847495594,
+        "p10": 0.19403895719199593,
+        "median": 0.3769686803822714,
+        "p90": 0.4378811029867828,
+        "p99": 0.5864771629998827,
+        "maximum": 0.6401515524282833
+      },
+      "q_distance": {
+        "count": 394,
+        "minimum": 1590.0,
+        "p01": 5438.99,
+        "p10": 17426.8,
+        "median": 102045.5,
+        "p90": 245623.29999999996,
+        "p99": 727277.1599999992,
+        "maximum": 1070302.0
+      },
+      "v2_distance": {
+        "count": 394,
+        "minimum": 12913.0,
+        "p01": 26628.33,
+        "p10": 82957.6,
+        "median": 269790.0,
+        "p90": 529113.2,
+        "p99": 1331964.6499999994,
+        "maximum": 1993484.0
+      }
+    }
+  ],
+  "opening_gaps": [
+    {
+      "day": "2024-01-02",
+      "channel_no": 1,
+      "gap_start": "2024-01-02 09:30:00",
+      "gap_end": null,
+      "gap_seconds": 0.0,
+      "negative_wall_time_pairs": 0,
+      "publishing_gaps": [
+        {
+          "start": "2024-01-02 09:30:00.560000",
+          "end": "2024-01-02 09:30:00.910000",
+          "seconds": 0.35,
+          "native_jump": 1,
+          "q_jump": 2,
+          "v2_jump": 40
+        }
+      ],
+      "publishing_gap_rule": "recorded timestamp gap >=0.30s, left endpoint in first 10s"
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 2,
+      "gap_start": "2024-01-02 09:30:00",
+      "gap_end": "2024-01-02 09:30:00.010000",
+      "gap_seconds": 0.01,
+      "negative_wall_time_pairs": 0,
+      "publishing_gaps": [
+        {
+          "start": "2024-01-02 09:30:00.380000",
+          "end": "2024-01-02 09:30:00.790000",
+          "seconds": 0.41,
+          "native_jump": 1,
+          "q_jump": 1,
+          "v2_jump": 43
+        }
+      ],
+      "publishing_gap_rule": "recorded timestamp gap >=0.30s, left endpoint in first 10s"
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 3,
+      "gap_start": "2024-01-02 09:30:00",
+      "gap_end": "2024-01-02 09:30:00.010000",
+      "gap_seconds": 0.01,
+      "negative_wall_time_pairs": 0,
+      "publishing_gaps": [
+        {
+          "start": "2024-01-02 09:30:00.370000",
+          "end": "2024-01-02 09:30:00.810000",
+          "seconds": 0.44,
+          "native_jump": 1,
+          "q_jump": 1,
+          "v2_jump": 46
+        }
+      ],
+      "publishing_gap_rule": "recorded timestamp gap >=0.30s, left endpoint in first 10s"
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 4,
+      "gap_start": "2024-01-02 09:30:00",
+      "gap_end": "2024-01-02 09:30:00.010000",
+      "gap_seconds": 0.01,
+      "negative_wall_time_pairs": 0,
+      "publishing_gaps": [],
+      "publishing_gap_rule": "recorded timestamp gap >=0.30s, left endpoint in first 10s"
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 5,
+      "gap_start": "2024-01-02 09:30:00",
+      "gap_end": null,
+      "gap_seconds": 0.0,
+      "negative_wall_time_pairs": 0,
+      "publishing_gaps": [],
+      "publishing_gap_rule": "recorded timestamp gap >=0.30s, left endpoint in first 10s"
+    },
+    {
+      "day": "2024-01-02",
+      "channel_no": 6,
+      "gap_start": "2024-01-02 09:30:00",
+      "gap_end": null,
+      "gap_seconds": 0.0,
+      "negative_wall_time_pairs": 0,
+      "publishing_gaps": [
+        {
+          "start": "2024-01-02 09:30:00.430000",
+          "end": "2024-01-02 09:30:00.790000",
+          "seconds": 0.36,
+          "native_jump": 1,
+          "q_jump": 1,
+          "v2_jump": 34
+        }
+      ],
+      "publishing_gap_rule": "recorded timestamp gap >=0.30s, left endpoint in first 10s"
+    }
+  ],
+  "v2_config_path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-diagnostic-final-2024-01-02/v2-descriptive-clock.json",
+  "v2_sha256": "aa9b93d9b47e047b10c64cb17fbc3a1c8d450b83fc1df052181f912925ebc82d",
+  "v2_query_count": 0,
+  "v2_skip_reason": null,
+  "source_receipt_sha256": "9b033612b062b4e28c133430597f8f7e024d76b24e8e162dfb44873b229bafe1",
+  "supplementary_sources": [],
+  "target_channels": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "coverage_catalog": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-catalog-2024-01-02",
+    "receipt_sha256": "a353d65c0e30d91569a3814224d05229257cda1d0bc05b3ca9e7d2d05dca0113",
+    "bounds": [
+      0,
+      399999
+    ],
+    "catalogue_rows": {
+      "order": 8008150,
+      "trade": 4280583,
+      "cancel": 1386036
+    },
+    "target_channel_lower_members": []
+  },
+  "scientific_sha256": "c2c1f798d05fca215fe1e76093ce34ab6ab59459f2de73f5d07491f9a3c2b32a",
+  "wall_seconds": 66.82811378408223
+}

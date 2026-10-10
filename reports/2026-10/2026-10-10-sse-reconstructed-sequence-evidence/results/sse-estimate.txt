@@ -1,0 +1,8 @@
+Estimated tests 30s; R10 two runs 25-45 minutes; SSE diagnostics 10-25 minutes. Based on R9 719s full run; shared extraction; no calibration.
+Corrected experiment projection and independent local logs; estimated two runs 40-70 minutes, based on R9 719s plus fresh F40 and observed stock timings. No new SQL.
+SSE diagnostic estimate 10-25 minutes: two narrow full-domain days, one 2024 lower-code membership catalogue; based on R9 extraction and current R10 extraction 191.654s. No calibration or scoring.
+Gap audit estimate 1-3 minutes, retained NPZ and raw pages only, 0 new SQL; tests and neighbour aggregates.
+Final distance bins estimate 4-6 minutes: same retained input, recorded opening publication gaps in first 10s; 0 new SQL, no parameter change.
+Closeout estimate under 1 minute: exact owned synthetic fixture roots and archived debug files; retained index and protected output hash checks, 0 SQL.
+Closeout estimate under 1 minute: exact owned synthetic fixture roots and archived debug files; retained index and protected output hash checks, 0 SQL.
+Closeout estimate under 1 minute: exact owned synthetic fixture roots and archived debug files; retained index and protected output hash checks, 0 SQL.

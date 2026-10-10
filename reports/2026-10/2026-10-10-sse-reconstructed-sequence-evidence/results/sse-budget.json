@@ -1,0 +1,10 @@
+{
+  "market": "XSHG",
+  "query_count": 88,
+  "bytes_read": 1775947197,
+  "read_rows": 47277606,
+  "retained_rows": 41277256,
+  "discarded_rows": 6000350,
+  "max_queries": 150,
+  "max_bytes": 4000000000
+}

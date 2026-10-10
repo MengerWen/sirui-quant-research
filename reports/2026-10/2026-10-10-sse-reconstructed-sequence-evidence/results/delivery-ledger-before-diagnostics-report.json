@@ -1,0 +1,726 @@
+[
+  {
+    "commit": "741bca50e0f6fa1a7c6cdd6cf4961cbfd7c9d3a4",
+    "title": "说明整数重建序号的端点定义及描述性通道归一",
+    "paths": [
+      "decisions/2026-10-10-sse-reconstructed-channel-sequence.md",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-parameter-audit.md"
+    ],
+    "remote_main": "741bca50e0f6fa1a7c6cdd6cf4961cbfd7c9d3a4",
+    "sync": {
+      "account": "wenjie",
+      "before": "3abb782f6c5c1d677fb04d75a587972c581a62f8",
+      "head": "741bca50e0f6fa1a7c6cdd6cf4961cbfd7c9d3a4",
+      "remote_main": "336da5b14da6f3bb04d05a3a563f29961db07701",
+      "clean": true,
+      "process_references": [],
+      "permission_exceptions": [
+        [
+          "77727",
+          "cwd",
+          "systemd"
+        ],
+        [
+          "77727",
+          "exe",
+          "systemd"
+        ],
+        [
+          "77727",
+          "fd/maps",
+          "systemd"
+        ],
+        [
+          "77729",
+          "cwd",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "exe",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "fd/maps",
+          "(sd-pam)"
+        ]
+      ],
+      "wangly_accessed": false
+    }
+  },
+  {
+    "commit": "7beee0aba7f6c5dbe267bf66d6f4773d883fecb7",
+    "title": "实现沪市通道重建序号候选时钟及隔离测试",
+    "paths": [
+      "因子/algobench/src/algobench/sse_channel_sequence.py",
+      "因子/algobench/src/algobench/sse_order_flow.py",
+      "因子/algobench/tests/test_sse_channel_sequence.py"
+    ],
+    "remote_main": "7beee0aba7f6c5dbe267bf66d6f4773d883fecb7",
+    "sync": {
+      "account": "wenjie",
+      "before": "741bca50e0f6fa1a7c6cdd6cf4961cbfd7c9d3a4",
+      "head": "7beee0aba7f6c5dbe267bf66d6f4773d883fecb7",
+      "remote_main": "7beee0aba7f6c5dbe267bf66d6f4773d883fecb7",
+      "clean": true,
+      "process_references": [],
+      "permission_exceptions": [
+        [
+          "77727",
+          "cwd",
+          "systemd"
+        ],
+        [
+          "77727",
+          "exe",
+          "systemd"
+        ],
+        [
+          "77727",
+          "fd/maps",
+          "systemd"
+        ],
+        [
+          "77729",
+          "cwd",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "exe",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "fd/maps",
+          "(sd-pam)"
+        ]
+      ],
+      "wangly_accessed": false
+    }
+  },
+  {
+    "commit": "de8accb9f5fb807954556e814d422afbaf57731d",
+    "title": "增加共用通道输入的 R10 转换与缓存运行器",
+    "paths": [
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/collect_inputs.py",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/channel_roundtrip.py",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/cached_runner.py"
+    ],
+    "remote_main": "de8accb9f5fb807954556e814d422afbaf57731d",
+    "sync": {
+      "account": "wenjie",
+      "before": "7beee0aba7f6c5dbe267bf66d6f4773d883fecb7",
+      "head": "de8accb9f5fb807954556e814d422afbaf57731d",
+      "remote_main": "de8accb9f5fb807954556e814d422afbaf57731d",
+      "clean": true,
+      "process_references": [],
+      "permission_exceptions": [
+        [
+          "77727",
+          "cwd",
+          "systemd"
+        ],
+        [
+          "77727",
+          "exe",
+          "systemd"
+        ],
+        [
+          "77727",
+          "fd/maps",
+          "systemd"
+        ],
+        [
+          "77729",
+          "cwd",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "exe",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "fd/maps",
+          "(sd-pam)"
+        ]
+      ],
+      "wangly_accessed": false
+    }
+  },
+  {
+    "commit": "246b7203c83f3a1c7a83152e95ec0275e72476a4",
+    "title": "修正通道范围规格复制与实验进程钩子",
+    "paths": [
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/collect_inputs.py",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/cached_runner.py"
+    ],
+    "remote_main": "246b7203c83f3a1c7a83152e95ec0275e72476a4",
+    "sync": {
+      "account": "wenjie",
+      "before": "de8accb9f5fb807954556e814d422afbaf57731d",
+      "head": "246b7203c83f3a1c7a83152e95ec0275e72476a4",
+      "remote_main": "246b7203c83f3a1c7a83152e95ec0275e72476a4",
+      "clean": true,
+      "process_references": [],
+      "permission_exceptions": [
+        [
+          "77727",
+          "cwd",
+          "systemd"
+        ],
+        [
+          "77727",
+          "exe",
+          "systemd"
+        ],
+        [
+          "77727",
+          "fd/maps",
+          "systemd"
+        ],
+        [
+          "77729",
+          "cwd",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "exe",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "fd/maps",
+          "(sd-pam)"
+        ]
+      ],
+      "wangly_accessed": false
+    }
+  },
+  {
+    "commit": "1f9d560c5f08c744b9552297538b59947d26ad48",
+    "title": "验证并并行生成全通道出版流及方向来源",
+    "paths": [
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/channel_roundtrip.py",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/test_channel_roundtrip.py"
+    ],
+    "remote_main": "1f9d560c5f08c744b9552297538b59947d26ad48",
+    "sync": {
+      "account": "wenjie",
+      "before": "246b7203c83f3a1c7a83152e95ec0275e72476a4",
+      "head": "1f9d560c5f08c744b9552297538b59947d26ad48",
+      "remote_main": "1f9d560c5f08c744b9552297538b59947d26ad48",
+      "clean": true,
+      "process_references": [],
+      "permission_exceptions": [
+        [
+          "77727",
+          "cwd",
+          "systemd"
+        ],
+        [
+          "77727",
+          "exe",
+          "systemd"
+        ],
+        [
+          "77727",
+          "fd/maps",
+          "systemd"
+        ],
+        [
+          "77729",
+          "cwd",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "exe",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "fd/maps",
+          "(sd-pam)"
+        ]
+      ],
+      "wangly_accessed": false
+    }
+  },
+  {
+    "commit": "99392d1aba560e0f4cc1259ec04d55fdbfa0d85e",
+    "title": "用有界关联生成通道进场来源并加入沪市诊断器",
+    "paths": [
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/channel_roundtrip.py",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/diagnose_sse.py"
+    ],
+    "remote_main": "99392d1aba560e0f4cc1259ec04d55fdbfa0d85e",
+    "sync": {
+      "account": "wenjie",
+      "before": "1f9d560c5f08c744b9552297538b59947d26ad48",
+      "head": "99392d1aba560e0f4cc1259ec04d55fdbfa0d85e",
+      "remote_main": "99392d1aba560e0f4cc1259ec04d55fdbfa0d85e",
+      "clean": true,
+      "process_references": [],
+      "permission_exceptions": [
+        [
+          "77727",
+          "cwd",
+          "systemd"
+        ],
+        [
+          "77727",
+          "exe",
+          "systemd"
+        ],
+        [
+          "77727",
+          "fd/maps",
+          "systemd"
+        ],
+        [
+          "77729",
+          "cwd",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "exe",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "fd/maps",
+          "(sd-pam)"
+        ]
+      ],
+      "wangly_accessed": false
+    }
+  },
+  {
+    "commit": "3a49c2b535e2c1fc3a14a01e70e1a368efa82f3f",
+    "title": "按原生消息位置去重并将 R10 热缓存留在本地",
+    "paths": [
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/channel_roundtrip.py",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/cached_runner.py",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/test_channel_roundtrip.py",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/compare_r10.py"
+    ],
+    "remote_main": "3a49c2b535e2c1fc3a14a01e70e1a368efa82f3f",
+    "sync": {
+      "account": "wenjie",
+      "before": "99392d1aba560e0f4cc1259ec04d55fdbfa0d85e",
+      "head": "3a49c2b535e2c1fc3a14a01e70e1a368efa82f3f",
+      "remote_main": "3a49c2b535e2c1fc3a14a01e70e1a368efa82f3f",
+      "clean": true,
+      "process_references": [],
+      "permission_exceptions": [
+        [
+          "77727",
+          "cwd",
+          "systemd"
+        ],
+        [
+          "77727",
+          "exe",
+          "systemd"
+        ],
+        [
+          "77727",
+          "fd/maps",
+          "systemd"
+        ],
+        [
+          "77729",
+          "cwd",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "exe",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "fd/maps",
+          "(sd-pam)"
+        ]
+      ],
+      "wangly_accessed": false
+    }
+  },
+  {
+    "commit": "2f80d8d5e11eeea4fd8ff01b332eb7a113fc0abd",
+    "title": "固定归档实验的包来源以启动 R10 缓存计算",
+    "paths": [
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/cached_runner.py"
+    ],
+    "remote_main": "2f80d8d5e11eeea4fd8ff01b332eb7a113fc0abd",
+    "sync": {
+      "account": "wenjie",
+      "before": "3a49c2b535e2c1fc3a14a01e70e1a368efa82f3f",
+      "head": "2f80d8d5e11eeea4fd8ff01b332eb7a113fc0abd",
+      "remote_main": "2f80d8d5e11eeea4fd8ff01b332eb7a113fc0abd",
+      "clean": true,
+      "process_references": [],
+      "permission_exceptions": [
+        [
+          "77727",
+          "cwd",
+          "systemd"
+        ],
+        [
+          "77727",
+          "exe",
+          "systemd"
+        ],
+        [
+          "77727",
+          "fd/maps",
+          "systemd"
+        ],
+        [
+          "77729",
+          "cwd",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "exe",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "fd/maps",
+          "(sd-pam)"
+        ]
+      ],
+      "wangly_accessed": false
+    }
+  },
+  {
+    "commit": "153637774d567018e93fe6a1703bd4e7cdd650b5",
+    "title": "保持缓存投影口径并独立记录逐股适配结果",
+    "paths": [
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/cached_runner.py",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/channel_roundtrip.py",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/test_channel_roundtrip.py"
+    ],
+    "remote_main": "153637774d567018e93fe6a1703bd4e7cdd650b5",
+    "sync": {
+      "account": "wenjie",
+      "before": "2f80d8d5e11eeea4fd8ff01b332eb7a113fc0abd",
+      "head": "153637774d567018e93fe6a1703bd4e7cdd650b5",
+      "remote_main": "153637774d567018e93fe6a1703bd4e7cdd650b5",
+      "clean": true,
+      "process_references": [],
+      "permission_exceptions": [
+        [
+          "77727",
+          "cwd",
+          "systemd"
+        ],
+        [
+          "77727",
+          "exe",
+          "systemd"
+        ],
+        [
+          "77727",
+          "fd/maps",
+          "systemd"
+        ],
+        [
+          "77729",
+          "cwd",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "exe",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "fd/maps",
+          "(sd-pam)"
+        ]
+      ],
+      "wangly_accessed": false
+    }
+  },
+  {
+    "commit": "c2243357b1c13c0dca4380e4df3871e46eb7cce4",
+    "title": "在归档入口正常退出后发布逐股适配汇总",
+    "paths": [
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/cached_runner.py"
+    ],
+    "remote_main": "c2243357b1c13c0dca4380e4df3871e46eb7cce4",
+    "sync": {
+      "account": "wenjie",
+      "before": "153637774d567018e93fe6a1703bd4e7cdd650b5",
+      "head": "c2243357b1c13c0dca4380e4df3871e46eb7cce4",
+      "remote_main": "c2243357b1c13c0dca4380e4df3871e46eb7cce4",
+      "clean": true,
+      "process_references": [],
+      "permission_exceptions": [
+        [
+          "77727",
+          "cwd",
+          "systemd"
+        ],
+        [
+          "77727",
+          "exe",
+          "systemd"
+        ],
+        [
+          "77727",
+          "fd/maps",
+          "systemd"
+        ],
+        [
+          "77729",
+          "cwd",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "exe",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "fd/maps",
+          "(sd-pam)"
+        ]
+      ],
+      "wangly_accessed": false
+    }
+  },
+  {
+    "commit": "310010b210a5739d640b4915d08bf7e79a237015",
+    "title": "记录 R10 通道重建往返对照及恢复清理证据",
+    "paths": [
+      "reports/2026-10/2026-10-08-sse-adapter-roundtrip.md",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/archive-cleanup.json",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/comparison-b-columns.csv",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/comparison-model-columns.csv",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/comparison-summary.json",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/estimate.txt",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/operational-receipts.json",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/publication-local-cache.json",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/R10-clock_identity.json",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/r10-hook-windows.log.json",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/r10-hook-windows.txt",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/R10-native-clock_identity.json",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/R10-native-progress.json",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/R10-native-result.json",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/R10-progress.json",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/R10-result.json",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/restore.json",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/sse-channel-sequence-windows-20261010.log.json",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/sse-channel-sequence-windows-20261010.txt",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/szse-budget.json",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/szse-input-receipt.json",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/szse-queries.jsonl"
+    ],
+    "remote_main": "310010b210a5739d640b4915d08bf7e79a237015",
+    "sync": {
+      "account": "wenjie",
+      "before": "c2243357b1c13c0dca4380e4df3871e46eb7cce4",
+      "head": "310010b210a5739d640b4915d08bf7e79a237015",
+      "remote_main": "310010b210a5739d640b4915d08bf7e79a237015",
+      "clean": true,
+      "process_references": [],
+      "permission_exceptions": [
+        [
+          "77727",
+          "cwd",
+          "systemd"
+        ],
+        [
+          "77727",
+          "exe",
+          "systemd"
+        ],
+        [
+          "77727",
+          "fd/maps",
+          "systemd"
+        ],
+        [
+          "77729",
+          "cwd",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "exe",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "fd/maps",
+          "(sd-pam)"
+        ]
+      ],
+      "wangly_accessed": false
+    }
+  },
+  {
+    "commit": "38a1a209812d0846cf4a1b0693ec932c9fa55c30",
+    "title": "诊断沪市全代码通道并核验补充成员覆盖",
+    "paths": [
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/collect_inputs.py",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/diagnose_sse.py",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/test_diagnose_sse.py"
+    ],
+    "remote_main": "38a1a209812d0846cf4a1b0693ec932c9fa55c30",
+    "sync": {
+      "account": "wenjie",
+      "before": "310010b210a5739d640b4915d08bf7e79a237015",
+      "head": "38a1a209812d0846cf4a1b0693ec932c9fa55c30",
+      "remote_main": "38a1a209812d0846cf4a1b0693ec932c9fa55c30",
+      "clean": true,
+      "process_references": [],
+      "permission_exceptions": [
+        [
+          "77727",
+          "cwd",
+          "systemd"
+        ],
+        [
+          "77727",
+          "exe",
+          "systemd"
+        ],
+        [
+          "77727",
+          "fd/maps",
+          "systemd"
+        ],
+        [
+          "77729",
+          "cwd",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "exe",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "fd/maps",
+          "(sd-pam)"
+        ]
+      ],
+      "wangly_accessed": false
+    }
+  },
+  {
+    "commit": "80c27a1dbbba1867efb7969a8c99bc4ba37a14c6",
+    "title": "核对沪市三表覆盖缺口的时间邻接与边界",
+    "paths": [
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/audit_coverage_gaps.py",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/test_diagnose_sse.py"
+    ],
+    "remote_main": "80c27a1dbbba1867efb7969a8c99bc4ba37a14c6",
+    "sync": {
+      "account": "wenjie",
+      "before": "38a1a209812d0846cf4a1b0693ec932c9fa55c30",
+      "head": "80c27a1dbbba1867efb7969a8c99bc4ba37a14c6",
+      "remote_main": "80c27a1dbbba1867efb7969a8c99bc4ba37a14c6",
+      "clean": true,
+      "process_references": [],
+      "permission_exceptions": [
+        [
+          "77727",
+          "cwd",
+          "systemd"
+        ],
+        [
+          "77727",
+          "exe",
+          "systemd"
+        ],
+        [
+          "77727",
+          "fd/maps",
+          "systemd"
+        ],
+        [
+          "77729",
+          "cwd",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "exe",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "fd/maps",
+          "(sd-pam)"
+        ]
+      ],
+      "wangly_accessed": false
+    }
+  },
+  {
+    "commit": "6ec8cacef1f1987d06b68b15463e806d9525688f",
+    "title": "按开盘后记录时间戳识别通道出版空窗",
+    "paths": [
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/diagnose_sse.py",
+      "reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/test_diagnose_sse.py"
+    ],
+    "remote_main": "6ec8cacef1f1987d06b68b15463e806d9525688f",
+    "sync": {
+      "account": "wenjie",
+      "before": "80c27a1dbbba1867efb7969a8c99bc4ba37a14c6",
+      "head": "6ec8cacef1f1987d06b68b15463e806d9525688f",
+      "remote_main": "6ec8cacef1f1987d06b68b15463e806d9525688f",
+      "clean": true,
+      "process_references": [],
+      "permission_exceptions": [
+        [
+          "77727",
+          "cwd",
+          "systemd"
+        ],
+        [
+          "77727",
+          "exe",
+          "systemd"
+        ],
+        [
+          "77727",
+          "fd/maps",
+          "systemd"
+        ],
+        [
+          "77729",
+          "cwd",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "exe",
+          "(sd-pam)"
+        ],
+        [
+          "77729",
+          "fd/maps",
+          "(sd-pam)"
+        ]
+      ],
+      "wangly_accessed": false
+    }
+  }
+]

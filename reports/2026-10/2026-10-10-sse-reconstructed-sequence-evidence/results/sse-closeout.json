@@ -1,0 +1,94 @@
+{
+  "account": "wenjie",
+  "utc": "2026-10-10T17:12:38.850022+00:00",
+  "removed": [
+    {
+      "path": "/tmp/wenjie-sse-diagnostic-test-20261010",
+      "bytes": 46556,
+      "owner_uid": 1005,
+      "st_dev": 37,
+      "preserved_as": "synthetic fixtures reproducible from published tests"
+    },
+    {
+      "path": "/tmp/wenjie-sse-gap-audit-test-20261010",
+      "bytes": 46548,
+      "owner_uid": 1005,
+      "st_dev": 37,
+      "preserved_as": "synthetic fixtures reproducible from published tests"
+    },
+    {
+      "path": "/tmp/wenjie-sse-opening-gap-final-test-20261010",
+      "bytes": 47681,
+      "owner_uid": 1005,
+      "st_dev": 37,
+      "preserved_as": "synthetic fixtures reproducible from published tests"
+    },
+    {
+      "path": "/tmp/wenjie-sse-r10-native-stack-extract-20261010.py",
+      "bytes": 174,
+      "owner_uid": 1005,
+      "st_dev": 37,
+      "preserved_as": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/debug-scratch-archive/wenjie-sse-r10-native-stack-extract-20261010.py"
+    },
+    {
+      "path": "/tmp/wenjie-sse-r10-native-io-20261010.trace",
+      "bytes": 0,
+      "owner_uid": 1005,
+      "st_dev": 37,
+      "preserved_as": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/debug-scratch-archive/wenjie-sse-r10-native-io-20261010.trace"
+    }
+  ],
+  "process_references": [],
+  "permission_exceptions": [
+    [
+      "77727",
+      "cwd",
+      "systemd"
+    ],
+    [
+      "77727",
+      "exe",
+      "systemd"
+    ],
+    [
+      "77727",
+      "fd/maps",
+      "systemd"
+    ],
+    [
+      "77729",
+      "cwd",
+      "(sd-pam)"
+    ],
+    [
+      "77729",
+      "exe",
+      "(sd-pam)"
+    ],
+    [
+      "77729",
+      "fd/maps",
+      "(sd-pam)"
+    ]
+  ],
+  "validations": [
+    {
+      "day": "2024-01-02",
+      "channel_counts_equal": true,
+      "birth_bins_equal": true,
+      "index_payloads_equal": true,
+      "diagnostic_sha256": "1501c92ced5373729ca65b278c10e6a9883b58a4d012ebc3152995bb5fe384d1"
+    },
+    {
+      "day": "2026-06-30",
+      "channel_counts_equal": true,
+      "birth_bins_equal": true,
+      "index_payloads_equal": true,
+      "diagnostic_sha256": "1377ca212fcec74ec834ad4986937d08e86916c5dd3b5991b5a631f421a01f04"
+    }
+  ],
+  "formal_szse_panel_sha256": "ede059d87e4c6411fd76df2a6fa655d0547dce2cadd5531e1c25b3c1d180e4fc",
+  "sealed_v2_sha256": "dd754f532fba25e7474c783479c75b7ac12c08a5b71700ab5c8ae79ebbcd6f75",
+  "wangly_accessed": false,
+  "raw_inputs_and_persistent_results_preserved": true
+}
