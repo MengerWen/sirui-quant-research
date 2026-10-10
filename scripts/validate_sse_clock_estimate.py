@@ -75,6 +75,10 @@ def main():
     cfg=load_config(ROOT/'因子/algobench/configs/formal_scoring_open5m_raw_bank_v1.yaml')
     universe=load_formal_universe(cfg,[a.date],exchanges=('XSHE','XSHG'))
     pools={m:sorted(universe.loc[universe.exchange.eq(e),'code']) for m,e in [('sh','XSHG'),('sz','XSHE')]}
+    # These blocks contain Shanghai ordinary A shares, including STAR shares.
+    # The accepted historical L1 cache may cover Shenzhen only.
+    if not pools['sh']:
+        pools['sh']=[f'{c:06d}' for lo,hi in ((600000,605999),(688000,689999)) for c in range(lo,hi+1)]
     result=dict(day=a.date, revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
         universe_counts={m:len(c) for m,c in pools.items()}, ranking='same-day strictly before 09:30 three-table message count; code ascending ties')
     if a.pilot:
