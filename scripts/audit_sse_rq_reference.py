@@ -15,15 +15,17 @@ from algobench.anchors.sse_reference import load_reference,sha256,ORDINARY_CODE
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--reference-root',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
-    p.add_argument('--days',nargs='+',required=True)
+    p.add_argument('--days',nargs='*',default=[])
     a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True)
     import rqdatac as rq
     start=time.perf_counter()
     with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):rq.init()
     initialization=time.perf_counter()-start
     manifest=json.loads((a.reference_root/'manifest.json').read_text())
-    with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
-        calendar=[str(d) for d in rq.get_trading_dates(manifest['dates'][0],manifest['dates'][-1])]
+    calendar=manifest['dates']
+    if a.days:
+        with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+            calendar=[str(d) for d in rq.get_trading_dates(manifest['dates'][0],manifest['dates'][-1])]
     comparisons=[]
     for day in a.days:
         before=time.perf_counter()
@@ -43,7 +45,8 @@ def main():
         st_probe=rq.is_st_stock(['600190.XSHG'],'2024-05-31','2024-06-05')
     st_probe.to_parquet(a.output/'st-probe.parquet')
     receipt=dict(schema_version='xshg-rq-corroboration-v1',rqdatac_version=rq.__version__,initialization_seconds=initialization,
-        queries=2+len(a.days),calendar_days=len(calendar),calendar_missing=sorted(set(manifest['dates'])-set(calendar)),
+        queries=1+bool(a.days)+len(a.days),calendar_source='live RQData' if a.days else 'retained reference calendar',
+        calendar_days=len(calendar),calendar_missing=sorted(set(manifest['dates'])-set(calendar)),
         calendar_extra=sorted(set(calendar)-set(manifest['dates'])),comparisons=comparisons,total_seconds=time.perf_counter()-start,
         st_probe_sha256=sha256(a.output/'st-probe.parquet'),credential_transport='SSH stdin, process memory only')
     (a.output/'receipt.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+'\n')
