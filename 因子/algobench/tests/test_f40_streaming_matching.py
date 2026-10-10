@@ -82,6 +82,25 @@ def test_streaming_disconnected_components_and_empty_positive_graph():
             "node_count": 300, "edge_count": 0, "histogram": [{"degree": 0, "nodes": 300}]}
 
 
+def test_component_timing_preserves_scientific_result_and_counts(monkeypatch):
+    from algobench import formal_f40_streaming as streaming
+    episodes, orders, params = graph_case(300, tied=True)
+    expected, expected_counts = stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
+    observed = []
+    monkeypatch.setattr(streaming, "_OBSERVATION_MIN_EDGES", 1)
+    monkeypatch.setattr(streaming, "_observe", lambda phase, **details: observed.append({"phase": phase, **details}))
+    actual, counts = stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
+    pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+    assert counts == expected_counts
+    components = [row for row in observed if row["phase"] == "components_ready"]
+    assert components[0]["largest_component_edges"] == 300**2
+    assert sum(components[0]["component_edges"]) == counts["retained_candidates"]
+    for phase, key in (("lock_acquired", "lock_wait_seconds"), ("csr_ready", "graph_build_seconds"),
+                       ("component_solver", "solver_seconds"), ("component_solver", "objective_build_seconds")):
+        rows = [row for row in observed if row["phase"] == phase]
+        assert rows and all(row[key] >= 0 for row in rows)
+
+
 @pytest.mark.parametrize("tied", [False, True])
 def test_parallel_independent_components_preserve_exact_matching(monkeypatch, tied):
     from threading import Barrier, current_thread

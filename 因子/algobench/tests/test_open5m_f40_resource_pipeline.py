@@ -57,3 +57,12 @@ def test_daily_episode_audit_is_compared_without_stock_keys(tmp_path):
     b.write_text(json.dumps(row) + "\n")
     with pytest.raises(ValueError, match="stock audit"):
         module().compare_stage(({"episode": run}, a, receipt), ({"episode": run}, b, receipt))
+
+
+def test_stage_date_schedule_uses_serial_anchor_and_two_date_cost_and_match():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from calibrate_open5m_f40_stages import stage_concurrency
+    assert [stage_concurrency(stage, 2) for stage in ("episode", "anchor", "cost", "match_1")] == [2, 1, 2, 2]
+    assert stage_concurrency("anchor", 2, {"anchor": 2}) == 2
+    with pytest.raises(ValueError, match="date budget"):
+        stage_concurrency("cost", 2, {"cost": 3})

@@ -17,6 +17,7 @@ from .formal_sparse_assignment import rectangular_sparse_assignment
 
 _CANDIDATE_REPLAY_MIN_ORDERS = 20_000
 _CANDIDATE_MEMORY_BYTES = 16 * 1024 * 1024
+_OBSERVATION_MIN_EDGES = 1_000_000
 
 
 class _CandidateReplay:
@@ -185,10 +186,11 @@ def _memory_slot(edges):
     from .formal_f40_execution import current_f40_execution, exclusive_file_lock
     path = current_f40_execution().matching_lock
     if not path or edges < 5_000_000:
-        yield
+        yield 0.
         return
+    started = time.perf_counter()
     with exclusive_file_lock(path):
-        yield
+        yield time.perf_counter() - started
 
 
 def _compile(function):
@@ -281,6 +283,7 @@ def _objective_data(indptr, indices, weights, right_count, penalty, outptr, outi
 
 
 def _solve_component(graph, penalty, allow_dense):
+    started = time.perf_counter()
     left_count, right_count = graph.shape
     if allow_dense:
         objective = np.full((left_count, right_count + left_count), -np.inf)
@@ -288,15 +291,23 @@ def _solve_component(graph, penalty, allow_dense):
             start, stop = graph.indptr[row:row+2]
             objective[row, graph.indices[start:stop]] = graph.data[start:stop] - penalty
         objective[np.arange(left_count), right_count + np.arange(left_count)] = 0.
-        return optimize.linear_sum_assignment(objective, maximize=True)
-    size = graph.nnz + left_count
-    dtype = np.int32 if max(size, left_count + right_count) <= np.iinfo(np.int32).max else np.int64
-    indptr = graph.indptr.astype(dtype) + np.arange(left_count+1, dtype=dtype)
-    indices = np.empty(size, dtype=dtype)
-    values = np.empty(size, dtype=np.float64)
-    _objective_data(graph.indptr, graph.indices, graph.data, right_count, penalty, indptr, indices, values)
-    objective = sparse.csr_matrix((values, indices, indptr), shape=(left_count, left_count+right_count), copy=False)
-    return rectangular_sparse_assignment(objective, maximize=True)
+        solver = optimize.linear_sum_assignment
+    else:
+        size = graph.nnz + left_count
+        dtype = np.int32 if max(size, left_count + right_count) <= np.iinfo(np.int32).max else np.int64
+        indptr = graph.indptr.astype(dtype) + np.arange(left_count+1, dtype=dtype)
+        indices = np.empty(size, dtype=dtype)
+        values = np.empty(size, dtype=np.float64)
+        _objective_data(graph.indptr, graph.indices, graph.data, right_count, penalty, indptr, indices, values)
+        objective = sparse.csr_matrix((values, indices, indptr), shape=(left_count, left_count+right_count), copy=False)
+        solver = rectangular_sparse_assignment
+    solver_started = time.perf_counter()
+    result = solver(objective, maximize=True)
+    if graph.nnz >= _OBSERVATION_MIN_EDGES:
+        _observe("component_solver", edges=graph.nnz, left_nodes=left_count, right_nodes=right_count,
+            dense=allow_dense, objective_build_seconds=solver_started-started,
+            solver_seconds=time.perf_counter()-solver_started)
+    return result
 
 
 def match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, builder):
@@ -316,6 +327,7 @@ def match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, buil
 def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, builder):
     """节点轴和 CSR 列序与完整图一致；候选权重保留原始 float64。"""
     from . import formal_structural_calibration as structural
+    started = time.perf_counter()
 
     episode_keys = ["end_ts", "end_seq", "order_id", "episode_id"]
     order_keys = ["submit_ts", "submit_seq", "order_id"]
@@ -355,8 +367,11 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
     edge_count = int(counts.sum())
     if edge_count != telemetry["retained_candidates"]:
         raise ValueError("F40 streaming count mismatch")
-    if edge_count >= 1000000:
-        _observe("counted", edges=edge_count, left_nodes=left_count, right_nodes=right_count)
+    observed = edge_count >= _OBSERVATION_MIN_EDGES
+    counted_at = time.perf_counter()
+    if observed:
+        _observe("counted", edges=edge_count, left_nodes=left_count, right_nodes=right_count,
+            count_seconds=counted_at-started)
     if not edge_count:
         empty.attrs.clear()
         return empty, telemetry
@@ -365,7 +380,10 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
         candidates, _ = builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
             minimum_weight=parameters.lambda40)
         return match_f40_candidates(candidates, episodes, orders, penalty=parameters.lambda40), telemetry
-    with _memory_slot(edge_count):
+    with _memory_slot(edge_count) as lock_wait_seconds:
+        graph_started = time.perf_counter()
+        if observed:
+            _observe("lock_acquired", edges=edge_count, lock_wait_seconds=lock_wait_seconds)
         active_left, active_right = np.flatnonzero(counts), np.flatnonzero(right_degrees)
         parent = _roots(parent)
         active_left = active_left[np.argsort(parent[active_left], kind="stable")]
@@ -396,14 +414,25 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
         graph.sort_indices()
         if not graph.has_canonical_format:
             raise ValueError("F40 streaming requires unique candidate pairs")
-        if edge_count >= 1000000:
-            _observe("csr_ready", edges=edge_count, csr_bytes=graph.data.nbytes+graph.indices.nbytes+graph.indptr.nbytes)
+        csr_ready_at = time.perf_counter()
+        if observed:
+            _observe("csr_ready", edges=edge_count, csr_bytes=graph.data.nbytes+graph.indices.nbytes+graph.indptr.nbytes,
+                graph_build_seconds=csr_ready_at-graph_started)
         selected_rows, selected_columns, selected_weights = [], [], []
         components, row_starts, row_counts = np.unique(left_components, return_index=True, return_counts=True)
         right_labels, column_starts, column_counts = np.unique(right_components, return_index=True, return_counts=True)
         if not np.array_equal(components, right_labels):
             raise ValueError("F40 component endpoints are incomplete")
+        component_edges = graph.indptr[row_starts + row_counts] - graph.indptr[row_starts]
+        if observed:
+            largest = int(np.argmax(component_edges))
+            _observe("components_ready", edges=edge_count, components=len(components),
+                component_edges=component_edges.tolist(), largest_component=int(components[largest]),
+                largest_component_edges=int(component_edges[largest]),
+                largest_component_left_nodes=int(row_counts[largest]),
+                largest_component_right_nodes=int(column_counts[largest]))
         def solve_component(bounds):
+            component_started = time.perf_counter()
             row_start, row_count, column_start, column_count = bounds
             rows = np.arange(row_start, row_start + row_count)
             columns = np.arange(column_start, column_start + column_count)
@@ -415,7 +444,12 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
                 part = sparse.csr_matrix((graph.data[start:stop], graph.indices[start:stop]-columns[0],
                     graph.indptr[rows[0]:rows[-1]+2]-start), shape=(len(rows), len(columns)), copy=False)
             threshold = structural._DENSE_MATCHING_MAX_NODES if len(components) == 1 else structural._DENSE_COMPONENT_MATCHING_MAX_NODES
+            component_ready_at = time.perf_counter()
             matched_rows, matched_columns = _solve_component(part, parameters.lambda40, max(part.shape) <= threshold)
+            if observed:
+                _observe("component_complete", edges=part.nnz, left_nodes=len(rows), right_nodes=len(columns),
+                    component=int(left_components[row_start]), component_build_seconds=component_ready_at-component_started,
+                    objective_and_solve_seconds=time.perf_counter()-component_ready_at)
             actual = matched_columns < len(columns)
             matched_rows, matched_columns = matched_rows[actual], matched_columns[actual]
             return (active_left[rows[matched_rows]], active_right[columns[matched_columns]],
@@ -432,8 +466,9 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
                 selected_columns.append(part_columns)
                 selected_weights.append(part_weights)
         rows, columns = np.concatenate(selected_rows), np.concatenate(selected_columns)
-        if edge_count >= 1000000:
-            _observe("solved", edges=edge_count, components=len(components), matches=len(rows))
+        if observed:
+            _observe("solved", edges=edge_count, components=len(components), matches=len(rows),
+                component_setup_and_solve_wall_seconds=time.perf_counter()-csr_ready_at)
         result = pd.DataFrame({"episode_id": left_ids.to_numpy(dtype=np.int64)[rows],
             "replacement_order_id": right_ids.to_numpy(dtype=np.int64)[columns],
             "episode_end_seq": episode_axis.end_seq.to_numpy(dtype=np.int64)[rows],

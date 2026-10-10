@@ -259,7 +259,14 @@ def _bounded_days(items, worker, concurrency):
                 submit_next()
 
 
-def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, component_workers: int = 1):
+def stage_concurrency(stage, day_concurrency, overrides=None):
+    requested = (overrides or {}).get(stage, 1 if stage == "anchor" else day_concurrency)
+    if not isinstance(requested, int) or requested < 1 or requested > day_concurrency:
+        raise ValueError("F40 stage date concurrency must fit its date budget")
+    return requested
+
+
+def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, component_workers: int = 1, stage_day_concurrency=None):
     if workers < 1 or day_concurrency < 1:
         raise ValueError("F40 workers and day concurrency must be positive")
     if component_workers < 1 or workers * component_workers > 12:
@@ -277,6 +284,8 @@ def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha25
     rounds = []
     stages = []
     stage_timings = {}
+    date_resources = {stage: stage_concurrency(stage, day_concurrency, stage_day_concurrency)
+        for stage in ("episode", "anchor", "cost", "match_1")}
     timing_path = root / "f40_stage_timings" / f"run-{time.monotonic_ns()}.json"
     theta_length = 1/math.log(2)
     for stage, probability in (("episode", .99), ("anchor", .999), ("cost", .05), ("match_1", .5)):
@@ -289,7 +298,7 @@ def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha25
                 path, source = inputs
                 return _day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
                     parameters=parameters, theta_length=theta_length, pool=pool, progress_path=progress, reuse_root=reuse_root)
-            for day, (combined, receipt) in _bounded_days(manifests.items(), run_day, min(day_concurrency, len(dates))):
+            for day, (combined, receipt) in _bounded_days(manifests.items(), run_day, min(date_resources[stage], len(dates))):
                 for name, run in combined.items():
                     by_name.setdefault(name, {})[day] = run
                 receipts[day] = hashlib.sha256(_canonical(receipt)).hexdigest()
@@ -307,6 +316,7 @@ def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha25
         stage_timings[stage] = time.perf_counter() - stage_started
         atomic_write_json(timing_path, {"business_revision": revision, "stage_wall_seconds": stage_timings,
             "workers": workers, "day_concurrency": day_concurrency, "component_workers": component_workers,
+            "stage_day_concurrency": date_resources,
             "boundary": "stage entry through all date tasks, pool shutdown, cache preparation, reduction and quantiles"})
         if stage == "episode":
             parameters = replace(parameters, f40_episode_wall_seconds=math.ceil(quantiles["episode_wall_seconds"]*1e9)/1e9, f40_episode_event_gap=math.ceil(quantiles["episode_event_gate"]))
