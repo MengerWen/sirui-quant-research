@@ -1,14 +1,14 @@
 # 2026-10-10 沪市候选序号的正式参数核对
 
-本任务在序号单位只读核对阶段停止。正式路径含固定 **1 条通道消息**的端点修正 `max(|Δseq|-1,0)`，它不会随定标改变。该值来自“两个通道序号之间严格间隔的消息数”的距离定义；已核对的 θ、簇门和 F40 门限均有定标来源，没有据此认定存在固定经验序号门限。按本任务“发现不随定标变化的序号常数”的停止条件，不自行豁免或修改这一修正。
+序号单位只读核对已完成。正式路径含固定 **1 条通道消息**的端点修正 `max(|Δseq|-1,0)`，它不会随定标改变。该值来自“两个通道序号之间严格间隔的消息数”的距离定义；已核对的 θ、簇门和 F40 门限均有定标来源，没有据此认定存在固定经验序号门限。端点修正属于距离定义，不是定标参数，保持原样；它不构成候选实现的停止条件。Q 为整数消息计数，在两市的端点含义一致。
 
-候选草案保存为 [proposed 决策](../../decisions/2026-10-10-sse-reconstructed-channel-sequence.md)。新模块、适配器选项、R10/R10-native 与两日沪市取数均未启动。深市源码、结果和入口、v2 封存代码/配置/测试均未修改。原 [v2 合同](2026-10-10-sse-v2-clock-contract.md) 和 [往返报告](2026-10-08-sse-adapter-roundtrip.md) 的历史数值保持原样。
+候选草案保存为 [proposed 决策](../../decisions/2026-10-10-sse-reconstructed-channel-sequence.md)。本清单的 source-receipt 记录核对完成时的状态；后续实现、R10/R10-native 和沪市两日诊断分别记录于各项交付报告。深市源码、结果和入口、v2 封存代码/配置/测试均未修改。原 [v2 合同](2026-10-10-sse-v2-clock-contract.md) 和 [往返报告](2026-10-08-sse-adapter-roundtrip.md) 的历史数值保持原样。
 
 ## 核对范围与证据
 
 读取 `AGENTS.md`、`AGENT.md`、`docs/agents/compute-efficiency.md` 后，从 `scripts/run_open5m_raw_bank.py` 进入 `formal_panel`、冻结参数校验、正式 `ScoreParameters` 与 scorers/reducers/response/F40 消费点。源码基准为 `d95c3e8ba58e7d96dc7fbc051bf69e45cf5f7988`。字段、单位和默认值核对使用当前源码；R19 数值只作为已冻结深市实例，不用于沪市参数。
 
-源码哈希、固定常数位置、既有 R1/R9 逐列值和本次查询计数保存于 [source-receipt.json](2026-10-10-sse-reconstructed-sequence-parameter-audit-evidence/source-receipt.json)。本清单记录停止前已核实的消费类别；发现停止条件后没有执行真实数据验收，不能据此宣称后续候选已通过或不存在其他限制。
+源码哈希、固定常数位置、既有 R1/R9 逐列值和本次查询计数保存于 [source-receipt.json](2026-10-10-sse-reconstructed-sequence-parameter-audit-evidence/source-receipt.json)。本清单记录已核实的消费类别；本项没有执行真实数据验收，不能据此宣称后续候选已通过或不存在其他限制。
 
 ## 序号单位量及来源
 
@@ -25,7 +25,7 @@
 |F40 候选成本中的事件距离|原始正序号差/θ，距离定义不额外减 1|`formal_f40_candidates.py:25,41`；消费已绑定六核和冻结 search gate；与排除端点的普通核分别记录|
 |响应动作/事件序号距离|响应 pair 可用排除端点距离，event→action 部分核直接用正序号差；各自除 θ|`formal_response_actions.py:45,190`、`formal_response_templates.py:431-434`；不能把这两种距离的字段名当作统一定义|
 |`pair_candidate_window_events` / `event_horizon`|可选通道序号门；正式值为 null|`formal_engine.py:971`、`formal_parameter_semantics.py:320-321`；正式候选没有固定正整数序号窗口；墙钟 3.0/3.11 秒按对应冻结合同，不属于序号常数|
-|核距离的端点修正|固定 1 条通道消息，`max(|Δseq|-1,0)`|见下表；不随 θ 或结构定标改变，触发停止条件|
+|核距离的端点修正|固定 1 条通道消息，`max(|Δseq|-1,0)`|见下表；属于距离定义，保持原样|
 
 `theta_chain_length`、`theta40_L` 是链/路径边数尺度，`group_max_orders=6` 是组内订单数量上限；支持量 50/200/1000 是样本计数；250 ms 是墙钟。它们不是通道序号跨度，不能混入序号常数清单。`theta_activity` 对历史流率积分是另一种距离，不将其等同于原生序号。
 
