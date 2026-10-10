@@ -1,0 +1,27 @@
+{
+  "acceptance": "all daily support values, weights, counts, coverage and F40 source arrays compared against sealed 3184ee9f reference",
+  "account": "wangly",
+  "branch": "main",
+  "collection_compute_workers": 12,
+  "dates": [
+    "2025-04-02",
+    "2024-12-30"
+  ],
+  "origin": "git@github.com:MengerWen/sirui-quant-research.git",
+  "parser_threads": 4,
+  "process_reference_audit": "before deployment: no own business process referenced checkout; permission-limited reads only systemd, sd-pam and sshd-session",
+  "revision": "c3b70dc926fa218dd305d5a158cfd7f4f1e6d0ae",
+  "runtime_checks": {
+    "dependencies": "pip check passed",
+    "disk_quota_blocks_limit": 10000000,
+    "disk_quota_blocks_used": 2706768,
+    "doris": "SELECT 1 returned 1",
+    "python": "Python 3.14.4",
+    "tmp_filesystem": "tmpfs"
+  },
+  "scope_cpu_quota": "1600%",
+  "scope_memory_max": "100G",
+  "source_revision": "b63488b02298564e959916354484082040b08eec",
+  "sql_concurrency": 1,
+  "status": ""
+}

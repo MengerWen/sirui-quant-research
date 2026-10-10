@@ -1,0 +1,6 @@
+Running as unit: guard-structural-collect-normal-c3b70dc9-459a4a2c.scope; invocation ID: 4dd6a1dfc09b4a5182c49d55cb478fa4
+{"completed": 1, "date": "2025-04-02", "pack_bytes": 40270306, "position": 1, "selected": 601}
+GUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/structural-collect-normal-c3b70dc9_20261010T043944Z_423d416f1dd4433ab742486f108248b7.json
+Running as unit: guard-structural-collect-extreme-c3b70dc9-76ca4519.scope; invocation ID: bc1dbf4b27c74ef3a07e141e14d90dcc
+{"completed": 1, "date": "2024-12-30", "pack_bytes": 54988746, "position": 1, "selected": 601}
+GUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/structural-collect-extreme-c3b70dc9_20261010T044210Z_9046520564a34ccb9657daae873da85a.json
