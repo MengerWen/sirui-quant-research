@@ -1,0 +1,11 @@
+Running as unit: guard-calibration-storage-apply-20261010-56daa568.scope; invocation ID: 6ef7b11e39f24a2480a5cfc4e871d0ed
+Traceback (most recent call last):
+  File "/home/wangly/src/calibration-cleanup-20261010T1340Z/scripts/cleanup_calibration_storage.py", line 249, in <module>
+    apply_plan(a.plan, a.out)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/home/wangly/src/calibration-cleanup-20261010T1340Z/scripts/cleanup_calibration_storage.py", line 153, in apply_plan
+    no_references(e["target"]["path"] for e in entries)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wangly/src/calibration-cleanup-20261010T1340Z/scripts/cleanup_calibration_storage.py", line 93, in no_references
+    raise ValueError(f"unverified process references: matches={matches}, unreadable={errors}")
+ValueError: unverified process references: matches=[], unreadable=['2938923', '2938924']

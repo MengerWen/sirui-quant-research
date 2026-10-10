@@ -1,0 +1,72 @@
+[
+  {
+    "source": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/calibration-storage-apply-20261010_20261010T133041Z_56ec03a43fdc452cb621c40c093510bf.json",
+    "target": "apply-guard.json",
+    "bytes": 5906,
+    "sha256": "cb998ddc867117072fdedfcb2fa395d3f5159c7060ae2c03797c22d9f9ca6289"
+  },
+  {
+    "source": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/calibration-storage-apply2-20261010_20261010T133148Z_e4d1e4e483174b588a755356a9d0b483.json",
+    "target": "apply2-guard.json",
+    "bytes": 5916,
+    "sha256": "fb442bcb8701d182d261a55048ec4842e8526f50c200b8dd1d777ae8bdea45e0"
+  },
+  {
+    "source": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/calibration-storage-hot-20261010_20261010T133701Z_e5359e1cce794f6d911dc5492dbc9a20.json",
+    "target": "hot-guard.json",
+    "bytes": 5779,
+    "sha256": "f2837c0805cafeac8fe4509eb9826dfe798bd4f98cc339f100a588839cbf3049"
+  },
+  {
+    "source": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/calibration-storage-hot2-20261010_20261010T133752Z_c78f167708ef4c1d98a561ce7648e493.json",
+    "target": "hot2-guard.json",
+    "bytes": 5799,
+    "sha256": "2b0aba32cd5612f4446af193f30de98159986833d2d34c8b743e0886a9b92772"
+  },
+  {
+    "source": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/calibration-storage-hot3-20261010_20261010T134108Z_b2aa996744404e19b4b68544697dfb46.json",
+    "target": "hot3-guard.json",
+    "bytes": 5797,
+    "sha256": "f629291facf8cbbe7779807262af3f3db5663fbedc14ad74448e3daebd898af9"
+  },
+  {
+    "source": "/home/wangly/src/calibration-cleanup-20261010T1340Z/.local-output/outputs/algobench/reports/guard/calibration-storage-plan-20261010_20261010T132626Z_085c9db94ea14d60b5189b6fd64e8bd2.json",
+    "target": "plan-guard.json",
+    "bytes": 5795,
+    "sha256": "f70b2a1370671945623beca0090fa85fe70381c67102a9e4a37f4be2489cb4ca"
+  },
+  {
+    "source": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/calibration-storage-plan2-20261010_20261010T132804Z_705d1cb5b49f4914a340e5c08d3aab39.json",
+    "target": "plan2-guard.json",
+    "bytes": 5773,
+    "sha256": "c7f50ae2a7721d43f5729937eb8c2ea512a3f0ffaab80b82e54fc4c830b52b04"
+  },
+  {
+    "source": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/calibration-storage-small-apply-20261010_20261010T134406Z_cebf93aa9b2d477c8a265d85533ac01b.json",
+    "target": "small-apply-guard.json",
+    "bytes": 5923,
+    "sha256": "c95047c98991ad9faa9d7388daa3df27ba1186bc8beb5471c9aafe89bc29d112"
+  },
+  {
+    "source": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/calibration-storage-small-plan-20261010_20261010T134359Z_dfef98c3549a4d9e9bb9d27f8b45b970.json",
+    "target": "small-plan-guard.json",
+    "bytes": 5862,
+    "sha256": "11a352168befb234dbd00bc6cd96c7a5d43ed3227c735e8cc9d4faafe3437837"
+  },
+  {
+    "source": "/home/wangly/hdd-store/outputs/sirui/cleanup-archives/calibration-hot-20261010T1335Z/manifest.json",
+    "target": "hot-manifest.json.gz",
+    "source_bytes": 3084224,
+    "source_sha256": "a058b9b0322cc9e67f2648ee7ed84048c32134c9865e3144497a43385027203c",
+    "bytes": 434819,
+    "sha256": "6f8bcd48611326b02100c4ce59e183ae2d4117df6aa68a89064ad59e4ba742ed"
+  },
+  {
+    "source": "/home/wangly/hdd-store/outputs/sirui/cleanup-archives/calibration-hot-20261010T1335Z/cleanup-receipt.json",
+    "target": "hot-cleanup-receipt.json.gz",
+    "source_bytes": 3086540,
+    "source_sha256": "b52a88a7d8371d908b72b9bfcf8c292c0b9b63b9c3ddea9b3da088a224d911f6",
+    "bytes": 435427,
+    "sha256": "23213c506cefc95cbebe7f0c9b24ba7531ed683749d39a2a47eff4490a83536f"
+  }
+]

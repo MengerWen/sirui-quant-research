@@ -1,0 +1,149 @@
+{
+  "removed": true,
+  "files": [
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/small-apply-guard.path",
+      "bytes": 157,
+      "sha256": "7f1975d7e21ad42c3ca57cb174bbf591565db40c71635516ed1ab7ac1a024626",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-small-apply-guard.path"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/small-apply.log",
+      "bytes": 8529,
+      "sha256": "5dda0acf951e25561d5827dee65abdd037ba871572825274126ca808af2057aa",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-small-apply.log"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/small-plan-guard.path",
+      "bytes": 156,
+      "sha256": "296b6f22f13528dff53078232db9dec28298de5d811f1a43ac09cdabf9abe0ec",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-small-plan-guard.path"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/small-plan.log",
+      "bytes": 10716,
+      "sha256": "88df413246216d891cbe8521a81f22abcad9a7a1a27bc1fefaa18b170792bb37",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-small-plan.log"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/hot3-guard.path",
+      "bytes": 150,
+      "sha256": "7b2f4514eeeb01e7a501f7c43b0aa31d3a4d54f7f0bf3b49547bec0bbf43e765",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-hot3-guard.path"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/small-scientific-inventory.json",
+      "bytes": 23932,
+      "sha256": "71f1ab5e6a3a64750a9714e89f7cd50b2d2d1b8b163dea8c691820a4664d233c",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-small-scientific-inventory.json"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/hot3.log",
+      "bytes": 4504,
+      "sha256": "f37e656613cc8ed4c203c349b7b7d5569e98f0cb0327fd8372e2478252b52a23",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-hot3.log"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/hot2-guard.path",
+      "bytes": 150,
+      "sha256": "da6efc526437da62103010341736f86d50ff25380b6686ff486a8fff1012d662",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-hot2-guard.path"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/hot2.log",
+      "bytes": 575,
+      "sha256": "e52c6ba4b1e9b4ed10cc0d57d96cabf9f5f2eecd3bdfb82017e716dde7b85776",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-hot2.log"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/hot-inventory-terminal.json",
+      "bytes": 5651,
+      "sha256": "a997760a1ad30799c5420305416efa10ce61822100471f9857b28f413fb75317",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-hot-inventory-terminal.json"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/hot-guard.path",
+      "bytes": 149,
+      "sha256": "02ead7ce65e3d9cbf4578c4e910385b35d476e362f56008dd38045f60a33ff2d",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-hot-guard.path"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/hot.log",
+      "bytes": 586,
+      "sha256": "51fccdd7c3de43491a7d1e7b050c58532de79d04ff793342cbbdb6f24cb6391b",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-hot.log"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/apply2-guard.path",
+      "bytes": 152,
+      "sha256": "6c0a6485cb231f48e6e7c281a8abd35ccb407eeec7ca8c81c6801586f234676e",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-apply2-guard.path"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/apply2.log",
+      "bytes": 17258,
+      "sha256": "75e012568f629a8339826a6b23ad3fb00822b794c99ed3da14a57f5c410c5719",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-apply2.log"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/apply-guard.path",
+      "bytes": 151,
+      "sha256": "2f0449124d3c99ff450eedffaab37fa6731d1ce9188f170f1dcf9ca2ddc9091e",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-apply-guard.path"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/apply.log",
+      "bytes": 888,
+      "sha256": "f4d2ec1007b454dea01ddd134d5cc8ca0b6d87ae12ad5742af34cac346c95837",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-apply.log"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/plan2-guard.path",
+      "bytes": 151,
+      "sha256": "cd578f084b7829ae773af1813b8d60e3ba7aa54fd1946738ccb882d018facf81",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-plan2-guard.path"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/plan.json",
+      "bytes": 104424,
+      "sha256": "4e7f450295dd564d3805a3d9713946e1a64edf10d6095fff28d173633f5dc6bc",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-plan.json"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/plan2.log",
+      "bytes": 28989,
+      "sha256": "56c8bd81010ada6bbe6aa2f762e72d3730d80c6b9bcb4115f41c00f545daf662",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-plan2.log"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/scratch-inventory.json",
+      "bytes": 1278,
+      "sha256": "e506534c33ae73bf85fefc6fe4ae1603040b59357ba251547170fea777b419a7",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-scratch-inventory.json"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/plan-guard.path",
+      "bytes": 187,
+      "sha256": "06bc262c575c58f333844b4839e3290fe0d0154a1140b21a2851a4b7eacef773",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-plan-guard.path"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-20261010/plan.log",
+      "bytes": 1084,
+      "sha256": "7abab85e21b3b6ba826f508e19ac5c7f756018fd935673f120985a68a3270945",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/control-plan.log"
+    },
+    {
+      "path": "/tmp/wangly-calibration-s3-inventory-20261010.json",
+      "bytes": 537750,
+      "sha256": "75a9449f92220982a28001c205b34005dbab001cf3c8a20294f85576f29da36f",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/s3-inventory-before.json"
+    },
+    {
+      "path": "/tmp/wangly-calibration-cleanup-inventory-20261010.json",
+      "bytes": 5902,
+      "sha256": "060e04bcb9bec157587abf47588d32a93202b0d602b16943f434e0c038356b44",
+      "retained": "/home/wangly/hdd-store/outputs/sirui/published/calibration-storage-cleanup/cleanup-20261010T1335Z/hot-inventory-before.json"
+    }
+  ]
+}

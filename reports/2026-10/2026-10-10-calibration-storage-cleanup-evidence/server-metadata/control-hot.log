@@ -1,0 +1,8 @@
+Running as unit: guard-calibration-storage-hot-20261010-16bc998a.scope; invocation ID: fa0a20c616ee4c29b3baf2398b06a330
+Traceback (most recent call last):
+  File "/home/wangly/src/calibration-cleanup-20261010T1340Z/scripts/cleanup_calibration_storage.py", line 251, in <module>
+    archive_hot(a.inventory, a.out)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/home/wangly/src/calibration-cleanup-20261010T1340Z/scripts/cleanup_calibration_storage.py", line 188, in archive_hot
+    raise ValueError("hot root outside explicit task scope")
+ValueError: hot root outside explicit task scope

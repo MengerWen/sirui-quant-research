@@ -1,0 +1,11 @@
+{
+  "metadata_package_sha256": "6c0ef6281ef8eafeb64b8f5bbce22f19f8e4db9f158460b65c151aeaeba9d5c2",
+  "server_transfer_copies_removed": true,
+  "paths": [
+    "/tmp/wangly-calibration-cleanup-metadata-20261010.tar.gz",
+    "/home/wangly/calibration-cleanup-metadata-20261010.tar.gz"
+  ],
+  "main_revision": "3efd51f8b62ad304a797ae20cb9ce2b84251228e",
+  "quota_after": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 2757388  10000000 10000000           34374       0       0        \n",
+  "formal_guard_alive": true
+}

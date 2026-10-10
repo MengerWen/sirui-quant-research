@@ -1,0 +1,287 @@
+[
+  {
+    "name": "apply-guard.json",
+    "bytes": 5906,
+    "sha256": "cb998ddc867117072fdedfcb2fa395d3f5159c7060ae2c03797c22d9f9ca6289"
+  },
+  {
+    "name": "apply.log",
+    "bytes": 888,
+    "sha256": "f4d2ec1007b454dea01ddd134d5cc8ca0b6d87ae12ad5742af34cac346c95837"
+  },
+  {
+    "name": "apply2-guard.json",
+    "bytes": 5916,
+    "sha256": "fb442bcb8701d182d261a55048ec4842e8526f50c200b8dd1d777ae8bdea45e0"
+  },
+  {
+    "name": "apply2.log",
+    "bytes": 17258,
+    "sha256": "75e012568f629a8339826a6b23ad3fb00822b794c99ed3da14a57f5c410c5719"
+  },
+  {
+    "name": "control-apply-guard.path",
+    "bytes": 151,
+    "sha256": "2f0449124d3c99ff450eedffaab37fa6731d1ce9188f170f1dcf9ca2ddc9091e"
+  },
+  {
+    "name": "control-apply.log",
+    "bytes": 888,
+    "sha256": "f4d2ec1007b454dea01ddd134d5cc8ca0b6d87ae12ad5742af34cac346c95837"
+  },
+  {
+    "name": "control-apply2-guard.path",
+    "bytes": 152,
+    "sha256": "6c0a6485cb231f48e6e7c281a8abd35ccb407eeec7ca8c81c6801586f234676e"
+  },
+  {
+    "name": "control-apply2.log",
+    "bytes": 17258,
+    "sha256": "75e012568f629a8339826a6b23ad3fb00822b794c99ed3da14a57f5c410c5719"
+  },
+  {
+    "name": "control-cleanup.json",
+    "bytes": 8043,
+    "sha256": "56ea9e929d661922d148fd66ea26b855cdaae6e5d90d9f57d47c5d2d6050345c"
+  },
+  {
+    "name": "control-hot-guard.path",
+    "bytes": 149,
+    "sha256": "02ead7ce65e3d9cbf4578c4e910385b35d476e362f56008dd38045f60a33ff2d"
+  },
+  {
+    "name": "control-hot-inventory-terminal.json",
+    "bytes": 5651,
+    "sha256": "a997760a1ad30799c5420305416efa10ce61822100471f9857b28f413fb75317"
+  },
+  {
+    "name": "control-hot.log",
+    "bytes": 586,
+    "sha256": "51fccdd7c3de43491a7d1e7b050c58532de79d04ff793342cbbdb6f24cb6391b"
+  },
+  {
+    "name": "control-hot2-guard.path",
+    "bytes": 150,
+    "sha256": "da6efc526437da62103010341736f86d50ff25380b6686ff486a8fff1012d662"
+  },
+  {
+    "name": "control-hot2.log",
+    "bytes": 575,
+    "sha256": "e52c6ba4b1e9b4ed10cc0d57d96cabf9f5f2eecd3bdfb82017e716dde7b85776"
+  },
+  {
+    "name": "control-hot3-guard.path",
+    "bytes": 150,
+    "sha256": "7b2f4514eeeb01e7a501f7c43b0aa31d3a4d54f7f0bf3b49547bec0bbf43e765"
+  },
+  {
+    "name": "control-hot3.log",
+    "bytes": 4504,
+    "sha256": "f37e656613cc8ed4c203c349b7b7d5569e98f0cb0327fd8372e2478252b52a23"
+  },
+  {
+    "name": "control-plan-guard.path",
+    "bytes": 187,
+    "sha256": "06bc262c575c58f333844b4839e3290fe0d0154a1140b21a2851a4b7eacef773"
+  },
+  {
+    "name": "control-plan.json",
+    "bytes": 104424,
+    "sha256": "4e7f450295dd564d3805a3d9713946e1a64edf10d6095fff28d173633f5dc6bc"
+  },
+  {
+    "name": "control-plan.log",
+    "bytes": 1084,
+    "sha256": "7abab85e21b3b6ba826f508e19ac5c7f756018fd935673f120985a68a3270945"
+  },
+  {
+    "name": "control-plan2-guard.path",
+    "bytes": 151,
+    "sha256": "cd578f084b7829ae773af1813b8d60e3ba7aa54fd1946738ccb882d018facf81"
+  },
+  {
+    "name": "control-plan2.log",
+    "bytes": 28989,
+    "sha256": "56c8bd81010ada6bbe6aa2f762e72d3730d80c6b9bcb4115f41c00f545daf662"
+  },
+  {
+    "name": "control-scratch-inventory.json",
+    "bytes": 1278,
+    "sha256": "e506534c33ae73bf85fefc6fe4ae1603040b59357ba251547170fea777b419a7"
+  },
+  {
+    "name": "control-small-apply-guard.path",
+    "bytes": 157,
+    "sha256": "7f1975d7e21ad42c3ca57cb174bbf591565db40c71635516ed1ab7ac1a024626"
+  },
+  {
+    "name": "control-small-apply.log",
+    "bytes": 8529,
+    "sha256": "5dda0acf951e25561d5827dee65abdd037ba871572825274126ca808af2057aa"
+  },
+  {
+    "name": "control-small-plan-guard.path",
+    "bytes": 156,
+    "sha256": "296b6f22f13528dff53078232db9dec28298de5d811f1a43ac09cdabf9abe0ec"
+  },
+  {
+    "name": "control-small-plan.log",
+    "bytes": 10716,
+    "sha256": "88df413246216d891cbe8521a81f22abcad9a7a1a27bc1fefaa18b170792bb37"
+  },
+  {
+    "name": "control-small-scientific-inventory.json",
+    "bytes": 23932,
+    "sha256": "71f1ab5e6a3a64750a9714e89f7cd50b2d2d1b8b163dea8c691820a4664d233c"
+  },
+  {
+    "name": "deletion-receipt.json",
+    "bytes": 104401,
+    "sha256": "87907001ded5a034218fe641af0e1ccde8265ad735ce9572f1109960d9dcd8da"
+  },
+  {
+    "name": "final-verification.json",
+    "bytes": 23511,
+    "sha256": "d52a0dbad1434d152b21182bd029b1f57cbe5cf51125354f87e235004c5af22e"
+  },
+  {
+    "name": "hot-cleanup-receipt.json.gz",
+    "bytes": 435427,
+    "sha256": "23213c506cefc95cbebe7f0c9b24ba7531ed683749d39a2a47eff4490a83536f"
+  },
+  {
+    "name": "hot-guard.json",
+    "bytes": 5779,
+    "sha256": "f2837c0805cafeac8fe4509eb9826dfe798bd4f98cc339f100a588839cbf3049"
+  },
+  {
+    "name": "hot-inventory-before.json",
+    "bytes": 5902,
+    "sha256": "060e04bcb9bec157587abf47588d32a93202b0d602b16943f434e0c038356b44"
+  },
+  {
+    "name": "hot-manifest.json.gz",
+    "bytes": 434819,
+    "sha256": "6f8bcd48611326b02100c4ce59e183ae2d4117df6aa68a89064ad59e4ba742ed"
+  },
+  {
+    "name": "hot-retention-decisions.json",
+    "bytes": 378,
+    "sha256": "30fd0c648c7aeedd96ec922b58e2bc9a68ebf10166ddb76140c8b92b5a1b5c58"
+  },
+  {
+    "name": "hot.log",
+    "bytes": 586,
+    "sha256": "51fccdd7c3de43491a7d1e7b050c58532de79d04ff793342cbbdb6f24cb6391b"
+  },
+  {
+    "name": "hot2-guard.json",
+    "bytes": 5799,
+    "sha256": "2b0aba32cd5612f4446af193f30de98159986833d2d34c8b743e0886a9b92772"
+  },
+  {
+    "name": "hot2.log",
+    "bytes": 575,
+    "sha256": "e52c6ba4b1e9b4ed10cc0d57d96cabf9f5f2eecd3bdfb82017e716dde7b85776"
+  },
+  {
+    "name": "hot3-guard.json",
+    "bytes": 5797,
+    "sha256": "f629291facf8cbbe7779807262af3f3db5663fbedc14ad74448e3daebd898af9"
+  },
+  {
+    "name": "hot3.log",
+    "bytes": 4504,
+    "sha256": "f37e656613cc8ed4c203c349b7b7d5569e98f0cb0327fd8372e2478252b52a23"
+  },
+  {
+    "name": "metadata-sources.json",
+    "bytes": 3633,
+    "sha256": "c6f1b686f4f12903c725ef0ac26cccc1874f3612c6d4914d6f352f7ee3ba729e"
+  },
+  {
+    "name": "plan-guard.json",
+    "bytes": 5795,
+    "sha256": "f70b2a1370671945623beca0090fa85fe70381c67102a9e4a37f4be2489cb4ca"
+  },
+  {
+    "name": "plan.json",
+    "bytes": 104424,
+    "sha256": "4e7f450295dd564d3805a3d9713946e1a64edf10d6095fff28d173633f5dc6bc"
+  },
+  {
+    "name": "plan.log",
+    "bytes": 1084,
+    "sha256": "7abab85e21b3b6ba826f508e19ac5c7f756018fd935673f120985a68a3270945"
+  },
+  {
+    "name": "plan2-guard.json",
+    "bytes": 5773,
+    "sha256": "c7f50ae2a7721d43f5729937eb8c2ea512a3f0ffaab80b82e54fc4c830b52b04"
+  },
+  {
+    "name": "plan2.log",
+    "bytes": 28989,
+    "sha256": "56c8bd81010ada6bbe6aa2f762e72d3730d80c6b9bcb4115f41c00f545daf662"
+  },
+  {
+    "name": "protected-inputs-before.json",
+    "bytes": 746,
+    "sha256": "2be2e80d4b046c310d2b21c41f46326d8f0f189b7a62f91320e8d22d41b1ee6f"
+  },
+  {
+    "name": "s3-inventory-before.json",
+    "bytes": 537750,
+    "sha256": "75a9449f92220982a28001c205b34005dbab001cf3c8a20294f85576f29da36f"
+  },
+  {
+    "name": "scratch-inventory-before.json",
+    "bytes": 1278,
+    "sha256": "e506534c33ae73bf85fefc6fe4ae1603040b59357ba251547170fea777b419a7"
+  },
+  {
+    "name": "small-apply-guard.json",
+    "bytes": 5923,
+    "sha256": "c95047c98991ad9faa9d7388daa3df27ba1186bc8beb5471c9aafe89bc29d112"
+  },
+  {
+    "name": "small-apply.log",
+    "bytes": 8529,
+    "sha256": "5dda0acf951e25561d5827dee65abdd037ba871572825274126ca808af2057aa"
+  },
+  {
+    "name": "small-deletion-receipt.json",
+    "bytes": 51879,
+    "sha256": "18057505ea84cce419d87893df9df51f68a5bdb3e63764c3ad63890e41c50d9a"
+  },
+  {
+    "name": "small-plan-guard.json",
+    "bytes": 5862,
+    "sha256": "11a352168befb234dbd00bc6cd96c7a5d43ed3227c735e8cc9d4faafe3437837"
+  },
+  {
+    "name": "small-plan.json",
+    "bytes": 51863,
+    "sha256": "dfcb3691b7bcf04190ee002972e0ed8c2770aeeb1ba58ee0d9b057bc00f3182a"
+  },
+  {
+    "name": "small-plan.log",
+    "bytes": 10716,
+    "sha256": "88df413246216d891cbe8521a81f22abcad9a7a1a27bc1fefaa18b170792bb37"
+  },
+  {
+    "name": "storage-accounting.json",
+    "bytes": 1398,
+    "sha256": "969b4f8138ede9f2880922e49d92a344553839988c45f026bc75ea4ade6b670e"
+  },
+  {
+    "name": "worktree-cleanup.json",
+    "bytes": 1750,
+    "sha256": "55a2922e95d7e9eff57aebc44822d2689140463489c546b309dc128c8341d501"
+  },
+  {
+    "name": "worktree-storage-cleanup.lock",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]

@@ -1,0 +1,1 @@
+{"retained_kernel_publication_progress": [{"path": "/tmp/wangly-old-factor-parameters-b1e88253-canary", "files": 1, "bytes": 95, "allocated_bytes": 4096, "large": []}, {"path": "/tmp/wangly-old-factor-parameters-b1e88253-full", "files": 1, "bytes": 101, "allocated_bytes": 4096, "large": []}], "reason": "preserve completed 601-day kernel table publication progress; 196 bytes"}

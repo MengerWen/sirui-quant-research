@@ -1,0 +1,62 @@
+{
+  "utc": "2026-10-10T13:53:51.792146+00:00",
+  "removed_s3_logical_bytes": 8364009910,
+  "added_s3_bytes_measured": 179518447,
+  "metadata_future_reserve_bytes": 1048576,
+  "net_s3_logical_bytes_lower_bound": 8183442887,
+  "audit_directory_bytes": 2101300,
+  "archive_directory_bytes": 177312110,
+  "restore_index_bytes": 58282,
+  "original_s3_guard_bytes": 46755,
+  "groups": {
+    "f40_sources.tar and parts": {
+      "files": 50,
+      "bytes": 5732812800
+    },
+    "episodes.tar": {
+      "files": 12,
+      "bytes": 2028503040
+    },
+    "supports.npz": {
+      "files": 44,
+      "bytes": 436008580
+    },
+    "day_pack.arrow": {
+      "files": 9,
+      "bytes": 128586402
+    },
+    "lambda42.best_R.npz": {
+      "files": 1,
+      "bytes": 17935648
+    },
+    "f16.price_priority_ticks.npz": {
+      "files": 1,
+      "bytes": 39584
+    },
+    "f16.queue_improvement_ratio.npz": {
+      "files": 1,
+      "bytes": 186064
+    },
+    "f31.bottleneck_quality.npz": {
+      "files": 1,
+      "bytes": 453584
+    },
+    "p03.depletion.npz": {
+      "files": 1,
+      "bytes": 683568
+    },
+    "sharded-f40-facts.tar": {
+      "files": 1,
+      "bytes": 6266880
+    },
+    "batch-f40-facts.tar": {
+      "files": 1,
+      "bytes": 6266880
+    },
+    "whole_day-f40-facts.tar": {
+      "files": 1,
+      "bytes": 6266880
+    }
+  },
+  "not_bucket_quota_or_physical_storage_measurement": true
+}

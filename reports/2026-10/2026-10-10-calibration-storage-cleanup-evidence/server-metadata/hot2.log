@@ -1,0 +1,8 @@
+Running as unit: guard-calibration-storage-hot2-20261010-1af39944.scope; invocation ID: 0abaafe873f642dab6dc0751996d64cd
+Traceback (most recent call last):
+  File "/home/wangly/src/calibration-cleanup-20261010T1340Z/scripts/cleanup_calibration_storage.py", line 251, in <module>
+    archive_hot(a.inventory, a.out)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/home/wangly/src/calibration-cleanup-20261010T1340Z/scripts/cleanup_calibration_storage.py", line 194, in archive_hot
+    raise ValueError("hot directory contains symlink")
+ValueError: hot directory contains symlink

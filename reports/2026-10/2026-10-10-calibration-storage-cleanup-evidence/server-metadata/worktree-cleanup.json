@@ -1,0 +1,39 @@
+{
+  "path": "/home/wangly/src/calibration-cleanup-20261010T1340Z",
+  "revision": "a3e027daa03fa02330c0afa63823485a1a45d954",
+  "ignored_inventory": [
+    {
+      "relative": ".local-output/outputs/algobench/reports/guard/calibration-storage-plan-20261010_20261010T132626Z_085c9db94ea14d60b5189b6fd64e8bd2.json",
+      "bytes": 5795,
+      "sha256": "f70b2a1370671945623beca0090fa85fe70381c67102a9e4a37f4be2489cb4ca"
+    },
+    {
+      "relative": ".local-output/scratch/locks/storage_cleanup.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "relative": "lv2_snapshot_workspace/src/__pycache__/sirui_trading_window.cpython-314.pyc",
+      "bytes": 9990,
+      "sha256": "364a5a9df44058aa593ac3a59c1435d453f2a41b76709654b175638f3edb3819"
+    },
+    {
+      "relative": "scripts/__pycache__/_trading_window.cpython-314.pyc",
+      "bytes": 14248,
+      "sha256": "67042ae3c3ce2729defabdd22427758bf3364d817e6049692c0a46f5775293b5"
+    },
+    {
+      "relative": "scripts/__pycache__/cleanup_calibration_storage.cpython-314.pyc",
+      "bytes": 28045,
+      "sha256": "d52cf8bdcf32a65e6dfed3916afb8c5e863e523f09adb4af1c5edc5cbf93be07"
+    },
+    {
+      "relative": "scripts/tests/__pycache__/test_cleanup_calibration_storage.cpython-314.pyc",
+      "bytes": 7923,
+      "sha256": "a36d0e29c890296247e1b426c639112f316c30600b5126c22a80f6bb506b4f61"
+    }
+  ],
+  "removed": true,
+  "active_main_revision": "3efd51f8b62ad304a797ae20cb9ce2b84251228e",
+  "quota_after": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 2757368  10000000 10000000           34374       0       0        \n"
+}
