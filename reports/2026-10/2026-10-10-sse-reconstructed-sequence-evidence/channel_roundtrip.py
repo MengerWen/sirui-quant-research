@@ -114,8 +114,11 @@ def prepare(raw,out,day):
         # Entry positions are compared separately against their original submit messages.
         active=pub['trade'].loc[pub['trade'].channel_no.eq(ch)&pub['trade'].seq.isin(idx.births)].copy()
         active['order_id']=np.where(active.side.eq('B'),active.bid_id,active.ask_id)
-        origin=tables['order'].loc[tables['order'].channel_no.eq(ch)].set_index(['code','order_id']).seq
-        orig=np.array([origin.get((r['_source_code'],int(r['order_id'])),0) for r in active.to_dict('records')],dtype=np.int64)
+        origin=(tables['order'].loc[tables['order'].channel_no.eq(ch),['code','order_id','seq']]
+            .groupby(['code','order_id'],as_index=False,sort=False).seq.min()
+            .rename(columns={'code':'_source_code','seq':'_entry_seq'}))
+        matched=active[['_source_code','order_id']].merge(origin,on=['_source_code','order_id'],how='left',validate='many_to_one')
+        orig=matched['_entry_seq'].fillna(0).to_numpy(np.int64)
         entries=pd.DataFrame(dict(seq=active.seq.to_numpy(np.int64),_orig_seq=orig,_source_code=active._source_code.to_numpy(),table='birth',q=idx.map_sequence(active.seq.to_numpy(np.int64))-1))
         compare=pd.concat([compare,entries],ignore_index=True)
         compare['delta']=compare._orig_seq-compare.q
