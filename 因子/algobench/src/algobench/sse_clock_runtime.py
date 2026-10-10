@@ -7,10 +7,11 @@ import time
 import numpy as np
 
 import pandas as pd
-from .sse_clock import CLOCK_SCHEMA, calibrate_clock_profiles, save_clock_profiles, load_clock_profiles
+from .sse_clock import CLOCK_SCHEMA, DEFAULT_GAP_SECONDS, calibrate_clock_profiles, save_clock_profiles, load_clock_profiles
 from .paths import ensure_reuse_paths
 
 FIELDS = ('seq', 'channel_no', 'code', 'data_time')
+OBSERVATION_FIELDS = (*FIELDS,'seq_min')
 TABLES = ('order', 'trade', 'cancel')
 DEFAULT_REFERENCE_STOCKS_PER_CHANNEL = 3
 POOL_RULE = 'sse-formal-pit-szse-pre0930-top3-per-channel-v3'
@@ -40,7 +41,8 @@ def cutoff_points(frame, day):
 
 
 def frame_hash(frame, day):
-    f=cutoff_points(frame,day).sort_values(list(FIELDS),kind='stable').reset_index(drop=True)
+    from .sse_clock_gaps import compact_observations
+    f=compact_observations(frame,day).sort_values(list(OBSERVATION_FIELDS),kind='stable').reset_index(drop=True)
     return hashlib.sha256(pd.util.hash_pandas_object(f,index=False).values.tobytes()).hexdigest()
 
 
@@ -56,19 +58,23 @@ def message_buckets(frame, day, bucket_seconds):
             for ch,g in during.groupby('channel_no')}
 
 
-def base_identity(day, revision, bucket_seconds, rate_basis='sequence'):
+def base_identity(day, revision, bucket_seconds, rate_basis='sequence',mapping='v3',gap_seconds=DEFAULT_GAP_SECONDS):
     if rate_basis != 'sequence':
         raise ValueError('messages clock basis is incompatible with the native-sequence adapter unit')
+    if mapping not in ('v2','v3') or not np.isfinite(gap_seconds) or gap_seconds<=0:
+        raise ValueError('clock requires v2/v3 mapping and a positive finite gap threshold')
     return dict(schema_version=CLOCK_SCHEMA,date=day,pool_rule=POOL_RULE,segment_seconds=bucket_seconds,code_revision=revision,
-        cutoff_exclusive=f'{day} 09:35:00',fields=list(FIELDS),target_rate_basis=rate_basis)
+        cutoff_exclusive=f'{day} 09:35:00',fields=list(OBSERVATION_FIELDS),target_rate_basis=rate_basis,
+        mapping=mapping,gap_seconds=gap_seconds,within_second_reference='R100-100ms-positive-sequence-channel-median-v1')
 
 
-def bind_clock(path, reference, target, *, day, revision, bucket_seconds=1., resume=False, evidence=None, target_message_rates=None,target_pool_identity=None):
+def bind_clock(path, reference, target, *, day, revision, bucket_seconds=1., resume=False, evidence=None, target_message_rates=None,target_pool_identity=None,
+               mapping='v3',gap_seconds=DEFAULT_GAP_SECONDS):
     """Compare causal input identities before accepting an existing profile."""
     path=Path(path)
     if target_message_rates is not None:
         raise ValueError('messages clock basis is incompatible with the native-sequence adapter unit')
-    identity={**base_identity(day,revision,bucket_seconds),
+    identity={**base_identity(day,revision,bucket_seconds,mapping=mapping,gap_seconds=gap_seconds),
         'input_hashes':dict(reference=frame_hash(reference,day),target=frame_hash(target,day))}
     if target_pool_identity is not None: identity['target_pool_identity']=target_pool_identity
     receipt=path.with_suffix('.identity.json')
@@ -81,7 +87,8 @@ def bind_clock(path, reference, target, *, day, revision, bucket_seconds=1., res
         return load_clock_profiles(path,day=day),identity,True
     if resume:
         raise ValueError('clock resume requires an existing identity')
-    profiles,proof=calibrate_clock_profiles(reference,target,day=day,bucket_seconds=bucket_seconds,target_message_rates=target_message_rates)
+    profiles,proof=calibrate_clock_profiles(reference,target,day=day,bucket_seconds=bucket_seconds,target_message_rates=target_message_rates,
+        mapping=mapping,gap_seconds=gap_seconds)
     path.parent.mkdir(parents=True,exist_ok=True)
     save_clock_profiles(path,profiles,{**proof,**(evidence or {}),'identity':identity})
     receipt.write_text(json.dumps(dict(identity=identity,profile_sha256=hashlib.sha256(path.read_bytes()).hexdigest()),indent=2)+'\n')
@@ -98,13 +105,15 @@ def research_stream(day, codes, *, upper='09:35:00', columns=None, intervals=Non
 
 
 def prepare_daily_clock(day, *, sse_codes, szse_codes, root, revision, bucket_seconds=1., resume=False,
-        target_stream=None, raw_spool=None, reader=research_stream, target_telemetry=None, rate_basis='sequence',target_pool_identity=None):
+        target_stream=None, raw_spool=None, reader=research_stream, target_telemetry=None, rate_basis='sequence',target_pool_identity=None,
+        mapping='v3',gap_seconds=DEFAULT_GAP_SECONDS):
     """Drain SSE once before scoring; retain formal inputs in a local stock spool.
 
     The persisted compact observations are company-server inputs. Resume verifies
     their hashes; a scoring resume also checks newly read SSE against that identity.
     """
-    base_identity(day,revision,bucket_seconds,rate_basis)
+    from .sse_clock_gaps import compact_observations
+    base_identity(day,revision,bucket_seconds,rate_basis,mapping,gap_seconds)
     root=Path(root)
     path=root/'clock.json'
     receipt=path.with_suffix('.identity.json')
@@ -112,7 +121,7 @@ def prepare_daily_clock(day, *, sse_codes, szse_codes, root, revision, bucket_se
         raise ValueError('existing clock requires resume')
     if receipt.exists():
         saved=json.loads(receipt.read_text())
-        base=base_identity(day,revision,bucket_seconds,rate_basis)
+        base=base_identity(day,revision,bucket_seconds,rate_basis,mapping,gap_seconds)
         if target_pool_identity is not None: base['target_pool_identity']=target_pool_identity
         if {k:saved['identity'].get(k) for k in base}!=base:
             raise ValueError('clock cache identity differs from requested date/rule/width/code')
@@ -126,7 +135,7 @@ def prepare_daily_clock(day, *, sse_codes, szse_codes, root, revision, bucket_se
         target=pd.read_parquet(target_path)
         # Check persisted observations and profile before opening a data stream.
         profiles,identity,_=bind_clock(path,reference,target,day=day,revision=revision,
-            bucket_seconds=bucket_seconds,resume=True,target_pool_identity=target_pool_identity)
+            bucket_seconds=bucket_seconds,resume=True,target_pool_identity=target_pool_identity,mapping=mapping,gap_seconds=gap_seconds)
         if target_stream is None:
             return profiles,dict(identity=identity,reused=True,query_telemetry=[],seconds=time.perf_counter()-started)
     parts=[]
@@ -140,13 +149,12 @@ def prepare_daily_clock(day, *, sse_codes, szse_codes, root, revision, bucket_se
             frame=getattr(stock,table)
             raw_rows+=len(frame)
             if not frame.empty:
-                f=cutoff_points(frame,day)
-                parts.append(f.groupby(['code','channel_no','data_time'],sort=False,as_index=False).seq.max())
+                parts.append(compact_observations(frame,day))
             if raw_spool is not None:
                 raw_spool=Path(raw_spool)
                 raw_spool.mkdir(parents=True,exist_ok=True)
                 frame.loc[pd.to_datetime(frame.data_time).lt(f'{day} 09:35:00')].to_parquet(raw_spool/f'{stock.code}-{table}.parquet',index=False)
-    target=pd.concat(parts,ignore_index=True)
+    target=compact_observations(pd.concat(parts,ignore_index=True),day)
     sse_seconds=time.perf_counter()-started
     if not resume:
         # Ranking uses raw row counts, before any equal-timestamp reduction.
@@ -163,8 +171,8 @@ def prepare_daily_clock(day, *, sse_codes, szse_codes, root, revision, bucket_se
             for table in TABLES:
                 f=getattr(stock,table)
                 if not f.empty:
-                    reference_parts.append(cutoff_points(f,day).groupby(['code','channel_no','data_time'],sort=False,as_index=False).seq.max())
-        reference=pd.concat(reference_parts,ignore_index=True)
+                    reference_parts.append(compact_observations(f,day))
+        reference=compact_observations(pd.concat(reference_parts,ignore_index=True),day)
         reference.to_parquet(reference_path,index=False)
         target.to_parquet(target_path,index=False)
     else:
@@ -173,18 +181,20 @@ def prepare_daily_clock(day, *, sse_codes, szse_codes, root, revision, bucket_se
     evidence=dict(reference_codes=selected,sse_codes=list(sse_codes),query_telemetry=telemetry,
         stage_seconds=dict(sse=sse_seconds,reference=time.perf_counter()-started-sse_seconds),target_raw_rows=raw_rows)
     profiles,identity,reused=bind_clock(path,reference,target,day=day,revision=revision,
-        bucket_seconds=bucket_seconds,resume=resume,evidence=evidence,target_pool_identity=target_pool_identity)
+        bucket_seconds=bucket_seconds,resume=resume,evidence=evidence,target_pool_identity=target_pool_identity,mapping=mapping,gap_seconds=gap_seconds)
     result=dict(identity=identity,reused=reused,query_telemetry=telemetry,seconds=time.perf_counter()-started)
     (root/'stage.json').write_text(json.dumps(result,indent=2)+'\n')
     return profiles,result
 
 
 def prepare_saved_daily_clock(day, *, raw_root, reference_path, root, revision,
-                             bucket_seconds=1., resume=False, rate_basis='sequence',target_codes=None,target_pool_identity=None):
+                             bucket_seconds=1., resume=False, rate_basis='sequence',target_codes=None,target_pool_identity=None,
+                             mapping='v3',gap_seconds=DEFAULT_GAP_SECONDS):
     """Clock-only from retained company-server observations, with no reader."""
-    base_identity(day,revision,bucket_seconds,rate_basis)
+    from .sse_clock_gaps import compact_observations
+    base_identity(day,revision,bucket_seconds,rate_basis,mapping,gap_seconds)
     started=time.perf_counter()
-    reference=pd.read_parquet(reference_path,columns=list(FIELDS))
+    reference=pd.read_parquet(reference_path)
     parts=[]
     inputs=[]
     for path in [Path(reference_path),*(Path(raw_root)/f'{t}.parquet' for t in TABLES)]:
@@ -196,12 +206,11 @@ def prepare_saved_daily_clock(day, *, raw_root, reference_path, root, revision,
         if path != Path(reference_path):
             f=pd.read_parquet(path,columns=list(FIELDS))
             if target_codes is not None:f=f.loc[f.code.astype(str).isin(target_codes)]
-            f=cutoff_points(f,day)
-            parts.append(f.groupby(['code','channel_no','data_time'],sort=False,as_index=False).seq.max())
-    target=pd.concat(parts,ignore_index=True)
+            parts.append(compact_observations(f,day))
+    target=compact_observations(pd.concat(parts,ignore_index=True),day)
     output=Path(root)
     profiles,identity,reused=bind_clock(output/'clock.json',reference,target,day=day,revision=revision,
-        bucket_seconds=bucket_seconds,resume=resume,target_pool_identity=target_pool_identity,
+        bucket_seconds=bucket_seconds,resume=resume,target_pool_identity=target_pool_identity,mapping=mapping,gap_seconds=gap_seconds,
         evidence=dict(input_files=inputs,query_telemetry=[],
             reference_codes=sorted(reference.code.unique().tolist()),
             sse_codes=sorted(target_codes if target_codes is not None else target.code.unique().tolist()),

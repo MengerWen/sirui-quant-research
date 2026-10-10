@@ -17,6 +17,8 @@ def main():
     parser.add_argument('--reference-code', action='append', required=True)
     parser.add_argument('--sse-code', action='append', required=True)
     parser.add_argument('--bucket-seconds', type=float, default=DEFAULT_BUCKET_SECONDS)
+    parser.add_argument('--mapping',choices=('v2','v3'),default='v3')
+    parser.add_argument('--gap-seconds',type=float,default=.3)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     now = datetime.now(timezone(timedelta(hours=8)))
@@ -29,7 +31,7 @@ def main():
         raise ValueError('clock collection could cross 08:50; start after 09:35')
     telemetry = []
     profiles, evidence = fetch_clock_profiles(args.date, reference_codes=args.reference_code,
-        sse_codes=args.sse_code, bucket_seconds=args.bucket_seconds,
+        sse_codes=args.sse_code, bucket_seconds=args.bucket_seconds,mapping=args.mapping,gap_seconds=args.gap_seconds,
         telemetry_sink=lambda row:telemetry.append(asdict(row)))
     evidence['query_telemetry'] = telemetry
     args.output.parent.mkdir(parents=True, exist_ok=True)

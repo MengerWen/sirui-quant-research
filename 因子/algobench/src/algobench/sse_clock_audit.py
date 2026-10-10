@@ -32,7 +32,7 @@ def audit_event_distances(raw, reference, *, day, sample_per_channel=10000, seed
     """
     begin, end = pd.Timestamp(f'{day} 09:30:00'), pd.Timestamp(f'{day} 09:35:00')
     raw = raw.loc[raw.data_time.ge(begin) & raw.data_time.lt(end)].copy()
-    seq_profiles, _ = calibrate_clock_profiles(reference, raw, day=day)
+    seq_profiles, _ = calibrate_clock_profiles(reference, raw, day=day,mapping='v2')
     target_rates = channel_rates(raw, day=day)
     ref_rates = channel_rates(reference, day=day)
     stack = np.stack([v['rates'] for v in ref_rates.values()])

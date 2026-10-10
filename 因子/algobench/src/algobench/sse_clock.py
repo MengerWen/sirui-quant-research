@@ -10,7 +10,8 @@ import pandas as pd
 from .sse_order_flow import ClockProfile
 
 DEFAULT_BUCKET_SECONDS = 1.0
-CLOCK_SCHEMA = "sse-sequence-boundary-clock-v2"
+CLOCK_SCHEMA = "sse-sequence-gap-clock-v3"
+DEFAULT_GAP_SECONDS = .3
 
 
 def channel_rates(frame, *, day, start="09:30:00", cutoff="09:35:00", bucket_seconds=DEFAULT_BUCKET_SECONDS):
@@ -65,9 +66,13 @@ def channel_rates(frame, *, day, start="09:30:00", cutoff="09:35:00", bucket_sec
     return result
 
 
-def calibrate_clock_profiles(szse, sse, *, day, bucket_seconds=DEFAULT_BUCKET_SECONDS, target_message_rates=None):
+def calibrate_clock_profiles(szse, sse, *, day, bucket_seconds=DEFAULT_BUCKET_SECONDS, target_message_rates=None,
+                             mapping='v3',gap_seconds=DEFAULT_GAP_SECONDS):
     if target_message_rates is not None:
         raise ValueError('messages clock basis is incompatible with the native-sequence adapter unit')
+    if mapping not in ('v2','v3') or not np.isfinite(gap_seconds) or gap_seconds<=0:
+        raise ValueError('clock requires v2/v3 mapping and a positive finite gap threshold')
+    sse=sse.reset_index(drop=True)
     reference = channel_rates(szse, day=day, bucket_seconds=bucket_seconds)
     target = channel_rates(sse, day=day, bucket_seconds=bucket_seconds)
     stack = np.stack([v['rates'] for v in reference.values()])
@@ -85,13 +90,53 @@ def calibrate_clock_profiles(szse, sse, *, day, bucket_seconds=DEFAULT_BUCKET_SE
         evidence[channel] = dict(sse_rate=value['default'], reference_rate=ref_default,
                                  fallback_buckets=np.flatnonzero(~good).tolist(),
                                  covered_seconds=value['covered_seconds'].tolist())
+    if mapping=='v3':
+        from .sse_clock_gaps import channel_curve,reference_clocks,cumulative_reference
+        begin=pd.Timestamp(f'{day} 09:30:00')
+        stamps=pd.to_datetime(sse.data_time)
+        if isinstance(stamps.dtype,pd.DatetimeTZDtype):stamps=stamps.dt.tz_convert('Asia/Shanghai').dt.tz_localize(None)
+        batches=sse.loc[stamps.ge(begin)&stamps.lt(f'{day} 09:35:00')].copy()
+        batches['data_time']=stamps.loc[batches.index]
+        for name in ('seq','channel_no'):batches[name]=pd.to_numeric(batches[name],errors='raise').astype('int64')
+        minima=pd.to_numeric(batches['seq_min'] if 'seq_min' in batches else batches.seq,errors='raise')
+        if minima.isna().any() or not minima.eq(minima.astype('int64')).all():raise ValueError('invalid timestamp minimum sequence')
+        batches['seq_min']=minima.astype('int64')
+        if batches.seq_min.gt(batches.seq).any():raise ValueError('timestamp minimum sequence exceeds maximum')
+        clock=None
+        for channel,p in profiles.copy().items():
+            curve=channel_curve(batches,day,channel)
+            times=(curve.index-begin).total_seconds().to_numpy()
+            selected=np.flatnonzero(np.diff(times)>=gap_seconds-1e-12)
+            gaps=[]
+            if len(selected):
+                if clock is None:clock=reference_clocks(szse,day,bucket_seconds)
+                edges=np.arange(len(p.native_boundaries))*bucket_seconds
+                nodes={float(t):(float(s),float(z)) for t,s,z in zip(edges,p.native_boundaries,p.equivalent_boundaries)}
+                for i in selected:
+                    left,right=times[i],times[i+1]
+                    s1,s2=int(curve.seq.iloc[i]),int(curve.seq_min.iloc[i+1])
+                    if s2<=s1:raise ValueError(f'channel {channel} gap endpoint sequences must increase strictly')
+                    z1,z2=float(cumulative_reference(left,clock)),float(cumulative_reference(right,clock))
+                    # No observations exist inside a publishing gap. Its native
+                    # slots bridge the last batch maximum and next batch minimum;
+                    # the elapsed reference mass is assigned by this convention.
+                    for t in edges[(edges>=left)&(edges<=right)]:
+                        nodes[float(t)]=(s1+(t-left)/(right-left)*(s2-s1),float(cumulative_reference(t,clock,'R1s')))
+                    nodes[float(left)]=(s1,z1);nodes[float(right)]=(s2,z2)
+                    gaps.append(dict(start_seconds=float(left),end_seconds=float(right),
+                        sequence_before_max=s1,sequence_after_min=s2,reference_increment=z2-z1))
+                values=[nodes[t] for t in sorted(nodes)]
+                profiles[channel]=ClockProfile(p.start,p.bucket_seconds,tuple(v[0] for v in values),tuple(v[1] for v in values),p.default)
+            evidence[channel]['gap_nodes']=gaps
     return profiles, dict(day=day, cutoff_exclusive=f"{day} 09:35:00",
-                         estimator='sequence-boundary-integral-map',
+                         estimator='sequence-gap-node-integral-map' if mapping=='v3' else 'sequence-boundary-integral-map',
+                         mapping=mapping,gap_seconds=gap_seconds,within_second_reference='R100',
                          reference_channels=list(reference), target_channels=evidence,
                          target_rate_basis='sequence')
 
 
-def fetch_clock_profiles(day, *, reference_codes, sse_codes, bucket_seconds=DEFAULT_BUCKET_SECONDS, telemetry_sink=None):
+def fetch_clock_profiles(day, *, reference_codes, sse_codes, bucket_seconds=DEFAULT_BUCKET_SECONDS, telemetry_sink=None,
+                         mapping='v3',gap_seconds=DEFAULT_GAP_SECONDS):
     """Read bounded single-day pages of only the four clock fields through the gateway."""
     from .paths import ensure_reuse_paths
     ensure_reuse_paths()
@@ -111,11 +156,11 @@ def fetch_clock_profiles(day, *, reference_codes, sse_codes, bucket_seconds=DEFA
             for table in tables:
                 frame = getattr(stock, table)
                 if not frame.empty:
-                    points.append(frame.groupby(['channel_no', 'data_time'], as_index=False, sort=False)['seq'].max())
+                    points.append(frame.groupby(['channel_no', 'data_time'], as_index=False, sort=False).agg(seq=('seq','max'),seq_min=('seq','min')))
         if not points:
             raise ValueError("clock pool returned no pre-cutoff sequence points")
         frames.append(pd.concat(points, ignore_index=True))
-    profiles, evidence = calibrate_clock_profiles(*frames, day=day, bucket_seconds=bucket_seconds)
+    profiles, evidence = calibrate_clock_profiles(*frames, day=day, bucket_seconds=bucket_seconds,mapping=mapping,gap_seconds=gap_seconds)
     evidence.update(reference_codes=list(reference_codes), sse_codes=list(sse_codes))
     return profiles, evidence
 
@@ -135,6 +180,9 @@ def load_clock_profiles(path, *, day):
         raise ValueError("clock profile schema/date differs from the stock-day")
     if document['evidence'].get('cutoff_exclusive') != f"{day} 09:35:00":
         raise ValueError("clock profile must exclude data at and after 09:35")
+    proof=document['evidence']
+    if proof.get('mapping') not in ('v2','v3') or not isinstance(proof.get('gap_seconds'),(int,float)) or not np.isfinite(proof['gap_seconds']) or proof['gap_seconds']<=0:
+        raise ValueError('clock profile requires its mapping and gap threshold identity')
     profiles = {int(k):ClockProfile(p['start'], p['bucket_seconds'], tuple(p['native_boundaries']),
                                   tuple(p['equivalent_boundaries']), p['default'])
                 for k,p in document['channels'].items()}

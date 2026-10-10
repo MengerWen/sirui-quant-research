@@ -13,7 +13,9 @@ def compact_observations(frame, day):
     frame = frame.reset_index(drop=True)
     points = cutoff_points(frame, day)
     if 'seq_min' in frame:
-        points['seq_min'] = pd.to_numeric(frame.loc[points.index, 'seq_min'], errors='raise').astype('int64')
+        values=pd.to_numeric(frame.loc[points.index,'seq_min'],errors='raise')
+        if values.isna().any() or not values.eq(values.astype('int64')).all():raise ValueError('invalid timestamp minimum sequence')
+        points['seq_min']=values.astype('int64')
     else:
         points['seq_min'] = points.seq
     if points.seq_min.gt(points.seq).any():
@@ -31,14 +33,17 @@ def channel_curve(points, day, channel):
     return curve
 
 
-def reference_clocks(reference, day):
+def reference_clocks(reference, day, bucket_seconds=1.):
     """R100 preserves v2 second totals and redistributes them within the second.
 
     Positive native sequence increments, interpolated at 100 ms boundaries,
     determine the median channel shape. A zero-mass second has no measured
     shape and uses ten equal shares of its unchanged v2 total.
     """
-    coarse = channel_rates(reference, day=day)
+    micro_count = round(bucket_seconds/.1)
+    if micro_count < 1 or not np.isclose(micro_count*.1,bucket_seconds):
+        raise ValueError('R100 clock bucket must be a multiple of 100 ms')
+    coarse = channel_rates(reference, day=day,bucket_seconds=bucket_seconds)
     fine = channel_rates(reference, day=day, bucket_seconds=.1)
     stack = np.stack([v['rates'] for v in coarse.values()])
     default = float(np.median([v['default'] for v in coarse.values()]))
@@ -46,15 +51,15 @@ def reference_clocks(reference, day):
                       if np.any(np.isfinite(c) & (c > 0)) else default for c in stack.T])
     increments = np.stack([np.maximum(np.diff(v['sequence_boundaries']), 0) for v in fine.values()])
     median = np.array([np.median(c[c > 0]) if np.any(c > 0) else 0. for c in increments.T])
-    masses = median.reshape(300, 10)
+    masses = median.reshape(round(300/bucket_seconds), micro_count)
     totals = masses.sum(axis=1)
-    shares = np.divide(masses, totals[:, None], out=np.full_like(masses, .1), where=totals[:, None] > 0)
-    coarse_prefix = np.r_[0., np.cumsum(rates)]
+    shares = np.divide(masses, totals[:, None], out=np.full_like(masses, 1/micro_count), where=totals[:, None] > 0)
+    coarse_prefix = np.r_[0., np.cumsum(rates)*bucket_seconds]
     # Preserve exact stored second anchors rather than accumulating float drift.
-    fine_prefix = (coarse_prefix[:-1, None] + np.cumsum(shares * rates[:, None], axis=1)).ravel()
+    fine_prefix = (coarse_prefix[:-1, None] + np.cumsum(shares * (rates*bucket_seconds)[:, None], axis=1)).ravel()
     fine_prefix = np.r_[0., fine_prefix]
-    fine_prefix[::10] = coarse_prefix
-    return dict(rates=rates, R1s=coarse_prefix, R100=fine_prefix,
+    fine_prefix[::micro_count] = coarse_prefix
+    return dict(rates=rates, R1s=coarse_prefix, R100=fine_prefix,bucket_seconds=bucket_seconds,
                 zero_shape_seconds=np.flatnonzero(totals == 0).tolist(), reference_channels=list(coarse))
 
 
@@ -62,7 +67,7 @@ def cumulative_reference(seconds, clock, kind='R100'):
     seconds = np.asarray(seconds, dtype=float)
     if np.any(~np.isfinite(seconds)) or np.any(seconds < 0) or np.any(seconds > 300):
         raise ValueError('reference time outside the causal five-minute window')
-    width = .1 if kind == 'R100' else 1. if kind == 'R1s' else None
+    width = .1 if kind == 'R100' else clock.get('bucket_seconds',1.) if kind == 'R1s' else None
     if width is None:
         raise ValueError('unknown reference clock')
     return np.interp(seconds, np.arange(len(clock[kind])) * width, clock[kind])
