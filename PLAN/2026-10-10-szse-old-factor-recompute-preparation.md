@@ -2,7 +2,7 @@
 
 **Goal：** 为在分组核尺度下重算深市老因子做好全部准备：按股票日绑定 θ、在新核下重估依赖核尺度的结构参数、生成新的运行参数，并用新参数完成因子计算的就绪试算和测速。本计划**不启动 601 日正式因子计算**，正式计算另起计划。
 
-**Architecture：** ① 由参数包生成“股票日 → 六核 θ”参数表；② 因子引擎和结构定标在每个股票日开始前绑定该股票日的 θ，原公式里凡用到核尺度的地方（权重、回看窗口、候选上限）都随之变化，并用一天真实数据回归确认绑定无误；③ 在 601 个交易日上重建结构观测，重估六组结构参数，与 R19 中不依赖核尺度的三组合成运行参数 v2；④ 用 v2 在普通日和压力日上试算因子库并测速，形成正式计算的交接材料。每个重计算阶段之前都有测速关卡。
+**Architecture：** ① 由参数包生成“股票日 → 六核 θ”参数表；② 因子引擎和结构定标在每个股票日开始前绑定该股票日的 θ，原公式里凡用到核尺度的地方（权重、回看窗口、候选上限）都随之变化，并用一天真实数据回归确认绑定无误；③ 在 601 个交易日上重建结构观测，重估六组核相关结构参数及核无关的 f85，与 R19 的 z12、λ_RV 合成运行参数 v2；④ 用 v2 在普通日和压力日上试算因子库并测速，形成正式计算的交接材料。每个重计算阶段之前都有测速关卡。
 
 **Tech Stack：** Python 3.14.4、pandas、NumPy、PyArrow、`snapshot.query_plan.QueryPlan.for_research`、`scripts/run_guarded.py`、pytest。
 
@@ -14,7 +14,7 @@
 |---|---|
 | 核尺度 | 参数包 `grouped_kernel_scales_szse_v1`：本地 `reports/2026-10/2026-10-10-grouped-kernel-calibration-v1-evidence/pack/`，服务器 `/home/wangly/hdd-store/outputs/sirui/formal-results/grouped-kernel-scales-szse-v1`。使用前核对参数包清单中的文件哈希 |
 | θ 联动 | 每个股票日的 θ 代入原公式中所有用到核尺度的地方，包括回看窗口 `(−ln 0.01)^(1/p) × θ_wall`（p=1 时约 4.6 倍）、F40 候选上限中的 θ_price、θ_qty 倍数，以及配对、评分、响应、链条中的全部核尺度。不保留旧窗口，覆盖率变化如实报告 |
-| 结构参数 | 在新核下重估 `f16_priority_scales`、`f31_bottleneck_threshold`、`f40_matching_gates`（含 θ40_L）、`lambda40`、`lambda42`、`p03_depletion_scale`。`f85_depth_scale`、`z12_depth_scales`、`lambda_RV` 不依赖核尺度，沿用 R19。结构参数本身不分组，估计合同、口径和估计顺序与 R19 相同 |
+| 结构参数 | 在新核下重估 `f16_priority_scales`、`f31_bottleneck_threshold`、`f40_matching_gates`（含 θ40_L）、`lambda40`、`lambda42`、`p03_depletion_scale`。`f85_depth_scale` 不依赖核尺度，按研究者 2026-10-10 决定在 601 日重估，沿用 R19 的正值加权中位数、exchange_board_liquidity 分组、50 股票日门槛和回退顺序；板块使用当日信息，覆盖全期全部股票。`z12_depth_scales`、`lambda_RV` 原样沿用 R19 并校验来源哈希。其余六组仍不分组，估计合同、口径和顺序与 R19 相同 |
 | 依赖依据 | `collect_structural_calibration_observations`：f16 的 priority edges 与 f31 的 edges 由核评分选出；F40 候选上限与匹配、λ40 的 W、λ42 的 BBO 响应、p03 的耗尽都直接使用 θ；f85、z12、λ_RV 只用盘口深度或事件状态 |
 | 结构定标日期 | 全部 601 个交易日：`因子/algobench/configs/open5m_calibration_dates_full_2024_2026q2_v1.txt`，SHA-256 `1f270570…68b1`。R19 用 200 个选定日纯属当时的算力限制；改用全期后与核尺度、因子全期一致，F40 的高分位门限有三倍数据支撑。测速外推未达标且优化后仍不达标时，由研究者决定是否改回 200 日清单（`open5m_calibration_dates_l1_regime_2024_2026q2_v1.txt`） |
 | R19 来源 | 本地 `reports/2026-09/2026-09-21-end-to-end-leakage-audit-evidence/runtime_parameters.json`，内容身份 `40513893b34f31abf82ea5c7e54aa5d3be15456169e05ef0a52cd84f68826f27` |
@@ -69,7 +69,7 @@ scratch 放在 `$SIRUI_SCRATCH_ROOT/<阶段名>/<RUN_ID>`，热文件和高频�
 
 **Files：** 视 Task 0 清单修改 `formal_engine`、`formal_structural_binding`、`formal_structural_calibration`、`formal_panel` 及相关消费模块，`scripts/run_open5m_raw_bank.py`、`scripts/run_open5m_selected_date_calibration.py`；新增对应测试。
 
-1. **运行参数合同 v2。** 新增 `validate_runtime_parameters_v2`：核尺度部分引用参数表（目录、manifest 哈希、参数包哈希），不再是六个全局数值；结构部分九组参数逐组记录来源（`grouped_v1_estimate` 或 `r19`）和估计所用日期集合及哈希。原有 v1 合同和校验保留不变，历史运行仍可复核。
+1. **运行参数合同 v2。** 新增 `validate_runtime_parameters_v2`：核尺度部分引用参数表（目录、manifest 哈希、参数包哈希），不再是六个全局数值；结构部分九组参数逐组记录来源（六组核相关参数为 `grouped_v1_estimate`，f85 为 `601d_kernel_independent_estimate`，说明“601 日重估、与核尺度无关”；z12、λ_RV 为 `r19`）和估计所用日期集合及哈希。原有 v1 合同和校验保留不变，历史运行仍可复核。
 2. **绑定。** 每个股票日开始计算前，从参数表查出该股票日的六个 θ，用它构造该股票日的评分、配对、上下文、响应、F40、p03 等参数对象。不能在跨股票共享的对象上原地修改。参数表缺少宇宙中的某个股票日时直接报错，不使用默认值。
 3. **缓存身份。** F40 匹配缓存、评分工作区等的缓存键包含该股票日 θ 组合或参数表哈希；旧缓存不得复用。
 4. **取数切换。** `run_open5m_raw_bank.py` 改为通过 `research_queries=True` 走 `QueryPlan.for_research`，取数参数按 `compute-efficiency.md` 的默认值。
@@ -84,7 +84,7 @@ scratch 放在 `$SIRUI_SCRATCH_ROOT/<阶段名>/<RUN_ID>`，热文件和高频�
 
 1. **测速关卡。** 用 `--collection-only-date` 依次只算 2025-04-02（普通日）和 2024-12-30（极端日），分阶段记录墙钟、峰值内存和每天写出的观测包大小。结合 R19 的逐日耗时分布（单日墙钟中位数 94 秒、均值 155 秒、p90 277 秒、最大 2,236 秒；200 日总墙钟 11,623 秒，日期之间有重叠）估算 601 日总时长和存储量，写明估算方法。门槛（计划默认值，研究者另有要求时以研究者为准）：601 日总时长外推 ≤ 15 小时；峰值内存 ≤ 90 GiB 且无 OOM。存储量只报告，不设门槛。未达标时先优化代码再复测，优化前后同一天的观测包须逐值相同；不得抽样、改日期或改估计合同。优化后仍未达标则停下报告，由研究者决定继续 601 日还是改回 200 日。
 2. **全量采集。** 同一 revision、同一组运行参数采集全部 601 天的结构观测，按日恢复。运行会跨过交易日早盘，guard 自动冻结、解冻。
-3. **跨日估计。** 按 R19 的合同与顺序重估第 1 节列出的六组参数（包括 F40 分阶段估计），f85、z12、λ_RV 直接取 R19 值，生成 `runtime_parameters_v2.json`，并通过 v2 合同校验。
+3. **跨日估计。** 按 R19 的合同与顺序重估第 1 节列出的六组参数（包括 F40 分阶段估计），f85 按原分组合同在 601 日重估，z12、λ_RV 直接取 R19 值，生成 `runtime_parameters_v2.json`，并通过 v2 合同校验。
 4. **验收（副产品）。** 估计流程自带的合同与一致性检查全部通过；输出一张“参数名 / R19 值 / 新值 / 变化比例”的对照表，以及各支持的观测数与 R19 的对照。只报告，不按变化幅度判定失败。
 
 ### Task 4：因子计算就绪试算（wangly，两天）
@@ -110,3 +110,5 @@ scratch 放在 `$SIRUI_SCRATCH_ROOT/<阶段名>/<RUN_ID>`，热文件和高频�
 - 结构参数新旧对照表；
 - 就绪试算的耗时、新旧因子对照统计和正式计算外推时长；
 - 计划没有写明、由执行者选定的全部默认值。
+
+研究者 2026-10-10 补充：两日就绪试算的新旧因子差异同时包含新核、六组核相关结构参数和 f85 的变化。可独立关闭 z12 与 λ_RV 日支持时，以两日金丝雀证明其余支持数组哈希和计数逐值相同；不能分离则继续采集但不参与估计。

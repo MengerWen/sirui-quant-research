@@ -55,6 +55,24 @@ def test_depth_aggregation_releases_stock_supports_before_group_quantiles(monkey
     assert result["group_scales"]["global"] == {"global": 2.}
 
 
+def test_f85_groups_each_stock_day_by_its_point_in_time_board(monkeypatch):
+    builder = _load(BUILDER_PATH, "selected_f85_point_in_time")
+    def selected(path, support_id, *, kinds):
+        board, value = ("MainBoard", 20000.) if path.name == "first" else ("GEM", 5100.)
+        return {"stock_metadata": {"000001": {"exchange": "XSHE", "board": board, "liquidity": "global"}}}, [
+            ("stock", "000001", reduce_stock_day(np.asarray([value])))]
+    monkeypatch.setattr(builder, "_selected_runs", selected)
+    depth = builder._depth_statistics([
+        {"date": "2024-01-02", "pack_path": Path("first")},
+        {"date": "2024-01-03", "pack_path": Path("second")}], builder.F85_SUPPORT, include_stock_scales=False)
+    assert depth["group_scales"]["exchange_board"] == {"XSHE|MainBoard": 20000., "XSHE|GEM": 5100.}
+    assert depth["metadata_history"]["000001"][0]["board"] == "MainBoard"
+    assert depth["metadata_history"]["000001"][1]["board"] == "GEM"
+    assert set(depth["metadata_by_group"]) == {"XSHE|MainBoard|global", "XSHE|GEM|global"}
+    for board in ("MainBoard", "GEM"):
+        assert depth["group_quality"]["exchange_board"]["XSHE|" + board]["eligible_stock_days"] == 1
+
+
 def _load(path: Path, name: str):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
@@ -166,7 +184,7 @@ def test_selected_date_file_requires_exact_hash_count_uniqueness_and_order(tmp_p
     ) == ("2026-04-21", "2026-04-22")
 
 
-def test_r19_groups_are_preserved_without_depth_or_volatility_aggregation(
+def test_f85_is_estimated_and_r19_z12_and_volatility_are_preserved(
     runtime_fixture, tmp_path, monkeypatch,
 ):
     _, _, r19_path, r19, _ = runtime_fixture
@@ -188,13 +206,15 @@ def test_r19_groups_are_preserved_without_depth_or_volatility_aggregation(
     observed = []
 
     def aggregate(path, support_ids, *, kinds):
-        assert not isinstance(support_ids, str)
-        assert not set(support_ids) & builder.R19_REUSED_SUPPORTS
-        observed.append(tuple(support_ids))
+        names = (support_ids,) if isinstance(support_ids, str) else tuple(support_ids)
+        assert not set(names) & builder.R19_REUSED_SUPPORTS
+        observed.append(names)
         return original(path, support_ids, kinds=kinds)
 
-    def depth(*args, **kwargs):
-        raise AssertionError("R19 groups are supplied by the validated runtime")
+    original_depth = builder._depth_statistics
+    def depth(rows, support_id, **kwargs):
+        assert support_id == builder.F85_SUPPORT
+        return original_depth(rows, support_id, **kwargs)
 
     monkeypatch.setattr(builder, "_selected_runs", aggregate)
     monkeypatch.setattr(builder, "_depth_statistics", depth)
@@ -207,7 +227,7 @@ def test_r19_groups_are_preserved_without_depth_or_volatility_aggregation(
         expected = (r19["structural_calibration"]["parameter_groups"][name]
                     if name in reused["group_ids"] else baseline["parameter_groups"][name])
         assert actual["parameter_groups"][name] == expected
-    assert len(observed) == 1
+    assert len(observed) == 2
     assert set(observed[0]) == set(SUPPORT_IDS) - builder.R19_REUSED_SUPPORTS
     assert acceptance["checks"]["all_required_supports_nonempty"]
     assert acceptance["checks"]["r19_groups_preserved_exactly"]

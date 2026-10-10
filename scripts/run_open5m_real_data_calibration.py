@@ -737,7 +737,8 @@ def reuse_depth_day_supports(pack, root):
     source_path = root / "daily_supports" / f"date={pack['date']}" / "day_pack.arrow"
     if _sha256_file(source_path) != entry["sha256"]:
         raise ValueError("depth source pack hash mismatch")
-    for name in GROUPED_SUPPORT_IDS:
+    reused_ids = ("z12.bid_top5_depth", "z12.ask_top5_depth")
+    for name in reused_ids:
         old, runs = _selected_runs(source_path, name, kinds=("support", "grouped", "stock"))
         for key in ("date", "universe_hash", "stock_metadata", "stock_day_count", "evidence_stock_day_count", "rows"):
             if old[key] != pack[key]:
@@ -751,7 +752,7 @@ def reuse_depth_day_supports(pack, root):
         pack["grouped_supports"][name] = {group: run for kind, group, run in runs if kind == "grouped"}
         pack["stock_supports"][name] = {group: run for kind, group, run in runs if kind == "stock"}
         pack["coverage"][name] = old["coverage"][name]
-    pack["reused_supports"] = {"support_ids": list(GROUPED_SUPPORT_IDS), "source_revision": old["business_revision"],
+    pack["reused_supports"] = {"support_ids": list(reused_ids), "source_revision": old["business_revision"],
         "source_numerical_revision": numerical_revision, "source_path": str(source_path),
         "source_sha256": entry["sha256"], "bundle_sha256": _sha256_file(bundle_path),
         "observation_contract": "causal_prestate_positive_depth_equal_stock_day_v1"}
@@ -835,6 +836,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             parameters=parameters,
             kernel_parameter_table=kernel_identity.get("parameter_table") if kernel_identity else None,
             reuse_depth_supports=reuse_root is not None,
+            skip_r19_only_supports=bool(section.get("skip_r19_only_supports", False)),
             f40_source_root=(hot_progress_root(args.output_root, args.scratch_root) / "f40_sources") if section.get("f40_staged_calibration") else None,
         ),
     )

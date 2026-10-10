@@ -724,6 +724,7 @@ class StructuralCalibrationConsumer:
     parameters: StructuralCalibrationParameters = StructuralCalibrationParameters()
     f40_source_root: Path | None = None
     reuse_depth_supports: bool = False
+    skip_r19_only_supports: bool = False
     kernel_parameter_table: Mapping[str, object] | None = None
 
     def stock_day_parameters(self, date, code):
@@ -809,7 +810,8 @@ class StructuralCalibrationConsumer:
             str(item.code).zfill(6), StockMetadata("XSHE", "unknown", "global")
         )
         observations = collect_structural_calibration_observations(
-            events, artifacts, metadata, parameters=parameters, staged_f40=self.f40_source_root is not None, reuse_depth=self.reuse_depth_supports
+            events, artifacts, metadata, parameters=parameters, staged_f40=self.f40_source_root is not None,
+            reuse_depth=self.reuse_depth_supports, skip_r19_only_supports=self.skip_r19_only_supports
         )
         f40_source = None
         gap_supports = {}

@@ -53,7 +53,7 @@ MIN_Z12_STOCK_DAYS = 20
 MIN_GROUP_STOCK_DAYS = 50
 F85_SUPPORT = "f85.two_sided_best_depth"
 Z12_SUPPORTS = ("z12.bid_top5_depth", "z12.ask_top5_depth")
-R19_REUSED_SUPPORTS = frozenset((F85_SUPPORT, *Z12_SUPPORTS, "lambda_RV.v32"))
+R19_REUSED_SUPPORTS = frozenset((*Z12_SUPPORTS, "lambda_RV.v32"))
 
 
 def canonical_bytes(value: object) -> bytes:
@@ -332,6 +332,8 @@ def _depth_statistics(
 ) -> dict[str, object]:
     stock_runs: dict[str, list[WeightedSupportRun]] = defaultdict(list)
     metadata_by_stock: dict[str, dict[str, object]] = {}
+    metadata_history: dict[str, list[dict[str, object]]] = defaultdict(list)
+    metadata_by_group: dict[str, dict[str, object]] = {}
     group_day_runs: dict[str, dict[str, list[WeightedSupportRun]]] = {
         level: defaultdict(list)
         for level in (
@@ -353,9 +355,11 @@ def _depth_statistics(
             if not isinstance(metadata, Mapping):
                 raise ValueError("day pack stock metadata entry is invalid")
             normalized = {key: str(metadata[key]) for key in ("exchange", "board", "liquidity")}
-            previous = metadata_by_stock.setdefault(str(code), normalized)
-            if previous != normalized:
-                raise ValueError(f"stock grouping metadata changed across selected dates: {code}")
+            code = str(code)
+            if metadata_by_stock.get(code) != normalized:
+                metadata_history[code].append({"date": str(row.get("date", "")), **normalized})
+            metadata_by_stock[code] = normalized
+            metadata_by_group[_group_keys(normalized)["exchange_board_liquidity"]] = normalized
         by_level: dict[str, dict[str, list[WeightedSupportRun]]] = {
             level: defaultdict(list) for level in group_day_runs
         }
@@ -417,6 +421,8 @@ def _depth_statistics(
         "group_scales": group_scales,
         "group_quality": group_quality,
         "metadata_by_stock": metadata_by_stock,
+        "metadata_by_group": metadata_by_group,
+        "metadata_history": {code: history for code, history in metadata_history.items() if len(history) > 1},
     }
 
 
@@ -652,43 +658,37 @@ def build_selected_date_bundle(
 
     if reused_source is not None:
         groups.update(reused_groups)
-    else:
-        f85 = _depth_statistics(rows, F85_SUPPORT, include_stock_scales=False)
-        f85_assignments: dict[str, dict[str, object]] = {}
-        f85_fallbacks: Counter[str] = Counter()
-        full_groups = sorted(
-            {
-                _group_keys(metadata)["exchange_board_liquidity"]
-                for metadata in f85["metadata_by_stock"].values()
-            }
-        )
-        representative = {
-            _group_keys(metadata)["exchange_board_liquidity"]: metadata
-            for metadata in f85["metadata_by_stock"].values()
+    f85 = _depth_statistics(rows, F85_SUPPORT, include_stock_scales=False)
+    f85_assignments: dict[str, dict[str, object]] = {}
+    f85_fallbacks: Counter[str] = Counter()
+    representative = f85["metadata_by_group"]
+    full_groups = sorted(representative)
+    for key in full_groups:
+        level, source_key, scale = _resolve_group_fallback(representative[key], f85)
+        f85_fallbacks[level] += 1
+        f85_assignments[key] = {
+            "theta_D_f85": scale,
+            "source_level": level,
+            "source_key": source_key,
         }
-        for key in full_groups:
-            level, source_key, scale = _resolve_group_fallback(representative[key], f85)
-            f85_fallbacks[level] += 1
-            f85_assignments[key] = {
-                "theta_D_f85": scale,
-                "source_level": level,
-                "source_key": source_key,
-            }
-        groups["f85_depth_scale"] = _group_result(
-            "f85_depth_scale",
-            "positive_weighted_median_preregistered_fallback_v1",
-            {
-                "theta_D_f85_by_exchange_board_liquidity": f85_assignments,
-                "group_depth_scales": f85["group_scales"],
-                "stock_metadata": f85["metadata_by_stock"],
-                "minimum_group_stock_days": MIN_GROUP_STOCK_DAYS,
-            },
-            {
-                "global": quality[F85_SUPPORT],
-                "groups": f85["group_quality"],
-            },
-            fallback_counts=f85_fallbacks,
-        )
+    groups["f85_depth_scale"] = _group_result(
+        "f85_depth_scale",
+        "positive_weighted_median_preregistered_fallback_v1",
+        {
+            "theta_D_f85_by_exchange_board_liquidity": f85_assignments,
+            "group_depth_scales": f85["group_scales"],
+            "stock_metadata": f85["metadata_by_stock"],
+            "minimum_group_stock_days": MIN_GROUP_STOCK_DAYS,
+        },
+        {
+            "global": quality[F85_SUPPORT],
+            "groups": f85["group_quality"],
+        },
+        fallback_counts=f85_fallbacks,
+    )
+    if f85["metadata_history"]:
+        groups["f85_depth_scale"]["values"]["stock_metadata_history"] = f85["metadata_history"]
+    if reused_source is None:
         groups["lambda_RV"] = _group_result(
             "lambda_RV",
             "spread_normalized_contiguous_32s_positive_weighted_p10_v1",

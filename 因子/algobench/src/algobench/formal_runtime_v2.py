@@ -16,7 +16,14 @@ from .grouped_kernel_calibration import file_sha256
 
 RUNTIME_SCHEMA_V2 = "formal_open5m_runtime_parameters_v2"
 REESTIMATED_GROUPS = frozenset({"f16_priority_scales", "f31_bottleneck_threshold", "f40_matching_gates",
-                               "lambda40", "lambda42", "p03_depletion_scale"})
+                               "lambda40", "lambda42", "p03_depletion_scale", "f85_depth_scale"})
+F85_SOURCE = "601d_kernel_independent_estimate"
+
+
+def structural_group_source(group, *, regression=False):
+    if regression or group not in REESTIMATED_GROUPS:
+        return "r19"
+    return F85_SOURCE if group == "f85_depth_scale" else "grouped_v1_estimate"
 
 
 def date_inventory_hash(dates):
@@ -43,10 +50,12 @@ def structural_binding_v2(document):
     regression = document.get("binding_regression_only") is True
     for group in PARAMETER_GROUP_IDS:
         origin = document["group_sources"][group]
-        expected_source = "r19" if regression or group not in REESTIMATED_GROUPS else "grouped_v1_estimate"
+        expected_source = structural_group_source(group, regression=regression)
         dates = origin.get("dates", [])
         if origin.get("source") != expected_source or dates != sorted(set(dates)):
             raise ValueError(f"invalid structural group source: {group}")
+        if expected_source == F85_SOURCE and origin.get("description") != "601 日重估、与核尺度无关":
+            raise ValueError("invalid f85 source description")
         count = 200 if expected_source == "r19" else 601
         validate_date_inventory(count, origin.get("dates_sha256"))
         if len(dates) != count or date_inventory_hash(dates) != origin["dates_sha256"]:
@@ -121,8 +130,10 @@ def build_runtime_parameters_v2(table_reference, structural, r19_path, *, window
     for group in PARAMETER_GROUP_IDS:
         reused = binding_regression_only or group not in REESTIMATED_GROUPS
         dates = r19["structural_calibration"]["dates"] if reused else structural["dates"]
-        sources[group] = {"source": "r19" if reused else "grouped_v1_estimate", "dates": list(dates),
+        sources[group] = {"source": structural_group_source(group, regression=binding_regression_only), "dates": list(dates),
                           "dates_sha256": date_inventory_hash(dates)}
+        if sources[group]["source"] == F85_SOURCE:
+            sources[group]["description"] = "601 日重估、与核尺度无关"
     gate = CandidateGateConfig(pair_horizon_seconds=3.11, quantity_gate_fraction=.1, response_lookback_seconds=3.11)
     result = {"schema_version": RUNTIME_SCHEMA_V2, "kernel_parameter_table": deepcopy(table_reference),
               "kernel_calibration": {"dates": table.manifest["dates"], "input_manifest_hash": table_reference["manifest_sha256"]},

@@ -26,14 +26,16 @@ def test_depth_reuse_preserves_exact_weights_and_rejects_changed_universe(tmp_pa
     (root / "final_acceptance.json").write_text(json.dumps({"passed": True, "bundle_sha256": runner._sha256_file(root / "calibration_bundle.json")}))
     old = runner._read_day_pack_arrow(Path(entry["path"]), materialize=True)
     payload = _payload(day, "000001", .7)
-    payload["supports"] = {name: value for name, value in payload["supports"].items() if name not in (*GROUPED_SUPPORT_IDS, *F40_STAGED_SUPPORT_IDS)}
-    payload["grouped_supports"] = {}
+    reused_ids = ("z12.bid_top5_depth", "z12.ask_top5_depth")
+    payload["supports"] = {name: value for name, value in payload["supports"].items() if name not in (*reused_ids, *F40_STAGED_SUPPORT_IDS)}
+    payload["grouped_supports"] = {name: value for name, value in payload["grouped_supports"].items() if name not in reused_ids}
     new = runner.merge_worker_payloads([payload], day=day, identity={**{key: old[key] for key in runner.RESUME_IDENTITY_FIELDS}, "business_revision": "new"}, expected_stock_days=1, no_evidence_codes=[])
     runner.reuse_depth_day_supports(new, root)
-    for name in GROUPED_SUPPORT_IDS:
+    for name in reused_ids:
         np.testing.assert_array_equal(new["supports"][name].values, [.4])
         np.testing.assert_array_equal(new["supports"][name].weights, [1.])
     assert new["supports"]["lambda42.best_R"].values[0] == .7
+    assert new["supports"]["f85.two_sided_best_depth"].values[0] == .7
     assert not set(new["supports"]) & set(F40_STAGED_SUPPORT_IDS)
     new["universe_hash"] = "changed"
     with pytest.raises(ValueError, match="universe_hash"):

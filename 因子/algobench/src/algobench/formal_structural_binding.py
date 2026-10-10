@@ -83,10 +83,16 @@ def overlay_structural_scales(document, binding):
     return result
 
 
-def resolve_stock_metadata(binding, code):
+def resolve_stock_metadata(binding, code, date=None):
     code = str(code).zfill(6)
     f85 = binding["bundle"]["parameter_groups"]["f85_depth_scale"]["values"]
     metadata = f85.get("stock_metadata", {}).get(code)
+    if date is not None and code in f85.get("stock_metadata_history", {}):
+        metadata = None
+        for entry in f85["stock_metadata_history"][code]:
+            if entry["date"] > str(date):
+                break
+            metadata = {key: entry[key] for key in ("exchange", "board", "liquidity")}
     if code.startswith("6"):
         groups = binding["bundle"]["parameter_groups"]
         missing = [name for name in PARAMETER_GROUP_IDS
@@ -100,11 +106,11 @@ def resolve_stock_metadata(binding, code):
     return dict(metadata)
 
 
-def resolve_stock_structural_scales(binding, code):
+def resolve_stock_structural_scales(binding, code, date=None):
     groups = binding["bundle"]["parameter_groups"]
     code = str(code).zfill(6)
     f85 = groups["f85_depth_scale"]["values"]
-    metadata = resolve_stock_metadata(binding, code)
+    metadata = resolve_stock_metadata(binding, code, date=date)
     full_key = "|".join(str(metadata[x]) for x in ("exchange", "board", "liquidity"))
     depth = f85["theta_D_f85_by_exchange_board_liquidity"].get(full_key)
     if depth is None:

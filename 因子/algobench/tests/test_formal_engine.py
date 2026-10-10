@@ -687,7 +687,7 @@ def test_direct_pair_preparation_preserves_structural_supports():
     from algobench.formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
     block = canonicalize_event_block(_synthetic_events())
 
-    def collect(*, direct: bool):
+    def collect(*, direct: bool, skip_r19_only_supports: bool = False):
         sink = _structural_pair_reducer_sink(parameters)
         artifacts = build_shared_artifacts(
             block,
@@ -722,6 +722,7 @@ def test_direct_pair_preparation_preserves_structural_supports():
                 artifacts,
                 StockMetadata("XSHE", "MainBoard", "L3"),
                 parameters=parameters,
+                skip_r19_only_supports=skip_r19_only_supports,
             )
         finally:
             artifacts.pair_candidates.close(remove_owned_staging=True)
@@ -737,6 +738,15 @@ def test_direct_pair_preparation_preserves_structural_supports():
         assert actual_run.eligible_observations == expected_run.eligible_observations
         np.testing.assert_array_equal(actual_run.values, expected_run.values)
         np.testing.assert_array_equal(actual_run.weights, expected_run.weights)
+
+    retained = collect(direct=True, skip_r19_only_supports=True)
+    skipped = {"z12.bid_top5_depth", "z12.ask_top5_depth", "lambda_RV.v32"}
+    assert set(retained.supports) == set(actual.supports) - skipped
+    assert "f85.two_sided_best_depth" in retained.supports
+    for name, run in retained.supports.items():
+        np.testing.assert_array_equal(run.values.view(np.uint64), actual.supports[name].values.view(np.uint64))
+        np.testing.assert_array_equal(run.weights.view(np.uint64), actual.supports[name].weights.view(np.uint64))
+        assert retained.coverage[name] == actual.coverage[name]
 
 
 def test_stock_day_shared_phase_telemetry_is_attributable():

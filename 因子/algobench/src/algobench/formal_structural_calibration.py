@@ -1878,6 +1878,7 @@ def collect_structural_calibration_observations(
     parameters: StructuralCalibrationParameters = StructuralCalibrationParameters(),
     staged_f40: bool = False,
     reuse_depth: bool = False,
+    skip_r19_only_supports: bool = False,
 ) -> StockDayCalibrationObservations:
     """Collect and reduce all nine groups from one causal replay."""
 
@@ -1919,7 +1920,7 @@ def collect_structural_calibration_observations(
             penalty=parameters.lambda40,
         )
         phase["f40_matching"] = time.perf_counter() - mark
-    if not reuse_depth:
+    if not (reuse_depth or skip_r19_only_supports):
         rows = _causal_event_rows(event_prestate)
         bid_depth = positive_values(pd.to_numeric(rows["bid_depth_topn_pre"], errors="coerce"))
         ask_depth = positive_values(pd.to_numeric(rows["ask_depth_topn_pre"], errors="coerce"))
@@ -1955,15 +1956,16 @@ def collect_structural_calibration_observations(
         "f16.price_priority_ticks": positive_values(price),
         "f31.bottleneck_quality": simple_path_bottlenecks(edges),
         "lambda42.best_R": f42,
-        "lambda_RV.v32": complete_v32(
+        "p03.depletion": depletion,
+        "f85.two_sided_best_depth": two_sided_best_depth(order_prestate),
+    }
+    if not skip_r19_only_supports:
+        raw["lambda_RV.v32"] = complete_v32(
             event_prestate,
             raw_units_per_tick=float(getattr(getattr(replay, "quote_tick_metadata", None), "raw_units_per_tick", 1.0)),
-        ),
-        "p03.depletion": depletion,
-    }
-    if not reuse_depth:
+        )
+    if not (reuse_depth or skip_r19_only_supports):
         raw.update({
-            "f85.two_sided_best_depth": two_sided_best_depth(order_prestate),
             "z12.bid_top5_depth": bid_depth,
             "z12.ask_top5_depth": ask_depth,
         })

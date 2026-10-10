@@ -3062,7 +3062,7 @@ class FormalFactorEngine:
                 from .formal_structural_binding import resolve_stock_structural_scales
                 from .formal_window_states_v2 import build_window_states_v2
                 from .formal_recovery import build_recovery_primitives
-                scales = resolve_stock_structural_scales(self.structural_parameters, artifacts.code)
+                scales = resolve_stock_structural_scales(self.structural_parameters, artifacts.code, date=artifacts.date)
                 common_params = ScoreParameters.from_mapping(self.specifications[0].parameters)
                 context_options = {"depth_scale": scales["depth_scale"], "marketability_scale_ticks": common_params.theta_marketability_ticks, "book_decay_ticks": common_params.theta_bbo_ticks}
                 recovery = workspace.get_or_compute("recovery_primitives", (artifacts.date, artifacts.code),

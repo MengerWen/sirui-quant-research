@@ -234,7 +234,7 @@ def test_runtime_v2_cli_publishes_complete_registered_parameter_conformance(runt
     assert not output.with_name(output.name + ".pending").exists()
 
 
-def test_selected_calibration_publishes_v2_with_six_estimated_and_three_r19_groups(runtime_fixture, tmp_path, monkeypatch):
+def test_selected_calibration_publishes_v2_with_f85_estimated_and_two_r19_groups(runtime_fixture, tmp_path, monkeypatch):
     import importlib.util
     import sys
     from types import SimpleNamespace
@@ -259,5 +259,13 @@ def test_selected_calibration_publishes_v2_with_six_estimated_and_three_r19_grou
     document = json.loads(path.read_text(encoding="utf-8"))
     from collections import Counter
     assert path.name == "runtime_parameters_v2.json"
-    assert Counter(v["source"] for v in document["group_sources"].values()) == {"grouped_v1_estimate": 6, "r19": 3}
+    assert Counter(v["source"] for v in document["group_sources"].values()) == {
+        "grouped_v1_estimate": 6, "601d_kernel_independent_estimate": 1, "r19": 2}
+    f85 = document["group_sources"]["f85_depth_scale"]
+    assert len(f85["dates"]) == 601
+    assert f85["description"] == "601 日重估、与核尺度无关"
+    changed = deepcopy(document)
+    changed["group_sources"]["f85_depth_scale"]["source"] = "grouped_v1_estimate"
+    with pytest.raises(ValueError, match="group source"):
+        validate_runtime_parameters_v2(rehash(changed))
     assert (output / "parameter_conformance.json").is_file()
