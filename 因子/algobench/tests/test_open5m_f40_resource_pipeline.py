@@ -1,0 +1,59 @@
+import importlib.util
+import json
+from pathlib import Path
+import sys
+
+import numpy as np
+import pytest
+from algobench.formal_calibration_quantiles import WeightedSupportRun
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def module():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    spec = importlib.util.spec_from_file_location("f40_resource_pipeline_test", ROOT / "scripts/benchmark_open5m_f40_resource_pipeline.py")
+    value = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(value)
+    return value
+
+
+@pytest.mark.parametrize("change", [None, "weight", "eligible", "count", "matching", "duplicate"])
+def test_complete_stage_comparison_checks_exact_supports_receipts_and_stock_audits(tmp_path, change):
+    run = WeightedSupportRun(np.array([1., 2.]), np.array([.5, .5]), 3)
+    other = run
+    if change == "weight":
+        other = WeightedSupportRun(run.values.copy(), np.array([np.nextafter(.5, 1.), .5]), 3)
+    elif change == "eligible":
+        other = WeightedSupportRun(run.values.copy(), run.weights.copy(), 4)
+    a, b = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
+    row = {"code": "000001", "matching_sha256": "a" * 64, "candidates": 7,
+           "worker_pid": 1, "worker_wall_seconds": 10., "worker_process_peak_rss_bytes": 1}
+    a.write_text(json.dumps(row) + "\n")
+    row.update(worker_pid=2, worker_wall_seconds=5., worker_process_peak_rss_bytes=2)
+    if change == "matching":
+        row["matching_sha256"] = "b" * 64
+    b.write_text((json.dumps(row) + "\n") * (2 if change == "duplicate" else 1))
+    receipt = {"counts": {"candidates": 7}, "eligible": {"theta40_L": 3}, "completed_stocks": 1,
+               "parameters": {"lambda40": .1}, "facts_sha256": "c" * 64, "identity_sha256": "d" * 64}
+    actual = {**receipt, "counts": {"candidates": 8}} if change == "count" else receipt
+    args = (({"theta40_L": run}, a, receipt), ({"theta40_L": other}, b, actual))
+    if change:
+        with pytest.raises(ValueError):
+            module().compare_stage(*args)
+    else:
+        assert module().compare_stage(*args)["passed"]
+
+
+def test_daily_episode_audit_is_compared_without_stock_keys(tmp_path):
+    run = WeightedSupportRun(np.array([1.]), np.array([1.]), 1)
+    a, b = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
+    row = {"date": "2024-12-30", "source_day_pack_sha256": "a" * 64, "completed_stocks": 2848}
+    a.write_text(json.dumps(row) + "\n")
+    b.write_text(json.dumps(row) + "\n")
+    receipt = {"counts": {}, "completed_stocks": 2848}
+    assert module().compare_stage(({"episode": run}, a, receipt), ({"episode": run}, b, receipt))["passed"]
+    row["source_day_pack_sha256"] = "b" * 64
+    b.write_text(json.dumps(row) + "\n")
+    with pytest.raises(ValueError, match="stock audit"):
+        module().compare_stage(({"episode": run}, a, receipt), ({"episode": run}, b, receipt))
