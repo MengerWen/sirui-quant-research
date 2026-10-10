@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -89,3 +90,57 @@ def test_single_support_shares_sorted_values_and_preserves_weight_bits(scale):
     np.testing.assert_array_equal(merged.values.view(np.uint64), run.values.view(np.uint64))
     np.testing.assert_array_equal(merged.weights.view(np.uint64), (weights / run.total_weight).view(np.uint64))
     assert merged.eligible_observations == 17
+
+
+@pytest.mark.parametrize("count", [2, 17, 601])
+def test_sorted_multirun_merge_matches_original_sort_and_fsum_bits(count):
+    from algobench.formal_calibration_quantiles import _rle
+    rng = np.random.default_rng(8193)
+    runs = []
+    for _ in range(count):
+        values = np.unique(rng.integers(-30, 100, 127)).astype(np.float64)
+        weights = np.exp2(rng.uniform(-900, 0, len(values)))
+        runs.append(WeightedSupportRun(values, weights, len(values)))
+    expected = _rle(np.concatenate([run.values for run in runs]),
+        np.concatenate([run.weights / (run.total_weight * count) for run in runs]), sum(run.eligible_observations for run in runs))
+    actual = merge_equal_dates(runs)
+    np.testing.assert_array_equal(actual.values.view(np.uint64), expected.values.view(np.uint64))
+    np.testing.assert_array_equal(actual.weights.view(np.uint64), expected.weights.view(np.uint64))
+    assert actual.eligible_observations == expected.eligible_observations
+    assert right_continuous_quantiles((actual,), (0., .05, .5, .999, 1.)) == right_continuous_quantiles((expected,), (0., .05, .5, .999, 1.))
+
+
+def test_positive_expansion_keeps_fsum_half_even_rounding_and_subnormal_values():
+    from algobench.formal_calibration_quantiles import _sum_sorted_positive
+    rng = np.random.default_rng(7208)
+    for size in (2, 3, 10, 50, 601):
+        for _ in range(100):
+            values = np.sort(np.exp2(rng.integers(-1074, 1, size)).astype(np.float64))
+            expected = math.fsum(map(float, values))
+            actual = _sum_sorted_positive(values, size, np.empty(size))
+            assert np.float64(actual).view(np.uint64) == np.float64(expected).view(np.uint64)
+
+
+def test_sorted_merge_keeps_first_signed_zero_identity_and_empty_date_weighting():
+    runs = [WeightedSupportRun(np.array([-0., 2.]), np.array([.25, .75]), 2),
+            WeightedSupportRun(np.array([0., 1.]), np.array([.5, .5]), 2)]
+    merged = merge_equal_dates([runs[0], WeightedSupportRun.empty(), runs[1]])
+    assert merged.values[0].view(np.uint64) == runs[0].values[0].view(np.uint64)
+    np.testing.assert_array_equal(merged.weights, [.375, .25, .375])
+
+
+def test_compiled_cumulative_keeps_each_scalar_compensation_bit():
+    from algobench.formal_calibration_quantiles import _compensated_cumulative
+    rng = np.random.default_rng(6403)
+    weights = np.exp2(rng.uniform(-1074, 0, 10003))
+    expected = np.empty_like(weights)
+    running = compensation = 0.
+    for i, weight in enumerate(weights):
+        corrected = float(weight)-compensation
+        updated = running+corrected
+        compensation = (updated-running)-corrected
+        running = updated
+        expected[i] = running
+    actual = np.empty_like(weights)
+    _compensated_cumulative(weights, actual)
+    np.testing.assert_array_equal(actual.view(np.uint64), expected.view(np.uint64))

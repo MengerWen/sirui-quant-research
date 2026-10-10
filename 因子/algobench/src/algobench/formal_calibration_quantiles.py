@@ -11,8 +11,15 @@ from typing import Mapping, Sequence
 
 import numpy as np
 
+try:
+    from numba import njit
+    from numba.typed import List
+except ImportError:
+    njit = None
+
 
 SUPPORT_SCHEMA_VERSION = "open5m-calibration-weighted-support-v2"
+_REDUCTION_ARRAY_BUDGET = 72 * 1024**3
 
 
 def _canonical_json(value: object) -> bytes:
@@ -134,6 +141,135 @@ def reduce_stock_day(values: np.ndarray) -> WeightedSupportRun:
     return _rle(sample, np.full(len(sample), 1.0 / len(sample)), len(sample))
 
 
+def _sum_sorted_positive(values, count, partials):
+    """误差无损展开及末尾半偶修正，保持 math.fsum 的正权重合同。"""
+    size = 0
+    for position in range(count):
+        x = values[position]
+        used = 0
+        for i in range(size):
+            y = partials[i]
+            if abs(x) < abs(y):
+                x, y = y, x
+            high = x + y
+            low = y - (high - x)
+            if low != 0.:
+                partials[used] = low
+                used += 1
+            x = high
+        partials[used] = x
+        size = used + 1
+    high = 0.
+    low = 0.
+    if size:
+        size -= 1
+        high = partials[size]
+        while size:
+            x = high
+            size -= 1
+            y = partials[size]
+            high = x + y
+            low = y - (high - x)
+            if low != 0.:
+                break
+        if size and ((low < 0. and partials[size-1] < 0.) or (low > 0. and partials[size-1] > 0.)):
+            y = low * 2.
+            x = high + y
+            if y == x - high:
+                high = x
+    return high
+
+
+def _heap_less(a, b, heads):
+    va, vb = heads[a], heads[b]
+    return va < vb or (va == vb and a < b)
+
+
+def _merge_sorted_runs(values, weights, denominators, output_values, output_weights):
+    count = len(values)
+    if count == 2:
+        left, right = values[0], values[1]
+        wl, wr = weights[0], weights[1]
+        i = j = emitted = 0
+        while i < len(left) and j < len(right):
+            if left[i] == right[j]:
+                output_values[emitted] = left[i]
+                output_weights[emitted] = wl[i]/denominators[0] + wr[j]/denominators[1]
+                i += 1
+                j += 1
+            elif left[i] < right[j]:
+                output_values[emitted] = left[i]
+                output_weights[emitted] = wl[i]/denominators[0]
+                i += 1
+            else:
+                output_values[emitted] = right[j]
+                output_weights[emitted] = wr[j]/denominators[1]
+                j += 1
+            emitted += 1
+        for position in range(i, len(left)):
+            output_values[emitted] = left[position]
+            output_weights[emitted] = wl[position]/denominators[0]
+            emitted += 1
+        for position in range(j, len(right)):
+            output_values[emitted] = right[position]
+            output_weights[emitted] = wr[position]/denominators[1]
+            emitted += 1
+        return emitted
+    positions = np.zeros(count, dtype=np.int64)
+    heads = np.array([run[0] for run in values])
+    heap = np.arange(count, dtype=np.int64)
+    active = count
+    group = np.empty(count, dtype=np.float64)
+    partials = np.empty(count, dtype=np.float64)
+    for root in range(count // 2 - 1, -1, -1):
+        current = root
+        while 2 * current + 1 < active:
+            child = 2 * current + 1
+            if child + 1 < active and _heap_less(heap[child+1], heap[child], heads):
+                child += 1
+            if not _heap_less(heap[child], heap[current], heads):
+                break
+            heap[current], heap[child] = heap[child], heap[current]
+            current = child
+    emitted = 0
+    while active:
+        key = heads[heap[0]]
+        members = 0
+        while active and heads[heap[0]] == key:
+            run = heap[0]
+            group[members] = weights[run][positions[run]] / denominators[run]
+            members += 1
+            positions[run] += 1
+            if positions[run] == len(values[run]):
+                active -= 1
+                heap[0] = heap[active]
+            else:
+                heads[run] = values[run][positions[run]]
+            current = 0
+            while 2 * current + 1 < active:
+                child = 2 * current + 1
+                if child + 1 < active and _heap_less(heap[child+1], heap[child], heads):
+                    child += 1
+                if not _heap_less(heap[child], heap[current], heads):
+                    break
+                heap[current], heap[child] = heap[child], heap[current]
+                current = child
+        output_values[emitted] = key
+        if members == 1:
+            output_weights[emitted] = group[0]
+        else:
+            ordered = np.sort(group[:members])
+            output_weights[emitted] = _sum_sorted_positive(ordered, members, partials)
+        emitted += 1
+    return emitted
+
+
+if njit:
+    _sum_sorted_positive = njit(cache=True, nogil=True)(_sum_sorted_positive)
+    _heap_less = njit(cache=True, inline="always")(_heap_less)
+    _merge_sorted_runs = njit(cache=True, nogil=True)(_merge_sorted_runs)
+
+
 def _merge_equal(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
     present = tuple(run for run in runs if run.eligible_observations > 0)
     if not present:
@@ -144,40 +280,29 @@ def _merge_equal(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
         if total <= 0.0:
             raise ValueError("support run has no positive total weight")
         return WeightedSupportRun(run.values, run.weights / total, run.eligible_observations)
-    values: list[np.ndarray] = []
-    normalized: list[np.ndarray] = []
-    for run in present:
+    values = List() if njit else []
+    weights = List() if njit else []
+    denominators = np.empty(len(present), dtype=np.float64)
+    for position, run in enumerate(present):
         total = run.total_weight
         if total <= 0.0:
             raise ValueError("support run has no positive total weight")
         values.append(run.values)
-        normalized.append(run.weights / (total * len(present)))
-    combined_values = np.concatenate(values)
-    combined_weights = np.concatenate(normalized)
-    values.clear()
-    normalized.clear()
-    order = np.argsort(combined_values, kind="mergesort")
-    ordered_values = combined_values[order]
-    ordered_weights = combined_weights[order]
-    del combined_values, combined_weights, order
-    merged_values, starts, counts = np.unique(
-        ordered_values,
-        return_index=True,
-        return_counts=True,
-    )
-    del ordered_values
-    merged_weights = np.empty(len(merged_values), dtype=np.float64)
-    single = counts == 1
-    merged_weights[single] = ordered_weights[starts[single]]
-    for position in np.flatnonzero(~single):
-        start = int(starts[position])
-        stop = start + int(counts[position])
-        merged_weights[position] = math.fsum(
-            sorted(float(value) for value in ordered_weights[start:stop])
-        )
+        weights.append(run.weights)
+        denominators[position] = total * len(present)
+    capacity = sum(len(run.values) for run in present)
+    # 源支持、归并容量、归一化权重及分位累计数组合计按每项 48 字节准入。
+    if capacity * 48 > _REDUCTION_ARRAY_BUDGET:
+        raise MemoryError("exact support reduction exceeds its 72 GiB array admission budget")
+    merged_values = np.empty(capacity, dtype=np.float64)
+    merged_weights = np.empty(capacity, dtype=np.float64)
+    length = _merge_sorted_runs(values, weights, denominators, merged_values, merged_weights)
+    if length < capacity // 2:
+        merged_values = merged_values[:length].copy()
+        merged_weights = merged_weights[:length].copy()
     return WeightedSupportRun(
-        merged_values,
-        merged_weights,
+        merged_values[:length],
+        merged_weights[:length],
         sum(run.eligible_observations for run in present),
     )
 
@@ -188,6 +313,21 @@ def merge_equal_stock_days(runs: Sequence[WeightedSupportRun]) -> WeightedSuppor
 
 def merge_equal_dates(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
     return _merge_equal(runs)
+
+
+def _compensated_cumulative(weights, cumulative):
+    running = 0.
+    compensation = 0.
+    for index in range(len(weights)):
+        corrected = weights[index] - compensation
+        updated = running + corrected
+        compensation = (updated - running) - corrected
+        running = updated
+        cumulative[index] = running
+
+
+if njit:
+    _compensated_cumulative = njit(cache=True, nogil=True)(_compensated_cumulative)
 
 
 def right_continuous_quantiles(
@@ -204,14 +344,7 @@ def right_continuous_quantiles(
     if merged.eligible_observations == 0:
         raise ValueError("exact quantiles require at least one eligible observation")
     cumulative = np.empty_like(merged.weights, dtype=np.float64)
-    running = 0.0
-    compensation = 0.0
-    for index, weight in enumerate(merged.weights):
-        corrected = float(weight) - compensation
-        updated = running + corrected
-        compensation = (updated - running) - corrected
-        running = updated
-        cumulative[index] = running
+    _compensated_cumulative(merged.weights, cumulative)
     total = merged.total_weight
     cumulative[-1] = total
     positions = np.searchsorted(cumulative, probabilities_array * total, side="left")
