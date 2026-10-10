@@ -763,7 +763,11 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     from algobench.config import load_config
     from algobench.formal_evaluation_specs import load_formal_evaluation_specs
     from algobench.formal_panel import FORMAL_L2_COLUMNS_BY_TABLE
-    from algobench.formal_real_data_calibration import StructuralCalibrationConsumer
+    from algobench.formal_real_data_calibration import (
+        StructuralCalibrationConsumer,
+        StructuralCalibrationWorker,
+        initialize_structural_calibration_worker,
+    )
     from algobench.formal_reference import load_formal_dates, load_formal_universe
     from algobench.paths import ensure_reuse_paths
     from snapshot.scheduler import DailyScheduler, SchedulerSettings
@@ -814,12 +818,8 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         from algobench.event_prestate_accel import prepare_event_prestate_kernel
 
         prepare_event_prestate_kernel()
-        kwargs["compute_executor_factory"] = partial(
-            ProcessPoolExecutor, mp_context=multiprocessing.get_context("fork")
-        )
     replay_kernel_compile_seconds = time.perf_counter() - compile_started
     query_telemetry = []
-    scheduler = DailyScheduler(settings, telemetry_sink=lambda row: query_telemetry.append(asdict(row)), **kwargs)
     spec_path = REPO_ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
     window_spec = load_formal_evaluation_specs(spec_path).factor_windows["open5m_v1"]
     metadata_by_code = _metadata(universe)
@@ -831,24 +831,33 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         raise ValueError("selected-date calibration requires an explicit frozen kernel bundle")
     if int(section.get("pair_cancel_workers", 1)) > 1 and not os.environ.get("SIRUI_STRUCTURAL_CPU_SLOT_ROOT"):
         raise ValueError("parallel structural pairs require one shared CPU slot root across date runners")
-    scheduler.register(
-        "open5m_structural_calibration_v2",
-        StructuralCalibrationConsumer(
-            cfg=cfg,
-            window_spec=window_spec,
-            metadata_by_code=metadata_by_code,
-            parameters=parameters,
-            kernel_parameter_table=kernel_identity.get("parameter_table") if kernel_identity else None,
-            reuse_depth_supports=reuse_root is not None,
-            skip_r19_only_supports=bool(section.get("skip_r19_only_supports", False)),
-            bbo_whole_day_actions=bool(section.get("bbo_whole_day_actions", False)),
-            bbo_record_action_diagnostics=bool(section.get("bbo_record_action_diagnostics", False)),
-            pair_cancel_workers=int(section.get("pair_cancel_workers", 1)),
-            pair_parallel_min_rows=int(section.get("pair_parallel_min_rows", 1_000_000)),
-            pair_cpu_slot_root=(Path(os.environ["SIRUI_STRUCTURAL_CPU_SLOT_ROOT"]) if os.environ.get("SIRUI_STRUCTURAL_CPU_SLOT_ROOT") else None),
-            f40_source_root=(hot_progress_root(args.output_root, args.scratch_root) / "f40_sources") if section.get("f40_staged_calibration") else None,
-        ),
+    consumer = StructuralCalibrationConsumer(
+        cfg=cfg,
+        window_spec=window_spec,
+        metadata_by_code=metadata_by_code,
+        parameters=parameters,
+        kernel_parameter_table=kernel_identity.get("parameter_table") if kernel_identity else None,
+        reuse_depth_supports=reuse_root is not None,
+        skip_r19_only_supports=bool(section.get("skip_r19_only_supports", False)),
+        bbo_whole_day_actions=bool(section.get("bbo_whole_day_actions", False)),
+        bbo_record_action_diagnostics=bool(section.get("bbo_record_action_diagnostics", False)),
+        pair_cancel_workers=int(section.get("pair_cancel_workers", 1)),
+        pair_parallel_min_rows=int(section.get("pair_parallel_min_rows", 1_000_000)),
+        pair_cpu_slot_root=(Path(os.environ["SIRUI_STRUCTURAL_CPU_SLOT_ROOT"]) if os.environ.get("SIRUI_STRUCTURAL_CPU_SLOT_ROOT") else None),
+        f40_source_root=(hot_progress_root(args.output_root, args.scratch_root) / "f40_sources") if section.get("f40_staged_calibration") else None,
     )
+    if os.name == "posix":
+        kwargs["compute_executor_factory"] = partial(
+            ProcessPoolExecutor,
+            mp_context=multiprocessing.get_context("fork"),
+            initializer=initialize_structural_calibration_worker,
+            initargs=(consumer,),
+        )
+        handler = StructuralCalibrationWorker()
+    else:
+        handler = consumer
+    scheduler = DailyScheduler(settings, telemetry_sink=lambda row: query_telemetry.append(asdict(row)), **kwargs)
+    scheduler.register("open5m_structural_calibration_v2", handler)
     plan = structural_query_plan(args.date, codes, FORMAL_L2_COLUMNS_BY_TABLE)
     setup_seconds = time.perf_counter() - setup_started
     scheduler_started = time.perf_counter()

@@ -56,6 +56,24 @@ STRUCTURAL_EVENT_PRESTATE_COLUMNS = (
 )
 STRUCTURAL_EVENT_PRESTATE_LEGS = ("order", "trade_bid", "cancel")
 
+_STRUCTURAL_WORKER_CONSUMER = None
+
+
+def initialize_structural_calibration_worker(consumer):
+    """每个计算进程只接收一次冻结配置和股票元数据。"""
+    global _STRUCTURAL_WORKER_CONSUMER
+    _STRUCTURAL_WORKER_CONSUMER = consumer
+
+
+@dataclass(frozen=True)
+class StructuralCalibrationWorker:
+    """逐股任务只传输输入，完整消费者由进程初始化器持有。"""
+
+    def __call__(self, item):
+        if _STRUCTURAL_WORKER_CONSUMER is None:
+            raise RuntimeError("structural calibration worker is not initialized")
+        return _STRUCTURAL_WORKER_CONSUMER(item)
+
 
 def _structural_pair_reducer_sink(parameters: StructuralCalibrationParameters, *, whole_day_actions=False, record_action_diagnostics=False):
     from .formal_pair_reducers import (
