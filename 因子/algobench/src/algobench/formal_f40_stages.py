@@ -117,13 +117,13 @@ class ValidatedF40SourceCache:
 
 
 @contextmanager
-def _archive_reader(path: Path):
+def _archive_reader(path: Path, *, release_cache: bool = True):
     """归档读完即释放页缓存，避免多日文件驻留累计触及任务内存上限。"""
     with path.open("rb") as handle:
         try:
             yield handle
         finally:
-            if hasattr(os, "posix_fadvise"):
+            if release_cache and hasattr(os, "posix_fadvise"):
                 # 刚写入的归档先同步，否则DONTNEED可能保留脏页。
                 os.fsync(handle.fileno())
                 os.posix_fadvise(handle.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
@@ -256,7 +256,7 @@ def _validate_f40_table(table, expected):
         raise ValueError("F40 compact source row count mismatch")
 
 
-def validate_f40_sources(manifest_path, *, read_only=False):
+def validate_f40_sources(manifest_path, *, read_only=False, release_cache=True):
     """Decode once at publication; later checks bind the verified file bytes."""
     from .ml.artifacts import atomic_write_json
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -264,7 +264,7 @@ def validate_f40_sources(manifest_path, *, read_only=False):
     archive = manifest.get("archive")
     if archive:
         path = manifest_path.parent / archive["file"]
-        if path.stat().st_size != archive["bytes"] or file_sha256(path, release_cache=True) != archive["sha256"]:
+        if path.stat().st_size != archive["bytes"] or file_sha256(path, release_cache=release_cache) != archive["sha256"]:
             raise ValueError("F40 source archive hash mismatch")
     else:
         for row in manifest["sources"]:
@@ -277,7 +277,7 @@ def validate_f40_sources(manifest_path, *, read_only=False):
     if archive:
         expected = {row["file"]: row for row in manifest["sources"]}
         found = set()
-        with _archive_reader(path) as handle, tarfile.open(fileobj=handle, mode="r|") as bundle:
+        with _archive_reader(path, release_cache=release_cache) as handle, tarfile.open(fileobj=handle, mode="r|") as bundle:
             for entry in bundle:
                 if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
                     raise ValueError("unexpected F40 archive entry")

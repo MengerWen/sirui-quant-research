@@ -62,7 +62,7 @@ MODE = "selected-date-calibration"
 
 def _sha256_file(path: Path) -> str:
     from algobench.formal_f40_stages import file_sha256
-    return file_sha256(path, release_cache=path.stat().st_size >= 8 * 1024**2)
+    return file_sha256(path)
 
 
 def _canonical_bytes(value: object) -> bytes:
@@ -244,6 +244,7 @@ def _validate_completed_day(
     expected_identity: Mapping[str, object],
     selected_dates_sha256: str,
     read_only: bool = False,
+    release_cache: bool = True,
 ) -> dict[str, object] | None:
     date_root = output_root / "daily_supports" / f"date={day}"
     pack_path = date_root / "day_pack.arrow"
@@ -271,14 +272,15 @@ def _validate_completed_day(
                 return None
             from algobench.formal_f40_stages import validate_f40_sources
             if read_only:
-                validate_f40_sources(date_root / "f40_sources.json", read_only=True)
+                validate_f40_sources(date_root / "f40_sources.json", read_only=True, release_cache=release_cache)
             else:
-                validate_f40_sources(date_root / "f40_sources.json")
+                validate_f40_sources(date_root / "f40_sources.json", release_cache=release_cache)
         if day_runner.load_reusable_day_pack(
             pack_path,
             receipt_path,
             expected_identity=compatible_identity,
             materialize=False,
+            release_cache=release_cache,
         ) is None:
             return None
         return {**_manifest_row(output_root, day), "source_business_revision": receipt["business_revision"],
@@ -370,6 +372,7 @@ def _publish_child_day(
         receipt_path,
         expected_identity=expected_identity,
         materialize=False,
+        release_cache=False,
     ) is None:
         raise ValueError(f"child day pack failed verification: {day}")
     scheduler_manifest = scratch_day / "scheduler_manifest.jsonl"
@@ -415,6 +418,7 @@ def _publish_child_day(
         receipt_path,
         expected_identity=expected_identity,
         materialize=False,
+        release_cache=False,
     ) is None:
         raise ValueError(f"published child receipt failed final verification: {day}")
     final_root = output_root / "daily_supports" / f"date={day}"
@@ -851,6 +855,10 @@ def run(args: argparse.Namespace) -> int:
         })
         _write_progress(path=args.progress_path.resolve(), dates=dates,
             rows_by_date=rows_by_date, phase="date_published", active_date=day, reused_dates=reused_dates)
+        if collection_date is None:
+            from algobench.formal_f40_stages import _archive_reader
+            with _archive_reader(Path(row["path"])):
+                pass
         print(json.dumps({"date": day, "completed": len(rows_by_date), "selected": len(dates),
                           "pack_bytes": row["bytes"]}, ensure_ascii=False, sort_keys=True), flush=True)
 

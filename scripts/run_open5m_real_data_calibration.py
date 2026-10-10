@@ -303,7 +303,7 @@ def _write_day_pack_arrow(pack: Mapping[str, object], path: Path) -> None:
 
 def _sha256_file(path: Path) -> str:
     from algobench.formal_f40_stages import file_sha256
-    return file_sha256(path, release_cache=path.stat().st_size >= 8 * 1024**2)
+    return file_sha256(path)
 
 
 def _read_day_pack_arrow(path: Path, *, materialize: bool) -> dict[str, object]:
@@ -435,15 +435,17 @@ def load_reusable_day_pack(
     *,
     expected_identity: Mapping[str, object],
     materialize: bool = True,
+    release_cache: bool = True,
 ) -> dict[str, object] | None:
     try:
         receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
         if receipt.get("schema_version") != RECEIPT_SCHEMA_VERSION:
             return None
-        if _sha256_file(pack_path) != receipt.get("pack_sha256"):
+        from algobench.formal_f40_stages import file_sha256
+        if file_sha256(pack_path, release_cache=release_cache) != receipt.get("pack_sha256"):
             return None
         from algobench.formal_f40_stages import _archive_reader
-        with _archive_reader(pack_path):
+        with _archive_reader(pack_path, release_cache=release_cache):
             pack = _read_day_pack_arrow(pack_path, materialize=materialize)
         if any(receipt.get(key) != value for key, value in expected_identity.items()):
             return None
@@ -462,7 +464,7 @@ def _prepare_f40_day_sources(source_root: Path, manifest_path: Path, manifest: M
         telemetry["f40_local_archive_seconds"] = time.perf_counter() - started
     started = time.perf_counter()
     atomic_write_json(manifest_path, {**manifest, "archive": archive})
-    validate_f40_sources(manifest_path)
+    validate_f40_sources(manifest_path, release_cache=False)
     if telemetry is not None:
         telemetry["f40_local_validation_seconds"] = time.perf_counter() - started
     return manifest_path
@@ -492,7 +494,7 @@ def _persist_f40_day_sources(local_manifest: Path, manifest_path: Path, telemetr
     if _sha256_file(manifest_path) != source_hash:
         raise ValueError("persisted F40 manifest hash mismatch")
     atomic_write_json(manifest_path.with_name("f40_source_validation.json"), validation)
-    validate_f40_sources(manifest_path)
+    validate_f40_sources(manifest_path, release_cache=False)
     if telemetry is not None:
         telemetry["f40_persistent_commit_and_validation_seconds"] = time.perf_counter() - started
     for path in (source, local_manifest, local_manifest.with_name("f40_source_validation.json")):
@@ -1001,6 +1003,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         paths.receipt_path,
         expected_identity={key: receipt[key] for key in RESUME_IDENTITY_FIELDS},
         materialize=False,
+        release_cache=False,
     ) is None:
         raise RuntimeError("day pack reread verification failed")
     manifest = {
