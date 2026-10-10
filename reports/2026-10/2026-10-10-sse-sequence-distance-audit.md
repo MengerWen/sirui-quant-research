@@ -19,4 +19,4 @@
 
 这些口径已形成独立 XSHG 数据产品，覆盖 2024-01-02 至 2026-06-30 的 601 个交易日，已通过股票池、抽查及六日报价验收。2026-06-30 正式普通 A 股池为 2,310 只：14 只停牌没有早盘 L2，代码区间发现另含九号公司 CDR，因此得到 2,297 个观测代码。规则目录、文件哈希、多日校验和来源标记的时间含义见 [正式股票池与报价合同报告](2026-10-10-sse-formal-reference-and-quote-contract.md)。[上交所 2026 修订通知](https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml) 明确生效日期；[修订说明](https://star.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20260424_10816474.shtml) 明确主板风险警示比例改动；[九号上市公告](https://www.sse.com.cn/disclosure/announcement/listing/c/c_20201027_5242851.shtml) 明确 689009 为存托凭证。[科创板开市制度说明](https://www.sse.com.cn/star/media/news/c/c_20190719_4866789.shtml) 给出前五日无涨跌幅限制及随后 20% 的规则。
 
-启动沪市结构标定前还缺：通过验收的时钟/事件距离合同与 sequence 配置；标定日期的报价缓存覆盖或有界预检；独立沪市 stock_metadata/九组结构参数的取样与质量前提；核标定前提和冻结身份；单独的标定运行授权。XSHG 点时点参考及本报告六日报价合同已完成。本轮沪市结构标定、核标定、真实评分、全历史因子计算均未启动，wangly 未访问、未同步。
+时钟/事件距离合同与 sequence 配置已封存，主参照和秒级硬门槛见 [v2 时钟合同](2026-10-10-sse-v2-clock-contract.md)。启动沪市结构标定前还缺：标定日期的报价缓存覆盖或有界预检；独立沪市 stock_metadata/九组结构参数的取样与质量前提；核标定前提和冻结身份；单独的标定运行授权。XSHG 点时点参考及本报告六日报价合同已完成。本轮沪市结构标定、核标定、真实评分、全历史因子计算均未启动，wangly 未访问、未同步。

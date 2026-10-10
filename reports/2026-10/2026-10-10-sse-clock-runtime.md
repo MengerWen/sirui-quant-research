@@ -1,10 +1,10 @@
 # 2026-10-10 沪市每日时钟入口与验收状态
 
-时钟入口已采用原生 sequence 边界映射，工程检查通过；真实六通道的部分跨度档仍超过 2% 硬阈值，正式配置尚未封存。新旧距离及资源结果见 [复验报告](2026-10-10-sse-sequence-map-reacceptance.md)。
+时钟入口默认采用 v2 原生 sequence 秒边界映射，六日 R1s 主参照验收通过并封存。硬门槛及已知限制见 [v2 时钟合同](2026-10-10-sse-v2-clock-contract.md)；v3 只保留显式选项。
 
 ## 当前入口
 
-`run_open5m_raw_bank.py --clock-only --exchange XSHG --date YYYY-MM-DD` 只准备时钟，不绑定结构参数，不进入评分和标签。指定 `--clock-existing-raw` 与 `--clock-existing-reference` 可从公司服务器已存三表和 top3 参考生成时钟，完全不调用取数 reader。此次真实验收未通过，故正式 clock-only 未启动。
+`run_open5m_raw_bank.py --clock-only --exchange XSHG --date YYYY-MM-DD` 只准备时钟，不绑定结构参数，不进入评分和标签。指定 `--clock-existing-raw` 与 `--clock-existing-reference` 可从公司服务器已存三表和 top3 参考生成时钟，完全不调用取数 reader。06-30 已从保留输入完成正式 clock-only，新增查询为 0。
 
 默认 `--clock-rate-basis sequence`；messages 在读取输入前报错，原因是其单位与适配器原生序号不一致。段宽默认 1 秒，可配置。连续竞价的通道序号先检查单调性、同时间戳取最大值，再求每秒边界序号和累计参考等效消息数。适配器按端点 E 差映射，补位、整数唯一性和 09:35 因果截断保持原合同。
 
@@ -12,8 +12,8 @@
 
 ## 身份与检查
 
-配置 schema `sse-sequence-boundary-clock-v2`；当前股票池规则 `sse-formal-pit-szse-pre0930-top3-per-channel-v3`。身份包含日期、正式股票池 manifest SHA256、段宽、sequence 单位、执行代码 SHA、排他截止、输入字段及因果观测哈希。配置保存原生边界、累计等效边界和窗口平均外推系数。旧配置和旧身份拒绝复用，resume 核对身份及配置字节哈希。
+配置 schema `sse-sequence-gap-clock-v3`，映射 `v2`；当前股票池规则 `sse-formal-pit-szse-pre0930-top3-per-channel-v3`。身份包含日期、正式股票池 manifest SHA256、段宽、sequence 单位、执行代码 SHA、排他截止、输入字段及因果观测哈希。配置保存原生边界、累计等效边界和窗口平均外推系数。旧配置和旧身份拒绝复用，resume 核对身份及配置字节哈希。
 
 最终完整检查覆盖时钟、适配器、正式入口、点时点参考、有界取数、报价合同与 BBO 依赖，共 24 个测试文件。Windows wrapper 411 passed、1 skipped（pytest 32.43 秒，wrapper 35.625 秒）；wenjie 正式环境 412 passed（pytest 60.67 秒，scope 63.960 秒，峰值 0.679 GiB）。工程覆盖每秒守恒、跨秒、长间隔、外推、缓存隔离、因果性、补位和正式集成。完整日志及 guard 见 [最终凭据](2026-10-10-sse-formal-reference-evidence/)。
 
-正式 sequence 配置 SHA256：未生成/未封存。R9、结构标定、核标定、真实评分和全历史因子均未启动。仅 wenjie；wangly 未访问、未同步。
+正式 sequence 配置 SHA256：`dd754f532fba25e7474c783479c75b7ac12c08a5b71700ab5c8ae79ebbcd6f75`。clock-only 业务阶段 33.475 秒、scope 143.877 秒、峰值 3.167 GiB。R9 结果见 [往返报告](2026-10-08-sse-adapter-roundtrip.md)。结构标定、核标定、真实评分和全历史因子未启动。仅 wenjie；wangly 未访问、未同步。

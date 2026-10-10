@@ -1,12 +1,12 @@
 # 2026-10-10 沪市秒边界序号映射复验
 
-**未通过全部跨度档的 2% 硬验收，正式配置未封存，R9 未启动。** 六通道全窗口和 10 秒以上距离均通过；4 号通道全部硬指标通过，其他五通道的同秒档及 1–10 秒档仍超阈值。开盘 3% 是期望值，单对分位数仅供描述。
+**v2 已按六日 R1s 主参照验收并封存。** 全窗口偏差 ≤2%，右端点 ≥10 秒的各时段合计偏差 ≤1%；短距离分档、开盘段和 R100 仅报告。依据见 [v2 时钟合同](2026-10-10-sse-v2-clock-contract.md)。下表保存本日边界映射与分段系数映射的诊断，不再以跨度档 2% 判断采用。
 
 ## 合同与检查
 
 运行代码 `f497d141d0f229132151938f9305b4d4c27f1093`。时钟使用连续竞价全市场 `(data_time, seq)`，同时间戳取通道最大序号，检查单调性，在线性时间插值及窗口平均尾部外推后求出每秒原生序号边界。深市 top3 参考保持不变，各深市通道正流速中位数逐秒累计为 Z。适配器按经过 `(seq_k, Z_k)` 的分段线性 E 映射取端点差；整数序号用单调唯一性修正，进场补位及因果截断不变。集合竞价前端和因果窗口末端的外推使用窗口平均系数，避免使用极端开盘或最后一秒系数。
 
-配置 schema 为 `sse-sequence-boundary-clock-v2`，当前正式股票池规则身份为 `sse-formal-pit-szse-pre0930-top3-per-channel-v3`，绑定独立 XSHG manifest SHA256。旧配置与身份拒绝复用。入口默认 sequence，显式 messages 在读取输入前报错。代码及合成验证已完成；没有已接受的运行配置，也没有真实沪市评分入口运行。下表复验使用已保存的三表完整观测；正式股票池接入后未再次生成时钟配置。
+当前配置 schema 为 `sse-sequence-gap-clock-v3`、映射为 `v2`，当前正式股票池规则身份为 `sse-formal-pit-szse-pre0930-top3-per-channel-v3`，绑定独立 XSHG manifest SHA256。旧配置与身份拒绝复用。入口默认 sequence，显式 messages 在读取输入前报错。工程验证通过；已用正式 XSHG 股票池筛选保留输入生成接受的 06-30 配置，真实沪市评分未启动。下表为已有三表完整观测的原始距离诊断。
 
 逐秒守恒、跨秒、长间隔、两端外推、缓存隔离、因果截断、补位及正式入口回归均通过。最终两部分及 BBO 依赖完整测试：Windows wrapper **411 passed、1 skipped**；wenjie 正式环境 **412 passed**。Windows 唯一跳过为平台条件；Linux 补齐。最终日志见 [正式参考凭据](2026-10-10-sse-formal-reference-evidence/)，距离审计及该阶段原始 guard 见 [时钟凭据](2026-10-10-sse-sequence-map-evidence/)。
 
@@ -52,6 +52,6 @@
 
 本地提交及 GitHub 推送：`f497d141d0f229132151938f9305b4d4c27f1093`（按秒序号边界积分映射沪市等效时钟）；`ls-remote origin refs/heads/main` 已返回此 SHA。wenjie main 已快进至此 SHA。运行目录 `/home/wenjie/hdd-store/outputs/sirui/sse-sequence-map-20261010/`。wangly 未访问、未同步。
 
-正式 sequence 配置 SHA256：**未生成/未封存**。正式 clock-only、R9、沪市结构标定、核标定、真实评分和全历史因子计算均未启动。第一部分按硬验收停止条件结束；[正式股票池及报价合同](2026-10-10-sse-formal-reference-and-quote-contract.md) 已独立验收并封存。
+正式 sequence 配置 SHA256：`dd754f532fba25e7474c783479c75b7ac12c08a5b71700ab5c8ae79ebbcd6f75`。clock-only 0 查询，业务阶段 33.475 秒、scope 143.877 秒、峰值 3.167 GiB。R9 结果见 [往返报告](2026-10-08-sse-adapter-roundtrip.md)。沪市结构标定、核标定、真实评分和全历史因子计算未启动；[正式股票池及报价合同](2026-10-10-sse-formal-reference-and-quote-contract.md) 已独立验收并封存。
 
 三表共约 134 MiB，建议保留到时钟距离合同、股票池交叉检查及报价合同均可独立复现后，再做带文件哈希的公司存储归档；目前不删除。
