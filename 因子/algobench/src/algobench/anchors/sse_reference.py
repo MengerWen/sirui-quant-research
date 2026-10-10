@@ -76,6 +76,16 @@ def build_reference(root,dates,*,revision,reader=l1_io.fetch_l1_day,ranges=None,
         dict(schema_version=SCHEMA,exchange='XSHG',revision=revision,status='building',
              source='company Doris l1 single-day raw pages',months={},telemetry=[]))
     if manifest['schema_version']!=SCHEMA or manifest['exchange']!='XSHG': raise ValueError('reference identity differs')
+    scope=[list(x) for x in (ranges or (('600000','605999'),('688000','689999')))]
+    if manifest.get('scope_ranges',scope)!=scope: raise ValueError('reference code scope differs')
+    manifest['scope_ranges']=scope
+    if manifest['status']=='accepted' and requested!=manifest['dates']:
+        raise ValueError('accepted reference cannot be extended in place')
+    if manifest['status']=='accepted': return manifest
+    manifest['revision']=revision
+    manifest.setdefault('execution_revisions',[])
+    if revision not in manifest['execution_revisions']: manifest['execution_revisions'].append(revision)
+    manifest['status']='building'
     if source_calendar is not None:
         identity=dict(path=str(source_calendar),sha256=sha256(source_calendar))
         if manifest.get('source_calendar',identity)!=identity: raise ValueError('calendar source changed')
@@ -84,16 +94,20 @@ def build_reference(root,dates,*,revision,reader=l1_io.fetch_l1_day,ranges=None,
     for month in sorted(set(d[:7] for d in requested)):
         days=[d for d in requested if d.startswith(month)]
         previous=manifest['months'].get(month)
+        cached_sources={}
         if previous:
-            if previous['dates']!=days: raise ValueError('partial-month identity differs; use a distinct pilot root')
+            if set(previous['dates']).difference(days): raise ValueError('requested dates omit cached month members')
             for item in previous['files']:
                 if sha256(root/item['path'])!=item['sha256']: raise ValueError('reference checkpoint hash differs')
-            continue
+                if item['dataset'] in TABLES: cached_sources[item['dataset']]=pd.read_parquet(root/item['path'])
+            if previous['dates']==days: continue
         raw={t:[] for t in TABLES}
         outputs=[]
         measurements=[]
         for day in days:
-            fetched={t:reader(t,day=day,telemetry=measurements.append,**(dict(ranges=ranges) if ranges else {})) for t in TABLES}
+            fetched=({t:f.loc[f.date.eq(day)].copy() for t,f in cached_sources.items()}
+                if previous and day in previous['dates'] else
+                {t:reader(t,day=day,telemetry=measurements.append,**(dict(ranges=ranges) if ranges else {})) for t in TABLES})
             for t,f in fetched.items(): raw[t].append(f)
             result=build_day(day,*(fetched[t] for t in TABLES))
             outputs.append(result)
@@ -107,7 +121,7 @@ def build_reference(root,dates,*,revision,reader=l1_io.fetch_l1_day,ranges=None,
             frame.to_parquet(path,index=False)
             files.append(dict(dataset=name,path=str(path.relative_to(root)),sha256=sha256(path),rows=len(frame)))
         manifest['months'][month]=dict(dates=days,files=files,
-            daily_counts={d:len(f) for d,f in zip(days,outputs)})
+            daily_counts={d:len(f) for d,f in zip(days,outputs)},normalization_revision=revision)
         manifest['telemetry'].extend(measurements)
         manifest['seconds']=time.perf_counter()-started
         manifest_path.write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')

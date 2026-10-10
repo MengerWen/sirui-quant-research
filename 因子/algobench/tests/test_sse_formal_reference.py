@@ -76,3 +76,21 @@ def test_independent_reference_requires_acceptance_hash_and_date(tmp_path):
     shard.write_bytes(shard.read_bytes()+b'x')
     with pytest.raises(ValueError,match='hash'): load_reference(tmp_path,[DAY])
     assert reference_root(SimpleNamespace(output_root=tmp_path,raw={})).is_relative_to(tmp_path)
+
+
+def test_month_extension_reuses_hash_checked_raw_days(tmp_path):
+    calls=[]
+    def reader(table,day,**kwargs):
+        calls.append((table,day))
+        frame=dict(zip(('instrument_daily','daily_bar','st_status','share_structure'),inputs()))[table].copy()
+        frame['date']=day
+        return frame
+    build_reference(tmp_path,[DAY],revision='first',reader=reader)
+    result=build_reference(tmp_path,[DAY,'2024-07-09'],revision='second',reader=reader)
+    assert len(calls)==8
+    assert result['revision']=='second'
+    assert result['execution_revisions']==['first','second']
+    assert result['months']['2024-07']['normalization_revision']=='second'
+    assert len(load_reference(tmp_path,[DAY,'2024-07-09'],require_accepted=False))==4
+    with pytest.raises(ValueError,match='scope'):
+        build_reference(tmp_path,[DAY,'2024-07-09'],revision='third',reader=reader,ranges=(('600000','600079'),))
