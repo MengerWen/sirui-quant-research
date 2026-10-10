@@ -30,8 +30,9 @@ def fixture(tmp_path, *, corrupt=False, extra=""):
     return source, tmp_path / "cache", lock
 
 
-def test_cache_verifies_installed_and_cached_bytes(tmp_path):
-    source, cache, lock = fixture(tmp_path, extra="../../bin/example,,\n")
+@pytest.mark.parametrize("console", ["../../bin/example", "../../../bin/example"])
+def test_cache_verifies_installed_and_cached_bytes(tmp_path, console):
+    source, cache, lock = fixture(tmp_path, extra=f"{console},,\n")
     result = module().cache_runtime(source, cache, lock)
     assert result["content_verified"] is True and result["files"] == 2
     assert (cache / "example.py").read_bytes() == (source / "example.py").read_bytes()

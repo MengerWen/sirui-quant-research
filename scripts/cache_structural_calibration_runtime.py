@@ -42,7 +42,10 @@ def cache_runtime(source: Path, destination: Path, lock: Path, *, budget_bytes=2
             if relative.is_absolute():
                 raise ValueError("installed package record contains an absolute path")
             if ".." in relative.parts:
-                if relative.parts[:2] != ("..", "..") or relative.parts[2:3] != ("bin",):
+                parents = 0
+                while parents < len(relative.parts) and relative.parts[parents] == "..":
+                    parents += 1
+                if parents not in (2, 3) or relative.parts[parents:parents + 1] != ("bin",):
                     raise ValueError("installed package record escapes site-packages")
                 continue
             if "__pycache__" in relative.parts:
