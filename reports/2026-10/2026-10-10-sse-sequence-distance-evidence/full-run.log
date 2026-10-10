@@ -1,0 +1,2 @@
+Running as unit: guard-sse-clock-quote-full-ee76bc61.scope; invocation ID: 23557789dfe24de591fa55f79811ea21
+{"date": "2026-06-30", "revision": "c3cb55fd64adb163e8bc412c4322c429c9ae61ed", "pilot": false, "source_price_unit": "yuan", "normalized_price_scale": 10000, "raw_units_per_tick": 100, "existing_raw": null, "query_count": 71, "bytes_read": 943962980, "read_rows": 19953978, "retained_rows": 18953720, "read_and_persist_seconds": 51.51798855792731, "quote_alignment_failure_count": 0, "observed_stock_count": 2297, "total_seconds": 94.86638762895018}

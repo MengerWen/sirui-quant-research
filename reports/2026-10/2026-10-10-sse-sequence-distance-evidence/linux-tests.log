@@ -1,0 +1,5 @@
+SSH stdout excerpt; wenjie formal Python 3.14; revision c3cb55fd64adb163e8bc412c4322c429c9ae61ed
+Command: python -m pytest 因子/algobench/tests/test_sse_clock_audit.py -q
+.... [100%]
+4 passed, 2 warnings in 0.74s
+Warnings: pandas FutureWarning on object fillna downcasting in quote_grid_counts.
