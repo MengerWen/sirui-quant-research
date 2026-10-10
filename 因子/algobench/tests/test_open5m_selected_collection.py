@@ -43,6 +43,31 @@ def test_low_latency_config_admits_one_date_with_the_full_account_budget(tmp_pat
         module.validate_collection_resources(config, 2)
 
 
+@pytest.mark.parametrize("damaged", [False, True])
+def test_scheduler_evidence_preserves_the_entire_trace_and_detects_corrupt_storage(tmp_path, monkeypatch, damaged):
+    import gzip
+    module = runner()
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    content = (json.dumps({"date": "2025-04-02", "code": "000001", "details": {"phase": "complete"}}) + "\n").encode() * 1000
+    (scratch / "scheduler_progress.jsonl").write_bytes(content)
+    (scratch / "scheduler_manifest.jsonl").write_text("{}\n")
+    copy = module.shutil.copyfile
+    if damaged:
+        monkeypatch.setattr(module.shutil, "copyfile", lambda source, destination:
+            Path(destination).write_bytes(b"broken") if Path(destination).suffix == ".gz" else copy(source, destination))
+        with pytest.raises(ValueError, match="persisted scheduler evidence"):
+            module._publish_scheduler_evidence(scratch, tmp_path / "evidence")
+        return
+    receipt = module._publish_scheduler_evidence(scratch, tmp_path / "evidence")
+    target = tmp_path / "evidence" / receipt["file"]
+    assert gzip.decompress(target.read_bytes()) == content
+    module._verify_scheduler_progress(target.parent, receipt)
+    target.write_bytes(target.read_bytes()[:-1] + b"x")
+    with pytest.raises(ValueError, match="persisted scheduler evidence"):
+        module._verify_scheduler_progress(target.parent, receipt)
+
+
 def test_collection_uses_authorized_full_list(tmp_path):
     module = runner()
     args = module.parse_args(arguments(tmp_path))

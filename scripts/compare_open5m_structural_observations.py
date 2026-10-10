@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import gzip
 import json
 from pathlib import Path
 import sys
@@ -54,8 +55,11 @@ def observation_identity(root):
 
 def lambda42_positive_counts(root, identity):
     trace = root.parent.parent/"daily_evidence"/root.name/"scheduler_progress.jsonl"
+    compressed = not trace.is_file()
+    if compressed:
+        trace = trace.with_suffix(".jsonl.gz")
     counts = {}
-    with trace.open(encoding="utf-8") as handle:
+    with (gzip.open(trace, "rt", encoding="utf-8") if compressed else trace.open(encoding="utf-8")) as handle:
         for line in handle:
             row = json.loads(line)
             details = row.get("details", {})
