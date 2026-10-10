@@ -28,6 +28,21 @@ def arguments(tmp_path):
         "--collection-only-date", "2026-04-22"]
 
 
+def test_low_latency_config_admits_one_date_with_the_full_account_budget(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import os
+    module = runner()
+    config = module.day_runner._load_raw_config(ROOT / "因子/algobench/configs/formal_real_data_calibration_open5m_grouped_601_low_latency_v1.yaml")
+    monkeypatch.setenv("SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY", "15")
+    monkeypatch.setenv("SIRUI_STRUCTURAL_CPU_SLOT_ROOT", str(tmp_path / "slots"))
+    monkeypatch.setattr(module, "os", SimpleNamespace(name="posix", environ=os.environ))
+    module.validate_collection_resources(config, 1)
+    resources = config["structural_calibration"]["resource"]
+    assert resources["shared_compute_slots"] + resources["parser_threads_per_stream"] == 16
+    with pytest.raises(ValueError, match="sixteen-core"):
+        module.validate_collection_resources(config, 2)
+
+
 def test_collection_uses_authorized_full_list(tmp_path):
     module = runner()
     args = module.parse_args(arguments(tmp_path))
