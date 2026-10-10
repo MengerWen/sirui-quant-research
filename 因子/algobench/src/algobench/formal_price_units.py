@@ -27,6 +27,7 @@ QUOTE_RULE_CATALOG_SCHEMA_VERSION = "formal_quote_tick_rule_catalog_v1"
 DEFAULT_RULE_CATALOG = (
     Path(__file__).resolve().parents[2] / "configs" / "szse_quote_tick_rules_v1.yaml"
 )
+SSE_RULE_CATALOG = DEFAULT_RULE_CATALOG.with_name('sse_quote_tick_rules_v1.yaml')
 _HEX = frozenset("0123456789abcdef")
 
 
@@ -359,6 +360,8 @@ def resolve_quote_tick_metadata(
 ) -> QuoteTickMetadata:
     day = _iso_date(date, "date")
     resolved_exchange = str(exchange).strip().upper()
+    if resolved_exchange == 'XSHG' and Path(catalog_path) == DEFAULT_RULE_CATALOG:
+        catalog_path = SSE_RULE_CATALOG
     resolved_type = str(security_type).strip()
     if not resolved_exchange or not resolved_type:
         raise QuoteTickContractError(

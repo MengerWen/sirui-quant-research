@@ -1,0 +1,20 @@
+schema_version: formal_quote_tick_rule_catalog_v1
+catalog_id: sse_quote_tick_rules_v1
+price_unit_semantics: normalized_quote_tick_v1
+rules:
+  - exchange: XSHG
+    security_type: A股
+    effective_start: "2023-04-10"
+    effective_end: "2026-07-05"
+    minimum_quote_increment: "0.01"
+    currency: CNY
+    price_scale: 10000
+    expected_raw_units_per_tick: 100
+    source_title: 上海证券交易所交易规则（2023年修订）
+    source_notice_date: "2023-02-17"
+    source_notice_id: 上证发〔2023〕32号
+    source_url: https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/10824490/files/dcbe58edb194451d93f19b1f7dd8fb4c.docx
+    document_bytes: 51948
+    document_sha256: 7aa2319f6dcf597be1e86b3b69d7c2ad0e6acb2a5d0cc6be48a01af602fded40
+    rule_clause: 3.3.11
+    related_clauses: [3.3.13, 3.3.17, 4.4.10, 6.1.6]

@@ -1829,6 +1829,7 @@ def build_shared_artifacts(
         value = quote_tick_metadata or resolve_quote_tick_metadata(
             date=identity["date"],
             code=identity["code"],
+            exchange='XSHG' if identity['code'].startswith('6') else 'XSHE',
         )
         if value.date != identity["date"] or value.code != identity["code"]:
             raise ValueError(

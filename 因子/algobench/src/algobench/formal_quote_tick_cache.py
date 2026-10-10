@@ -20,6 +20,11 @@ def load_cached_quote_tick_validations(universe, dates, *, root, window_token):
     """Counters retain source scope; membership and hashes certify the subset."""
     result = {}
     for day in dates:
+        sse_manifest=Path(root)/'XSHG'/day/'quote-reference.json'
+        selected=universe.loc[universe.date.astype(str).eq(day)]
+        if not selected.empty and 'exchange' in selected and selected.exchange.astype(str).eq('XSHG').all():
+            result[day]=_load_sse_reference_validation(sse_manifest,selected,day)
+            continue
         manifest = formal_panel_telemetry_path(root, day, window_token=window_token)
         if not manifest.is_file():
             manifest = manifest.with_suffix(manifest.suffix+'.gz')
@@ -56,3 +61,35 @@ def load_cached_quote_tick_validations(universe, dates, *, root, window_token):
         payload['validation_hash'] = _payload_hash(payload)
         result[day] = payload
     return result
+
+
+def _load_sse_reference_validation(path,selected,day):
+    document=json.loads(path.read_text(encoding='utf-8'))
+    source=document['quote_tick_daily_validation']
+    if (document.get('schema_version')!='sse-quote-tick-reference-v1' or document.get('exchange')!='XSHG'
+            or document.get('date')!=day or source.get('status')!='passed' or source.get('failures')
+            or source.get('target_date')!=day or source.get('validation_hash')!=_payload_hash(source)):
+        raise ValueError('cached XSHG quote validation identity/status/hash differs')
+    evidence=source['source_evidence']
+    identity=selected.attrs.get('xshg_reference_identity',{})
+    if evidence.get('reference_manifest_sha256')!=identity.get('manifest_sha256'):
+        raise ValueError('cached XSHG quote reference manifest differs')
+    from .formal_price_units import SSE_RULE_CATALOG
+    if evidence.get('rule_catalog_sha256')!=hashlib.sha256(SSE_RULE_CATALOG.read_bytes()).hexdigest():
+        raise ValueError('cached XSHG quote rule catalog differs')
+    measurement=evidence['l2_measurement']
+    if measurement.get('date')!=day or measurement.get('pilot') or measurement.get('quote_alignment_failure_count')!=0:
+        raise ValueError('cached XSHG L2 grid scope differs')
+    for item in [*evidence['input_files'],*measurement['input_files']]:
+        if hashlib.sha256(Path(item['path']).read_bytes()).hexdigest()!=item['sha256']:
+            raise ValueError('cached XSHG quote source hash differs')
+    covered=set(document['expected_codes'])
+    codes=sorted(selected.code.astype(str).unique())
+    if len(covered)!=source['expected_stock_count'] or not codes or set(codes).difference(covered):
+        raise ValueError('cached XSHG quote membership differs')
+    payload=dict(source)
+    payload.update(expected_stock_count=len(codes),validation_scope='inherited_stock_subset',
+        source_evidence={**evidence,'cached_source_manifest':str(path),'source_validation_hash':source['validation_hash'],
+            'source_expected_stock_count':len(covered),'selected_codes':codes,'counters_scope':'source_full_universe'})
+    payload['validation_hash']=_payload_hash(payload)
+    return payload
