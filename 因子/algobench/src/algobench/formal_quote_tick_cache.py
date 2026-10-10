@@ -77,6 +77,9 @@ def _load_sse_reference_validation(path,selected,day):
     from .formal_price_units import SSE_RULE_CATALOG
     if evidence.get('rule_catalog_sha256')!=hashlib.sha256(SSE_RULE_CATALOG.read_bytes()).hexdigest():
         raise ValueError('cached XSHG quote rule catalog differs')
+    from .sse_quote_tick import EXEMPTION_CATALOG
+    if evidence.get('exemption_catalog_sha256')!=hashlib.sha256(EXEMPTION_CATALOG.read_bytes()).hexdigest():
+        raise ValueError('cached XSHG quote exemption catalog differs')
     measurement=evidence['l2_measurement']
     if measurement.get('date')!=day or measurement.get('pilot') or measurement.get('quote_alignment_failure_count')!=0:
         raise ValueError('cached XSHG L2 grid scope differs')

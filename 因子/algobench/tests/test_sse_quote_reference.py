@@ -17,20 +17,23 @@ def test_xshg_metadata_has_independent_source_and_historical_coverage():
         resolve_quote_tick_metadata(date='2026-07-06',code='600000',exchange='XSHG')
 
 
-def test_xshg_quote_cache_binds_pool_catalog_and_raw_inputs(tmp_path,monkeypatch):
+@pytest.mark.parametrize('day,listed',[('2024-07-08','1999-11-10'),('2024-01-02','2023-12-28')])
+def test_xshg_quote_cache_binds_pool_catalog_and_raw_inputs(tmp_path,monkeypatch,day,listed):
     from algobench import sse_quote_tick
-    day='2024-07-08'
     def reader(table,day,**kwargs):
         identity=dict(order_book_id='600000.XSHG',date=day)
         rows={
             'instrument_daily':dict(**identity,name='浦发银行',exchange='XSHG',status='Active',board_type='MainBoard',
-                special_type='',listed_date='1999-11-10',de_listed_date=''),
+                special_type='',listed_date=listed,de_listed_date=''),
             'daily_bar':dict(**identity,prev_close=10,open=10.01,high=10.07,low=9.99,close=10.03,
-                limit_up=11,limit_down=9,volume=100,total_turnover=1000,num_trades=10),
+                limit_up=0 if listed=='2023-12-28' else 11,limit_down=0 if listed=='2023-12-28' else 9,
+                volume=100,total_turnover=1000,num_trades=10),
             'st_status':dict(**identity,is_st=0),'share_structure':dict(**identity,circulation_a=1000)}
         return pd.DataFrame([rows[table]])
     root=tmp_path/'reference'
-    build_reference(root,[day],revision='test',reader=reader)
+    calendar=tmp_path/'calendar.parquet'
+    pd.DataFrame(dict(date=['2023-12-28','2023-12-29','2024-01-02','2024-01-03','2024-01-04','2024-07-08'])).to_parquet(calendar,index=False)
+    build_reference(root,[day],revision='test',reader=reader,source_calendar=calendar)
     path=root/'manifest.json';m=json.loads(path.read_text());m['status']='accepted';path.write_text(json.dumps(m))
     monkeypatch.setattr(sse_quote_tick,'load_rqdata_tick_size_evidence',lambda codes:SimpleNamespace(
         tick_sizes={c:.01 for c in codes},version='pinned',basic_sha256='a'*64,license_source='local',credential_present=False))
@@ -38,6 +41,7 @@ def test_xshg_quote_cache_binds_pool_catalog_and_raw_inputs(tmp_path,monkeypatch
     measurement=dict(date=day,pilot=False,quote_alignment_failure_count=0,input_files=[dict(path=str(raw),sha256=sha256(raw))])
     document=build_validation(root,day,l2_measurement=measurement)
     assert document['quote_tick_daily_validation']['status']=='passed'
+    if day=='2024-01-02':assert document['quote_tick_daily_validation']['exemption_counts']['ipo_first_five_days']==1
     cache=tmp_path/'cache';source=cache/'XSHG'/day/'quote-reference.json';source.parent.mkdir(parents=True)
     source.write_text(json.dumps(document))
     universe=load_reference(root,[day])
