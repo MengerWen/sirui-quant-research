@@ -81,6 +81,31 @@ def test_read_only_source_validation_does_not_publish_receipt(tmp_path):
     assert not (tmp_path / "f40_source_validation.json").exists()
 
 
+def test_bounded_validated_input_cache_reuses_bytes_and_protects_active_entries(tmp_path):
+    from algobench.formal_f40_stages import ValidatedF40SourceCache, local_f40_sources, archive_f40_sources, read_f40_source
+    path, row = write_source(tmp_path / "source")
+    manifest = {"sources": [row], "archive": archive_f40_sources(path.parent, tmp_path / "facts.tar", [row])}
+    source = tmp_path / "source.json"
+    cache = ValidatedF40SourceCache(tmp_path / "cache", row["bytes"])
+    with local_f40_sources(source, manifest, cache=cache) as first:
+        expected = read_f40_source(first/row["file"], row)
+        with local_f40_sources(source, manifest, cache=cache) as second:
+            assert first == second
+            cache.trim_to(0)
+            assert first.is_dir()
+        actual = read_f40_source(first/row["file"], row)
+        for a, b in zip(actual[:2], expected[:2]):
+            import pandas as pd
+            pd.testing.assert_frame_equal(a, b, check_exact=True)
+    assert cache.telemetry()["hits"] == 1 and cache.telemetry()["misses"] == 1
+    with (first/row["file"]).open("ab") as handle:
+        handle.write(b"tampered")
+    with pytest.raises(ValueError, match="source hash"):
+        read_f40_source(first/row["file"], row)
+    cache.trim_to(0)
+    assert not first.exists() and cache.bytes == 0
+
+
 def test_selected_manifest_binds_immutable_source_paths_and_hashes(tmp_path):
     from test_open5m_selected_date_calibration import _load, _publish_day, SELECTED_RUNNER_PATH, BUILDER_PATH
     selected = _load(SELECTED_RUNNER_PATH, "immutable_selected_runner")

@@ -19,7 +19,7 @@ import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "因子/algobench/src"))
-from algobench.formal_f40_stages import STAGE_SCHEMA, collect_f40_stage, file_sha256, local_f40_sources, _archive_reader
+from algobench.formal_f40_stages import STAGE_SCHEMA, collect_f40_stage, file_sha256, local_f40_sources, _archive_reader, ValidatedF40SourceCache
 from algobench.formal_structural_calibration import StructuralCalibrationParameters
 from algobench.formal_calibration_quantiles import WeightedSupportRun, merge_equal_stock_days, merge_equal_dates, right_continuous_quantiles
 from algobench.ml.artifacts import atomic_write_json
@@ -102,7 +102,7 @@ def _load_sources(root, dates, revision):
     return manifests
 
 
-def _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=None):
+def _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=None, input_cache=None):
     from algobench.formal_f40_stages import prepare_f40_source, archive_f40_sources, PREPARED_SCHEMA
     identity = {"schema": PREPARED_SCHEMA, "facts": source["sources"], "episode_wall_seconds": parameters.f40_episode_wall_seconds,
         "episode_event_gap": parameters.f40_episode_event_gap, "universe_hash": source["universe_hash"]}
@@ -124,7 +124,7 @@ def _prepared_day(root, day, source_path, source, parameters, pool, progress_pat
         if manifest.get("identity_sha256") == key and archive.is_file() and file_sha256(archive, release_cache=True) == manifest["archive"]["sha256"]:
             return manifest_path, manifest
     cache.mkdir(parents=True, exist_ok=True)
-    with local_f40_sources(source_path, source) as local:
+    with local_f40_sources(source_path, source, cache=input_cache) as local:
         prepared = local / "prepared"
         prepared.mkdir()
         tasks = [(str(local / row["file"]), row, parameters, str(prepared / row["file"])) for row in source["sources"]]
@@ -141,7 +141,7 @@ def _prepared_day(root, day, source_path, source, parameters, pool, progress_pat
     return manifest_path, manifest
 
 
-def _day_stage(*, root, day, source_path, source, stage, parameters, theta_length, pool, progress_path, reuse_root=None):
+def _day_stage(*, root, day, source_path, source, stage, parameters, theta_length, pool, progress_path, reuse_root=None, input_cache=None):
     stage_root = root / "f40_stages" / stage / f"date={day}"
     stage_root.mkdir(parents=True, exist_ok=True)
     dependencies = stage_parameters(stage, parameters)
@@ -192,8 +192,8 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
             atomic_write_json(receipt_path, receipt)
             return combined, receipt
     business_stage = "match" if stage.startswith("match_") else stage
-    input_path, inputs = (source_path, source) if stage == "episode" else _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=reuse_root)
-    with local_f40_sources(input_path, inputs) as local_root:
+    input_path, inputs = (source_path, source) if stage == "episode" else _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=reuse_root, input_cache=input_cache)
+    with local_f40_sources(input_path, inputs, cache=input_cache) as local_root:
         tasks = [(str(local_root / row["file"]), row, business_stage, asdict(parameters), theta_length) for row in inputs["sources"]]
         runs = {}
         audits = {}
@@ -266,7 +266,7 @@ def stage_concurrency(stage, day_concurrency, overrides=None):
     return requested
 
 
-def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, component_workers: int = 1, stage_day_concurrency=None):
+def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, component_workers: int = 1, stage_day_concurrency=None, input_cache=None):
     if workers < 1 or day_concurrency < 1:
         raise ValueError("F40 workers and day concurrency must be positive")
     if component_workers < 1 or workers * component_workers > 12:
@@ -297,7 +297,7 @@ def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha25
             def run_day(day, inputs):
                 path, source = inputs
                 return _day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
-                    parameters=parameters, theta_length=theta_length, pool=pool, progress_path=progress, reuse_root=reuse_root)
+                    parameters=parameters, theta_length=theta_length, pool=pool, progress_path=progress, reuse_root=reuse_root, input_cache=input_cache)
             for day, (combined, receipt) in _bounded_days(manifests.items(), run_day, min(date_resources[stage], len(dates))):
                 for name, run in combined.items():
                     by_name.setdefault(name, {})[day] = run
@@ -305,6 +305,9 @@ def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha25
         if not by_name:
             raise ValueError(f"F40 {stage} has no support groups")
         quantiles = {}
+        if input_cache is not None:
+            largest_capacity = max(sum(len(run.values) for run in runs.values()) for runs in by_name.values())
+            input_cache.trim_to(max(0, 72*1024**3-largest_capacity*48))
         for name, runs in by_name.items():
             total = merge_equal_dates([runs[day] for day in dates])
             if total.eligible_observations <= 0:
@@ -317,6 +320,7 @@ def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha25
         atomic_write_json(timing_path, {"business_revision": revision, "stage_wall_seconds": stage_timings,
             "workers": workers, "day_concurrency": day_concurrency, "component_workers": component_workers,
             "stage_day_concurrency": date_resources,
+            "input_cache": input_cache.telemetry() if input_cache is not None else None,
             "boundary": "stage entry through all date tasks, pool shutdown, cache preparation, reduction and quantiles"})
         if stage == "episode":
             parameters = replace(parameters, f40_episode_wall_seconds=math.ceil(quantiles["episode_wall_seconds"]*1e9)/1e9, f40_episode_event_gap=math.ceil(quantiles["episode_event_gate"]))
@@ -335,3 +339,13 @@ def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha25
     result["content_sha256"] = hashlib.sha256(_canonical(result)).hexdigest()
     atomic_write_json(root / "f40_stages.json", result)
     return result
+
+
+def calibrate_f40_stages(*, input_cache_bytes=8*1024**3, **kwargs):
+    if input_cache_bytes < 0:
+        raise ValueError("F40 input cache budget must be nonnegative")
+    if not input_cache_bytes:
+        return _calibrate_f40_stages(**kwargs)
+    with tempfile.TemporaryDirectory(prefix="sirui-f40-inputs-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as root:
+        cache = ValidatedF40SourceCache(Path(root)/"inputs", input_cache_bytes)
+        return _calibrate_f40_stages(input_cache=cache, **kwargs)

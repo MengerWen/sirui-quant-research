@@ -7,11 +7,14 @@ import json
 from pathlib import Path
 import subprocess
 import time
+import os
+import tempfile
+from contextlib import ExitStack
 import numpy as np
 
 from benchmark_open5m_f40_components import DATES, R19_HASH, frozen_parameters
-from calibrate_open5m_f40_stages import _load_sources, _matching_pool, _day_stage, _bounded_days
-from algobench.formal_f40_stages import file_sha256, validate_f40_sources
+from calibrate_open5m_f40_stages import _load_sources, _matching_pool, _day_stage, _bounded_days, stage_concurrency
+from algobench.formal_f40_stages import file_sha256, validate_f40_sources, ValidatedF40SourceCache
 from algobench.ml.artifacts import atomic_write_json
 
 CONFIGURATIONS = (("workers4-components3-days1", 4, 3, 1),
@@ -72,17 +75,44 @@ def run(args):
     manifests = {row.get("kernel_table_manifest_sha256") for _, source in sources.values() for row in source["sources"]}
     if len(manifests) != 1 or None in manifests:
         raise ValueError("benchmark requires one grouped kernel table")
+    configurations = (("workers12-components1-hybrid-cache",12,1,2),) if args.hybrid_resources else CONFIGURATIONS
     identity = {"business_revision": revision, "source_revision": args.source_revision,
         "dates": list(DATES), "r19_content_sha256": R19_HASH,
         "r19_file_sha256": file_sha256(args.r19_runtime),
         "kernel_table_manifest_sha256": next(iter(manifests)),
         "source_manifest_sha256_by_date": {day: file_sha256(path) for day, (path, _) in sources.items()},
-        "configurations": CONFIGURATIONS, "stages": STAGES,
+        "configurations": configurations, "stages": STAGES,
+        "immutable_reference_root": str(args.reference_root) if args.reference_root else None,
+        "input_cache_max_bytes": 8*1024**3 if args.hybrid_resources else 0,
         "boundary": "frozen R19 gates; grouped kernels; fresh episodes, every stage, pool shutdown, reduction and publication"}
     atomic_write_json(root / "identity.json", identity)
     baseline, measurements, comparisons = {}, {}, {}
-    for label, workers, components, days in CONFIGURATIONS:
+    if args.reference_root:
+        from algobench.formal_calibration_quantiles import WeightedSupportRun
+        for stage in STAGES:
+            for day in DATES:
+                prior = args.reference_root/"f40_stages"/stage/f"date={day}"
+                receipt = json.loads((prior/"receipt.json").read_text())
+                if file_sha256(prior/"supports.npz") != receipt["support_sha256"] or file_sha256(prior/"stock_audit.jsonl") != receipt["audit_sha256"]:
+                    raise ValueError("immutable benchmark reference hash differs")
+                with np.load(prior/"supports.npz", allow_pickle=False) as arrays:
+                    supports = {name: WeightedSupportRun(arrays[name+"_values"], arrays[name+"_weights"], eligible) for name,eligible in receipt["eligible"].items()}
+                baseline[stage,day] = supports, prior/"stock_audit.jsonl", receipt
+    stack = ExitStack()
+    try:
+        _run_configurations(args, root, parameters, sources, baseline, measurements, comparisons, configurations, stack)
+    finally:
+        stack.close()
+
+
+def _run_configurations(args, root, parameters, sources, baseline, measurements, comparisons, configurations, stack):
+    revision = args.expected_revision
+    for label, workers, components, days in configurations:
         mode_root = root / label
+        input_cache = None
+        if args.hybrid_resources:
+            local = stack.enter_context(tempfile.TemporaryDirectory(prefix="sirui-f40-benchmark-cache-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")))
+            input_cache = ValidatedF40SourceCache(Path(local)/"inputs")
         started = time.perf_counter()
         stage_measurements = {}
         for stage in STAGES:
@@ -93,20 +123,22 @@ def run(args):
                     day_started = time.perf_counter()
                     supports, receipt = _day_stage(root=mode_root, day=day, source_path=path,
                         source=source, stage=stage, parameters=parameters, theta_length=1.,
-                        pool=pool, progress_path=args.progress_path)
+                        pool=pool, progress_path=args.progress_path, input_cache=input_cache)
                     return supports, receipt, time.perf_counter() - day_started
                 per_day = {}
-                for day, (supports, receipt, seconds) in _bounded_days(sources.items(), run_day, days):
+                date_workers = stage_concurrency(stage, days) if args.hybrid_resources else days
+                for day, (supports, receipt, seconds) in _bounded_days(sources.items(), run_day, date_workers):
                     audit = mode_root / "f40_stages" / stage / f"date={day}" / "stock_audit.jsonl"
                     value = supports, audit, receipt
-                    if label == CONFIGURATIONS[0][0]:
+                    if not args.reference_root and label == configurations[0][0]:
                         baseline[stage, day] = value
                     else:
                         comparisons.setdefault(label, {}).setdefault(stage, {})[day] = compare_stage(baseline[stage, day], value)
                     per_day[day] = {"wall_seconds": seconds, "receipt_wall_seconds": receipt["wall_seconds"],
                                     "counts": receipt["counts"], "eligible": receipt["eligible"]}
             stage_measurements[stage] = {"wall_seconds": time.perf_counter() - stage_started,
-                                          "daily": per_day}
+                                          "daily": per_day, "date_concurrency": date_workers,
+                                          "input_cache": input_cache.telemetry() if input_cache is not None else None}
             atomic_write_json(root / "measurements.json", {**measurements, label: {"stages": stage_measurements}})
         measurements[label] = {"wall_seconds": time.perf_counter() - started, "stages": stage_measurements}
     atomic_write_json(root / "result.json", {"passed": True,
@@ -123,6 +155,8 @@ def main():
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--progress-path", type=Path, required=True)
+    parser.add_argument("--reference-root", type=Path)
+    parser.add_argument("--hybrid-resources", action="store_true")
     args = parser.parse_args()
     if len(args.collection_root) != 2:
         parser.error("requires the two complete fixed-date inputs")

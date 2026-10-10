@@ -12,6 +12,9 @@ from pathlib import Path
 from typing import Mapping
 import tarfile
 import tempfile
+import shutil
+import threading
+from collections import OrderedDict
 
 import numpy as np
 import pandas as pd
@@ -32,6 +35,85 @@ SOURCE_SCHEMA = "open5m-f40-compact-facts-v1"
 STAGE_SCHEMA = "open5m-f40-staged-single-match-v2"
 ORDER_COLUMNS = ("order_id", "ord_type", "side", "submit_price_tick", "submit_qty", "submit_ts", "submit_seq")
 PREPARED_SCHEMA = "open5m-f40-frozen-episodes-v1"
+
+
+class ValidatedF40SourceCache:
+    """有字节准入和使用中保护的任务内紧凑输入缓存。"""
+    def __init__(self, root, max_bytes=8 * 1024**3):
+        self.root = Path(root).resolve()
+        self.root.mkdir(parents=True, exist_ok=False)
+        self.max_bytes = max_bytes
+        self.entries = OrderedDict()
+        self.lock = threading.RLock()
+        self.bytes = self.hits = self.misses = 0
+
+    def trim_to(self, budget):
+        with self.lock:
+            for key in list(self.entries):
+                if self.bytes <= budget:
+                    break
+                entry = self.entries[key]
+                if entry["pins"]:
+                    continue
+                target = entry["path"].resolve()
+                if target.parent != self.root:
+                    raise ValueError("F40 cache eviction escapes its owned root")
+                shutil.rmtree(target)
+                self.bytes -= entry["bytes"]
+                del self.entries[key]
+
+    @contextmanager
+    def acquire(self, manifest_path, manifest):
+        archive = manifest.get("archive")
+        if archive is None:
+            yield manifest_path.parent / "f40_sources"
+            return
+        size = sum(row["bytes"] for row in manifest["sources"])
+        if size > self.max_bytes:
+            with local_f40_sources(manifest_path, manifest) as root:
+                yield root
+            return
+        identity = json.dumps({"archive": archive, "sources": manifest["sources"]}, sort_keys=True, separators=(",", ":"))
+        key = hashlib.sha256(identity.encode()).hexdigest()
+        with self.lock:
+            entry = self.entries.get(key)
+            if entry is None:
+                self.trim_to(self.max_bytes-size)
+                if self.bytes+size > self.max_bytes:
+                    entry = None
+                else:
+                    root = self.root / key
+                    root.mkdir()
+                    try:
+                        _extract_f40_archive(manifest_path, manifest, root)
+                        for row in manifest["sources"]:
+                            path = root / row["file"]
+                            if path.stat().st_size != row["bytes"] or file_sha256(path) != row["sha256"]:
+                                raise ValueError("F40 extracted cache member hash mismatch")
+                    except BaseException:
+                        shutil.rmtree(root)
+                        raise
+                    entry = {"path": root, "bytes": size, "pins": 0}
+                    self.entries[key] = entry
+                    self.bytes += size
+                    self.misses += 1
+            else:
+                self.entries.move_to_end(key)
+                self.hits += 1
+            if entry is not None:
+                entry["pins"] += 1
+        if entry is None:
+            with local_f40_sources(manifest_path, manifest) as root:
+                yield root
+            return
+        try:
+            yield entry["path"]
+        finally:
+            with self.lock:
+                entry["pins"] -= 1
+
+    def telemetry(self):
+        return {"max_bytes": self.max_bytes, "retained_bytes": self.bytes, "entries": len(self.entries), "hits": self.hits, "misses": self.misses}
 
 
 @contextmanager
@@ -87,29 +169,37 @@ def archive_f40_sources(source_root: Path, destination: Path, sources) -> dict[s
 
 
 @contextmanager
-def local_f40_sources(manifest_path: Path, manifest):
+def local_f40_sources(manifest_path: Path, manifest, *, cache=None):
+    if cache is not None:
+        with cache.acquire(manifest_path, manifest) as root:
+            yield root
+        return
     archive = manifest.get("archive")
     if archive is None:
         yield manifest_path.parent / "f40_sources"
         return
+    with tempfile.TemporaryDirectory(prefix="sirui-f40-stage-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local:
+        root = Path(local)
+        _extract_f40_archive(manifest_path, manifest, root)
+        yield root
+
+
+def _extract_f40_archive(manifest_path, manifest, root):
+    archive = manifest["archive"]
     path = manifest_path.parent / archive["file"]
     if path.stat().st_size != archive["bytes"] or file_sha256(path, release_cache=True) != archive["sha256"]:
         raise ValueError("F40 source archive hash mismatch")
-    with tempfile.TemporaryDirectory(prefix="sirui-f40-stage-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local:
-        root = Path(local)
-        expected = {row["file"] for row in manifest["sources"]}
-        found = set()
-        with _archive_reader(path) as handle, tarfile.open(fileobj=handle, mode="r|") as bundle:
-            for entry in bundle:
-                if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
-                    raise ValueError("unexpected F40 archive entry")
-                found.add(entry.name)
-                import shutil
-                with bundle.extractfile(entry) as source, (root / entry.name).open("wb") as output:
-                    shutil.copyfileobj(source, output)
-        if found != expected:
-            raise ValueError("F40 source archive is incomplete")
-        yield root
+    expected = {row["file"] for row in manifest["sources"]}
+    found = set()
+    with _archive_reader(path) as handle, tarfile.open(fileobj=handle, mode="r|") as bundle:
+        for entry in bundle:
+            if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
+                raise ValueError("unexpected F40 archive entry")
+            found.add(entry.name)
+            with bundle.extractfile(entry) as source, (root / entry.name).open("wb") as output:
+                shutil.copyfileobj(source, output)
+    if found != expected:
+        raise ValueError("F40 source archive is incomplete")
 
 
 def write_f40_source(path: Path, replay: object, *, date: str, code: str, gap_supports_out=None) -> dict[str, object]:
