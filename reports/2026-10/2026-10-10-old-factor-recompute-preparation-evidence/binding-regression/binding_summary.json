@@ -1,0 +1,292 @@
+{
+  "schema_version": "old-factor-binding-regression-summary-v1",
+  "business_revision": "da26ca2c736198a9fe41c61181d2dfbf97670f28",
+  "verification_revision": "41944df0b18d5ee75e03617b9a5405797457e9e2",
+  "registered_comparison": {
+    "accepted_columns": 288,
+    "actual": "/home/wangly/hdd-store/outputs/sirui/published/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z/factor/panel_win0930_0935/shards/date=2026-04-22.parquet",
+    "exact_columns": 288,
+    "hashes": {
+      "actual": "f00b8d28f27ce3cd5da8c0406d9ac8342e937bd9d601173794463fb4921208c7",
+      "reference": "0ebebc3c40cc32fc0ba1ff16858436eb7ff40ac3ec522f35f107f20ca6584883",
+      "registry": "4c11186ccf556a3a183da60f513defbd0f6a8cbdbb2864aabad8a9a5ef929c4b"
+    },
+    "nan_mismatches": 0,
+    "outside_tolerance_cells": 0,
+    "passed": true,
+    "raw_factor_values_written": false,
+    "reference": "/home/wangly/hdd-store/outputs/sirui/published/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z/inputs/r19-date=2026-04-22.parquet",
+    "registered_columns": 288,
+    "relative_tolerance": 1e-12,
+    "schema_version": "open5m-registered-panel-comparison-v1",
+    "statistics_only": false,
+    "stock_days": 2889
+  },
+  "post_exit_acceptance": {
+    "passed": true,
+    "business_correctness_passed": true,
+    "full_universe": true,
+    "formal_column_count": 284,
+    "diagnostic_column_count": 4,
+    "business_wall_seconds": 596.9720455957577,
+    "memory_peak_bytes": 37614960640,
+    "performance_passed": false
+  },
+  "performance_gate_scope": "Task 2 requires value equality; the generic 300-second factor-bank gate is recorded separately",
+  "runner_body_wall_seconds": 559.8105942159891,
+  "runner_phase_seconds": {
+    "compute_panel": 548.3667034059763,
+    "post_compute_validation": 9.408580491319299,
+    "startup_validation": 2.0352960769087076
+  },
+  "scope_resource_usage": {
+    "average_effective_cores": 6.711905193150764,
+    "cpu_system_seconds": 358.09879,
+    "cpu_throttled_seconds": 0.000147,
+    "cpu_usage_seconds": 4006.819773,
+    "cpu_user_seconds": 3648.720984,
+    "io_read_bytes": 13848576,
+    "io_read_operations": 1278207,
+    "io_write_bytes": 4373023684,
+    "io_write_operations": 3006473,
+    "memory_current_end_bytes": 2517635072,
+    "memory_peak_bytes": 37614960640,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 596.9720455957577
+  },
+  "universe_accounting": [
+    {
+      "date": "2026-04-22",
+      "expected_stocks": 2889,
+      "actual_stocks": 2889,
+      "no_evidence_stocks": 6,
+      "finite_factor_values": 765728
+    }
+  ],
+  "stage_metrics": [
+    {
+      "date": "2026-04-22",
+      "stage": "daily_compute",
+      "seconds": 319.9301427761093
+    },
+    {
+      "date": "2026-04-22",
+      "stage": "daily_extraction",
+      "seconds": 40.81860906817019
+    },
+    {
+      "date": "2026-04-22",
+      "stage": "day_bucket_merge_commit",
+      "seconds": 139.0115787498653
+    },
+    {
+      "date": "2026-04-22",
+      "stage": "day_callback",
+      "seconds": 180.54384037759155
+    },
+    {
+      "date": "2026-04-22",
+      "stage": "day_cleanup",
+      "seconds": 0.015678690746426582
+    },
+    {
+      "date": "2026-04-22",
+      "stage": "day_commit",
+      "seconds": 180.54384037759155
+    },
+    {
+      "date": "2026-04-22",
+      "stage": "day_manifest_finalize",
+      "seconds": 39.40701420698315
+    },
+    {
+      "date": "2026-04-22",
+      "stage": "day_preflight",
+      "seconds": 1.4976966809481382
+    },
+    {
+      "date": "2026-04-22",
+      "stage": "day_result_validation",
+      "seconds": 141.1184311406687
+    },
+    {
+      "date": "2026-04-22",
+      "stage": "day_universe_prepare",
+      "seconds": 0.7989209797233343
+    },
+    {
+      "date": "2026-04-22",
+      "stage": "factor_sum",
+      "seconds": 3807.721528799273
+    },
+    {
+      "date": "2026-04-22",
+      "stage": "shard_write",
+      "seconds": 39.20470985583961
+    }
+  ],
+  "panel_invariants": [
+    {
+      "date": "2026-04-22",
+      "lower": "f05_fleet_c",
+      "upper": "f03_curg_hybrid_c",
+      "side": "buy",
+      "checked_stock_days": 2883,
+      "violation_count": 0,
+      "maximum_excess": 0.0,
+      "coverage_bound_stock_days": 0
+    },
+    {
+      "date": "2026-04-22",
+      "lower": "f05_fleet_c",
+      "upper": "f03_curg_hybrid_c",
+      "side": "sell",
+      "checked_stock_days": 2883,
+      "violation_count": 0,
+      "maximum_excess": 0.0,
+      "coverage_bound_stock_days": 0
+    },
+    {
+      "date": "2026-04-22",
+      "lower": "f06_touchfleet_c",
+      "upper": "f05_fleet_c",
+      "side": "buy",
+      "checked_stock_days": 2883,
+      "violation_count": 0,
+      "maximum_excess": 0.0,
+      "coverage_bound_stock_days": 0
+    },
+    {
+      "date": "2026-04-22",
+      "lower": "f06_touchfleet_c",
+      "upper": "f05_fleet_c",
+      "side": "sell",
+      "checked_stock_days": 2883,
+      "violation_count": 0,
+      "maximum_excess": 0.0,
+      "coverage_bound_stock_days": 0
+    },
+    {
+      "date": "2026-04-22",
+      "lower": "f31_hcrun_c",
+      "upper": "f30_longrun_c",
+      "side": "buy",
+      "checked_stock_days": 2883,
+      "violation_count": 0,
+      "maximum_excess": 0.0,
+      "coverage_bound_stock_days": 0
+    },
+    {
+      "date": "2026-04-22",
+      "lower": "f31_hcrun_c",
+      "upper": "f30_longrun_c",
+      "side": "sell",
+      "checked_stock_days": 2883,
+      "violation_count": 0,
+      "maximum_excess": 0.0,
+      "coverage_bound_stock_days": 0
+    },
+    {
+      "date": "2026-04-22",
+      "lower": "f04_fastcancel_1s_c",
+      "upper": "f04_fastcancel_3s_c",
+      "side": "buy",
+      "checked_stock_days": 2883,
+      "violation_count": 0,
+      "maximum_excess": 0.0,
+      "coverage_bound_stock_days": 1004
+    },
+    {
+      "date": "2026-04-22",
+      "lower": "f04_fastcancel_1s_c",
+      "upper": "f04_fastcancel_3s_c",
+      "side": "sell",
+      "checked_stock_days": 2883,
+      "violation_count": 0,
+      "maximum_excess": 0.0,
+      "coverage_bound_stock_days": 1143
+    }
+  ],
+  "verification_resources": {
+    "average_effective_cores": 0.9313979093199447,
+    "cpu_system_seconds": 52.114949,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 243.976436,
+    "cpu_user_seconds": 191.861488,
+    "io_read_bytes": 917504,
+    "io_read_operations": 12294,
+    "io_write_bytes": 31508,
+    "io_write_operations": 163,
+    "memory_current_end_bytes": 2171375616,
+    "memory_peak_bytes": 6379180032,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 261.9465145440772
+  },
+  "scope_events": {
+    "high": 0,
+    "low": 0,
+    "max": 0,
+    "oom": 0,
+    "oom_group_kill": 0,
+    "oom_kill": 0,
+    "sock_throttled": 0
+  },
+  "parent_events": {
+    "high": 0,
+    "low": 0,
+    "max": 0,
+    "oom": 0,
+    "oom_group_kill": 0,
+    "oom_kill": 0,
+    "sock_throttled": 0
+  },
+  "verification_scope_events": {
+    "high": 0,
+    "low": 0,
+    "max": 0,
+    "oom": 0,
+    "oom_group_kill": 0,
+    "oom_kill": 0,
+    "sock_throttled": 0
+  },
+  "verification_parent_events": {
+    "high": 0,
+    "low": 0,
+    "max": 0,
+    "oom": 0,
+    "oom_group_kill": 0,
+    "oom_kill": 0,
+    "sock_throttled": 0
+  },
+  "v1_rerun_required": false,
+  "source_projection_receipts": {
+    "2026-04-22": {
+      "membership_columns": [
+        "date",
+        "code"
+      ],
+      "purpose": "quote-validation-membership",
+      "source_full_panel_checked": true,
+      "source_manifest": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/full-c67c5524-20260422-e8c16q24p1-m80k20-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-04-22.telemetry.json.gz",
+      "source_manifest_sha256": "75c15a9791c69ce464325069c94184b5c792d60ee21bbeff2231832b770daca8",
+      "source_panel": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/full-c67c5524-20260422-e8c16q24p1-m80k20-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-04-22.parquet",
+      "source_panel_sha256": "0ebebc3c40cc32fc0ba1ff16858436eb7ff40ac3ec522f35f107f20ca6584883",
+      "source_validation_checked": true,
+      "source_validation_hash": "2e3dc4e4d7ecf3e6d5d1583253b9b2aca60395c99094b3db59a0be73d5ea6ae1"
+    },
+    "2026-01-13": {
+      "membership_columns": [
+        "date",
+        "code"
+      ],
+      "purpose": "quote-validation-membership",
+      "source_full_panel_checked": true,
+      "source_manifest": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/full-c67c5524-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.telemetry.json.gz",
+      "source_manifest_sha256": "0645f189bd9e408763414accceb53e928613442c8519c14918b462facbe8d030",
+      "source_panel": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/full-c67c5524-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+      "source_panel_sha256": "1f351d0ca0b0de3ca0970cf707fb8dd689cc7c15360c0ad82e5d92744c98e0c6",
+      "source_validation_checked": true,
+      "source_validation_hash": "3a6781f0e64f89df751ad6aaab0d39f79caede213b128efc5ab31fdc2e328856"
+    }
+  }
+}

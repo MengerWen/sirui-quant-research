@@ -1,0 +1,36 @@
+{
+  "schema_version": "old-factor-binding-regression-preparation-v1",
+  "business_revision": "da26ca2c736198a9fe41c61181d2dfbf97670f28",
+  "dates": [
+    "2026-04-22"
+  ],
+  "date_selection_sha256": "3e1a4bc84ef73681beead55fd73916933139f92d6f397b47f0bffa1b010ff1bb",
+  "runtime_file_sha256": "b41e078c97b1ad7b0ce64e2cebe659efc848ef97d52c2beaa105ed5e6e4faf8f",
+  "runtime_content_sha256": "c636974cb5b591300efce73ef310e61bf5248431acdde9b0aedf9cf23c95ec6b",
+  "kernel_parameter_table": {
+    "directory": "/home/wangly/hdd-store/outputs/sirui/published/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z/constant_r19_parameter_table",
+    "manifest_sha256": "1472cd7cf4bd0a7b64ede9e9497c3a590082131ffcbac40fbe1f8217130a75a4",
+    "parameter_pack_sha256": "34a71f477c1087471dab61c972866c359a3139c138033178f32e1f75b91ffcf5"
+  },
+  "grouped_parameter_table_manifest_sha256": "ee9d01e99e606e946c00f28e7bceef98a4efcee300ccfd3367310017b512d6f7",
+  "r19_source": {
+    "content_sha256": "40513893b34f31abf82ea5c7e54aa5d3be15456169e05ef0a52cd84f68826f27",
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z/inputs/runtime_parameters.json",
+    "sha256": "d7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc"
+  },
+  "defaults": {
+    "extract_workers": 1,
+    "parser_threads": 4,
+    "compute_workers": 12,
+    "internal_threads": 1,
+    "publication_workers": 4,
+    "compute_queue_depth": 24,
+    "memory_max": "100G",
+    "estimated_compute_budget_gib": 80,
+    "estimated_bytes_per_input_row": 20000,
+    "trading_window": "freeze",
+    "scratch": "/home/wangly/hdd-store/scratch/sirui/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z",
+    "hot_root": "/tmp/wangly-old-factor-binding-20261010-da26ca2c",
+    "hot_derived_hard_limit_bytes": 8589934592
+  }
+}

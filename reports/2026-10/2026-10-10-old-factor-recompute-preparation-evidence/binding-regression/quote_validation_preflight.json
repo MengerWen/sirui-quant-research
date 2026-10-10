@@ -1,0 +1,14 @@
+{
+  "2026-04-22": {
+    "status": "passed",
+    "stock_count": 2889,
+    "validation_hash": "2eae1dbf05bc0d773efb04852e5392a4aa9d39be9bec484c458790cf65fbbd16",
+    "source_validation_hash": "2e3dc4e4d7ecf3e6d5d1583253b9b2aca60395c99094b3db59a0be73d5ea6ae1"
+  },
+  "2026-01-13": {
+    "status": "passed",
+    "stock_count": 2883,
+    "validation_hash": "b7563455da266d805ecdcee17036677c866f43aedb57548758aec13d7cd9a9aa",
+    "source_validation_hash": "3a6781f0e64f89df751ad6aaab0d39f79caede213b128efc5ab31fdc2e328856"
+  }
+}
