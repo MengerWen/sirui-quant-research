@@ -1,0 +1,87 @@
+{
+  "manifest": {
+    "stage": "level4-observations",
+    "stock_days": 2310,
+    "workers": 12,
+    "seconds": 557.4213043348864,
+    "cached_read_seconds": 31.829095350578427,
+    "channel_index_seconds": 7.407142489217222,
+    "status_counts": {
+      "ok": 2296,
+      "no_messages": 14
+    },
+    "sums": {
+      "source_rows": 18948950.0,
+      "input_dataframe_bytes": 3472192664.0,
+      "adapt_seconds": 900.7390318661928,
+      "reconstruction_seconds": 677.145884161815,
+      "sequence_mapping_seconds": 59.75337628554553,
+      "table_adaptation_seconds": 72.32286206260324,
+      "book_seconds": 259.30204250477254,
+      "observation_seconds": 449.47820037510246,
+      "total_seconds": 1667.422658345662
+    },
+    "source_files_verified": 276,
+    "panel_sha256": "c8908d62cc2235ef1fedcecd2f6b6c21b498f6f4aee727d6c898239452c98593",
+    "scientific_sha256": "2888977f5bdd54db8a8147df0a478980b7d11293e50414d568d257900ecc2f3d",
+    "budget": {
+      "XSHG": {
+        "query_count": 882,
+        "bytes_read": 8806171135,
+        "read_rows": 304464493,
+        "retained_rows": 213157763,
+        "max_queries": 1200,
+        "max_bytes": 15000000000
+      },
+      "XSHE": {
+        "query_count": 0,
+        "bytes_read": 0,
+        "read_rows": 0,
+        "retained_rows": 0,
+        "max_queries": 50,
+        "max_bytes": 2000000000
+      }
+    },
+    "source_identity": [
+      {
+        "date": "2026-06-30",
+        "table": "order",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/order-complete.json",
+        "sha256": "1f28b00e424e4a5a9c90b0fd43a51e0b1eedaa719c54de3c69e95f1ddad804f6"
+      },
+      {
+        "date": "2026-06-30",
+        "table": "trade",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/trade-complete.json",
+        "sha256": "6b382766ec69f3fb47846e853691d71fe6b1f0734db9c97535a5b0582f30e132"
+      },
+      {
+        "date": "2026-06-30",
+        "table": "cancel",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/cancel-complete.json",
+        "sha256": "e1759bb9aaf5398539329474ec28b70115a0d7fb41ae3ecf930395c5ab44ef3f"
+      }
+    ]
+  },
+  "guard": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/level4-observations_20261011T122146Z_f0835169f869411695832bedb71ce6ba.json",
+    "sha256": "ff133de6276410e1f22371d86521a7414c3463223f2c147a877833b16d340e04",
+    "exit_code": 0,
+    "resource_usage": {
+      "average_effective_cores": 3.0554653056816536,
+      "cpu_system_seconds": 14.566609,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 1709.82466,
+      "cpu_user_seconds": 1695.258051,
+      "io_read_bytes": 8192,
+      "io_read_operations": 127555,
+      "io_write_bytes": 17146290,
+      "io_write_operations": 115881,
+      "memory_current_end_bytes": 594362368,
+      "memory_peak_bytes": 8415748096,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 559.5955080296844
+    }
+  },
+  "new_queries": 0
+}
