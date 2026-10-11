@@ -4,6 +4,7 @@ from dataclasses import asdict, replace
 import hashlib
 import io
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -35,7 +36,13 @@ def write(path, value):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + '.tmp')
-    tmp.write_text(json.dumps(value, indent=2, allow_nan=False, default=str) + '\n', encoding='utf-8')
+    def clean(v):
+        if isinstance(v,dict):return {str(k):clean(x) for k,x in v.items()}
+        if isinstance(v,(list,tuple)):return [clean(x) for x in v]
+        if isinstance(v,float) and not math.isfinite(v):return None
+        if hasattr(v,'item'):return clean(v.item())
+        return v
+    tmp.write_text(json.dumps(clean(value), indent=2, allow_nan=False, default=str) + '\n', encoding='utf-8')
     tmp.replace(path)
 
 def cfg():

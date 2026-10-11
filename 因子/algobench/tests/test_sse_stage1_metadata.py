@@ -45,3 +45,14 @@ def test_XSHE_metadata_defaults_remain_available():
     assert (result['300001'].exchange,result['300001'].board,result['300001'].liquidity)==('XSHE','ChiNext','global')
     assert result['000001'].board=='Main'
     with pytest.raises(ValueError,match='missing explicit'):_metadata(pd.DataFrame([dict(code='600000')]))
+
+
+def test_slim_rq_rejects_wrong_date_and_preserves_missing_values():
+    sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'scripts'))
+    from fetch_sse_stage1_rq import slim_response
+    index=pd.MultiIndex.from_tuples([('2026-06-29','600000.XSHG')],names=['date','order_book_id'])
+    raw=pd.DataFrame({'size':[np.nan],'unused':[9.]},index=index)
+    f=slim_response(raw,'get_factor_exposure','2026-06-29',['600000'])
+    assert list(f)==['rq_date','code','size'] and f['size'].isna().all()
+    with pytest.raises(ValueError,match='different from requested'):
+        slim_response(raw,'get_factor_exposure','2026-06-30',['600000'])

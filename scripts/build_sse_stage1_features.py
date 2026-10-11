@@ -131,7 +131,7 @@ def main():
     history.to_parquet(out/'board_history.parquet',index=False)
     features.to_parquet(out/'l1_features.parquet',index=False)
     write(out/'feature-manifest.json',dict(dates=days,stock_days=len(meta),eligible_stock_days=int(meta.eligible.sum()),
-        boards=meta.board_type.value_counts(dropna=False).to_dict(),board_history_rows=len(history),
+        boards=meta.board_type.fillna('missing').value_counts().to_dict(),board_history_rows=len(history),
         markets=markets,missing_features=features.isna().sum().to_dict(),
         source_receipts=source_receipts,source_calendar=manifest['source_calendar'],
         source_manifest=dict(path=str(root/'manifest.json'),sha256=sha(root/'manifest.json')),
