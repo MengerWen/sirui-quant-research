@@ -1,0 +1,11 @@
+{
+  "kind": "read_only_monitor_transport_error",
+  "business_revision": "dba0d3a01b1548e81fc247c7560d3c40896a3fe3",
+  "business_restart_performed": false,
+  "raw_response": {
+    "error": true,
+    "exit_code": 1,
+    "output": "MONITOR_RAW_RESPONSE_BEGIN\r\nPOST http://core:8080/api/v1/authentication/super-connection-token/secret/ failed, get code: 429, {\"detail\":\"请求超过了限速。 Expected available in 4 seconds.\",\"code\":\"throttled\"}\r\nMONITOR_RAW_RESPONSE_END\r\nConvertFrom-Json: \r\nLine |\r\n  57 |  … arsed = ($taskResult -join \"`n\") | ConvertFrom-Json -ErrorAction Stop\r\n     |                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n     | Conversion from JSON failed with error: Unexpected character encountered while parsing value: P. Path '', line 0, position 0.\r\n"
+  },
+  "subsequent_recovered_receipt_check": "2026-10-11T18:14:39.861445+00:00"
+}
