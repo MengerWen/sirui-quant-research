@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 from typing import Mapping
 import tarfile
+from concurrent.futures import Future
 import tempfile
 import shutil
 import threading
@@ -63,7 +64,7 @@ class ValidatedF40SourceCache:
                 del self.entries[key]
 
     @contextmanager
-    def acquire(self, manifest_path, manifest):
+    def acquire(self, manifest_path, manifest, *, verify_archive_on_hit=False):
         archive = manifest.get("archive")
         if archive is None:
             yield manifest_path.parent / "f40_sources"
@@ -75,6 +76,7 @@ class ValidatedF40SourceCache:
             return
         identity = json.dumps({"archive": archive, "sources": manifest["sources"]}, sort_keys=True, separators=(",", ":"))
         key = hashlib.sha256(identity.encode()).hexdigest()
+        created = False
         with self.lock:
             entry = self.entries.get(key)
             if entry is None:
@@ -84,19 +86,10 @@ class ValidatedF40SourceCache:
                 else:
                     root = self.root / key
                     root.mkdir()
-                    try:
-                        _extract_f40_archive(manifest_path, manifest, root)
-                        for row in manifest["sources"]:
-                            path = root / row["file"]
-                            if path.stat().st_size != row["bytes"] or file_sha256(path) != row["sha256"]:
-                                raise ValueError("F40 extracted cache member hash mismatch")
-                    except BaseException:
-                        shutil.rmtree(root)
-                        raise
-                    entry = {"path": root, "bytes": size, "pins": 0}
+                    entry = {"path": root, "bytes": size, "pins": 0, "ready": Future()}
                     self.entries[key] = entry
                     self.bytes += size
-                    self.misses += 1
+                    created = True
             else:
                 self.entries.move_to_end(key)
                 self.hits += 1
@@ -107,6 +100,26 @@ class ValidatedF40SourceCache:
                 yield root
             return
         try:
+            if created:
+                try:
+                    _extract_f40_archive(manifest_path, manifest, entry["path"])
+                except BaseException as exc:
+                    with self.lock:
+                        shutil.rmtree(entry["path"])
+                        self.bytes -= entry["bytes"]
+                        del self.entries[key]
+                        entry["ready"].set_exception(exc)
+                    raise
+                with self.lock:
+                    self.misses += 1
+                    entry["ready"].set_result(entry["path"])
+            else:
+                entry["ready"].result()
+                if verify_archive_on_hit:
+                    archive = manifest["archive"]
+                    path = manifest_path.parent / archive["file"]
+                    if path.stat().st_size != archive["bytes"] or file_sha256(path, release_cache=True) != archive["sha256"]:
+                        raise ValueError("F40 source archive hash mismatch")
             yield entry["path"]
         finally:
             with self.lock:
@@ -169,9 +182,9 @@ def archive_f40_sources(source_root: Path, destination: Path, sources) -> dict[s
 
 
 @contextmanager
-def local_f40_sources(manifest_path: Path, manifest, *, cache=None):
+def local_f40_sources(manifest_path: Path, manifest, *, cache=None, verify_archive_on_hit=False):
     if cache is not None:
-        with cache.acquire(manifest_path, manifest) as root:
+        with cache.acquire(manifest_path, manifest, verify_archive_on_hit=verify_archive_on_hit) as root:
             yield root
         return
     archive = manifest.get("archive")
@@ -187,18 +200,49 @@ def local_f40_sources(manifest_path: Path, manifest, *, cache=None):
 def _extract_f40_archive(manifest_path, manifest, root):
     archive = manifest["archive"]
     path = manifest_path.parent / archive["file"]
-    if path.stat().st_size != archive["bytes"] or file_sha256(path, release_cache=True) != archive["sha256"]:
+    if path.stat().st_size != archive["bytes"]:
         raise ValueError("F40 source archive hash mismatch")
-    expected = {row["file"] for row in manifest["sources"]}
+    expected = {row["file"]: row for row in manifest["sources"]}
+    if len(expected) != len(manifest["sources"]):
+        raise ValueError("F40 source archive members must be unique")
     found = set()
-    with _archive_reader(path) as handle, tarfile.open(fileobj=handle, mode="r|") as bundle:
-        for entry in bundle:
-            if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
-                raise ValueError("unexpected F40 archive entry")
-            found.add(entry.name)
-            with bundle.extractfile(entry) as source, (root / entry.name).open("wb") as output:
-                shutil.copyfileobj(source, output)
-    if found != expected:
+    class HashingReader:
+        def __init__(self, handle):
+            self.handle = handle
+            self.digest = hashlib.sha256()
+            self.bytes = 0
+
+        def read(self, size=-1):
+            data = self.handle.read(size)
+            self.digest.update(data)
+            self.bytes += len(data)
+            return data
+
+    with _archive_reader(path) as handle:
+        reader = HashingReader(handle)
+        with tarfile.open(fileobj=reader, mode="r|", bufsize=1024**2) as bundle:
+            for entry in bundle:
+                if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
+                    raise ValueError("unexpected F40 archive entry")
+                found.add(entry.name)
+                row = expected[entry.name]
+                if entry.size != row["bytes"]:
+                    raise ValueError("F40 archive member hash mismatch")
+                digest = hashlib.sha256()
+                size = 0
+                with bundle.extractfile(entry) as source, (root / entry.name).open("wb") as output:
+                    while data := source.read(1024**2):
+                        digest.update(data)
+                        size += len(data)
+                        output.write(data)
+                if size != row["bytes"] or digest.hexdigest() != row["sha256"]:
+                    raise ValueError("F40 archive member hash mismatch")
+        # tar 结束标记后的填充也属于完整归档的字节身份。
+        while reader.read(1024**2):
+            pass
+        if reader.bytes != archive["bytes"] or reader.digest.hexdigest() != archive["sha256"]:
+            raise ValueError("F40 source archive hash mismatch")
+    if found != set(expected):
         raise ValueError("F40 source archive is incomplete")
 
 

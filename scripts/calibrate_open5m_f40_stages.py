@@ -102,7 +102,7 @@ def _load_sources(root, dates, revision):
     return manifests
 
 
-def _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=None, input_cache=None):
+def _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=None, input_cache=None, defer_archive_validation=False):
     from algobench.formal_f40_stages import prepare_f40_source, archive_f40_sources, PREPARED_SCHEMA
     identity = {"schema": PREPARED_SCHEMA, "facts": source["sources"], "episode_wall_seconds": parameters.f40_episode_wall_seconds,
         "episode_event_gap": parameters.f40_episode_event_gap, "universe_hash": source["universe_hash"]}
@@ -114,14 +114,14 @@ def _prepared_day(root, day, source_path, source, parameters, pool, progress_pat
         if prior.is_file():
             manifest = json.loads(prior.read_text())
             archive = prior.parent / manifest["archive"]["file"]
-            if manifest.get("identity_sha256") != key or not archive.is_file() or file_sha256(archive, release_cache=True) != manifest["archive"]["sha256"]:
+            if manifest.get("identity_sha256") != key or not archive.is_file() or (not defer_archive_validation and file_sha256(archive, release_cache=True) != manifest["archive"]["sha256"]):
                 raise ValueError(f"immutable F40 episode cache failed validation: {day}")
             atomic_write_json(root / "f40_reuse" / f"episodes-{day}.json", {"manifest": str(prior), "manifest_sha256": file_sha256(prior), "archive_sha256": manifest["archive"]["sha256"]})
             return prior, manifest
     if manifest_path.is_file():
         manifest = json.loads(manifest_path.read_text())
         archive = cache / manifest["archive"]["file"]
-        if manifest.get("identity_sha256") == key and archive.is_file() and file_sha256(archive, release_cache=True) == manifest["archive"]["sha256"]:
+        if manifest.get("identity_sha256") == key and archive.is_file() and (defer_archive_validation or file_sha256(archive, release_cache=True) == manifest["archive"]["sha256"]):
             return manifest_path, manifest
     cache.mkdir(parents=True, exist_ok=True)
     with local_f40_sources(source_path, source, cache=input_cache) as local, tempfile.TemporaryDirectory(
@@ -193,8 +193,12 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
             atomic_write_json(receipt_path, receipt)
             return combined, receipt
     business_stage = "match" if stage.startswith("match_") else stage
-    input_path, inputs = (source_path, source) if stage == "episode" else _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=reuse_root, input_cache=input_cache)
-    with local_f40_sources(input_path, inputs, cache=input_cache) as local_root:
+    preparation_started = time.perf_counter()
+    input_path, inputs = (source_path, source) if stage == "episode" else _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=reuse_root, input_cache=input_cache, defer_archive_validation=True)
+    preparation_seconds = time.perf_counter() - preparation_started
+    input_started = time.perf_counter()
+    with local_f40_sources(input_path, inputs, cache=input_cache, verify_archive_on_hit=stage != "episode") as local_root:
+        input_seconds = time.perf_counter() - input_started
         tasks = [(str(local_root / row["file"]), row, business_stage, asdict(parameters), theta_length) for row in inputs["sources"]]
         runs = {}
         audits = {}
@@ -213,7 +217,10 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
     with (stage_root / "stock_audit.jsonl").open("w", encoding="utf-8") as audit:
         for code in sorted(audits):
             audit.write(json.dumps(audits[code], sort_keys=True) + "\n")
+    reduction_started = time.perf_counter()
     combined = {name: merge_equal_stock_days([values[code] for code in sorted(values)]) for name, values in runs.items()}
+    reduction_seconds = time.perf_counter() - reduction_started
+    publication_started = time.perf_counter()
     arrays = {}
     for name, run in combined.items():
         arrays[name+"_values"], arrays[name+"_weights"] = run.values, run.weights
@@ -223,7 +230,9 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
     temporary.replace(support_path)
     receipt = {**identity, "identity_sha256": identity_sha, "support_sha256": file_sha256(support_path),
                "audit_sha256": file_sha256(stage_root / "stock_audit.jsonl"), "eligible": {name: run.eligible_observations for name, run in combined.items()},
-               "counts": counts, "completed_stocks": len(tasks), "wall_seconds": time.perf_counter()-start}
+                "counts": counts, "completed_stocks": len(tasks), "wall_seconds": time.perf_counter()-start,
+                "phase_wall_seconds": {"prepared_manifest": preparation_seconds, "input_validation_and_extraction": input_seconds,
+                    "stock_support_reduction": reduction_seconds, "support_publication": time.perf_counter()-publication_started}}
     atomic_write_json(receipt_path, receipt)
     return combined, receipt
 

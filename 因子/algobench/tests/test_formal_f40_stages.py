@@ -234,8 +234,8 @@ def test_archive_reads_release_completed_file_cache_and_preserve_facts(tmp_path,
     released.clear()
     with local_f40_sources(tmp_path / "manifest.json", manifest) as local:
         assert (local / receipt["file"]).read_bytes() == expected
-        assert len(released) == 2
-    assert released == [archive["bytes"], archive["bytes"]]
+        assert len(released) == 1
+    assert released == [archive["bytes"]]
     assert hashlib.sha256((tmp_path / "facts.tar").read_bytes()).hexdigest() == archive["sha256"]
 
 
