@@ -138,7 +138,7 @@ def collect(day, out, fields, *, selected=None, all_codes=True, bounds=(400000,9
                 left, right = int(chosen[0]), int(chosen[-1])
             kept = tuple(f'{n:06}' for n in range(left, right+1)) if all_codes else tuple(chosen)
             spec = replace(plan.code_range_spec(table, chosen), codes=kept,
-                           code_range=(f'{left:06}',f'{right:06}'))
+                           code_range=(f'{left:06}',f'{right:06}'), data_time_intervals=())
             path = out / f'{table}-page-{page:04}.parquet'
             receipt = path.with_suffix('.json')
             if receipt.exists():

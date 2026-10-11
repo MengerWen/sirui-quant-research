@@ -1,6 +1,7 @@
 """Snapshot cumulative totals and prior published passive-order references."""
 from __future__ import annotations
 import argparse
+from decimal import Decimal
 import json
 from pathlib import Path
 import numpy as np
@@ -30,10 +31,11 @@ def snapshot_pages(day,codes,budget,schema):
     names=set(schema.field)
     date_col=next((c for c in ['date','trade_date','trading_date'] if c in names),None)
     code_col=next((c for c in ['code','security_id','order_book_id','nescsecurityid'] if c in names),None)
-    time_col=next((c for c in ['data_time','mdtime','event_time','timestamp'] if c in names),None)
+    time_col=next((c for c in ['data_time','source_event_time','mdtime','event_time','timestamp'] if c in names),None)
     if not all([date_col,code_col,time_col]):
         return pd.DataFrame(),dict(status='schema_unavailable',fields=sorted(names))
-    values=[c for c in names if any(s in c.lower() for s in ['payload','json','numtrade','volume','qty','cancel','order','trade_count','trade_num'])]
+    values=[c for c in ['num_trades','total_volume','total_buy_count','total_sell_count',
+                        'cancel_buy_count','cancel_sell_count','cancel_buy_qty','cancel_sell_qty'] if c in names]
     columns=[date_col,code_col,time_col,*sorted(set(values)-{date_col,code_col,time_col})]
     def page(lo,hi):
         suffix='.SH' if code_col=='nescsecurityid' else '.XSHG' if code_col=='order_book_id' else ''
@@ -78,9 +80,14 @@ def cumulative(row):
                            'cancels':['totalcancelnum','totalnumcancels','cancelcount']}.items():
         for name in candidates:
             if name in result:
-                try: pairs[key]=int(result[name])
+                try: pairs[key]=int(Decimal(str(result[name])))
                 except (ValueError,TypeError): pass
                 break
+    for key,a,b in [('orders','totalbuycount','totalsellcount'),('cancels','cancelbuycount','cancelsellcount'),
+                    ('cancel_qty','cancelbuyqty','cancelsellqty')]:
+        if a in result and b in result:
+            try: pairs[key]=int(Decimal(str(result[a])))+int(Decimal(str(result[b])))
+            except (ValueError,TypeError): pass
     return pairs
 
 def main():
