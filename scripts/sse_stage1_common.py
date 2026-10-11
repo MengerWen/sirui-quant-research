@@ -127,12 +127,15 @@ def collect(day, out, fields, *, selected=None, all_codes=True, bounds=(400000,9
                 if sha(item['path']) != item['sha256']:
                     raise ValueError('raw cache payload mismatch')
             continue
-        position, width, left, page = 0, 80, bounds[0] if all_codes else int(seed[0]), 0
+        position, width, left, page = 0, 80 if all_codes else 1, bounds[0] if all_codes else int(seed[0]), 0
         items = []
         while position < len(seed):
             chosen = seed[position:position+width]
             position += len(chosen)
-            right = (bounds[1] if all_codes else int(seed[-1])) if position == len(seed) else (int(chosen[-1])+int(seed[position]))//2
+            if all_codes:
+                right = bounds[1] if position == len(seed) else (int(chosen[-1])+int(seed[position]))//2
+            else:
+                left, right = int(chosen[0]), int(chosen[-1])
             kept = tuple(f'{n:06}' for n in range(left, right+1)) if all_codes else tuple(chosen)
             spec = replace(plan.code_range_spec(table, chosen), codes=kept,
                            code_range=(f'{left:06}',f'{right:06}'))
@@ -155,7 +158,7 @@ def collect(day, out, fields, *, selected=None, all_codes=True, bounds=(400000,9
             limits = [512]
             if m['bytes_read']: limits.append(int((48<<20)*len(chosen)/m['bytes_read']))
             if m['read_rows']: limits.append(int(800000*len(chosen)/m['read_rows']))
-            width = max(1, min(limits))
+            width = max(1, min(limits)) if all_codes else 1
             left, page = right+1, page+1
         write(manifest, dict(date=day, fields=list(fields[table]), files=items))
     write(out / 'receipt.json', dict(date=day, fields=fields, selected=selected, all_codes=all_codes,
@@ -185,13 +188,15 @@ def bounded_snapshot_sql(sql, columns, budget, *, stage, day=None):
             timer = ActiveTimer(120., p.kill)
             timer.daemon = True
             timer.start()
+            completed = False
             try:
                 p.stdin.write((sql+'\n').encode())
                 p.stdin.close()
                 data = io.BufferedReader(raw,buffer_size=1<<20).read()
+                completed = True
             finally:
                 timer.cancel()
-                if p.poll() is None: gateway._terminate_process(p)
+                if not completed and p.poll() is None: gateway._terminate_process(p)
                 code = p.wait()
                 stderr.join()
             if code:
