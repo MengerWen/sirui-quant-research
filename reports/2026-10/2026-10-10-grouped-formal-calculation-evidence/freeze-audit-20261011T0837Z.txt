@@ -1,0 +1,7 @@
+{"time": "2026-10-11T08:38:19.601641+00:00", "hostname": "dataserver-2", "uid": 1007, "run_children": ["calibration", "formal.log", "launch_identity.json", "launcher.log", "launcher.pid", "launcher.sh", "pause-20261011-remaining-stage-optimization.json", "preflight"]}
+NEXT                           LEFT LAST                         PASSED UNIT                                                                                   ACTIVATES
+Sun 2026-10-11 17:42:41 CST 1h 4min Sat 2026-10-10 17:42:41 CST 22h ago launchpadlib-cache-clean.timer                                                         launchpadlib-cache-clean.service
+Mon 2026-10-12 08:50:00 CST     16h -                                 - trading-freeze-guard-grouped-formal-structural-full-601d-20261010T1330Z-deec32e7.timer trading-freeze-guard-grouped-formal-structural-full-601d-20261010T1330Z-deec32e7.service
+Mon 2026-10-12 09:35:00 CST     16h -                                 - trading-thaw-guard-grouped-formal-structural-full-601d-20261010T1330Z-deec32e7.timer   trading-thaw-guard-grouped-formal-structural-full-601d-20261010T1330Z-deec32e7.service
+
+3 timers listed.
