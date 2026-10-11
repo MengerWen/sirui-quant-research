@@ -4,5 +4,8 @@
   "status_reporting": "meaningful_changes",
   "effective_at_utc": "2026-10-11T11:39:00.8197648Z",
   "scheduled_monitor_created": false,
-  "business_revision": "dba0d3a01b1548e81fc247c7560d3c40896a3fe3"
+  "business_revision": "dba0d3a01b1548e81fc247c7560d3c40896a3fe3",
+  "receipt_inventory_interval_seconds": 120,
+  "read_failure_policy": "preserve_raw_response_and_continue_read_only_checks",
+  "receipt_inventory_effective_at_utc": "2026-10-11T15:53:53.754193Z"
 }
