@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from functools import cached_property
 import hashlib
 import json
 from pathlib import Path
@@ -68,10 +69,15 @@ class ChannelSequenceIndex:
         return (base + np.searchsorted(self.births, a, side="right")
                 - np.searchsorted(self.residuals, a, side="right"))
 
+    @cached_property
+    def _array_identities(self):
+        # Constructor-owned sequence arrays are read-only for their lifetime.
+        return {n: hashlib.sha256(getattr(self, n).tobytes()).hexdigest()
+                for n in ("births", "residuals", "observed")}
+
     @property
     def identity(self):
-        arrays = {n: hashlib.sha256(getattr(self, n).tobytes()).hexdigest()
-                  for n in ("births", "residuals", "observed")}
+        arrays = dict(self._array_identities)
         value = dict(clock=self.clock, day=self.day, channel_no=self.channel_no,
                      kappa_enabled=False, descriptive_kappa=self.descriptive_kappa,
                      input_sha256=self.input_sha256, code_version=self.code_version,

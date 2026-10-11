@@ -39,3 +39,35 @@ def test_formal_boundary_rejects_v2_and_requires_equity_identity():
     from snapshot.scheduler import CodeDayInput
     with pytest.raises(ValueError,match='Q_equity'):
         prepare_formal_input(CodeDayInput(DAY,'600000',*source()),window_spec=WINDOW,profiles={5:profile()})
+
+
+def test_page_cache_verifies_payload_and_filters_reused_page_members(tmp_path):
+    import json,hashlib
+    from run_sse_stage1_levels import read_batch,MANIFEST_CACHE,PAGE_CACHE
+    MANIFEST_CACHE.clear();PAGE_CACHE.clear()
+    f=pd.DataFrame(dict(code=['600001','600002'],seq=[1,2]))
+    for table in ['order','trade','cancel']:
+        path=tmp_path/(table+'.parquet');f.to_parquet(path,index=False)
+        (tmp_path/(table+'-complete.json')).write_text(json.dumps(dict(fields=list(f),files=[dict(path=str(path),sha256=hashlib.sha256(path.read_bytes()).hexdigest(),code_range=['600001','600002'])])))
+    verified=set()
+    result=read_batch(tmp_path,['600001'],verified)
+    assert all(r.code.tolist()==['600001'] for r in result.values()) and len(verified)==3
+    result=read_batch(tmp_path,['600002'],verified)
+    assert all(r.seq.tolist()==[2] for r in result.values()) and len(PAGE_CACHE)==3
+
+
+def test_descriptive_endpoint_maps_match_both_explicit_adapter_controls(monkeypatch):
+    from test_sse_formal_integration import source,profile,DAY,equity_index
+    import sse_stage1_observations as observations
+    from algobench.cancel_phase_panel import WINDOW
+    from algobench.sse_order_flow import sse_to_szse_tables
+    from algobench.sse_channel_sequence import EQUITY_CLOCK
+    raw=dict(zip(['order','trade','cancel'],source()));index=equity_index()
+    monkeypatch.setattr(observations,'v2_profiles',lambda day:{5:profile()})
+    keys,maps=observations.endpoint_maps(DAY,raw,index)
+    q=sse_to_szse_tables(*source(),window_spec=WINDOW,clock=EQUITY_CLOCK,channel_index=index)
+    controls={'native':sse_to_szse_tables(*source(),window_spec=WINDOW),
+              'v2':sse_to_szse_tables(*source(),window_spec=WINDOW,clock_profile=profile())}
+    for t in raw:
+        positions=np.searchsorted(keys,getattr(q,t).seq.to_numpy())
+        for name,control in controls.items():assert np.array_equal(maps[name][positions],getattr(control,t).seq.to_numpy())

@@ -22,6 +22,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+import time
 
 from .formal_evaluation_specs import FactorWindowSpec
 from .paths import ensure_reuse_paths
@@ -112,6 +113,7 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
     The reconstructed clock reads a daily all-security channel index; kappa is
     descriptive and does not change these integer message positions.
     """
+    started=time.perf_counter()
     ensure_reuse_paths()
     from snapshot.events import build_event_stream
     from snapshot.io import TABLE_COLUMNS
@@ -139,7 +141,10 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
     order, trade, cancel = (pre_cutoff(table) for table in (order, trade, cancel))
 
     events = build_event_stream(order, trade, cancel, price_scale=PRICE_SCALE)
+    reconstruction_started=time.perf_counter()
     replay = reconstruct_sse_orders(events, window_spec=window_spec)
+    reconstruction_seconds=time.perf_counter()-reconstruction_started
+    mapping_started=time.perf_counter()
     frame = replay.events
     seqs = frame.seq.to_numpy(np.int64)
     births = {o.initial_trades[0][0]: o for o in replay.orders.values() if o.initial_trades}
@@ -159,6 +164,8 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
             raise ValueError("stock logical births differ from channel index")
         mapped = channel_index.map_sequence(seqs)
     new_seq = dict(zip(seqs.tolist(), mapped.tolist()))
+    mapping_seconds=time.perf_counter()-mapping_started
+    emission_started=time.perf_counter()
     code, channel = replay.code, replay.channel_no
 
     rows, merged_residuals, lower_bound = [], set(), 0
@@ -201,6 +208,7 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
                      "order_id", "ord_type"]
     orders = orders[order_columns].sort_values("seq", kind="stable").reset_index(drop=True)
     # Keep the gateway schema unchanged; the explicit marker lives in metadata.
+    clock_identity=channel_index.identity if channel_index is not None else dict(clock='descriptive-control')
     for table in (orders, trades, cancels):
         for name in ("seq", "channel_no", "qty", "order_id", "bid_id", "ask_id"):
             if name in table:
@@ -212,11 +220,14 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
             table["price"] = table["price"].astype("float64")
         table["data_time"] = pd.to_datetime(table["data_time"])
         table.attrs[SEMANTICS_KEY] = SSE_ADAPTED
-        table.attrs['sse_clock_identity'] = channel_index.identity if channel_index is not None else dict(clock='descriptive-control')
+        table.attrs['sse_clock_identity'] = clock_identity
     every = np.concatenate([orders.seq.to_numpy(), trades.seq.to_numpy(), cancels.seq.to_numpy()])
     if len(np.unique(every)) != len(every):
         raise ValueError("equivalent sequence is not unique")
     diagnostics = dict(convention=CONVENTION, clock_scale=float(clock_scale),
+                       phase_seconds=dict(source_event_preparation=reconstruction_started-started,
+                                          reconstruction=reconstruction_seconds,sequence_mapping=mapping_seconds,
+                                          table_adaptation=time.perf_counter()-emission_started),
                        clock_profile=None if clock_profile is None else
                        dict(start=clock_profile.start, bucket_seconds=clock_profile.bucket_seconds,
                             buckets=len(clock_profile.scales), default=clock_profile.default),
@@ -227,7 +238,7 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
         if not np.isin(list(merged_residuals), channel_index.residuals).all():
             raise ValueError("stock residuals differ from channel index")
         diagnostics.update(clock=channel_index.clock, kappa_enabled=False,
-                           channel_index_identity=channel_index.identity)
+                           channel_index_identity=clock_identity)
     outputs = [table[[c for c in TABLE_COLUMNS[name] if c != "received_time"]].reset_index(drop=True)
                for name, table in (("order", orders), ("trade", trades), ("cancel", cancels))]
     return SZSEFormatTables(*outputs, diagnostics)

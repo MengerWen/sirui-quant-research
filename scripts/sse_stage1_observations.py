@@ -8,13 +8,13 @@ from sse_stage1_common import OLD,ROOT,TABLES,sha
 from algobench.cancel_phase_panel import WINDOW
 from algobench.event_windows import canonicalize_event_block
 from algobench.formal_artifact_graph import Artifact
-from algobench.formal_engine import build_shared_artifacts
+from algobench.formal_engine import build_shared_artifacts,NoEvidenceOrders
 from algobench.event_prestate import PAIR_CANDIDATE_PRESTATE_COLUMNS,PAIR_CANDIDATE_PRESTATE_LEGS
 from algobench.sse_order_flow import profiled_sequence
 from algobench.sse_clock import load_clock_profiles
 from snapshot.events import build_event_stream
 from run_open5m_kernel_calibration_szse_history import (_StreamingCalibrationSummarySink,_view_numpy,
-    PAIR_EXECUTION,CALIBRATION_SUMMARY_STREAM_COLUMNS)
+    PAIR_EXECUTION,CALIBRATION_SUMMARY_STREAM_COLUMNS,_empty_stock_day_summary)
 from calibrate_kernel_scales import _FIXED_SCALE_SOURCE_CONTRACT
 
 OBSERVATION=SimpleNamespace(scale_names=tuple(_FIXED_SCALE_SOURCE_CONTRACT),scale_contract=_FIXED_SCALE_SOURCE_CONTRACT,
@@ -77,6 +77,16 @@ class ObservationSink(_StreamingCalibrationSummarySink):
 def observe_stock(day,code,frames,raw=None,index=None):
     events=canonicalize_event_block(build_event_stream(*(frames[t] for t in TABLES)),window_spec=WINDOW)
     sink=ObservationSink(day,code,None if raw is None else endpoint_maps(day,raw,index))
+    try:
+        return _observe_events(events,sink,raw)
+    except NoEvidenceOrders:
+        result=_empty_stock_day_summary(day,code,OBSERVATION)
+        result['observation_status']='no_evidence_orders'
+        if raw is not None:result.update(sink.control_summary())
+        return result
+
+
+def _observe_events(events,sink,raw):
     artifacts=build_shared_artifacts(events,pair_candidate_window_seconds=3.11,pair_candidate_window_events=None,
         quantity_gate_fraction=.1,limit_price_gate_ticks=None,pair_candidate_sinks=(sink,),pair_execution_plan=PAIR_EXECUTION,
         pair_scoring_mode='stream',required_artifacts={Artifact.PAIRS},window_spec=WINDOW,

@@ -1,10 +1,13 @@
 """Bounded four-level SSE reconstruction and native/adapted final-book checks."""
 from __future__ import annotations
 import argparse
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor,ProcessPoolExecutor
 import contextlib
 from dataclasses import asdict
 import json
+import io
+import hashlib
 import multiprocessing
 from pathlib import Path
 import threading
@@ -22,6 +25,9 @@ from snapshot.sse_orderbook import SSEOrderBook
 
 FLOW={t:tuple(c for c in TABLE_COLUMNS[t] if c!='received_time') for t in TABLES}
 INDEX={}
+MANIFEST_CACHE={}
+PAGE_CACHE=OrderedDict()
+PAGE_CACHE_LIMIT=512<<20
 ANCHORS=['600000','600036','600519','600666','601318','601398','603288','605499','688041','688256','688599','688981']
 
 
@@ -66,15 +72,21 @@ def fetch_full_market(concurrency):
 def read_batch(root,codes,verified):
     frames={}
     for table in TABLES:
-        manifest=json.loads((root/f'{table}-complete.json').read_text())
+        key=str(root/f'{table}-complete.json')
+        if key not in MANIFEST_CACHE:MANIFEST_CACHE[key]=json.loads(Path(key).read_text())
+        manifest=MANIFEST_CACHE[key]
         parts=[]
         for item in manifest['files']:
             if not any(item['code_range'][0]<=c<=item['code_range'][1] for c in codes):continue
             path=item['path']
-            if path not in verified:
-                if sha(path)!=item['sha256']:raise ValueError('full-flow source hash differs')
+            if path not in PAGE_CACHE:
+                data=Path(path).read_bytes()
+                if hashlib.sha256(data).hexdigest()!=item['sha256']:raise ValueError('full-flow source hash differs')
+                f=pd.read_parquet(io.BytesIO(data))
+                PAGE_CACHE[path]=(f,int(f.memory_usage(deep=True).sum()))
+                while sum(v[1] for v in PAGE_CACHE.values())>PAGE_CACHE_LIMIT and len(PAGE_CACHE)>1:PAGE_CACHE.popitem(last=False)
                 verified.add(path)
-            f=pd.read_parquet(path)
+            f=PAGE_CACHE[path][0];PAGE_CACHE.move_to_end(path)
             parts.append(f.loc[f.code.astype(str).isin(codes)])
         frames[table]=pd.concat(parts,ignore_index=True) if parts else pd.DataFrame(columns=manifest['fields'])
     return frames
@@ -105,8 +117,9 @@ def stock_job(job):
         if market=='XSHG':
             before=time.perf_counter();adapted=sse_to_szse_tables(*(raw[t] for t in TABLES),window_spec=WINDOW,clock=EQUITY_CLOCK,channel_index=INDEX[day][channel])
             row.update(adapted.diagnostics);row['adapt_seconds']=time.perf_counter()-before
-            # Reconstruction is included in the adapter and measured once.
-            row['reconstruction_seconds']=row['adapt_seconds'];before=time.perf_counter()
+            row['reconstruction_seconds']=adapted.diagnostics['phase_seconds']['reconstruction']
+            row['table_adaptation_seconds']=adapted.diagnostics['phase_seconds']['table_adaptation']
+            row['sequence_mapping_seconds']=adapted.diagnostics['phase_seconds']['sequence_mapping'];before=time.perf_counter()
             row['book_equal']=check_book(raw,adapted);row['book_seconds']=time.perf_counter()-before
             if not row['book_equal']:row.update(status='unknown',reason='native_adapted_book_mismatch')
             for table in ('order','trade'):
@@ -144,6 +157,10 @@ def run_level(level,workers,observe=False,market='XSHG'):
     out=RUN/tag;out.mkdir(parents=True,exist_ok=True);index_start=time.perf_counter()
     if market=='XSHG':
         INDEX={d:{ch:ChannelSequenceIndex.load(RUN/f'integrity/equity-{d}-channel-{ch}.npz',expected_clock=EQUITY_CLOCK) for ch in range(1,7)} for d in days}
+    if observe:
+        from sse_stage1_observations import observe_stock,v2_profiles
+        if market=='XSHG':
+            for day in days:v2_profiles(day)
     index_seconds=time.perf_counter()-index_start
     rows=[];verified=set();read_seconds=0;source_identity=[]
     with ProcessPoolExecutor(max_workers=workers,mp_context=multiprocessing.get_context('fork')) as pool:
@@ -153,9 +170,12 @@ def run_level(level,workers,observe=False,market='XSHG'):
             for pos in range(0,len(codes),24):
                 chosen=codes[pos:pos+24];before=time.perf_counter();frames=read_batch(root,chosen,verified);read_seconds+=time.perf_counter()-before
                 jobs=[(day,c,{t:frames[t].loc[frames[t].code.astype(str).eq(c)].copy() for t in TABLES},observe,market) for c in chosen]
-                for row in pool.map(stock_job,jobs,chunksize=1):
-                    rows.append(row)
-                    write(out/(day+'-'+row['code']+'.json'),row)
+                batch=list(pool.map(stock_job,jobs,chunksize=1))
+                rows.extend(batch)
+                if observe:
+                    pd.DataFrame(batch).to_parquet(out/(day+f'-batch-{pos//24:04}.parquet'),index=False)
+                else:
+                    for row in batch:write(out/(day+'-'+row['code']+'.json'),row)
                 print(json.dumps(dict(stage=tag,date=day,completed=len(rows),total=len(codes)*len(days),ok=sum(r['status']=='ok' for r in rows))),flush=True)
     frame=pd.DataFrame(rows);frame.to_parquet(out/'panel.parquet',index=False)
     write(out/'manifest.json',dict(stage=tag,stock_days=len(rows),workers=workers,seconds=time.perf_counter()-start,
