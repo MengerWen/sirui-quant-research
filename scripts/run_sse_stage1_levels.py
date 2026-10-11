@@ -17,6 +17,7 @@ import pandas as pd
 from sse_stage1_common import Budget,RUN,OLD,SAMPLE,TABLES,bounded,collect,universe,write,sha
 from algobench.cancel_phase_panel import WINDOW
 from algobench.sse_channel_sequence import ChannelSequenceIndex,EQUITY_CLOCK
+from algobench.sse_channel_effect import SSEEventDistanceOption
 from algobench.sse_order_flow import sse_to_szse_tables
 from snapshot.io import TABLE_COLUMNS
 from snapshot.events import build_event_stream
@@ -25,6 +26,7 @@ from snapshot.sse_orderbook import SSEOrderBook
 
 FLOW={t:tuple(c for c in TABLE_COLUMNS[t] if c!='received_time') for t in TABLES}
 INDEX={}
+EVENT_DISTANCE_OPTIONS={}
 MANIFEST_CACHE={}
 PAGE_CACHE=OrderedDict()
 PAGE_CACHE_LIMIT=512<<20
@@ -138,6 +140,11 @@ def stock_job(job):
             before=time.perf_counter()
             from sse_stage1_observations import observe_stock
             row.update(observe_stock(day,code,frames,raw if market=='XSHG' else None,INDEX.get(day,{}).get(channel)))
+            option=EVENT_DISTANCE_OPTIONS.get(day,{}).get(channel)
+            if option is not None:
+                row['theta_events_raw__median']=row['theta_events__median']
+                row['theta_events__median']*=option.kappa
+                row['event_distance_option']=option.identity
             row['observation_seconds']=time.perf_counter()-before
         else:row['observation_seconds']=0
     except Exception as exc:
@@ -146,17 +153,28 @@ def stock_job(job):
     return row
 
 
-def run_level(level,workers,observe=False,market='XSHG'):
-    global INDEX
+def run_level(level,workers,observe=False,market='XSHG',kappa_history=None):
+    global INDEX,EVENT_DISTANCE_OPTIONS
     start=time.perf_counter();sample=json.loads(SAMPLE.read_text())['codes'];days=['2026-06-30']
     if level==1:codes=['600000']
     elif level==2:codes=ANCHORS
     elif level==3:codes=sample;days=['2024-01-02','2026-06-30']
     else:codes=universe('2026-06-30',market).code.tolist()
     tag=(f'level{level}' if market=='XSHG' else 'XSHE-R10')+('-observations' if observe else '-reconstruction')
+    if kappa_history is not None:tag+='-causal-kappa'
     out=RUN/tag;out.mkdir(parents=True,exist_ok=True);index_start=time.perf_counter()
     if market=='XSHG':
         INDEX={d:{ch:ChannelSequenceIndex.load(RUN/f'integrity/equity-{d}-channel-{ch}.npz',expected_clock=EQUITY_CLOCK) for ch in range(1,7)} for d in days}
+    EVENT_DISTANCE_OPTIONS={}
+    if kappa_history is not None:
+        if market!='XSHG' or not observe:raise ValueError('causal SSE kappa is a distance-observation option')
+        from build_sse_stage1_features import calendar
+        feature=json.loads((RUN/'features/feature-manifest.json').read_text())
+        history_sha=sha(kappa_history);counts=pd.read_parquet(kappa_history)
+        if sha(kappa_history)!=history_sha:raise ValueError('causal SSE kappa source changed while loading')
+        trading_calendar=calendar(feature)
+        EVENT_DISTANCE_OPTIONS={d:{ch:SSEEventDistanceOption.from_history(counts,d,ch,trading_calendar,history_sha)
+            for ch in range(1,7)} for d in days}
     if observe:
         from sse_stage1_observations import observe_stock,v2_profiles
         if market=='XSHG':
@@ -183,15 +201,18 @@ def run_level(level,workers,observe=False,market='XSHG'):
         sums={c:float(frame[c].sum()) for c in ['source_rows','input_dataframe_bytes','adapt_seconds','reconstruction_seconds',
             'sequence_mapping_seconds','table_adaptation_seconds','book_seconds','observation_seconds','total_seconds'] if c in frame},
         source_files_verified=len(verified),panel_sha256=sha(out/'panel.parquet'),scientific_sha256=sha(Path(__file__)),budget=Budget().value,
+        event_distance_options={d:{ch:option.identity for ch,option in channels.items()} for d,channels in EVENT_DISTANCE_OPTIONS.items()},
         source_identity=source_identity))
 
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--level',type=int,choices=[1,2,3,4],required=True)
     p.add_argument('--workers',type=int,default=1);p.add_argument('--sql-concurrency',type=int,default=1)
-    p.add_argument('--fetch',action='store_true');p.add_argument('--observe',action='store_true');p.add_argument('--szse-cache',action='store_true');a=p.parse_args()
+    p.add_argument('--fetch',action='store_true');p.add_argument('--observe',action='store_true');p.add_argument('--szse-cache',action='store_true')
+    p.add_argument('--sse-kappa-history',type=Path,help='causal six-channel history parquet; excludes current-day values')
+    a=p.parse_args()
     if not 1<=a.sql_concurrency<=3:raise ValueError('SSE SQL concurrency must be in 1..3')
     if a.fetch:
         if a.level!=4 or a.szse_cache:raise ValueError('new queries only for authorized XSHG level4')
         fetch_full_market(a.sql_concurrency)
-    run_level(a.level,a.workers,a.observe,'XSHE' if a.szse_cache else 'XSHG')
+    run_level(a.level,a.workers,a.observe,'XSHE' if a.szse_cache else 'XSHG',a.sse_kappa_history)

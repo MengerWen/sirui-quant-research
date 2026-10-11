@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 import pytest
-from algobench.sse_channel_effect import causal_kappa,adopt_kappa,corrected_event_distance,channel_regression
+from algobench.sse_channel_effect import causal_kappa,adopt_kappa,corrected_event_distance,channel_regression,SSEEventDistanceOption
 
 
 def test_causal_load_uses_available_prior_days_and_scales_corrected_distance():
@@ -20,6 +20,19 @@ def test_adoption_requires_every_explicit_threshold():
     assert not adopt_kappa(.2,.1,.09)
     assert not adopt_kappa(.3,.1,.11)
     assert not adopt_kappa(np.nan,.1,.09)
+
+
+def test_formal_kappa_option_binds_previous_dates_source_and_endpoint_correction():
+    dates=['2026-06-26','2026-06-29','2026-06-30']
+    counts=pd.DataFrame([dict(date=d,channel_no=ch,reconstructed_window_messages=10*ch)
+        for d in dates for ch in range(1,7)])
+    option=SSEEventDistanceOption.from_history(counts,dates[-1],1,dates,'a'*64)
+    assert option.history_dates==tuple(dates[:2]) and option.distance([1],[5]).tolist()==[10.5]
+    assert option.identity['source_sha256']=='a'*64
+    with pytest.raises(ValueError,match='no usable previous'):
+        SSEEventDistanceOption.from_history(counts.loc[counts.date.eq(dates[-1])],dates[-1],1,dates,'a'*64)
+    with pytest.raises(ValueError,match='previous dates'):
+        SSEEventDistanceOption(dates[-1],1,1.,(dates[-1],),'a'*64)
 
 
 def test_channel_regression_controls_board_and_activity_with_clustered_errors():

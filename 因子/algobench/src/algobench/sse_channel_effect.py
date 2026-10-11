@@ -1,7 +1,49 @@
 """Descriptive channel comparison and causal optional load normalization."""
 from __future__ import annotations
+from dataclasses import dataclass
+import re
 import numpy as np
 import pandas as pd
+
+KAPPA_POLICY='sse-equity-causal-channel-load-20d-v1'
+
+
+@dataclass(frozen=True)
+class SSEEventDistanceOption:
+    day: str
+    channel_no: int
+    kappa: float
+    history_dates: tuple[str,...]
+    source_sha256: str
+    policy: str=KAPPA_POLICY
+
+    def __post_init__(self):
+        if self.policy!=KAPPA_POLICY or self.channel_no not in range(1,7) or not np.isfinite(self.kappa) or self.kappa<=0:
+            raise ValueError('invalid causal SSE event-distance option')
+        if not self.history_dates or tuple(sorted(set(self.history_dates)))!=self.history_dates or any(d>=self.day for d in self.history_dates):
+            raise ValueError('causal SSE event-distance option requires unique previous dates')
+        if not re.fullmatch('[0-9a-f]{64}',self.source_sha256):raise ValueError('causal kappa requires source SHA-256')
+
+    @classmethod
+    def from_history(cls,counts,day,channel_no,calendar,source_sha256):
+        if not re.fullmatch('[0-9a-f]{64}',source_sha256):raise ValueError('causal kappa requires source SHA-256')
+        if calendar!=sorted(set(calendar)):raise ValueError('causal kappa requires unique chronological trading calendar')
+        if channel_no not in range(1,7):raise ValueError('causal kappa requires an SSE channel in 1..6')
+        counts=counts.copy()
+        counts['date']=pd.to_datetime(counts.date,errors='raise').dt.strftime('%Y-%m-%d')
+        values,dates=causal_kappa(counts,day,calendar)
+        value=values[channel_no]
+        if not np.isfinite(value):raise ValueError('causal kappa has no usable previous trading-day history')
+        return cls(day,channel_no,value,tuple(sorted(dates)),source_sha256)
+
+    @property
+    def identity(self):
+        return dict(policy=self.policy,date=self.day,channel_no=self.channel_no,kappa=self.kappa,
+            history_dates=list(self.history_dates),source_sha256=self.source_sha256,
+            distance='kappa * max(abs(delta_Q_equity)-1,0)',clock='sse-reconstructed-seq-equity-v1')
+
+    def distance(self,left,right):
+        return corrected_event_distance(left,right,self.kappa)
 
 
 def causal_kappa(counts,day,calendar,window=20):

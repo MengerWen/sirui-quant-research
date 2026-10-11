@@ -66,7 +66,7 @@ def main():
     combined.to_parquet(out/'precheck-panel.parquet',index=False)
     no_messages=combined.loc[combined.status.eq('no_messages'),['date','code','is_suspended','missing_reason']]
     write(out/'stock-day-qualification.json',dict(no_messages=no_messages.to_dict('records'),
-        no_messages_suspended=int(no_messages.is_suspended.fillna(False).sum()),
+        no_messages_suspended=int(no_messages.is_suspended.eq(True).sum()),
         status_counts={n:f.status.value_counts().to_dict() for n,f in panels.items()}))
     szse=panels['XSHE-R10'].merge(universe('2026-06-30','XSHE')[['date','code','board_type']],on=['date','code'],how='left',validate='one_to_one')
     szse['board_type']=szse.board_type.replace({'MainBoard':'Main','GEM':'ChiNext'})
