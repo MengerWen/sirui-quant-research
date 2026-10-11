@@ -189,14 +189,14 @@ def validate_daily_manifest(
         for path in (pack_path, receipt_path, input_receipt_path):
             if not path.is_file():
                 raise ValueError(f"selected-date artifact is missing: {path}")
-        if sha256_file(pack_path) != raw_row.get("sha256"):
-            raise ValueError(f"day pack hash mismatch: {expected_date}")
         if sha256_file(receipt_path) != raw_row.get("receipt_sha256"):
             raise ValueError(f"day receipt hash mismatch: {expected_date}")
         if sha256_file(input_receipt_path) != raw_row.get("input_receipt_sha256"):
             raise ValueError(f"input receipt hash mismatch: {expected_date}")
         receipt = _load_mapping(receipt_path, "day receipt")
         input_receipt = _load_mapping(input_receipt_path, "input receipt")
+        if receipt.get("pack_sha256") != raw_row.get("sha256"):
+            raise ValueError(f"day pack hash mismatch: {expected_date}")
         identity = {
             field: receipt[field] for field in day_runner.RESUME_IDENTITY_FIELDS
         }
@@ -376,9 +376,15 @@ def _depth_statistics(
             for level, key in _group_keys(metadata).items():
                 by_level[level][key].append(run)
                 group_stock_days[(level, key)] += 1
+        day_reductions: dict[tuple[int, ...], WeightedSupportRun] = {}
         for level, groups in by_level.items():
             for key, runs in groups.items():
-                group_day_runs[level][key].append(merge_equal_stock_days(runs))
+                membership = tuple(id(run) for run in runs)
+                if membership not in day_reductions:
+                    day_reductions[membership] = merge_equal_stock_days(runs)
+                group_day_runs[level][key].append(day_reductions[membership])
+        del day_reductions, by_level, selected
+        groups, runs, run = {}, [], None
 
     stock_scales: dict[str, float] = {}
     stock_quality: dict[str, dict[str, object]] = {}
@@ -398,23 +404,31 @@ def _depth_statistics(
 
     group_scales: dict[str, dict[str, float]] = {}
     group_quality: dict[str, dict[str, dict[str, object]]] = {}
+    group_reductions: dict[tuple[int, ...], tuple[float, dict[str, object]]] = {}
     for level, groups in group_day_runs.items():
         group_scales[level] = {}
         group_quality[level] = {}
         for key in sorted(groups):
             runs = groups.pop(key)
-            merged = merge_equal_dates(runs)
-            group_scales[level][key] = _quantile(merged, 0.5)
+            membership = tuple(id(run) for run in runs)
+            if membership not in group_reductions:
+                merged = merge_equal_dates(runs)
+                group_reductions[membership] = (_quantile(merged, 0.5), {
+                    "eligible_dates": len(runs),
+                    "eligible_observations": merged.eligible_observations,
+                    "support_count": len(merged.values),
+                    "merged_support_sha256": day_runner._support_array_sha256(
+                        merged.values, merged.weights
+                    ),
+                })
+                del merged
+            scale, quality = group_reductions[membership]
+            group_scales[level][key] = scale
             group_quality[level][key] = {
-                "eligible_dates": len(runs),
+                **quality,
                 "eligible_stock_days": group_stock_days[(level, key)],
-                "eligible_observations": merged.eligible_observations,
-                "support_count": len(merged.values),
-                "merged_support_sha256": day_runner._support_array_sha256(
-                    merged.values, merged.weights
-                ),
             }
-            del runs, merged
+            del runs
     return {
         "stock_scales": stock_scales,
         "stock_quality": stock_quality,

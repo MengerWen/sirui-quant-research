@@ -21,6 +21,59 @@ SELECTED_RUNNER_PATH = REPO_ROOT / "scripts/run_open5m_selected_date_calibration
 BUILDER_PATH = REPO_ROOT / "scripts/build_open5m_selected_date_calibration_result.py"
 
 
+def test_f85_reuses_equal_group_membership_reductions(monkeypatch):
+    builder = _load(BUILDER_PATH, "selected_f85_shared_groups")
+    original_stock_merge, original_date_merge = builder.merge_equal_stock_days, builder.merge_equal_dates
+    calls = {"stock": 0, "date": 0}
+
+    def selected(path, support_id, *, kinds):
+        metadata = {code: {"exchange": "XSHE", "board": "MainBoard", "liquidity": "global"}
+                    for code in ("000001", "000002")}
+        return {"stock_metadata": metadata}, [("stock", code, reduce_stock_day(np.array([1., 2., 3.])))
+            for code in metadata]
+
+    def stock_merge(runs):
+        calls["stock"] += 1
+        return original_stock_merge(runs)
+
+    def date_merge(runs):
+        calls["date"] += 1
+        return original_date_merge(runs)
+
+    monkeypatch.setattr(builder, "_selected_runs", selected)
+    monkeypatch.setattr(builder, "merge_equal_stock_days", stock_merge)
+    monkeypatch.setattr(builder, "merge_equal_dates", date_merge)
+    result = builder._depth_statistics([{"pack_path": Path("first")}, {"pack_path": Path("second")}],
+        builder.F85_SUPPORT, include_stock_scales=False)
+    assert calls == {"stock": 2, "date": 1}
+    assert result["group_scales"]["global"] == {"global": 2.}
+    quality = result["group_quality"]
+    assert quality["global"]["global"] == quality["exchange"]["XSHE"]
+
+
+def test_publication_checks_complete_pack_hash_once(tmp_path, monkeypatch):
+    selected = _load(SELECTED_RUNNER_PATH, "selected_publication_hash_runner")
+    builder = _load(BUILDER_PATH, "selected_publication_hash_builder")
+    day = "2026-04-22"
+    row = _publish_day(tmp_path, day, .4, "e" * 64)
+    selected._write_manifest(output_root=tmp_path, dates=[day], selected_dates_sha256="d" * 64,
+        rows_by_date={day: row})
+    reads = []
+    original_builder = builder.sha256_file
+    original_runner = builder.day_runner._sha256_file
+
+    def track(function, path):
+        if path.name == "day_pack.arrow":
+            reads.append(str(path))
+        return function(path)
+
+    monkeypatch.setattr(builder, "sha256_file", lambda path: track(original_builder, path))
+    monkeypatch.setattr(builder.day_runner, "_sha256_file", lambda path: track(original_runner, path))
+    builder.validate_daily_manifest(tmp_path, expected_dates=[day], expected_revision="a" * 40,
+        expected_dates_sha256="d" * 64)
+    assert len(reads) == 1
+
+
 def test_depth_aggregation_releases_stock_supports_before_group_quantiles(monkeypatch):
     builder = _load(BUILDER_PATH, "selected_depth_lifetime")
     first_day_arrays = []
