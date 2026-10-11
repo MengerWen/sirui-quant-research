@@ -7,7 +7,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
-from typing import Mapping, Sequence
+from typing import Callable, Mapping, Sequence
 
 import numpy as np
 
@@ -360,6 +360,165 @@ def right_continuous_quantiles(
         float(probability): float(merged.values[position])
         for probability, position in zip(probabilities_array, positions, strict=True)
     }
+
+
+def _append_positive_partial(value, partials, size):
+    used = 0
+    for position in range(size):
+        other = partials[position]
+        if abs(value) < abs(other):
+            value, other = other, value
+        high = value + other
+        low = other - (high - value)
+        if low != 0.:
+            partials[used] = low
+            used += 1
+        value = high
+    partials[used] = value
+    return used + 1
+
+
+def _finish_positive_partials(partials, size):
+    high = low = 0.
+    if size:
+        size -= 1
+        high = partials[size]
+        while size:
+            value = high
+            size -= 1
+            other = partials[size]
+            high = value + other
+            low = other - (high - value)
+            if low != 0.:
+                break
+        if size and ((low < 0. and partials[size-1] < 0.) or (low > 0. and partials[size-1] > 0.)):
+            other = low * 2.
+            value = high + other
+            if other == value - high:
+                high = value
+    return high
+
+
+def _stream_sorted_phase(values, weights, denominators, mode, divisor, thresholds):
+    count = len(values)
+    positions = np.zeros(count, dtype=np.int64)
+    heads = np.array([run[0] for run in values])
+    heap = np.arange(count, dtype=np.int64)
+    active = count
+    group = np.empty(count, dtype=np.float64)
+    group_partials = np.empty(count, dtype=np.float64)
+    sum_partials = np.empty(128, dtype=np.float64)
+    sum_size = 0
+    output = np.empty(len(thresholds), dtype=np.float64)
+    emitted = assigned = 0
+    running = compensation = 0.
+    key = 0.
+    for root in range(count // 2 - 1, -1, -1):
+        current = root
+        while 2 * current + 1 < active:
+            child = 2 * current + 1
+            if child + 1 < active and _heap_less(heap[child+1], heap[child], heads):
+                child += 1
+            if not _heap_less(heap[child], heap[current], heads):
+                break
+            heap[current], heap[child] = heap[child], heap[current]
+            current = child
+    while active:
+        key = heads[heap[0]]
+        members = 0
+        while active and heads[heap[0]] == key:
+            run = heap[0]
+            group[members] = weights[run][positions[run]] / denominators[run]
+            members += 1
+            positions[run] += 1
+            if positions[run] == len(values[run]):
+                active -= 1
+                heap[0] = heap[active]
+            else:
+                heads[run] = values[run][positions[run]]
+            current = 0
+            while 2 * current + 1 < active:
+                child = 2 * current + 1
+                if child + 1 < active and _heap_less(heap[child+1], heap[child], heads):
+                    child += 1
+                if not _heap_less(heap[child], heap[current], heads):
+                    break
+                heap[current], heap[child] = heap[child], heap[current]
+                current = child
+        weight = group[0] if members == 1 else _sum_sorted_positive(
+            np.sort(group[:members]), members, group_partials)
+        if mode:
+            weight /= divisor
+        if not np.isfinite(weight) or weight <= 0.:
+            raise ValueError("support weights must be strictly positive and finite")
+        emitted += 1
+        if mode < 2:
+            sum_size = _append_positive_partial(weight, sum_partials, sum_size)
+        else:
+            corrected = weight - compensation
+            updated = running + corrected
+            compensation = (updated - running) - corrected
+            running = updated
+            while assigned < len(thresholds) and running >= thresholds[assigned]:
+                output[assigned] = key
+                assigned += 1
+            if assigned == len(thresholds):
+                return running, output, emitted
+    if mode < 2:
+        return _finish_positive_partials(sum_partials, sum_size), output, emitted
+    # 与累计数组末项写入精确总权重及搜索位置截断的合同一致。
+    for position in range(assigned, len(thresholds)):
+        output[position] = key
+    return running, output, emitted
+
+
+if njit:
+    _append_positive_partial = njit(cache=True, nogil=True)(_append_positive_partial)
+    _finish_positive_partials = njit(cache=True, nogil=True)(_finish_positive_partials)
+    _stream_sorted_phase = njit(cache=True, nogil=True)(_stream_sorted_phase)
+
+
+def equal_date_quantiles(runs: Sequence[WeightedSupportRun], probabilities: Sequence[float], *,
+                         progress_callback: Callable[[Mapping[str, object]], None] | None = None) -> dict[float, float]:
+    """日期等权合并后的右连续分位数，保留两次归一化与精确求和顺序。"""
+    present = tuple(run for run in runs if run.eligible_observations > 0)
+    if not present:
+        raise ValueError("exact quantiles require at least one eligible observation")
+    requested = np.asarray(probabilities, dtype=np.float64)
+    if requested.ndim != 1 or not len(requested):
+        raise ValueError("probabilities must be a non-empty one-dimensional sequence")
+    if not np.isfinite(requested).all() or np.any((requested < 0.) | (requested > 1.)):
+        raise ValueError("probabilities must be finite values in [0, 1]")
+    capacity = sum(len(run.values) for run in present)
+    if capacity * 48 <= _REDUCTION_ARRAY_BUDGET:
+        return right_continuous_quantiles((merge_equal_dates(present),), requested)
+    workspace_bytes = len(present) * 64 + 128 * 8 + len(requested) * 48
+    input_bytes = sum(run.values.nbytes + run.weights.nbytes for run in present)
+    if input_bytes + workspace_bytes > _REDUCTION_ARRAY_BUDGET:
+        raise MemoryError("exact quantile inputs exceed the reduction array admission budget")
+    values = List() if njit else []
+    weights = List() if njit else []
+    denominators = np.empty(len(present), dtype=np.float64)
+    for position, run in enumerate(present):
+        values.append(run.values)
+        weights.append(run.weights)
+        denominators[position] = run.total_weight * len(present)
+    ordered = np.sort(requested)
+    total = 1.
+    merged_total = 1.
+    for mode in range(3):
+        if progress_callback is not None:
+            progress_callback({"reduction_pass": mode + 1, "reduction_pass_count": 3,
+                "input_support_values": capacity, "input_array_bytes": input_bytes,
+                "workspace_array_bytes": workspace_bytes})
+        thresholds = ordered * total
+        mass, selected, _ = _stream_sorted_phase(values, weights, denominators, mode,
+                                                merged_total, thresholds)
+        if mode == 0:
+            merged_total = mass
+        elif mode == 1:
+            total = mass
+    return {float(probability): float(value) for probability, value in zip(ordered, selected, strict=True)}
 
 
 def write_support_run(path: Path, run: WeightedSupportRun, *, weight_level: str) -> dict[str, object]:

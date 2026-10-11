@@ -9,6 +9,7 @@ import pytest
 
 from algobench.formal_calibration_quantiles import (
     WeightedSupportRun,
+    equal_date_quantiles,
     merge_equal_dates,
     merge_equal_stock_days,
     read_support_run,
@@ -145,3 +146,60 @@ def test_compiled_cumulative_keeps_each_scalar_compensation_bit():
     actual = np.empty_like(weights)
     _compensated_cumulative(weights, actual)
     np.testing.assert_array_equal(actual.view(np.uint64), expected.view(np.uint64))
+
+
+@pytest.mark.parametrize("count", (1, 2, 17, 601))
+@pytest.mark.parametrize("shared_values", (False, True))
+@pytest.mark.parametrize("python_kernel", (False, True))
+def test_bounded_equal_date_quantiles_keep_materialized_boundary_bits(monkeypatch, count, shared_values, python_kernel):
+    import algobench.formal_calibration_quantiles as module
+    rng = np.random.default_rng(6198)
+    runs = []
+    for index in range(count):
+        values = np.arange(101, dtype=np.float64) + (0 if shared_values else index * 101)
+        if index == 0:
+            values[0] = -0.
+        weights = np.exp2(rng.uniform(-900., 0., len(values)))
+        runs.append(WeightedSupportRun(values, weights, len(values)))
+    probabilities = (.999, .05, 0., np.nextafter(.5, 1.), .5, 1., .05)
+    expected = right_continuous_quantiles((merge_equal_dates(runs),), probabilities)
+    budget = sum(run.values.nbytes + run.weights.nbytes for run in runs) + count * 64 + 128 * 8 + len(probabilities) * 48
+    assert sum(len(run.values) for run in runs) * 48 > budget
+    monkeypatch.setattr(module, "_REDUCTION_ARRAY_BUDGET", budget)
+    if python_kernel and hasattr(module._stream_sorted_phase, "py_func"):
+        monkeypatch.setattr(module, "_stream_sorted_phase", module._stream_sorted_phase.py_func)
+    progress = []
+    actual = equal_date_quantiles((WeightedSupportRun.empty(), *runs), probabilities, progress_callback=progress.append)
+    for probability in probabilities:
+        assert np.float64(actual[probability]).view(np.uint64) == np.float64(expected[probability]).view(np.uint64)
+    assert [row["reduction_pass"] for row in progress] == [1, 2, 3]
+    assert all(row["input_array_bytes"] + row["workspace_array_bytes"] <= budget for row in progress)
+    assert all(not run.values.flags.writeable and not run.weights.flags.writeable for run in runs)
+
+
+def test_streaming_positive_partials_keep_fsum_rounding():
+    from algobench.formal_calibration_quantiles import _append_positive_partial, _finish_positive_partials
+    rng = np.random.default_rng(7211)
+    for count in (1, 2, 17, 601, 10003):
+        weights = np.exp2(rng.integers(-1074, 1, count)).astype(np.float64)
+        partials = np.empty(128)
+        size = 0
+        for weight in weights:
+            size = _append_positive_partial(weight, partials, size)
+        actual = _finish_positive_partials(partials, size)
+        assert np.float64(actual).view(np.uint64) == np.float64(math.fsum(map(float, weights))).view(np.uint64)
+
+
+def test_equal_date_quantiles_reject_inputs_exceeding_the_budget(monkeypatch):
+    import algobench.formal_calibration_quantiles as module
+    run = WeightedSupportRun(np.arange(101, dtype=np.float64), np.ones(101), 101)
+    monkeypatch.setattr(module, "_REDUCTION_ARRAY_BUDGET", run.values.nbytes + run.weights.nbytes - 1)
+    with pytest.raises(MemoryError, match="inputs exceed"):
+        equal_date_quantiles((run,), (.05,))
+
+
+@pytest.mark.parametrize("probabilities", ((), (np.nan,), (-.1,), (1.1,), ((.5,),)))
+def test_equal_date_quantiles_validate_probabilities(probabilities):
+    run = reduce_stock_day(np.array([1., 2.]))
+    with pytest.raises(ValueError, match="probabilities"):
+        equal_date_quantiles((run,), probabilities)

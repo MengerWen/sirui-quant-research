@@ -21,7 +21,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "因子/algobench/src"))
 from algobench.formal_f40_stages import STAGE_SCHEMA, collect_f40_stage, file_sha256, local_f40_sources, _archive_reader, ValidatedF40SourceCache
 from algobench.formal_structural_calibration import StructuralCalibrationParameters
-from algobench.formal_calibration_quantiles import WeightedSupportRun, merge_equal_stock_days, merge_equal_dates, right_continuous_quantiles
+from algobench.formal_calibration_quantiles import WeightedSupportRun, merge_equal_stock_days, equal_date_quantiles
 from algobench.ml.artifacts import atomic_write_json
 
 
@@ -321,12 +321,19 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
             largest_capacity = max(sum(len(run.values) for run in runs.values()) for runs in by_name.values())
             input_cache.trim_to(max(0, 72*1024**3-largest_capacity*48))
         for name, runs in by_name.items():
-            total = merge_equal_dates([runs[day] for day in dates])
-            if total.eligible_observations <= 0:
+            selected_runs = [runs[day] for day in dates]
+            if not any(run.eligible_observations > 0 for run in selected_runs):
                 raise ValueError(f"F40 {stage}/{name} has no positive observations")
-            quantiles[name] = right_continuous_quantiles([total], [probability])[probability]
+            def reduction_progress(fields):
+                atomic_write_json(progress, {"phase": "f40_staged_calibration", "stage": stage,
+                    "operation": "exact_date_quantile_reduction", "support": name,
+                    "date_count": len(dates), "probability": probability,
+                    "updated_unix": time.time(), **fields})
+            quantiles[name] = equal_date_quantiles(selected_runs, [probability],
+                progress_callback=reduction_progress)[probability]
+            del selected_runs
         # 下一阶段只依赖标量参数；不让循环局部变量继续持有上一阶段支持数组。
-        del total, runs, combined, by_name
+        del runs, combined, by_name
         stages.append({"stage": stage, "input_parameters": asdict(parameters), "theta40_L_input": theta_length, "quantiles": quantiles, "daily_receipt_hashes": receipts})
         stage_timings[stage] = time.perf_counter() - stage_started
         atomic_write_json(timing_path, {"business_revision": revision, "stage_wall_seconds": stage_timings,

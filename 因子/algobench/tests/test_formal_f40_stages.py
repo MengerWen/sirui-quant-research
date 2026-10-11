@@ -155,7 +155,7 @@ def test_single_matching_calibration_freezes_scale_and_reuses_verified_stages(tm
     active = []
     entries = []
     executor = stages_module.ProcessPoolExecutor
-    merge = stages_module.merge_equal_dates
+    quantiles = stages_module.equal_date_quantiles
 
     @contextmanager
     def stage_pool(**kwargs):
@@ -165,12 +165,12 @@ def test_single_matching_calibration_freezes_scale_and_reuses_verified_stages(tm
             yield pool
         active.clear()
 
-    def merge_after_workers_exit(runs):
+    def quantiles_after_workers_exit(runs, probabilities, **kwargs):
         assert not active
-        return merge(runs)
+        return quantiles(runs, probabilities, **kwargs)
 
     monkeypatch.setattr(stages_module, "ProcessPoolExecutor", stage_pool)
-    monkeypatch.setattr(stages_module, "merge_equal_dates", merge_after_workers_exit)
+    monkeypatch.setattr(stages_module, "equal_date_quantiles", quantiles_after_workers_exit)
     day = "2026-04-22"
     root = tmp_path / "daily_supports" / f"date={day}"
     _, source = write_source(root / "f40_sources")
@@ -202,6 +202,49 @@ def test_daily_archive_preserves_source_hash_and_rejects_modified_archive(tmp_pa
     with pytest.raises(ValueError, match="archive hash"):
         with local_f40_sources(tmp_path / "manifest.json", manifest):
             pass
+
+
+def test_full_period_stage_quantiles_fit_the_support_input_budget(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+    import calibrate_open5m_f40_stages as stages_module
+    import algobench.formal_calibration_quantiles as quantiles_module
+
+    dates = ["2026-06-26", "2026-06-29", "2026-06-30"]
+    manifests = {}
+    for day in dates:
+        path = tmp_path / f"{day}.json"
+        source = {"business_revision": "source"}
+        path.write_text(json.dumps(source))
+        manifests[day] = path, source
+
+    @contextmanager
+    def pool(*args, **kwargs):
+        yield None
+
+    def day_stage(*, day, stage, **kwargs):
+        if stage == "cost":
+            values = (np.arange(100, dtype=np.float64) + dates.index(day) * 100 + 1) / 1000
+            support = quantiles_module.WeightedSupportRun(values, np.full(100, .01), 100)
+            combined = {"lambda40": support}
+        else:
+            names = {"episode": ("episode_wall_seconds", "episode_event_gate"),
+                     "anchor": ("search_wall_seconds", "search_event_gate", "price_upper_ticks"),
+                     "match_1": ("theta40_L",)}[stage]
+            support = quantiles_module.WeightedSupportRun(np.array([1.]), np.array([1.]), 1)
+            combined = {name: support for name in names}
+        return combined, {"date": day, "stage": stage}
+
+    monkeypatch.setattr(stages_module, "_load_sources", lambda *args: manifests)
+    monkeypatch.setattr(stages_module, "_matching_pool", pool)
+    monkeypatch.setattr(stages_module, "_day_stage", day_stage)
+    expected = stages_module.calibrate_f40_stages(output_root=tmp_path / "baseline", dates=dates,
+        revision="run", dates_sha256="dates", workers=1, input_cache_bytes=0)
+    monkeypatch.setattr(quantiles_module, "_REDUCTION_ARRAY_BUDGET", 8000)
+    actual = stages_module.calibrate_f40_stages(output_root=tmp_path / "bounded", dates=dates,
+        revision="run", dates_sha256="dates", workers=1, input_cache_bytes=0)
+    assert actual["parameters"] == expected["parameters"]
+    assert [row["quantiles"] for row in actual["stages"]] == [row["quantiles"] for row in expected["stages"]]
 
 
 def test_archive_reads_release_completed_file_cache_and_preserve_facts(tmp_path, monkeypatch):
