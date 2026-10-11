@@ -213,7 +213,7 @@ def test_runner_carries_resources_without_serializing_cache_inventory(tmp_path, 
         observed.append(Path(settings.matching_lock).parent)
         return 'complete'
     monkeypatch.setattr(runner, 'run_formal_windows', panel)
-    assert runner.compute_panel(args, None, SimpleNamespace(window_id='open5m'), ['2024-01-02'],
+    assert runner.compute_panel(args, None, SimpleNamespace(window_id='open5m', output_token='open5m'), ['2024-01-02'],
         Path('registry.yaml'), SimpleNamespace(gate=None, bundle_sha256='hash'), effective_config={}) == 'complete'
     assert not observed[0].exists()
     with pytest.raises(SystemExit):
