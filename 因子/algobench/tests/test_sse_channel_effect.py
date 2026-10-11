@@ -11,6 +11,8 @@ def test_causal_load_uses_available_prior_days_and_scales_corrected_distance():
     assert used==days[:2] and k[1]==pytest.approx(3.5)
     assert corrected_event_distance([1],[5],2).tolist()==[6]
     assert all(np.isnan(v) for v in causal_kappa(f,days[0],days)[0].values())
+    with pytest.raises(ValueError,match='unique date/channel'):
+        causal_kappa(pd.concat([f,f.iloc[:1]],ignore_index=True),days[-1],days)
 
 
 def test_adoption_requires_every_explicit_threshold():

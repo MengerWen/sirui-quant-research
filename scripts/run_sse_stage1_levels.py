@@ -180,7 +180,8 @@ def run_level(level,workers,observe=False,market='XSHG'):
     frame=pd.DataFrame(rows);frame.to_parquet(out/'panel.parquet',index=False)
     write(out/'manifest.json',dict(stage=tag,stock_days=len(rows),workers=workers,seconds=time.perf_counter()-start,
         cached_read_seconds=read_seconds,channel_index_seconds=index_seconds,status_counts=frame.status.value_counts().to_dict(),
-        sums={c:float(frame[c].sum()) for c in ['source_rows','input_dataframe_bytes','adapt_seconds','book_seconds','observation_seconds','total_seconds'] if c in frame},
+        sums={c:float(frame[c].sum()) for c in ['source_rows','input_dataframe_bytes','adapt_seconds','reconstruction_seconds',
+            'sequence_mapping_seconds','table_adaptation_seconds','book_seconds','observation_seconds','total_seconds'] if c in frame},
         source_files_verified=len(verified),panel_sha256=sha(out/'panel.parquet'),scientific_sha256=sha(Path(__file__)),budget=Budget().value,
         source_identity=source_identity))
 

@@ -6,6 +6,8 @@ import pandas as pd
 
 def causal_kappa(counts,day,calendar,window=20):
     """Use available observations only among the previous trading days."""
+    if counts.duplicated(['date','channel_no']).any() or not counts.channel_no.isin(range(1,7)).all():
+        raise ValueError('causal kappa requires unique date/channel rows in channels 1..6')
     pos=calendar.index(day);prior=calendar[max(0,pos-window):pos]
     f=counts.loc[counts.date.isin(prior)].copy()
     complete=f.groupby('date').channel_no.nunique().eq(6)
