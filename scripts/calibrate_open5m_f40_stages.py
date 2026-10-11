@@ -102,15 +102,19 @@ def _load_sources(root, dates, revision):
     return manifests
 
 
-def _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=None, input_cache=None, defer_archive_validation=False):
+def _reuse_sources(reuse_root=None, reuse_roots=()):
+    return tuple(dict.fromkeys((*reuse_roots, *((reuse_root,) if reuse_root is not None else ()))))
+
+
+def _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=None, reuse_roots=(), input_cache=None, defer_archive_validation=False):
     from algobench.formal_f40_stages import prepare_f40_source, archive_f40_sources, PREPARED_SCHEMA
     identity = {"schema": PREPARED_SCHEMA, "facts": source["sources"], "episode_wall_seconds": parameters.f40_episode_wall_seconds,
         "episode_event_gap": parameters.f40_episode_event_gap, "universe_hash": source["universe_hash"]}
     key = hashlib.sha256(_canonical(identity)).hexdigest()
     cache = root / "f40_episode_cache" / f"date={day}" / key
     manifest_path = cache / "manifest.json"
-    if not manifest_path.is_file() and reuse_root is not None:
-        prior = reuse_root / "f40_episode_cache" / f"date={day}" / key / "manifest.json"
+    for prior_root in _reuse_sources(reuse_root, reuse_roots) if not manifest_path.is_file() else ():
+        prior = prior_root / "f40_episode_cache" / f"date={day}" / key / "manifest.json"
         if prior.is_file():
             manifest = json.loads(prior.read_text())
             archive = prior.parent / manifest["archive"]["file"]
@@ -142,7 +146,7 @@ def _prepared_day(root, day, source_path, source, parameters, pool, progress_pat
     return manifest_path, manifest
 
 
-def _day_stage(*, root, day, source_path, source, stage, parameters, theta_length, pool, progress_path, reuse_root=None, input_cache=None):
+def _day_stage(*, root, day, source_path, source, stage, parameters, theta_length, pool, progress_path, reuse_root=None, reuse_roots=(), input_cache=None):
     stage_root = root / "f40_stages" / stage / f"date={day}"
     stage_root.mkdir(parents=True, exist_ok=True)
     dependencies = stage_parameters(stage, parameters)
@@ -151,8 +155,8 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
                 "parameters": dependencies}
     identity_sha = hashlib.sha256(_canonical(identity)).hexdigest()
     receipt_path, support_path = stage_root / "receipt.json", stage_root / "supports.npz"
-    if not receipt_path.exists() and reuse_root is not None:
-        prior = reuse_root / "f40_stages" / stage / f"date={day}"
+    for prior_root in _reuse_sources(reuse_root, reuse_roots) if not receipt_path.exists() else ():
+        prior = prior_root / "f40_stages" / stage / f"date={day}"
         prior_receipt, prior_support, prior_audit = prior / "receipt.json", prior / "supports.npz", prior / "stock_audit.jsonl"
         if prior_receipt.is_file():
             receipt = json.loads(prior_receipt.read_text())
@@ -194,7 +198,7 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
             return combined, receipt
     business_stage = "match" if stage.startswith("match_") else stage
     preparation_started = time.perf_counter()
-    input_path, inputs = (source_path, source) if stage == "episode" else _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=reuse_root, input_cache=input_cache, defer_archive_validation=True)
+    input_path, inputs = (source_path, source) if stage == "episode" else _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=reuse_root, reuse_roots=reuse_roots, input_cache=input_cache, defer_archive_validation=True)
     preparation_seconds = time.perf_counter() - preparation_started
     input_started = time.perf_counter()
     with local_f40_sources(input_path, inputs, cache=input_cache, verify_archive_on_hit=stage != "episode") as local_root:
@@ -278,15 +282,17 @@ def stage_concurrency(stage, day_concurrency, overrides=None):
     return requested
 
 
-def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, component_workers: int = 1, stage_day_concurrency=None, input_cache=None):
+def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None):
     if workers < 1 or day_concurrency < 1:
         raise ValueError("F40 workers and day concurrency must be positive")
     if component_workers < 1 or workers * component_workers > 12:
         raise ValueError("F40 workers times component workers must be between 1 and 12")
     root = output_root.resolve()
-    if reuse_root is not None:
-        reuse_root = reuse_root.resolve()
-        if root == reuse_root or reuse_root in root.parents:
+    immutable_roots = tuple(dict.fromkeys(Path(path).resolve(strict=True) for path in _reuse_sources(reuse_root, reuse_roots)))
+    for immutable_root in immutable_roots:
+        if not immutable_root.is_dir():
+            raise ValueError("F40 immutable source must be a directory")
+        if root == immutable_root or immutable_root in root.parents or root in immutable_root.parents:
             raise ValueError("F40 output must be outside its immutable source")
     progress = progress_path or root / "progress.json"
     source_root = (source_root or root).resolve()
@@ -309,7 +315,7 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
             def run_day(day, inputs):
                 path, source = inputs
                 return _day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
-                    parameters=parameters, theta_length=theta_length, pool=pool, progress_path=progress, reuse_root=reuse_root, input_cache=input_cache)
+                    parameters=parameters, theta_length=theta_length, pool=pool, progress_path=progress, reuse_roots=immutable_roots, input_cache=input_cache)
             for day, (combined, receipt) in _bounded_days(manifests.items(), run_day, min(date_resources[stage], len(dates))):
                 for name, run in combined.items():
                     by_name.setdefault(name, {})[day] = run
@@ -352,7 +358,8 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
             rounds.append({"round": len(rounds)+1, "theta40_L_input": theta_length, "theta40_L_output": quantiles["theta40_L"], "parameters": asdict(parameters), "daily_receipt_hashes": receipts})
             theta_length = quantiles["theta40_L"]
     result = {"schema_version": STAGE_SCHEMA, "business_revision": revision, "dates": list(dates), "selected_dates_sha256": dates_sha256,
-              "source_root": str(source_root), "source_business_revisions_by_date": {day: source["business_revision"] for day, (_, source) in manifests.items()},
+              "source_root": str(source_root), "immutable_reuse_roots": [str(path) for path in immutable_roots],
+              "source_business_revisions_by_date": {day: source["business_revision"] for day, (_, source) in manifests.items()},
               "parameters": asdict(parameters), "theta40_L": theta_length, "rounds": rounds, "stages": stages,
               "source_manifest_sha256_by_date": {day: file_sha256(path) for day, (path, _) in manifests.items()}}
     result["content_sha256"] = hashlib.sha256(_canonical(result)).hexdigest()

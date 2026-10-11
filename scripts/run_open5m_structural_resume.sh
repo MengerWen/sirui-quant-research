@@ -3,6 +3,7 @@ set -euo pipefail
 expected=${1:?expected revision is required}
 source_root=${2:?immutable calibration source is required}
 run_id=${3:?run identifier is required}
+shift 3
 [[ "$run_id" =~ ^[a-zA-Z0-9-]+$ ]]
 cd /home/wangly/src/sirui-quant-research
 test "$(id -un)" = wangly
@@ -13,6 +14,13 @@ source scripts/server-env.sh
 source_root=$(realpath -e "$source_root")
 [[ "$source_root" = "$SIRUI_OUTPUT_ROOT"/published/structural-calibration-grouped-v1/*/calibration ]]
 test -f "$source_root/daily_supports/manifest.json"
+f40_args=()
+for prior in "$@"; do
+  prior=$(realpath -e "$prior")
+  [[ "$prior" = "$SIRUI_OUTPUT_ROOT"/published/structural-calibration-grouped-v1/*/calibration ]]
+  test -d "$prior/f40_stages"
+  f40_args+=(--reuse-f40-root "$prior")
+done
 run="$SIRUI_OUTPUT_ROOT/published/structural-calibration-grouped-v1/$run_id"
 hot="/tmp/wangly-structural-resume-$run_id"
 test ! -e "$run"
@@ -30,6 +38,18 @@ export SIRUI_STRUCTURAL_CPU_SLOT_CAPACITY=14
 export SIRUI_STRUCTURAL_CPU_SLOT_ROOT="$hot/cpu-slots"
 export PYTHONPYCACHEPREFIX=/tmp/wangly-structural-normal-3184ee9f-20261010/pycache
 export PYTHONPATH="$PWD/因子/algobench/src:$PWD/lv2_snapshot_workspace/src:$PWD/因子/lowlat/src:$PWD/scripts:$cache"
+/usr/bin/python3.14 - "$run" "$expected" "$source_root" "$run_id" "$$" "${f40_args[@]}" <<'PY'
+import json,sys
+from datetime import datetime,timezone
+from pathlib import Path
+root,revision,source,run_id,pid,*extra=sys.argv[1:]
+roots=[extra[index+1] for index in range(0,len(extra),2)]+[source]
+(Path(root)/'resume_identity.json').write_text(json.dumps({
+    'run_id':run_id,'business_revision':revision,'immutable_source_root':source,
+    'immutable_f40_reuse_roots':list(dict.fromkeys(roots)),
+    'launcher_pid':int(pid),'started_at_utc':datetime.now(timezone.utc).isoformat(),
+    'scope':'structural_parameters_only','readiness_trials_enabled':False},sort_keys=True)+'\n')
+PY
 phase=structural_calibration
 finish() {
   code=$?
@@ -48,6 +68,7 @@ trap finish EXIT
   --expected-dates-sha256 1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1 \
   --expected-date-count 601 --output-root "$run/calibration" \
   --scratch-root "$hot/collection-scratch" --reuse-completed-root "$source_root" \
+  "${f40_args[@]}" \
   --expected-revision "$expected" --progress-path "$hot/progress/structural.json" \
   --max-day-attempts 1 --collection-day-concurrency 1 \
   --f40-workers 12 --f40-day-concurrency 2 --f40-component-workers 1 \

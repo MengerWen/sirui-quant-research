@@ -647,6 +647,12 @@ def run(args: argparse.Namespace) -> int:
         immutable_source = immutable_source.resolve()
         if output_root == immutable_source or immutable_source in output_root.parents:
             raise ValueError("output must be outside the immutable completed source")
+    f40_reuse_roots = tuple(Path(path).resolve(strict=True) for path in getattr(args, "reuse_f40_root", ()))
+    if f40_reuse_roots and immutable_source is None:
+        raise ValueError("additional F40 sources require an immutable completed day source")
+    for prior in f40_reuse_roots:
+        if not prior.is_dir() or output_root == prior or prior in output_root.parents or output_root in prior.parents:
+            raise ValueError("output must be outside each immutable F40 source directory")
     scratch_root = args.scratch_root.resolve()
     config_path = args.config.resolve()
     dates_path = args.dates_file.resolve()
@@ -664,7 +670,7 @@ def run(args: argparse.Namespace) -> int:
     validate_date_inventory(args.expected_date_count, args.expected_dates_sha256)
     collection_date = getattr(args, "collection_only_date", None) or (
         tuple(args.collection_only_dates) if getattr(args, "collection_only_dates", None) else None)
-    if collection_date is not None and immutable_source is not None:
+    if collection_date is not None and (immutable_source is not None or f40_reuse_roots):
         raise ValueError("collection benchmark cannot reuse completed dates")
     run_dates = collection_dates(dates, collection_date)
     if collection_date is not None:
@@ -715,6 +721,7 @@ def run(args: argparse.Namespace) -> int:
             "collection_only_date": collection_date,
             "execution_dates": list(run_dates),
             "immutable_source_root": str(immutable_source) if immutable_source is not None else None,
+            "immutable_f40_reuse_roots": [str(path) for path in f40_reuse_roots],
             "formal_calendar_date_count_between_bounds": len(calendar),
             "resources": raw_config["structural_calibration"]["resource"],
             "collection_day_concurrency": getattr(args, "collection_day_concurrency", 1),
@@ -907,7 +914,7 @@ def run(args: argparse.Namespace) -> int:
             day_concurrency=getattr(args, "f40_day_concurrency", 1), progress_path=args.progress_path.resolve(),
             component_workers=getattr(args, "f40_component_workers", 1),
             initial_parameters=day_runner.load_calibration_kernels(getattr(args, "kernel_bundle", None))[0],
-            source_root=immutable_source, reuse_root=immutable_source)
+            source_root=immutable_source, reuse_root=immutable_source, reuse_roots=f40_reuse_roots)
     f40_seconds = time.perf_counter() - f40_started
     merge_started = time.perf_counter()
     first_bundle, first_correctness = result_builder.build_selected_date_bundle(
@@ -992,6 +999,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--r19-runtime", type=Path, help="Hash-checked R19 source for grouped v2 parameter delivery")
     parser.add_argument("--reuse-depth-root", type=Path)
     parser.add_argument("--reuse-completed-root", type=Path, help="Read complete day packs and compatible F40 stages from an immutable source")
+    parser.add_argument("--reuse-f40-root", type=Path, action="append", default=[], help="Additional immutable F40 stages and episode caches, searched before the completed day source")
     parser.add_argument("--dates-file", type=Path, required=True)
     parser.add_argument("--expected-dates-sha256", required=True)
     parser.add_argument("--expected-date-count", type=int, required=True)
