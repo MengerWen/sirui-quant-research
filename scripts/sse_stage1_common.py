@@ -108,10 +108,12 @@ def load_raw(root, table, columns=None, codes=None):
         parts.append(f)
     return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=columns or m['fields'])
 
-def collect(day, out, fields, *, selected=None, all_codes=True, bounds=(400000,999999)):
+def collect(day, out, fields, *, selected=None, all_codes=True, bounds=(400000,999999), selected_page_width=1):
     """Complete nonoverlapping ranges; pages keep actual members in each range."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
+    if isinstance(selected_page_width, bool) or not isinstance(selected_page_width, int) or not 1 <= selected_page_width <= 512:
+        raise ValueError('selected_page_width must be an integer in 1..512')
     seed = sorted(selected or universe(day).code.astype(str).unique())
     seed = [c for c in seed if bounds[0] <= int(c) <= bounds[1]]
     plan = QueryPlan.for_research(day, seed, tables=TABLES, columns_by_table=fields,
@@ -127,7 +129,7 @@ def collect(day, out, fields, *, selected=None, all_codes=True, bounds=(400000,9
                 if sha(item['path']) != item['sha256']:
                     raise ValueError('raw cache payload mismatch')
             continue
-        position, width, left, page = 0, 80 if all_codes else 1, bounds[0] if all_codes else int(seed[0]), 0
+        position, width, left, page = 0, 80 if all_codes else selected_page_width, bounds[0] if all_codes else int(seed[0]), 0
         items = []
         while position < len(seed):
             chosen = seed[position:position+width]
@@ -158,10 +160,10 @@ def collect(day, out, fields, *, selected=None, all_codes=True, bounds=(400000,9
             limits = [512]
             if m['bytes_read']: limits.append(int((48<<20)*len(chosen)/m['bytes_read']))
             if m['read_rows']: limits.append(int(800000*len(chosen)/m['read_rows']))
-            width = max(1, min(limits)) if all_codes else 1
+            width = max(1, min(limits)) if all_codes else selected_page_width
             left, page = right+1, page+1
         write(manifest, dict(date=day, fields=list(fields[table]), files=items))
-    write(out / 'receipt.json', dict(date=day, fields=fields, selected=selected, all_codes=all_codes,
+    write(out / 'receipt.json', dict(date=day, fields=fields, selected=selected, all_codes=all_codes,selected_page_width=selected_page_width,
                                     seconds=time.perf_counter()-started, code_sha256=sha(Path(__file__))))
 
 def bounded_snapshot_sql(sql, columns, budget, *, stage, day=None):

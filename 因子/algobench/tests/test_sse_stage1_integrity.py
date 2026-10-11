@@ -6,6 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'scripts'))
 import sse_stage1_common as common
 from compare_sse_stage1_integrity import cumulative, references
 from snapshot.io import build_select_sql
+from refine_sse_stage1_timeline import comparison_pair, transitions
 
 def test_range_collector_retains_actual_members_and_one_exclusive_cutoff(monkeypatch,tmp_path):
     specs=[]
@@ -32,3 +33,15 @@ def test_snapshot_decimal_totals_and_passive_reference_causality():
     result=references(o,t,c)
     assert result['trade_missing_A']==1 and result['cancel_missing_A']==0
     assert result['total_references']==3
+    assert cumulative({'num_trades':r'\N','total_volume':'1000.000000'})=={'volume':1000}
+
+
+def test_timeline_keeps_single_channel_anomaly_and_selects_broad_decline():
+    dates=['2024-07-01','2024-10-08','2025-01-02','2026-01-05','2026-04-01']
+    rows=[dict(date=d,channel_no=ch,completeness=.99 if
+               (d=='2024-10-08' and ch==6) or d=='2026-04-01' else 1.)
+          for d in dates for ch in range(1,7)]
+    intervals=transitions(rows,dates)
+    assert [(r['before'],r['after']) for r in intervals]==[
+        ('2024-07-01','2024-10-08'),('2026-01-05','2026-04-01')]
+    assert comparison_pair(rows)==('2026-01-05','2026-04-01')

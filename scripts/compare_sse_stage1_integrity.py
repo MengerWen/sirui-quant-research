@@ -81,13 +81,13 @@ def cumulative(row):
         for name in candidates:
             if name in result:
                 try: pairs[key]=int(Decimal(str(result[name])))
-                except (ValueError,TypeError): pass
+                except (ArithmeticError,ValueError,TypeError): pass
                 break
     for key,a,b in [('orders','totalbuycount','totalsellcount'),('cancels','cancelbuycount','cancelsellcount'),
                     ('cancel_qty','cancelbuyqty','cancelsellqty')]:
         if a in result and b in result:
             try: pairs[key]=int(Decimal(str(result[a])))+int(Decimal(str(result[b])))
-            except (ValueError,TypeError): pass
+            except (ArithmeticError,ValueError,TypeError): pass
     return pairs
 
 def main():
@@ -104,7 +104,7 @@ def main():
     receipts=[]
     for day in days:
         raw=out/f'contrast-raw-{day}'
-        collect(day,raw,FLOW,selected=codes,all_codes=False)
+        collect(day,raw,FLOW,selected=codes,all_codes=False,selected_page_width=4)
         frames={t:load_raw(raw,t,codes=codes) for t in TABLES}
         snapshots,evidence=snapshot_pages(day,codes,budget,schema)
         snapshots.to_parquet(out/f'{day}-snapshots.parquet',index=False)
@@ -127,11 +127,12 @@ def main():
                 ft=t.loc[pd.to_datetime(t.data_time).lt(cut)]
                 fo=o.loc[pd.to_datetime(o.data_time).lt(cut)]
                 fc=c.loc[pd.to_datetime(c.data_time).lt(cut)]
-                observed=dict(trades=len(ft),volume=int(ft.qty.sum()),orders=len(fo),cancels=len(fc))
+                observed=dict(trades=len(ft),volume=int(ft.qty.sum()),orders=len(fo),cancels=len(fc),
+                              cancel_qty=int(fc.qty.sum()))
                 row.update(snapshot_time=str(cut),snapshot_totals=totals,doris_totals=observed,
                            exact_match=bool(totals['trades']==observed['trades'] and totals['volume']==observed['volume'])
                            if {'trades','volume'}.issubset(totals) else None,
-                           optional_matches={k:totals[k]==observed[k] for k in ['orders','cancels'] if k in totals})
+                           optional_matches={k:totals[k]==observed[k] for k in ['orders','cancels','cancel_qty'] if k in totals})
             results.append(row)
         write(out/'stock-comparison.json',dict(dates=days,stock_days=results,snapshot_receipts=receipts,budget=budget.value))
         print(json.dumps(dict(date=day,stock_days=len(codes),snapshot_rows=len(snapshots))),flush=True)
