@@ -1,5 +1,6 @@
 """Summarize observed distances, compare channels, and extrapolate measured cost."""
 from __future__ import annotations
+import argparse
 import json
 from pathlib import Path
 import time
@@ -48,6 +49,9 @@ def guard(tag):
 
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--observations-only',action='store_true')
+    args=parser.parse_args()
     start=time.perf_counter();out=RUN/'analysis';out.mkdir(parents=True,exist_ok=True)
     panels={n:pd.read_parquet(RUN/(n+'-observations/panel.parquet')) for n in ['level3','level4','XSHE-R10']}
     for n,f in panels.items():
@@ -87,6 +91,10 @@ def main():
         stock_days=len(combined),dates=sorted(combined.date.unique()),kernel_parameters_estimated=False,
         grouping_performed=False,clock='sse-reconstructed-seq-equity-v1',convention='sse-visible-v1',
         missing=combined.isna().sum().to_dict()))
+    if args.observations_only:
+        print(json.dumps(dict(kappa_adopted=adopted,spreads={n:spread(n) for n in regressions},
+            seconds=time.perf_counter()-start,budget=Budget().value)),flush=True)
+        return
     levels={}
     for level in range(1,5):
         tag=f'level{level}-reconstruction';m=json.loads((RUN/tag/'manifest.json').read_text());f=pd.read_parquet(RUN/tag/'panel.parquet')
