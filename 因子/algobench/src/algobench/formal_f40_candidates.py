@@ -69,7 +69,17 @@ def _best_candidate_positions(episode_positions, weights, episode_count):
     return selected[:output]
 
 
-best_candidate_positions = njit(cache=True, nogil=True)(_best_candidate_positions) if njit else _best_candidate_positions
+def _numpy_best_candidate_positions(episode_positions, weights, episode_count):
+    if not len(weights):
+        return np.empty(0, dtype=np.int64)
+    boundaries = np.r_[0, np.flatnonzero(episode_positions[1:] != episode_positions[:-1]) + 1]
+    maxima = np.maximum.reduceat(weights, boundaries)
+    best = np.flatnonzero(weights == np.repeat(maxima, np.diff(np.r_[boundaries, len(weights)])))
+    _, first = np.unique(episode_positions[best], return_index=True)
+    return best[first]
+
+
+best_candidate_positions = njit(cache=True, nogil=True)(_best_candidate_positions) if njit else _numpy_best_candidate_positions
 
 
 def linear_candidate_blocks(starts, stops, index, end_sequence, episode_price, consumed,

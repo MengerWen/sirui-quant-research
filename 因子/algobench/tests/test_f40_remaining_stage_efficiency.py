@@ -11,8 +11,20 @@ from test_formal_f40_stages import lifecycle_case
 
 
 @pytest.mark.parametrize("seed", [0, 17, 2026])
-def test_best_candidate_scan_preserves_weight_bits_and_first_ties(seed):
+@pytest.mark.parametrize("numpy_only", [False, True])
+def test_best_candidate_scan_preserves_weight_bits_and_first_ties(seed, numpy_only, monkeypatch):
     from algobench.formal_f40_candidates import best_candidate_positions, prepare_f40_candidate_kernel
+    if numpy_only:
+        import importlib.util
+        import sys
+        from algobench import formal_f40_candidates as candidates
+        spec = importlib.util.spec_from_file_location("f40_candidates_numpy", candidates.__file__)
+        module = importlib.util.module_from_spec(spec)
+        with monkeypatch.context() as patch:
+            patch.setitem(sys.modules, "numba", None)
+            spec.loader.exec_module(module)
+        best_candidate_positions = module.best_candidate_positions
+        prepare_f40_candidate_kernel = module.prepare_f40_candidate_kernel
     prepare_f40_candidate_kernel()
     rng = np.random.default_rng(seed)
     counts = rng.integers(1, 200, size=40)
