@@ -212,6 +212,8 @@ if __name__=='__main__':
     p.add_argument('--sse-kappa-history',type=Path,help='causal six-channel history parquet; excludes current-day values')
     a=p.parse_args()
     if not 1<=a.sql_concurrency<=3:raise ValueError('SSE SQL concurrency must be in 1..3')
+    if a.sse_kappa_history is not None and (a.szse_cache or not a.observe):
+        raise ValueError('causal SSE kappa requires XSHG distance observations')
     if a.fetch:
         if a.level!=4 or a.szse_cache:raise ValueError('new queries only for authorized XSHG level4')
         fetch_full_market(a.sql_concurrency)
