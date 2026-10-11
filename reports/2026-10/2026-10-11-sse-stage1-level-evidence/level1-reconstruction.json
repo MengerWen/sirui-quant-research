@@ -1,0 +1,143 @@
+{
+  "manifest": {
+    "stage": "level1-reconstruction",
+    "stock_days": 1,
+    "workers": 1,
+    "seconds": 2.6879193540662527,
+    "cached_read_seconds": 0.7313423464074731,
+    "channel_index_seconds": 1.0499002151191235,
+    "status_counts": {
+      "ok": 1
+    },
+    "sums": {
+      "source_rows": 8105.0,
+      "input_dataframe_bytes": 1513337.0,
+      "adapt_seconds": 0.40125609561800957,
+      "book_seconds": 0.13247437682002783,
+      "observation_seconds": 0.0,
+      "total_seconds": 0.5756033882498741
+    },
+    "source_files_verified": 3,
+    "panel_sha256": "dbb6be989c065c9604f29f3eb1cc7535a331449dafd75c7567c1e88196dc4bf6",
+    "scientific_sha256": "72ba1d30f76cbbb9529984d38eabfc3f6b0e7c4247649ffb361afbdba38949be",
+    "budget": {
+      "XSHG": {
+        "query_count": 639,
+        "bytes_read": 7612126222,
+        "read_rows": 285985821,
+        "retained_rows": 194679091,
+        "max_queries": 1200,
+        "max_bytes": 15000000000
+      },
+      "XSHE": {
+        "query_count": 0,
+        "bytes_read": 0,
+        "read_rows": 0,
+        "retained_rows": 0,
+        "max_queries": 50,
+        "max_bytes": 2000000000
+      }
+    },
+    "source_identity": [
+      {
+        "table": "order",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/order-complete.json",
+        "sha256": "300385330a43d0f11559096bc014e6b2fcdd01a2b7786ab149ae8c4ac8b937d8"
+      },
+      {
+        "table": "trade",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/trade-complete.json",
+        "sha256": "16b95ae231a4e47f9274e4cce331c460f51ba25e3470cd3ea47a3186e1b5c95b"
+      },
+      {
+        "table": "cancel",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/cancel-complete.json",
+        "sha256": "c694bed8e1638c164297d0e31b0866df4e1caa1bd0f35944ef7d9eaed7f098bd"
+      }
+    ]
+  },
+  "rows": [
+    {
+      "date": "2026-06-30",
+      "code": "600000",
+      "exchange": "XSHG",
+      "status": "ok",
+      "source_rows": 8105,
+      "input_dataframe_bytes": 1513337,
+      "channel_no": 5,
+      "convention": "sse-visible-v1",
+      "clock_scale": 1.0,
+      "clock_profile": null,
+      "logical_orders": 5617,
+      "execution_born": 827,
+      "merged_residuals": 24,
+      "quantity_lower_bound": 2,
+      "clock": "sse-reconstructed-seq-equity-v1",
+      "kappa_enabled": false,
+      "channel_index_identity": {
+        "clock": "sse-reconstructed-seq-equity-v1",
+        "day": "2026-06-30",
+        "channel_no": 5,
+        "kappa_enabled": false,
+        "descriptive_kappa": null,
+        "input_sha256": "37815e01a3fa83000474b2a28d82d00db225687a3a12ab38ad010838662e806b",
+        "code_version": "e6ecfb4782762bdf10cf40a4a709e20672659b44896c5a799bc4da94ed7fb916",
+        "arrays": {
+          "births": "d2cedb7d95669df039989bfc8fb63688b980645edbd1524d64378e780bee3774",
+          "residuals": "b2201e7110b34d992cf1fa89838a538ac9739766ef1d3f9765fbf4b087444fb5",
+          "observed": "25227b6ce5941201b40d26d2090aa2d5fec5cc491860deb877e79ee5a76fc0ab"
+        },
+        "completeness": {
+          "birth_ratio": 0.16280892157372667,
+          "births": 566570,
+          "births_window": 566570,
+          "cancel_window_known": true,
+          "completeness_applicable": false,
+          "cutoff_exclusive": "2026-06-30 09:35:00",
+          "missing_positions": 327383,
+          "native_max": 3808004,
+          "native_min": 653,
+          "native_span": 3807352,
+          "native_window_messages": 3061985,
+          "observed_messages": 3479969,
+          "reconstructed_window_messages": 3597748,
+          "residuals": 30807,
+          "residuals_window": 30807,
+          "securities": 425,
+          "securities_basis": "all observed equity prefixes",
+          "stock_messages": 3479969
+        },
+        "content_sha256": "4bdd6072dd881af464dad11e082042bd5d57051d3388ef79a6c24563fdc2bb8e"
+      },
+      "adapt_seconds": 0.40125609561800957,
+      "reconstruction_seconds": 0.40125609561800957,
+      "book_equal": true,
+      "book_seconds": 0.13247437682002783,
+      "order_off_cent_grid": 0,
+      "trade_off_cent_grid": 0,
+      "channel_projection_equal": true,
+      "window_trades": 1537,
+      "observation_seconds": 0,
+      "total_seconds": 0.5756033882498741
+    }
+  ],
+  "guard": {
+    "exit_code": 0,
+    "resource_usage": {
+      "average_effective_cores": 0.05784992625407214,
+      "cpu_system_seconds": 0.357648,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 2.157484,
+      "cpu_user_seconds": 1.799836,
+      "io_read_bytes": 1302528,
+      "io_read_operations": 3346,
+      "io_write_bytes": 33871,
+      "io_write_operations": 272,
+      "memory_current_end_bytes": 129523712,
+      "memory_peak_bytes": 541315072,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 37.29449870903045
+    }
+  },
+  "wangly_accessed": false
+}
