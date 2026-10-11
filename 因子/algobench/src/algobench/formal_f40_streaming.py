@@ -270,26 +270,28 @@ def _fill_edges(rows, columns, values, row_map, column_map, cursors, ends, indic
 
 
 @_compile
-def _objective_data(indptr, indices, weights, right_count, penalty, outptr, outindex, outvalue):
+def _objective_data(indptr, indices, weights, right_count, penalty, outptr, outindex, outvalue, column_offset=0):
     dummy = np.nextafter(0., 1.)
     for row in range(len(indptr)-1):
         start = outptr[row]
         for position in range(indptr[row], indptr[row+1]):
-            outindex[start] = indices[position]
+            outindex[start] = indices[position] - column_offset
             outvalue[start] = weights[position] - penalty
             start += 1
         outindex[start] = right_count + row
         outvalue[start] = dummy
 
 
-def _solve_component(graph, penalty, allow_dense):
+def _solve_component(graph, penalty, allow_dense, column_offset=0, column_count=None):
     started = time.perf_counter()
     left_count, right_count = graph.shape
+    if column_count is not None:
+        right_count = column_count
     if allow_dense:
         objective = np.full((left_count, right_count + left_count), -np.inf)
         for row in range(left_count):
             start, stop = graph.indptr[row:row+2]
-            objective[row, graph.indices[start:stop]] = graph.data[start:stop] - penalty
+            objective[row, graph.indices[start:stop] - column_offset] = graph.data[start:stop] - penalty
         objective[np.arange(left_count), right_count + np.arange(left_count)] = 0.
         solver = optimize.linear_sum_assignment
     else:
@@ -298,7 +300,7 @@ def _solve_component(graph, penalty, allow_dense):
         indptr = graph.indptr.astype(dtype) + np.arange(left_count+1, dtype=dtype)
         indices = np.empty(size, dtype=dtype)
         values = np.empty(size, dtype=np.float64)
-        _objective_data(graph.indptr, graph.indices, graph.data, right_count, penalty, indptr, indices, values)
+        _objective_data(graph.indptr, graph.indices, graph.data, right_count, penalty, indptr, indices, values, column_offset)
         objective = sparse.csr_matrix((values, indices, indptr), shape=(left_count, left_count+right_count), copy=False)
         solver = rectangular_sparse_assignment
     solver_started = time.perf_counter()
@@ -439,13 +441,14 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
             if len(components) == 1:
                 part = graph
             else:
-                # 分量内保留原节点顺序，连续边段共享权重，只平移局部列编码。
+                # 连续边段共用原列编码；构造求解目标时再平移，避免复制大分量索引。
                 start, stop = graph.indptr[rows[0]], graph.indptr[rows[-1]+1]
-                part = sparse.csr_matrix((graph.data[start:stop], graph.indices[start:stop]-columns[0],
-                    graph.indptr[rows[0]:rows[-1]+2]-start), shape=(len(rows), len(columns)), copy=False)
+                part = sparse.csr_matrix((graph.data[start:stop], graph.indices[start:stop],
+                    graph.indptr[rows[0]:rows[-1]+2]-start), shape=(len(rows), graph.shape[1]), copy=False)
             threshold = structural._DENSE_MATCHING_MAX_NODES if len(components) == 1 else structural._DENSE_COMPONENT_MATCHING_MAX_NODES
             component_ready_at = time.perf_counter()
-            matched_rows, matched_columns = _solve_component(part, parameters.lambda40, max(part.shape) <= threshold)
+            matched_rows, matched_columns = _solve_component(part, parameters.lambda40,
+                max(len(rows), len(columns)) <= threshold, int(column_start), int(column_count))
             if observed:
                 _observe("component_complete", edges=part.nnz, left_nodes=len(rows), right_nodes=len(columns),
                     component=int(left_components[row_start]), component_build_seconds=component_ready_at-component_started,
@@ -453,7 +456,7 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
             actual = matched_columns < len(columns)
             matched_rows, matched_columns = matched_rows[actual], matched_columns[actual]
             return (active_left[rows[matched_rows]], active_right[columns[matched_columns]],
-                    np.asarray(part[matched_rows, matched_columns]).reshape(-1))
+                    np.asarray(part[matched_rows, matched_columns + column_start]).reshape(-1))
 
         from .formal_f40_execution import current_f40_execution
         component_workers = min(current_f40_execution().matching_component_workers, len(components))
