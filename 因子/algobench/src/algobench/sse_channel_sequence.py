@@ -19,6 +19,13 @@ FIELDS = {
 }
 
 
+def load_equity_indices(root, days):
+    """Require separately identified Q_equity caches for formal SSE inputs."""
+    root=Path(root)
+    return {day:{ch:ChannelSequenceIndex.load(root/f'equity-{day}-channel-{ch}.npz',expected_clock=EQUITY_CLOCK)
+                 for ch in range(1,7)} for day in days}
+
+
 def _digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"),
                                      allow_nan=False).encode()).hexdigest()

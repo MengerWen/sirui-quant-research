@@ -115,7 +115,7 @@ def load_raw(root, table, columns=None, codes=None):
         parts.append(f)
     return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=columns or m['fields'])
 
-def collect(day, out, fields, *, selected=None, all_codes=True, bounds=(400000,999999), selected_page_width=1):
+def collect(day, out, fields, *, selected=None, all_codes=True, bounds=(400000,999999), selected_page_width=1, tables=TABLES):
     """Complete nonoverlapping ranges; pages keep actual members in each range."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -126,7 +126,7 @@ def collect(day, out, fields, *, selected=None, all_codes=True, bounds=(400000,9
     plan = QueryPlan.for_research(day, seed, tables=TABLES, columns_by_table=fields,
                                   data_time_upper_bound=f'{day} 09:35:00')
     started = time.perf_counter()
-    for table in TABLES:
+    for table in tables:
         manifest = out / f'{table}-complete.json'
         if manifest.exists():
             old = json.loads(manifest.read_text())
@@ -170,7 +170,7 @@ def collect(day, out, fields, *, selected=None, all_codes=True, bounds=(400000,9
             width = max(1, min(limits)) if all_codes else selected_page_width
             left, page = right+1, page+1
         write(manifest, dict(date=day, fields=list(fields[table]), files=items))
-    write(out / 'receipt.json', dict(date=day, fields=fields, selected=selected, all_codes=all_codes,selected_page_width=selected_page_width,
+    write(out / ('receipt.json' if tuple(tables)==TABLES else '-'.join(tables)+'-receipt.json'), dict(date=day, fields=fields, selected=selected, all_codes=all_codes,selected_page_width=selected_page_width,
                                     seconds=time.perf_counter()-started, code_sha256=sha(Path(__file__))))
 
 def bounded_snapshot_sql(sql, columns, budget, *, stage, day=None):

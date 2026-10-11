@@ -2108,6 +2108,7 @@ def prepare_formal_input(item, *, window_spec, profiles):
     ensure_reuse_paths()
     from snapshot.order_semantics import table_semantics
     from .sse_order_flow import sse_to_szse_tables
+    from .sse_channel_sequence import ChannelSequenceIndex,EQUITY_CLOCK
     marked = table_semantics(item.order, item.trade, item.cancel)
     if not str(item.code).startswith("6"):
         if marked is not None:
@@ -2117,6 +2118,8 @@ def prepare_formal_input(item, *, window_spec, profiles):
         assert_szse_extracted_frame(getattr(item, name), expected_code=item.code, table=name,
                                     allow_sse=bool(profiles) or marked is not None)
     if marked is not None:
+        if any(getattr(item,n).attrs.get('sse_clock_identity',{}).get('clock')!=EQUITY_CLOCK for n in ('order','trade','cancel')):
+            raise ValueError('formal SSE input requires Q_equity clock identity')
         return item, dict(convention=marked)
     nonempty = [frame for frame in (item.order, item.trade, item.cancel) if not frame.empty]
     if not nonempty:
@@ -2134,12 +2137,16 @@ def prepare_formal_input(item, *, window_spec, profiles):
                 frame["price"] = frame["price"].astype("float64")
             frame["data_time"] = pd.to_datetime(frame["data_time"])
             frame.attrs[SEMANTICS_KEY] = SSE_ADAPTED
+            frame.attrs['sse_clock_identity'] = dict(clock=EQUITY_CLOCK)
         return replace(item, order=frames[0], trade=frames[1], cancel=frames[2]), dict(convention=SSE_ADAPTED, source_rows=0)
     channels = pd.concat([f.channel_no for f in nonempty]).unique()
     if len(channels) != 1 or int(channels[0]) not in profiles:
-        raise ValueError(f"missing stock-day SSE channel ClockProfile: {item.date}/{item.code}/{channels}")
+        raise ValueError(f"missing stock-day SSE Q_equity channel index: {item.date}/{item.code}/{channels}")
+    index=profiles[int(channels[0])]
+    if not isinstance(index,ChannelSequenceIndex) or index.clock!=EQUITY_CLOCK:
+        raise ValueError('formal SSE input requires Q_equity channel index')
     out = sse_to_szse_tables(item.order, item.trade, item.cancel, window_spec=window_spec,
-                             clock_profile=profiles[int(channels[0])])
+                             clock=EQUITY_CLOCK,channel_index=index)
     return replace(item, order=out.order, trade=out.trade, cancel=out.cancel), out.diagnostics
 
 
@@ -2533,7 +2540,7 @@ def run_formal_panel(
         if include_sse:
             from dataclasses import asdict
             universe_identity = {**universe_identity, "sse_adapter_clock": {
-                str(k): asdict(v) for k, v in sse_profiles.get(day, {}).items()}}
+                str(k): v.identity for k, v in sse_profiles.get(day, {}).items()}}
         fingerprint = _day_fingerprint(
             date=day,
             phase=phase,
@@ -3904,7 +3911,7 @@ def run_formal_windows(
         if include_sse:
             from dataclasses import asdict
             universe_identity = {**universe_identity, "sse_adapter_clock": {
-                str(k): asdict(v) for k, v in sse_profiles.get(day, {}).items()}}
+                str(k): v.identity for k, v in sse_profiles.get(day, {}).items()}}
         for window in windows:
             window_id = window.window_id
             columns = formal_columns_by_window[window_id]

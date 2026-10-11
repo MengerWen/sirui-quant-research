@@ -30,6 +30,11 @@ def source():
 def profile():
     return ClockProfile('09:30:00', 1., tuple(range(301)), tuple(range(301)), 1.)
 
+def equity_index():
+    from algobench.sse_channel_sequence import build_channel_index,EQUITY_CLOCK
+    o,t,c=source()
+    return build_channel_index(t,o,c,day=DAY,channel_no=5,clock=EQUITY_CLOCK)
+
 
 def test_formal_schema_and_marker_survive_normalization_windows_and_serialization(tmp_path):
     out = sse_to_szse_tables(*source(), window_spec=WINDOW)
@@ -85,17 +90,17 @@ def test_native_sse_keeps_resting_semantics_and_adapter_requires_complete_marker
 
 def test_formal_boundary_adapts_once_and_preserves_szse_tables_exactly():
     item = CodeDayInput(DAY, '600000', *source())
-    adapted, diagnostic = prepare_formal_input(item, window_spec=WINDOW, profiles={5:profile()})
+    adapted, diagnostic = prepare_formal_input(item, window_spec=WINDOW, profiles={5:equity_index()})
     assert diagnostic['convention'] == SSE_ADAPTED and adapted.code == '600000'
     again, _ = prepare_formal_input(adapted, window_spec=WINDOW, profiles={})
     assert again is adapted
     with pytest.raises(ValueError, match='SZSE'):
         prepare_formal_input(item, window_spec=WINDOW, profiles={})
-    with pytest.raises(ValueError, match='ClockProfile'):
-        prepare_formal_input(item, window_spec=WINDOW, profiles={4:profile()})
+    with pytest.raises(ValueError, match='Q_equity'):
+        prepare_formal_input(item, window_spec=WINDOW, profiles={4:equity_index()})
     frames = [f.assign(code='000001') for f in source()]
     szse = CodeDayInput(DAY, '000001', *frames)
-    unchanged, diagnostic = prepare_formal_input(szse, window_spec=WINDOW, profiles={5:profile()})
+    unchanged, diagnostic = prepare_formal_input(szse, window_spec=WINDOW, profiles={5:equity_index()})
     assert unchanged is szse and diagnostic is None
     assert unchanged.order is szse.order and unchanged.trade is szse.trade and unchanged.cancel is szse.cancel
     assert assert_formal_codes(['600000'], label='formal', allow_sse=True) == ('600000',)
@@ -211,7 +216,7 @@ def test_paged_formal_query_audit_reports_actual_query_count():
 def test_empty_adapted_stock_day_keeps_formal_schema_and_marker():
     empty = [f.iloc[:0] for f in source()]
     item = CodeDayInput(DAY, '600000', *empty)
-    actual, diagnostic = prepare_formal_input(item, window_spec=WINDOW, profiles={5:profile()})
+    actual, diagnostic = prepare_formal_input(item, window_spec=WINDOW, profiles={5:equity_index()})
     assert diagnostic['convention'] == SSE_ADAPTED
     for name in ('order', 'trade', 'cancel'):
         assert getattr(actual, name).empty and is_adapted_frame(getattr(actual, name))

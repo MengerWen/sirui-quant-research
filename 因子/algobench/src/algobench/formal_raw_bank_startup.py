@@ -166,6 +166,7 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
         "research_query_policy": "single-day-code-range-v1",
         "quote_tick_validation_root": str(args.quote_tick_validation_root.resolve()) if getattr(args, 'quote_tick_validation_root', None) else None,
         "sse_clock_profiles": file_identity(args.sse_clock_profiles) if getattr(args, "sse_clock_profiles", None) else None,
+        "sse_channel_indices": {d:{str(ch):i.identity for ch,i in indices.items()} for d,indices in getattr(args,'sse_profiles',{}).items()},
         "profiling": {"stock": args.diagnostic_stock or getattr(args, "profile_stock", None),
             "limits_universe": bool(args.diagnostic_stock),
             "eligible_for_performance_gate": not bool(args.diagnostic_stock or getattr(args, "profile_stock", None))},

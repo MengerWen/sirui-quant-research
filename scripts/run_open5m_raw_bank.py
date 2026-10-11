@@ -179,12 +179,8 @@ def run(args):
     if selected_code and str(selected_code).startswith("6"):
         validate_sse_runtime(runtime, [selected_code])
     args.sse_profiles = {}
-    clock_path = getattr(args, "sse_clock_profiles", None)
-    if clock_path is not None:
-        if not args.date:
-            raise ValueError("SSE clock profile requires an explicit stock-day")
-        from algobench.sse_clock import load_clock_profiles
-        args.sse_profiles = {args.date: load_clock_profiles(clock_path, day=args.date)}
+    if getattr(args,'sse_clock_profiles',None) is not None:
+        raise ValueError('v2 profiles are descriptive controls; formal SSE requires --sse-channel-index-root')
     include_sse=getattr(args,'exchange','XSHE')=='XSHG' or bool(selected_code and str(selected_code).startswith('6'))
     if include_sse:
         args.exchange='XSHG'
@@ -213,40 +209,12 @@ def run(args):
             validate_sse_runtime(runtime,['600000'])
             raise ValueError('accepted XSHG L1 universe is required for scoring')
         validate_sse_runtime(runtime,sse_universe.code.unique())
-    if include_sse and not args.preflight_only:
-        if not args.date or args.build_labels:
-            raise ValueError('automatic SSE clocks require one pre-09:35 stock-day without labels')
-        from algobench.sse_clock_runtime import prepare_daily_clock, research_stream, spool_scheduler_factory
-        from algobench.formal_panel import FORMAL_L2_COLUMNS_BY_TABLE, _dated_query_intervals
-        from algobench.formal_reference import load_formal_universe
-        from dataclasses import asdict
-        target_universe=load_formal_universe(cfg,dates,exchanges=('XSHG',))
-        sse_codes=target_universe.code.tolist()
-        if not sse_codes:
-            raise ValueError('automatic message clocks require the complete accepted XSHG universe')
-        reference_codes=load_formal_universe(cfg,dates).code.tolist()
-        args.local_temp_root.mkdir(parents=True,exist_ok=True)
-        spool_parent=getattr(args,'local_spool_root',None) or args.local_temp_root
-        spool_parent.mkdir(parents=True,exist_ok=True)
-        args._sse_spool_owner=tempfile.TemporaryDirectory(prefix='sse-clock-input-',dir=spool_parent)
-        spool=Path(args._sse_spool_owner.name)
-        clock_telemetry=[]
-        target=research_stream(args.date,sse_codes,columns=FORMAL_L2_COLUMNS_BY_TABLE,
-            intervals=_dated_query_intervals(args.date,specs.consumer_required_time_intervals(
-                ['intraday_open5m_vwap0944_0945_v1'],build_labels=False)),
-            telemetry_sink=lambda row:clock_telemetry.append(asdict(row)))
-        try:
-            profiles,_=prepare_daily_clock(args.date,sse_codes=sse_codes,szse_codes=reference_codes,
-                root=args.output_root/'sse-clock'/args.date,revision=revision,bucket_seconds=args.clock_bucket_seconds,
-                resume=args.resume,target_stream=target,raw_spool=spool,target_telemetry=clock_telemetry,
-                rate_basis=args.clock_rate_basis,mapping=getattr(args,'clock_mapping','v2'),gap_seconds=getattr(args,'clock_gap_seconds',.3),
-                target_pool_identity=target_universe.attrs['xshg_reference_identity'])
-        except BaseException:
-            args._sse_spool_owner.cleanup()
-            raise
-        args.sse_profiles={args.date:profiles}
-        args.sse_clock_profiles=args.output_root/'sse-clock'/args.date/'clock.json'
-        args._sse_scheduler_factory=spool_scheduler_factory(raw_bank_scheduler_factory(),spool,args.date,clock_telemetry)
+    if include_sse:
+        from algobench.sse_channel_sequence import load_equity_indices
+        index_root=getattr(args,'sse_channel_index_root',None)
+        if index_root is None:raise ValueError('formal SSE requires explicit Q_equity channel indices')
+        if args.build_labels:raise ValueError('SSE reconstruction evidence ends exclusively at 09:35')
+        args.sse_profiles=load_equity_indices(index_root,dates)
     effective = startup_record(cfg, args, runtime, registry, registry_path, specs, specs_path)
     args.output_root.mkdir(parents=True, exist_ok=True)
     if args.preflight_only:
@@ -261,7 +229,7 @@ def run(args):
         "scheduler_settings": effective["scheduler_settings"],
         "window_config": effective["window_config"],
         "l1_manifest": effective["l1_manifest"],
-        "sse_clock_profiles": effective.get("sse_clock_profiles"),
+        "sse_channel_indices": effective.get("sse_channel_indices"),
         "research_query_policy": "single-day-code-range-v1",
         "quote_tick_validation_root": str(args.quote_tick_validation_root.resolve()) if getattr(args, 'quote_tick_validation_root', None) else None,
         "python_runtime": effective["python_runtime"],
@@ -353,6 +321,7 @@ def main(argv=None):
     parser.add_argument('--clock-only',action='store_true',help='Generate causal XSHG clocks without parameter binding or scoring')
     parser.add_argument('--clock-bucket-seconds',type=float,default=1.)
     parser.add_argument('--clock-mapping',choices=('v2','v3'),default='v2')
+    parser.add_argument('--sse-channel-index-root',type=Path,help='Verified Q_equity channel-index directory')
     parser.add_argument('--clock-gap-seconds',type=float,default=.3)
     parser.add_argument('--clock-rate-basis',choices=('messages','sequence'),default='sequence',
         help='Native sequence boundary mapping; messages is rejected because its unit differs')

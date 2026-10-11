@@ -12,13 +12,9 @@ does not publish with the registered convention ``sse-visible-v1``:
   favourable execution price;
 - type: ``L``, because SSE publishes only resting residuals.
 
-Message distances use an SZSE-equivalent clock: the native channel sequence
-scaled by ``clock_scale`` (or mapped through the sequence boundaries of a
-``ClockProfile``), plus one slot before the first
-execution of each own order whose entry SSE did not publish. A single daily
-scale is not enough: SSE channel rates fall far below SZSE in the opening
-seconds. Residual A rows are merged into their entry rows; their native slots
-stay unused.
+Formal SSE distances use Q_equity: observed stock messages of the whole
+channel, plus reconstructed entry slots and minus merged residual A slots.
+Native and ClockProfile mappings are explicit descriptive controls.
 """
 from __future__ import annotations
 
@@ -216,6 +212,7 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
             table["price"] = table["price"].astype("float64")
         table["data_time"] = pd.to_datetime(table["data_time"])
         table.attrs[SEMANTICS_KEY] = SSE_ADAPTED
+        table.attrs['sse_clock_identity'] = channel_index.identity if channel_index is not None else dict(clock='descriptive-control')
     every = np.concatenate([orders.seq.to_numpy(), trades.seq.to_numpy(), cancels.seq.to_numpy()])
     if len(np.unique(every)) != len(every):
         raise ValueError("equivalent sequence is not unique")
