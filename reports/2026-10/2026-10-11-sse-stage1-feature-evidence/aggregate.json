@@ -1,0 +1,666 @@
+{
+  "feature-manifest.json": {
+    "dates": [
+      "2024-01-02",
+      "2026-05-06",
+      "2026-06-01",
+      "2026-06-30"
+    ],
+    "stock_days": 2436,
+    "eligible_stock_days": 2436,
+    "boards": {
+      "Main": 1791,
+      "STAR": 645
+    },
+    "board_history_rows": 2310,
+    "markets": [
+      {
+        "date": "2024-01-02",
+        "t1": "2023-12-29",
+        "market_members": 2257,
+        "num_trades_available": 2257,
+        "market_num_trades_t1": 32744815.0,
+        "log_trades_t1": 17.304255186900818,
+        "market_missing_reason": ""
+      },
+      {
+        "date": "2026-05-06",
+        "t1": "2026-04-30",
+        "market_members": 2311,
+        "num_trades_available": 2311,
+        "market_num_trades_t1": 70956894.0,
+        "log_trades_t1": 18.077583123868944,
+        "market_missing_reason": ""
+      },
+      {
+        "date": "2026-06-01",
+        "t1": "2026-05-29",
+        "market_members": 2314,
+        "num_trades_available": 2314,
+        "market_num_trades_t1": 79109943.0,
+        "log_trades_t1": 18.18634912648158,
+        "market_missing_reason": ""
+      },
+      {
+        "date": "2026-06-30",
+        "t1": "2026-06-29",
+        "market_members": 2310,
+        "num_trades_available": 2310,
+        "market_num_trades_t1": 82248990.0,
+        "log_trades_t1": 18.2252616678991,
+        "market_missing_reason": ""
+      }
+    ],
+    "missing_features": {
+      "date": 0,
+      "code": 0,
+      "t1": 0,
+      "num_trades_t1": 0,
+      "log_trades_20d": 2,
+      "log_trades_20d__valid_days": 0,
+      "log_lots_per_trade_20d": 2,
+      "log_lots_per_trade_20d__valid_days": 0,
+      "log_prev_close": 0,
+      "log_price_above_5": 0,
+      "feature_missing_reason": 0,
+      "market_members": 0,
+      "num_trades_available": 0,
+      "market_num_trades_t1": 0,
+      "log_trades_t1": 0,
+      "market_missing_reason": 0
+    },
+    "source_receipts": [
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2024-01.parquet",
+        "sha256": "f780570234a6671293c9032cf156ab52d0614b5242c55d50f95fd58a67e7b6cb"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2024-07.parquet",
+        "sha256": "03cdbc3d563e4b18745c289179ec402c53fc356691700ac9a27fbf9e4e1964ad"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2026-06.parquet",
+        "sha256": "26a577344bbb35b2680391b4de44aac7441cc685d02929e908190458b8dbc5d2"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2024-02.parquet",
+        "sha256": "162cdf8fcb783b01cdf66e6acd46dbc682ad27ab47b7dfc1af2c93ab6517fb4a"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2024-03.parquet",
+        "sha256": "06f38ee3494373592622a7555264c1e7148994bb73faadf359b5bb55c08f7b77"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2024-04.parquet",
+        "sha256": "59ff78f770454e2c11b5c7cbd6cd806b25ece3f28b2396c4dc7d96f30405d08d"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2024-05.parquet",
+        "sha256": "91ec78d595ab950a6d7178d34d67dc2da94d243e2d68518290eed34fe67983d8"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2024-06.parquet",
+        "sha256": "c90672d296c793e4cd738765f7597802168b5114a4ba2df44296a1e932157000"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2024-08.parquet",
+        "sha256": "c3426622a52b41208b302675fe1734f6d483f2467c5415178ddce443f8990ea7"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2024-09.parquet",
+        "sha256": "ab1c61261bf3d9e93a046cf1714cbbaa0819646e01c21952bef4ae903ab955df"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2024-10.parquet",
+        "sha256": "f4331b4d0b6b8930b45009aac0c78964a93352226cb83aafbe5c834ac846bd4d"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2024-11.parquet",
+        "sha256": "e6aabc54b07397320b8401591eea5e299ae71f028332dea8856379175586e3ea"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2024-12.parquet",
+        "sha256": "fa67702b3aa72647c64e3d3f0b727201972428edb535cf7b91f9fa63edd12b86"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2025-01.parquet",
+        "sha256": "a5faacaa75b967eebe70ec8176cf35e2d290a61fd7cf86da0f286e1c79bf5df0"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2025-02.parquet",
+        "sha256": "fbb68ed36bb95aca3951a03722f8dabdea51eb798efe47502bf8ac7b5c080754"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2025-03.parquet",
+        "sha256": "decfcfbc1b579b77f76a85a17260bea34f1016a2d2b47d648b22439f09730f70"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2025-04.parquet",
+        "sha256": "7ef49c0b34955d31a6b8b3157849cba5094256d42da67560dada88b2081a7dee"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2025-05.parquet",
+        "sha256": "dd17d41da406caa480830e0b0c8558a35cb2bd393a6c990c79c6c9b9dd33ce7e"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2025-06.parquet",
+        "sha256": "e95b1baa104cdece229a04ee4d395d42356fef8c349cc1cab2a8e99f89f52697"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2025-07.parquet",
+        "sha256": "53eca16eedf4be0c65876d6b23a5d9791df5038b6fee2e631e5b13ad49bbb7fe"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2025-08.parquet",
+        "sha256": "c48a12a30cc8b7e128ee9a2a244cd7754836e22b914c1f1fd71e264ea98e6d89"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2025-09.parquet",
+        "sha256": "0eb484559c3ce86c8a06372846e987612fbf6225fbec01991102a93108525ada"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2025-10.parquet",
+        "sha256": "b4daff281f5fd492a34ef87f757d9f0ace21cedbe7e0190eea1a59ceafaa614a"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2025-11.parquet",
+        "sha256": "689f42ddf6788033d22e2cf0142a9457ecd944999c1cf8e9cef6d14c7d99f225"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2025-12.parquet",
+        "sha256": "b5762d5844202f6b94ab354a807272515940917a709c27a89b4a2725c4af1bce"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2026-01.parquet",
+        "sha256": "fccff8e576fee857457cb1bb8b12e25e4135086311e073eb698660a50e1f38cb"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2026-02.parquet",
+        "sha256": "9ab199522d8f228a0fa05587059eb966040dd6c7f8f6400d964b0ef187b3ae40"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2026-03.parquet",
+        "sha256": "390c365e2687c78f2274f860371125eae215e8d3af74503cc18accf044ccd2da"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2026-04.parquet",
+        "sha256": "4d9897a12e44d575d575d19bc91844ef3c10d94ba94a0b1a8e15cc6fd29d7716"
+      },
+      {
+        "dataset": "instrument_daily",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/instrument_daily/2026-05.parquet",
+        "sha256": "5e169eacccef086aa3760f49d00afb8569b358900c62aaa6a22c41f11c5d5876"
+      },
+      {
+        "dataset": "universe",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2024-01.parquet",
+        "sha256": "bd69407e512f6dd308a4e9b42b1ee23aa629e2546254f99923a44b8a2d29e8d4"
+      },
+      {
+        "dataset": "universe",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2026-05.parquet",
+        "sha256": "1a3e119d8a1c703d645b0bad6cafe9bd402c4cdf25bdff52bdec3de8e69fcc84"
+      },
+      {
+        "dataset": "universe",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/universe/2026-06.parquet",
+        "sha256": "298d51815d7b3bedaafde87d03edb11c7822ec6771bb40834a295301f6b77315"
+      },
+      {
+        "dataset": "daily_bar",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/daily_bar/2024-01.parquet",
+        "sha256": "938ccea0b75fb3fe3887e34912c94f5f4c1b11c6100576dca4904b5a16766dc5"
+      },
+      {
+        "dataset": "daily_bar",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/daily_bar/2026-04.parquet",
+        "sha256": "11aa5abdbda6890a581ba5b4c35204192f7627df4de28c9b255a6a3edf4d32e4"
+      },
+      {
+        "dataset": "daily_bar",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/daily_bar/2026-05.parquet",
+        "sha256": "78e16c1e74fbdf15f89632fe42920bcc603eb578aaa73a665ae90c0690fc76d2"
+      },
+      {
+        "dataset": "daily_bar",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/daily_bar/2026-06.parquet",
+        "sha256": "72036d251814f30197329fb508115a1ea028770457acce6f56367e2491ca0b05"
+      }
+    ],
+    "source_calendar": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/trading_calendar/trading_calendar__2020-01-01_2026-07-10.parquet",
+      "sha256": "ab4d1714b39be32f971d9b7fb9b991060ed2cbe223a059f0c2443d4c16c4dc28"
+    },
+    "source_manifest": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/XSHG/v1/manifest.json",
+      "sha256": "a0e36df4a67fd4672227b0c3ab98b7bfb81f63f083126359ab00563297fd3ce5"
+    },
+    "artifacts": {
+      "stock_metadata.parquet": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/features/stock_metadata.parquet",
+        "sha256": "98d64ed826993881889fd8347ac7d06f71b2aef98a04011062e8854589c19a0a"
+      },
+      "board_history.parquet": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/features/board_history.parquet",
+        "sha256": "949f9bd1d85e0aa0183226cd1c32f988b11e55920d06813e347b3bfd6f41b77e"
+      },
+      "l1_features.parquet": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/features/l1_features.parquet",
+        "sha256": "9d2a8ae2cf5affc67a348ac46b28d7b8fd3d97f838256e24c0ee09a5a76d8b2f"
+      }
+    },
+    "seconds": 50.550567037425935,
+    "budget": {
+      "XSHG": {
+        "query_count": 639,
+        "bytes_read": 7612126222,
+        "read_rows": 285985821,
+        "retained_rows": 194679091,
+        "max_queries": 1200,
+        "max_bytes": 15000000000
+      },
+      "XSHE": {
+        "query_count": 0,
+        "bytes_read": 0,
+        "read_rows": 0,
+        "retained_rows": 0,
+        "max_queries": 50,
+        "max_bytes": 2000000000
+      }
+    },
+    "scientific_sha256": "646171f5161f1ed8be1342f08d1ee4c96a5d392d4ce021ad753dae4f69ee4417"
+  },
+  "rq-manifest.json": {
+    "status": "complete",
+    "receipts": [
+      {
+        "api": "get_factor_exposure",
+        "date": "2024-01-02",
+        "requested_date": "2023-12-29",
+        "requested_stocks": 42,
+        "returned_stocks": 42,
+        "requested_codes_sha256": "1f30ace46ecaa8c0dd3f90ed7c4edc962d084c9c8eb64005750d1300e4d37967",
+        "columns": [
+          "rq_date",
+          "code",
+          "size"
+        ],
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/features/rq/2023-12-29/get_factor_exposure.parquet",
+        "sha256": "0981b75b992ea750ee25baaa1dc9116ed23b8f87cb9304e222db9cf4388c548d",
+        "seconds": 2.2639063904061913,
+        "complete_stocks": 42,
+        "logical_api_calls": 1
+      },
+      {
+        "api": "get_descriptor_exposure",
+        "date": "2024-01-02",
+        "requested_date": "2023-12-29",
+        "requested_stocks": 42,
+        "returned_stocks": 42,
+        "requested_codes_sha256": "1f30ace46ecaa8c0dd3f90ed7c4edc962d084c9c8eb64005750d1300e4d37967",
+        "columns": [
+          "rq_date",
+          "code",
+          "one_month_share_turnover",
+          "daily_standard_deviation"
+        ],
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/features/rq/2023-12-29/get_descriptor_exposure.parquet",
+        "sha256": "aa6de7f7469d31275efc5ec36138796083ea33cf3f645e2a6a1ab9591dafe3e6",
+        "seconds": 0.13467736169695854,
+        "complete_stocks": 42,
+        "logical_api_calls": 1
+      },
+      {
+        "api": "get_specific_risk",
+        "date": "2024-01-02",
+        "requested_date": "2023-12-29",
+        "requested_stocks": 42,
+        "returned_stocks": 42,
+        "requested_codes_sha256": "1f30ace46ecaa8c0dd3f90ed7c4edc962d084c9c8eb64005750d1300e4d37967",
+        "columns": [
+          "rq_date",
+          "code",
+          "specific_risk"
+        ],
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/features/rq/2023-12-29/get_specific_risk.parquet",
+        "sha256": "683e665d32d0863654b3b9973f9df9ca70ee1add764173ded7c112ee1c31fca0",
+        "seconds": 0.2633606158196926,
+        "complete_stocks": 42,
+        "logical_api_calls": 1
+      },
+      {
+        "api": "get_factor_exposure",
+        "date": "2026-05-06",
+        "requested_date": "2026-04-30",
+        "requested_stocks": 42,
+        "returned_stocks": 42,
+        "requested_codes_sha256": "1f30ace46ecaa8c0dd3f90ed7c4edc962d084c9c8eb64005750d1300e4d37967",
+        "columns": [
+          "rq_date",
+          "code",
+          "size"
+        ],
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/features/rq/2026-04-30/get_factor_exposure.parquet",
+        "sha256": "718fff82bfac823087cfc373e5f2529476db522798e1055cc74643614eefe2df",
+        "seconds": 0.2172371344640851,
+        "complete_stocks": 42,
+        "logical_api_calls": 1
+      },
+      {
+        "api": "get_descriptor_exposure",
+        "date": "2026-05-06",
+        "requested_date": "2026-04-30",
+        "requested_stocks": 42,
+        "returned_stocks": 42,
+        "requested_codes_sha256": "1f30ace46ecaa8c0dd3f90ed7c4edc962d084c9c8eb64005750d1300e4d37967",
+        "columns": [
+          "rq_date",
+          "code",
+          "one_month_share_turnover",
+          "daily_standard_deviation"
+        ],
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/features/rq/2026-04-30/get_descriptor_exposure.parquet",
+        "sha256": "301f4a31fec344804f4f163e58c6a0fde87320c5ed2978f41fff1c38260c4487",
+        "seconds": 0.2275602277368307,
+        "complete_stocks": 42,
+        "logical_api_calls": 1
+      },
+      {
+        "api": "get_specific_risk",
+        "date": "2026-05-06",
+        "requested_date": "2026-04-30",
+        "requested_stocks": 42,
+        "returned_stocks": 42,
+        "requested_codes_sha256": "1f30ace46ecaa8c0dd3f90ed7c4edc962d084c9c8eb64005750d1300e4d37967",
+        "columns": [
+          "rq_date",
+          "code",
+          "specific_risk"
+        ],
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/features/rq/2026-04-30/get_specific_risk.parquet",
+        "sha256": "c2a2aa1cae6115a3d9dd809f3b90466b75498dc0a44b2efff23c954c0ffe3187",
+        "seconds": 0.10975727066397667,
+        "complete_stocks": 42,
+        "logical_api_calls": 1
+      },
+      {
+        "api": "get_factor_exposure",
+        "date": "2026-06-01",
+        "requested_date": "2026-05-29",
+        "requested_stocks": 42,
+        "returned_stocks": 42,
+        "requested_codes_sha256": "1f30ace46ecaa8c0dd3f90ed7c4edc962d084c9c8eb64005750d1300e4d37967",
+        "columns": [
+          "rq_date",
+          "code",
+          "size"
+        ],
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/features/rq/2026-05-29/get_factor_exposure.parquet",
+        "sha256": "b1967abc436b344f429aa1033d8dcc81b23d00bef5226b114f09e5960af2cd25",
+        "seconds": 0.3664392316713929,
+        "complete_stocks": 42,
+        "logical_api_calls": 1
+      },
+      {
+        "api": "get_descriptor_exposure",
+        "date": "2026-06-01",
+        "requested_date": "2026-05-29",
+        "requested_stocks": 42,
+        "returned_stocks": 42,
+        "requested_codes_sha256": "1f30ace46ecaa8c0dd3f90ed7c4edc962d084c9c8eb64005750d1300e4d37967",
+        "columns": [
+          "rq_date",
+          "code",
+          "one_month_share_turnover",
+          "daily_standard_deviation"
+        ],
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/features/rq/2026-05-29/get_descriptor_exposure.parquet",
+        "sha256": "627b8ec7447626900bdb49a9f32625f15943e941bc099f89a20544756eb8173b",
+        "seconds": 0.18057098519057035,
+        "complete_stocks": 42,
+        "logical_api_calls": 1
+      },
+      {
+        "api": "get_specific_risk",
+        "date": "2026-06-01",
+        "requested_date": "2026-05-29",
+        "requested_stocks": 42,
+        "returned_stocks": 42,
+        "requested_codes_sha256": "1f30ace46ecaa8c0dd3f90ed7c4edc962d084c9c8eb64005750d1300e4d37967",
+        "columns": [
+          "rq_date",
+          "code",
+          "specific_risk"
+        ],
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/features/rq/2026-05-29/get_specific_risk.parquet",
+        "sha256": "447b877e67f08c67e5c9c4cfb9e194cefce6ecef370dc0768f35a2e5cb59cb3f",
+        "seconds": 0.15461327880620956,
+        "complete_stocks": 42,
+        "logical_api_calls": 1
+      },
+      {
+        "api": "get_factor_exposure",
+        "date": "2026-06-30",
+        "requested_date": "2026-06-29",
+        "requested_stocks": 2310,
+        "returned_stocks": 2310,
+        "requested_codes_sha256": "3133169567469b837afa1a5aef58531745a7cc6c23e5b189bd1d35146e5a60cd",
+        "columns": [
+          "rq_date",
+          "code",
+          "size"
+        ],
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/features/rq/2026-06-29/get_factor_exposure.parquet",
+        "sha256": "f92abe081fdcb78582ca19db2d8232923f3a8ebd711a93c8b81513bc1f6fb164",
+        "seconds": 0.4385278495028615,
+        "complete_stocks": 2310,
+        "logical_api_calls": 1
+      },
+      {
+        "api": "get_descriptor_exposure",
+        "date": "2026-06-30",
+        "requested_date": "2026-06-29",
+        "requested_stocks": 2310,
+        "returned_stocks": 2310,
+        "requested_codes_sha256": "3133169567469b837afa1a5aef58531745a7cc6c23e5b189bd1d35146e5a60cd",
+        "columns": [
+          "rq_date",
+          "code",
+          "one_month_share_turnover",
+          "daily_standard_deviation"
+        ],
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/features/rq/2026-06-29/get_descriptor_exposure.parquet",
+        "sha256": "59bea19457ae38f24ab74d6b2f89d839a687e7a51722a77037145097268c32d5",
+        "seconds": 1.8087824452668428,
+        "complete_stocks": 2310,
+        "logical_api_calls": 1
+      },
+      {
+        "api": "get_specific_risk",
+        "date": "2026-06-30",
+        "requested_date": "2026-06-29",
+        "requested_stocks": 2310,
+        "returned_stocks": 2310,
+        "requested_codes_sha256": "3133169567469b837afa1a5aef58531745a7cc6c23e5b189bd1d35146e5a60cd",
+        "columns": [
+          "rq_date",
+          "code",
+          "specific_risk"
+        ],
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/features/rq/2026-06-29/get_specific_risk.parquet",
+        "sha256": "3f19da4f68df6d514a35ebfbd03e3531057636776dd1124dcae2f0a57698dad6",
+        "seconds": 1.3799013029783964,
+        "complete_stocks": 2310,
+        "logical_api_calls": 1
+      }
+    ],
+    "logical_api_calls": 12,
+    "model": "v2trd",
+    "industry_mapping": "sws_2021",
+    "requests": {
+      "get_factor_exposure": {
+        "factors": [
+          "size"
+        ],
+        "market": "cn"
+      },
+      "get_descriptor_exposure": {
+        "descriptors": [
+          "one_month_share_turnover",
+          "daily_standard_deviation"
+        ],
+        "market": "cn"
+      },
+      "get_specific_risk": {
+        "horizon": "daily"
+      }
+    },
+    "initializations": 1,
+    "seconds": 148.0235431008041,
+    "missing": {
+      "date": 0,
+      "code": 0,
+      "t1": 0,
+      "num_trades_t1": 0,
+      "log_trades_20d": 2,
+      "log_trades_20d__valid_days": 0,
+      "log_lots_per_trade_20d": 2,
+      "log_lots_per_trade_20d__valid_days": 0,
+      "log_prev_close": 0,
+      "log_price_above_5": 0,
+      "feature_missing_reason": 0,
+      "market_members": 0,
+      "num_trades_available": 0,
+      "market_num_trades_t1": 0,
+      "log_trades_t1": 0,
+      "market_missing_reason": 0,
+      "rq_size": 0,
+      "rq_one_month_share_turnover": 0,
+      "rq_daily_standard_deviation": 0,
+      "rq_specific_risk": 0,
+      "log_specific_risk": 0,
+      "rq_missing_reason": 0
+    },
+    "panel": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/features/preopen-panel.parquet",
+      "sha256": "c69b66282bf6c260bfb035994d170c4b30eca3549a460b372ce4a8cb2eca0d1e"
+    },
+    "credential_transport": "SSH stdin and process memory only"
+  },
+  "budget": {
+    "XSHG": {
+      "query_count": 639,
+      "bytes_read": 7612126222,
+      "read_rows": 285985821,
+      "retained_rows": 194679091,
+      "max_queries": 1200,
+      "max_bytes": 15000000000
+    },
+    "XSHE": {
+      "query_count": 0,
+      "bytes_read": 0,
+      "read_rows": 0,
+      "retained_rows": 0,
+      "max_queries": 50,
+      "max_bytes": 2000000000
+    }
+  },
+  "guards": {
+    "metadata-source-inspection": {
+      "argv": [
+        "python",
+        "scripts/build_sse_stage1_features.py",
+        "--inspect"
+      ],
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.01361465869864387,
+        "cpu_system_seconds": 0.222672,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.733645,
+        "cpu_user_seconds": 0.510973,
+        "io_read_bytes": 49152,
+        "io_read_operations": 2748,
+        "io_write_bytes": 0,
+        "io_write_operations": 13,
+        "memory_current_end_bytes": 94388224,
+        "memory_peak_bytes": 266633216,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 53.886404076591134
+      }
+    },
+    "metadata-l1-features": {
+      "argv": [
+        "python",
+        "scripts/build_sse_stage1_features.py"
+      ],
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.13466591607282544,
+        "cpu_system_seconds": 1.45403,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 10.160036,
+        "cpu_user_seconds": 8.706006,
+        "io_read_bytes": 57344,
+        "io_read_operations": 10698,
+        "io_write_bytes": 6946626,
+        "io_write_operations": 5563,
+        "memory_current_end_bytes": 125624320,
+        "memory_peak_bytes": 831643648,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 75.44623239710927
+      }
+    },
+    "metadata-rq-slim": {
+      "argv": [
+        "python",
+        "scripts/fetch_sse_stage1_rq.py"
+      ],
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.013840875134487535,
+        "cpu_system_seconds": 0.422902,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 2.653043,
+        "cpu_user_seconds": 2.230141,
+        "io_read_bytes": 3809280,
+        "io_read_operations": 3134,
+        "io_write_bytes": 1407822,
+        "io_write_operations": 1613,
+        "memory_current_end_bytes": 98942976,
+        "memory_peak_bytes": 382132224,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 191.68173791188747
+      }
+    }
+  }
+}
