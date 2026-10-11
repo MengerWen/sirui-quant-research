@@ -51,6 +51,10 @@ F40 的 episode 和 anchor 阶段均已完成全部 601 日，阶段耗时分别
 
 17:56:30，601 日观测包全部通过复用校验。18:20 检查确认 episode、anchor 各 601 日及 cost 283 日完成内容校验后复用；续跑 episode、anchor 的读取、校验及归约耗时分别为 214.88 秒和 403.07 秒，不属于重新计算前序事实。18:40 检查时 cost 已访问 450 个日期，最新股票进度为 2025-11-11、2,864/2,870 只股票。访问日期数包含已复用日期，不等于全部完成日期数。新运行峰值内存约 41.2 GiB，scope 无 OOM、内存超限或 CPU 配额节流。
 
-检查时间、日期进度和 cgroup 证据保存在本地 `monitor-*.json` 中。当前仍需完成 F40 后续阶段、结构参数合并及正式 v2 参数发布；会话内持续监控热目录进度与 guard。
+19:11:55，续跑在 cost 全期精确分位数归并时退出，`result.json` 与 launcher 退出码均为 1。完整支持归并按每项 48 字节核算，触发 72 GiB 数组准入预算；guard 终止原因为 `command_nonzero_exit`，没有 OOM、内存超限、CPU 节流或看门狗触发。该运行峰值内存 45.75 GiB，guard 耗时 6,198.15 秒。失败证据为 [guard manifest](2026-10-10-grouped-formal-calculation-evidence/guard-manifest-failed-20261011T111155Z.json)、[launcher 回执](2026-10-10-grouped-formal-calculation-evidence/launcher-exit-failed-20261011T111155Z.json) 和 [定标结果](2026-10-10-grouped-formal-calculation-evidence/result-failed-20261011T111155Z.json)。
+
+19:50 的逐日回执核对确认 cost 已完成全部 601 日：原运行 283 日、续跑新增 318 日，最后日期为 2026-06-30，共 1,714,613 个有事实的股票日、1,923,225,611 个合格 λ40 观测。此核对确认回执身份和数量，不替代续跑时支持文件、股票审计文件的实际哈希校验。详见 [601 日 cost 回执清单](2026-10-10-grouped-formal-calculation-evidence/cost-full-period-receipt-audit.json)。已有日观测、episode、anchor 和 cost 成果保留；相同版本不直接重试。剩余工作为 cost 精确归约、全期匹配、结构参数合并及正式 v2 发布。
+
+检查时间、日期进度和 cgroup 证据保存在本地 `monitor-*.json` 中。当前聊天持续检查正在执行的验证和计算，阶段变化、完成或异常时汇报。
 
 完整计算结果、耗时及峰值内存以最终验收为准。

@@ -1,0 +1,1 @@
+{"business_revision":"0c468105d805a572b0667a7da16ac9831b28fe5e","error":"exact support reduction exceeds its 72 GiB array admission budget","error_type":"MemoryError","passed":false,"schema_version":"open5m-frozen-parameter-delivery-v1","selected_date_count":601,"wall_seconds":6191.85925607197}
