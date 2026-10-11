@@ -28,7 +28,7 @@
 - 代码分发、服务器检出更新、存储位置按根目录 [`AGENT.md`](../AGENT.md)；launcher、监控、证据哈希和汇报格式按 [`docs/prompts/wangly-compute-task.md`](../docs/prompts/wangly-compute-task.md)。两者不一致时以 `AGENT.md` 为准。
 - 每项代码改动在本地测试后单独 commit、push；仓库有其他任务的未提交修改，只暂存本任务文件，用 `git commit -- <paths>` 提交。
 - 重任务一律在 guard 下运行：`--memory-max 100G`、`--lock-name heavy_task`、watchdog、`--trading-window freeze`（默认）。
-- 长任务在当前会话里约每 20 分钟检查一次进度，不创建定时监控、heartbeat 或 automation。
+- 长任务在当前会话内持续检查热目录进度和 guard，运行时约每 30 秒读取一次，阶段变化、完成或异常时汇报；不创建定时监控、heartbeat 或 automation。
 - 正确性检查优先使用计算本身的副产品；只有 Task 2 的真实数据回归是专门为验证增加的一天计算。
 - 任何阶段：验收失败、OOM、watchdog 触发、测速优化后仍未达标、可能违反 Doris 或交易时段规则时，停下来保存证据并报告，不自动重试，不改变科学口径。
 

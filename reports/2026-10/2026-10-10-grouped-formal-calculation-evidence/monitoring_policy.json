@@ -1,7 +1,8 @@
 {
-  "mode": "active_chat",
-  "interval_seconds": 1200,
-  "effective_at_utc": "2026-10-10T14:24:34.6186214Z",
+  "mode": "active_chat_continuous",
+  "interval_seconds": 30,
+  "status_reporting": "meaningful_changes",
+  "effective_at_utc": "2026-10-11T11:39:00.8197648Z",
   "scheduled_monitor_created": false,
-  "business_revision": "3efd51f8b62ad304a797ae20cb9ce2b84251228e"
+  "business_revision": "0c468105d805a572b0667a7da16ac9831b28fe5e"
 }
