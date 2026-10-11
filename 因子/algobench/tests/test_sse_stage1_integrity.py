@@ -7,6 +7,7 @@ import sse_stage1_common as common
 from compare_sse_stage1_integrity import cumulative, references
 from snapshot.io import build_select_sql
 from refine_sse_stage1_timeline import comparison_pair, transitions
+from diagnose_sse_snapshot_boundaries import boundary_diagnostic
 
 def test_range_collector_retains_actual_members_and_one_exclusive_cutoff(monkeypatch,tmp_path):
     specs=[]
@@ -45,3 +46,16 @@ def test_timeline_keeps_single_channel_anomaly_and_selects_broad_decline():
     assert [(r['before'],r['after']) for r in intervals]==[
         ('2024-07-01','2024-10-08'),('2026-01-05','2026-04-01')]
     assert comparison_pair(rows)==('2026-01-05','2026-04-01')
+
+
+def test_boundary_attribution_preserves_strict_snapshot_gate():
+    row=dict(date='2026-06-30',code='600000',exact_match=False,snapshot_time='2026-06-30 09:34:57',
+             snapshot_totals=dict(trades=2,volume=300))
+    trade=pd.DataFrame(dict(seq=[1,2,3],qty=[100,200,400],data_time=[
+        '2026-06-30 09:34:56','2026-06-30 09:34:57','2026-06-30 09:34:58']))
+    result=boundary_diagnostic(row,trade)
+    assert result['classification']=='equal_timestamp' and result['exact_match'] is False
+    trade.loc[1,'data_time']='2026-06-30 09:34:57.500'
+    assert boundary_diagnostic(row,trade)['classification']=='subsecond_snapshot_boundary'
+    trade.loc[1,'qty']=201
+    assert boundary_diagnostic(row,trade)['classification']=='unresolved_cumulative_difference'
