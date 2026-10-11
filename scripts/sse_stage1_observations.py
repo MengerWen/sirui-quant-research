@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import math
 import numpy as np
 import pandas as pd
-from sse_stage1_common import OLD,TABLES
+from sse_stage1_common import OLD,ROOT,TABLES,sha
 from algobench.cancel_phase_panel import WINDOW
 from algobench.event_windows import canonicalize_event_block
 from algobench.formal_artifact_graph import Artifact
@@ -24,10 +24,11 @@ OBSERVATION=SimpleNamespace(scale_names=tuple(_FIXED_SCALE_SOURCE_CONTRACT),scal
 @lru_cache(maxsize=2)
 def v2_profiles(day):
     path=OLD/f'sse-diagnostic-final-{day}/v2-descriptive-clock.json'
-    if not path.exists():
-        choices=list((OLD/f'sse-diagnostic-final-{day}').glob('**/clock.json'))
-        if len(choices)!=1:raise ValueError('retained v2 profile unavailable or ambiguous')
-        path=choices[0]
+    if day=='2026-06-30':
+        path=ROOT/'reports/2026-10/2026-10-10-sse-v2-clock-contract-evidence/clock.json'
+        if sha(path)!='dd754f532fba25e7474c783479c75b7ac12c08a5b71700ab5c8ae79ebbcd6f75':
+            raise ValueError('retained v2 control identity differs')
+    if not path.exists():raise ValueError('retained v2 control unavailable')
     return load_clock_profiles(path,day=day)
 
 

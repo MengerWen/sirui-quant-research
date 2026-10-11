@@ -145,10 +145,11 @@ def run_level(level,workers,observe=False,market='XSHG'):
     if market=='XSHG':
         INDEX={d:{ch:ChannelSequenceIndex.load(RUN/f'integrity/equity-{d}-channel-{ch}.npz',expected_clock=EQUITY_CLOCK) for ch in range(1,7)} for d in days}
     index_seconds=time.perf_counter()-index_start
-    rows=[];verified=set();read_seconds=0
+    rows=[];verified=set();read_seconds=0;source_identity=[]
     with ProcessPoolExecutor(max_workers=workers,mp_context=multiprocessing.get_context('fork')) as pool:
         for day in days:
             root=OLD/'szse-input' if market=='XSHE' else RUN/'level4-raw' if level==4 else RUN/f'integrity/contrast-raw-{day}'
+            source_identity.extend(dict(date=day,table=t,path=str(root/f'{t}-complete.json'),sha256=sha(root/f'{t}-complete.json')) for t in TABLES)
             for pos in range(0,len(codes),24):
                 chosen=codes[pos:pos+24];before=time.perf_counter();frames=read_batch(root,chosen,verified);read_seconds+=time.perf_counter()-before
                 jobs=[(day,c,{t:frames[t].loc[frames[t].code.astype(str).eq(c)].copy() for t in TABLES},observe,market) for c in chosen]
@@ -161,7 +162,7 @@ def run_level(level,workers,observe=False,market='XSHG'):
         cached_read_seconds=read_seconds,channel_index_seconds=index_seconds,status_counts=frame.status.value_counts().to_dict(),
         sums={c:float(frame[c].sum()) for c in ['source_rows','input_dataframe_bytes','adapt_seconds','book_seconds','observation_seconds','total_seconds'] if c in frame},
         source_files_verified=len(verified),panel_sha256=sha(out/'panel.parquet'),scientific_sha256=sha(Path(__file__)),budget=Budget().value,
-        source_identity=[dict(table=t,path=str(root/f'{t}-complete.json'),sha256=sha(root/f'{t}-complete.json')) for t in TABLES]))
+        source_identity=source_identity))
 
 
 if __name__=='__main__':
