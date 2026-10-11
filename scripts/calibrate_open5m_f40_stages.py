@@ -200,6 +200,8 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
     with local_f40_sources(input_path, inputs, cache=input_cache, verify_archive_on_hit=stage != "episode") as local_root:
         input_seconds = time.perf_counter() - input_started
         tasks = [(str(local_root / row["file"]), row, business_stage, asdict(parameters), theta_length) for row in inputs["sources"]]
+        if stage == "cost":
+            tasks.sort(key=lambda task: (-int(task[1].get("episodes", 0)) * int(task[1].get("orders", 0)), task[1]["code"]))
         runs = {}
         audits = {}
         counts = {}

@@ -5,9 +5,46 @@ from types import SimpleNamespace
 
 import pytest
 import numpy as np
+from pathlib import Path
 
 from algobench import formal_f40_stages as stages
 from test_formal_f40_stages import lifecycle_case
+
+
+def test_cost_schedules_large_inputs_first_with_stable_exact_reduction(tmp_path, monkeypatch):
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+    import calibrate_open5m_f40_stages as calibration
+    from algobench.formal_calibration_quantiles import reduce_stock_day, merge_equal_stock_days
+    from algobench.formal_structural_calibration import StructuralCalibrationParameters
+    rows = [{"code": code, "file": code+".parquet", "episodes": episodes, "orders": orders}
+        for code, episodes, orders in (("000001", 1, 1), ("001391", 120, 500), ("002449", 2, 10))]
+    source = {"date": "2026-04-22", "universe_hash": "x", "sources": rows, "no_evidence_codes": []}
+    by_code = {row["code"]: reduce_stock_day(np.array([position+1., position+1., position+2.]))
+        for position, row in enumerate(rows)}
+    monkeypatch.setattr(calibration, "_prepared_day", lambda *args, **kwargs: (tmp_path / "manifest.json", source))
+
+    @contextmanager
+    def local(*args, **kwargs):
+        yield tmp_path
+
+    def collect(pool, tasks, worker):
+        assert [task[1]["code"] for task in tasks] == ["001391", "002449", "000001"]
+        for task in reversed(tasks):
+            code = task[1]["code"]
+            yield source["date"], code, {"lambda40": by_code[code]}, {"episodes": task[1]["episodes"]}
+
+    monkeypatch.setattr(calibration, "local_f40_sources", local)
+    monkeypatch.setattr(calibration, "_bounded_map", collect)
+    actual, receipt = calibration._day_stage(root=tmp_path / "result", day=source["date"],
+        source_path=tmp_path / "source.json", source=source, stage="cost",
+        parameters=StructuralCalibrationParameters(), theta_length=1., pool=None,
+        progress_path=tmp_path / "progress.json")
+    expected = merge_equal_stock_days([by_code[code] for code in sorted(by_code)])
+    for name in ("values", "weights"):
+        np.testing.assert_array_equal(getattr(actual["lambda40"], name).view(np.uint64),
+            getattr(expected, name).view(np.uint64))
+    assert receipt["counts"]["episodes"] == 123
 
 
 @pytest.mark.parametrize("seed", [0, 17, 2026])
