@@ -671,12 +671,20 @@ def merge_worker_payloads(
         for row in ordered:
             raw_metadata = row.get("metadata")
             if isinstance(raw_metadata, Mapping):
+                if str(row['code']).zfill(6).startswith('6') and (
+                    raw_metadata.get('exchange') != 'XSHG'
+                    or raw_metadata.get('board') not in ('Main','STAR')
+                    or raw_metadata.get('liquidity') != 'global'
+                ):
+                    raise ValueError('XSHG structural metadata exchange/board/liquidity contract differs')
                 metadata = StockMetadata(
                     str(raw_metadata["exchange"]),
                     str(raw_metadata["board"]),
                     str(raw_metadata["liquidity"]),
                 )
             else:
+                if str(row['code']).zfill(6).startswith('6'):
+                    raise ValueError('XSHG structural input requires explicit stock metadata')
                 grouped_keys = sorted(
                     {
                         str(key)
@@ -726,6 +734,13 @@ def _metadata(universe) -> dict[str, StockMetadata]:
     result: dict[str, StockMetadata] = {}
     for row in universe.to_dict("records"):
         code = str(row["code"]).zfill(6)
+        if code.startswith('6') or row.get('exchange') == 'XSHG':
+            from algobench.sse_stage1_metadata import strict_xshg_fields
+            value = StockMetadata(*strict_xshg_fields(row))
+            if code in result and result[code] != value:
+                raise ValueError('XSHG board history requires date-specific metadata')
+            result[code] = value
+            continue
         board = str(row.get("board_type") or ("ChiNext" if code.startswith("3") else "Main"))
         bucket = str(row.get("liquidity_bucket") or "global")
         result[code] = StockMetadata(str(row.get("exchange") or "XSHE"), board, bucket)
