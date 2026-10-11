@@ -30,7 +30,7 @@ import pandas as pd
 from .formal_evaluation_specs import FactorWindowSpec
 from .paths import ensure_reuse_paths
 from .sse_reconstruction import reconstruct_sse_orders
-from .sse_channel_sequence import CLOCK as RECONSTRUCTED_CLOCK, ChannelSequenceIndex
+from .sse_channel_sequence import CLOCK as RECONSTRUCTED_CLOCK, EQUITY_CLOCK, ChannelSequenceIndex
 
 CONVENTION = "sse-visible-v1"
 PRICE_SCALE = 10000
@@ -123,10 +123,12 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
 
     if table_semantics(order, trade, cancel) is not None:
         raise ValueError("adapter requires native SSE tables")
-    if clock not in (None, RECONSTRUCTED_CLOCK):
+    if clock not in (None, RECONSTRUCTED_CLOCK, EQUITY_CLOCK):
         raise ValueError("unsupported SSE adapter clock")
-    if (clock == RECONSTRUCTED_CLOCK) != (channel_index is not None):
+    if (clock in (RECONSTRUCTED_CLOCK, EQUITY_CLOCK)) != (channel_index is not None):
         raise ValueError("reconstructed clock requires an explicit channel index")
+    if channel_index is not None and clock != channel_index.clock:
+        raise ValueError("adapter and channel index clock identities differ")
     if channel_index is not None and (clock_profile is not None or clock_scale != 1.0):
         raise ValueError("reconstructed sequence cannot combine with a scaled/profile clock")
 
@@ -227,7 +229,7 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
     if channel_index is not None:
         if not np.isin(list(merged_residuals), channel_index.residuals).all():
             raise ValueError("stock residuals differ from channel index")
-        diagnostics.update(clock=RECONSTRUCTED_CLOCK, kappa_enabled=False,
+        diagnostics.update(clock=channel_index.clock, kappa_enabled=False,
                            channel_index_identity=channel_index.identity)
     outputs = [table[[c for c in TABLE_COLUMNS[name] if c != "received_time"]].reset_index(drop=True)
                for name, table in (("order", orders), ("trade", trades), ("cancel", cancels))]

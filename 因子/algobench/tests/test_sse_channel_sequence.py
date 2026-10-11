@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from algobench.cancel_phase_panel import WINDOW
-from algobench.sse_channel_sequence import CLOCK, ChannelSequenceIndex, build_channel_index, descriptive_kappas
+from algobench.sse_channel_sequence import CLOCK, EQUITY_CLOCK, ChannelSequenceIndex, build_channel_index, descriptive_kappas
 from algobench.sse_order_flow import sse_to_szse_tables
 from test_sse_order_flow import tables, book
 
@@ -116,3 +116,37 @@ def test_conflicting_messages_fail_closed_and_native_gaps_remain():
     assert i.map_sequence(np.array([3, 5])).tolist() == [3, 6]
     with pytest.raises(ValueError, match="conflicting"):
         index(o, pd.concat([t, t.assign(bid_id=11)]), c)
+
+
+def test_equity_clock_counts_all_stock_prefixes_and_observed_positions(tmp_path):
+    o, t, c = tables(book(), [(50, "09:30:00", 10, 2, "B", 600, 10.)])
+    extra = o.iloc[:1].assign(code="688999", seq=20, order_id=100)
+    fund = o.iloc[:1].assign(code="510300", seq=30, order_id=200)
+    o = pd.concat([o, extra, fund], ignore_index=True)
+    i = build_channel_index(t, o, c, day=DAY, channel_no=5, clock=EQUITY_CLOCK)
+    assert i.observed.tolist() == [1, 2, 3, 20, 50]
+    assert i.map_sequence(np.array([3, 20, 50])).tolist() == [3, 4, 6]
+    assert "observed_fraction" not in i.completeness
+    out = sse_to_szse_tables(o.loc[o.code.eq("600000")], t, c, window_spec=WINDOW,
+                             clock=EQUITY_CLOCK, channel_index=i)
+    assert out.trade.seq.tolist() == [6]
+    assert out.order.seq.tolist() == [1, 2, 3, 5]
+    path = tmp_path / "equity.npz"
+    i.save(path)
+    with pytest.raises(ValueError, match="incompatible"):
+        ChannelSequenceIndex.load(path)
+    assert ChannelSequenceIndex.load(path, expected_clock=EQUITY_CLOCK).identity == i.identity
+    with pytest.raises(ValueError, match="identities"):
+        sse_to_szse_tables(o.loc[o.code.eq("600000")], t, c, window_spec=WINDOW,
+                           clock=CLOCK, channel_index=i)
+
+
+def test_equity_residual_and_birth_keep_integer_causal_positions():
+    o, t, c = tables(book() + [(100, "09:30:00", 10, "B", 400, 10.)],
+                      [(50, "09:30:00", 10, 2, "B", 600, 10.),
+                       (200, "09:35:00", 11, 3, "B", 100, 10.01)],
+                      [(150, "09:30:02", 10, "B", 100)])
+    i = build_channel_index(t, o, c, day=DAY, channel_no=5, clock=EQUITY_CLOCK)
+    out = sse_to_szse_tables(o, t, c, window_spec=WINDOW, clock=EQUITY_CLOCK, channel_index=i)
+    assert out.trade.seq.tolist() == [5] and out.cancel.seq.tolist() == [6]
+    assert out.order.seq.tolist() == [1, 2, 3, 4]

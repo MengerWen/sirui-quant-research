@@ -1,0 +1,78 @@
+"""Quarterly/monthly channel coverage and zero-query Q_equity diagnostics."""
+from __future__ import annotations
+import argparse
+import json
+from pathlib import Path
+import time
+import numpy as np
+import pandas as pd
+from sse_stage1_common import Budget, OLD, RUN, TABLES, collect, load_raw, write, sha
+from algobench.sse_channel_sequence import EQUITY_CLOCK, EQUITY_PREFIXES, build_channel_index, descriptive_kappas
+
+def coverage(day, raw, out):
+    rows = []
+    members = []
+    for table in TABLES:
+        f = load_raw(raw, table, columns=['seq','channel_no','code'])
+        f['code'] = f.code.astype(str)
+        rows.append(f.assign(table=table))
+        grouped = f.assign(prefix=f.code.str[:3]).groupby(['channel_no','prefix','code']).size().rename('messages').reset_index()
+        members.append(grouped.assign(table=table))
+    all_rows = pd.concat(rows, ignore_index=True).drop_duplicates(['channel_no','seq'])
+    m = pd.concat(members, ignore_index=True)
+    prefix = m.groupby(['channel_no','prefix']).agg(securities=('code','nunique'),messages=('messages','sum')).reset_index()
+    prefix['class'] = np.where(prefix.prefix.isin(EQUITY_PREFIXES),'equity',np.where(prefix.prefix.str.startswith('5'),'fund','other'))
+    prefix['date'] = day
+    result = []
+    for ch, f in all_rows.groupby('channel_no'):
+        seq = np.sort(f.seq.to_numpy(np.int64))
+        lengths = np.diff(seq)-1
+        lengths = lengths[lengths>0]
+        values, counts = np.unique(lengths,return_counts=True)
+        span = int(seq[-1]-seq[0]+1)
+        result.append(dict(date=day,channel_no=int(ch),observed=len(seq),span=span,
+                           completeness=len(seq)/span,missing_positions=int(lengths.sum()),
+                           gap_segments=len(lengths),gap_max=int(lengths.max()) if len(lengths) else 0,
+                           gap_length_distribution={str(int(a)):int(b) for a,b in zip(values,counts)},securities=int(f.code.nunique())))
+    write(out / f'{day}-coverage.json', result)
+    prefix.to_csv(out / f'{day}-prefix.csv',index=False)
+    print(json.dumps(dict(date=day,completeness=[r['completeness'] for r in result])),flush=True)
+    return result
+
+def equity(day, out):
+    raw = OLD / f'sse-input-{day}'
+    frames = {t:load_raw(raw,t) for t in TABLES}
+    indices = [build_channel_index(frames['trade'],frames['order'],frames['cancel'],day=day,
+                                  channel_no=ch,clock=EQUITY_CLOCK) for ch in range(1,7)]
+    kappas = descriptive_kappas(indices)
+    result = []
+    for i in indices:
+        i.save(out / f'equity-{day}-channel-{i.channel_no}.npz')
+        result.append(dict(date=day,channel_no=i.channel_no,clock=EQUITY_CLOCK,**i.completeness,
+                           same_day_kappa=kappas[i.channel_no],new_queries=0,identity=i.identity))
+    write(out / f'{day}-equity.json', result)
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--dates',nargs='+',required=True)
+    p.add_argument('--equity',action='store_true')
+    a = p.parse_args()
+    out = RUN / 'integrity'
+    out.mkdir(parents=True,exist_ok=True)
+    budget = Budget()
+    budget.install('integrity-scan')
+    start = time.perf_counter()
+    results = []
+    for day in a.dates:
+        cached = OLD / f'sse-input-{day}'
+        raw = cached if (cached/'receipt.json').exists() else out / f'raw-{day}'
+        if raw != cached:
+            collect(day,raw,{t:('seq','channel_no','code') for t in TABLES})
+        results.extend(coverage(day,raw,out))
+    if a.equity:
+        for day in ['2024-01-02','2026-06-30']:
+            equity(day,out)
+    write(out/'scan-receipt.json',dict(dates=a.dates,channels=results,seconds=time.perf_counter()-start,budget=budget.value,
+                                     scientific_sha256=sha(Path(__file__))))
+
+if __name__ == '__main__': main()

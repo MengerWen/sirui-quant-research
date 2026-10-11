@@ -10,6 +10,8 @@ import numpy as np
 import pandas as pd
 
 CLOCK = "sse-reconstructed-seq-v1"
+EQUITY_CLOCK = "sse-reconstructed-seq-equity-v1"
+EQUITY_PREFIXES = ("600", "601", "603", "605", "688", "689")
 FIELDS = {
     "trade": ("seq", "channel_no", "code", "side", "bid_id", "ask_id", "data_time"),
     "order": ("seq", "channel_no", "code", "order_id", "data_time"),
@@ -33,8 +35,11 @@ class ChannelSequenceIndex:
     input_sha256: str
     code_version: str
     descriptive_kappa: float | None = None
+    clock: str = CLOCK
 
     def __post_init__(self):
+        if self.clock not in (CLOCK, EQUITY_CLOCK):
+            raise ValueError("unsupported reconstructed channel clock")
         for name in ("births", "residuals", "observed"):
             a = np.array(getattr(self, name), dtype=np.int64, copy=True)
             if np.any(a <= 0) or np.any(np.diff(a) <= 0):
@@ -52,14 +57,15 @@ class ChannelSequenceIndex:
         if not np.issubdtype(a.dtype, np.integer) or np.any(a <= 0):
             raise ValueError("native sequence must contain positive integers")
         a = a.astype(np.int64, copy=False)
-        return (a + np.searchsorted(self.births, a, side="right")
+        base = np.searchsorted(self.observed, a, side="right") if self.clock == EQUITY_CLOCK else a
+        return (base + np.searchsorted(self.births, a, side="right")
                 - np.searchsorted(self.residuals, a, side="right"))
 
     @property
     def identity(self):
         arrays = {n: hashlib.sha256(getattr(self, n).tobytes()).hexdigest()
                   for n in ("births", "residuals", "observed")}
-        value = dict(clock=CLOCK, day=self.day, channel_no=self.channel_no,
+        value = dict(clock=self.clock, day=self.day, channel_no=self.channel_no,
                      kappa_enabled=False, descriptive_kappa=self.descriptive_kappa,
                      input_sha256=self.input_sha256, code_version=self.code_version,
                      arrays=arrays, completeness=self.completeness)
@@ -76,17 +82,17 @@ class ChannelSequenceIndex:
             json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")
 
     @classmethod
-    def load(cls, path, *, expected_identity=None):
+    def load(cls, path, *, expected_identity=None, expected_clock=CLOCK):
         path = Path(path)
         m = json.loads(path.with_suffix(path.suffix + ".json").read_text(encoding="utf-8"))
-        if m.get("clock") != CLOCK or m.get("kappa_enabled") is not False:
+        if m.get("clock") != expected_clock or expected_clock not in (CLOCK, EQUITY_CLOCK) or m.get("kappa_enabled") is not False:
             raise ValueError("incompatible channel sequence cache")
         if hashlib.sha256(path.read_bytes()).hexdigest() != m["payload_sha256"]:
             raise ValueError("channel sequence payload hash mismatch")
         with np.load(path, allow_pickle=False) as a:
             result = cls(m["day"], m["channel_no"], a["births"], a["residuals"],
                          a["observed"], m["completeness"], m["input_sha256"],
-                         m["code_version"], m["descriptive_kappa"])
+                         m["code_version"], m["descriptive_kappa"], m["clock"])
         if result.identity["content_sha256"] != m["content_sha256"]:
             raise ValueError("channel sequence identity mismatch")
         if expected_identity is not None and result.identity != expected_identity:
@@ -95,7 +101,7 @@ class ChannelSequenceIndex:
 
 
 def build_channel_index(trade, order, cancel, *, day, channel_no,
-                        input_sha256=None, code_version=None, cutoff="09:35:00"):
+                        input_sha256=None, code_version=None, cutoff="09:35:00", clock=CLOCK):
     """Build once from all securities of one channel, including pre-open context.
 
     Cancel rows without timestamps must already carry the gateway's exclusive
@@ -104,6 +110,8 @@ def build_channel_index(trade, order, cancel, *, day, channel_no,
     active trade before an order's published A produces a birth.
     """
     day = pd.Timestamp(day).strftime("%Y-%m-%d")
+    if clock not in (CLOCK, EQUITY_CLOCK):
+        raise ValueError("unsupported reconstructed channel clock")
     end = pd.Timestamp(f"{day} {cutoff}")
     frames = {}
     hasher = hashlib.sha256()
@@ -122,6 +130,8 @@ def build_channel_index(trade, order, cancel, *, day, channel_no,
             f["data_time"] = ts
             f = f.loc[ts.lt(end)]
         f["code"] = f.code.astype(str).str.split(".").str[0].str.zfill(6)
+        if clock == EQUITY_CLOCK:
+            f = f.loc[f.code.str.startswith(EQUITY_PREFIXES)].copy()
         for n in ("seq", "channel_no", "order_id", "bid_id", "ask_id"):
             if n in f:
                 a = pd.to_numeric(f[n], errors="raise")
@@ -167,9 +177,13 @@ def build_channel_index(trade, order, cancel, *, day, channel_no,
                         residuals_window=residual_window,
                         reconstructed_window_messages=window_native+birth_window-residual_window,
                         cancel_window_known="data_time" in c, cutoff_exclusive=str(end))
+    if clock == EQUITY_CLOCK:
+        completeness.pop("observed_fraction")
+        completeness.update(completeness_applicable=False, securities_basis="all observed equity prefixes",
+                            stock_messages=len(observed), birth_ratio=len(births)/len(observed))
     return ChannelSequenceIndex(day, int(channel_no), births, residuals, observed, completeness,
                                 input_sha256 or hasher.hexdigest(), code_version or
-                                hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
+                                hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), clock=clock)
 
 
 def descriptive_kappas(indices):
