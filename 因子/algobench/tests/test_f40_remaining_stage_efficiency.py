@@ -4,9 +4,33 @@ from threading import Barrier
 from types import SimpleNamespace
 
 import pytest
+import numpy as np
 
 from algobench import formal_f40_stages as stages
 from test_formal_f40_stages import lifecycle_case
+
+
+@pytest.mark.parametrize("seed", [0, 17, 2026])
+def test_best_candidate_scan_preserves_weight_bits_and_first_ties(seed):
+    from algobench.formal_f40_candidates import best_candidate_positions, prepare_f40_candidate_kernel
+    prepare_f40_candidate_kernel()
+    rng = np.random.default_rng(seed)
+    counts = rng.integers(1, 200, size=40)
+    episodes = np.repeat(np.arange(len(counts), dtype=np.int64), counts)
+    weights = rng.choice(np.array([0., -0., .1, .5, 1.]), size=len(episodes))
+    boundaries = np.r_[0, np.cumsum(counts)[:-1]]
+    weights[boundaries[::7]] = np.nan
+    maxima = np.maximum.reduceat(weights, boundaries)
+    best = np.flatnonzero(weights == np.repeat(maxima, counts))
+    _, first = np.unique(episodes[best], return_index=True)
+    expected = best[first]
+    actual = best_candidate_positions(episodes, weights, len(counts))
+    np.testing.assert_array_equal(actual, expected)
+    np.testing.assert_array_equal(weights[actual].view(np.uint64), weights[expected].view(np.uint64))
+    tied = best_candidate_positions(np.repeat(np.arange(4, dtype=np.int64), 2),
+        np.array([.9, .9, 0., -0., np.nan, 1., 0., .1]), 4)
+    np.testing.assert_array_equal(tied, np.array([0, 2, 7]))
+    assert len(best_candidate_positions(np.empty(0, dtype=np.int64), np.empty(0), 0)) == 0
 
 
 def archived_source(root, code="000001"):

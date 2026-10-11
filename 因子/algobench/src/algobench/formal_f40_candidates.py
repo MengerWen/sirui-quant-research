@@ -48,6 +48,30 @@ def _linear_features(starts, stops, episode, order, count, sequence, price, quan
 _linear_features = njit(cache=True, nogil=True, error_model="numpy")(_linear_features) if njit else _linear_features
 
 
+def _best_candidate_positions(episode_positions, weights, episode_count):
+    selected = np.empty(min(len(weights), episode_count), dtype=np.int64)
+    output = position = 0
+    while position < len(weights):
+        episode = episode_positions[position]
+        best = position
+        maximum = weights[position]
+        invalid = np.isnan(maximum)
+        position += 1
+        while position < len(weights) and episode_positions[position] == episode:
+            value = weights[position]
+            invalid = invalid or np.isnan(value)
+            if value > maximum:
+                best, maximum = position, value
+            position += 1
+        if not invalid:
+            selected[output] = best
+            output += 1
+    return selected[:output]
+
+
+best_candidate_positions = njit(cache=True, nogil=True)(_best_candidate_positions) if njit else _best_candidate_positions
+
+
 def linear_candidate_blocks(starts, stops, index, end_sequence, episode_price, consumed,
         end_timestamp, raw_units, parameters, envelope, *, max_pairs):
     counts = stops - starts
@@ -76,3 +100,5 @@ def prepare_f40_candidate_kernel():
     _linear_features.compile((integer, integer) + (types.int64,) * 3 + (floating,) * 4
         + (integer, floating, floating, integer, integer) + (types.float64,) * 9)
     _linear_features.disable_compile()
+    best_candidate_positions.compile((integer, floating, types.int64))
+    best_candidate_positions.disable_compile()

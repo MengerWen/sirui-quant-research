@@ -887,11 +887,8 @@ def build_f40_candidates(
             if not len(weight):
                 continue
             if best_only:
-                boundaries = np.r_[0, np.flatnonzero(episode_positions[1:] != episode_positions[:-1])+1]
-                maxima = np.maximum.reduceat(weight, boundaries)
-                best = np.flatnonzero(weight == np.repeat(maxima, np.diff(np.r_[boundaries, len(weight)])))
-                _, first = np.unique(episode_positions[best], return_index=True)
-                selected = best[first]
+                from .formal_f40_candidates import best_candidate_positions
+                selected = best_candidate_positions(episode_positions, weight, len(episode_id))
                 episode_positions, order_positions = episode_positions[selected], order_positions[selected]
                 submit_sequence, replacement_order_id, weight = submit_sequence[selected], replacement_order_id[selected], weight[selected]
             batch = {"episode_id": episode_id[episode_positions],
