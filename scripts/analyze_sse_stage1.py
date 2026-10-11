@@ -60,6 +60,10 @@ def main():
     combined=combined.merge(meta,on=['date','code'],how='left',validate='one_to_one')
     combined=combined.merge(pd.read_parquet(RUN/'features/preopen-panel.parquet'),on=['date','code'],how='left',validate='one_to_one')
     combined.to_parquet(out/'precheck-panel.parquet',index=False)
+    no_messages=combined.loc[combined.status.eq('no_messages'),['date','code','is_suspended','missing_reason']]
+    write(out/'stock-day-qualification.json',dict(no_messages=no_messages.to_dict('records'),
+        no_messages_suspended=int(no_messages.is_suspended.fillna(False).sum()),
+        status_counts={n:f.status.value_counts().to_dict() for n,f in panels.items()}))
     szse=panels['XSHE-R10'].merge(universe('2026-06-30','XSHE')[['date','code','board_type']],on=['date','code'],how='left',validate='one_to_one')
     szse['board_type']=szse.board_type.replace({'MainBoard':'Main','GEM':'ChiNext'})
     szse,l1_evidence=szse_activity(szse)
@@ -76,6 +80,8 @@ def main():
         production_history='available observations among the exact preceding 20 trading days; excludes current date',
         applied_distance='kappa * max(abs(delta_seq)-1,0)',szse_l1=l1_evidence))
     descriptions={n:describe(f,[*OBSERVATION.scale_names,*(['theta_events_native','theta_events_v2'] if n!='XSHE-R10' else [])]) for n,f in panels.items()}
+    descriptions['level3_by_date']={day:describe(f,[*OBSERVATION.scale_names,'theta_events_native','theta_events_v2'])
+        for day,f in panels['level3'].groupby('date',sort=True)}
     write(out/'six-distance-comparison.json',descriptions)
     write(out/'precheck-panel.identity.json',dict(path=str(out/'precheck-panel.parquet'),sha256=sha(out/'precheck-panel.parquet'),
         stock_days=len(combined),dates=sorted(combined.date.unique()),kernel_parameters_estimated=False,
@@ -94,7 +100,7 @@ def main():
     queries=[json.loads(line) for line in (RUN/'queries.jsonl').read_text().splitlines()]
     q4=[r for r in queries if r.get('stage')=='level4-full-flow']
     metrics={k:sum(r.get(k,0) for r in q4) for k in ['query_count','bytes_read','read_rows','retained_rows','call_seconds','sql_lock_wait_seconds',
-        'sql_first_byte_seconds','transfer_after_first_byte_seconds','parse_seconds','group_seconds','drain_seconds']}
+        'sql_first_byte_seconds','transfer_after_first_byte_seconds','parse_seconds','grouping_seconds','drain_seconds']}
     metrics['wall_seconds']=fetch['seconds'];metrics['concurrency']=fetch['concurrency']
     # Full-market cold-read estimate uses the newly collected stocks' observed
     # wire bytes per retained row, scaled to all market rows. It does not assign
@@ -104,13 +110,17 @@ def main():
     files={item['path']:item for t in TABLES for item in json.loads((RUN/f'level4-raw/{t}-complete.json').read_text())['files']}
     parquet_bytes=sum(item['bytes'] for item in files.values())
     observation=json.loads((RUN/'level4-observations/manifest.json').read_text())
+    index_benchmark=json.loads((RUN/'index-benchmark/manifest.json').read_text())
+    index_seconds=index_benchmark['build_seconds']+index_benchmark['save_seconds']
     extrapolations=[dict(days=n,stock_days=n*levels['4']['stock_days'],rows=n*full_rows,wire_bytes=n*cold_bytes,
         parquet_bytes=n*parquet_bytes,fetch_seconds=n*cold_fetch,reconstruction_seconds=n*levels['4']['seconds'],
-        observation_pass_seconds=n*observation['seconds'],sql_count_estimate=n*metrics['query_count']*ratio,
-        serial_stage_seconds=n*(cold_fetch+observation['seconds'])) for n in [200,601]]
+        observation_pass_seconds=n*observation['seconds'],channel_index_build_and_save_seconds=n*index_seconds,
+        sql_count_estimate=n*metrics['query_count']*ratio,
+        serial_stage_seconds=n*(cold_fetch+index_seconds+observation['seconds'])) for n in [200,601]]
     write(out/'timing-extrapolation.json',dict(levels=levels,level4_query_metrics=metrics,level4_fetch=fetch,
         observation_manifests={n:json.loads((RUN/(n+'-observations/manifest.json')).read_text()) for n in panels},
         observation_guards={n:guard(n+'-observations') for n in panels},
+        index_benchmark=index_benchmark,index_benchmark_guard=guard('index-benchmark'),
         measured_parquet_bytes=parquet_bytes,full_day_cold_wire_bytes_estimate=cold_bytes,
         full_day_cold_fetch_seconds_estimate=cold_fetch,extrapolations=extrapolations,
         method='linear replication of observed 2026-06-30 load, members, page/checkpoint cost and compression; no historical load stationarity claim',
