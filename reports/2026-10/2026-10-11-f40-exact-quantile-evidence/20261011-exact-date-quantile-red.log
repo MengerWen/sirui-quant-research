@@ -1,0 +1,21 @@
+{"console_isolated": true, "console_pids": [43864], "pid": 43864, "console_signal_audit": true}
+F                                                                        [100%]
+================================== FAILURES ===================================
+________ test_full_period_stage_quantiles_fit_the_support_input_budget ________
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_f40_stages.py:244: in test_full_period_stage_quantiles_fit_the_support_input_budget
+    actual = stages_module.calibrate_f40_stages(output_root=tmp_path / "bounded", dates=dates,
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:360: in calibrate_f40_stages
+    return _calibrate_f40_stages(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:324: in _calibrate_f40_stages
+    total = merge_equal_dates([runs[day] for day in dates])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_calibration_quantiles.py:322: in merge_equal_dates
+    return _merge_equal(runs)
+           ^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_calibration_quantiles.py:303: in _merge_equal
+    raise MemoryError("exact support reduction exceeds its 72 GiB array admission budget")
+E   MemoryError: exact support reduction exceeds its 72 GiB array admission budget
+=========================== short test summary info ===========================
+FAILED 因子\algobench\tests\test_formal_f40_stages.py::test_full_period_stage_quantiles_fit_the_support_input_budget
+1 failed in 2.62s
