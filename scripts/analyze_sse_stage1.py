@@ -102,7 +102,8 @@ def main():
         levels[str(level)]=dict(m,guard=guard(tag),logical_orders=int(logical),
             execution_born=int(f.execution_born.fillna(0).sum()),execution_born_proportion=float(f.execution_born.fillna(0).sum()/logical) if logical else None,
             quantity_lower_bound=int(f.quantity_lower_bound.fillna(0).sum()),quantity_lower_bound_proportion=float(f.quantity_lower_bound.fillna(0).sum()/logical) if logical else None,
-            book_checks_passed=int(f.book_equal.fillna(False).sum()),unknown_reasons=f.loc[f.status.eq('unknown'),'reason'].value_counts().to_dict(),
+            book_checks_passed=int(f.get('book_equal',pd.Series(False,index=f.index)).eq(True).sum()),
+            unknown_reasons=f.get('reason',pd.Series('unrecorded',index=f.index)).loc[f.status.eq('unknown')].fillna('unrecorded').value_counts().to_dict(),
             source_rows_per_stock_day=sums['source_rows']/len(f),input_dataframe_bytes_per_stock_day=sums['input_dataframe_bytes']/len(f))
     fetch=json.loads((RUN/'level4-raw/receipt.json').read_text())
     queries=[json.loads(line) for line in (RUN/'queries.jsonl').read_text().splitlines()]
