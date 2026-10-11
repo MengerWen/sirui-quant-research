@@ -105,10 +105,16 @@ def run(args):
     from algobench.formal_calibration_quantiles import WeightedSupportRun
     from algobench.ml.artifacts import atomic_write_json
     import numpy as np
+    current_root = Path(__file__).resolve().parents[1]
+    if subprocess.check_output(["git", "-C", str(current_root), "rev-parse", "HEAD"], text=True).strip() != args.code_revision:
+        raise ValueError("benchmark checkout differs from its pinned revision")
     args.output_root.mkdir(parents=True, exist_ok=False)
     results = {}
-    for label, code_root, revision in (("baseline", args.baseline_root, args.source_revision),
-        ("candidate", Path(__file__).resolve().parents[1], args.code_revision)):
+    implementations = [("baseline", args.baseline_root, args.source_revision),
+        ("candidate", current_root, args.code_revision)]
+    if args.candidate_first:
+        implementations.reverse()
+    for label, code_root, revision in implementations:
         command = [sys.executable, str(Path(__file__).resolve()), "--worker",
             "--code-root", str(code_root), "--code-revision", revision,
             "--source-root", str(args.source_root), "--source-revision", args.source_revision,
@@ -119,7 +125,7 @@ def run(args):
         for code in args.match_code:
             command.extend(("--match-code", code))
         env = {**os.environ, "SIRUI_REPO_ROOT": str(code_root),
-            "PYTHONPYCACHEPREFIX": str(args.output_root / "pycache" / label)}
+            "PYTHONPYCACHEPREFIX": str((args.bytecode_root or args.output_root / "pycache") / label)}
         subprocess.run(command, env=env, check=True)
         results[label] = json.loads((args.output_root / label / "measurements.json").read_text())
         atomic_write_json(args.output_root / "measurements.json", results)
@@ -145,6 +151,7 @@ def run(args):
     correctness.update(matching_bitwise_equal=True, matching_audits_equal=True, parameter_merge_equal=True)
     atomic_write_json(args.output_root / "result.json", {"passed": True, "correctness": correctness,
         "measurements": results, "business_revision": args.code_revision,
+        "implementation_order": [entry[0] for entry in implementations],
         "boundary": "one complete cost date; selected stocks for exact matching; cached facts only",
         "runtime_parameters_published": False})
 
@@ -152,6 +159,8 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--worker", action="store_true")
+    parser.add_argument("--candidate-first", action="store_true")
+    parser.add_argument("--bytecode-root", type=Path)
     parser.add_argument("--baseline-root", type=Path)
     parser.add_argument("--code-root", type=Path)
     parser.add_argument("--code-revision", required=True)
