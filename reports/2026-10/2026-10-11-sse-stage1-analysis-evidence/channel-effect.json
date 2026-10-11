@@ -1,0 +1,245 @@
+{
+  "regressions": {
+    "XSHG": {
+      "status": "identified",
+      "stock_days": 2289,
+      "clusters": 2289,
+      "rows": [
+        {
+          "channel_no": 1,
+          "coefficient": 0.0,
+          "clustered_se": 0.0,
+          "baseline": true,
+          "stocks": 415
+        },
+        {
+          "channel_no": 2,
+          "coefficient": 0.010603790018434178,
+          "clustered_se": 0.02822756102143937,
+          "baseline": false,
+          "stocks": 396
+        },
+        {
+          "channel_no": 3,
+          "coefficient": 0.0942932011994514,
+          "clustered_se": 0.02804259231459854,
+          "baseline": false,
+          "stocks": 418
+        },
+        {
+          "channel_no": 4,
+          "coefficient": -0.6632489617326006,
+          "clustered_se": 0.0355363946561187,
+          "baseline": false,
+          "stocks": 222
+        },
+        {
+          "channel_no": 5,
+          "coefficient": 0.06890468123778964,
+          "clustered_se": 0.026121128788238294,
+          "baseline": false,
+          "stocks": 422
+        },
+        {
+          "channel_no": 6,
+          "coefficient": 0.017734739835909563,
+          "clustered_se": 0.027719661111080377,
+          "baseline": false,
+          "stocks": 416
+        }
+      ],
+      "spread": 0.757542162932052,
+      "r_squared": 0.25237574168990806,
+      "design_rank": 9,
+      "design_columns": 9,
+      "fallback_stock_days": 1,
+      "activity_tertile_edges": [
+        9.211652529446784,
+        10.10395281601383
+      ],
+      "control_boards": [
+        "Main",
+        "STAR"
+      ],
+      "standard_error": "OLS sandwich clustered by stock; finite-sample correction",
+      "same_day_only": true
+    },
+    "XSHE": {
+      "status": "identified",
+      "stock_days": 2879,
+      "clusters": 2879,
+      "rows": [
+        {
+          "channel_no": 2011,
+          "coefficient": 0.0,
+          "clustered_se": 0.0,
+          "baseline": true,
+          "stocks": 586
+        },
+        {
+          "channel_no": 2012,
+          "coefficient": 0.02221636108036116,
+          "clustered_se": 0.02197610819245557,
+          "baseline": false,
+          "stocks": 562
+        },
+        {
+          "channel_no": 2013,
+          "coefficient": 0.022865822564770565,
+          "clustered_se": 0.022029975904284894,
+          "baseline": false,
+          "stocks": 562
+        },
+        {
+          "channel_no": 2014,
+          "coefficient": -0.08075004052012683,
+          "clustered_se": 0.024755722939534656,
+          "baseline": false,
+          "stocks": 580
+        },
+        {
+          "channel_no": 2015,
+          "coefficient": 0.0024183206955204883,
+          "clustered_se": 0.0243001059097031,
+          "baseline": false,
+          "stocks": 589
+        }
+      ],
+      "spread": 0.1036158630848974,
+      "r_squared": 0.03672447721327887,
+      "design_rank": 8,
+      "design_columns": 8,
+      "fallback_stock_days": 3,
+      "activity_tertile_edges": [
+        9.33170266660853,
+        10.177170700629105
+      ],
+      "control_boards": [
+        "ChiNext",
+        "Main"
+      ],
+      "standard_error": "OLS sandwich clustered by stock; finite-sample correction",
+      "same_day_only": true
+    },
+    "XSHG_same_day_kappa": {
+      "status": "identified",
+      "stock_days": 2289,
+      "clusters": 2289,
+      "rows": [
+        {
+          "channel_no": 1,
+          "coefficient": 0.0,
+          "clustered_se": 0.0,
+          "baseline": true,
+          "stocks": 415
+        },
+        {
+          "channel_no": 2,
+          "coefficient": -0.0024883544997940906,
+          "clustered_se": 0.028227561021439362,
+          "baseline": false,
+          "stocks": 396
+        },
+        {
+          "channel_no": 3,
+          "coefficient": 0.02382290972412063,
+          "clustered_se": 0.02804259231459854,
+          "baseline": false,
+          "stocks": 418
+        },
+        {
+          "channel_no": 4,
+          "coefficient": -0.06445791997592173,
+          "clustered_se": 0.0355363946561187,
+          "baseline": false,
+          "stocks": 222
+        },
+        {
+          "channel_no": 5,
+          "coefficient": 0.025322794203680492,
+          "clustered_se": 0.026121128788238294,
+          "baseline": false,
+          "stocks": 422
+        },
+        {
+          "channel_no": 6,
+          "coefficient": -0.007168597014152188,
+          "clustered_se": 0.027719661111080377,
+          "baseline": false,
+          "stocks": 416
+        }
+      ],
+      "spread": 0.08978071417960223,
+      "r_squared": 0.021092626500972766,
+      "design_rank": 9,
+      "design_columns": 9,
+      "fallback_stock_days": 1,
+      "activity_tertile_edges": [
+        9.211652529446784,
+        10.10395281601383
+      ],
+      "control_boards": [
+        "Main",
+        "STAR"
+      ],
+      "standard_error": "OLS sandwich clustered by stock; finite-sample correction",
+      "same_day_only": true
+    }
+  },
+  "kappa_adopted": true,
+  "same_day_kappa": {
+    "1": 0.9509046635924256,
+    "2": 0.9385364223779118,
+    "3": 0.8862007609723259,
+    "4": 1.7305678154931208,
+    "5": 0.9103525316392366,
+    "6": 0.9275163961190211
+  },
+  "rule": "SSE spread >0.10 and >2*XSHE spread; descriptive same-day kappa spread <= XSHE spread",
+  "production_history": "available observations among the exact preceding 20 trading days; excludes current date",
+  "applied_distance": "kappa * max(abs(delta_seq)-1,0)",
+  "szse_l1": {
+    "status": "cached",
+    "dates": [
+      "2026-06-01",
+      "2026-06-02",
+      "2026-06-03",
+      "2026-06-04",
+      "2026-06-05",
+      "2026-06-08",
+      "2026-06-09",
+      "2026-06-10",
+      "2026-06-11",
+      "2026-06-12",
+      "2026-06-15",
+      "2026-06-16",
+      "2026-06-17",
+      "2026-06-18",
+      "2026-06-22",
+      "2026-06-23",
+      "2026-06-24",
+      "2026-06-25",
+      "2026-06-26",
+      "2026-06-29"
+    ],
+    "sources": [
+      {
+        "abnormal_values": 0,
+        "batch_key": "daily_price__2026-06-01_2026-06-30__xshe_all",
+        "content_sha256": "c01b46d2187a5b7715ec124091e0ef978136a63dbdcf1fe13f5edf88502b72ab",
+        "dataset": "daily_price",
+        "date_max": "2026-06-30",
+        "date_min": "2026-06-01",
+        "duplicate_primary_keys": 0,
+        "error": "",
+        "fetched_at": "2026-07-17T02:42:08+00:00",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/anchors/raw/reference/daily_price/year=2026/month=06/daily_price__2026-06-01_2026-06-30__xshe_all.parquet",
+        "provider": "DorisL1",
+        "rows": 60580,
+        "schema_version": "l1-v1",
+        "status": "fetched"
+      }
+    ],
+    "new_queries": 0
+  }
+}

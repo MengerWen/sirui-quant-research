@@ -1,0 +1,1098 @@
+{
+  "levels": {
+    "1": {
+      "stage": "level1-reconstruction",
+      "stock_days": 1,
+      "workers": 1,
+      "seconds": 2.6879193540662527,
+      "cached_read_seconds": 0.7313423464074731,
+      "channel_index_seconds": 1.0499002151191235,
+      "status_counts": {
+        "ok": 1
+      },
+      "sums": {
+        "source_rows": 8105.0,
+        "input_dataframe_bytes": 1513337.0,
+        "adapt_seconds": 0.40125609561800957,
+        "book_seconds": 0.13247437682002783,
+        "observation_seconds": 0.0,
+        "total_seconds": 0.5756033882498741
+      },
+      "source_files_verified": 3,
+      "panel_sha256": "dbb6be989c065c9604f29f3eb1cc7535a331449dafd75c7567c1e88196dc4bf6",
+      "scientific_sha256": "72ba1d30f76cbbb9529984d38eabfc3f6b0e7c4247649ffb361afbdba38949be",
+      "budget": {
+        "XSHG": {
+          "query_count": 639,
+          "bytes_read": 7612126222,
+          "read_rows": 285985821,
+          "retained_rows": 194679091,
+          "max_queries": 1200,
+          "max_bytes": 15000000000
+        },
+        "XSHE": {
+          "query_count": 0,
+          "bytes_read": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "max_queries": 50,
+          "max_bytes": 2000000000
+        }
+      },
+      "source_identity": [
+        {
+          "table": "order",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/order-complete.json",
+          "sha256": "300385330a43d0f11559096bc014e6b2fcdd01a2b7786ab149ae8c4ac8b937d8"
+        },
+        {
+          "table": "trade",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/trade-complete.json",
+          "sha256": "16b95ae231a4e47f9274e4cce331c460f51ba25e3470cd3ea47a3186e1b5c95b"
+        },
+        {
+          "table": "cancel",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/cancel-complete.json",
+          "sha256": "c694bed8e1638c164297d0e31b0866df4e1caa1bd0f35944ef7d9eaed7f098bd"
+        }
+      ],
+      "guard": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/level1-reconstruction_20261011T112832Z_ed69983867e14b3386e173ac5228e8bc.json",
+        "sha256": "4f786e6afc16475320e19a1a75b6e15af7a5e50ee1d78ff3316066d0ea134303",
+        "exit_code": 0,
+        "resource_usage": {
+          "average_effective_cores": 0.05784992625407214,
+          "cpu_system_seconds": 0.357648,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 2.157484,
+          "cpu_user_seconds": 1.799836,
+          "io_read_bytes": 1302528,
+          "io_read_operations": 3346,
+          "io_write_bytes": 33871,
+          "io_write_operations": 272,
+          "memory_current_end_bytes": 129523712,
+          "memory_peak_bytes": 541315072,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 37.29449870903045
+        }
+      },
+      "logical_orders": 5617,
+      "execution_born": 827,
+      "execution_born_proportion": 0.1472316183015845,
+      "quantity_lower_bound": 2,
+      "quantity_lower_bound_proportion": 0.00035606195478013177,
+      "book_checks_passed": 1,
+      "unknown_reasons": {},
+      "source_rows_per_stock_day": 8105.0,
+      "input_dataframe_bytes_per_stock_day": 1513337.0
+    },
+    "2": {
+      "stage": "level2-reconstruction",
+      "stock_days": 12,
+      "workers": 4,
+      "seconds": 13.928870969451964,
+      "cached_read_seconds": 2.67272768355906,
+      "channel_index_seconds": 0.6757724219933152,
+      "status_counts": {
+        "ok": 12
+      },
+      "sums": {
+        "source_rows": 248545.0,
+        "input_dataframe_bytes": 46305765.0,
+        "adapt_seconds": 18.119947356171906,
+        "book_seconds": 3.366035250015557,
+        "observation_seconds": 0.0,
+        "total_seconds": 21.864440448582172
+      },
+      "source_files_verified": 27,
+      "panel_sha256": "8bb65df4635a5b82d448902e83d2de706b643b098c5d4d698cbc1b4b7d7d6009",
+      "scientific_sha256": "72ba1d30f76cbbb9529984d38eabfc3f6b0e7c4247649ffb361afbdba38949be",
+      "budget": {
+        "XSHG": {
+          "query_count": 639,
+          "bytes_read": 7612126222,
+          "read_rows": 285985821,
+          "retained_rows": 194679091,
+          "max_queries": 1200,
+          "max_bytes": 15000000000
+        },
+        "XSHE": {
+          "query_count": 0,
+          "bytes_read": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "max_queries": 50,
+          "max_bytes": 2000000000
+        }
+      },
+      "source_identity": [
+        {
+          "table": "order",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/order-complete.json",
+          "sha256": "300385330a43d0f11559096bc014e6b2fcdd01a2b7786ab149ae8c4ac8b937d8"
+        },
+        {
+          "table": "trade",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/trade-complete.json",
+          "sha256": "16b95ae231a4e47f9274e4cce331c460f51ba25e3470cd3ea47a3186e1b5c95b"
+        },
+        {
+          "table": "cancel",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/cancel-complete.json",
+          "sha256": "c694bed8e1638c164297d0e31b0866df4e1caa1bd0f35944ef7d9eaed7f098bd"
+        }
+      ],
+      "guard": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/level2-reconstruction_20261011T113020Z_20dd54451aa6403d87c7326b78417f80.json",
+        "sha256": "14914688314da488993a4196cdda601689af54ab6573e0ce1966e8ad28df64f5",
+        "exit_code": 0,
+        "resource_usage": {
+          "average_effective_cores": 0.8212339273985686,
+          "cpu_system_seconds": 0.888157,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 23.934315,
+          "cpu_user_seconds": 23.046157,
+          "io_read_bytes": 24576,
+          "io_read_operations": 4603,
+          "io_write_bytes": 117460,
+          "io_write_operations": 591,
+          "memory_current_end_bytes": 134156288,
+          "memory_peak_bytes": 1092816896,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 29.14433293789625
+        }
+      },
+      "logical_orders": 172645,
+      "execution_born": 34784,
+      "execution_born_proportion": 0.20147701931709577,
+      "quantity_lower_bound": 1611,
+      "quantity_lower_bound_proportion": 0.009331286744475658,
+      "book_checks_passed": 12,
+      "unknown_reasons": {},
+      "source_rows_per_stock_day": 20712.083333333332,
+      "input_dataframe_bytes_per_stock_day": 3858813.75
+    },
+    "3": {
+      "stage": "level3-reconstruction",
+      "stock_days": 84,
+      "workers": 8,
+      "seconds": 36.779384694993496,
+      "cached_read_seconds": 4.175994200631976,
+      "channel_index_seconds": 1.8827994987368584,
+      "status_counts": {
+        "ok": 84
+      },
+      "sums": {
+        "source_rows": 702141.0,
+        "input_dataframe_bytes": 130071433.0,
+        "adapt_seconds": 44.478583719581366,
+        "book_seconds": 10.88747846800834,
+        "observation_seconds": 0.0,
+        "total_seconds": 57.17898887768388
+      },
+      "source_files_verified": 66,
+      "panel_sha256": "a1a4e3b4feedcd90565204cd3b73cb7a1952d119115efb7c5c7088a770c4b74a",
+      "scientific_sha256": "72ba1d30f76cbbb9529984d38eabfc3f6b0e7c4247649ffb361afbdba38949be",
+      "budget": {
+        "XSHG": {
+          "query_count": 639,
+          "bytes_read": 7612126222,
+          "read_rows": 285985821,
+          "retained_rows": 194679091,
+          "max_queries": 1200,
+          "max_bytes": 15000000000
+        },
+        "XSHE": {
+          "query_count": 0,
+          "bytes_read": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "max_queries": 50,
+          "max_bytes": 2000000000
+        }
+      },
+      "source_identity": [
+        {
+          "table": "order",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/order-complete.json",
+          "sha256": "300385330a43d0f11559096bc014e6b2fcdd01a2b7786ab149ae8c4ac8b937d8"
+        },
+        {
+          "table": "trade",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/trade-complete.json",
+          "sha256": "16b95ae231a4e47f9274e4cce331c460f51ba25e3470cd3ea47a3186e1b5c95b"
+        },
+        {
+          "table": "cancel",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/cancel-complete.json",
+          "sha256": "c694bed8e1638c164297d0e31b0866df4e1caa1bd0f35944ef7d9eaed7f098bd"
+        }
+      ],
+      "guard": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/level3-reconstruction_20261011T113202Z_abee8180ca8e4c5585c14c0396350231.json",
+        "sha256": "aa681c9cbea9980cbf2ffb905cf3c0551149ec7e3dfc50cb55e3d06a6de62c0f",
+        "exit_code": 0,
+        "resource_usage": {
+          "average_effective_cores": 1.1518344444466089,
+          "cpu_system_seconds": 2.150527,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 61.389448,
+          "cpu_user_seconds": 59.238922,
+          "io_read_bytes": 0,
+          "io_read_operations": 7667,
+          "io_write_bytes": 445454,
+          "io_write_operations": 1405,
+          "memory_current_end_bytes": 130383872,
+          "memory_peak_bytes": 1754644480,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 53.29711079224944
+        }
+      },
+      "logical_orders": 479820,
+      "execution_born": 106008,
+      "execution_born_proportion": 0.220932849818682,
+      "quantity_lower_bound": 4942,
+      "quantity_lower_bound_proportion": 0.010299695719228045,
+      "book_checks_passed": 84,
+      "unknown_reasons": {},
+      "source_rows_per_stock_day": 8358.82142857143,
+      "input_dataframe_bytes_per_stock_day": 1548469.4404761905
+    },
+    "4": {
+      "stage": "level4-reconstruction",
+      "stock_days": 2310,
+      "workers": 12,
+      "seconds": 975.6045678108931,
+      "cached_read_seconds": 42.82459308858961,
+      "channel_index_seconds": 0.5086620142683387,
+      "status_counts": {
+        "ok": 2296,
+        "no_messages": 14
+      },
+      "sums": {
+        "source_rows": 18948950.0,
+        "input_dataframe_bytes": 3472192664.0,
+        "adapt_seconds": 1224.6851741690189,
+        "book_seconds": 302.63432398159057,
+        "observation_seconds": 0.0,
+        "total_seconds": 1593.9944867808372
+      },
+      "source_files_verified": 276,
+      "panel_sha256": "14f4858f52ad145a84aa4ffc46636c9169e0484dfe8b12695d6e8d28ab6f8693",
+      "scientific_sha256": "dc62b8238120fa934607f69a17a5c6e9cc8fa26eeffd5a451c7499a80fab3558",
+      "budget": {
+        "XSHG": {
+          "query_count": 882,
+          "bytes_read": 8806171135,
+          "read_rows": 304464493,
+          "retained_rows": 213157763,
+          "max_queries": 1200,
+          "max_bytes": 15000000000
+        },
+        "XSHE": {
+          "query_count": 0,
+          "bytes_read": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "max_queries": 50,
+          "max_bytes": 2000000000
+        }
+      },
+      "source_identity": [
+        {
+          "date": "2026-06-30",
+          "table": "order",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/order-complete.json",
+          "sha256": "1f28b00e424e4a5a9c90b0fd43a51e0b1eedaa719c54de3c69e95f1ddad804f6"
+        },
+        {
+          "date": "2026-06-30",
+          "table": "trade",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/trade-complete.json",
+          "sha256": "6b382766ec69f3fb47846e853691d71fe6b1f0734db9c97535a5b0582f30e132"
+        },
+        {
+          "date": "2026-06-30",
+          "table": "cancel",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/cancel-complete.json",
+          "sha256": "e1759bb9aaf5398539329474ec28b70115a0d7fb41ae3ecf930395c5ab44ef3f"
+        }
+      ],
+      "guard": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/level4-reconstruction_20261011T113439Z_6e8e1a3c0793495496c7c9ef46350948.json",
+        "sha256": "643169eb67e27fc8e1c3f99cfc64852822dae2e46c63a3a6bc06a36922015727",
+        "exit_code": 0,
+        "resource_usage": {
+          "average_effective_cores": 1.0142441385337686,
+          "cpu_system_seconds": 32.069497,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 1695.870441,
+          "cpu_user_seconds": 1663.800945,
+          "io_read_bytes": 49152,
+          "io_read_operations": 680407,
+          "io_write_bytes": 670359040,
+          "io_write_operations": 676283,
+          "memory_current_end_bytes": 276893696,
+          "memory_peak_bytes": 4938338304,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 1672.0534796006978
+        }
+      },
+      "logical_orders": 12429999,
+      "execution_born": 3149234,
+      "execution_born_proportion": 0.2533575425066406,
+      "quantity_lower_bound": 128465,
+      "quantity_lower_bound_proportion": 0.010335077259459152,
+      "book_checks_passed": 2296,
+      "unknown_reasons": {},
+      "source_rows_per_stock_day": 8203.008658008657,
+      "input_dataframe_bytes_per_stock_day": 1503113.7073593074
+    }
+  },
+  "level4_query_metrics": {
+    "query_count": 243,
+    "bytes_read": 1194044913,
+    "read_rows": 18478672,
+    "retained_rows": 18478672,
+    "call_seconds": 46.18054809700698,
+    "sql_lock_wait_seconds": 0.006637405604124069,
+    "sql_first_byte_seconds": 7.001677483320236,
+    "transfer_after_first_byte_seconds": 7.864964925684035,
+    "parse_seconds": 2.2451406233012676,
+    "grouping_seconds": 7.799717981368303,
+    "drain_seconds": 35.78529151901603,
+    "wall_seconds": 678.2293531596661,
+    "concurrency": 3
+  },
+  "level4_fetch": {
+    "date": "2026-06-30",
+    "concurrency": 3,
+    "seconds": 678.2293531596661,
+    "reused_stocks": [
+      "600000",
+      "600036",
+      "600438",
+      "600519",
+      "600548",
+      "600645",
+      "600666",
+      "600775",
+      "600818",
+      "600860",
+      "601211",
+      "601318",
+      "601388",
+      "601398",
+      "601727",
+      "601801",
+      "601808",
+      "601866",
+      "603236",
+      "603288",
+      "603439",
+      "603516",
+      "603697",
+      "603799",
+      "603828",
+      "603917",
+      "605186",
+      "605368",
+      "605388",
+      "605499",
+      "688041",
+      "688076",
+      "688228",
+      "688256",
+      "688279",
+      "688282",
+      "688378",
+      "688561",
+      "688582",
+      "688599",
+      "688661",
+      "688981"
+    ],
+    "new_stocks": 2268,
+    "budget": {
+      "XSHG": {
+        "query_count": 882,
+        "bytes_read": 8806171135,
+        "read_rows": 304464493,
+        "retained_rows": 213157763,
+        "max_queries": 1200,
+        "max_bytes": 15000000000
+      },
+      "XSHE": {
+        "query_count": 0,
+        "bytes_read": 0,
+        "read_rows": 0,
+        "retained_rows": 0,
+        "max_queries": 50,
+        "max_bytes": 2000000000
+      }
+    },
+    "fields": {
+      "order": [
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "price",
+        "data_time",
+        "side",
+        "order_id",
+        "ord_type"
+      ],
+      "trade": [
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "price",
+        "data_time",
+        "side",
+        "bid_id",
+        "ask_id"
+      ],
+      "cancel": [
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "data_time",
+        "side",
+        "order_id"
+      ]
+    }
+  },
+  "observation_manifests": {
+    "level3": {
+      "stage": "level3-observations",
+      "stock_days": 84,
+      "workers": 12,
+      "seconds": 37.99317972268909,
+      "cached_read_seconds": 4.241638972423971,
+      "channel_index_seconds": 16.190108988434076,
+      "status_counts": {
+        "ok": 84
+      },
+      "sums": {
+        "source_rows": 702141.0,
+        "input_dataframe_bytes": 130071433.0,
+        "adapt_seconds": 38.36247702687979,
+        "reconstruction_seconds": 30.61341785173863,
+        "sequence_mapping_seconds": 1.4822114147245884,
+        "table_adaptation_seconds": 2.745173337869346,
+        "book_seconds": 9.877545635215938,
+        "observation_seconds": 20.554185960441828,
+        "total_seconds": 70.54029371682554
+      },
+      "source_files_verified": 66,
+      "panel_sha256": "f748d67a06a15ed1ddd1e5c68027c2ff9ed31782dcc23dbae439986297ea3c18",
+      "scientific_sha256": "2888977f5bdd54db8a8147df0a478980b7d11293e50414d568d257900ecc2f3d",
+      "budget": {
+        "XSHG": {
+          "query_count": 882,
+          "bytes_read": 8806171135,
+          "read_rows": 304464493,
+          "retained_rows": 213157763,
+          "max_queries": 1200,
+          "max_bytes": 15000000000
+        },
+        "XSHE": {
+          "query_count": 0,
+          "bytes_read": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "max_queries": 50,
+          "max_bytes": 2000000000
+        }
+      },
+      "source_identity": [
+        {
+          "date": "2024-01-02",
+          "table": "order",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2024-01-02/order-complete.json",
+          "sha256": "8caaf6a35854ff9919bb1db7be0c0d4535f23fbc4af0165e71206eafde703376"
+        },
+        {
+          "date": "2024-01-02",
+          "table": "trade",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2024-01-02/trade-complete.json",
+          "sha256": "a1fb1674de1f0faa204f50a9a4eb71b1fe79b92ffd30e635a31454335b46c178"
+        },
+        {
+          "date": "2024-01-02",
+          "table": "cancel",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2024-01-02/cancel-complete.json",
+          "sha256": "7e5d4f12121f729ccee7e575bffbea04f0cfb472c36cf44e67c2c7f7656fd0a9"
+        },
+        {
+          "date": "2026-06-30",
+          "table": "order",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/order-complete.json",
+          "sha256": "300385330a43d0f11559096bc014e6b2fcdd01a2b7786ab149ae8c4ac8b937d8"
+        },
+        {
+          "date": "2026-06-30",
+          "table": "trade",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/trade-complete.json",
+          "sha256": "16b95ae231a4e47f9274e4cce331c460f51ba25e3470cd3ea47a3186e1b5c95b"
+        },
+        {
+          "date": "2026-06-30",
+          "table": "cancel",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/contrast-raw-2026-06-30/cancel-complete.json",
+          "sha256": "c694bed8e1638c164297d0e31b0866df4e1caa1bd0f35944ef7d9eaed7f098bd"
+        }
+      ]
+    },
+    "level4": {
+      "stage": "level4-observations",
+      "stock_days": 2310,
+      "workers": 12,
+      "seconds": 557.4213043348864,
+      "cached_read_seconds": 31.829095350578427,
+      "channel_index_seconds": 7.407142489217222,
+      "status_counts": {
+        "ok": 2296,
+        "no_messages": 14
+      },
+      "sums": {
+        "source_rows": 18948950.0,
+        "input_dataframe_bytes": 3472192664.0,
+        "adapt_seconds": 900.7390318661928,
+        "reconstruction_seconds": 677.145884161815,
+        "sequence_mapping_seconds": 59.75337628554553,
+        "table_adaptation_seconds": 72.32286206260324,
+        "book_seconds": 259.30204250477254,
+        "observation_seconds": 449.47820037510246,
+        "total_seconds": 1667.422658345662
+      },
+      "source_files_verified": 276,
+      "panel_sha256": "c8908d62cc2235ef1fedcecd2f6b6c21b498f6f4aee727d6c898239452c98593",
+      "scientific_sha256": "2888977f5bdd54db8a8147df0a478980b7d11293e50414d568d257900ecc2f3d",
+      "budget": {
+        "XSHG": {
+          "query_count": 882,
+          "bytes_read": 8806171135,
+          "read_rows": 304464493,
+          "retained_rows": 213157763,
+          "max_queries": 1200,
+          "max_bytes": 15000000000
+        },
+        "XSHE": {
+          "query_count": 0,
+          "bytes_read": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "max_queries": 50,
+          "max_bytes": 2000000000
+        }
+      },
+      "source_identity": [
+        {
+          "date": "2026-06-30",
+          "table": "order",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/order-complete.json",
+          "sha256": "1f28b00e424e4a5a9c90b0fd43a51e0b1eedaa719c54de3c69e95f1ddad804f6"
+        },
+        {
+          "date": "2026-06-30",
+          "table": "trade",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/trade-complete.json",
+          "sha256": "6b382766ec69f3fb47846e853691d71fe6b1f0734db9c97535a5b0582f30e132"
+        },
+        {
+          "date": "2026-06-30",
+          "table": "cancel",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw/cancel-complete.json",
+          "sha256": "e1759bb9aaf5398539329474ec28b70115a0d7fb41ae3ecf930395c5ab44ef3f"
+        }
+      ]
+    },
+    "XSHE-R10": {
+      "stage": "XSHE-R10-observations",
+      "stock_days": 2894,
+      "workers": 12,
+      "seconds": 224.6879172557965,
+      "cached_read_seconds": 30.9809982907027,
+      "channel_index_seconds": 17.675404934212565,
+      "status_counts": {
+        "ok": 2889,
+        "no_messages": 5
+      },
+      "sums": {
+        "source_rows": 28772925.0,
+        "input_dataframe_bytes": 5612261027.0,
+        "adapt_seconds": 0.0,
+        "reconstruction_seconds": 0.0,
+        "book_seconds": 0.0,
+        "observation_seconds": 475.6588033493608,
+        "total_seconds": 493.5723811266944
+      },
+      "source_files_verified": 60,
+      "panel_sha256": "129eeb79ae8bc87047b4c026b807c8d8732fd3cd57b83fe0773fd82dd1fcc5a3",
+      "scientific_sha256": "2888977f5bdd54db8a8147df0a478980b7d11293e50414d568d257900ecc2f3d",
+      "budget": {
+        "XSHG": {
+          "query_count": 882,
+          "bytes_read": 8806171135,
+          "read_rows": 304464493,
+          "retained_rows": 213157763,
+          "max_queries": 1200,
+          "max_bytes": 15000000000
+        },
+        "XSHE": {
+          "query_count": 0,
+          "bytes_read": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "max_queries": 50,
+          "max_bytes": 2000000000
+        }
+      },
+      "source_identity": [
+        {
+          "date": "2026-06-30",
+          "table": "order",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-complete.json",
+          "sha256": "acafb2038af4eb71b79c211d7530953d8803def41a6891fca1abf75b717365f1"
+        },
+        {
+          "date": "2026-06-30",
+          "table": "trade",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-complete.json",
+          "sha256": "f42a99e3fe5f4a6825160e01efa07e262ea561f3754a8d757ab19fd4c2acf3a6"
+        },
+        {
+          "date": "2026-06-30",
+          "table": "cancel",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-complete.json",
+          "sha256": "e82df34be70beab98573576957aa3726e609d6bfba1a850c1f9126393d234dce"
+        }
+      ]
+    }
+  },
+  "observation_guards": {
+    "level3": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/level3-observations_20261011T122009Z_06b2764415f84c05b212de9a2276234c.json",
+      "sha256": "afd17dc245c988068d5fbd1f22d0eeb2071d97b60c1f0258fba414c88f23b4e7",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 1.6108398154000738,
+        "cpu_system_seconds": 3.075734,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 72.347084,
+        "cpu_user_seconds": 69.27135,
+        "io_read_bytes": 2834432,
+        "io_read_operations": 18523,
+        "io_write_bytes": 842214,
+        "io_write_operations": 5669,
+        "memory_current_end_bytes": 277106688,
+        "memory_peak_bytes": 3729944576,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 44.91264948155731
+      }
+    },
+    "level4": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/level4-observations_20261011T122146Z_f0835169f869411695832bedb71ce6ba.json",
+      "sha256": "ff133de6276410e1f22371d86521a7414c3463223f2c147a877833b16d340e04",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 3.0554653056816536,
+        "cpu_system_seconds": 14.566609,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1709.82466,
+        "cpu_user_seconds": 1695.258051,
+        "io_read_bytes": 8192,
+        "io_read_operations": 127555,
+        "io_write_bytes": 17146290,
+        "io_write_operations": 115881,
+        "memory_current_end_bytes": 594362368,
+        "memory_peak_bytes": 8415748096,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 559.5955080296844
+      }
+    },
+    "XSHE-R10": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/XSHE-R10-observations_20261011T123242Z_8b0b06d3089e453cbd7a3c5d090cb9f3.json",
+      "sha256": "d7cefca371d7ad5f82c8844df45bd4c7664fc4d477526419a51b71d37a207289",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 2.382599861673625,
+        "cpu_system_seconds": 16.770357,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 550.053772,
+        "cpu_user_seconds": 533.283416,
+        "io_read_bytes": 45056,
+        "io_read_operations": 177630,
+        "io_write_bytes": 12490596,
+        "io_write_operations": 92707,
+        "memory_current_end_bytes": 784179200,
+        "memory_peak_bytes": 7961075712,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 230.86284056678414
+      }
+    }
+  },
+  "index_benchmark": {
+    "date": "2026-06-30",
+    "clock": "sse-reconstructed-seq-equity-v1",
+    "new_queries": 0,
+    "cached_read_seconds": 16.79464482050389,
+    "build_seconds": 79.75319270137697,
+    "save_seconds": 17.441730831749737,
+    "seconds": 114.90937388688326,
+    "records": [
+      {
+        "channel_no": 1,
+        "build_seconds": 16.460406865924597,
+        "save_seconds": 2.77912718988955,
+        "bytes": 5927228,
+        "arrays_equal": true,
+        "stock_messages": 3306163,
+        "identity": {
+          "clock": "sse-reconstructed-seq-equity-v1",
+          "day": "2026-06-30",
+          "channel_no": 1,
+          "kappa_enabled": false,
+          "descriptive_kappa": null,
+          "input_sha256": "6c58432f88bd296df6cdcd57eb4e2bbd834e2e174ee7b68b44dfde49b3309282",
+          "code_version": "a7b9ad429b83d42cf48eb482cc35643ba2973e03f6f5922913b8b3e6a1d11b45",
+          "arrays": {
+            "births": "b514e97d41474002be00f650c4174aa0711ed45439511db9aa72e482db3c8d29",
+            "residuals": "ae08af396a8be987336bf983ac1a8aefbb7ddf740d089e0fb3550bb5b2b42543",
+            "observed": "237420941ea4b96505770a0f6cbaef11f5d19aed1d34111fd2349411d3becb2c"
+          },
+          "completeness": {
+            "observed_messages": 3306163,
+            "native_min": 3204,
+            "native_max": 3572448,
+            "native_span": 3569245,
+            "missing_positions": 263082,
+            "securities": 416,
+            "births": 555851,
+            "residuals": 29882,
+            "native_window_messages": 2918350,
+            "births_window": 555851,
+            "residuals_window": 29882,
+            "reconstructed_window_messages": 3444319,
+            "cancel_window_known": true,
+            "cutoff_exclusive": "2026-06-30 09:35:00",
+            "completeness_applicable": false,
+            "securities_basis": "all observed equity prefixes",
+            "stock_messages": 3306163,
+            "birth_ratio": 0.1681257094704647
+          },
+          "content_sha256": "53f4c56c5eda8a0bc583df36c753bb0c5c20a3de9b10dacfa556067af0c150dd"
+        }
+      },
+      {
+        "channel_no": 2,
+        "build_seconds": 16.5347770024091,
+        "save_seconds": 3.3104179641231894,
+        "bytes": 6009554,
+        "arrays_equal": true,
+        "stock_messages": 3362933,
+        "identity": {
+          "clock": "sse-reconstructed-seq-equity-v1",
+          "day": "2026-06-30",
+          "channel_no": 2,
+          "kappa_enabled": false,
+          "descriptive_kappa": null,
+          "input_sha256": "fc67956062f6c469549d9cfae1e0b8ebfa31591d9312abdaf16de59d67c59dc7",
+          "code_version": "a7b9ad429b83d42cf48eb482cc35643ba2973e03f6f5922913b8b3e6a1d11b45",
+          "arrays": {
+            "births": "6959339be4916a2441a9ec223295dba42ba1bc57850634f85f4d5fc0124fa195",
+            "residuals": "14bfb4f3f602545345e17e88821c7fda30ccb78ec643fe4e779f913f12b254c4",
+            "observed": "2ee67e4eb11aaaae9da7701789fe8d0999c8dcf601c36bdc0b092420b2b2a2b3"
+          },
+          "completeness": {
+            "observed_messages": 3362933,
+            "native_min": 655,
+            "native_max": 3623063,
+            "native_span": 3622409,
+            "missing_positions": 259476,
+            "securities": 397,
+            "births": 553870,
+            "residuals": 29187,
+            "native_window_messages": 2965026,
+            "births_window": 553870,
+            "residuals_window": 29187,
+            "reconstructed_window_messages": 3489709,
+            "cancel_window_known": true,
+            "cutoff_exclusive": "2026-06-30 09:35:00",
+            "completeness_applicable": false,
+            "securities_basis": "all observed equity prefixes",
+            "stock_messages": 3362933,
+            "birth_ratio": 0.16469849384451013
+          },
+          "content_sha256": "24ac9f1104a50925151fd38d58b4208293a9fc9026fbdddf1e29b0c8427ff388"
+        }
+      },
+      {
+        "channel_no": 3,
+        "build_seconds": 12.800823090597987,
+        "save_seconds": 2.9303080858662724,
+        "bytes": 6345943,
+        "arrays_equal": true,
+        "stock_messages": 3552945,
+        "identity": {
+          "clock": "sse-reconstructed-seq-equity-v1",
+          "day": "2026-06-30",
+          "channel_no": 3,
+          "kappa_enabled": false,
+          "descriptive_kappa": null,
+          "input_sha256": "1d684d32d15bb92e308d68bf2661b931d99289b1ed0139e48eb80bce791cc485",
+          "code_version": "a7b9ad429b83d42cf48eb482cc35643ba2973e03f6f5922913b8b3e6a1d11b45",
+          "arrays": {
+            "births": "a145857d2b54a36f8e1e40786eb8ccb0831026035cc64599c5b2fd6910fa4507",
+            "residuals": "c4a486509f6541d14273c014b6efe0b6f72d38ce7a6324bb945205826390c65b",
+            "observed": "963a00a993432582cd9fd20c39d2676a5a88947627b328f543e24366e628d7f2"
+          },
+          "completeness": {
+            "observed_messages": 3552945,
+            "native_min": 662,
+            "native_max": 3918915,
+            "native_span": 3918254,
+            "missing_positions": 365309,
+            "securities": 418,
+            "births": 582530,
+            "residuals": 30749,
+            "native_window_messages": 3144017,
+            "births_window": 582530,
+            "residuals_window": 30749,
+            "reconstructed_window_messages": 3695798,
+            "cancel_window_known": true,
+            "cutoff_exclusive": "2026-06-30 09:35:00",
+            "completeness_applicable": false,
+            "securities_basis": "all observed equity prefixes",
+            "stock_messages": 3552945,
+            "birth_ratio": 0.16395694276156822
+          },
+          "content_sha256": "64ee9523682635e2dc9d0d49805219c96ac092c1fce19bdaa683d0d968b2b012"
+        }
+      },
+      {
+        "channel_no": 4,
+        "build_seconds": 7.676555692218244,
+        "save_seconds": 2.1681813625618815,
+        "bytes": 3336128,
+        "arrays_equal": true,
+        "stock_messages": 1854722,
+        "identity": {
+          "clock": "sse-reconstructed-seq-equity-v1",
+          "day": "2026-06-30",
+          "channel_no": 4,
+          "kappa_enabled": false,
+          "descriptive_kappa": null,
+          "input_sha256": "a9bcbfbbec79ee1d07e529e0cf337ea4ff23c22fdb44ed9c12d9a9752726901b",
+          "code_version": "a7b9ad429b83d42cf48eb482cc35643ba2973e03f6f5922913b8b3e6a1d11b45",
+          "arrays": {
+            "births": "f1b1b8fdea98f14db81c0eab50da83e6dbe5d4baf44e147b918484a21759bffa",
+            "residuals": "f85ee44e44593dd0cc0e5cc7bee623bfd20e332ed7a74418531b3324847d8400",
+            "observed": "54eae02d1fc45698b7e47904516a609751fcfb9355d8a084cce188acbc8eca5c"
+          },
+          "completeness": {
+            "observed_messages": 1854722,
+            "native_min": 556,
+            "native_max": 2281039,
+            "native_span": 2280484,
+            "missing_positions": 425762,
+            "securities": 223,
+            "births": 316138,
+            "residuals": 17046,
+            "native_window_messages": 1593477,
+            "births_window": 316138,
+            "residuals_window": 17046,
+            "reconstructed_window_messages": 1892569,
+            "cancel_window_known": true,
+            "cutoff_exclusive": "2026-06-30 09:35:00",
+            "completeness_applicable": false,
+            "securities_basis": "all observed equity prefixes",
+            "stock_messages": 1854722,
+            "birth_ratio": 0.170450342423285
+          },
+          "content_sha256": "62901c3a051649859403dd256573f45b8c5a9d1c3c49f8d530772b52499cd0f7"
+        }
+      },
+      {
+        "channel_no": 5,
+        "build_seconds": 14.37055628374219,
+        "save_seconds": 2.7284546680748463,
+        "bytes": 6210407,
+        "arrays_equal": true,
+        "stock_messages": 3479969,
+        "identity": {
+          "clock": "sse-reconstructed-seq-equity-v1",
+          "day": "2026-06-30",
+          "channel_no": 5,
+          "kappa_enabled": false,
+          "descriptive_kappa": null,
+          "input_sha256": "37815e01a3fa83000474b2a28d82d00db225687a3a12ab38ad010838662e806b",
+          "code_version": "a7b9ad429b83d42cf48eb482cc35643ba2973e03f6f5922913b8b3e6a1d11b45",
+          "arrays": {
+            "births": "d2cedb7d95669df039989bfc8fb63688b980645edbd1524d64378e780bee3774",
+            "residuals": "b2201e7110b34d992cf1fa89838a538ac9739766ef1d3f9765fbf4b087444fb5",
+            "observed": "25227b6ce5941201b40d26d2090aa2d5fec5cc491860deb877e79ee5a76fc0ab"
+          },
+          "completeness": {
+            "observed_messages": 3479969,
+            "native_min": 653,
+            "native_max": 3808004,
+            "native_span": 3807352,
+            "missing_positions": 327383,
+            "securities": 425,
+            "births": 566570,
+            "residuals": 30807,
+            "native_window_messages": 3061985,
+            "births_window": 566570,
+            "residuals_window": 30807,
+            "reconstructed_window_messages": 3597748,
+            "cancel_window_known": true,
+            "cutoff_exclusive": "2026-06-30 09:35:00",
+            "completeness_applicable": false,
+            "securities_basis": "all observed equity prefixes",
+            "stock_messages": 3479969,
+            "birth_ratio": 0.16280892157372667
+          },
+          "content_sha256": "3efcc0d114e028020e0a56232b9e86ac9e8a35c18f06f694e04c79f228340905"
+        }
+      },
+      {
+        "channel_no": 6,
+        "build_seconds": 11.910073766484857,
+        "save_seconds": 3.5252415612339973,
+        "bytes": 6097319,
+        "arrays_equal": true,
+        "stock_messages": 3396988,
+        "identity": {
+          "clock": "sse-reconstructed-seq-equity-v1",
+          "day": "2026-06-30",
+          "channel_no": 6,
+          "kappa_enabled": false,
+          "descriptive_kappa": null,
+          "input_sha256": "060a81a212842384bdf450710df3463c407f93270d288e2fc30b28d1f25a531a",
+          "code_version": "a7b9ad429b83d42cf48eb482cc35643ba2973e03f6f5922913b8b3e6a1d11b45",
+          "arrays": {
+            "births": "81b8f5f8ac376704cbbde0b2a1f2cd438596f4cc2572780d59481338c567a369",
+            "residuals": "5e11ced481a609ece7bc280b7f3c60d123016ae611206c04e26fc5d65a9bc12d",
+            "observed": "da9a9ca6ebaccf6002831832d01c3bb82d27a3c4a6eb4af1d097cf84a4451a5e"
+          },
+          "completeness": {
+            "observed_messages": 3396988,
+            "native_min": 655,
+            "native_max": 3714608,
+            "native_span": 3713954,
+            "missing_positions": 316966,
+            "securities": 418,
+            "births": 574958,
+            "residuals": 31261,
+            "native_window_messages": 2987474,
+            "births_window": 574958,
+            "residuals_window": 31261,
+            "reconstructed_window_messages": 3531171,
+            "cancel_window_known": true,
+            "cutoff_exclusive": "2026-06-30 09:35:00",
+            "completeness_applicable": false,
+            "securities_basis": "all observed equity prefixes",
+            "stock_messages": 3396988,
+            "birth_ratio": 0.16925523434289436
+          },
+          "content_sha256": "0e076629a027d6774d6f1e219dc5b8b0cdae1919f8849d3218094e040e361c6a"
+        }
+      }
+    ],
+    "scientific_sha256": "7d3762a85d4e34a23debe4304ba17280e67e0247150bb5129b06cf6cdf25735a",
+    "sources": [
+      {
+        "table": "order",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/order-complete.json",
+        "sha256": "b660b22001d0c255a4c884bec4dc006f2edcd17a9f5becd213587055939d7d57"
+      },
+      {
+        "table": "trade",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/trade-complete.json",
+        "sha256": "f0355e6eb93c48a9b0dee1a8817ffdc7805bfbde06e8d84764b36936911270e1"
+      },
+      {
+        "table": "cancel",
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/cancel-complete.json",
+        "sha256": "97d0be59f6ccb5b6d2204d34150cb56bb0ba0720c5691c918509b0f568731910"
+      }
+    ]
+  },
+  "index_benchmark_guard": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/index-benchmark_20261011T124324Z_b905b0a7a8344d9fac37b3736078296b.json",
+    "sha256": "5e07d89a30cedf67a686050d780aafaa6beaa6f876874093338b713799330a2d",
+    "exit_code": 0,
+    "resource_usage": {
+      "average_effective_cores": 0.8577551299155288,
+      "cpu_system_seconds": 41.747257,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 104.35806,
+      "cpu_user_seconds": 62.610804,
+      "io_read_bytes": 32768,
+      "io_read_operations": 5194,
+      "io_write_bytes": 67895052,
+      "io_write_operations": 159,
+      "memory_current_end_bytes": 342781952,
+      "memory_peak_bytes": 3247284224,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 121.66416306979954
+    }
+  },
+  "measured_parquet_bytes": 337594439,
+  "full_day_cold_wire_bytes_estimate": 1224433084.4874215,
+  "full_day_cold_fetch_seconds_estimate": 695.4901359553788,
+  "extrapolations": [
+    {
+      "days": 200,
+      "stock_days": 462000,
+      "rows": 3789790000.0,
+      "wire_bytes": 244886616897.4843,
+      "parquet_bytes": 67518887800,
+      "fetch_seconds": 139098.02719107576,
+      "reconstruction_seconds": 195120.9135621786,
+      "observation_pass_seconds": 111484.26086697727,
+      "channel_index_build_and_save_seconds": 19438.984706625342,
+      "sql_count_estimate": 49836.85894743951,
+      "serial_stage_seconds": 270021.27276467835
+    },
+    {
+      "days": 601,
+      "stock_days": 1388310,
+      "rows": 11388318950.0,
+      "wire_bytes": 735884283776.9403,
+      "parquet_bytes": 202894257839,
+      "fetch_seconds": 417989.5717091827,
+      "reconstruction_seconds": 586338.3452543467,
+      "observation_pass_seconds": 335010.2039052667,
+      "channel_index_build_and_save_seconds": 58414.149043409154,
+      "sql_count_estimate": 149759.76113705573,
+      "serial_stage_seconds": 811413.9246578584
+    }
+  ],
+  "method": "linear replication of observed 2026-06-30 load, members, page/checkpoint cost and compression; no historical load stationarity claim",
+  "recommendation": "quarter-balanced 42 stocks x 10 first trading dates (420 stock-days) for next kernel calibration pilot, then independent 200-day development sample after throughput and data qualification review",
+  "budget": {
+    "XSHG": {
+      "query_count": 882,
+      "bytes_read": 8806171135,
+      "read_rows": 304464493,
+      "retained_rows": 213157763,
+      "max_queries": 1200,
+      "max_bytes": 15000000000
+    },
+    "XSHE": {
+      "query_count": 0,
+      "bytes_read": 0,
+      "read_rows": 0,
+      "retained_rows": 0,
+      "max_queries": 50,
+      "max_bytes": 2000000000
+    }
+  },
+  "rq_logical_api_calls": 12
+}

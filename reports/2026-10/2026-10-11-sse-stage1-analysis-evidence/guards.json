@@ -1,0 +1,599 @@
+{
+  "stage1-linux-tests": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/stage1-linux-tests_20261011T121632Z_e23be351c0a04ea9b4f27052fe6e3562.json",
+    "sha256": "51da2d5d08544135ad39de05e09a9af834307d34207892ff522e5397d57bc80a",
+    "exit_code": 0,
+    "termination_reason": null,
+    "resource_usage": {
+      "average_effective_cores": 0.15200069418267095,
+      "cpu_system_seconds": 1.56365,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 25.219868,
+      "cpu_user_seconds": 23.656218,
+      "io_read_bytes": 34234368,
+      "io_read_operations": 29264,
+      "io_write_bytes": 7147520,
+      "io_write_operations": 51378,
+      "memory_current_end_bytes": 313327616,
+      "memory_peak_bytes": 812490752,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 165.91942645795643
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "git_revision": "cf58ac5a80b1a22781fe3f63b7ec69c10e3a32ab",
+    "argv": [
+      "python",
+      "-m",
+      "pytest",
+      "因子/algobench/tests/test_sse_order_flow.py",
+      "因子/algobench/tests/test_sse_channel_sequence.py",
+      "因子/algobench/tests/test_sse_stage1_levels.py",
+      "因子/algobench/tests/test_sse_stage1_metadata.py",
+      "因子/algobench/tests/test_sse_channel_effect.py",
+      "因子/algobench/tests/test_formal_raw_bank_startup.py",
+      "因子/algobench/tests/test_formal_runtime_v2.py",
+      "-q",
+      "--basetemp",
+      "/tmp/wenjie-sse-stage1-pytest-20261011"
+    ]
+  },
+  "channel-analysis": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/channel-analysis_20261011T123800Z_cdd8b9e0d9ff47e281cddc0cb0613a43.json",
+    "sha256": "56e13a4700119ba71e0c0eb73db4c30557fc8457f154865fb23f1a21763553c3",
+    "exit_code": 0,
+    "termination_reason": null,
+    "resource_usage": {
+      "average_effective_cores": 0.03249153572495765,
+      "cpu_system_seconds": 0.497212,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 2.720057,
+      "cpu_user_seconds": 2.222846,
+      "io_read_bytes": 122880,
+      "io_read_operations": 7853,
+      "io_write_bytes": 2470998,
+      "io_write_operations": 1258,
+      "memory_current_end_bytes": 196759552,
+      "memory_peak_bytes": 427679744,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 83.71586443390697
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "git_revision": "713a6a9ecead4b7578a0ead3db88a0aff3120929",
+    "argv": [
+      "python",
+      "scripts/analyze_sse_stage1.py",
+      "--observations-only"
+    ]
+  },
+  "index-benchmark": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/index-benchmark_20261011T124324Z_b905b0a7a8344d9fac37b3736078296b.json",
+    "sha256": "5e07d89a30cedf67a686050d780aafaa6beaa6f876874093338b713799330a2d",
+    "exit_code": 0,
+    "termination_reason": null,
+    "resource_usage": {
+      "average_effective_cores": 0.8577551299155288,
+      "cpu_system_seconds": 41.747257,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 104.35806,
+      "cpu_user_seconds": 62.610804,
+      "io_read_bytes": 32768,
+      "io_read_operations": 5194,
+      "io_write_bytes": 67895052,
+      "io_write_operations": 159,
+      "memory_current_end_bytes": 342781952,
+      "memory_peak_bytes": 3247284224,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 121.66416306979954
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "git_revision": "09fe1a6c3a89c06a08ee40272c52358c849c3651",
+    "argv": [
+      "python",
+      "scripts/benchmark_sse_stage1_index.py"
+    ]
+  },
+  "stage1-analysis": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/stage1-analysis_20261011T124553Z_e1e38ef7059c4419aae55ab081a7e400.json",
+    "sha256": "dfab8ddc146180f4878ce701fb979cc6bbf704ce46f002296a6f99c7f110b727",
+    "exit_code": 1,
+    "termination_reason": "command_nonzero_exit",
+    "resource_usage": {
+      "average_effective_cores": 0.0926646897029214,
+      "cpu_system_seconds": 0.619394,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 3.688716,
+      "cpu_user_seconds": 3.069322,
+      "io_read_bytes": 139264,
+      "io_read_operations": 8090,
+      "io_write_bytes": 2470998,
+      "io_write_operations": 1295,
+      "memory_current_end_bytes": 200925184,
+      "memory_peak_bytes": 431403008,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 39.80713702086359
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "git_revision": "09fe1a6c3a89c06a08ee40272c52358c849c3651",
+    "argv": [
+      "python",
+      "scripts/analyze_sse_stage1.py"
+    ]
+  },
+  "stage1-analysis-final": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/stage1-analysis-final_20261011T124853Z_67aba767f9ff4ec0b2a11c68f71c57b0.json",
+    "sha256": "9d04e2e44260781bd1942e4219188b19091792cfe11501a1861d0c9d4be81ed8",
+    "exit_code": 0,
+    "termination_reason": null,
+    "resource_usage": {
+      "average_effective_cores": 0.0416713019475928,
+      "cpu_system_seconds": 0.403716,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 2.448007,
+      "cpu_user_seconds": 2.044291,
+      "io_read_bytes": 24576,
+      "io_read_operations": 8042,
+      "io_write_bytes": 2552882,
+      "io_write_operations": 1257,
+      "memory_current_end_bytes": 199094272,
+      "memory_peak_bytes": 430178304,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 58.74563273973763
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "git_revision": "feb8ff47536cac0461d0e69c833096c0f08cf594",
+    "argv": [
+      "python",
+      "scripts/analyze_sse_stage1.py"
+    ]
+  },
+  "stage1-kappa-tests": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/stage1-kappa-tests_20261011T125023Z_d1ef7cd24b2f47fa86ab6a361f126798.json",
+    "sha256": "52ac0ab0ea4186903660c6edcc45b88a5bfef667d603142bddb58fdf6b50db85",
+    "exit_code": 0,
+    "termination_reason": null,
+    "resource_usage": {
+      "average_effective_cores": 0.05937053202439499,
+      "cpu_system_seconds": 0.377308,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 2.945085,
+      "cpu_user_seconds": 2.567777,
+      "io_read_bytes": 917504,
+      "io_read_operations": 8656,
+      "io_write_bytes": 786432,
+      "io_write_operations": 113,
+      "memory_current_end_bytes": 193339392,
+      "memory_peak_bytes": 364617728,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 49.60516437329352
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "git_revision": "feb8ff47536cac0461d0e69c833096c0f08cf594",
+    "argv": [
+      "python",
+      "-m",
+      "pytest",
+      "因子/algobench/tests/test_sse_channel_effect.py",
+      "因子/algobench/tests/test_sse_stage1_levels.py",
+      "-q",
+      "--basetemp",
+      "/tmp/wenjie-sse-stage1-kappa-tests-20261011"
+    ]
+  },
+  "level1-reconstruction": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/level1-reconstruction_20261011T112832Z_ed69983867e14b3386e173ac5228e8bc.json",
+    "sha256": "4f786e6afc16475320e19a1a75b6e15af7a5e50ee1d78ff3316066d0ea134303",
+    "exit_code": 0,
+    "termination_reason": null,
+    "resource_usage": {
+      "average_effective_cores": 0.05784992625407214,
+      "cpu_system_seconds": 0.357648,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 2.157484,
+      "cpu_user_seconds": 1.799836,
+      "io_read_bytes": 1302528,
+      "io_read_operations": 3346,
+      "io_write_bytes": 33871,
+      "io_write_operations": 272,
+      "memory_current_end_bytes": 129523712,
+      "memory_peak_bytes": 541315072,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 37.29449870903045
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "git_revision": "2fcc6791168a185987c05ae16b34af798f20a874",
+    "argv": [
+      "python",
+      "scripts/run_sse_stage1_levels.py",
+      "--level",
+      "1",
+      "--workers",
+      "1"
+    ]
+  },
+  "level2-reconstruction": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/level2-reconstruction_20261011T113020Z_20dd54451aa6403d87c7326b78417f80.json",
+    "sha256": "14914688314da488993a4196cdda601689af54ab6573e0ce1966e8ad28df64f5",
+    "exit_code": 0,
+    "termination_reason": null,
+    "resource_usage": {
+      "average_effective_cores": 0.8212339273985686,
+      "cpu_system_seconds": 0.888157,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 23.934315,
+      "cpu_user_seconds": 23.046157,
+      "io_read_bytes": 24576,
+      "io_read_operations": 4603,
+      "io_write_bytes": 117460,
+      "io_write_operations": 591,
+      "memory_current_end_bytes": 134156288,
+      "memory_peak_bytes": 1092816896,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 29.14433293789625
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "git_revision": "211a7e87ef557932ca1f1f88a49889dc6db95d52",
+    "argv": [
+      "python",
+      "scripts/run_sse_stage1_levels.py",
+      "--level",
+      "2",
+      "--workers",
+      "4"
+    ]
+  },
+  "level3-reconstruction": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/level3-reconstruction_20261011T113202Z_abee8180ca8e4c5585c14c0396350231.json",
+    "sha256": "aa681c9cbea9980cbf2ffb905cf3c0551149ec7e3dfc50cb55e3d06a6de62c0f",
+    "exit_code": 0,
+    "termination_reason": null,
+    "resource_usage": {
+      "average_effective_cores": 1.1518344444466089,
+      "cpu_system_seconds": 2.150527,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 61.389448,
+      "cpu_user_seconds": 59.238922,
+      "io_read_bytes": 0,
+      "io_read_operations": 7667,
+      "io_write_bytes": 445454,
+      "io_write_operations": 1405,
+      "memory_current_end_bytes": 130383872,
+      "memory_peak_bytes": 1754644480,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 53.29711079224944
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "git_revision": "c7d8f8eee8af741bb5f04d9008ba005478549be7",
+    "argv": [
+      "python",
+      "scripts/run_sse_stage1_levels.py",
+      "--level",
+      "3",
+      "--workers",
+      "8"
+    ]
+  },
+  "level4-reconstruction": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/level4-reconstruction_20261011T113439Z_6e8e1a3c0793495496c7c9ef46350948.json",
+    "sha256": "643169eb67e27fc8e1c3f99cfc64852822dae2e46c63a3a6bc06a36922015727",
+    "exit_code": 0,
+    "termination_reason": null,
+    "resource_usage": {
+      "average_effective_cores": 1.0142441385337686,
+      "cpu_system_seconds": 32.069497,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 1695.870441,
+      "cpu_user_seconds": 1663.800945,
+      "io_read_bytes": 49152,
+      "io_read_operations": 680407,
+      "io_write_bytes": 670359040,
+      "io_write_operations": 676283,
+      "memory_current_end_bytes": 276893696,
+      "memory_peak_bytes": 4938338304,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 1672.0534796006978
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "git_revision": "8ffed3d76ac13d9a14e36055e9114767b07490df",
+    "argv": [
+      "python",
+      "scripts/run_sse_stage1_levels.py",
+      "--level",
+      "4",
+      "--workers",
+      "12",
+      "--sql-concurrency",
+      "3",
+      "--fetch"
+    ]
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "no_messages": [
+    {
+      "date": "2026-06-30",
+      "code": "600193",
+      "is_suspended": null,
+      "missing_reason": ""
+    },
+    {
+      "date": "2026-06-30",
+      "code": "600608",
+      "is_suspended": null,
+      "missing_reason": ""
+    },
+    {
+      "date": "2026-06-30",
+      "code": "600892",
+      "is_suspended": null,
+      "missing_reason": ""
+    },
+    {
+      "date": "2026-06-30",
+      "code": "601369",
+      "is_suspended": null,
+      "missing_reason": ""
+    },
+    {
+      "date": "2026-06-30",
+      "code": "603001",
+      "is_suspended": null,
+      "missing_reason": ""
+    },
+    {
+      "date": "2026-06-30",
+      "code": "603137",
+      "is_suspended": null,
+      "missing_reason": ""
+    },
+    {
+      "date": "2026-06-30",
+      "code": "603389",
+      "is_suspended": null,
+      "missing_reason": ""
+    },
+    {
+      "date": "2026-06-30",
+      "code": "603580",
+      "is_suspended": null,
+      "missing_reason": ""
+    },
+    {
+      "date": "2026-06-30",
+      "code": "603722",
+      "is_suspended": null,
+      "missing_reason": ""
+    },
+    {
+      "date": "2026-06-30",
+      "code": "603789",
+      "is_suspended": null,
+      "missing_reason": ""
+    },
+    {
+      "date": "2026-06-30",
+      "code": "605081",
+      "is_suspended": null,
+      "missing_reason": ""
+    },
+    {
+      "date": "2026-06-30",
+      "code": "688072",
+      "is_suspended": null,
+      "missing_reason": ""
+    },
+    {
+      "date": "2026-06-30",
+      "code": "688121",
+      "is_suspended": null,
+      "missing_reason": ""
+    },
+    {
+      "date": "2026-06-30",
+      "code": "688260",
+      "is_suspended": null,
+      "missing_reason": ""
+    }
+  ],
+  "no_messages_suspended": 0,
+  "status_counts": {
+    "level3": {
+      "ok": 84
+    },
+    "level4": {
+      "ok": 2296,
+      "no_messages": 14
+    },
+    "XSHE-R10": {
+      "ok": 2889,
+      "no_messages": 5
+    }
+  }
+}

@@ -65,6 +65,17 @@
     "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/XSHE-R10-observations_20261011T123242Z_8b0b06d3089e453cbd7a3c5d090cb9f3.json",
     "sha256": "d7cefca371d7ad5f82c8844df45bd4c7664fc4d477526419a51b71d37a207289",
     "exit_code": 0,
+    "git_revision": "d864f3341142e5daf8c2bde17eef76fbc330a0fc",
+    "argv": [
+      "python",
+      "scripts/run_sse_stage1_levels.py",
+      "--level",
+      "4",
+      "--workers",
+      "12",
+      "--observe",
+      "--szse-cache"
+    ],
     "resource_usage": {
       "average_effective_cores": 2.382599861673625,
       "cpu_system_seconds": 16.770357,

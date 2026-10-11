@@ -1,0 +1,894 @@
+{
+  "level3": {
+    "theta_wall_seconds": {
+      "stock_days": 84,
+      "median_present": 84,
+      "median_missing": 0,
+      "quantiles": {
+        "0": 0.18,
+        "0.1": 1.0895,
+        "0.25": 1.2925,
+        "0.5": 1.54,
+        "0.75": 1.7275,
+        "0.9": 2.0580000000000003,
+        "1": 2.93
+      },
+      "candidate_counts": {
+        "positive": 3786978,
+        "zero": 221265,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 0.944797508534288,
+        "zero": 0.05520249146571203,
+        "missing": 0.0
+      }
+    },
+    "theta_events": {
+      "stock_days": 84,
+      "median_present": 84,
+      "median_missing": 0,
+      "quantiles": {
+        "0": 886.5,
+        "0.1": 4995.95,
+        "0.25": 7121.625,
+        "0.5": 11522.0,
+        "0.75": 22467.5,
+        "0.9": 25424.4,
+        "1": 27750.0
+      },
+      "candidate_counts": {
+        "positive": 4005297,
+        "zero": 2946,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 0.9992650146211195,
+        "zero": 0.0007349853788804721,
+        "missing": 0.0
+      }
+    },
+    "theta_qty": {
+      "stock_days": 84,
+      "median_present": 83,
+      "median_missing": 1,
+      "quantiles": {
+        "0": 0.013423020332140769,
+        "0.1": 0.043547023425223735,
+        "0.25": 0.05618281707378081,
+        "0.5": 0.06829308130973984,
+        "0.75": 0.0769610411361284,
+        "0.9": 0.0870113769896297,
+        "1": 0.09531017980432493
+      },
+      "candidate_counts": {
+        "positive": 283833,
+        "zero": 3724410,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 0.07081232350433843,
+        "zero": 0.9291876764956616,
+        "missing": 0.0
+      }
+    },
+    "theta_price_ticks": {
+      "stock_days": 84,
+      "median_present": 84,
+      "median_missing": 0,
+      "quantiles": {
+        "0": 1.0,
+        "0.1": 1.0,
+        "0.25": 2.0,
+        "0.5": 5.0,
+        "0.75": 12.25,
+        "0.9": 34.500000000000014,
+        "1": 766.0
+      },
+      "candidate_counts": {
+        "positive": 3197576,
+        "zero": 248247,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 0.9279571237408306,
+        "zero": 0.07204287625916944,
+        "missing": 0.0
+      }
+    },
+    "theta_bbo_ticks": {
+      "stock_days": 84,
+      "median_present": 84,
+      "median_missing": 0,
+      "quantiles": {
+        "0": 1.0,
+        "0.1": 1.0,
+        "0.25": 2.0,
+        "0.5": 3.0,
+        "0.75": 10.25,
+        "0.9": 34.90000000000002,
+        "1": 402.0
+      },
+      "candidate_counts": {
+        "positive": 3445823,
+        "zero": 0,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 1.0,
+        "zero": 0.0,
+        "missing": 0.0
+      }
+    },
+    "theta_marketability_ticks": {
+      "stock_days": 84,
+      "median_present": 0,
+      "median_missing": 84,
+      "quantiles": {},
+      "candidate_counts": {
+        "positive": 0,
+        "zero": 562420,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 0.0,
+        "zero": 1.0,
+        "missing": 0.0
+      }
+    },
+    "theta_events_native": {
+      "stock_days": 84,
+      "median_present": 84,
+      "median_missing": 0,
+      "quantiles": {
+        "0": 830.5,
+        "0.1": 4421.1,
+        "0.25": 6257.125,
+        "0.5": 10786.5,
+        "0.75": 20595.25,
+        "0.9": 23235.45,
+        "1": 25550.0
+      },
+      "candidate_counts": {
+        "positive": 4005382,
+        "zero": 2861,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 0.9992862209202387,
+        "zero": 0.0007137790797613817,
+        "missing": 0.0
+      }
+    },
+    "theta_events_v2": {
+      "stock_days": 84,
+      "median_present": 84,
+      "median_missing": 0,
+      "quantiles": {
+        "0": 1992.0,
+        "0.1": 9600.4,
+        "0.25": 13345.25,
+        "0.5": 20042.25,
+        "0.75": 28325.75,
+        "0.9": 32286.75,
+        "1": 36465.0
+      },
+      "candidate_counts": {
+        "positive": 4007411,
+        "zero": 832,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 0.9997924277545049,
+        "zero": 0.00020757224549509598,
+        "missing": 0.0
+      }
+    }
+  },
+  "level4": {
+    "theta_wall_seconds": {
+      "stock_days": 2310,
+      "median_present": 2289,
+      "median_missing": 21,
+      "quantiles": {
+        "0": 0.11,
+        "0.1": 1.429,
+        "0.25": 1.57,
+        "0.5": 1.74,
+        "0.75": 1.99,
+        "0.9": 2.39,
+        "1": 3.06
+      },
+      "candidate_counts": {
+        "positive": 166295832,
+        "zero": 4805568,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 0.9719139177119532,
+        "zero": 0.028086082288046738,
+        "missing": 0.0
+      }
+    },
+    "theta_events": {
+      "stock_days": 2310,
+      "median_present": 2289,
+      "median_missing": 21,
+      "quantiles": {
+        "0": 518.0,
+        "0.1": 12087.0,
+        "0.25": 18468.0,
+        "0.5": 22045.5,
+        "0.75": 24748.0,
+        "0.9": 27223.400000000005,
+        "1": 52043.0
+      },
+      "candidate_counts": {
+        "positive": 171068231,
+        "zero": 33169,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 0.9998061441928587,
+        "zero": 0.00019385580714126243,
+        "missing": 0.0
+      }
+    },
+    "theta_qty": {
+      "stock_days": 2310,
+      "median_present": 2272,
+      "median_missing": 38,
+      "quantiles": {
+        "0": 0.0020345886977874567,
+        "0.1": 0.04401688541677426,
+        "0.25": 0.053164155423718995,
+        "0.5": 0.06899287148695142,
+        "0.75": 0.07553450664492511,
+        "0.9": 0.08352704233158303,
+        "1": 0.09531017980432493
+      },
+      "candidate_counts": {
+        "positive": 5778351,
+        "zero": 165323049,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 0.03377150040852968,
+        "zero": 0.9662284995914703,
+        "missing": 0.0
+      }
+    },
+    "theta_price_ticks": {
+      "stock_days": 2310,
+      "median_present": 2287,
+      "median_missing": 23,
+      "quantiles": {
+        "0": 1.0,
+        "0.1": 1.0,
+        "0.25": 2.0,
+        "0.5": 4.0,
+        "0.75": 11.0,
+        "0.9": 30.40000000000009,
+        "1": 1500.0
+      },
+      "candidate_counts": {
+        "positive": 133829002,
+        "zero": 9345082,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 0.9347292349361216,
+        "zero": 0.06527076506387847,
+        "missing": 0.0
+      }
+    },
+    "theta_bbo_ticks": {
+      "stock_days": 2310,
+      "median_present": 2289,
+      "median_missing": 21,
+      "quantiles": {
+        "0": 1.0,
+        "0.1": 1.0,
+        "0.25": 2.0,
+        "0.5": 4.0,
+        "0.75": 10.0,
+        "0.9": 25.0,
+        "1": 1802.0
+      },
+      "candidate_counts": {
+        "positive": 143174084,
+        "zero": 0,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 1.0,
+        "zero": 0.0,
+        "missing": 0.0
+      }
+    },
+    "theta_marketability_ticks": {
+      "stock_days": 2310,
+      "median_present": 0,
+      "median_missing": 2310,
+      "quantiles": {},
+      "candidate_counts": {
+        "positive": 0,
+        "zero": 27927316,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 0.0,
+        "zero": 1.0,
+        "missing": 0.0
+      }
+    },
+    "theta_events_native": {
+      "stock_days": 2310,
+      "median_present": 2289,
+      "median_missing": 21,
+      "quantiles": {
+        "0": 516.0,
+        "0.1": 11882.800000000001,
+        "0.25": 16951.5,
+        "0.5": 20142.0,
+        "0.75": 22638.0,
+        "0.9": 24994.0,
+        "1": 46850.0
+      },
+      "candidate_counts": {
+        "positive": 171069829,
+        "zero": 31571,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 0.9998154836839441,
+        "zero": 0.00018451631605585927,
+        "missing": 0.0
+      }
+    },
+    "theta_events_v2": {
+      "stock_days": 2310,
+      "median_present": 2289,
+      "median_missing": 21,
+      "quantiles": {
+        "0": 776.0,
+        "0.1": 21213.6,
+        "0.25": 25084.5,
+        "0.5": 28264.0,
+        "0.75": 31666.0,
+        "0.9": 35198.400000000016,
+        "1": 66023.5
+      },
+      "candidate_counts": {
+        "positive": 171084505,
+        "zero": 16895,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 0.9999012573830489,
+        "zero": 9.874261695111788e-05,
+        "missing": 0.0
+      }
+    }
+  },
+  "XSHE-R10": {
+    "theta_wall_seconds": {
+      "stock_days": 2894,
+      "median_present": 2879,
+      "median_missing": 15,
+      "quantiles": {
+        "0": 0.010000000000000009,
+        "0.1": 1.1,
+        "0.25": 1.33,
+        "0.5": 1.46,
+        "0.75": 1.5699999999999998,
+        "0.9": 1.7910000000000015,
+        "1": 3.07
+      },
+      "candidate_counts": {
+        "positive": 117552659,
+        "zero": 887582,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 0.9925060773896939,
+        "zero": 0.00749392261030607,
+        "missing": 0.0
+      }
+    },
+    "theta_events": {
+      "stock_days": 2894,
+      "median_present": 2879,
+      "median_missing": 15,
+      "quantiles": {
+        "0": 288.5,
+        "0.1": 17967.8,
+        "0.25": 21926.25,
+        "0.5": 26051.0,
+        "0.75": 30043.0,
+        "0.9": 34345.200000000004,
+        "1": 241195.0
+      },
+      "candidate_counts": {
+        "positive": 118417760,
+        "zero": 22481,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 0.9998101912001344,
+        "zero": 0.00018980879986557947,
+        "missing": 0.0
+      }
+    },
+    "theta_qty": {
+      "stock_days": 2894,
+      "median_present": 2832,
+      "median_missing": 62,
+      "quantiles": {
+        "0": 0.009950330853168092,
+        "0.1": 0.05715841383994862,
+        "0.25": 0.06453852113757116,
+        "0.5": 0.07410797215372183,
+        "0.75": 0.08004270767353636,
+        "0.9": 0.0870113769896297,
+        "1": 0.09531017980432493
+      },
+      "candidate_counts": {
+        "positive": 5278894,
+        "zero": 113161347,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 0.04457010518916455,
+        "zero": 0.9554298948108354,
+        "missing": 0.0
+      }
+    },
+    "theta_price_ticks": {
+      "stock_days": 2894,
+      "median_present": 2870,
+      "median_missing": 24,
+      "quantiles": {
+        "0": 1.0,
+        "0.1": 2.0,
+        "0.25": 2.0,
+        "0.5": 4.0,
+        "0.75": 10.0,
+        "0.9": 21.0,
+        "1": 405.0
+      },
+      "candidate_counts": {
+        "positive": 84815643,
+        "zero": 5432005,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 0.9398100103395493,
+        "zero": 0.06018998966045076,
+        "missing": 0.0
+      }
+    },
+    "theta_bbo_ticks": {
+      "stock_days": 2894,
+      "median_present": 2872,
+      "median_missing": 22,
+      "quantiles": {
+        "0": 1.0,
+        "0.1": 1.0,
+        "0.25": 2.0,
+        "0.5": 3.0,
+        "0.75": 8.0,
+        "0.9": 17.0,
+        "1": 270.0
+      },
+      "candidate_counts": {
+        "positive": 90247648,
+        "zero": 0,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 1.0,
+        "zero": 0.0,
+        "missing": 0.0
+      }
+    },
+    "theta_marketability_ticks": {
+      "stock_days": 2894,
+      "median_present": 452,
+      "median_missing": 2442,
+      "quantiles": {
+        "0": 1.0,
+        "0.1": 1.0,
+        "0.25": 1.0,
+        "0.5": 3.75,
+        "0.75": 13.0,
+        "0.9": 37.0,
+        "1": 666.0
+      },
+      "candidate_counts": {
+        "positive": 14227,
+        "zero": 28178366,
+        "missing": 0
+      },
+      "candidate_proportions": {
+        "positive": 0.0005046360936008973,
+        "zero": 0.9994953639063991,
+        "missing": 0.0
+      }
+    }
+  },
+  "level3_by_date": {
+    "2024-01-02": {
+      "theta_wall_seconds": {
+        "stock_days": 42,
+        "median_present": 42,
+        "median_missing": 0,
+        "quantiles": {
+          "0": 0.18,
+          "0.1": 0.9805,
+          "0.25": 1.19375,
+          "0.5": 1.355,
+          "0.75": 1.525,
+          "0.9": 1.589,
+          "1": 2.16
+        },
+        "candidate_counts": {
+          "positive": 412658,
+          "zero": 12750,
+          "missing": 0
+        },
+        "candidate_proportions": {
+          "positive": 0.9700287723785166,
+          "zero": 0.029971227621483375,
+          "missing": 0.0
+        }
+      },
+      "theta_events": {
+        "stock_days": 42,
+        "median_present": 42,
+        "median_missing": 0,
+        "quantiles": {
+          "0": 886.5,
+          "0.1": 3735.45,
+          "0.25": 5192.75,
+          "0.5": 7073.25,
+          "0.75": 9897.25,
+          "0.9": 10457.5,
+          "1": 20991.5
+        },
+        "candidate_counts": {
+          "positive": 423651,
+          "zero": 1757,
+          "missing": 0
+        },
+        "candidate_proportions": {
+          "positive": 0.9958698472995337,
+          "zero": 0.004130152700466376,
+          "missing": 0.0
+        }
+      },
+      "theta_qty": {
+        "stock_days": 42,
+        "median_present": 41,
+        "median_missing": 1,
+        "quantiles": {
+          "0": 0.013423020332140769,
+          "0.1": 0.035627177643151035,
+          "0.25": 0.05268025782891314,
+          "0.5": 0.06899287148695142,
+          "0.75": 0.07410797215372183,
+          "0.9": 0.0870113769896297,
+          "1": 0.09531017980432493
+        },
+        "candidate_counts": {
+          "positive": 87767,
+          "zero": 337641,
+          "missing": 0
+        },
+        "candidate_proportions": {
+          "positive": 0.20631252820821422,
+          "zero": 0.7936874717917858,
+          "missing": 0.0
+        }
+      },
+      "theta_price_ticks": {
+        "stock_days": 42,
+        "median_present": 42,
+        "median_missing": 0,
+        "quantiles": {
+          "0": 1.0,
+          "0.1": 1.0,
+          "0.25": 2.0,
+          "0.5": 5.0,
+          "0.75": 8.75,
+          "0.9": 14.899999999999999,
+          "1": 386.0
+        },
+        "candidate_counts": {
+          "positive": 292613,
+          "zero": 33939,
+          "missing": 0
+        },
+        "candidate_proportions": {
+          "positive": 0.8960686200053897,
+          "zero": 0.10393137999461036,
+          "missing": 0.0
+        }
+      },
+      "theta_bbo_ticks": {
+        "stock_days": 42,
+        "median_present": 42,
+        "median_missing": 0,
+        "quantiles": {
+          "0": 1.0,
+          "0.1": 1.0,
+          "0.25": 2.0,
+          "0.5": 3.0,
+          "0.75": 8.75,
+          "0.9": 23.29999999999999,
+          "1": 222.0
+        },
+        "candidate_counts": {
+          "positive": 326552,
+          "zero": 0,
+          "missing": 0
+        },
+        "candidate_proportions": {
+          "positive": 1.0,
+          "zero": 0.0,
+          "missing": 0.0
+        }
+      },
+      "theta_marketability_ticks": {
+        "stock_days": 42,
+        "median_present": 0,
+        "median_missing": 42,
+        "quantiles": {},
+        "candidate_counts": {
+          "positive": 0,
+          "zero": 98856,
+          "missing": 0
+        },
+        "candidate_proportions": {
+          "positive": 0.0,
+          "zero": 1.0,
+          "missing": 0.0
+        }
+      },
+      "theta_events_native": {
+        "stock_days": 42,
+        "median_present": 42,
+        "median_missing": 0,
+        "quantiles": {
+          "0": 830.5,
+          "0.1": 3377.2,
+          "0.25": 4750.0,
+          "0.5": 6209.75,
+          "0.75": 8909.0,
+          "0.9": 9196.7,
+          "1": 18440.0
+        },
+        "candidate_counts": {
+          "positive": 423689,
+          "zero": 1719,
+          "missing": 0
+        },
+        "candidate_proportions": {
+          "positive": 0.9959591733112683,
+          "zero": 0.004040826688731759,
+          "missing": 0.0
+        }
+      },
+      "theta_events_v2": {
+        "stock_days": 42,
+        "median_present": 42,
+        "median_missing": 0,
+        "quantiles": {
+          "0": 1992.0,
+          "0.1": 7432.35,
+          "0.25": 9897.625,
+          "0.5": 13343.5,
+          "0.75": 16625.0,
+          "0.9": 18540.649999999998,
+          "1": 30564.0
+        },
+        "candidate_counts": {
+          "positive": 425312,
+          "zero": 96,
+          "missing": 0
+        },
+        "candidate_proportions": {
+          "positive": 0.9997743342861442,
+          "zero": 0.00022566571385587483,
+          "missing": 0.0
+        }
+      }
+    },
+    "2026-06-30": {
+      "theta_wall_seconds": {
+        "stock_days": 42,
+        "median_present": 42,
+        "median_missing": 0,
+        "quantiles": {
+          "0": 1.03,
+          "0.1": 1.3925,
+          "0.25": 1.5525,
+          "0.5": 1.71,
+          "0.75": 1.9875,
+          "0.9": 2.395,
+          "1": 2.93
+        },
+        "candidate_counts": {
+          "positive": 3374320,
+          "zero": 208515,
+          "missing": 0
+        },
+        "candidate_proportions": {
+          "positive": 0.9418016738141723,
+          "zero": 0.0581983261858277,
+          "missing": 0.0
+        }
+      },
+      "theta_events": {
+        "stock_days": 42,
+        "median_present": 42,
+        "median_missing": 0,
+        "quantiles": {
+          "0": 7547.0,
+          "0.1": 15089.450000000003,
+          "0.25": 19092.5,
+          "0.5": 22474.0,
+          "0.75": 25156.875,
+          "0.9": 26235.5,
+          "1": 27750.0
+        },
+        "candidate_counts": {
+          "positive": 3581646,
+          "zero": 1189,
+          "missing": 0
+        },
+        "candidate_proportions": {
+          "positive": 0.999668139894804,
+          "zero": 0.0003318601051960249,
+          "missing": 0.0
+        }
+      },
+      "theta_qty": {
+        "stock_days": 42,
+        "median_present": 42,
+        "median_missing": 0,
+        "quantiles": {
+          "0": 0.025317807984289786,
+          "0.1": 0.04879016416943204,
+          "0.25": 0.05711326730383857,
+          "0.5": 0.06641580122365551,
+          "0.75": 0.0777860655375343,
+          "0.9": 0.08631451005802035,
+          "1": 0.09531017980432493
+        },
+        "candidate_counts": {
+          "positive": 196066,
+          "zero": 3386769,
+          "missing": 0
+        },
+        "candidate_proportions": {
+          "positive": 0.05472370343596621,
+          "zero": 0.9452762965640338,
+          "missing": 0.0
+        }
+      },
+      "theta_price_ticks": {
+        "stock_days": 42,
+        "median_present": 42,
+        "median_missing": 0,
+        "quantiles": {
+          "0": 1.0,
+          "0.1": 2.0,
+          "0.25": 3.0,
+          "0.5": 6.0,
+          "0.75": 19.5,
+          "0.9": 62.49999999999999,
+          "1": 766.0
+        },
+        "candidate_counts": {
+          "positive": 2904963,
+          "zero": 214308,
+          "missing": 0
+        },
+        "candidate_proportions": {
+          "positive": 0.9312954853874511,
+          "zero": 0.0687045146125489,
+          "missing": 0.0
+        }
+      },
+      "theta_bbo_ticks": {
+        "stock_days": 42,
+        "median_present": 42,
+        "median_missing": 0,
+        "quantiles": {
+          "0": 1.0,
+          "0.1": 1.0,
+          "0.25": 2.0,
+          "0.5": 4.0,
+          "0.75": 10.75,
+          "0.9": 40.9,
+          "1": 402.0
+        },
+        "candidate_counts": {
+          "positive": 3119271,
+          "zero": 0,
+          "missing": 0
+        },
+        "candidate_proportions": {
+          "positive": 1.0,
+          "zero": 0.0,
+          "missing": 0.0
+        }
+      },
+      "theta_marketability_ticks": {
+        "stock_days": 42,
+        "median_present": 0,
+        "median_missing": 42,
+        "quantiles": {},
+        "candidate_counts": {
+          "positive": 0,
+          "zero": 463564,
+          "missing": 0
+        },
+        "candidate_proportions": {
+          "positive": 0.0,
+          "zero": 1.0,
+          "missing": 0.0
+        }
+      },
+      "theta_events_native": {
+        "stock_days": 42,
+        "median_present": 42,
+        "median_missing": 0,
+        "quantiles": {
+          "0": 7629.0,
+          "0.1": 13699.7,
+          "0.25": 17475.5,
+          "0.5": 20606.5,
+          "0.75": 23068.0,
+          "0.9": 24074.2,
+          "1": 25550.0
+        },
+        "candidate_counts": {
+          "positive": 3581693,
+          "zero": 1142,
+          "missing": 0
+        },
+        "candidate_proportions": {
+          "positive": 0.9996812579982053,
+          "zero": 0.0003187420017946682,
+          "missing": 0.0
+        }
+      },
+      "theta_events_v2": {
+        "stock_days": 42,
+        "median_present": 42,
+        "median_missing": 0,
+        "quantiles": {
+          "0": 13403.0,
+          "0.1": 22755.7,
+          "0.25": 25296.125,
+          "0.5": 27789.0,
+          "0.75": 31713.5,
+          "0.9": 33727.3,
+          "1": 36465.0
+        },
+        "candidate_counts": {
+          "positive": 3582099,
+          "zero": 736,
+          "missing": 0
+        },
+        "candidate_proportions": {
+          "positive": 0.9997945760829064,
+          "zero": 0.0002054239170935865,
+          "missing": 0.0
+        }
+      }
+    }
+  }
+}

@@ -67,6 +67,16 @@
     "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/level4-observations_20261011T122146Z_f0835169f869411695832bedb71ce6ba.json",
     "sha256": "ff133de6276410e1f22371d86521a7414c3463223f2c147a877833b16d340e04",
     "exit_code": 0,
+    "git_revision": "287e5dffc226a492e25a434780db10c8273f394f",
+    "argv": [
+      "python",
+      "scripts/run_sse_stage1_levels.py",
+      "--level",
+      "4",
+      "--workers",
+      "12",
+      "--observe"
+    ],
     "resource_usage": {
       "average_effective_cores": 3.0554653056816536,
       "cpu_system_seconds": 14.566609,
