@@ -1,0 +1,1 @@
+POST http://core:8080/api/v1/authentication/super-connection-token/secret/ failed, get code: 429, {"detail":"请求超过了限速。 Expected available in 5 seconds.","code":"throttled"}
