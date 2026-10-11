@@ -1,0 +1,58 @@
+{
+  "date_count_r19": 200,
+  "date_count_new": 601,
+  "counts": [
+    {
+      "stage": "episode",
+      "eligible_r19": {
+        "episode_event_gate": 475470526,
+        "episode_wall_seconds": 340318124
+      },
+      "eligible_new": {
+        "episode_event_gate": 1421434317,
+        "episode_wall_seconds": 1019649527
+      },
+      "stock_days_r19": 570599,
+      "stock_days_new": 1714613
+    },
+    {
+      "stage": "anchor",
+      "eligible_r19": {
+        "price_upper_ticks": 498375949,
+        "search_event_gate": 643091104,
+        "search_wall_seconds": 643091104
+      },
+      "eligible_new": {
+        "price_upper_ticks": 1491624880,
+        "search_event_gate": 1923377377,
+        "search_wall_seconds": 1923377377
+      },
+      "stock_days_r19": 570599,
+      "stock_days_new": 1714613
+    },
+    {
+      "stage": "cost",
+      "eligible_r19": {
+        "lambda40": 643040720
+      },
+      "eligible_new": {
+        "lambda40": 1923225611
+      },
+      "stock_days_r19": 570599,
+      "stock_days_new": 1714613
+    },
+    {
+      "stage": "match_1",
+      "eligible_r19": {
+        "theta40_L": 339333743
+      },
+      "eligible_new": {
+        "theta40_L": 1026652211
+      },
+      "stock_days_r19": 570599,
+      "stock_days_new": 1714613
+    }
+  ],
+  "all_receipt_content_hashes_verified": true,
+  "raw_support_arrays_rehashed": false
+}

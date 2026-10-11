@@ -1,0 +1,873 @@
+{
+  "groups": {
+    "f16_priority_scales": {
+      "new": {
+        "f16.price_priority_ticks": {
+          "eligible_dates": 601,
+          "eligible_observations": 677283241,
+          "eligible_stock_days": 1702740,
+          "merged_support_sha256": "e80de23693d517afef2d77e91303ac97730bcca62149b3765bd4319c8ad5f1af",
+          "missing_dates": 0,
+          "missing_stock_days": 16872,
+          "mode": "exact_sorted_runs",
+          "support_count": 17954,
+          "total_weight": 1.0
+        },
+        "f16.queue_improvement_ratio": {
+          "eligible_dates": 601,
+          "eligible_observations": 8998792,
+          "eligible_stock_days": 1388483,
+          "merged_support_sha256": "5301e679854bc99127581942992356189bd09f642e851b9756d19eb791344818",
+          "missing_dates": 0,
+          "missing_stock_days": 331129,
+          "mode": "exact_sorted_runs",
+          "support_count": 1183472,
+          "total_weight": 1.0
+        }
+      },
+      "new_fallback_counts": {},
+      "r19": {
+        "f16.price_priority_ticks": {
+          "eligible_dates": 200,
+          "eligible_observations": 227326746,
+          "eligible_stock_days": 566618,
+          "merged_support_sha256": "68535d5881dbd6b4275dc252db25eb03bb83ed06c0c0c741e1757bb7c3807c25",
+          "missing_dates": 0,
+          "missing_stock_days": 5646,
+          "mode": "exact_sorted_runs",
+          "support_count": 11708,
+          "total_weight": 1.0
+        },
+        "f16.queue_improvement_ratio": {
+          "eligible_dates": 200,
+          "eligible_observations": 2993845,
+          "eligible_stock_days": 463043,
+          "merged_support_sha256": "94eb521127f5d25cb216a94b5f4a2419420a26e445c5181425efe20134b4e403",
+          "missing_dates": 0,
+          "missing_stock_days": 109221,
+          "mode": "exact_sorted_runs",
+          "support_count": 513499,
+          "total_weight": 1.0
+        }
+      },
+      "r19_fallback_counts": {},
+      "r19_group_reused_exactly": false
+    },
+    "f31_bottleneck_threshold": {
+      "new": {
+        "f31.bottleneck_quality": {
+          "eligible_dates": 601,
+          "eligible_observations": 9817706,
+          "eligible_stock_days": 1535676,
+          "merged_support_sha256": "7d9d47bba860d935c1878f1426effa3c4cefec6e03b116cc2940bddce60efbf0",
+          "missing_dates": 0,
+          "missing_stock_days": 183936,
+          "mode": "exact_sorted_runs",
+          "support_count": 8833674,
+          "total_weight": 1.0
+        }
+      },
+      "new_fallback_counts": {},
+      "r19": {
+        "f31.bottleneck_quality": {
+          "eligible_dates": 200,
+          "eligible_observations": 3208682,
+          "eligible_stock_days": 511896,
+          "merged_support_sha256": "b088da688207255634de6bc5f5f1482a701ac1ddef02ae64d8ee1fd929122f2d",
+          "missing_dates": 0,
+          "missing_stock_days": 60368,
+          "mode": "exact_sorted_runs",
+          "support_count": 2328054,
+          "total_weight": 1.0
+        }
+      },
+      "r19_fallback_counts": {},
+      "r19_group_reused_exactly": false
+    },
+    "f40_matching_gates": {
+      "new": {
+        "rounds": [
+          {
+            "parameters": {
+              "f40_episode_event_gap": 353717,
+              "f40_episode_wall_seconds": 41.45,
+              "f40_price_upper_ticks": 940,
+              "f40_search_event_gap": 229293,
+              "f40_search_wall_seconds": 22.59,
+              "lambda40": 0.030115943189599023,
+              "p": 1.0,
+              "theta_events": 24785.500802472394,
+              "theta_price_ticks": 5.7707801635558535,
+              "theta_qty": 0.1069152039165119,
+              "theta_wall_seconds": 1.9476383052001007
+            },
+            "round": 1,
+            "theta40_L_input": 1.4426950408889634,
+            "theta40_L_output": 1.0
+          }
+        ],
+        "stages": [
+          {
+            "input_parameters": {
+              "f40_episode_event_gap": 2147483647,
+              "f40_episode_wall_seconds": 3.11,
+              "f40_price_upper_ticks": 2147483647,
+              "f40_search_event_gap": 2147483647,
+              "f40_search_wall_seconds": 3.11,
+              "lambda40": 0.0,
+              "p": 1.0,
+              "theta_events": 24785.500802472394,
+              "theta_price_ticks": 5.7707801635558535,
+              "theta_qty": 0.1069152039165119,
+              "theta_wall_seconds": 1.9476383052001007
+            },
+            "quantiles": {
+              "episode_event_gate": 353717.0,
+              "episode_wall_seconds": 41.45
+            },
+            "stage": "episode",
+            "theta40_L_input": 1.4426950408889634
+          },
+          {
+            "input_parameters": {
+              "f40_episode_event_gap": 353717,
+              "f40_episode_wall_seconds": 41.45,
+              "f40_price_upper_ticks": 2147483647,
+              "f40_search_event_gap": 2147483647,
+              "f40_search_wall_seconds": 3.11,
+              "lambda40": 0.0,
+              "p": 1.0,
+              "theta_events": 24785.500802472394,
+              "theta_price_ticks": 5.7707801635558535,
+              "theta_qty": 0.1069152039165119,
+              "theta_wall_seconds": 1.9476383052001007
+            },
+            "quantiles": {
+              "price_upper_ticks": 940.0,
+              "search_event_gate": 229293.0,
+              "search_wall_seconds": 22.59
+            },
+            "stage": "anchor",
+            "theta40_L_input": 1.4426950408889634
+          },
+          {
+            "input_parameters": {
+              "f40_episode_event_gap": 353717,
+              "f40_episode_wall_seconds": 41.45,
+              "f40_price_upper_ticks": 940,
+              "f40_search_event_gap": 229293,
+              "f40_search_wall_seconds": 22.59,
+              "lambda40": 0.0,
+              "p": 1.0,
+              "theta_events": 24785.500802472394,
+              "theta_price_ticks": 5.7707801635558535,
+              "theta_qty": 0.1069152039165119,
+              "theta_wall_seconds": 1.9476383052001007
+            },
+            "quantiles": {
+              "lambda40": 0.030115943189599023
+            },
+            "stage": "cost",
+            "theta40_L_input": 1.4426950408889634
+          },
+          {
+            "input_parameters": {
+              "f40_episode_event_gap": 353717,
+              "f40_episode_wall_seconds": 41.45,
+              "f40_price_upper_ticks": 940,
+              "f40_search_event_gap": 229293,
+              "f40_search_wall_seconds": 22.59,
+              "lambda40": 0.030115943189599023,
+              "p": 1.0,
+              "theta_events": 24785.500802472394,
+              "theta_price_ticks": 5.7707801635558535,
+              "theta_qty": 0.1069152039165119,
+              "theta_wall_seconds": 1.9476383052001007
+            },
+            "quantiles": {
+              "theta40_L": 1.0
+            },
+            "stage": "match_1",
+            "theta40_L_input": 1.4426950408889634
+          }
+        ]
+      },
+      "new_fallback_counts": {},
+      "r19": {
+        "rounds": [
+          {
+            "parameters": {
+              "f40_episode_event_gap": 350734,
+              "f40_episode_wall_seconds": 40.92,
+              "f40_price_upper_ticks": 936,
+              "f40_search_event_gap": 230672,
+              "f40_search_wall_seconds": 22.42,
+              "lambda40": 0.034539461103939885,
+              "p": 1.0,
+              "theta_events": 24785.500802472394,
+              "theta_price_ticks": 5.7707801635558535,
+              "theta_qty": 0.1069152039165119,
+              "theta_wall_seconds": 1.9476383052001007
+            },
+            "round": 1,
+            "theta40_L_input": 1.4426950408889634,
+            "theta40_L_output": 1.0
+          }
+        ],
+        "stages": [
+          {
+            "input_parameters": {
+              "f40_episode_event_gap": 2147483647,
+              "f40_episode_wall_seconds": 3.11,
+              "f40_price_upper_ticks": 2147483647,
+              "f40_search_event_gap": 2147483647,
+              "f40_search_wall_seconds": 3.11,
+              "lambda40": 0.0,
+              "p": 1.0,
+              "theta_events": 24785.500802472394,
+              "theta_price_ticks": 5.7707801635558535,
+              "theta_qty": 0.1069152039165119,
+              "theta_wall_seconds": 1.9476383052001007
+            },
+            "quantiles": {
+              "episode_event_gate": 350734.0,
+              "episode_wall_seconds": 40.92
+            },
+            "stage": "episode",
+            "theta40_L_input": 1.4426950408889634
+          },
+          {
+            "input_parameters": {
+              "f40_episode_event_gap": 350734,
+              "f40_episode_wall_seconds": 40.92,
+              "f40_price_upper_ticks": 2147483647,
+              "f40_search_event_gap": 2147483647,
+              "f40_search_wall_seconds": 3.11,
+              "lambda40": 0.0,
+              "p": 1.0,
+              "theta_events": 24785.500802472394,
+              "theta_price_ticks": 5.7707801635558535,
+              "theta_qty": 0.1069152039165119,
+              "theta_wall_seconds": 1.9476383052001007
+            },
+            "quantiles": {
+              "price_upper_ticks": 936.0,
+              "search_event_gate": 230672.0,
+              "search_wall_seconds": 22.42
+            },
+            "stage": "anchor",
+            "theta40_L_input": 1.4426950408889634
+          },
+          {
+            "input_parameters": {
+              "f40_episode_event_gap": 350734,
+              "f40_episode_wall_seconds": 40.92,
+              "f40_price_upper_ticks": 936,
+              "f40_search_event_gap": 230672,
+              "f40_search_wall_seconds": 22.42,
+              "lambda40": 0.0,
+              "p": 1.0,
+              "theta_events": 24785.500802472394,
+              "theta_price_ticks": 5.7707801635558535,
+              "theta_qty": 0.1069152039165119,
+              "theta_wall_seconds": 1.9476383052001007
+            },
+            "quantiles": {
+              "lambda40": 0.034539461103939885
+            },
+            "stage": "cost",
+            "theta40_L_input": 1.4426950408889634
+          },
+          {
+            "input_parameters": {
+              "f40_episode_event_gap": 350734,
+              "f40_episode_wall_seconds": 40.92,
+              "f40_price_upper_ticks": 936,
+              "f40_search_event_gap": 230672,
+              "f40_search_wall_seconds": 22.42,
+              "lambda40": 0.034539461103939885,
+              "p": 1.0,
+              "theta_events": 24785.500802472394,
+              "theta_price_ticks": 5.7707801635558535,
+              "theta_qty": 0.1069152039165119,
+              "theta_wall_seconds": 1.9476383052001007
+            },
+            "quantiles": {
+              "theta40_L": 1.0
+            },
+            "stage": "match_1",
+            "theta40_L_input": 1.4426950408889634
+          }
+        ]
+      },
+      "r19_fallback_counts": {},
+      "r19_group_reused_exactly": false
+    },
+    "f85_depth_scale": {
+      "new": {
+        "global": {
+          "eligible_dates": 601,
+          "eligible_observations": 5734898253,
+          "eligible_stock_days": 1714613,
+          "merged_support_sha256": "4ff08c52a59692486da723e021d244cb259a411aa09635878d6c52a4109e4eb3",
+          "missing_dates": 0,
+          "missing_stock_days": 4999,
+          "mode": "exact_sorted_runs",
+          "support_count": 33257633,
+          "total_weight": 1.0
+        },
+        "groups": {
+          "exchange": {
+            "XSHE": {
+              "eligible_dates": 601,
+              "eligible_observations": 5734898253,
+              "eligible_stock_days": 1714613,
+              "merged_support_sha256": "4ff08c52a59692486da723e021d244cb259a411aa09635878d6c52a4109e4eb3",
+              "support_count": 33257633
+            }
+          },
+          "exchange_board": {
+            "XSHE|GEM": {
+              "eligible_dates": 601,
+              "eligible_observations": 2373218093,
+              "eligible_stock_days": 821881,
+              "merged_support_sha256": "92dea22769c130746573d21133cbd280391550af86729c54862b8780d0eaff61",
+              "support_count": 4775170
+            },
+            "XSHE|MainBoard": {
+              "eligible_dates": 601,
+              "eligible_observations": 3361680160,
+              "eligible_stock_days": 892732,
+              "merged_support_sha256": "9caa3f589aa0c487ad379fa642d94e69e03593e2f9d8693c26c342e22aa695ca",
+              "support_count": 31818878
+            }
+          },
+          "exchange_board_liquidity": {
+            "XSHE|GEM|global": {
+              "eligible_dates": 601,
+              "eligible_observations": 2373218093,
+              "eligible_stock_days": 821881,
+              "merged_support_sha256": "92dea22769c130746573d21133cbd280391550af86729c54862b8780d0eaff61",
+              "support_count": 4775170
+            },
+            "XSHE|MainBoard|global": {
+              "eligible_dates": 601,
+              "eligible_observations": 3361680160,
+              "eligible_stock_days": 892732,
+              "merged_support_sha256": "9caa3f589aa0c487ad379fa642d94e69e03593e2f9d8693c26c342e22aa695ca",
+              "support_count": 31818878
+            }
+          },
+          "global": {
+            "global": {
+              "eligible_dates": 601,
+              "eligible_observations": 5734898253,
+              "eligible_stock_days": 1714613,
+              "merged_support_sha256": "4ff08c52a59692486da723e021d244cb259a411aa09635878d6c52a4109e4eb3",
+              "support_count": 33257633
+            }
+          }
+        }
+      },
+      "new_fallback_counts": {
+        "exchange_board": 2
+      },
+      "r19": {
+        "global": {
+          "eligible_dates": 200,
+          "eligible_observations": 1913582302,
+          "eligible_stock_days": 570599,
+          "merged_support_sha256": "50b686041730796311565b3b04cb041d16fe9aeb314b1ddddb6a731ecb12f5fc",
+          "missing_dates": 0,
+          "missing_stock_days": 1665,
+          "mode": "exact_sorted_runs",
+          "support_count": 15217150,
+          "total_weight": 1.0
+        },
+        "groups": {
+          "exchange": {
+            "XSHE": {
+              "eligible_dates": 200,
+              "eligible_observations": 1913582302,
+              "eligible_stock_days": 570599,
+              "merged_support_sha256": "50b686041730796311565b3b04cb041d16fe9aeb314b1ddddb6a731ecb12f5fc",
+              "support_count": 15217150
+            }
+          },
+          "exchange_board": {
+            "XSHE|GEM": {
+              "eligible_dates": 200,
+              "eligible_observations": 791997129,
+              "eligible_stock_days": 273505,
+              "merged_support_sha256": "7c9ce7d94a7daa277445f638b69b4d87f61763d95f220782bb76c9be548c8c92",
+              "support_count": 2479946
+            },
+            "XSHE|MainBoard": {
+              "eligible_dates": 200,
+              "eligible_observations": 1121585173,
+              "eligible_stock_days": 297094,
+              "merged_support_sha256": "4dd12cb6ad127ab3ffad183d001464d8786c4b883411e28fe3af3618de9d94aa",
+              "support_count": 14416265
+            }
+          },
+          "exchange_board_liquidity": {
+            "XSHE|GEM|global": {
+              "eligible_dates": 200,
+              "eligible_observations": 791997129,
+              "eligible_stock_days": 273505,
+              "merged_support_sha256": "7c9ce7d94a7daa277445f638b69b4d87f61763d95f220782bb76c9be548c8c92",
+              "support_count": 2479946
+            },
+            "XSHE|MainBoard|global": {
+              "eligible_dates": 200,
+              "eligible_observations": 1121585173,
+              "eligible_stock_days": 297094,
+              "merged_support_sha256": "4dd12cb6ad127ab3ffad183d001464d8786c4b883411e28fe3af3618de9d94aa",
+              "support_count": 14416265
+            }
+          },
+          "global": {
+            "global": {
+              "eligible_dates": 200,
+              "eligible_observations": 1913582302,
+              "eligible_stock_days": 570599,
+              "merged_support_sha256": "50b686041730796311565b3b04cb041d16fe9aeb314b1ddddb6a731ecb12f5fc",
+              "support_count": 15217150
+            }
+          }
+        }
+      },
+      "r19_fallback_counts": {
+        "exchange_board": 2
+      },
+      "r19_group_reused_exactly": false
+    },
+    "lambda40": {
+      "new": {
+        "stages": [
+          {
+            "input_parameters": {
+              "f40_episode_event_gap": 353717,
+              "f40_episode_wall_seconds": 41.45,
+              "f40_price_upper_ticks": 940,
+              "f40_search_event_gap": 229293,
+              "f40_search_wall_seconds": 22.59,
+              "lambda40": 0.0,
+              "p": 1.0,
+              "theta_events": 24785.500802472394,
+              "theta_price_ticks": 5.7707801635558535,
+              "theta_qty": 0.1069152039165119,
+              "theta_wall_seconds": 1.9476383052001007
+            },
+            "quantiles": {
+              "lambda40": 0.030115943189599023
+            },
+            "stage": "cost",
+            "theta40_L_input": 1.4426950408889634
+          }
+        ]
+      },
+      "new_fallback_counts": {},
+      "r19": {
+        "stages": [
+          {
+            "input_parameters": {
+              "f40_episode_event_gap": 350734,
+              "f40_episode_wall_seconds": 40.92,
+              "f40_price_upper_ticks": 936,
+              "f40_search_event_gap": 230672,
+              "f40_search_wall_seconds": 22.42,
+              "lambda40": 0.0,
+              "p": 1.0,
+              "theta_events": 24785.500802472394,
+              "theta_price_ticks": 5.7707801635558535,
+              "theta_qty": 0.1069152039165119,
+              "theta_wall_seconds": 1.9476383052001007
+            },
+            "quantiles": {
+              "lambda40": 0.034539461103939885
+            },
+            "stage": "cost",
+            "theta40_L_input": 1.4426950408889634
+          }
+        ]
+      },
+      "r19_fallback_counts": {},
+      "r19_group_reused_exactly": false
+    },
+    "lambda42": {
+      "new": {
+        "lambda42.best_R": {
+          "eligible_dates": 601,
+          "eligible_observations": 412495372,
+          "eligible_stock_days": 1661589,
+          "merged_support_sha256": "7497c0eda238e1a30c59f627f82de39794a61177b3aa0f64f7c78c10b38361b4",
+          "missing_dates": 0,
+          "missing_stock_days": 58023,
+          "mode": "exact_sorted_runs",
+          "support_count": 411228772,
+          "total_weight": 1.0
+        }
+      },
+      "new_fallback_counts": {},
+      "r19": {
+        "lambda42.best_R": {
+          "eligible_dates": 200,
+          "eligible_observations": 137630112,
+          "eligible_stock_days": 552963,
+          "merged_support_sha256": "1f547307cf809ab0bcb33edf27fa0c4cb77a9ebce68d59c79d24077124d1e654",
+          "missing_dates": 0,
+          "missing_stock_days": 19301,
+          "mode": "exact_sorted_runs",
+          "support_count": 133742663,
+          "total_weight": 1.0
+        }
+      },
+      "r19_fallback_counts": {},
+      "r19_group_reused_exactly": false
+    },
+    "lambda_RV": {
+      "new": {
+        "lambda_RV.v32": {
+          "eligible_dates": 200,
+          "eligible_observations": 34870,
+          "eligible_stock_days": 5806,
+          "merged_support_sha256": "331ddbe505b16b6ae7f90e9d63fb311334c8ac70e65228657684de81f1441c0c",
+          "missing_dates": 0,
+          "missing_stock_days": 566458,
+          "mode": "exact_sorted_runs",
+          "support_count": 34583,
+          "total_weight": 1.0
+        }
+      },
+      "new_fallback_counts": {},
+      "r19": {
+        "lambda_RV.v32": {
+          "eligible_dates": 200,
+          "eligible_observations": 34870,
+          "eligible_stock_days": 5806,
+          "merged_support_sha256": "331ddbe505b16b6ae7f90e9d63fb311334c8ac70e65228657684de81f1441c0c",
+          "missing_dates": 0,
+          "missing_stock_days": 566458,
+          "mode": "exact_sorted_runs",
+          "support_count": 34583,
+          "total_weight": 1.0
+        }
+      },
+      "r19_fallback_counts": {},
+      "r19_group_reused_exactly": true
+    },
+    "p03_depletion_scale": {
+      "new": {
+        "p03.depletion": {
+          "eligible_dates": 601,
+          "eligible_observations": 3156860648,
+          "eligible_stock_days": 1710998,
+          "merged_support_sha256": "8ac7815c76835a368b6fd949cc922a896ae95c200c7d9e98a5488394711d0acd",
+          "missing_dates": 0,
+          "missing_stock_days": 8614,
+          "mode": "exact_sorted_runs",
+          "support_count": 1745151,
+          "total_weight": 1.0
+        }
+      },
+      "new_fallback_counts": {},
+      "r19": {
+        "p03.depletion": {
+          "eligible_dates": 200,
+          "eligible_observations": 1053887942,
+          "eligible_stock_days": 569392,
+          "merged_support_sha256": "52964681a0e1bcdb180d84db50c37e7cc233010538096ae5c28ab6d6b934ad1d",
+          "missing_dates": 0,
+          "missing_stock_days": 2872,
+          "mode": "exact_sorted_runs",
+          "support_count": 950037,
+          "total_weight": 1.0
+        }
+      },
+      "r19_fallback_counts": {},
+      "r19_group_reused_exactly": false
+    },
+    "z12_depth_scales": {
+      "new": {
+        "ask": {
+          "global": {
+            "eligible_dates": 200,
+            "eligible_observations": 3457847727,
+            "eligible_stock_days": 570599,
+            "merged_support_sha256": "6b2277cf0086180e8929e3bf250c9b66ab1047be602d6ef5aea80e74571632f1",
+            "missing_dates": 0,
+            "missing_stock_days": 1665,
+            "mode": "exact_sorted_runs",
+            "support_count": 18021991,
+            "total_weight": 1.0
+          },
+          "groups": {
+            "exchange": {
+              "XSHE": {
+                "eligible_dates": 200,
+                "eligible_observations": 3457847727,
+                "eligible_stock_days": 570599,
+                "merged_support_sha256": "6b2277cf0086180e8929e3bf250c9b66ab1047be602d6ef5aea80e74571632f1",
+                "support_count": 18021991
+              }
+            },
+            "exchange_board": {
+              "XSHE|GEM": {
+                "eligible_dates": 200,
+                "eligible_observations": 1440936656,
+                "eligible_stock_days": 273505,
+                "merged_support_sha256": "151571789929ec5e01e07a47818065bf2e968a9329aaa00d23105adc646492fa",
+                "support_count": 3566444
+              },
+              "XSHE|MainBoard": {
+                "eligible_dates": 200,
+                "eligible_observations": 2016911071,
+                "eligible_stock_days": 297094,
+                "merged_support_sha256": "e6e8dd4334e5f63a0d33d15762b0055a243711c4984603cf393845f7a8c9fed9",
+                "support_count": 17667442
+              }
+            },
+            "exchange_board_liquidity": {
+              "XSHE|GEM|global": {
+                "eligible_dates": 200,
+                "eligible_observations": 1440936656,
+                "eligible_stock_days": 273505,
+                "merged_support_sha256": "151571789929ec5e01e07a47818065bf2e968a9329aaa00d23105adc646492fa",
+                "support_count": 3566444
+              },
+              "XSHE|MainBoard|global": {
+                "eligible_dates": 200,
+                "eligible_observations": 2016911071,
+                "eligible_stock_days": 297094,
+                "merged_support_sha256": "e6e8dd4334e5f63a0d33d15762b0055a243711c4984603cf393845f7a8c9fed9",
+                "support_count": 17667442
+              }
+            },
+            "global": {
+              "global": {
+                "eligible_dates": 200,
+                "eligible_observations": 3457847727,
+                "eligible_stock_days": 570599,
+                "merged_support_sha256": "6b2277cf0086180e8929e3bf250c9b66ab1047be602d6ef5aea80e74571632f1",
+                "support_count": 18021991
+              }
+            }
+          }
+        },
+        "bid": {
+          "global": {
+            "eligible_dates": 200,
+            "eligible_observations": 3473155001,
+            "eligible_stock_days": 570599,
+            "merged_support_sha256": "5bb3fc758f2258663ee74a39fd24ebba897a8619513e7f8fccaff70ead1166e9",
+            "missing_dates": 0,
+            "missing_stock_days": 1665,
+            "mode": "exact_sorted_runs",
+            "support_count": 19412495,
+            "total_weight": 1.0
+          },
+          "groups": {
+            "exchange": {
+              "XSHE": {
+                "eligible_dates": 200,
+                "eligible_observations": 3473155001,
+                "eligible_stock_days": 570599,
+                "merged_support_sha256": "5bb3fc758f2258663ee74a39fd24ebba897a8619513e7f8fccaff70ead1166e9",
+                "support_count": 19412495
+              }
+            },
+            "exchange_board": {
+              "XSHE|GEM": {
+                "eligible_dates": 200,
+                "eligible_observations": 1442660765,
+                "eligible_stock_days": 273505,
+                "merged_support_sha256": "1c85da681aecb751564e394c8793380137c4e5e64291a8109cfbfbd1f50fb9d9",
+                "support_count": 4488053
+              },
+              "XSHE|MainBoard": {
+                "eligible_dates": 200,
+                "eligible_observations": 2030494236,
+                "eligible_stock_days": 297094,
+                "merged_support_sha256": "45406f2ea3bc5415bccf8a3ceddcfa67c6ca03c6b206727e8b548104d5529160",
+                "support_count": 18577926
+              }
+            },
+            "exchange_board_liquidity": {
+              "XSHE|GEM|global": {
+                "eligible_dates": 200,
+                "eligible_observations": 1442660765,
+                "eligible_stock_days": 273505,
+                "merged_support_sha256": "1c85da681aecb751564e394c8793380137c4e5e64291a8109cfbfbd1f50fb9d9",
+                "support_count": 4488053
+              },
+              "XSHE|MainBoard|global": {
+                "eligible_dates": 200,
+                "eligible_observations": 2030494236,
+                "eligible_stock_days": 297094,
+                "merged_support_sha256": "45406f2ea3bc5415bccf8a3ceddcfa67c6ca03c6b206727e8b548104d5529160",
+                "support_count": 18577926
+              }
+            },
+            "global": {
+              "global": {
+                "eligible_dates": 200,
+                "eligible_observations": 3473155001,
+                "eligible_stock_days": 570599,
+                "merged_support_sha256": "5bb3fc758f2258663ee74a39fd24ebba897a8619513e7f8fccaff70ead1166e9",
+                "support_count": 19412495
+              }
+            }
+          }
+        }
+      },
+      "new_fallback_counts": {
+        "ask.exchange_board": 17,
+        "ask.stock": 2931,
+        "bid.exchange_board": 17,
+        "bid.stock": 2931
+      },
+      "r19": {
+        "ask": {
+          "global": {
+            "eligible_dates": 200,
+            "eligible_observations": 3457847727,
+            "eligible_stock_days": 570599,
+            "merged_support_sha256": "6b2277cf0086180e8929e3bf250c9b66ab1047be602d6ef5aea80e74571632f1",
+            "missing_dates": 0,
+            "missing_stock_days": 1665,
+            "mode": "exact_sorted_runs",
+            "support_count": 18021991,
+            "total_weight": 1.0
+          },
+          "groups": {
+            "exchange": {
+              "XSHE": {
+                "eligible_dates": 200,
+                "eligible_observations": 3457847727,
+                "eligible_stock_days": 570599,
+                "merged_support_sha256": "6b2277cf0086180e8929e3bf250c9b66ab1047be602d6ef5aea80e74571632f1",
+                "support_count": 18021991
+              }
+            },
+            "exchange_board": {
+              "XSHE|GEM": {
+                "eligible_dates": 200,
+                "eligible_observations": 1440936656,
+                "eligible_stock_days": 273505,
+                "merged_support_sha256": "151571789929ec5e01e07a47818065bf2e968a9329aaa00d23105adc646492fa",
+                "support_count": 3566444
+              },
+              "XSHE|MainBoard": {
+                "eligible_dates": 200,
+                "eligible_observations": 2016911071,
+                "eligible_stock_days": 297094,
+                "merged_support_sha256": "e6e8dd4334e5f63a0d33d15762b0055a243711c4984603cf393845f7a8c9fed9",
+                "support_count": 17667442
+              }
+            },
+            "exchange_board_liquidity": {
+              "XSHE|GEM|global": {
+                "eligible_dates": 200,
+                "eligible_observations": 1440936656,
+                "eligible_stock_days": 273505,
+                "merged_support_sha256": "151571789929ec5e01e07a47818065bf2e968a9329aaa00d23105adc646492fa",
+                "support_count": 3566444
+              },
+              "XSHE|MainBoard|global": {
+                "eligible_dates": 200,
+                "eligible_observations": 2016911071,
+                "eligible_stock_days": 297094,
+                "merged_support_sha256": "e6e8dd4334e5f63a0d33d15762b0055a243711c4984603cf393845f7a8c9fed9",
+                "support_count": 17667442
+              }
+            },
+            "global": {
+              "global": {
+                "eligible_dates": 200,
+                "eligible_observations": 3457847727,
+                "eligible_stock_days": 570599,
+                "merged_support_sha256": "6b2277cf0086180e8929e3bf250c9b66ab1047be602d6ef5aea80e74571632f1",
+                "support_count": 18021991
+              }
+            }
+          }
+        },
+        "bid": {
+          "global": {
+            "eligible_dates": 200,
+            "eligible_observations": 3473155001,
+            "eligible_stock_days": 570599,
+            "merged_support_sha256": "5bb3fc758f2258663ee74a39fd24ebba897a8619513e7f8fccaff70ead1166e9",
+            "missing_dates": 0,
+            "missing_stock_days": 1665,
+            "mode": "exact_sorted_runs",
+            "support_count": 19412495,
+            "total_weight": 1.0
+          },
+          "groups": {
+            "exchange": {
+              "XSHE": {
+                "eligible_dates": 200,
+                "eligible_observations": 3473155001,
+                "eligible_stock_days": 570599,
+                "merged_support_sha256": "5bb3fc758f2258663ee74a39fd24ebba897a8619513e7f8fccaff70ead1166e9",
+                "support_count": 19412495
+              }
+            },
+            "exchange_board": {
+              "XSHE|GEM": {
+                "eligible_dates": 200,
+                "eligible_observations": 1442660765,
+                "eligible_stock_days": 273505,
+                "merged_support_sha256": "1c85da681aecb751564e394c8793380137c4e5e64291a8109cfbfbd1f50fb9d9",
+                "support_count": 4488053
+              },
+              "XSHE|MainBoard": {
+                "eligible_dates": 200,
+                "eligible_observations": 2030494236,
+                "eligible_stock_days": 297094,
+                "merged_support_sha256": "45406f2ea3bc5415bccf8a3ceddcfa67c6ca03c6b206727e8b548104d5529160",
+                "support_count": 18577926
+              }
+            },
+            "exchange_board_liquidity": {
+              "XSHE|GEM|global": {
+                "eligible_dates": 200,
+                "eligible_observations": 1442660765,
+                "eligible_stock_days": 273505,
+                "merged_support_sha256": "1c85da681aecb751564e394c8793380137c4e5e64291a8109cfbfbd1f50fb9d9",
+                "support_count": 4488053
+              },
+              "XSHE|MainBoard|global": {
+                "eligible_dates": 200,
+                "eligible_observations": 2030494236,
+                "eligible_stock_days": 297094,
+                "merged_support_sha256": "45406f2ea3bc5415bccf8a3ceddcfa67c6ca03c6b206727e8b548104d5529160",
+                "support_count": 18577926
+              }
+            },
+            "global": {
+              "global": {
+                "eligible_dates": 200,
+                "eligible_observations": 3473155001,
+                "eligible_stock_days": 570599,
+                "merged_support_sha256": "5bb3fc758f2258663ee74a39fd24ebba897a8619513e7f8fccaff70ead1166e9",
+                "support_count": 19412495
+              }
+            }
+          }
+        }
+      },
+      "r19_fallback_counts": {
+        "ask.exchange_board": 17,
+        "ask.stock": 2931,
+        "bid.exchange_board": 17,
+        "bid.stock": 2931
+      },
+      "r19_group_reused_exactly": true
+    }
+  },
+  "new_runtime_file_sha256": "b9571e893fe92a514731dcfbd73c2ac9a976391122b62a63777d59959fcd5461",
+  "r19_runtime_file_sha256": "d7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc"
+}

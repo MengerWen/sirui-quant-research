@@ -1,0 +1,24 @@
+{
+  "transport_hashes_verified": 30,
+  "r19_groups_equal": true,
+  "f40_stage_receipt_inventories": [
+    {
+      "stage": "episode",
+      "receipt_count": 601
+    },
+    {
+      "stage": "anchor",
+      "receipt_count": 601
+    },
+    {
+      "stage": "cost",
+      "receipt_count": 601
+    },
+    {
+      "stage": "match_1",
+      "receipt_count": 601
+    }
+  ],
+  "seal_manifest_hash_verified": true,
+  "local_runtime_validation_scope": "transport hashes and retained-group equality; full v2 validator executed on Linux"
+}

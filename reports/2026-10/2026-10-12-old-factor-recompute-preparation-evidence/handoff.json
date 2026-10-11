@@ -1,0 +1,190 @@
+{
+  "account": "wangly",
+  "binding_regression": {
+    "date": "2026-04-22",
+    "exact_outputs": 288,
+    "registered_outputs": 288,
+    "root": "/home/wangly/hdd-store/outputs/sirui/published/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z",
+    "stock_days": 2889
+  },
+  "business_revision": "dba0d3a01b1548e81fc247c7560d3c40896a3fe3",
+  "f40_stages_wall_seconds": 20548.17721891869,
+  "formal_entry": "/home/wangly/hdd-store/outputs/sirui/formal-results/structural-parameters-grouped-v1",
+  "formal_entry_target": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z",
+  "formal_factor_bank_recompute_started": false,
+  "group_sources": {
+    "f16_priority_scales": {
+      "date_count": 601,
+      "dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+      "description": null,
+      "source": "grouped_v1_estimate"
+    },
+    "f31_bottleneck_threshold": {
+      "date_count": 601,
+      "dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+      "description": null,
+      "source": "grouped_v1_estimate"
+    },
+    "f40_matching_gates": {
+      "date_count": 601,
+      "dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+      "description": null,
+      "source": "grouped_v1_estimate"
+    },
+    "f85_depth_scale": {
+      "date_count": 601,
+      "dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+      "description": "601 日重估、与核尺度无关",
+      "source": "601d_kernel_independent_estimate"
+    },
+    "lambda40": {
+      "date_count": 601,
+      "dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+      "description": null,
+      "source": "grouped_v1_estimate"
+    },
+    "lambda42": {
+      "date_count": 601,
+      "dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+      "description": null,
+      "source": "grouped_v1_estimate"
+    },
+    "lambda_RV": {
+      "date_count": 200,
+      "dates_sha256": "1ec2a1bfb58b51d02d8b3a707dad761ff56c505201bd85d9abec5f7a0b0cbf39",
+      "description": null,
+      "source": "r19"
+    },
+    "p03_depletion_scale": {
+      "date_count": 601,
+      "dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+      "description": null,
+      "source": "grouped_v1_estimate"
+    },
+    "z12_depth_scales": {
+      "date_count": 200,
+      "dates_sha256": "1ec2a1bfb58b51d02d8b3a707dad761ff56c505201bd85d9abec5f7a0b0cbf39",
+      "description": null,
+      "source": "r19"
+    }
+  },
+  "guard_end_utc": "2026-10-11T18:36:46.800044Z",
+  "guard_start_utc": "2026-10-11T12:09:32.504102Z",
+  "hostname": "dataserver-2",
+  "immutable_sources": [
+    {
+      "business_revision": "0c468105d805a572b0667a7da16ac9831b28fe5e",
+      "calibration_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-remaining-20261011T0927Z/calibration",
+      "source_retention_required": true,
+      "writers_stopped": true
+    },
+    {
+      "business_revision": "3efd51f8b62ad304a797ae20cb9ce2b84251228e",
+      "calibration_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration",
+      "source_retention_required": true,
+      "writers_stopped": true
+    }
+  ],
+  "kernel_parameter_table": {
+    "directory": "/home/wangly/hdd-store/outputs/sirui/published/grouped-kernel-parameter-table/full-601d-b1e88253-20261010T0145Z/table",
+    "manifest_sha256": "ee9d01e99e606e946c00f28e7bceef98a4efcee300ccfd3367310017b512d6f7",
+    "parameter_pack_sha256": "34a71f477c1087471dab61c972866c359a3139c138033178f32e1f75b91ffcf5"
+  },
+  "launcher_source_snapshot": {
+    "sha256": "b5a31f5b81c7dd5129552a22e95abab76f153434ad4543bc9bd196bda1712122",
+    "snapshot_saved_after_execution": true,
+    "source_commit": "dba0d3a01b1548e81fc247c7560d3c40896a3fe3",
+    "source_path": "scripts/run_open5m_structural_resume.sh"
+  },
+  "original_collection_business_revision": "3efd51f8b62ad304a797ae20cb9ce2b84251228e",
+  "raw_data_exported": false,
+  "readiness_trials_executed": false,
+  "resource_usage": {
+    "average_effective_cores": 3.978537438907765,
+    "cpu_system_seconds": 3279.275895,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 92434.676054,
+    "cpu_user_seconds": 89155.40016,
+    "io_read_bytes": 3244032,
+    "io_read_operations": 37076528,
+    "io_write_bytes": 70468600664,
+    "io_write_operations": 14602174,
+    "memory_current_end_bytes": 2906886144,
+    "memory_peak_bytes": 36287033344,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 23233.330708426423
+  },
+  "run_id": "full-601d-exact-20261011T1209Z",
+  "runtime_parameters_content_sha256": "aad67bc31b68cc580408913526bbdb9209bc08138263c0b372b9e29bcd11db29",
+  "runtime_parameters_file_sha256": "b9571e893fe92a514731dcfbd73c2ac9a976391122b62a63777d59959fcd5461",
+  "runtime_parameters_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z/calibration/runtime_parameters_v2.json",
+  "runtime_publication_wall_seconds": 3.8512308103963733,
+  "schema_version": "szse-grouped-structural-parameters-handoff-v1",
+  "seal_manifest": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z/evidence/SHA256SUMS",
+  "selected_date_count": 601,
+  "selected_dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+  "server_revision": "dba0d3a01b1548e81fc247c7560d3c40896a3fe3",
+  "status": "accepted",
+  "structural_merge_and_write_wall_seconds": 1261.6865153983235,
+  "verified_configuration": {
+    "collection_day_concurrency": 1,
+    "config_path": "/home/wangly/src/sirui-quant-research/因子/algobench/configs/formal_real_data_calibration_open5m_grouped_601_elastic_v1.yaml",
+    "config_sha256": "e55a185d6e5679ba4f9c488f49b2783938da6b25c99268aec1d75841b4a9d60a",
+    "cpu_quota": "1600%",
+    "f40_array_budget_bytes": 77309411328,
+    "f40_component_workers": 1,
+    "f40_day_concurrency": 2,
+    "f40_input_cache_bytes": 8589934592,
+    "f40_workers": 12,
+    "lock_name": "heavy_task",
+    "max_day_attempts": 1,
+    "memory_max": "100G",
+    "trading_window": {
+      "active_wall_seconds": 23233.330708426423,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-10-12T08:57:00+08:00",
+          "missing_started": "2026-10-12T08:52:00+08:00",
+          "thaw": "2026-10-12T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/run/user/1007/sirui-trading-events/guard-structural-resume-full-601d-exact-20261011T1209Z-a677122d.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 4.1e-05,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    },
+    "watchdog": {
+      "check_interval_seconds": 30.0,
+      "cpu_progress": {
+        "enabled": true,
+        "last_observed_delta_usec": 1422804,
+        "marks": 735,
+        "min_delta_usec": 1000000,
+        "usage_baseline_usec": 92431605695
+      },
+      "enabled": true,
+      "idle_seconds": 1.59567688126117,
+      "last_progress_source": "guard_log",
+      "last_progress_ts": "2026-10-11T18:36:45.006699Z",
+      "paths": [
+        "/tmp/wangly-structural-resume-full-601d-exact-20261011T1209Z"
+      ],
+      "termination_reason": null,
+      "timeout_seconds": 600.0,
+      "trigger_ts": null,
+      "triggered": false
+    }
+  },
+  "wenjie_result_sync_performed": false
+}

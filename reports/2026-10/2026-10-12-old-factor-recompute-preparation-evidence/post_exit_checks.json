@@ -1,0 +1,41 @@
+{
+  "publication_verified_at_utc": "2026-10-11T18:37:06.060373+00:00",
+  "server_branch": "main",
+  "server_clean": true,
+  "server_revision": "dba0d3a01b1548e81fc247c7560d3c40896a3fe3",
+  "units": {
+    "guard-structural-resume-full-601d-exact-20261011T1209Z-a677122d.scope": {
+      "ActiveState": "inactive",
+      "LoadState": "not-found",
+      "SubState": "dead"
+    },
+    "trading-freeze-guard-structural-resume-full-601d-exact-20261011T1209Z-a677122d.service": {
+      "ActiveState": "inactive",
+      "LoadState": "not-found",
+      "SubState": "dead"
+    },
+    "trading-freeze-guard-structural-resume-full-601d-exact-20261011T1209Z-a677122d.timer": {
+      "ActiveState": "inactive",
+      "LoadState": "not-found",
+      "SubState": "dead"
+    },
+    "trading-thaw-guard-structural-resume-full-601d-exact-20261011T1209Z-a677122d.service": {
+      "ActiveState": "inactive",
+      "LoadState": "not-found",
+      "SubState": "dead"
+    },
+    "trading-thaw-guard-structural-resume-full-601d-exact-20261011T1209Z-a677122d.timer": {
+      "ActiveState": "inactive",
+      "LoadState": "not-found",
+      "SubState": "dead"
+    }
+  },
+  "verified_at_utc": "2026-10-11T18:37:22.197822+00:00",
+  "verified_pids_absent": [
+    3240091,
+    3240130,
+    3240119,
+    2906049,
+    3002067
+  ]
+}

@@ -8,5 +8,9 @@
   "receipt_inventory_interval_seconds": 120,
   "read_failure_policy": "preserve_raw_response_and_continue_read_only_checks",
   "receipt_inventory_effective_at_utc": "2026-10-11T15:53:53.754193Z",
-  "receipt_request_offset_seconds": 5
+  "receipt_request_offset_seconds": 5,
+  "monitoring_complete": true,
+  "complete_observed_at_utc": "2026-10-11T18:36:55.459603+00:00",
+  "completion_accepted_at_utc": "2026-10-11T18:37:06.060373+00:00",
+  "end_reason": "formal_parameters_published_and_accepted"
 }

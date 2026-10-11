@@ -1,0 +1,9 @@
+*.json -text
+*.csv -text
+*.yaml -text
+*.txt -text
+*.log -text
+*.sh -text
+*.pid -text
+SHA256SUMS -text
+server-SHA256SUMS -text
