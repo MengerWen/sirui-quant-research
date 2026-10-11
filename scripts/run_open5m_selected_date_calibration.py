@@ -218,18 +218,20 @@ def _invalid_published_day_record(
     return path
 
 
-def _manifest_row(output_root: Path, day: str) -> dict[str, object]:
+def _manifest_row(output_root: Path, day: str, *, validated_pack_sha256: str | None = None) -> dict[str, object]:
     date_root = output_root / "daily_supports" / f"date={day}"
     pack_path = date_root / "day_pack.arrow"
     receipt_path = date_root / "receipt.json"
     input_receipt_path = date_root / "input_receipt.json"
     receipt = _load_mapping(receipt_path, "day receipt")
+    if validated_pack_sha256 is not None and receipt.get("pack_sha256") != validated_pack_sha256:
+        raise ValueError("day receipt changed after pack validation")
     return {
         "date": day,
         "path": str(pack_path.resolve()),
         "receipt_path": str(receipt_path.resolve()),
         "input_receipt_path": str(input_receipt_path.resolve()),
-        "sha256": _sha256_file(pack_path),
+        "sha256": validated_pack_sha256 if validated_pack_sha256 is not None else _sha256_file(pack_path),
         "bytes": pack_path.stat().st_size,
         "receipt_sha256": _sha256_file(receipt_path),
         "input_receipt_sha256": _sha256_file(input_receipt_path),
@@ -278,7 +280,7 @@ def _validate_completed_day(
             materialize=False,
         ) is None:
             return None
-        return {**_manifest_row(output_root, day), "source_business_revision": receipt["business_revision"],
+        return {**_manifest_row(output_root, day, validated_pack_sha256=receipt["pack_sha256"]), "source_business_revision": receipt["business_revision"],
             "compatible_for_business_revision": expected_identity["business_revision"]}
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
         return None
@@ -745,6 +747,10 @@ def run(args: argparse.Namespace) -> int:
         if row is not None:
             rows_by_date[day] = row
             reused_dates.append(day)
+            if len(reused_dates) % 16 == 0:
+                _write_progress(path=args.progress_path.resolve(), dates=dates,
+                    rows_by_date=rows_by_date, phase="validating_completed_dates",
+                    active_date=day, reused_dates=reused_dates)
         else:
             date_root = output_root / "daily_supports" / f"date={day}"
             if date_root.exists():

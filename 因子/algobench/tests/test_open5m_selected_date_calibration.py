@@ -108,6 +108,34 @@ def test_depth_aggregation_releases_stock_supports_before_group_quantiles(monkey
     assert result["group_scales"]["global"] == {"global": 2.}
 
 
+@pytest.mark.parametrize("corrupt", [False, True])
+def test_resume_validates_pack_once_and_preserves_corruption_rejection(tmp_path, monkeypatch, corrupt):
+    selected = _load(SELECTED_RUNNER_PATH, "selected_resume_pack_validation")
+    day = "2026-04-22"
+    row = _publish_day(tmp_path, day, .4, "e" * 64)
+    receipt = json.loads(Path(row["receipt_path"]).read_text())
+    identity = {name: receipt[name] for name in selected.day_runner.RESUME_IDENTITY_FIELDS}
+    Path(row["receipt_path"]).with_name("day_summary.json").write_text(json.dumps({
+        "status": "complete", "business_revision": identity["business_revision"]}), encoding="utf-8")
+    if corrupt:
+        with Path(row["path"]).open("ab") as handle:
+            handle.write(b"corrupt")
+    reads = []
+    original_selected, original_runner = selected._sha256_file, selected.day_runner._sha256_file
+
+    def track(function, path):
+        if path.name == "day_pack.arrow":
+            reads.append(str(path))
+        return function(path)
+
+    monkeypatch.setattr(selected, "_sha256_file", lambda path: track(original_selected, path))
+    monkeypatch.setattr(selected.day_runner, "_sha256_file", lambda path: track(original_runner, path))
+    actual = selected._validate_completed_day(output_root=tmp_path, day=day,
+        expected_identity=identity, selected_dates_sha256="d" * 64, read_only=True)
+    assert (actual is None) == corrupt
+    assert len(reads) == 1
+
+
 def test_f85_groups_each_stock_day_by_its_point_in_time_board(monkeypatch):
     builder = _load(BUILDER_PATH, "selected_f85_point_in_time")
     def selected(path, support_id, *, kinds):
