@@ -1,0 +1,144 @@
+{
+  "baseline_revision": "3efd51f8b62ad304a797ae20cb9ce2b84251228e",
+  "pairs": [
+    {
+      "correctness": {
+        "cost": {
+          "passed": true,
+          "receipt_counts_equal": true,
+          "stock_audits_equal": true,
+          "support_arrays_bitwise_equal": true
+        },
+        "matching_audits_equal": true,
+        "matching_bitwise_equal": true,
+        "parameter_merge_equal": true
+      },
+      "guard": {
+        "cpu_quota": "1600%",
+        "exit_code": 0,
+        "git_revision": "0c468105d805a572b0667a7da16ac9831b28fe5e",
+        "memory_max": "100G",
+        "resource_usage": {
+          "average_effective_cores": 2.528601818013993,
+          "cpu_system_seconds": 23.641713,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 158.157195,
+          "cpu_user_seconds": 134.515482,
+          "io_read_bytes": 33878016,
+          "io_read_operations": 346715,
+          "io_write_bytes": 17276930,
+          "io_write_operations": 143308,
+          "memory_current_end_bytes": 184848384,
+          "memory_peak_bytes": 4140630016,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 62.547291500493884
+        },
+        "scope_memory_peak_bytes": 4140630016
+      },
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "seconds": {
+        "baseline": {
+          "cost": 21.68016377836466,
+          "matching": 1.2234740378335118,
+          "parameter_merge": 3.943008430302143,
+          "publication_validation": 0.3841411294415593
+        },
+        "candidate": {
+          "cost": 21.54389240965247,
+          "matching": 1.211486685089767,
+          "parameter_merge": 1.8623188827186823,
+          "publication_validation": 0.34825131203979254
+        }
+      },
+      "watchdog": {
+        "enabled": true,
+        "timeout_seconds": 600,
+        "triggered": false
+      }
+    },
+    {
+      "correctness": {
+        "cost": {
+          "passed": true,
+          "receipt_counts_equal": true,
+          "stock_audits_equal": true,
+          "support_arrays_bitwise_equal": true
+        },
+        "matching_audits_equal": true,
+        "matching_bitwise_equal": true,
+        "parameter_merge_equal": true
+      },
+      "guard": {
+        "cpu_quota": "1600%",
+        "exit_code": 0,
+        "git_revision": "0c468105d805a572b0667a7da16ac9831b28fe5e",
+        "memory_max": "100G",
+        "resource_usage": {
+          "average_effective_cores": 2.6678291857479954,
+          "cpu_system_seconds": 12.301264,
+          "cpu_throttled_seconds": 0,
+          "cpu_usage_seconds": 143.921637,
+          "cpu_user_seconds": 131.620373,
+          "io_read_bytes": 1048576,
+          "io_read_operations": 315789,
+          "io_write_bytes": 2,
+          "io_write_operations": 59575,
+          "memory_current_end_bytes": 125431808,
+          "memory_peak_bytes": 4076507136,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 53.947095926851034
+        },
+        "scope_memory_peak_bytes": 4076507136
+      },
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "seconds": {
+        "baseline": {
+          "cost": 21.564377419650555,
+          "matching": 1.2740501277148724,
+          "parameter_merge": 3.3091450119391084,
+          "publication_validation": 0.3913891324773431
+        },
+        "candidate": {
+          "cost": 20.769668510183692,
+          "matching": 1.214611142873764,
+          "parameter_merge": 1.8151109982281923,
+          "publication_validation": 0.4260144289582968
+        }
+      },
+      "watchdog": {
+        "enabled": true,
+        "timeout_seconds": 600,
+        "triggered": false
+      }
+    }
+  ],
+  "scope": {
+    "cost_date": "2024-12-30",
+    "cost_stock_count": 2837,
+    "matching_codes": [
+      "000001",
+      "000063",
+      "300059"
+    ],
+    "matching_lambda_source": "frozen_R19",
+    "merge_validation_dates": [
+      "2024-12-30",
+      "2025-04-02"
+    ],
+    "new_episode_event_gap": 353717,
+    "new_episode_wall_seconds": 41.45,
+    "runtime_parameters_published": false
+  },
+  "test_results": {
+    "latest_affected_suite": 23,
+    "latest_tests_log": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/remaining-stage-acceptance-20261011T0910Z/pair7.log",
+    "related_suite": 174
+  },
+  "tested_revision": "0c468105d805a572b0667a7da16ac9831b28fe5e"
+}

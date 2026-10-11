@@ -1,0 +1,20 @@
+{
+  "business_revision": "0c468105d805a572b0667a7da16ac9831b28fe5e",
+  "source_business_revision": "3efd51f8b62ad304a797ae20cb9ce2b84251228e",
+  "run_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-remaining-20261011T0927Z",
+  "immutable_source_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration",
+  "launcher_pid": 3002067,
+  "started_at_utc": "2026-10-11T09:28:36.206460+00:00",
+  "preserved": {
+    "collection_dates": 601,
+    "episode_dates": 601,
+    "anchor_dates": 601,
+    "cost_dates": 283,
+    "last_cost_date": "2025-03-07"
+  },
+  "execution_scope": "remaining_cost_exact_matching_parameter_merge_and_v2_publication",
+  "cancelled_readiness_dates": [
+    "2026-04-22",
+    "2026-01-13"
+  ]
+}

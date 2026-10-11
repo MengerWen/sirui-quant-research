@@ -1,0 +1,21 @@
+{
+  "business_revision": "0c468105d805a572b0667a7da16ac9831b28fe5e",
+  "cgroup_events": "populated 1\nfrozen 0",
+  "cpu_max": "1600000 100000",
+  "launcher_alive": true,
+  "launcher_exit": null,
+  "memory_max": "107374182400",
+  "progress": {
+    "active_date": "2024-04-10",
+    "completed_date_count": 64,
+    "phase": "validating_completed_dates",
+    "published_pack_bytes": 934297752,
+    "reused_date_count": 64,
+    "schema_version": "open5m-structural-calibration-selected-progress-v1",
+    "selected_date_count": 601,
+    "updated_at": "2026-10-11T09:31:46.394327+00:00"
+  },
+  "raw_day_child_count": 0,
+  "unit": "guard-structural-resume-full-601d-remaining-20261011T0927Z-9d688411.scope",
+  "verified_at_utc": "2026-10-11T09:32:14.291004+00:00"
+}
