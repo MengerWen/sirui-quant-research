@@ -1,0 +1,225 @@
+{
+  "argv": [
+    "/usr/bin/python3.14",
+    "scripts/run_open5m_selected_date_calibration.py",
+    "--config",
+    "因子/algobench/configs/formal_real_data_calibration_open5m_grouped_601_elastic_v1.yaml",
+    "--kernel-bundle",
+    "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/kernel_table_reference.json",
+    "--r19-runtime",
+    "/home/wangly/hdd-store/outputs/sirui/published/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z/inputs/runtime_parameters.json",
+    "--dates-file",
+    "因子/algobench/configs/open5m_calibration_dates_full_2024_2026q2_v1.txt",
+    "--expected-dates-sha256",
+    "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+    "--expected-date-count",
+    "601",
+    "--output-root",
+    "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration",
+    "--scratch-root",
+    "/tmp/wangly-grouped-formal-full-601d-20261010T1330Z/collection-scratch",
+    "--expected-revision",
+    "3efd51f8b62ad304a797ae20cb9ce2b84251228e",
+    "--progress-path",
+    "/tmp/wangly-grouped-formal-full-601d-20261010T1330Z/progress/structural.json",
+    "--max-day-attempts",
+    "1",
+    "--collection-day-concurrency",
+    "1",
+    "--f40-workers",
+    "12",
+    "--f40-day-concurrency",
+    "2",
+    "--f40-component-workers",
+    "1",
+    "--mode",
+    "selected-date-calibration"
+  ],
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-10-11T08:38:47.114362Z",
+  "exit_code": 143,
+  "git_revision": "3efd51f8b62ad304a797ae20cb9ce2b84251228e",
+  "guard_error": "received signal 15",
+  "hostname": "dataserver-2",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "grouped-formal-structural-full-601d-20261010T1330Z",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+    "peak_bytes": 2287403008
+  },
+  "peak_source": null,
+  "psi_memory": {
+    "end": "",
+    "start": "some avg10=0.03 avg60=0.22 avg300=0.62 total=48778039872\nfull avg10=0.03 avg60=0.21 avg300=0.57 total=48470538844"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "cpu_system_seconds": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "cpu_throttled_seconds": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "cpu_usage_seconds": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "cpu_user_seconds": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "io_read_bytes": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "io_read_operations": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "io_write_bytes": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "io_write_operations": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "memory_current_end_bytes": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "memory_peak_bytes": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "swap_peak_bytes": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "wall_seconds": {
+      "source": null,
+      "status": "unavailable"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": null,
+    "cpu_system_seconds": null,
+    "cpu_throttled_seconds": null,
+    "cpu_usage_seconds": null,
+    "cpu_user_seconds": null,
+    "io_read_bytes": null,
+    "io_read_operations": null,
+    "io_write_bytes": null,
+    "io_write_operations": null,
+    "memory_current_end_bytes": null,
+    "memory_peak_bytes": null,
+    "swap_peak_bytes": null,
+    "wall_seconds": null
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 0,
+  "scope_unit": null,
+  "sentinel_exit_code": null,
+  "start_ts": "2026-10-10T13:24:11.402671Z",
+  "termination_reason": "guard_signal",
+  "trading_window": {
+    "active_wall_seconds": 0.0,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-10-11T08:57:00+08:00",
+        "missing_started": "2026-10-11T08:52:00+08:00",
+        "thaw": "2026-10-11T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/run/user/1007/sirui-trading-events/guard-grouped-formal-structural-full-601d-20261010T1330Z-deec32e7.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 3.2e-05,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 30.0,
+    "enabled": true,
+    "idle_seconds": 0.0,
+    "last_progress_source": null,
+    "last_progress_ts": null,
+    "paths": [
+      "/tmp/wangly-grouped-formal-full-601d-20261010T1330Z"
+    ],
+    "termination_reason": null,
+    "timeout_seconds": 600.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}
