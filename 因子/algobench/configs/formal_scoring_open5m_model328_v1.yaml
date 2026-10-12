@@ -1,0 +1,27 @@
+# The accepted L1 cache and the factor run have separate roots.
+paths:
+  output_root: "${SIRUI_OUTPUT_ROOT}/algobench"
+  lowlat_src: ../lowlat/src
+  snapshot_src: ../../lv2_snapshot_workspace/src
+runtime:
+  price_scale: 10000
+  time_bucket_s: 1
+universe:
+  stocks: []
+  dates: []
+attention: {}
+labels: {}
+evaluation: {}
+methods:
+  enabled: []
+eval: {}
+model328:
+  schema_version: szse-model328-factor-run-v1
+  sources: [old, cancel_buy, cancel_sell, depth]
+  feature_manifest: szse_model328_feature_manifest_v1.json
+  exchange: XSHE
+  window:
+    start: '09:30:00'
+    end_exclusive: '09:35:00'
+  build_labels: false
+  execution_policy: score_only_frozen_parameters_no_calibration
