@@ -144,8 +144,9 @@ class TerminalDeletion(unittest.TestCase):
         alias.parent.mkdir(parents=True)
         alias.symlink_to(source)
         with patch.object(cleanup, 'BENCHMARK_HOT', root.name), patch.object(cleanup, 'SOURCE', source.parent / 'daily_supports'):
-            cleanup.plan(plan.parent / 'links-plan.json')
-            cleanup.apply(plan.parent / 'links-plan.json')
+            plan.unlink()
+            cleanup.plan(plan)
+            cleanup.apply(plan)
         self.assertFalse(root.exists())
         self.assertEqual((source / 'evidence').read_bytes(), b'persistent evidence')
 

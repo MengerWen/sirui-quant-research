@@ -212,7 +212,7 @@ def dispositions(rows):
 
 def plan(out):
     out = Path(out)
-    if out.parent.parent != ARCHIVES or out.exists():
+    if out.name != 'plan.json' or out.parent.parent != ARCHIVES or out.exists():
         raise ValueError('plan needs a fresh dated archive location')
     proof = terminal_proof()
     roots = [Path('/tmp') / name for name in HOT_NAMES if (Path('/tmp') / name).exists()]
@@ -250,7 +250,7 @@ def write_receipt(directory, record):
 
 def apply(plan_path):
     plan_path = Path(plan_path)
-    if plan_path.parent.parent != ARCHIVES:
+    if plan_path.name != 'plan.json' or plan_path.parent.parent != ARCHIVES:
         raise ValueError('plan outside archive location')
     record = json.loads(plan_path.read_text())
     if terminal_proof() != record['formal_proof']:
