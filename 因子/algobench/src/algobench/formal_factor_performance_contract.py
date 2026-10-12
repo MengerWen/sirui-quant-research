@@ -1,5 +1,6 @@
 """Complete-process performance receipts and exact four-source comparisons."""
 import json
+from dataclasses import asdict
 import math
 from pathlib import Path
 import subprocess
@@ -65,7 +66,8 @@ def complete_process_sample(store, day, header, guard, *, guard_path):
         artifacts=merged["artifacts"], output_root=str(store.root), hot_root=str(store.hot_root),
         process_pid=header["process_pid"], cache_identity=header["cache_identity"],
         guard=dict(path=str(guard_path), sha256=sha256_file(guard_path)), resources=guard["resource_usage"],
-        resource_history=history, resource_history_sha256=store._hash(store.root / "resource_history.json"))
+        resource_history=history, resource_history_sha256=store._hash(store.root / "resource_history.json"),
+        **({"object_publication": asdict(store.publisher)} if store.publisher else {}))
 
 
 def compare_complete_days(left, right, *, old_evidence):

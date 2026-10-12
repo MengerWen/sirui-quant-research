@@ -67,7 +67,7 @@ def test_document_commit_preserves_gate_only_with_identical_business_code_and_in
 
 
 @pytest.mark.parametrize("fault", [None, "process", "date", "source_reuse", "precomputed"])
-def test_complete_sample_binds_fresh_four_source_commit_and_guard_exit(setup, tmp_path, fault):
+def test_complete_sample_binds_fresh_four_source_commit_and_guard_exit(setup, tmp_path, fault, monkeypatch):
     store = setup[0]
     controller(setup, [], seconds=10.).run(repair_dates=[DATES[0]])
     store.write_json("resource_history.json", dict(hot_staging_peak_bytes=1000, hot_staging_limit_bytes=8*1024**3, samples=3, violation=None))
@@ -96,6 +96,29 @@ def test_complete_sample_binds_fresh_four_source_commit_and_guard_exit(setup, tm
         output.write_text(json.dumps(sample))
         reference = dict(path=str(output), sha256=sha256_file(output))
         assert module.read_reference(reference) == sample
+        import hashlib
+        snapshot = {str(p.resolve()): p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+        class Publisher:
+            def readback_sha256(self, p):
+                return hashlib.sha256(snapshot[str(Path(p).resolve())]).hexdigest()
+            def read_json(self, p, *, optional=False):
+                value = snapshot.get(str(Path(p).resolve()))
+                return None if value is None and optional else json.loads(value)
+        settings = dict(mount_root=str(tmp_path), prefix="test/bucket")
+        def publisher_factory(**kwargs):
+            assert kwargs == settings
+            return Publisher()
+        monkeypatch.setattr(module, "ObjectPublication", publisher_factory, raising=False)
+        history = store.root / "resource_history.json"
+        history.unlink()
+        assert module.read_reference({**reference, "object_publication": settings}) == sample
+        direct_sample = {**sample, "object_publication": settings}
+        output.write_text(json.dumps(direct_sample))
+        snapshot[str(output.resolve())] = output.read_bytes()
+        direct_reference = dict(path=str(output), sha256=sha256_file(output))
+        assert module.read_reference(direct_reference) == direct_sample
+        output.write_text(json.dumps(sample))
+        history.write_bytes(snapshot[str(history.resolve())])
         path.write_text(json.dumps(document) + "\n")
         with pytest.raises(ValueError, match="guard evidence changed"):
             module.read_reference(reference)

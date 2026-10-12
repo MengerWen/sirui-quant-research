@@ -17,20 +17,29 @@ from algobench.formal_factor_run_schedule import ReceiptStore, SOURCES, validate
 from algobench.formal_model328_manifest import load_feature_manifest, content_hash
 from algobench.formal_raw_bank_startup import object_publication_settings
 from algobench.ml.artifacts import atomic_write_json, sha256_file
-from algobench.prescreen_runtime import publish_file
+from algobench.prescreen_runtime import ObjectPublication, publish_file
 
 
 def read_reference(item):
     path = Path(item["path"])
-    if sha256_file(path) != item["sha256"]: raise ValueError("performance evidence file changed")
-    value = json.loads(path.read_text())
+    publisher = ObjectPublication(**item["object_publication"]) if item.get("object_publication") else None
+    digest = publisher.readback_sha256(path) if publisher else sha256_file(path)
+    if digest != item["sha256"]: raise ValueError("performance evidence file changed")
+    value = publisher.read_json(path) if publisher else json.loads(path.read_text())
+    if publisher is None and value.get("object_publication"):
+        publisher = ObjectPublication(**value["object_publication"])
+        if publisher.readback_sha256(path) != item["sha256"]:
+            raise ValueError("performance evidence object changed")
     if value.get("schema_version") == "szse-model328-complete-process-sample-v1":
         guard = value["guard"]
-        if sha256_file(Path(guard["path"])) != guard["sha256"]: raise ValueError("sample guard evidence changed")
-        if guard_business_acceptance(json.loads(Path(guard["path"]).read_text()), value["identity"]) != value["business_wall_seconds"]:
+        guard_path = Path(guard["path"])
+        digest = publisher.readback_sha256(guard_path) if publisher else sha256_file(guard_path)
+        if digest != guard["sha256"]: raise ValueError("sample guard evidence changed")
+        document = publisher.read_json(guard_path) if publisher else json.loads(guard_path.read_text())
+        if guard_business_acceptance(document, value["identity"]) != value["business_wall_seconds"]:
             raise ValueError("sample complete-process clock differs from guard")
         manifest = load_feature_manifest(ROOT / "因子/algobench/configs/szse_model328_feature_manifest_v1.json")
-        store = ReceiptStore(value["output_root"], value["hot_root"], value["identity"], manifest)
+        store = ReceiptStore(value["output_root"], value["hot_root"], value["identity"], manifest, publisher=publisher)
         if store._hash(store.root / "resource_history.json") != value["resource_history_sha256"]:
             raise ValueError("sample hot staging evidence changed")
         merged = store.load(value["date"], "model328")
@@ -48,8 +57,8 @@ def finalize(args):
     result = complete_process_sample(store, header["dates"][0], header, guard, guard_path=args.guard_manifest)
     local = Path(header["hot_root"]) / "complete_process_sample.json"
     atomic_write_json(local, result)
-    publish_file(local, args.output, object_publication=store.publisher)
-    print(json.dumps(dict(path=str(args.output), sha256=sha256_file(args.output),
+    digest = publish_file(local, args.output, object_publication=store.publisher)
+    print(json.dumps(dict(path=str(args.output), sha256=digest,
                          seconds=result["business_wall_seconds"], performance_passed=result["performance_passed"])), flush=True)
     return 0
 
