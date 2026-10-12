@@ -1,5 +1,6 @@
 from copy import deepcopy
 import json
+from itertools import count
 from pathlib import Path
 
 import pytest
@@ -84,7 +85,7 @@ def controller(setup, calls, *, failed=None, seconds=100., attempt="a"):
         return execute
     return FactorController(store, adapters={name: source(name) for name in SOURCES},
         merge_day=lambda day, attempt, store: artifact_receipt(store, day, "model328", attempt, seconds=seconds),
-        attempt=attempt, performance_gate=gate, read_gate_receipt=runs.__getitem__)
+        attempt=attempt, performance_gate=gate, read_gate_receipt=runs.__getitem__, clock=count(step=seconds).__next__)
 
 
 def test_heavy_barrier_and_only_failed_source_is_repaired(setup):
@@ -161,3 +162,30 @@ def test_gate_accepts_exact_300_seconds_boundary(setup):
     for day, keys in gate["ordinary_samples"].items():
         for key in keys: runs[key]["business_wall_seconds"] = 300.
     assert validate_performance_gate(gate, store.identity, read_receipt=runs.__getitem__) is gate
+
+
+def test_final_commit_time_and_readback_count_toward_day_performance(setup, monkeypatch):
+    store = setup[0]
+    day = DATES[2]
+    for name in SOURCES: store.accept(artifact_receipt(store, day, name, "a"))
+    original = store.accept
+    current = [299.]
+    def commit(receipt):
+        digest = original(receipt)
+        current[0] += 2.
+        return digest
+    monkeypatch.setattr(store, "accept", commit)
+    receipt = store.accept_completed_day(artifact_receipt(store, day, "model328", "a", seconds=299.),
+                                        started=0., fresh_sources=True, clock=lambda:current[0])
+    assert receipt["business_correctness_passed"] and not receipt["performance_passed"]
+    assert receipt["business_wall_seconds"] == 301.
+
+
+def test_repair_clock_does_not_replace_complete_ordinary_day_performance(setup):
+    store = setup[0]
+    day = DATES[2]
+    for name in SOURCES: store.accept(artifact_receipt(store, day, name, "original"))
+    receipt = store.accept_completed_day(artifact_receipt(store, day, "model328", "repair"),
+                                        started=0., fresh_sources=False, clock=lambda:1.)
+    assert receipt["business_correctness_passed"] and not receipt["performance_passed"]
+    assert not receipt["complete_business_timing"]

@@ -13,6 +13,11 @@ SOURCES = tuple(SOURCE_COUNTS)
 FATAL_FAILURES = frozenset({"oom", "guard", "watchdog", "global_contract", "database", "trading_window", "performance"})
 
 
+def business_clock():
+    from sirui_trading_window import active_monotonic
+    return active_monotonic()
+
+
 def ordered_dates(canonical, priority):
     canonical, priority = tuple(canonical), tuple(priority)
     if not canonical or canonical != tuple(sorted(set(canonical))):
@@ -117,7 +122,10 @@ class ReceiptStore:
             if pressure:
                 if receipt.get("performance_target_kind") != "best_effort":
                     raise ValueError("pressure day must use its fixed best-effort contract")
-            elif receipt.get("performance_passed") is not (seconds <= 300.):
+            elif receipt.get("requires_completion_timing") and not receipt.get("completion_timing"):
+                if receipt.get("performance_passed") is not None:
+                    raise ValueError("day performance is pending the durable completion clock")
+            elif receipt.get("performance_passed") is not (seconds <= 300. and receipt.get("complete_business_timing", True)):
                 raise ValueError("ordinary day performance result differs from 300-second limit")
         return receipt
 
@@ -128,6 +136,20 @@ class ReceiptStore:
         self.write_json(base / "COMMIT.json", dict(receipt_sha256=digest, run_identity_sha256=self.identity_hash))
         return digest
 
+    def accept_completed_day(self, receipt, *, started, fresh_sources, clock=business_clock):
+        """Close the clock after accepted data, receipts and COMMIT readback."""
+        receipt = {**receipt, "requires_completion_timing": True, "performance_passed": None,
+                   "complete_business_timing": False}
+        digest = self.accept(receipt)
+        finished = clock()
+        base = self._base(receipt["date"], "model328")
+        timing = dict(date=receipt["date"], attempt=receipt["attempt"], run_identity_sha256=self.identity_hash,
+            receipt_sha256=digest, start_active_seconds=started, finish_active_seconds=finished,
+            business_wall_seconds=finished-started, complete_business_timing=bool(fresh_sources),
+            boundary="first source work through verified durable day COMMIT; repair stages are identified separately")
+        self.write_json(base / "completion_timing.json", timing)
+        return self.load(receipt["date"], "model328")
+
     def load(self, day, source):
         base = self.root / self._base(day, source)
         marker = base / "COMMIT.json"
@@ -137,7 +159,20 @@ class ReceiptStore:
         path = base / "receipt.json"
         if document.get("run_identity_sha256") != self.identity_hash or self._hash(path) != document.get("receipt_sha256"):
             raise ValueError("source commit marker hash/identity differs")
-        receipt = self.validate_receipt(self.read_json(self._base(day, source) / "receipt.json"))
+        receipt = self.read_json(self._base(day, source) / "receipt.json")
+        if source == "model328" and receipt.get("requires_completion_timing"):
+            timing = self.read_json(self._base(day, source) / "completion_timing.json", optional=True)
+            if timing is None: return None
+            if (timing.get("receipt_sha256") != document["receipt_sha256"] or
+                    timing.get("run_identity_sha256") != self.identity_hash or timing.get("date") != day or
+                    timing.get("attempt") != receipt["attempt"] or timing.get("business_wall_seconds") !=
+                    timing.get("finish_active_seconds", 0)-timing.get("start_active_seconds", 0)):
+                raise ValueError("day completion timing receipt identity/clock differs")
+            receipt = {**receipt, "business_wall_seconds": timing["business_wall_seconds"],
+                "complete_business_timing": timing["complete_business_timing"], "completion_timing": timing,
+                "performance_passed": day in self.identity["priority_dates"] or
+                    (timing["complete_business_timing"] and timing["business_wall_seconds"] <= 300.)}
+        receipt = self.validate_receipt(receipt)
         if (receipt["date"], receipt["source"]) != (day, source):
             raise ValueError("source receipt key differs")
         return receipt
@@ -196,11 +231,12 @@ def validate_performance_gate(gate, identity, *, read_receipt):
 
 
 class FactorController:
-    def __init__(self, store, *, adapters, merge_day, attempt, performance_gate, read_gate_receipt):
+    def __init__(self, store, *, adapters, merge_day, attempt, performance_gate, read_gate_receipt, clock=business_clock):
         if set(adapters) != set(SOURCES):
             raise ValueError("factor controller requires all four source adapters")
         validate_performance_gate(performance_gate, store.identity, read_receipt=read_gate_receipt)
         self.store, self.adapters, self.merge_day, self.attempt = store, adapters, merge_day, attempt
+        self.clock = clock
 
     def run(self, *, repair_dates=()):
         failed, accepted, stopped = [], [], False
@@ -223,6 +259,8 @@ class FactorController:
                 accepted.append(day)
                 continue
             day_failed = False
+            fresh_sources = all(self.store.load(day, name) is None for name in SOURCES)
+            day_started = self.clock()
             for source in SOURCES:
                 if self.store.load(day, source) is not None:
                     continue
@@ -255,7 +293,7 @@ class FactorController:
                 continue
             try:
                 receipt = self.merge_day(day, self.attempt, self.store)
-                self.store.accept(receipt)
+                receipt = self.store.accept_completed_day(receipt, started=day_started, fresh_sources=fresh_sources, clock=self.clock)
             except Exception as error:
                 kind = getattr(error, "failure_kind", "global_contract")
                 failure = dict(date=day, source="model328", attempt=self.attempt, failure_kind=kind,
