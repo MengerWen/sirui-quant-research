@@ -1,5 +1,6 @@
 """Read-only preflight of accepted inputs; never opens the L2 gateway."""
 import hashlib
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 
@@ -23,6 +24,33 @@ FIXED_HASHES = {
     "table_manifest": "ee9d01e99e606e946c00f28e7bceef98a4efcee300ccfd3367310017b512d6f7",
     "parameter_pack": "34a71f477c1087471dab61c972866c359a3139c138033178f32e1f75b91ffcf5",
 }
+
+
+def verify_input_days(table, universe, dates, quote_root, *, workers=4):
+    """Verify complete date shards concurrently, preserving canonical receipt order."""
+    groups = {str(day): frame for day, frame in universe.groupby(universe.date.astype(str), sort=False)}
+    if sorted(groups) != list(dates):
+        raise ValueError("accepted L1 date coverage differs")
+    def verify(day):
+        selected = groups[day]
+        codes = sorted(selected.code.astype(str).tolist())
+        receipt = table.files[day]
+        path = (table.root / receipt["path"]).resolve()
+        if path.parent != table.root or file_identity(path)["file_sha256"] != receipt["sha256"]:
+            raise ValueError(f"parameter shard path/hash differs: {day}")
+        frame = pd.read_parquet(path, columns=["date", "code", *KERNELS])
+        values = frame[list(KERNELS)].to_numpy(float)
+        if (len(frame) != receipt["rows"] or frame.code.duplicated().any() or
+                sorted(frame.code.astype(str).tolist()) != codes or not frame.date.astype(str).eq(day).all()
+                or not np.isfinite(values).all() or (values <= 0).any()):
+            raise ValueError(f"parameter shard stock-day keys/scales differ: {day}")
+        validation = load_cached_quote_tick_validations(selected, [day], root=quote_root, window_token="win_0930_0935")[day]
+        return ({"date": day, "stock_days": len(codes), "codes_sha256": content_hash(codes),
+                 "parameter_shard_sha256": receipt["sha256"]},
+                {"date": day, "validation_hash": validation["validation_hash"], "source_evidence": validation["source_evidence"]})
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        receipts = list(pool.map(verify, dates))
+    return [row[0] for row in receipts], [row[1] for row in receipts]
 
 
 def build_input_preflight(*, config, feature_manifest, dates_file, runtime_parameters,
@@ -49,30 +77,11 @@ def build_input_preflight(*, config, feature_manifest, dates_file, runtime_param
         raise ValueError("601-date canonical input coverage differs")
     if table.manifest["stock_days"] != 1719612:
         raise ValueError("full parameter table stock-day coverage differs")
-    coverage, quote_sources = [], []
     quote_input_identity = validate_szse_quote_reference_inputs(quote_tick_validation_root, canonical_dates=dates)
     full_universe = load_formal_universe(cfg, dates)
     if len(full_universe) != 1719612 or full_universe.duplicated(["date", "code"]).any():
         raise ValueError("complete accepted L1 stock-day coverage differs")
-    for day in dates:
-        universe = full_universe.loc[full_universe.date.astype(str).eq(day)]
-        codes = sorted(universe.code.astype(str).tolist())
-        receipt = table.files[day]
-        path = (table.root / receipt["path"]).resolve()
-        if path.parent != table.root or file_identity(path)["file_sha256"] != receipt["sha256"]:
-            raise ValueError(f"parameter shard path/hash differs: {day}")
-        frame = pd.read_parquet(path, columns=["date", "code", *KERNELS])
-        values = frame[list(KERNELS)].to_numpy(float)
-        if (len(frame) != receipt["rows"] or frame.code.duplicated().any() or
-                sorted(frame.code.astype(str).tolist()) != codes or not frame.date.astype(str).eq(day).all()
-                or not np.isfinite(values).all() or (values <= 0).any()):
-            raise ValueError(f"parameter shard stock-day keys/scales differ: {day}")
-        validation = load_cached_quote_tick_validations(universe, [day],
-            root=quote_tick_validation_root, window_token="win_0930_0935")[day]
-        quote_sources.append({"date": day, "validation_hash": validation["validation_hash"],
-                              "source_evidence": validation["source_evidence"]})
-        coverage.append({"date": day, "stock_days": len(codes), "codes_sha256": content_hash(codes),
-                         "parameter_shard_sha256": receipt["sha256"]})
+    coverage, quote_sources = verify_input_days(table, full_universe, dates, quote_tick_validation_root)
     if sum(x["stock_days"] for x in coverage) != 1719612:
         raise ValueError("accepted L1 stock-day coverage differs")
     if runtime_cache_manifest:

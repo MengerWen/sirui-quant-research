@@ -15,6 +15,34 @@ from test_formal_quote_tick_daily_validation import _bars
 DAY = "2026-03-25"
 
 
+def test_complete_quote_source_hashes_use_bounded_parallel_reads(tmp_path, monkeypatch):
+    import threading
+    artifacts = []
+    for index in range(8):
+        path = tmp_path / f"raw-{index}.json"; path.write_text(str(index))
+        artifacts.append(dict(path=str(path), sha256=sha256_file(path)))
+    manifest = tmp_path / "collection_manifest.json"
+    atomic_write_json(manifest, dict(artifacts=artifacts))
+    atomic_write_json(tmp_path / "source-proof.json", dict(status="accepted",
+        collection_manifest=dict(path=str(manifest), sha256=sha256_file(manifest))))
+    targets = {Path(item["path"]) for item in artifacts}
+    original = Path.read_bytes
+    barrier, lock, visited = threading.Barrier(4), threading.Lock(), set()
+    def overlapping(path):
+        if path in targets:
+            with lock: visited.add(path)
+            barrier.wait(timeout=3)
+        return original(path)
+    monkeypatch.setattr(Path, "read_bytes", overlapping)
+    result = validate_szse_quote_reference_inputs(tmp_path)
+    assert visited == targets and result["raw_input_file_count"] == 8
+    monkeypatch.setattr(Path, "read_bytes", original)
+    next(iter(targets)).write_bytes(b"changed")
+    with pytest.raises(ValueError, match="raw L1 evidence file changed"):
+        validate_szse_quote_reference_inputs(tmp_path)
+
+
+
 class Process:
     def __init__(self, data): self.stdin, self.stdout, self.stderr = io.BytesIO(), io.BytesIO(data), io.BytesIO()
     def poll(self): return 0

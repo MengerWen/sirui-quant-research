@@ -4,6 +4,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pandas as pd
@@ -126,9 +127,12 @@ def validate_szse_quote_reference_inputs(root, *, canonical_dates=None):
                 collection.get('dates') != dates or len(paths) != len(expected) or set(paths) != expected or
                 manifest_path.resolve() != (Path(root) / 'collection_manifest.json').resolve()):
             raise ValueError('complete XSHE quote raw source dates/paths/coverage differs')
-    for item in collection['artifacts']:
+    def verify(item):
         if hashlib.sha256(Path(item['path']).read_bytes()).hexdigest() != item['sha256']:
             raise ValueError('quote raw L1 evidence file changed')
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for _ in pool.map(verify, collection['artifacts']):
+            pass
     return dict(path=str(proof_path), sha256=hashlib.sha256(proof_path.read_bytes()).hexdigest(),
                 raw_input_file_count=len(collection['artifacts']), collection_manifest_sha256=proof['collection_manifest']['sha256'])
 

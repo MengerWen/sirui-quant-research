@@ -79,6 +79,66 @@ def test_input_preflight_requires_fixed_runtime_before_any_gateway(tmp_path, mon
             quote_tick_validation_root=tmp_path / "quotes", revision="test")
     assert calls == []
 
+@pytest.fixture
+def input_day_shards(tmp_path, monkeypatch):
+    import pandas as pd
+    from types import SimpleNamespace
+    from algobench import formal_model328_inputs as inputs
+    days = ["2026-04-21", "2026-04-22"]
+    table = SimpleNamespace(root=tmp_path, files={})
+    for day in days:
+        frame = pd.DataFrame([dict(date=day, code=code, **dict.fromkeys(inputs.KERNELS, 2.0))
+                              for code in ["000002", "000001"]])
+        path = tmp_path / (day + ".parquet"); frame.to_parquet(path, index=False)
+        table.files[day] = dict(path=path.name, rows=2, sha256=inputs.file_identity(path)["file_sha256"])
+    universe = pd.DataFrame(dict(date=[days[1], days[0], days[1], days[0]],
+                                 code=["000001", "000002", "000002", "000001"]))
+    def quotes(selected, dates, **kwargs):
+        assert selected.date.tolist() == [dates[0], dates[0]]
+        return {dates[0]:dict(validation_hash=dates[0], source_evidence=dict(codes=sorted(selected.code.tolist())))}
+    monkeypatch.setattr(inputs, "load_cached_quote_tick_validations", quotes)
+    return inputs, table, universe, days, quotes
+
+
+def test_input_day_verification_keeps_serial_receipts_and_overlaps_reads(input_day_shards, monkeypatch):
+    import threading
+    inputs, table, universe, days, quotes = input_day_shards
+    expected = inputs.verify_input_days(table, universe, days, table.root, workers=1)
+    barrier = threading.Barrier(2)
+    def overlapping(*args, **kwargs):
+        barrier.wait(timeout=3)
+        return quotes(*args, **kwargs)
+    monkeypatch.setattr(inputs, "load_cached_quote_tick_validations", overlapping)
+    actual = inputs.verify_input_days(table, universe, days, table.root, workers=2)
+    assert actual == expected
+    assert [row["date"] for row in actual[0]] == days
+    assert [row["stock_days"] for row in actual[0]] == [2, 2]
+
+
+@pytest.mark.parametrize("fault", ["hash", "code", "date", "duplicate", "zero", "nan", "escape", "coverage"])
+def test_input_day_verification_rejects_corrupted_scientific_inputs(input_day_shards, fault):
+    import pandas as pd
+    inputs, table, universe, days, _ = input_day_shards
+    receipt = table.files[days[0]]; path = table.root / receipt["path"]
+    if fault == "hash":
+        receipt["sha256"] = "0" * 64
+    elif fault == "escape":
+        receipt["path"] = "../outside.parquet"
+    elif fault == "coverage":
+        universe = universe.loc[universe.date == days[1]]
+    else:
+        frame = pd.read_parquet(path)
+        if fault == "code": frame.loc[0, "code"] = "000003"
+        if fault == "date": frame.loc[0, "date"] = days[1]
+        if fault == "duplicate": frame.loc[0, "code"] = frame.loc[1, "code"]
+        if fault == "zero": frame.loc[0, inputs.KERNELS[0]] = 0.0
+        if fault == "nan": frame.loc[0, inputs.KERNELS[0]] = float("nan")
+        frame.to_parquet(path, index=False)
+        receipt["sha256"] = inputs.file_identity(path)["file_sha256"]
+    with pytest.raises(ValueError, match="coverage|path/hash|stock-day"):
+        inputs.verify_input_days(table, universe, days, table.root)
+
+
 
 def test_input_preflight_rejects_hash_drift_before_universe(tmp_path, monkeypatch):
     from algobench import formal_model328_inputs as inputs
