@@ -1,0 +1,811 @@
+{
+  "schema_version": "szse-model328-heavy-dates-acceptance-v1",
+  "status": "accepted",
+  "business_revision": "023b2bb288030c18ffa63586d3e14539e5a927f7",
+  "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+  "performance_policy": "record_only",
+  "pressure_dates": [
+    "2026-01-13",
+    "2024-12-30",
+    "2026-01-07",
+    "2026-01-08",
+    "2026-01-14"
+  ],
+  "model_column_count": 328,
+  "source_counts": {
+    "cancel_buy": 24,
+    "cancel_sell": 24,
+    "depth": 24,
+    "old": 256
+  },
+  "observed_at": "2026-10-12T17:41:36.585474+00:00",
+  "days": [
+    {
+      "date": "2026-01-13",
+      "sources": {
+        "old": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-13/old/receipt.json",
+              "sha256": "5109012bbe095bf2ec3d25c6e728f94a31dd5dacace5da846f61497411caa170"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-13/old/COMMIT.json",
+              "sha256": "43f4c3a3406a36b97188a335799994a742f3a26cd0f63308bc45a9da0f114036"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "cancel_buy": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-13/cancel_buy/receipt.json",
+              "sha256": "50440b2c35f7426f12d0db4a27a10ecc03a461b919503d096e875c6704d7f358"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-13/cancel_buy/COMMIT.json",
+              "sha256": "34944b97e7a2c0820e0b3beef62f67c8174e48c555d27e900d25fba4a12b53d3"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "cancel_sell": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-13/cancel_sell/receipt.json",
+              "sha256": "95a42d6f96235f332233ef46e6be7312de4601685b307ffa90aad669ecc44c1b"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-13/cancel_sell/COMMIT.json",
+              "sha256": "bf3fedef1bfbc8a992008a3541bb3acf9da52ace159c217a7a42524f4d3ae1c0"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "depth": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-13/depth/receipt.json",
+              "sha256": "aee587800f9382c8764c3fdc8decb1b346bbc8e7b738e63e98f4cca682d64bff"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-13/depth/COMMIT.json",
+              "sha256": "83995ae50cbab646b1f734dffcfe3a10c72eb433379cc547cdc8cacf663d86b9"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "model328": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-13/model328/receipt.json",
+              "sha256": "a274ad93994e34629ab0bfe6512000c1ad7f747d139f17148821afa48f39caaf"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-13/model328/COMMIT.json",
+              "sha256": "b2dd61a6b226f3e910df97b56dd7d2ed61e0884ce1e5a5a3536207fda15c1a2d"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        }
+      },
+      "complete_business_timing": {
+        "attempt": "production-r01",
+        "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+        "business_wall_seconds": 780.5781788490713,
+        "complete_business_timing": true,
+        "date": "2026-01-13",
+        "finish_active_seconds": 7624789.577175577,
+        "receipt_sha256": "a274ad93994e34629ab0bfe6512000c1ad7f747d139f17148821afa48f39caaf",
+        "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+        "start_active_seconds": 7624008.998996728
+      }
+    },
+    {
+      "date": "2024-12-30",
+      "sources": {
+        "old": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2024-12-30/old/receipt.json",
+              "sha256": "609453139d2262c92cff2204b0b961ef010bd2f1da83c4eb1ebfa4c00c5417a5"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2024-12-30/old/COMMIT.json",
+              "sha256": "1213d9f40cd12d6f5daae21815361bb770f5ec05becfc24c35f2952f3e8a6d30"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "cancel_buy": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2024-12-30/cancel_buy/receipt.json",
+              "sha256": "a1d09c2bae57c516954ead604ea4ce871f55a4ed1ccad03ceae17c0ef636a52b"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2024-12-30/cancel_buy/COMMIT.json",
+              "sha256": "d5c7d34be00bc9543f0c61cd4422008ed84efc0411198ed66066f6234af40004"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "cancel_sell": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2024-12-30/cancel_sell/receipt.json",
+              "sha256": "5fb626099a72644b7d0227dcaeae9d5a40c2e95eae735ca79dc2921e70f2a91c"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2024-12-30/cancel_sell/COMMIT.json",
+              "sha256": "0bca46e79c9b54323a7a6e34c6540c12c062b72345809c23ca1863b18d8eda9a"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "depth": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2024-12-30/depth/receipt.json",
+              "sha256": "5d313bd031b51b77cb602de8e55d0a3f35ce73fc4c1c721f724bad787e66dd26"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2024-12-30/depth/COMMIT.json",
+              "sha256": "dbf33b54e7d8de2653bcdf00e0f72b2639edf42a93870d878d74c74471cafe20"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "model328": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2024-12-30/model328/receipt.json",
+              "sha256": "7f549e51f0615a781a6219c9bf295df299572a28ac4fe4b578c40530aa226a93"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2024-12-30/model328/COMMIT.json",
+              "sha256": "7ae96ec13f99b3aed70db699cea1b4313a2d565a158c94f826954eb7b786adab"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        }
+      },
+      "complete_business_timing": {
+        "attempt": "production-r01",
+        "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+        "business_wall_seconds": 8009.125605869107,
+        "complete_business_timing": true,
+        "date": "2024-12-30",
+        "finish_active_seconds": 7632800.485445558,
+        "receipt_sha256": "7f549e51f0615a781a6219c9bf295df299572a28ac4fe4b578c40530aa226a93",
+        "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+        "start_active_seconds": 7624791.359839689
+      }
+    },
+    {
+      "date": "2026-01-07",
+      "sources": {
+        "old": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-07/old/receipt.json",
+              "sha256": "c1c43a674538d90cd070ae2c4e53e5400fce044127ada82673c35583d77a600c"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-07/old/COMMIT.json",
+              "sha256": "c88427d69a4f0b3127ce94b055980ef5b7bb37b798523d870e8318fce0113fd3"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "cancel_buy": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-07/cancel_buy/receipt.json",
+              "sha256": "f575b4dcd1bab81779d634ea3c9bc5d942a65bdffc76136f3f78a0986f83a2a6"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-07/cancel_buy/COMMIT.json",
+              "sha256": "d5bc4eb1a2b24bb633d408b7b3085095448a161366a86e62602a36297c2d2e61"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "cancel_sell": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-07/cancel_sell/receipt.json",
+              "sha256": "284988328b077cfaebd863cf99edc83c088599f0381f041dee82fc8381fcc174"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-07/cancel_sell/COMMIT.json",
+              "sha256": "5de94ebae702f57e0c53fdadabb45a3fd4d56622e43cc31a19fd507f69b7227d"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "depth": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-07/depth/receipt.json",
+              "sha256": "1329b698912e1679ef81a890b098e253dfba008dfb864d6a79498ea1adc4eb60"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-07/depth/COMMIT.json",
+              "sha256": "92455bb8fc7591732fc6b9ad77db50bdcee70c125aa90592a7c73317f7d52043"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "model328": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-07/model328/receipt.json",
+              "sha256": "ef74b555c481bbae7f7b6d6070cd925641ee5abb0aa58a351a40bede0c078f8f"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-07/model328/COMMIT.json",
+              "sha256": "99b48284482be3dfbfeb4799f82de02515fa165197ef15452cfa0b5a69978485"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        }
+      },
+      "complete_business_timing": {
+        "attempt": "production-r01",
+        "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+        "business_wall_seconds": 517.2228916864842,
+        "complete_business_timing": true,
+        "date": "2026-01-07",
+        "finish_active_seconds": 7633319.188190573,
+        "receipt_sha256": "ef74b555c481bbae7f7b6d6070cd925641ee5abb0aa58a351a40bede0c078f8f",
+        "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+        "start_active_seconds": 7632801.965298886
+      }
+    },
+    {
+      "date": "2026-01-08",
+      "sources": {
+        "old": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-08/old/receipt.json",
+              "sha256": "6184bf5c995e2e69b349f1e9613ffcdf1a69e72aaff7d710031afeff86ba979e"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-08/old/COMMIT.json",
+              "sha256": "e54e79f32bf477dc5b7735b5cb47f2f5e0b22851ef3ed5934563b720540e38f2"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "cancel_buy": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-08/cancel_buy/receipt.json",
+              "sha256": "e723452a8085b57252f3c01b5e3403f47d210ce1e5673285293640869e741145"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-08/cancel_buy/COMMIT.json",
+              "sha256": "170cc99ea3d202175ddbca5b05eccde2cf4e96a41d7957290c743e8bfc99260b"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "cancel_sell": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-08/cancel_sell/receipt.json",
+              "sha256": "0ee9db8aa81c9f2538f6b7e98808425d81bb6c60f28e07ccdd1c90be7f15c6e3"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-08/cancel_sell/COMMIT.json",
+              "sha256": "6c9b3d93ac91847c35f3ea2751985cdf50163977e5ba5f1a25c4dd3d629b47f3"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "depth": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-08/depth/receipt.json",
+              "sha256": "33144b75d35cb494a8cd48715755cea43f7e11c01c44298994c53fbdc97f5e66"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-08/depth/COMMIT.json",
+              "sha256": "ea23103c1feb9e4d1f21ed7e1849356d9a3bbf2aa16c801fa74ef8408ee67b43"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "model328": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-08/model328/receipt.json",
+              "sha256": "6c43664f59132903e5cdfc36f82051f079c7ea635d822b94d96f897e8a1d4092"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-08/model328/COMMIT.json",
+              "sha256": "3b75984b8c943a5a8b724edb87c49ba9d4df199c35c669114681c07949afece8"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 77592948736,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        }
+      },
+      "complete_business_timing": {
+        "attempt": "production-r01",
+        "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+        "business_wall_seconds": 879.9371408959851,
+        "complete_business_timing": true,
+        "date": "2026-01-08",
+        "finish_active_seconds": 7634201.343760572,
+        "receipt_sha256": "6c43664f59132903e5cdfc36f82051f079c7ea635d822b94d96f897e8a1d4092",
+        "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+        "start_active_seconds": 7633321.406619676
+      }
+    },
+    {
+      "date": "2026-01-14",
+      "sources": {
+        "old": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-14/old/receipt.json",
+              "sha256": "f2606caacda5b75c59155f8c1bc8379935693e8d00799089f815452a0ed61b59"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-14/old/COMMIT.json",
+              "sha256": "51fc44e19c0a4bacf3f4bada5fc5984418f92d948c69604fb850c621c55f8efd"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 81895346176,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "cancel_buy": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-14/cancel_buy/receipt.json",
+              "sha256": "0e7943bc7bfff176d07d6245bf23329ff14a7d91d59ecc4d3288edc485505bd2"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-14/cancel_buy/COMMIT.json",
+              "sha256": "2d7f1a7f05b3262e64aee860f305a09eb47275cd0bdf97a5ab9ff6ebb18be1e1"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 81895346176,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "cancel_sell": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-14/cancel_sell/receipt.json",
+              "sha256": "02e858132a554cb309bbfab6885a981ea41e7e2d1c55b21f446f0319c50564fd"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-14/cancel_sell/COMMIT.json",
+              "sha256": "bdb5bdaa87fae77a985e66910db1af5a031ec5aaa26cbe79d8a707a3e8d59c8a"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 81895346176,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "depth": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-14/depth/receipt.json",
+              "sha256": "b7c3e6f3c191e44b676f1b41282c4a9a7bff02b15ab1e1944820903a0bb3a7b6"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-14/depth/COMMIT.json",
+              "sha256": "0439f854ec8de2c6960cd1ee4147d5f8d744aa7ba255f2659ef00ee281d23aa7"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 81895346176,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        },
+        "model328": {
+          "refs": {
+            "receipt.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-14/model328/receipt.json",
+              "sha256": "5346cc309eba06445a61a6e789d0f9149a0404752ef018ddc453b70b1e9a4698"
+            },
+            "COMMIT.json": {
+              "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/day_receipts/2026-01-14/model328/COMMIT.json",
+              "sha256": "7190e01f852366edfe304450f96ae7ab67e56baaf7faff6d853bf056dcec9d91"
+            }
+          },
+          "scope_resource_observation": {
+            "cpu_cores": 16.0,
+            "events": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "memory_max_bytes": 107374182400,
+            "memory_peak_bytes": 81895346176,
+            "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+            "swap_current_bytes": 0
+          }
+        }
+      },
+      "complete_business_timing": {
+        "attempt": "production-r01",
+        "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+        "business_wall_seconds": 779.6234914809465,
+        "complete_business_timing": true,
+        "date": "2026-01-14",
+        "finish_active_seconds": 7634982.598902367,
+        "receipt_sha256": "5346cc309eba06445a61a6e789d0f9149a0404752ef018ddc453b70b1e9a4698",
+        "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+        "start_active_seconds": 7634202.975410886
+      }
+    }
+  ],
+  "run_root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z",
+  "full_period_accepted": false,
+  "persistent_receipts_readback_passed": true,
+  "published_artifact": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/heavy_dates_acceptance.json",
+    "sha256": "a9ccdaa098ac8600cf1335ee3bf832414ea4c44311f960775efec89c1d841fae"
+  }
+}
