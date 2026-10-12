@@ -261,36 +261,28 @@ def iter_source_frames(stream, timings, *, block_size=8 * 1024 * 1024,arrow_tran
 
 
 def iter_source(day, codes, summary,*,arrow_transport=False):
-    sql = build_source_sql(day, codes)
-    login, database = os.environ.get("SIRUI_DB_LOGIN_PATH", ""), os.environ.get("SIRUI_DB_NAME", "")
-    if not re.fullmatch(r"[\w-]+", login) or not re.fullmatch(r"[\w-]+", database):
-        raise ValueError("SIRUI_DB_LOGIN_PATH/SIRUI_DB_NAME are required")
+    from dataclasses import asdict
+    sys.path.insert(0, str(ROOT / "lv2_snapshot_workspace/src"))
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from snapshot.query_plan import iter_raw_day_by_code
+    from algobench.formal_cancel_source import research_plan, phase_events, events_hash
     started = time.perf_counter()
-    with tempfile.TemporaryFile() as errors:
-        process = subprocess.Popen(["mysql", f"--login-path={login}", f"--database={database}",
-                                    "--batch", "--raw", "--quick", "-e", sql],
-                                   stdout=subprocess.PIPE, stderr=errors)
-        stream = HashingSource(process.stdout)
-        rows = 0
-        try:
-            for code, frame in iter_source_frames(stream, summary,arrow_transport=arrow_transport):
-                rows += len(frame)
-                yield code, frame
-            if process.wait(timeout=840):
-                errors.seek(0)
-                raise RuntimeError("Doris query failed: " + errors.read(2000).decode(errors="replace"))
-            summary["source_stream_wall_seconds"] = time.perf_counter() - started
-            summary['source_byte_read_seconds']=stream.read_seconds
-            summary['source_byte_hash_seconds']=stream.hash_seconds
-            summary["input_identity"] = {"source": "Doris", "database": database,
-                "query_sha256": hashlib.sha256(sql.encode()).hexdigest(), "bytes": stream.byte_count,
-                "content_sha256": stream.sha256.hexdigest(), "rows": rows,
-                "boundary": "day start <= data_time < 09:35:00"}
-        finally:
-            if process.poll() is None:
-                process.kill()
-            process.wait()
-            process.stdout.close()
+    query, hashes, rows = [], [], 0
+    plan = research_plan(day, tuple(sorted(codes)))
+    for raw in iter_raw_day_by_code(plan, arrow_threads=4, telemetry_sink=lambda item: query.append(asdict(item))):
+        frame = phase_events(raw)
+        rows += len(frame)
+        hashes.append((raw.code, events_hash(frame)))
+        if arrow_transport:
+            import pyarrow as pa
+            frame = pa.Table.from_pandas(frame, preserve_index=False)
+        yield raw.code, frame
+    summary["source_stream_wall_seconds"] = time.perf_counter() - started
+    summary["query"] = query
+    summary["input_identity"] = dict(source="Doris", database=os.environ.get("SIRUI_DB_NAME", "l2"),
+        policy="QueryPlan.for_research", content_sha256=digest(hashes), rows=rows,
+        boundary="day start <= data_time < 09:35:00", columns_by_table=plan.columns_by_table | {},
+        code_range_page_size=plan.code_range_page_size, adaptive_page_size=plan.adaptive_page_size)
 
 
 def run_panel(*, start, end, output, scratch, revision, workers=14, benchmark=False,

@@ -19,7 +19,6 @@ from run_open5m_cancel_phase_panel import (
     day_identity, digest, file_hash, iter_source, validate_dates, validate_day,
 )
 from algobench.cancel_phase_panel import compute_cancel_phase_directions_stock_day
-from evaluate_open5m_cancel_phase_2026h1 import evaluate_run
 
 DIRECTIONS = ("buy", "sell")
 CONTRACT = {
@@ -32,6 +31,12 @@ CONTRACT = {
 
 def read_json(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def compute_factor_only_day(day, codes, settings, scratch, *, directions=DIRECTIONS, scheduler_factory=None):
+    """Accept controller-selected dates without producing Total or labels."""
+    from algobench.formal_cancel_source import compute_direction_day
+    return compute_direction_day(day, codes, settings, scratch, directions=directions, scheduler_factory=scheduler_factory)
 
 
 def check_direction_day(root, direction, revision, config_hash, baseline_identity):
@@ -61,6 +66,7 @@ def compare_total(actual, expected):
 
 
 def run(*, baseline, output, scratch, revision, workers=14, resume=False):
+    from evaluate_open5m_cancel_phase_2026h1 import evaluate_run
     started = time.perf_counter()
     baseline, output, scratch = map(lambda p: Path(p).resolve(), (baseline, output, scratch))
     if any(a == b or a in b.parents or b in a.parents
