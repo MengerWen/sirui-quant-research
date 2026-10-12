@@ -12,7 +12,7 @@
     "worker_internal_threads": 1,
     "streaming_memory_budget_bytes": 85899345920,
     "streaming_memory_bytes_per_input_row": 20000,
-    "derived_publication_workers": 4
+    "derived_publication_workers": 16
   },
   "hot_derived_limit_bytes": 8589934592,
   "watchdog_idle_seconds": 600,
@@ -20,5 +20,6 @@
   "date_slots": 1,
   "release_worker_memory": true,
   "worker_reclaim_threshold_mib": 1536,
+  "order_audit_workers": 12,
   "compress_day_manifests": true
 }

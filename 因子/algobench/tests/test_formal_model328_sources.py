@@ -83,13 +83,15 @@ def test_fixed_resource_config_sets_bounded_admission():
     settings = module.resource_settings(resources())
     assert settings.compute_workers == 12 and settings.compute_queue_depth == 24
     assert settings.streaming_compute_workers_after_extraction == 16
+    assert settings.derived_publication_workers == 16
     assert settings.streaming_memory_budget_bytes == 80*1024**3
     assert settings.streaming_memory_bytes_per_input_row == 20000
     config = resources(); config["scheduler"]["compute_workers"] = 16
     with pytest.raises(ValueError, match="allocation"): module.resource_settings(config)
 
 
-def test_old_source_passes_threshold_reclaim_to_the_existing_runner(tmp_path, monkeypatch):
+@pytest.mark.parametrize("stage", ["runner", "audit"])
+def test_old_source_passes_resource_budgets_to_existing_execution_and_audit(tmp_path, monkeypatch, stage):
     instance, store = fixture(tmp_path, monkeypatch)
     instance.args = SimpleNamespace(feature_manifest=tmp_path / "features.json", scratch_root=tmp_path / "scratch")
     instance.preflight = dict(config=dict(path=str(tmp_path / "config.yaml")), python_runtime={})
@@ -105,10 +107,24 @@ def test_old_source_passes_threshold_reclaim_to_the_existing_runner(tmp_path, mo
         assert args.compute_workers_after_extraction == 16
         assert args.release_worker_memory is True
         assert args.worker_reclaim_threshold_mib == 1536
+        assert args.publication_workers == 16
+        if stage == "runner":
+            raise CapturedRunner
+    import build_open5m_raw_bank_acceptance
+    def capture_audit(root, **kwargs):
+        assert kwargs["audit_workers"] == 12
         raise CapturedRunner
     monkeypatch.setattr(run_open5m_raw_bank, "run", capture)
+    monkeypatch.setattr(build_open5m_raw_bank_acceptance, "build", capture_audit)
     with pytest.raises(CapturedRunner):
         instance.old(DAY, "first", store)
+
+
+@pytest.mark.parametrize("workers", [-1, 0, 13, True, 1.5, "12"])
+def test_resource_config_bounds_order_audit_workers(workers):
+    config = resources(); config["order_audit_workers"] = workers
+    with pytest.raises(ValueError, match="order audit workers"):
+        module.resource_settings(config)
 
 
 @pytest.mark.parametrize("threshold", [-1, 1.5, True, "1536", 102401])

@@ -36,6 +36,9 @@ def resource_settings(resources):
     if (type(threshold) is not int or not 0 <= threshold <= resources["memory_gib"] * 1024
             or threshold and not resources.get("release_worker_memory")):
         raise ValueError("model328 worker reclaim threshold requires enabled release within the memory budget")
+    audit_workers = resources.get("order_audit_workers", min(4, settings.compute_workers))
+    if type(audit_workers) is not int or not 1 <= audit_workers <= min(12, settings.quota.cpu_cores):
+        raise ValueError("model328 order audit workers must be between one and twelve within the CPU quota")
     return settings
 
 
@@ -152,7 +155,8 @@ class ModelSources:
         if dependency: argv.extend(["--python-runtime-manifest", dependency["path"]])
         old_runner.main(argv)
         acceptance = accept_old(root, active_scope_resources=observe_scope_resources(),
-            audit_workers=min(4, scheduler["compute_workers"]), object_publication=store.publisher,
+            audit_workers=self.resources.get("order_audit_workers", min(4, scheduler["compute_workers"])),
+            object_publication=store.publisher,
             audit_staging_root=hot / "order-audit-readback" if store.publisher else None)
         if not acceptance["passed"] or len(acceptance["factor_files"]) != 1:
             raise SourceFailure("old256 source failed complete scientific acceptance")
