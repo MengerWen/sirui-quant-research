@@ -8,6 +8,17 @@ from algobench.formal_factor_run_schedule import ReceiptStore, FactorController,
 from algobench.formal_model328_manifest import OLD_REGISTRY, load_feature_manifest, source_columns
 from algobench.ml.artifacts import sha256_file
 
+
+def test_total_startup_rejects_a_preflight_from_another_revision():
+    import importlib.util
+    path = Path(__file__).resolve().parents[3] / "scripts/run_szse_model328_factor_recompute.py"
+    spec = importlib.util.spec_from_file_location("model328_runner", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    with pytest.raises(ValueError, match="different deployed revision"):
+        module.build_run_identity(dict(status="accepted", l2_sql_calls=0, scoring_calls=0, revision="old"),
+                                  {}, [], {}, {}, "new")
+
 DATES = ["2024-01-02", "2024-01-03", "2024-01-04", "2024-01-05", "2024-01-08"]
 
 

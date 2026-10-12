@@ -92,10 +92,11 @@ def _load_szse_reference_validation(path, selected, day):
     return result
 
 
-def validate_szse_quote_reference_inputs(root):
+def validate_szse_quote_reference_inputs(root, *, canonical_dates=None):
     """Check the complete raw L1 evidence once during full input preflight."""
     proof_path = Path(root) / 'source-proof.json'
     if not proof_path.is_file():
+        if canonical_dates is not None: raise ValueError('complete XSHE quote source proof is absent')
         return None
     proof = json.loads(proof_path.read_text())
     manifest_path = Path(proof['collection_manifest']['path'])
@@ -103,6 +104,23 @@ def validate_szse_quote_reference_inputs(root):
     if proof.get('status') != 'accepted' or hashlib.sha256(raw).hexdigest() != proof['collection_manifest']['sha256']:
         raise ValueError('quote source collection manifest hash/status differs')
     collection = json.loads(raw)
+    if canonical_dates is not None:
+        from datetime import date, timedelta
+        from .formal_quote_tick_evidence import HISTORY_CALENDAR_DAYS
+        first = date.fromisoformat(canonical_dates[0])
+        prior = first - timedelta(days=HISTORY_CALENDAR_DAYS)
+        context = []
+        while prior < first:
+            if prior.weekday() < 5: context.append(prior.isoformat())
+            prior += timedelta(days=1)
+        dates = context + list(canonical_dates)
+        expected = {str((Path(root) / 'l1-bars' / day / name).resolve()) for day in dates
+                    for name in ('bars.parquet', 'query.json')}
+        paths = [str(Path(item['path']).resolve()) for item in collection['artifacts']]
+        if (proof.get('policy') != 'single-date-code-range-v1' or proof.get('date_count') != len(dates) or
+                collection.get('dates') != dates or len(paths) != len(expected) or set(paths) != expected or
+                manifest_path.resolve() != (Path(root) / 'collection_manifest.json').resolve()):
+            raise ValueError('complete XSHE quote raw source dates/paths/coverage differs')
     for item in collection['artifacts']:
         if hashlib.sha256(Path(item['path']).read_bytes()).hexdigest() != item['sha256']:
             raise ValueError('quote raw L1 evidence file changed')

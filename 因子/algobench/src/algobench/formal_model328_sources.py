@@ -81,6 +81,13 @@ class ModelSources:
     def __init__(self, args, identity, manifest):
         self.args, self.identity, self.manifest = args, identity, manifest
         self.preflight = json.loads(args.input_preflight.read_text(encoding="utf-8"))
+        if self.preflight["revision"] != identity["revision"]:
+            raise SourceFailure("model328 source preflight belongs to a different revision")
+        runtime = self.preflight["python_runtime"]
+        if runtime.get("runtime_cache"):
+            from .formal_model328_runtime import model_runtime_identity
+            if model_runtime_identity(runtime["runtime_cache"]["path"], runtime["lock"]["path"]) != runtime:
+                raise SourceFailure("model328 actual dependency cache differs from startup preflight")
         self.resources = identity["resource_configs"]
         self.cfg = load_config(self.preflight["config"]["path"])
         ensure_reuse_paths(lowlat_src=self.cfg.lowlat_src, snapshot_src=self.cfg.snapshot_src)

@@ -21,6 +21,8 @@ def main(argv=None):
     parser.add_argument("--runtime-parameters", type=Path)
     parser.add_argument("--quote-tick-validation-root", type=Path)
     parser.add_argument("--python-runtime-manifest", type=Path)
+    parser.add_argument("--runtime-cache-manifest", type=Path)
+    parser.add_argument("--dependency-lock", type=Path, default=ROOT / "requirements/server-py314.lock")
     parser.add_argument("--expected-revision")
     args = parser.parse_args(argv)
     result = build_feature_manifest(json.loads(args.authority_observation.read_text(encoding="utf-8")))
@@ -38,7 +40,8 @@ def main(argv=None):
         preflight = build_input_preflight(config=args.config, feature_manifest=args.output,
             dates_file=args.dates_file, runtime_parameters=args.runtime_parameters,
             quote_tick_validation_root=args.quote_tick_validation_root, revision=revision,
-            python_runtime_manifest=args.python_runtime_manifest)
+            python_runtime_manifest=args.python_runtime_manifest, runtime_cache_manifest=args.runtime_cache_manifest,
+            dependency_lock=args.dependency_lock)
         atomic_write_json(args.input_preflight_out, preflight)
     print(json.dumps({"path": str(args.output), "content_sha256": result["content_sha256"],
                       "source_counts": result["source_counts"]}))

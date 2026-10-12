@@ -18,6 +18,8 @@ from algobench.ml.artifacts import sha256_file
 def build_run_identity(preflight, manifest, priority, benchmark, resources, revision):
     if preflight.get("status") != "accepted" or preflight.get("l2_sql_calls") != 0 or preflight.get("scoring_calls") != 0:
         raise ValueError("complete read-only input preflight is required")
+    if preflight.get("revision") != revision:
+        raise ValueError("input preflight belongs to a different deployed revision")
     if preflight.get("content_sha256") != content_hash({k: v for k, v in preflight.items() if k != "content_sha256"}):
         raise ValueError("input preflight content hash differs")
     canonical = preflight["dates"]
@@ -31,12 +33,14 @@ def build_run_identity(preflight, manifest, priority, benchmark, resources, revi
             or benchmark.get("content_sha256") != content_hash({k:v for k,v in benchmark.items() if k != "content_sha256"})
             or not benchmark.get("selection_evidence")):
         raise ValueError("benchmark date classification/evidence differs")
-    scientific = dict(input_preflight_content_sha256=preflight["content_sha256"],
-        feature_manifest_sha256=manifest["content_sha256"], registry_hashes=manifest["registry_hashes"],
+    scientific = dict(feature_manifest_sha256=manifest["content_sha256"], registry_hashes=manifest["registry_hashes"],
         runtime_content_sha256=preflight["runtime_content_sha256"], kernel_parameter_table=preflight["kernel_parameter_table"],
-        benchmark_dates_sha256=benchmark["content_sha256"])
+        benchmark_dates_sha256=benchmark["content_sha256"], config_sha256=preflight["config"]["file_sha256"],
+        l1_manifest_sha256=preflight["l1_manifest"]["file_sha256"],
+        quote_input_identity=preflight["quote_input_identity"], python_runtime=preflight["python_runtime"])
     return dict(schema_version="szse-model328-run-identity-v1", canonical_dates=canonical,
         priority_dates=list(priority), scientific_identity=scientific, resource_configs=resources, revision=revision,
+        input_preflight_content_sha256=preflight["content_sha256"],
         model_columns=[x["model_column"] for x in manifest["features"]],
         stock_keys_sha256={x["date"]: x["codes_sha256"] for x in preflight["daily_coverage"]})
 

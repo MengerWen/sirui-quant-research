@@ -85,3 +85,18 @@ def test_bounded_quote_provider_matches_the_existing_scientific_validator(tmp_pa
 def test_l1_spec_rejects_noncanonical_ranges_and_fields():
     with pytest.raises(ValueError): daily_code_ranges(("000001", "000001"))
     with pytest.raises(ValueError): daily_code_ranges(("600000",))
+
+
+def test_complete_quote_preflight_requires_raw_dates_and_source_paths(tmp_path):
+    import hashlib
+    import json
+    from algobench.formal_quote_tick_cache import validate_szse_quote_reference_inputs
+    with pytest.raises(ValueError, match="source proof is absent"):
+        validate_szse_quote_reference_inputs(tmp_path, canonical_dates=["2024-01-02"])
+    manifest = tmp_path / "collection_manifest.json"
+    manifest.write_text(json.dumps(dict(dates=["2024-01-02"], artifacts=[])))
+    proof = dict(status="accepted", policy="single-date-code-range-v1", date_count=1,
+                 collection_manifest=dict(path=str(manifest), sha256=hashlib.sha256(manifest.read_bytes()).hexdigest()))
+    (tmp_path / "source-proof.json").write_text(json.dumps(proof))
+    with pytest.raises(ValueError, match="dates/paths/coverage differs"):
+        validate_szse_quote_reference_inputs(tmp_path, canonical_dates=["2024-01-02"])

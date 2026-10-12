@@ -26,7 +26,8 @@ FIXED_HASHES = {
 
 
 def build_input_preflight(*, config, feature_manifest, dates_file, runtime_parameters,
-                          quote_tick_validation_root, revision, python_runtime_manifest=None):
+                          quote_tick_validation_root, revision, python_runtime_manifest=None,
+                          runtime_cache_manifest=None, dependency_lock=None):
     cfg = load_config(config)
     manifest = load_feature_manifest(feature_manifest)
     identities = {"dates": file_identity(dates_file), "runtime": file_identity(runtime_parameters)}
@@ -49,9 +50,12 @@ def build_input_preflight(*, config, feature_manifest, dates_file, runtime_param
     if table.manifest["stock_days"] != 1719612:
         raise ValueError("full parameter table stock-day coverage differs")
     coverage, quote_sources = [], []
-    quote_input_identity = validate_szse_quote_reference_inputs(quote_tick_validation_root)
+    quote_input_identity = validate_szse_quote_reference_inputs(quote_tick_validation_root, canonical_dates=dates)
+    full_universe = load_formal_universe(cfg, dates)
+    if len(full_universe) != 1719612 or full_universe.duplicated(["date", "code"]).any():
+        raise ValueError("complete accepted L1 stock-day coverage differs")
     for day in dates:
-        universe = load_formal_universe(cfg, [day])
+        universe = full_universe.loc[full_universe.date.astype(str).eq(day)]
         codes = sorted(universe.code.astype(str).tolist())
         receipt = table.files[day]
         path = (table.root / receipt["path"]).resolve()
@@ -71,6 +75,11 @@ def build_input_preflight(*, config, feature_manifest, dates_file, runtime_param
                          "parameter_shard_sha256": receipt["sha256"]})
     if sum(x["stock_days"] for x in coverage) != 1719612:
         raise ValueError("accepted L1 stock-day coverage differs")
+    if runtime_cache_manifest:
+        from .formal_model328_runtime import model_runtime_identity
+        python_runtime = model_runtime_identity(runtime_cache_manifest, dependency_lock)
+    else:
+        python_runtime = python_runtime_identity(python_runtime_manifest)
     result = dict(schema_version="szse-model328-input-preflight-v1", status="accepted",
         l2_sql_calls=0, scoring_calls=0, revision=revision,
         feature_manifest_sha256=manifest["content_sha256"], source_counts=manifest["source_counts"],
@@ -80,7 +89,7 @@ def build_input_preflight(*, config, feature_manifest, dates_file, runtime_param
         dates=dates, stock_days=1719612, daily_coverage=coverage, quote_sources=quote_sources,
         quote_tick_validation_root=str(Path(quote_tick_validation_root).resolve()),
         quote_input_identity=quote_input_identity,
-        python_runtime=python_runtime_identity(python_runtime_manifest),
+        python_runtime=python_runtime,
         research_query_policy="single-day-code-range-v1", account_sql_lock="/tmp/sirui-doris-sql-<uid>.lock")
     result["content_sha256"] = content_hash(result)
     return result
