@@ -148,3 +148,59 @@ def test_receipt_readback_uses_object_records_without_a_mount_cache(tmp_path, mo
             return None
     store.publisher = Publisher()
     assert store.load(DAY, "old") is None
+
+
+@pytest.mark.parametrize("accepted", [(), ("cancel_buy", "depth")])
+def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, monkeypatch, accepted):
+    from snapshot.scheduler import SchedulerRun, TaskRecord, DateRecord
+    from algobench import formal_raw_bank_startup
+    from algobench.formal_panel import FORMAL_L2_COLUMNS_BY_TABLE
+    import run_open5m_raw_bank as runner
+    import build_open5m_raw_bank_acceptance as acceptance
+    instance, store = fixture(tmp_path, monkeypatch)
+    instance.codes = lambda day: ["000001", "000002"]
+    instance.args = SimpleNamespace(feature_manifest=tmp_path / "features.json", scratch_root=tmp_path / "scratch")
+    instance.preflight = dict(config=dict(path=str(tmp_path / "config.yaml")), python_runtime={})
+    instance.runtime, instance.quote_root = tmp_path / "runtime.json", tmp_path / "quotes"
+    instance.identity["revision"] = "a" * 40
+    instance.begin = lambda day: None
+    root = store.root / "old256/runs" / DAY / "first"
+    root.mkdir(parents=True)
+    columns = list(source_columns(store.manifest, "old"))
+    pd.DataFrame([dict(date=DAY, code=code, **dict.fromkeys(columns, np.nan))
+                  for code in instance.codes(DAY)]).to_parquet(root / "panel.parquet", index=False)
+    (root / "result.json").write_text("{}")
+    (root / "FACTOR_BANK_RESULT.json").write_text("{}")
+    monkeypatch.setattr(store, "load", lambda day, source: {} if source in accepted else None)
+    registrations = {}
+    class Scheduler:
+        def __init__(self, settings, **kwargs): self.settings = settings
+        def register(self, name, handler): registrations[name] = handler
+    monkeypatch.setattr(formal_raw_bank_startup, "raw_bank_scheduler_factory", lambda: Scheduler)
+    def old_main(argv, *, scheduler_factory, run_observer):
+        settings = module.resource_settings(resources())
+        scheduler_factory(settings, telemetry_sink=lambda row: None)
+        tasks = tuple(TaskRecord(name, DAY, code, "skipped_no_data", 0, 0., 0, ())
+                      for name in registrations for code in instance.codes(DAY))
+        run_observer(SchedulerRun(settings, (DateRecord(DAY, "done", 2, 0.),), tasks))
+        return 0
+    monkeypatch.setattr(runner, "main", old_main)
+    monkeypatch.setattr(acceptance, "build", lambda *a, **k: dict(passed=True, factor_files=[dict(path=str(root / "panel.parquet"))]))
+    monkeypatch.setattr(module, "publish_source", lambda *a: {"source": a[2], "panel": a[4], "measured": a[7]})
+    instance.old(DAY, "first", store)
+    directions = tuple(side for side in ("buy", "sell") if "cancel_" + side not in accepted)
+    assert registrations["cancel_directions"].directions == directions
+    assert ("depth24" in registrations) == ("depth" not in accepted)
+    from algobench.formal_cancel_source import QUERY_COLUMNS as cancel_columns
+    from algobench.formal_depth_source import QUERY_COLUMNS as depth_columns
+    assert all(set(names) <= set(FORMAL_L2_COLUMNS_BY_TABLE[table])
+               for columns in (cancel_columns, depth_columns) for table, names in columns.items())
+    for source in ("cancel_buy", "cancel_sell", "depth"):
+        if source in accepted:
+            assert (DAY, "first", source) not in instance.pending_auxiliary
+            continue
+        result = instance.depth(DAY, "first", store) if source == "depth" else instance.cancel(source[7:], DAY, "first", store)
+        assert result["source"] == source and result["measured"]["shared_raw_extraction"]
+        assert result["panel"].code.tolist() == ["000001", "000002"]
+        assert result["panel"].iloc[:, 2:].isna().all().all()
+    assert not instance.pending_auxiliary

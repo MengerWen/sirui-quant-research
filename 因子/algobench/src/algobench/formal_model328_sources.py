@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, replace
 import json
 from pathlib import Path
 import sys
+from time import perf_counter
 
 import numpy as np
 import pandas as pd
@@ -100,6 +102,7 @@ class ModelSources:
         ensure_reuse_paths(lowlat_src=self.cfg.lowlat_src, snapshot_src=self.cfg.snapshot_src)
         self.settings = resource_settings(self.resources)
         self.pending_cancel = {}
+        self.pending_auxiliary = {}
         self.day_clocks = {}
         self.staging_monitor = None
         self.runtime = Path(self.preflight["fixed_inputs"]["runtime"]["path"])
@@ -153,7 +156,51 @@ class ModelSources:
             argv.extend(["--object-publication-prefix", store.publisher.prefix, "--object-publication-mount", store.publisher.mount_root])
         dependency = self.preflight["python_runtime"].get("dependency_copy")
         if dependency: argv.extend(["--python-runtime-manifest", dependency["path"]])
-        old_runner.main(argv)
+        missing_directions = tuple(side for side in ("buy", "sell") if store.load(day, "cancel_" + side) is None)
+        missing_depth = store.load(day, "depth") is None
+        query = []
+        started = perf_counter()
+        auxiliary = {}
+        def scheduler_factory(settings, *, telemetry_sink):
+            from .formal_raw_bank_startup import raw_bank_scheduler_factory
+            from .formal_cancel_source import CancellationConsumer
+            from .formal_depth_source import DepthConsumer
+            from .formal_panel import FORMAL_L2_COLUMNS_BY_TABLE
+            from .formal_cancel_source import QUERY_COLUMNS as cancel_columns
+            from .formal_depth_source import QUERY_COLUMNS as depth_columns
+            for columns in (cancel_columns, depth_columns):
+                if any(set(names) - set(FORMAL_L2_COLUMNS_BY_TABLE[table]) for table, names in columns.items()):
+                    raise SourceFailure("shared factor stream lacks a required source column")
+            def capture(row):
+                query.append(asdict(row))
+                telemetry_sink(row)
+            scheduler = raw_bank_scheduler_factory()(settings, telemetry_sink=capture)
+            if missing_directions:
+                scheduler.register("cancel_directions", CancellationConsumer(missing_directions))
+            if missing_depth:
+                scheduler.register("depth24", DepthConsumer())
+            return scheduler
+        def observe(run):
+            if run is None:
+                raise SourceFailure("shared factor stream has no scheduler evidence")
+            from .formal_cancel_source import finalize_direction_day
+            from .formal_depth_source import finalize_depth_day
+            def source_run(name):
+                return replace(run, tasks=tuple(item for item in run.tasks if item.consumer == name))
+            seconds = perf_counter() - started
+            if missing_directions:
+                panels, audits, accepted, measured = finalize_direction_day(day, self.codes(day),
+                    source_run("cancel_directions"), directions=missing_directions, query=query,
+                    business_wall_seconds=seconds)
+                measured["shared_raw_extraction"] = True
+                for side in missing_directions:
+                    auxiliary["cancel_" + side] = (panels[side], audits[side], accepted[side], measured)
+            if missing_depth:
+                panel, audit, accepted, measured = finalize_depth_day(day, self.codes(day), source_run("depth24"),
+                    query=query, business_wall_seconds=seconds)
+                measured["shared_raw_extraction"] = True
+                auxiliary["depth"] = (panel, audit, accepted, measured)
+        old_runner.main(argv, scheduler_factory=scheduler_factory, run_observer=observe)
         acceptance = accept_old(root, active_scope_resources=observe_scope_resources(),
             audit_workers=self.resources.get("order_audit_workers", min(4, scheduler["compute_workers"])),
             object_publication=store.publisher,
@@ -167,11 +214,18 @@ class ModelSources:
         acceptance_hash = sha256_file(root / "FACTOR_BANK_RESULT.json")
         audit = pd.DataFrame([dict(date=day, code=code, acceptance_path=str(root / "FACTOR_BANK_RESULT.json"),
                                   acceptance_sha256=acceptance_hash) for code in panel.code])
+        if not hasattr(self, "pending_auxiliary"):
+            self.pending_auxiliary = {}
+        for source, payload in auxiliary.items():
+            self.pending_auxiliary[(day, attempt, source)] = payload
         return publish_source(store, day, "old", attempt, panel, audit, acceptance,
                               json.loads((root / "result.json").read_text()), self.resources)
 
     def cancel(self, side, day, attempt, store):
         self.begin(day)
+        shared = getattr(self, "pending_auxiliary", {}).pop((day, attempt, "cancel_" + side), None)
+        if shared is not None:
+            return publish_source(store, day, "cancel_" + side, attempt, *shared, self.resources)
         key = day, attempt, side
         if key in self.pending_cancel:
             return self.pending_cancel.pop(key)
@@ -187,6 +241,9 @@ class ModelSources:
 
     def depth(self, day, attempt, store):
         self.begin(day)
+        shared = getattr(self, "pending_auxiliary", {}).pop((day, attempt, "depth"), None)
+        if shared is not None:
+            return publish_source(store, day, "depth", attempt, *shared, self.resources)
         from run_open5m_depth_match_panel import compute_factor_only_day
         panel, audit, acceptance, measured = compute_factor_only_day(day, self.codes(day), self.settings,
             store.hot_root / "depth24" / "scheduler" / day / attempt)

@@ -97,6 +97,14 @@ def compute_direction_day(day, codes, settings, scratch, *, directions=("buy", "
     scratch = Path(scratch)
     started = time.perf_counter()
     run = scheduler.run([plan], manifest_path=scratch / "scheduler.jsonl", progress_hot_path=scratch / "progress.jsonl")
+    return finalize_direction_day(day, codes, run, directions=directions, query=telemetry,
+                                  business_wall_seconds=time.perf_counter() - started)
+
+
+def finalize_direction_day(day, codes, run, *, directions=("buy", "sell"), query=(), business_wall_seconds=0.):
+    from snapshot.scheduler import CodeDayInput
+    codes = tuple(sorted(codes))
+    consumer = CancellationConsumer(tuple(directions))
     if len(run.dates) != 1 or run.dates[0].status not in ("done", "complete"):
         from .formal_factor_resources import SourceFailure
         detail = run.dates[0].error if run.dates else "no completed day"
@@ -124,7 +132,7 @@ def compute_direction_day(day, codes, settings, scratch, *, directions=("buy", "
         panels[side] = pd.DataFrame([item[0] for item in results[side]], columns=["date", "code", *cancel_phase_columns()])
         audits[side] = pd.DataFrame([item[1] for item in results[side]])
         acceptance[side] = validate_direction(panels[side], audits[side], day, codes)
-    measured = dict(business_wall_before_publication=time.perf_counter() - started, query=telemetry,
+    measured = dict(business_wall_before_publication=business_wall_seconds, query=list(query),
                     input_hashes=hashes, task_metrics=[asdict(item) | {"payload": None} for item in run.tasks],
                     scheduler=asdict(run.dates[0]), direction_metrics={side: [item[2] for item in results[side]] for side in directions})
     return panels, audits, acceptance, measured

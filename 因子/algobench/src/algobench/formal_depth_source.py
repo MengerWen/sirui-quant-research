@@ -47,6 +47,11 @@ def compute_depth_day(day, codes, settings, scratch, *, scheduler_factory=None):
     scratch = Path(scratch)
     started = time.perf_counter()
     run = scheduler.run([plan], manifest_path=scratch / "scheduler.jsonl", progress_hot_path=scratch / "progress.jsonl")
+    return finalize_depth_day(day, codes, run, query=query, business_wall_seconds=time.perf_counter() - started)
+
+
+def finalize_depth_day(day, codes, run, *, query=(), business_wall_seconds=0.):
+    codes = tuple(sorted(codes))
     if len(run.dates) != 1 or run.dates[0].status != "done":
         from .formal_factor_resources import SourceFailure
         detail = run.dates[0].error if run.dates else "no completed day"
@@ -69,7 +74,7 @@ def compute_depth_day(day, codes, settings, scratch, *, scheduler_factory=None):
     audit[reason_columns] = audit[reason_columns].fillna(0)
     validate_panel(panel, audit, dict(date=day, codes=codes))
     acceptance = dict(rows=len(panel), columns=24, no_l2_facts=sum(item.status == "skipped_no_data" for item in run.tasks))
-    measured = dict(business_wall_before_publication=time.perf_counter() - started, query=query,
+    measured = dict(business_wall_before_publication=business_wall_seconds, query=list(query),
                     stock_metrics=[row[2] for row in results], scheduler=asdict(run.dates[0]),
                     task_metrics=[asdict(item) | {"payload": None} for item in run.tasks])
     return panel, audit, acceptance, measured
