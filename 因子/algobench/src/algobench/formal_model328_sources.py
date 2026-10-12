@@ -140,6 +140,8 @@ class ModelSources:
                               ("compute-queue-depth", "compute_queue_depth"), ("parser-threads", "parser_threads_per_stream"),
                               ("materialized-day-limit", "materialized_day_limit"), ("publication-workers", "derived_publication_workers")):
             argv.extend(["--" + argument, str(scheduler[key])])
+        if scheduler.get("streaming_compute_workers_after_extraction"):
+            argv.extend(["--compute-workers-after-extraction", str(scheduler["streaming_compute_workers_after_extraction"])])
         for option in ("compress_day_manifests", "release_worker_memory"):
             if self.resources[option]: argv.append("--" + option.replace("_", "-"))
         if self.resources.get("worker_reclaim_threshold_mib", 0):

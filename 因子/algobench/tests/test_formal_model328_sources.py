@@ -82,6 +82,7 @@ def test_live_source_resource_acceptance_requires_actual_guard_limits(fault):
 def test_fixed_resource_config_sets_bounded_admission():
     settings = module.resource_settings(resources())
     assert settings.compute_workers == 12 and settings.compute_queue_depth == 24
+    assert settings.streaming_compute_workers_after_extraction == 16
     assert settings.streaming_memory_budget_bytes == 80*1024**3
     assert settings.streaming_memory_bytes_per_input_row == 20000
     config = resources(); config["scheduler"]["compute_workers"] = 16
@@ -100,6 +101,8 @@ def test_old_source_passes_threshold_reclaim_to_the_existing_runner(tmp_path, mo
     class CapturedRunner(Exception):
         pass
     def capture(args):
+        assert args.compute_workers == 12
+        assert args.compute_workers_after_extraction == 16
         assert args.release_worker_memory is True
         assert args.worker_reclaim_threshold_mib == 1536
         raise CapturedRunner

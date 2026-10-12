@@ -107,6 +107,7 @@ class SchedulerSettings:
     streaming_memory_budget_bytes: int = 0
     streaming_memory_bytes_per_input_row: int = 0
     derived_publication_workers: int | None = None
+    streaming_compute_workers_after_extraction: int | None = None
 
     def __post_init__(self) -> None:
         extract_workers = _positive_int(self.extract_workers, "extract_workers")
@@ -154,6 +155,19 @@ class SchedulerSettings:
                 f"compute_workers={compute_workers} exceeds the CPU quota "
                 f"{self.quota.cpu_cores}"
             )
+        after_extraction = (
+            compute_workers
+            if self.streaming_compute_workers_after_extraction is None
+            else _positive_int(
+                self.streaming_compute_workers_after_extraction,
+                "streaming_compute_workers_after_extraction",
+            )
+        )
+        if not compute_workers <= after_extraction <= self.quota.cpu_cores:
+            raise ValueError(
+                "streaming compute phase allocation exceeds the CPU quota "
+                "or decreases worker capacity"
+            )
         compute_queue_depth = (
             compute_workers + DEFAULT_COMPUTE_QUEUE_EXTRA
             if self.compute_queue_depth is None
@@ -162,10 +176,10 @@ class SchedulerSettings:
                 "compute_queue_depth",
             )
         )
-        if compute_queue_depth < compute_workers:
+        if compute_queue_depth < after_extraction:
             raise ValueError(
                 "compute_queue_depth must be greater than or equal to "
-                "compute_workers"
+                "the maximum compute phase capacity"
             )
         worker_internal_threads = _positive_int(
             self.worker_internal_threads,
@@ -202,6 +216,7 @@ class SchedulerSettings:
         object.__setattr__(self, "extract_workers", extract_workers)
         object.__setattr__(self, "parser_threads_per_stream", parser_threads)
         object.__setattr__(self, "compute_workers", compute_workers)
+        object.__setattr__(self, "streaming_compute_workers_after_extraction", after_extraction)
         object.__setattr__(
             self,
             "compute_queue_depth",
@@ -236,6 +251,7 @@ class SchedulerSettings:
         pure_extract: bool = False,
         streaming_priority_lookahead: int = 1,
         streaming_dispatch_after_extraction: bool = False,
+        streaming_compute_workers_after_extraction: int | None = None,
         streaming_memory_budget_bytes: int = 0,
         streaming_memory_bytes_per_input_row: int = 0,
         derived_publication_workers: int | None = None,
@@ -256,6 +272,7 @@ class SchedulerSettings:
             pure_extract=pure_extract,
             streaming_priority_lookahead=streaming_priority_lookahead,
             streaming_dispatch_after_extraction=streaming_dispatch_after_extraction,
+            streaming_compute_workers_after_extraction=streaming_compute_workers_after_extraction,
             streaming_memory_budget_bytes=streaming_memory_budget_bytes,
             streaming_memory_bytes_per_input_row=streaming_memory_bytes_per_input_row,
             derived_publication_workers=derived_publication_workers,
@@ -399,6 +416,7 @@ class SchedulerRun:
             "resource_quota": asdict(self.settings.quota),
             "extract_workers": self.settings.extract_workers,
             "compute_workers": self.settings.compute_workers,
+            "streaming_compute_workers_after_extraction": self.settings.streaming_compute_workers_after_extraction,
             "compute_queue_depth": self.settings.compute_queue_depth,
             "parser_threads_per_stream": self.settings.parser_threads_per_stream,
             "materialized_day_limit": self.settings.materialized_day_limit,
@@ -1219,7 +1237,7 @@ class DailyScheduler:
         scheduler_queue_ramp_seconds = 0.0
 
         with self.compute_executor_factory(
-            max_workers=self.settings.compute_workers
+            max_workers=self.settings.streaming_compute_workers_after_extraction
         ) as compute_executor:
             if any(plan.prestart_compute_pool for plan in plans):
                 warmups = [
@@ -1460,6 +1478,12 @@ class DailyScheduler:
         ] = []
         worker_intervals: list[tuple[float, float]] = []
         max_pending = self.settings.compute_queue_depth
+        phase_allocation = (
+            self.settings.streaming_compute_workers_after_extraction
+            != self.settings.compute_workers
+        )
+        if phase_allocation:
+            max_pending = min(max_pending, self.settings.compute_workers)
         max_observed = 0
         submitted = 0
         completed = 0
@@ -1648,6 +1672,7 @@ class DailyScheduler:
                 if progress_persistence is not None:
                     progress_persistence.publish_checkpoint()
             extraction_seconds = time.perf_counter() - stream_started
+            max_pending = self.settings.compute_queue_depth
             while buffered or pending:
                 harvest_ready()
                 fill_pending()

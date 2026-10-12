@@ -103,11 +103,21 @@ def test_cli_overrides_do_not_inherit_calibration_worker_environment(tmp_path, m
     values = asdict(resolve_scheduler_settings(load_config(BASE), args))
     assert values["extract_workers"] == 1
     assert values["compute_workers"] == 2
+    assert values["streaming_compute_workers_after_extraction"] == 2
     assert values["compute_queue_depth"] == 4
     assert values["parser_threads_per_stream"] == 4
     assert values["materialized_day_limit"] == 1
     assert values["worker_internal_threads"] == 1
     assert values["quota"] == {"cpu_cores": 16, "memory_gib": 120}
+
+
+def test_cli_sets_compute_capacity_for_the_completed_extraction_phase(tmp_path, monkeypatch):
+    _, args = arguments(tmp_path, monkeypatch,
+        ["--compute-workers", "12", "--compute-workers-after-extraction", "16",
+         "--compute-queue-depth", "24"])
+    settings = resolve_scheduler_settings(load_config(BASE), args)
+    assert settings.compute_workers == 12
+    assert settings.streaming_compute_workers_after_extraction == 16
 
 
 @pytest.mark.parametrize("variant", ["optimized", "reference"])

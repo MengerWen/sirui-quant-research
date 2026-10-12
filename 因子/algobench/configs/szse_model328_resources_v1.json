@@ -5,6 +5,7 @@
   "scheduler": {
     "extract_workers": 1,
     "compute_workers": 12,
+    "streaming_compute_workers_after_extraction": 16,
     "compute_queue_depth": 24,
     "parser_threads_per_stream": 4,
     "materialized_day_limit": 1,

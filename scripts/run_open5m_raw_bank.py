@@ -270,6 +270,7 @@ def run(args):
             "compute_memory_budget_gib", "compute_memory_bytes_per_input_row")},
             "publication_workers": effective["scheduler_settings"]["derived_publication_workers"],
             "streaming_dispatch_after_extraction": getattr(args, "streaming_dispatch_after_extraction", False),
+            "compute_workers_after_extraction": effective["scheduler_settings"]["streaming_compute_workers_after_extraction"],
             "release_worker_memory": getattr(args, "release_worker_memory", False),
             "worker_reclaim_threshold_mib": getattr(args, "worker_reclaim_threshold_mib", 0)},
         "f40_reuse_roots": [str(p.resolve()) for p in args.f40_reuse_root],
@@ -361,6 +362,8 @@ def main(argv=None):
         help="Verified company-server dependency-copy receipt; binds the interpreter to the run identity")
     parser.add_argument("--extract-workers", type=positive_int, default=1)
     parser.add_argument("--compute-workers", type=positive_int, default=2)
+    parser.add_argument("--compute-workers-after-extraction", type=positive_int,
+        help="Streaming compute capacity after all daily SQL and parsing have completed")
     parser.add_argument("--compute-queue-depth", type=positive_int, default=4)
     parser.add_argument("--parser-threads", type=positive_int, default=4)
     parser.add_argument("--materialized-day-limit", type=positive_int, default=1)

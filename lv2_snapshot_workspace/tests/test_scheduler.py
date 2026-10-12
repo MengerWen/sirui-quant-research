@@ -315,6 +315,58 @@ def test_single_day_stream_overlaps_query_drain_and_compute() -> None:
     assert result.compute_payloads_in_flight == 0
 
 
+def test_streaming_compute_uses_mixed_budget_until_extraction_finishes():
+    source_done, mixed_started = threading.Event(), threading.Event()
+    pure_barrier = threading.Barrier(4)
+    lock = threading.Lock()
+    active = started = peak = 0
+    worker_limits = []
+    codes = tuple(f"{i:06}" for i in range(1, 7))
+    def loader(plan, **kwargs):
+        for index, code in enumerate(codes):
+            frame = pd.DataFrame(dict(code=[code], seq=[1]))
+            yield RawCodeFrames(plan.date, code, frame, frame, frame)
+            if index == 3:
+                assert mixed_started.wait(3)
+                with lock:
+                    assert started == 2 and active == 2
+        source_done.set()
+    class Consumer:
+        def __call__(self, item):
+            nonlocal active, started, peak
+            with lock:
+                active += 1; started += 1; ordinal = started
+                peak = max(peak, active)
+                if started == 2: mixed_started.set()
+                if not source_done.is_set(): assert active <= 2
+            assert source_done.wait(3)
+            if ordinal <= 4: pure_barrier.wait(timeout=3)
+            with lock: active -= 1
+            return ConsumerOutput()
+    def executor(**kwargs):
+        worker_limits.append(kwargs["max_workers"])
+        return ThreadPoolExecutor(**kwargs)
+    settings = SchedulerSettings(ResourceQuota(4, 64), extract_workers=1, compute_workers=2,
+        compute_queue_depth=4, parser_threads_per_stream=2,
+        streaming_compute_workers_after_extraction=4)
+    scheduler = DailyScheduler(settings, compute_executor_factory=executor)
+    scheduler.streaming_loader = loader
+    scheduler.register("factor", Consumer())
+    result = scheduler.run([QueryPlan.for_research("2026-04-22", codes, tables=("order", "trade", "cancel"))])
+    assert worker_limits == [4] and peak == 4
+    assert result.max_busy_workers_observed == 4
+    assert sorted(row.code for row in result.tasks) == list(codes)
+    assert result.compute_payloads_in_flight == 0
+
+
+@pytest.mark.parametrize("after_extraction,queue_depth", [(1, 4), (5, 6), (4, 3)])
+def test_streaming_compute_phase_capacity_respects_quota_and_queue(after_extraction, queue_depth):
+    with pytest.raises(ValueError):
+        SchedulerSettings(ResourceQuota(4, 64), compute_workers=2,
+            compute_queue_depth=queue_depth,
+            streaming_compute_workers_after_extraction=after_extraction)
+
+
 @pytest.mark.parametrize("lookahead,after_extraction", [(3, False), (1, True)])
 def test_single_day_stream_prioritizes_heavy_items_within_lookahead(lookahead, after_extraction) -> None:
     calls: list[str] = []

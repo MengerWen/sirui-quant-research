@@ -47,6 +47,7 @@ def raw_bank_settings_factory(args):
 def raw_bank_settings_overrides(args):
     return dict(**streaming_memory_arguments(args),
         streaming_dispatch_after_extraction=getattr(args, "streaming_dispatch_after_extraction", False),
+        streaming_compute_workers_after_extraction=getattr(args, "compute_workers_after_extraction", None),
         derived_publication_workers=getattr(args, "publication_workers", None))
 
 
