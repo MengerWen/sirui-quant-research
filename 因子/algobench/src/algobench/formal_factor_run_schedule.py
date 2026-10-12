@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import date
 import json
 from pathlib import Path
+import re
 
 from .formal_model328_manifest import content_hash, source_columns, SOURCE_COUNTS
 from .ml.artifacts import atomic_write_json, sha256_file
@@ -87,12 +88,18 @@ class ReceiptStore:
             raise ValueError("unknown source state")
         if status == "accepted":
             raise ValueError("accepted state requires a complete verified receipt")
-        return self.write_json(self._base(day, source) / "state.json", dict(date=day, source=source,
-            status=status, attempt=attempt, run_identity_sha256=self.identity_hash, **detail))
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", attempt):
+            raise ValueError("attempt must be a safe task-local identifier")
+        document = dict(date=day, source=source, status=status, attempt=attempt,
+                        run_identity_sha256=self.identity_hash, **detail)
+        self.write_json(Path("attempts") / attempt / "source_states" / day / (source + ".json"), document)
+        return self.write_json(self._base(day, source) / "state.json", document)
 
     def validate_receipt(self, receipt):
         day, source = receipt["date"], receipt["source"]
         self._base(day, source)
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", receipt.get("attempt", "")):
+            raise ValueError("accepted receipt attempt must be a safe task-local identifier")
         if receipt.get("run_identity_sha256") != self.identity_hash or receipt.get("status") != "accepted":
             raise ValueError("accepted source identity/status differs")
         expected = ([item["model_column"] for item in self.manifest["features"]] if source == "model328"
@@ -134,6 +141,9 @@ class ReceiptStore:
         base = self._base(receipt["date"], receipt["source"])
         digest = self.write_json(base / "receipt.json", receipt)
         self.write_json(base / "COMMIT.json", dict(receipt_sha256=digest, run_identity_sha256=self.identity_hash))
+        self.write_json(Path("attempts") / receipt["attempt"] / "source_states" / receipt["date"] / (receipt["source"] + ".json"),
+            dict(date=receipt["date"], source=receipt["source"], status="accepted", attempt=receipt["attempt"],
+                 receipt_sha256=digest, run_identity_sha256=self.identity_hash))
         return digest
 
     def accept_completed_day(self, receipt, *, started, fresh_sources, clock=business_clock):
