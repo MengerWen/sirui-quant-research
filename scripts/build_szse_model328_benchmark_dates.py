@@ -30,6 +30,13 @@ def select_dates(metrics, canonical):
     return pressure, ordinary
 
 
+def verify_match_receipt(path, expected_content_hash):
+    match = json.loads(path.read_text())
+    if content_hash(match) != expected_content_hash:
+        raise ValueError("historical F40 match receipt content identity differs")
+    return match, sha256_file(path)
+
+
 def run(args):
     observe_scope_resources()
     canonical = args.dates_file.read_text().splitlines()
@@ -42,14 +49,12 @@ def run(args):
     def read(row):
         day = row["date"]
         path = args.f40_root / "f40_stages/match_1" / ("date="+day) / "receipt.json"
-        digest = sha256_file(path)
-        if digest != matches[day]: raise ValueError("historical F40 match receipt hash differs")
-        match = json.loads(path.read_text())
+        match, digest = verify_match_receipt(path, matches[day])
         timing_path = Path(row["immutable_source_root"]) / "daily_evidence" / ("date="+day) / "collection_timing.json"
         timing = json.loads(timing_path.read_text())
         return dict(date=day, f40_match_wall_seconds=match["wall_seconds"], f40_candidates=match["counts"]["candidates"],
             collection_wall_seconds=timing["collection_and_publication_wall_seconds"],
-            f40_receipt=dict(path=str(path), sha256=digest, business_revision=stages["business_revision"]),
+            f40_receipt=dict(path=str(path), sha256=digest, content_sha256=matches[day], business_revision=stages["business_revision"]),
             collection_timing=dict(path=str(timing_path), sha256=sha256_file(timing_path),
                                    business_revision=row["source_business_revision"]),
             timing_scope="structural collection/F40 matching; load clue, not full factor timing")

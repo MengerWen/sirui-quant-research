@@ -123,3 +123,19 @@ def test_hot_staging_limit_observes_worker_files_and_terminates_only_owned_scope
     assert monitor.observe() == 6 and stopped == [True]
     assert monitor.violation["scope"] == str(Path(scope()["scope"]))
     assert (tmp_path / "hot-staging-violation.json").is_file()
+
+
+def test_historical_load_receipts_bind_canonical_content_and_preserve_file_bytes(tmp_path):
+    from algobench.formal_model328_manifest import content_hash
+    path = Path(__file__).resolve().parents[3] / "scripts/build_szse_model328_benchmark_dates.py"
+    spec = importlib.util.spec_from_file_location("model328_load_receipts", path)
+    module = importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    receipt = dict(stage="match_1", wall_seconds=75., counts=dict(candidates=123))
+    source = tmp_path / "receipt.json"
+    source.write_text(json.dumps(receipt,indent=2)+"\n")
+    value, file_hash = module.verify_match_receipt(source,content_hash(receipt))
+    assert value == receipt and file_hash != content_hash(receipt)
+    receipt["counts"]["candidates"] += 1
+    source.write_text(json.dumps(receipt))
+    with pytest.raises(ValueError,match="content identity"):
+        module.verify_match_receipt(source,content_hash(value))
