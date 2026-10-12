@@ -1,0 +1,108 @@
+from copy import deepcopy
+import json
+import importlib.util
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from algobench.formal_factor_performance_contract import guard_business_acceptance, compare_complete_days
+from algobench.formal_factor_performance_contract import complete_process_sample
+from algobench.formal_factor_run_schedule import gate_execution_contract, validate_performance_gate
+from test_szse_model328_factor_recompute import setup, controller, DATES
+
+
+def guard(seconds=300.):
+    return dict(git_revision="science", mode="systemd", exit_code=0, sentinel_exit_code=0,
+        guard_error=None, killed_by_guard=False, termination_reason=None, memory_max="100G", memory_swap_max="0",
+        cpu_quota="1600%", watchdog=dict(triggered=False), argv=["factor-business"],
+        business_command_timing=dict(schema_version="guard-business-command-timing-v1", exit_code=0,
+            command=["factor-business"], active_wall_seconds=seconds, raw_wall_seconds=seconds+60.),
+        resource_usage=dict(memory_peak_bytes=10*1024**3, swap_peak_bytes=0),
+        resource_evidence={key:dict(status="observed") for key in ("memory_peak_bytes", "swap_peak_bytes", "cpu_usage_seconds", "wall_seconds")},
+        scope=dict(events_delta=dict(oom=0, oom_kill=0, max=0)), parent_slice=dict(events_delta=dict(oom=0, oom_kill=0, max=0)))
+
+
+def test_complete_command_clock_retains_startup_exit_and_freeze_boundary():
+    assert guard_business_acceptance(guard(), dict(revision="science")) == 300.
+    assert guard_business_acceptance(guard(800.), dict(revision="science")) == 800.
+
+
+@pytest.mark.parametrize("fault", ["exit", "revision", "oom", "swap", "clock", "argv", "unobserved"])
+def test_command_acceptance_rejects_missing_or_failed_full_process_evidence(fault):
+    document = guard()
+    if fault == "exit": document["exit_code"] = 1
+    elif fault == "revision": document["git_revision"] = "other"
+    elif fault == "oom": document["parent_slice"]["events_delta"]["oom"] = 1
+    elif fault == "swap": document["resource_usage"]["swap_peak_bytes"] = 1
+    elif fault == "clock": document["business_command_timing"]["active_wall_seconds"] = float("nan")
+    elif fault == "argv": document["business_command_timing"]["command"] = ["partial-day"]
+    else: document["resource_evidence"]["memory_peak_bytes"]["status"] = "unavailable"
+    with pytest.raises(ValueError): guard_business_acceptance(document, dict(revision="science"))
+
+
+@pytest.mark.parametrize("fault", ["value", "nan", "audit", "columns"])
+def test_four_source_equivalence_checks_values_nan_and_scientific_audits(tmp_path, fault):
+    frame = pd.DataFrame(dict(date=["2026-04-22"], code=["000001"], feature=[.5], empty=[float("nan")]))
+    left, right = tmp_path / "left.parquet", tmp_path / "right.parquet"
+    frame.to_parquet(left, index=False)
+    if fault == "value": frame.loc[0, "feature"] = .6
+    elif fault == "nan": frame.loc[0, "empty"] = 0.
+    frame.to_parquet(right, index=False)
+    samples = [dict(date="2026-04-22", columns=["feature", "empty"], artifacts=[dict(role="panel", path=str(p))]) for p in (left, right)]
+    if fault == "columns": samples[1]["columns"].reverse()
+    def evidence(sample):
+        return dict(exactness=["changed" if fault == "audit" and sample is samples[1] else "same"], cancel_buy="identity", depth="identity")
+    with pytest.raises((ValueError, AssertionError)):
+        compare_complete_days(*samples, old_evidence=evidence)
+
+
+def test_document_commit_preserves_gate_only_with_identical_business_code_and_inputs():
+    identity = dict(revision="code-commit", input_preflight_content_sha256="first",
+                    business_code=dict(sha256="exact-source"), scientific_identity=dict(parameters="frozen"))
+    docs = {**identity, "revision":"report-commit", "input_preflight_content_sha256":"new-preflight"}
+    assert gate_execution_contract(identity) == gate_execution_contract(docs)
+    docs["business_code"] = dict(sha256="changed-source")
+    assert gate_execution_contract(identity) != gate_execution_contract(docs)
+
+
+@pytest.mark.parametrize("fault", [None, "process", "date", "source_reuse", "precomputed"])
+def test_complete_sample_binds_fresh_four_source_commit_and_guard_exit(setup, tmp_path, fault):
+    store = setup[0]
+    controller(setup, [], seconds=10.).run(repair_dates=[DATES[0]])
+    header = dict(fresh_process=True, dates=[DATES[0]], identity=store.identity, profile_instrumented=False,
+                  cache_identity={"verified":True}, attempt="a", role="optimized", process_pid=123,
+                  source_reuse=False, precomputed_inputs=False)
+    if fault == "process": header["fresh_process"] = False
+    elif fault == "date": header["dates"].append(DATES[1])
+    elif fault == "source_reuse": header["source_reuse"] = True
+    elif fault == "precomputed": header["precomputed_inputs"] = True
+    document = guard(600.)
+    document["git_revision"] = store.identity["revision"]
+    document["resource_usage"]["wall_seconds"] = 601.
+    path = tmp_path / "guard.json"
+    path.write_text(json.dumps(document))
+    if fault:
+        with pytest.raises(ValueError, match="fresh complete"):
+            complete_process_sample(store, DATES[0], header, document, guard_path=path)
+    else:
+        sample = complete_process_sample(store, DATES[0], header, document, guard_path=path)
+        assert sample["performance_passed"] and sample["date_class"] == "pressure"
+        assert sample["business_wall_seconds"] == 600.
+
+
+def test_date_classification_is_fixed_by_historical_load_before_new_results():
+    path = Path(__file__).resolve().parents[3] / "scripts/build_szse_model328_benchmark_dates.py"
+    spec = importlib.util.spec_from_file_location("model328_dates", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    dates = sorted([*DATES, "2024-12-30", "2025-04-02", "2026-01-13", "2026-04-22",
+                    "2025-05-06", "2025-05-07", "2025-05-08"])
+    metrics = [dict(date=day, f40_match_wall_seconds=100+index, f40_candidates=1000+index)
+               for index,day in enumerate(dates)]
+    pressure, ordinary = module.select_dates(metrics, dates)
+    assert pressure[:2] == ["2026-01-13", "2024-12-30"] and len(pressure) == 5
+    assert ordinary[:2] == ["2026-04-22", "2025-04-02"] and len(ordinary) == 3
+    assert not set(pressure)&set(ordinary)
+    with pytest.raises(ValueError, match="exact canonical"):
+        module.select_dates(metrics[:-1], dates)

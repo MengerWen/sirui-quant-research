@@ -56,6 +56,8 @@ def run(args):
     resources = json.loads(args.resource_config.read_text(encoding="utf-8"))
     priority = load_priority_dates(args.priority_dates_file)
     identity = build_run_identity(preflight, manifest, priority, benchmark, resources, revision)
+    from algobench.formal_factor_performance_contract import business_code_identity
+    identity["business_code"] = business_code_identity(ROOT)
     publisher = object_publication_settings(args)
     store = ReceiptStore(args.output_root, args.hot_root, identity, manifest, publisher=publisher)
     path = args.output_root / "run_identity.json"
@@ -85,10 +87,8 @@ def run(args):
         raise ValueError("production dispatch requires a verified performance gate")
     gate = json.loads(args.performance_gate.read_text(encoding="utf-8"))
     def read_gate_receipt(item):
-        path = Path(item["path"])
-        if sha256_file(path) != item["sha256"]:
-            raise ValueError("performance receipt file hash differs")
-        return json.loads(path.read_text(encoding="utf-8"))
+        from build_szse_model328_performance_gate import read_reference
+        return read_reference(item)
     result = FactorController(store, adapters=adapters, merge_day=merge_day(args), attempt=args.attempt,
         performance_gate=gate, read_gate_receipt=read_gate_receipt).run(repair_dates=args.repair_date)
     return 0 if result["complete"] else 1

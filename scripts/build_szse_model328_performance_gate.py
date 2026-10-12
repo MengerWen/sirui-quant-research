@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Finalize complete-process samples and verify the production performance gate."""
+import argparse
+from collections import defaultdict
+import json
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+for name in ("因子/algobench/src", "lv2_snapshot_workspace/src", "scripts"):
+    sys.path.insert(0, str(ROOT / name))
+
+import pandas as pd
+from algobench.formal_factor_performance_contract import complete_process_sample, compare_complete_days
+from algobench.formal_factor_performance_contract import guard_business_acceptance
+from algobench.formal_factor_run_schedule import ReceiptStore, SOURCES, validate_performance_gate
+from algobench.formal_model328_manifest import load_feature_manifest, content_hash
+from algobench.formal_raw_bank_startup import object_publication_settings
+from algobench.ml.artifacts import atomic_write_json, sha256_file
+from algobench.prescreen_runtime import publish_file
+
+
+def read_reference(item):
+    path = Path(item["path"])
+    if sha256_file(path) != item["sha256"]: raise ValueError("performance evidence file changed")
+    value = json.loads(path.read_text())
+    if value.get("schema_version") == "szse-model328-complete-process-sample-v1":
+        guard = value["guard"]
+        if sha256_file(guard["path"]) != guard["sha256"]: raise ValueError("sample guard evidence changed")
+        if guard_business_acceptance(json.loads(Path(guard["path"]).read_text()), value["identity"]) != value["business_wall_seconds"]:
+            raise ValueError("sample complete-process clock differs from guard")
+        manifest = load_feature_manifest(ROOT / "因子/algobench/configs/szse_model328_feature_manifest_v1.json")
+        store = ReceiptStore(value["output_root"], value["hot_root"], value["identity"], manifest)
+        merged = store.load(value["date"], "model328")
+        if merged is None or merged["source_receipts"] != value["source_receipts"] or store.receipt_hash(value["date"], "model328") != value["merged_receipt_sha256"]:
+            raise ValueError("sample durable source/day receipt changed")
+    return value
+
+
+def finalize(args):
+    identity = json.loads((args.run_root / "run_identity.json").read_text())
+    header = json.loads((args.run_root / "benchmark_startup.json").read_text())
+    manifest = load_feature_manifest(args.feature_manifest)
+    store = ReceiptStore(args.run_root, header["hot_root"], identity, manifest, publisher=object_publication_settings(args))
+    guard = json.loads(args.guard_manifest.read_text())
+    result = complete_process_sample(store, header["dates"][0], header, guard, guard_path=args.guard_manifest)
+    local = Path(header["hot_root"]) / "complete_process_sample.json"
+    atomic_write_json(local, result)
+    publish_file(local, args.output, object_publication=store.publisher)
+    print(json.dumps(dict(path=str(args.output), sha256=sha256_file(args.output),
+                         seconds=result["business_wall_seconds"], performance_passed=result["performance_passed"])), flush=True)
+    return 0
+
+
+def scientific_audits(sample):
+    from compare_formal_window_outputs import collect_evidence
+    receipts = {name: json.loads((Path(sample["output_root"]) / "day_receipts" / sample["date"] / name / "receipt.json").read_text())
+                for name in SOURCES}
+    old = receipts["old"]["artifacts"]
+    # Source root is explicit in the order-audit pointer, independent of panel layout.
+    audit = pd.read_parquet(next(item["path"] for item in old if item["role"] == "audit"))
+    old_root = Path(audit.acceptance_path.iloc[0]).parent
+    evidence = collect_evidence(old_root, date=sample["date"], window_token="win_0930_0935")
+    result = {key:evidence[key] for key in ("exactness", "candidate_hash", "replacement_ids", "calibration", "label_boundary_counts")}
+    for name in SOURCES[1:]:
+        frame = pd.read_parquet(next(item["path"] for item in receipts[name]["artifacts"] if item["role"] == "audit"))
+        frame = frame.sort_values(["date", "code"], kind="stable").reset_index(drop=True)
+        result[name] = dict(columns=frame.columns.tolist(), rows=len(frame),
+            values_sha256=content_hash(pd.util.hash_pandas_object(frame, index=False).astype(str).tolist()))
+    return result
+
+
+def build_gate(args):
+    specification = json.loads(args.evidence_spec.read_text())
+    identity = json.loads(args.identity.read_text())
+    ordinary = defaultdict(list)
+    roots, pids = set(), set()
+    for item in specification["ordinary_samples"]:
+        sample = read_reference(item)
+        if sample["role"] != "optimized": raise ValueError("ordinary gate requires final optimized samples")
+        if sample["output_root"] in roots or sample["process_pid"] in pids:
+            raise ValueError("ordinary performance samples reuse an output directory or business process")
+        roots.add(sample["output_root"]);pids.add(sample["process_pid"])
+        ordinary[sample["date"]].append(item)
+    comparisons = {}
+    for day, item in specification["pressure_comparisons"].items():
+        baseline, optimized = [read_reference(item[name]) for name in ("baseline", "optimized")]
+        if baseline["role"] != "baseline" or optimized["role"] != "optimized":
+            raise ValueError("pressure sample roles differ")
+        exact = compare_complete_days(baseline, optimized, old_evidence=scientific_audits)
+        bottleneck = read_reference(item["bottleneck_evidence"])
+        if bottleneck.get("date") != day or not bottleneck.get("measured_stages") or not bottleneck.get("remaining_bottlenecks"):
+            raise ValueError("pressure optimization lacks measured bottleneck evidence")
+        comparisons[day] = dict(baseline=item["baseline"], optimized=item["optimized"],
+            output_equivalent=True, equivalence=exact, bottleneck_evidence=item["bottleneck_evidence"])
+    gate = dict(schema_version="szse-model328-performance-gate-v1", status="accepted", identity=identity,
+                ordinary_samples=dict(ordinary), pressure_comparisons=comparisons)
+    validate_performance_gate(gate, identity, read_receipt=read_reference)
+    atomic_write_json(args.output, gate)
+    comparison = dict(ordinary={day:{"seconds":[read_reference(x)["business_wall_seconds"] for x in rows]}
+                               for day, rows in ordinary.items()}, pressure=comparisons)
+    atomic_write_json(args.comparison_output, comparison)
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    sample = commands.add_parser("sample")
+    for name in ("run-root", "guard-manifest", "feature-manifest", "output"):
+        sample.add_argument("--" + name, type=Path, required=True)
+    sample.add_argument("--object-publication-prefix")
+    sample.add_argument("--object-publication-mount", type=Path)
+    gate = commands.add_parser("gate")
+    for name in ("evidence-spec", "identity", "output", "comparison-output"):
+        gate.add_argument("--" + name, type=Path, required=True)
+    args = parser.parse_args()
+    return finalize(args) if args.command == "sample" else build_gate(args)
+
+
+if __name__ == "__main__": raise SystemExit(main())

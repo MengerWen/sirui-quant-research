@@ -5,7 +5,6 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import sys
-import time
 
 import numpy as np
 import pandas as pd
@@ -14,6 +13,7 @@ from .config import load_config
 from .formal_reference import load_formal_universe
 from .formal_model328_manifest import content_hash, source_columns
 from .formal_factor_resources import observe_scope_resources, SourceFailure
+from .formal_factor_run_schedule import business_clock
 from .ml.artifacts import atomic_write_json, sha256_file
 from .paths import ensure_reuse_paths
 from .prescreen_runtime import publish_file
@@ -108,7 +108,7 @@ class ModelSources:
         return codes
 
     def begin(self, day):
-        self.day_clocks.setdefault(day, time.perf_counter())
+        self.day_clocks.setdefault(day, business_clock())
         observe_scope_resources()
 
     def old(self, day, attempt, store):
@@ -202,7 +202,7 @@ class ModelSources:
         manifest_relative = Path("model328/manifests") / (day + ".json")
         manifest_hash = store.write_json(manifest_relative, dict(date=day, source_receipts=source_receipts,
             parquet_sha256=digest, scope_resource_observation=scope, run_identity_sha256=store.identity_hash))
-        seconds = time.perf_counter() - self.day_clocks[day]
+        seconds = business_clock() - self.day_clocks[day]
         pressure = day in self.identity["priority_dates"]
         return dict(date=day, source="model328", status="accepted", attempt=attempt,
             columns=model_columns, run_identity_sha256=store.identity_hash, stock_keys_sha256=self.identity["stock_keys_sha256"][day],

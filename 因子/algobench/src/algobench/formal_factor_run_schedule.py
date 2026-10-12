@@ -183,8 +183,13 @@ class ReceiptStore:
         return self._hash(self.root / self._base(day, source) / "receipt.json")
 
 
+def gate_execution_contract(identity):
+    if "business_code" not in identity: return identity
+    return {k: v for k, v in identity.items() if k not in {"revision", "input_preflight_content_sha256"}}
+
+
 def validate_performance_gate(gate, identity, *, read_receipt):
-    if gate.get("status") != "accepted" or gate.get("identity") != identity:
+    if gate.get("status") != "accepted" or gate_execution_contract(gate.get("identity", {})) != gate_execution_contract(identity):
         raise ValueError("performance gate identity/status differs")
     samples = gate.get("ordinary_samples", {})
     if len(samples) != 3:
@@ -199,7 +204,7 @@ def validate_performance_gate(gate, identity, *, read_receipt):
                     receipt.get("source") != "model328" or receipt.get("columns") != identity["model_columns"] or
                     not receipt.get("business_correctness_passed") or not receipt.get("resource_passed") or
                     not receipt.get("performance_passed") or not 0 < receipt.get("business_wall_seconds", float("inf")) <= 300. or
-                    receipt.get("identity") != identity or receipt.get("fresh_process") is not True or
+                    gate_execution_contract(receipt.get("identity", {})) != gate_execution_contract(identity) or receipt.get("fresh_process") is not True or
                     receipt.get("complete_business_timing") is not True or receipt.get("profile_instrumented") is not False or
                     set(receipt.get("source_receipts", {})) != set(SOURCES)):
                 raise ValueError("ordinary sample is incomplete or exceeds 300 seconds")
@@ -225,7 +230,7 @@ def validate_performance_gate(gate, identity, *, read_receipt):
             observed = receipt.get("identity", {})
             if (observed.get("scientific_identity") != identity.get("scientific_identity") or
                     observed.get("resource_configs") != identity.get("resource_configs") or
-                    (name == "optimized" and observed != identity)):
+                    (name == "optimized" and gate_execution_contract(observed) != gate_execution_contract(identity))):
                 raise ValueError("pressure comparison scientific/resource identity differs")
     return gate
 
