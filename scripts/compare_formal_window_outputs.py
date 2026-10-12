@@ -174,6 +174,7 @@ def collect_evidence(
     window_token: str,
     excluded_formal_columns: set[str] | None = None,
     excluded_specification_ids: set[str] | None = None,
+    telemetry_record: Mapping[str, object] | None = None,
 ) -> dict[str, object]:
     root = Path(output_root).expanduser().resolve()
     panel_path = formal_panel_shard_path(root, date, window_token=window_token)
@@ -182,12 +183,22 @@ def collect_evidence(
     )
     if not panel_path.is_file():
         raise FileNotFoundError(panel_path)
-    if not telemetry_path.is_file():
-        raise FileNotFoundError(telemetry_path)
+    if telemetry_record is None:
+        if not telemetry_path.is_file():
+            raise FileNotFoundError(telemetry_path)
+        telemetry = _json_object(telemetry_path)
+    else:
+        from algobench.formal_panel import resolve_day_manifest
+
+        if telemetry_record.get("date") != date:
+            raise ValueError("day manifest differs from the requested date")
+        telemetry = resolve_day_manifest(telemetry_record)
+        reference = telemetry_record.get("manifest_reference")
+        if reference:
+            telemetry_path = Path(reference["path"])
     panel = pd.read_parquet(panel_path)
     if panel.duplicated(["code", "date"]).any():
         raise ValueError(f"panel has duplicate code-date keys: {panel_path}")
-    telemetry = _json_object(telemetry_path)
     ignored_columns = excluded_formal_columns or set()
     business_columns = tuple(
         column

@@ -5,6 +5,7 @@ from collections import defaultdict
 import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 for name in ("因子/algobench/src", "lv2_snapshot_workspace/src", "scripts"):
@@ -65,13 +66,28 @@ def finalize(args):
 
 def scientific_audits(sample):
     from compare_formal_window_outputs import collect_evidence
-    receipts = {name: json.loads((Path(sample["output_root"]) / "day_receipts" / sample["date"] / name / "receipt.json").read_text())
+    publisher = ObjectPublication(**sample["object_publication"]) if sample.get("object_publication") else None
+    read_json = publisher.read_json if publisher else lambda path: json.loads(Path(path).read_text())
+    receipts = {name: read_json(Path(sample["output_root"]) / "day_receipts" / sample["date"] / name / "receipt.json")
                 for name in SOURCES}
     old = receipts["old"]["artifacts"]
     # Source root is explicit in the order-audit pointer, independent of panel layout.
     audit = pd.read_parquet(next(item["path"] for item in old if item["role"] == "audit"))
     old_root = Path(audit.acceptance_path.iloc[0]).parent
-    evidence = collect_evidence(old_root, date=sample["date"], window_token="win_0930_0935")
+    records = read_json(old_root / "result.json")["factor_manifests"]
+    records = [record for record in records if record["date"] == sample["date"]]
+    if len(records) != 1:
+        raise ValueError("scientific audit requires one committed day manifest")
+    record = records[0]
+    with TemporaryDirectory(prefix="model328-scientific-audit-") as temporary:
+        if publisher and "manifest_reference" in record:
+            reference = record["manifest_reference"]
+            path = Path(temporary) / Path(reference["path"]).name
+            publisher.stage_verified(reference["path"], path,
+                expected_sha256=reference["sha256"], maximum_bytes=512 * 1024 * 1024)
+            record = {**record, "manifest_reference": {**reference, "path": str(path)}}
+        evidence = collect_evidence(old_root, date=sample["date"], window_token="win_0930_0935",
+                                    telemetry_record=record)
     result = {key:evidence[key] for key in ("exactness", "candidate_hash", "replacement_ids", "calibration", "label_boundary_counts")}
     for name in SOURCES[1:]:
         frame = pd.read_parquet(next(item["path"] for item in receipts[name]["artifacts"] if item["role"] == "audit"))

@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import importlib.util
+import gzip
+import hashlib
 import json
 from pathlib import Path
 import sys
 
 import pandas as pd
+import pytest
 
 from algobench.paths import (
     formal_label_shard_manifest_path,
@@ -47,6 +50,36 @@ def test_raw_bank_inventory_compares_all_registered_columns():
     inventory = module.study_exclusion_inventory(registry, window_token="win_0930_0935")
     assert inventory["formal_columns"] == []
     assert len(inventory["expected_factor_columns"]) == 288
+
+
+def test_evidence_reads_hash_bound_compressed_day_manifest(tmp_path: Path):
+    module = _load_script()
+    _write_fixture(tmp_path)
+    expected = module.collect_evidence(tmp_path, date=DAY, window_token=WINDOW_TOKEN)
+    plain = formal_panel_telemetry_path(tmp_path, DAY, window_token=WINDOW_TOKEN)
+    compressed = plain.with_suffix(".json.gz")
+    compressed.write_bytes(gzip.compress(plain.read_bytes()))
+    plain.unlink()
+    record = {"date": DAY, "manifest_reference": {
+        "path": str(compressed), "compression": "gzip",
+        "sha256": hashlib.sha256(compressed.read_bytes()).hexdigest(),
+    }}
+    actual = module.collect_evidence(tmp_path, date=DAY, window_token=WINDOW_TOKEN,
+                                     telemetry_record=record)
+    for key in ("exactness", "candidate_hash", "replacement_ids", "calibration", "label_boundary_counts"):
+        assert actual[key] == expected[key]
+    compressed.write_bytes(gzip.compress(json.dumps({"date": DAY}).encode()))
+    with pytest.raises(ValueError, match="manifest hash"):
+        module.collect_evidence(tmp_path, date=DAY, window_token=WINDOW_TOKEN,
+                                telemetry_record=record)
+
+
+def test_evidence_requires_the_requested_day_manifest(tmp_path: Path):
+    module = _load_script()
+    _write_fixture(tmp_path)
+    with pytest.raises(ValueError, match="requested date"):
+        module.collect_evidence(tmp_path, date=DAY, window_token=WINDOW_TOKEN,
+                                telemetry_record={"date": "2024-01-03"})
 
 
 def _write_fixture(
