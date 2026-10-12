@@ -73,10 +73,11 @@ def _load_szse_reference_validation(path, selected, day):
     document = json.loads(raw)
     source = document['quote_tick_daily_validation']
     codes = sorted(selected.code.astype(str).unique())
+    covered = document.get('expected_codes', [])
     if (document.get('schema_version') != 'szse-quote-tick-reference-v1' or document.get('exchange') != 'XSHE' or
-            document.get('date') != day or not codes or document.get('expected_codes') != codes or
+            document.get('date') != day or not codes or covered != sorted(set(covered)) or not set(codes) <= set(covered) or
             source.get('status') != 'passed' or source.get('failures') or source.get('target_date') != day or
-            source.get('expected_stock_count') != len(codes) or source.get('validation_hash') != _payload_hash(source)):
+            source.get('expected_stock_count') != len(covered) or source.get('validation_hash') != _payload_hash(source)):
         raise ValueError('cached XSHE quote reference membership/date/hash/status differs')
     proof_path = Path(document['source_proof']['path'])
     proof_raw = proof_path.read_bytes()
@@ -88,6 +89,10 @@ def _load_szse_reference_validation(path, selected, day):
     result = dict(source)
     result['source_evidence'] = {**source['source_evidence'], 'cached_source_manifest': str(path),
         'cached_source_manifest_sha256': hashlib.sha256(raw).hexdigest(), 'selected_codes': codes}
+    if codes != covered:
+        result.update(expected_stock_count=len(codes), validation_scope='inherited_stock_subset')
+        result['source_evidence'].update(source_validation_hash=source['validation_hash'],
+            source_expected_stock_count=len(covered), counters_scope='source_full_universe')
     result['validation_hash'] = _payload_hash(result)
     return result
 

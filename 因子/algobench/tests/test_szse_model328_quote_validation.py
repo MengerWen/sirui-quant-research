@@ -87,6 +87,28 @@ def test_l1_spec_rejects_noncanonical_ranges_and_fields():
     with pytest.raises(ValueError): daily_code_ranges(("600000",))
 
 
+def test_bounded_stock_reference_inherits_only_a_verified_full_universe(tmp_path):
+    from algobench.formal_quote_tick_cache import _payload_hash
+    proof = dict(status="accepted",policy="single-date-code-range-v1")
+    atomic_write_json(tmp_path / "source-proof.json",proof)
+    digest = sha256_file(tmp_path / "source-proof.json")
+    payload = dict(status="passed", failures=[], target_date=DAY, expected_stock_count=2,
+        source_evidence=dict(bounded_query_evidence=dict(source_proof_sha256=digest)))
+    payload["validation_hash"] = _payload_hash(payload)
+    path = tmp_path / "XSHE" / DAY / "quote-reference.json"
+    atomic_write_json(path,dict(schema_version="szse-quote-tick-reference-v1",exchange="XSHE",date=DAY,
+        expected_codes=["000001","000002"],quote_tick_daily_validation=payload,
+        source_proof=dict(path=str(tmp_path / "source-proof.json"),sha256=digest)))
+    universe = pd.DataFrame(dict(date=[DAY],code=["000002"]))
+    result = load_cached_quote_tick_validations(universe,[DAY],root=tmp_path,window_token="win_0930_0935")[DAY]
+    assert result["expected_stock_count"] == 1 and result["source_evidence"]["source_expected_stock_count"] == 2
+    assert result["source_evidence"]["counters_scope"] == "source_full_universe"
+    assert result["source_evidence"]["source_validation_hash"] == payload["validation_hash"]
+    universe.code = ["000003"]
+    with pytest.raises(ValueError,match="membership"):
+        load_cached_quote_tick_validations(universe,[DAY],root=tmp_path,window_token="win_0930_0935")
+
+
 def test_complete_quote_preflight_requires_raw_dates_and_source_paths(tmp_path):
     import hashlib
     import json
