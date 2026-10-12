@@ -165,6 +165,19 @@ def verify_source_archive(manifest_path, manifest):
             'manifest_sha256': digest(manifest_path)}
 
 
+def source_manifest_for_cache(directory, date):
+    prepared = SOURCE.parent / 'f40_episode_cache' / ('date=' + date)
+    candidates = sorted(prepared.glob('*/manifest.json')) if prepared.exists() else []
+    candidates.append(SOURCE / ('date=' + date) / 'f40_sources.json')
+    for path in candidates:
+        manifest = json.loads(path.read_text())
+        identity = json.dumps({'archive': manifest['archive'], 'sources': manifest['sources']},
+                              sort_keys=True, separators=(',', ':'))
+        if hashlib.sha256(identity.encode()).hexdigest() == directory.name:
+            return path, manifest
+    raise ValueError('compact cache key does not match persistent source')
+
+
 def cache_sources(rows):
     caches = {}
     for row in rows:
@@ -180,12 +193,7 @@ def cache_sources(rows):
     archives = []
     for directory, members in sorted(caches.items()):
         date = parquet_date(members[0]['path'])
-        manifest_path = SOURCE / ('date=' + date) / 'f40_sources.json'
-        manifest = json.loads(manifest_path.read_text())
-        identity = json.dumps({'archive': manifest['archive'], 'sources': manifest['sources']},
-                              sort_keys=True, separators=(',', ':'))
-        if hashlib.sha256(identity.encode()).hexdigest() != directory.name:
-            raise ValueError('compact cache key does not match persistent source')
+        manifest_path, manifest = source_manifest_for_cache(directory, date)
         expected = {r['file']: r for r in manifest['sources']}
         if {Path(r['path']).name for r in members} != set(expected):
             raise ValueError('compact cache inventory differs from persistent source')

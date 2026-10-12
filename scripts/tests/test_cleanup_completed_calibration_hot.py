@@ -78,6 +78,25 @@ class ArchiveIdentity(unittest.TestCase):
             with self.assertRaises(ValueError):
                 cleanup.parquet_date(path)
 
+    def test_cache_identity_selects_raw_or_prepared_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            raw = base / 'daily_supports' / 'date=2024-01-02' / 'f40_sources.json'
+            prepared = base / 'f40_episode_cache' / 'date=2024-01-02' / 'episode-identity' / 'manifest.json'
+            manifests = [(raw, {'archive': {'file': 'f40_sources.tar'}, 'sources': [{'sha256': 'raw'}]}),
+                         (prepared, {'archive': {'file': 'episodes.tar'}, 'sources': [{'sha256': 'prepared'}]})]
+            for path, manifest in manifests:
+                path.parent.mkdir(parents=True)
+                path.write_text(json.dumps(manifest))
+            with patch.object(cleanup, 'SOURCE', base / 'daily_supports'):
+                for path, manifest in manifests:
+                    key = hashlib.sha256(json.dumps(manifest, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+                    selected, result = cleanup.source_manifest_for_cache(Path('/tmp') / key, '2024-01-02')
+                    self.assertEqual(selected, path)
+                    self.assertEqual(result, manifest)
+                with self.assertRaises(ValueError):
+                    cleanup.source_manifest_for_cache(Path('/tmp') / ('0' * 64), '2024-01-02')
+
 
 @unittest.skipUnless(os.name == 'posix', 'Linux deletion boundaries')
 class TerminalDeletion(unittest.TestCase):
