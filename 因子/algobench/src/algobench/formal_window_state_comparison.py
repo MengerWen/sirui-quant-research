@@ -34,6 +34,8 @@ def build_state_version_evidence(lifecycle, event_prestate, contexts, current, a
                 observed=bool(observed), value=float(value) if observed else None))
     evidence = dict(protocol=STATE_COMPARISON_PROTOCOL, attention={key: float(value) if math.isfinite(value) else None
         for key, value in attention.items()}, states=rows)
+    if current.ids != WINDOW_STATE_IDS_V2:
+        evidence["state_ids"] = list(current.ids)
     return dict(**evidence, content_sha256=identities_sha256(evidence))
 
 
@@ -42,7 +44,11 @@ def state_version_rows(evidence, *, date, code):
     if evidence["protocol"] != STATE_COMPARISON_PROTOCOL or identities_sha256(content) != evidence["content_sha256"]:
         raise ValueError("state comparison protocol or content identity differs")
     keys = [(row["version"], row["token"]) for row in evidence["states"]]
-    current = {name.partition("_")[0] for name in WINDOW_STATE_IDS_V2}
+    declared = tuple(evidence.get("state_ids", WINDOW_STATE_IDS_V2))
+    retained = tuple(name for name in WINDOW_STATE_IDS_V2 if name.startswith(("z06_", "z07_", "z11_")))
+    if declared not in (WINDOW_STATE_IDS_V2, retained):
+        raise ValueError("state comparison inventory differs from its registered scope")
+    current = {name.partition("_")[0] for name in declared}
     expected = {("current", token) for token in current} | {("reference", name.partition("_")[0])
         for name in WINDOW_STATE_IDS if name.partition("_")[0] in current}
     if len(set(keys)) != len(keys) or set(keys) != expected:

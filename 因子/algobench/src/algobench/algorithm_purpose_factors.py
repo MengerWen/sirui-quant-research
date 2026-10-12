@@ -227,6 +227,7 @@ def build_algorithm_purpose_factors(
     recovery: object | None = None,
     theta_p03: float | None = None,
     scorer_observable: Mapping[str, object] | None = None,
+    compute_illiquidity: bool = True,
 ) -> PurposeFactorResult:
     """Evaluate the frozen p01-p36 definitions on one shared stock-day."""
 
@@ -452,7 +453,8 @@ def build_algorithm_purpose_factors(
         result = _reduce_purposes_v2(aggregation_context, mechanisms, contributions, passive, aggressive,
             passive_valid, aggressive_valid, recovery_valid & refresh_valid & passive_valid,
             withdrawal_valid, window_states, {"trigger_index_event_count": trigger_index.event_count,
-            "retreat_source": retreat_source, "retreat_matched_edge_count": int(retreat_matched_edge_count or 0)})
+            "retreat_source": retreat_source, "retreat_matched_edge_count": int(retreat_matched_edge_count or 0)},
+            compute_illiquidity=compute_illiquidity)
         from .formal_purpose_version_comparison import build_purpose_version_evidence
         reference = {"p34_maker_minus_taker": _historical_maker_taker_contrast(contributions,
             contributions["p17_counterflow_buy_liquidity"] + contributions["p18_counterflow_sell_liquidity"]),
@@ -538,7 +540,7 @@ def _raw_aligned(raw, order_ids):
 
 
 def _reduce_purposes_v2(aggregation, mechanisms, contributions, passive, aggressive,
-        passive_valid, aggressive_valid, refill_valid, withdrawal_valid, states, telemetry):
+        passive_valid, aggressive_valid, refill_valid, withdrawal_valid, states, telemetry, *, compute_illiquidity=True):
     """Reduce directional activities and contrasts against the same all-order axis."""
     base, denominator = aggregation.count_base_mask, float(aggregation.window_count)
     sides = {"buy": base & aggregation.buy_side_mask, "sell": base & aggregation.sell_side_mask}
@@ -549,8 +551,10 @@ def _reduce_purposes_v2(aggregation, mechanisms, contributions, passive, aggress
                 result[f"{name}__side_{side}"] = _mean_all(contributions[name], mask, denominator)
     p01 = contributions["p01_maker_wide_spread"]
     balance = min(float(p01[sides["buy"]].sum()), float(p01[sides["sell"]].sum())) / denominator
-    ill_positions = [next(i for i, name in enumerate(states.ids) if name.startswith(token)) for token in ("z10_", "z11_", "z12_")]
-    illiquidity = float(np.mean(states.values[ill_positions])) if np.all(states.coverage[ill_positions]) else math.nan
+    illiquidity = math.nan
+    if compute_illiquidity:
+        ill_positions = [next(i for i, name in enumerate(states.ids) if name.startswith(token)) for token in ("z10_", "z11_", "z12_")]
+        illiquidity = float(np.mean(states.values[ill_positions])) if np.all(states.coverage[ill_positions]) else math.nan
     joint_maker = base & mechanisms.observable & passive_valid & aggressive_valid
     joint_recovery = base & refill_valid & withdrawal_valid
     joint_share = float(joint_recovery.sum() / denominator)
@@ -560,9 +564,9 @@ def _reduce_purposes_v2(aggregation, mechanisms, contributions, passive, aggress
     activities = []
     for index, (side, mask) in enumerate(sides.items()):
         result[f"p06_maker_balanced_sides__side_{side}"] = balance
-        attention = float(mechanisms.union[mask].sum() / denominator)
+        attention = float(mechanisms.union[mask].sum() / denominator) if compute_illiquidity else math.nan
         result[f"p32_high_algo_illiquid__side_{side}"] = attention * illiquidity
-        result[f"p33_low_algo_illiquid__side_{side}"] = float(np.sum(1.0-mechanisms.union[mask]) / denominator) * illiquidity
+        result[f"p33_low_algo_illiquid__side_{side}"] = float(np.sum(1.0-mechanisms.union[mask]) / denominator) * illiquidity if compute_illiquidity else math.nan
         joint = mask & joint_maker
         result[f"p34_maker_minus_taker__side_{side}"] = contrast(float(np.sum(mechanisms.union[joint]*passive[joint])), float(np.sum(mechanisms.union[joint]*aggressive[joint])))
         joint = mask & joint_recovery

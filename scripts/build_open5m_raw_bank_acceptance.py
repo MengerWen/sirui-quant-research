@@ -108,6 +108,18 @@ def build(root):
     root = Path(root).resolve()
     result = json.loads((root / "result.json").read_text())
     config = json.loads((root / "effective_config.json").read_text())
+    if result.get("feature_manifest") != config.get("feature_manifest"):
+        raise ValueError("result feature manifest differs from resolved launch identity")
+    feature = config.get("feature_manifest")
+    if feature:
+        from algobench.formal_model328_manifest import load_feature_manifest, source_columns
+        if file_identity(feature["path"])["file_sha256"] != feature["file_sha256"]:
+            raise ValueError("feature manifest file hash differs")
+        manifest = load_feature_manifest(feature["path"])
+        if (manifest["content_sha256"] != feature["content_sha256"] or
+                config["registry"]["formal_columns"] != list(source_columns(manifest, "old")) or
+                config["registry"]["diagnostic_columns"]):
+            raise ValueError("256-column old source contract differs")
     if result["dates"] != config["selected_dates"]["dates"]:
         raise ValueError("result dates differ from the resolved launch identity")
     guard_pointer = root / "guard_manifest.path"
@@ -135,6 +147,9 @@ def build(root):
     from algobench.formal_purpose_version_comparison import verify_current_purpose_projections
     from algobench.formal_context_version_comparison import verify_current_context_projections
     registry = load_count_proxy_registry(ROOT/"PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml")
+    if feature:
+        from algobench.formal_feature_scope import scoped_registry
+        registry = scoped_registry(registry, load_feature_manifest(feature["path"]))
     state_comparisons = []
     purpose_comparisons = []
     context_comparisons = []
@@ -144,6 +159,9 @@ def build(root):
         if file_identity(path)["file_sha256"] != record["sha256"]:
             raise ValueError(f"factor shard hash mismatch: {path}")
         frame = pq.read_table(path).to_pandas()
+        if feature:
+            if any(name in frame.columns for name in load_feature_manifest(feature["path"])["excluded_old_columns"]):
+                raise ValueError("factor shard includes excluded model outputs")
         days = frame["date"].astype(str).unique()
         if len(days) != 1 or days[0] not in manifests:
             raise ValueError("invalid shard date identity")

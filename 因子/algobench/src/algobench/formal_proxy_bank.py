@@ -648,7 +648,9 @@ def build_formal_proxy_bank(
                 value = float(purpose_values[key])
                 if math.isinf(value) or (math.isfinite(value) and not -1.0 <= value <= 1.0):
                     raise ValueError(f"purpose factor {key} is outside [-1, 1]")
-                values[f"{numbered_id}__side_{side}{suffix}"] = value
+                output_id = f"{numbered_id}__side_{side}{suffix}"
+                if output_id in registry.formal_factor_ids:
+                    values[output_id] = value
             continue
         factor_id = f"{numbered_id}{suffix}"
         raw_value = purpose_values.get(
@@ -680,7 +682,7 @@ def build_formal_proxy_bank(
         values[factor_id] = phase_value
 
     for alias, factor_id in zip(
-        registry.diagnostics,
+        registry.diagnostics if registry.diagnostic_factor_ids else (),
         registry.diagnostic_factor_ids,
         strict=True,
     ):

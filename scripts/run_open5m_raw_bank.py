@@ -103,6 +103,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 compute_queue_depth=args.compute_queue_depth, parser_threads_per_stream=args.parser_threads,
                 materialized_day_limit=args.materialized_day_limit, worker_internal_threads=1,
                 resume=args.resume, phase="evaluation", output_root=args.output_root, preregister_path=registry_path,
+                feature_manifest_path=getattr(args, "feature_manifest", None),
                 frozen_parameters_by_window={window.window_id: args.runtime_parameters},
                 candidate_gate_configs_by_window={window.window_id: gate.gate},
                 frozen_gate_bundle_hashes_by_window={window.window_id: gate.bundle_sha256},
@@ -196,6 +197,12 @@ def run(args):
     registry = load_count_proxy_registry(registry_path)
     if registry.schema_version != COUNT_PROXY_RAW_BANK_SCHEMA_VERSION:
         raise ValueError("raw-bank registry is required")
+    if getattr(args, "feature_manifest", None):
+        if args.build_labels or getattr(args, "exchange", "XSHE") != "XSHE":
+            raise ValueError("model328 old-source mode requires XSHE factor-only computation")
+        from algobench.formal_feature_scope import scoped_registry
+        from algobench.formal_model328_manifest import load_feature_manifest
+        registry = scoped_registry(registry, load_feature_manifest(args.feature_manifest))
     gate = load_frozen_gate_bundle(args.runtime_parameters, window_spec=window)
     cfg = load_config(args.config)
     if not args.preflight_only and getattr(args, 'quote_tick_validation_root', None) is None:
@@ -224,6 +231,7 @@ def run(args):
         "business_revision": revision,
         "dates": dates, "runtime_content_sha256": runtime["bundle_content_sha256"],
         "registry_sha256": hashlib.sha256(registry_path.read_bytes()).hexdigest(),
+        "feature_manifest": effective.get("feature_manifest"),
         "config_sha256": hashlib.sha256(args.config.read_bytes()).hexdigest(),
         "resolved_base_config": effective["base_config"],
         "scheduler_settings": effective["scheduler_settings"],
@@ -242,6 +250,7 @@ def run(args):
     atomic_write_json(args.output_root / "effective_config.json", effective)
     validate_matching_references(args.output_root / "f40_references")
     result = {"schema_version": "open5m-raw-bank-run-v1", "business_revision": revision,
+        "feature_manifest": effective.get("feature_manifest"),
         "dates": dates, "runtime_parameters": str(args.runtime_parameters.resolve()), "runtime_content_sha256": runtime["bundle_content_sha256"],
         "registry_sha256": hashlib.sha256(registry_path.read_bytes()).hexdigest(), "full_factor_bank_benchmark": bool(args.date and not args.diagnostic_stock),
         "diagnostic_stock": args.diagnostic_stock, "profile_stock": getattr(args, "profile_stock", None),
@@ -313,6 +322,7 @@ def run(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--feature-manifest", type=Path, help="Frozen 328-input manifest selecting the 256 old outputs")
     parser.add_argument("--runtime-parameters", type=Path, required=True)
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--scratch-root", type=Path, required=True)

@@ -669,6 +669,7 @@ class PreregisterCatalog:
         *,
         frozen_parameters_path: str | Path | None = DEFAULT_FORMAL_PARAMS_FROZEN,
         window_spec: FactorWindowSpec | None = None,
+        feature_manifest_path: str | Path | None = None,
     ) -> "PreregisterCatalog":
         document = load_preregister_document(path)
         count_proxy_registry = (
@@ -678,6 +679,12 @@ class PreregisterCatalog:
         )
         if document.get("study_exclusions"):
             document = apply_study_exclusions(document)
+        if feature_manifest_path is not None:
+            from .formal_feature_scope import dependency_inventory, scoped_registry
+            from .formal_model328_manifest import load_feature_manifest
+            manifest = load_feature_manifest(feature_manifest_path)
+            document["feature_scope"] = dependency_inventory(count_proxy_registry, manifest)
+            count_proxy_registry = scoped_registry(count_proxy_registry, manifest)
         if frozen_parameters_path is not None:
             frozen_path = Path(frozen_parameters_path)
             if frozen_path.exists():
@@ -3106,6 +3113,7 @@ class FormalFactorEngine:
                     "window_states",
                 ),
                 lambda: build_window_states_v2(artifacts.event_prestate, lambda_rv=scales["lambda_rv"],
+                    state_ids=self.count_proxy_registry.window_states,
                     trade_price_concentration=not _adapted_sse_events(artifacts.canonical_events),
                     bid_depth_scale=scales["bid_depth_scale"], ask_depth_scale=scales["ask_depth_scale"], raw_units_per_tick=tick_size) if self.raw_bank else build_window_state_vector(
                     artifacts.lifecycle,
@@ -3199,6 +3207,7 @@ class FormalFactorEngine:
                     retreat_matched_edge_count=retreat_profile.matched_edge_count,
                     tick_size=tick_size,
                     raw_bank=self.raw_bank,
+                    compute_illiquidity=any(name.startswith(("p32_", "p33_")) for name in self.count_proxy_registry.purposes),
                     recovery=recovery,
                     theta_p03=scales.get("theta_p03"),
                     scorer_observable=proxy_observable,
@@ -3234,6 +3243,7 @@ class FormalFactorEngine:
             )
             proxy_bank_telemetry = {
                 **dict(proxy_result.telemetry),
+                **({"feature_scope": self.catalog._document["feature_scope"]} if "feature_scope" in self.catalog._document else {}),
                 "scorer_execution_seconds": scorer_execution_seconds,
                 "response_templates": list(workspace.cached_values("response_factor_bank_telemetry_v1")),
                 "f40_matching": list(workspace.cached_values("f40_matching_telemetry")),

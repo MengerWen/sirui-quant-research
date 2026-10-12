@@ -124,6 +124,7 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
          "--publication-workers", "8", "--release-worker-memory", "--worker-reclaim-threshold-mib", "1024",
          "--profile-stock", "002808", "--date", DAY1, "--f40-candidate-spool",
          "--streaming-dispatch-after-extraction",
+         "--feature-manifest", str(ROOT / "因子/algobench/configs/szse_model328_feature_manifest_v1.json"),
          "--local-spool-root", str(tmp_path / "bulk")])
     cfg = load_config(BASE)
     specs = load_formal_evaluation_specs(WINDOWS)
@@ -190,6 +191,7 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
     assert consumer.profile_date == DAY1
     assert consumer.profile_output == args.output_root / "stock_profile.pstats"
     assert consumer.frozen_parameters_path == args.runtime_parameters
+    assert consumer.feature_manifest_path == args.feature_manifest
     spool = Path(seen["candidate_spool_root"])
     assert spool.name == "f40-candidates"
     assert spool.parent.parent == args.local_spool_root

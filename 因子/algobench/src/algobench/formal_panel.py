@@ -1453,6 +1453,7 @@ class FormalPanelConsumer:
     cfg: BenchConfig
     output_root: Path
     preregister_path: Path = DEFAULT_FORMAL_FACTOR_PREREGISTER
+    feature_manifest_path: Path | None = None
     frozen_parameters_path: Path | None = DEFAULT_FORMAL_PARAMS_FROZEN
     phase: str = "all"
     emit_progress: bool = False
@@ -1665,6 +1666,7 @@ class FormalPanelConsumer:
             self.candidate_gate_config.response_lookback_seconds,
             self.frozen_gate_bundle_hash,
             self.frozen_calibration_replay_through_date,
+            feature_manifest_path=str(self.feature_manifest_path.resolve()) if self.feature_manifest_path else None,
         )
         pair_execution = engine.pair_execution_plan().require_valid()
         baseline_started = time.perf_counter()
@@ -2028,6 +2030,7 @@ def _cached_engine(
     frozen_gate_bundle_hash: str = "",
     frozen_calibration_replay_through_date: str = "",
     capture_order_scores: bool = False,
+    feature_manifest_path: str | None = None,
 ) -> FormalFactorEngine:
     from .formal_scorers import build_formal_scorer_registry
 
@@ -2036,6 +2039,7 @@ def _cached_engine(
             preregister_path,
             frozen_parameters_path=frozen_parameters_path,
             window_spec=window_spec,
+            feature_manifest_path=feature_manifest_path,
         ),
         scorer_registry=build_formal_scorer_registry(),
         config=EngineConfig(
@@ -3479,6 +3483,7 @@ def run_formal_windows(
     settings_factory=None,
     engines: Mapping[str, FormalFactorEngine] | None = None,
     preregister_path: str | Path = DEFAULT_FORMAL_FACTOR_PREREGISTER,
+    feature_manifest_path: str | Path | None = None,
     frozen_parameters_by_window: Mapping[str, str | Path | None] | None = None,
     candidate_gate_configs_by_window: (
         Mapping[str, CandidateGateConfig] | None
@@ -3730,6 +3735,7 @@ def run_formal_windows(
                     preregister_path,
                     frozen_parameters_path=frozen_path,
                     window_spec=window,
+                    feature_manifest_path=feature_manifest_path,
                 ),
                 scorer_registry=build_formal_scorer_registry(),
                 config=EngineConfig(
@@ -4169,6 +4175,7 @@ def run_formal_windows(
                 worker_reclaim_threshold_bytes=worker_reclaim_threshold_bytes,
                 output_root=root,
                 preregister_path=Path(preregister_path),
+                feature_manifest_path=Path(feature_manifest_path) if feature_manifest_path else None,
                 frozen_parameters_path=Path(
                     (
                         frozen_by_window[window.window_id]
