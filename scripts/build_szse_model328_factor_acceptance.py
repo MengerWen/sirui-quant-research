@@ -17,7 +17,7 @@ for name in ("因子/algobench/src", "lv2_snapshot_workspace/src", "scripts"):
 
 import numpy as np
 import pandas as pd
-from algobench.formal_factor_run_schedule import ReceiptStore, SOURCES, validate_performance_gate
+from algobench.formal_factor_run_schedule import ReceiptStore, SOURCES, validate_performance_gate, performance_required
 from algobench.formal_factor_performance_contract import business_code_identity, guard_business_acceptance
 from algobench.formal_model328_manifest import load_feature_manifest, source_columns, content_hash
 from algobench.formal_model328_sources import validate_source_keys
@@ -51,13 +51,15 @@ def validate_day_frames(day, manifest, identity, merged, sources, receipt):
     pressure = day in identity["priority_dates"]
     if (receipt.get("date_class") != ("pressure" if pressure else "ordinary") or
             not receipt.get("business_correctness_passed") or not receipt.get("resource_passed") or
-            (not pressure and (not receipt.get("complete_business_timing") or
+            not 0 < receipt.get("business_wall_seconds", float("inf")) < float("inf") or
+            (not pressure and performance_required(identity) and (not receipt.get("complete_business_timing") or
                 not receipt.get("performance_passed") or not 0 < receipt["business_wall_seconds"] <= 300.))):
         raise ValueError("final day correctness/resource/classification/performance acceptance differs")
     return dict(date=day, rows=len(merged), columns=len(columns), missing=missing,
         date_class=receipt["date_class"], business_wall_seconds=receipt["business_wall_seconds"],
         complete_business_timing=receipt.get("complete_business_timing"),
-        source_receipts=receipt["source_receipts"], business_correctness_passed=True, performance_passed=True)
+        source_receipts=receipt["source_receipts"], business_correctness_passed=True,
+        performance_passed=receipt.get("performance_passed"), performance_policy=identity.get("performance_policy", "strict"))
 
 
 def validate_full_coverage(identity, days, *, stock_days=1719612, date_count=601, no_l2_facts=4999):
@@ -204,7 +206,8 @@ def build(args):
         resource_history=history, coverage=coverage, day_receipts=days)
     store.write_json("final_acceptance.json", final)
     result = dict(schema_version="szse-model328-factor-bank-result-v1", status="accepted", passed=True,
-        business_correctness_passed=True, performance_passed=True, columns=identity["model_columns"],
+        business_correctness_passed=True, performance_passed=all(day["performance_passed"] for day in days),
+        performance_policy=identity.get("performance_policy", "strict"), columns=identity["model_columns"],
         source_counts=manifest["source_counts"], identity=identity, coverage=coverage,
         final_acceptance_sha256=store._hash(store.root / "final_acceptance.json"), unresolved_failures=[])
     store.write_json("FACTOR_BANK_RESULT.json", result)

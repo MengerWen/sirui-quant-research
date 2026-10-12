@@ -34,6 +34,7 @@ args=(--feature-manifest "$run/inputs/feature-manifest.json"
  --priority-dates-file "$BENCHMARK_DATES" --resource-config "$configs/szse_model328_resources_v1.json"
  --output-root "$run/factor-bank" --scratch-root "$scratch" --hot-root "$hot/factor-bank"
  --expected-revision "$EXPECTED_REVISION" --attempt "$attempt"
+ --performance-policy "${PERFORMANCE_POLICY:-strict}"
  --object-publication-prefix sirui-wangly/wangly --object-publication-mount /home/wangly/hdd-store)
 guard=(/usr/bin/python3.14 scripts/run_guarded.py --name "model328-$mode"
  --memory-max 100G --cpu-quota 1600% --lock-name heavy_task --trading-window freeze

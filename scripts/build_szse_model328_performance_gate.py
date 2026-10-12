@@ -105,6 +105,21 @@ def scientific_audits(sample):
 def build_gate(args):
     specification = json.loads(args.evidence_spec.read_text())
     identity = json.loads(args.identity.read_text())
+    if identity.get("performance_policy") == "record_only":
+        baseline = read_reference(specification["reference_sample"])
+        sample = read_reference(specification["sample"])
+        if baseline["identity"]["scientific_identity"] != sample["identity"]["scientific_identity"]:
+            raise ValueError("equivalence reference scientific input identity differs")
+        exact = compare_complete_days(baseline, sample, old_evidence=scientific_audits)
+        gate = dict(schema_version="szse-model328-performance-gate-v2", status="accepted", identity=identity,
+            performance_policy="record_only", sample=specification["sample"],
+            reference_sample=specification["reference_sample"], equivalence=exact)
+        validate_performance_gate(gate, identity, read_receipt=read_reference)
+        atomic_write_json(args.output, gate)
+        atomic_write_json(args.comparison_output, dict(equivalence=exact,
+            business_wall_seconds=sample["business_wall_seconds"], performance_passed=sample["performance_passed"],
+            performance_policy="record_only"))
+        return 0
     ordinary = defaultdict(list)
     roots, pids = set(), set()
     for item in specification["ordinary_samples"]:

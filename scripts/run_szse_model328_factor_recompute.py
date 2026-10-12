@@ -9,13 +9,14 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
-from algobench.formal_factor_run_schedule import ReceiptStore, FactorController, SOURCES, ordered_dates, load_priority_dates
+from algobench.formal_factor_run_schedule import ReceiptStore, FactorController, SOURCES, ordered_dates, load_priority_dates, performance_required
 from algobench.formal_model328_manifest import content_hash, load_feature_manifest
 from algobench.formal_raw_bank_startup import object_publication_settings
 from algobench.ml.artifacts import sha256_file
 
 
-def build_run_identity(preflight, manifest, priority, benchmark, resources, revision):
+def build_run_identity(preflight, manifest, priority, benchmark, resources, revision, performance_policy="strict"):
+    performance_required(dict(performance_policy=performance_policy))
     if preflight.get("status") != "accepted" or preflight.get("l2_sql_calls") != 0 or preflight.get("scoring_calls") != 0:
         raise ValueError("complete read-only input preflight is required")
     if preflight.get("revision") != revision:
@@ -40,6 +41,7 @@ def build_run_identity(preflight, manifest, priority, benchmark, resources, revi
         quote_input_identity=preflight["quote_input_identity"], python_runtime=preflight["python_runtime"])
     return dict(schema_version="szse-model328-run-identity-v1", canonical_dates=canonical,
         priority_dates=list(priority), scientific_identity=scientific, resource_configs=resources, revision=revision,
+        performance_policy=performance_policy,
         input_preflight_content_sha256=preflight["content_sha256"],
         model_columns=[x["model_column"] for x in manifest["features"]],
         stock_keys_sha256={x["date"]: x["codes_sha256"] for x in preflight["daily_coverage"]})
@@ -55,7 +57,7 @@ def run(args):
     benchmark = json.loads(args.benchmark_dates.read_text(encoding="utf-8"))
     resources = json.loads(args.resource_config.read_text(encoding="utf-8"))
     priority = load_priority_dates(args.priority_dates_file)
-    identity = build_run_identity(preflight, manifest, priority, benchmark, resources, revision)
+    identity = build_run_identity(preflight, manifest, priority, benchmark, resources, revision, args.performance_policy)
     from algobench.formal_factor_performance_contract import business_code_identity
     identity["business_code"] = business_code_identity(ROOT)
     publisher = object_publication_settings(args)
@@ -102,6 +104,7 @@ def main(argv=None):
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--attempt", required=True)
     parser.add_argument("--performance-gate", type=Path)
+    parser.add_argument("--performance-policy", choices=("strict", "record_only"), default="strict")
     parser.add_argument("--preflight-only", action="store_true")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--repair-date", action="append", default=[])

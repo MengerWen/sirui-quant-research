@@ -19,6 +19,13 @@ def business_clock():
     return active_monotonic()
 
 
+def performance_required(identity):
+    policy = identity.get("performance_policy", "strict")
+    if policy not in {"strict", "record_only"}:
+        raise ValueError("unknown factor performance policy")
+    return policy == "strict"
+
+
 def ordered_dates(canonical, priority):
     canonical, priority = tuple(canonical), tuple(priority)
     if not canonical or canonical != tuple(sorted(set(canonical))):
@@ -201,6 +208,26 @@ def gate_execution_contract(identity):
 def validate_performance_gate(gate, identity, *, read_receipt):
     if gate.get("status") != "accepted" or gate_execution_contract(gate.get("identity", {})) != gate_execution_contract(identity):
         raise ValueError("performance gate identity/status differs")
+    if not performance_required(identity):
+        if gate.get("performance_policy") != "record_only":
+            raise ValueError("recorded performance gate policy differs")
+        sample = read_receipt(gate["sample"])
+        equivalent = gate.get("equivalence", {})
+        if (sample.get("source") != "model328" or sample.get("date") not in identity["canonical_dates"] or
+                sample.get("date_class") != "ordinary" or sample.get("date") in identity["priority_dates"] or
+                sample.get("columns") != identity["model_columns"] or
+                gate_execution_contract(sample.get("identity", {})) != gate_execution_contract(identity) or
+                sample.get("role") != "optimized" or sample.get("fresh_process") is not True or
+                sample.get("complete_business_timing") is not True or sample.get("profile_instrumented") is not False or
+                not sample.get("business_correctness_passed") or not sample.get("resource_passed") or
+                not 0 < sample.get("business_wall_seconds", float("inf")) < float("inf") or
+                set(sample.get("source_receipts", {})) != set(SOURCES) or
+                equivalent.get("status") != "accepted" or equivalent.get("date") != sample["date"] or
+                equivalent.get("compared_columns") != len(identity["model_columns"]) or
+                equivalent.get("values_exact") is not True or equivalent.get("nan_positions_exact") is not True or
+                not equivalent.get("old_scientific_evidence_sha256")):
+            raise ValueError("recorded performance requires a complete correct/resource-accepted equivalent sample")
+        return gate
     samples = gate.get("ordinary_samples", {})
     if len(samples) != 3:
         raise ValueError("performance gate requires three ordinary sample dates")
@@ -265,12 +292,12 @@ class FactorController:
             if day not in pressure and any(self.store.load(p, "model328") is None for p in pressure):
                 break
             existing = self.store.load(day, "model328")
-            if existing is not None and existing["date_class"] == "ordinary" and not existing["performance_passed"]:
+            if existing is not None and existing["date_class"] == "ordinary" and not existing["performance_passed"] and performance_required(self.store.identity):
                 failed.append(dict(date=day, source="model328", failure_kind="performance", attempt=self.attempt,
                     reason="complete-day performance must be reaccepted after optimization"))
                 stopped = True
                 break
-            if existing is not None and (existing["date_class"] == "pressure" or existing["performance_passed"]):
+            if existing is not None and (existing["date_class"] == "pressure" or existing["performance_passed"] or not performance_required(self.store.identity)):
                 accepted.append(day)
                 continue
             day_failed = False
@@ -320,7 +347,7 @@ class FactorController:
                     break
                 continue
             accepted.append(day)
-            if receipt["date_class"] == "ordinary" and not receipt["performance_passed"]:
+            if receipt["date_class"] == "ordinary" and not receipt["performance_passed"] and performance_required(self.store.identity):
                 failed.append(dict(date=day, source="model328", failure_kind="performance", attempt=self.attempt))
                 stopped = True
                 break

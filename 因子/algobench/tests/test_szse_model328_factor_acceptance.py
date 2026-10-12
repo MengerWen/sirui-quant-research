@@ -80,6 +80,18 @@ def test_full_coverage_counts_no_fact_rows_independently_from_all_nan(complete_d
         module.validate_full_coverage(identity,[summary],stock_days=2,date_count=1,no_l2_facts=0)
 
 
+def test_recorded_performance_acceptance_reports_slow_and_repaired_days(complete_day):
+    day, manifest, identity, merged, sources, receipt = complete_day
+    identity["performance_policy"] = "record_only"
+    receipt.update(business_wall_seconds=471.17, performance_passed=False)
+    summary = module.validate_day_frames(*complete_day)
+    assert summary["business_wall_seconds"] == 471.17 and not summary["performance_passed"]
+    receipt.update(complete_business_timing=False, business_wall_seconds=10.)
+    assert not module.validate_day_frames(*complete_day)["complete_business_timing"]
+    receipt["resource_passed"] = False
+    with pytest.raises(ValueError): module.validate_day_frames(*complete_day)
+
+
 @pytest.mark.parametrize("fault", [None, "unresolved", "guard_hash", "omitted_attempt", "wrong_parameter"])
 def test_final_attempt_evidence_preserves_failures_and_requires_an_accepted_repair(tmp_path, monkeypatch, fault):
     root = tmp_path / "bank"

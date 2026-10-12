@@ -43,7 +43,7 @@ def run(args):
     manifest = load_feature_manifest(args.feature_manifest)
     preflight, benchmark, resources = [json.loads(path.read_text()) for path in
         (args.input_preflight, args.benchmark_dates, args.resource_config)]
-    identity = build_run_identity(preflight, manifest, load_priority_dates(args.benchmark_dates), benchmark, resources, revision)
+    identity = build_run_identity(preflight, manifest, load_priority_dates(args.benchmark_dates), benchmark, resources, revision, args.performance_policy)
     identity["business_code"] = business_code_identity(ROOT)
     if args.date not in identity["canonical_dates"]: raise ValueError("benchmark date is outside the accepted input calendar")
     store = ReceiptStore(args.output_root, args.hot_root, identity, manifest, publisher=object_publication_settings(args))
@@ -89,6 +89,7 @@ def main():
     parser.add_argument("--attempt", required=True)
     parser.add_argument("--date", required=True)
     parser.add_argument("--role", choices=("baseline", "optimized"), required=True)
+    parser.add_argument("--performance-policy", choices=("strict", "record_only"), default="strict")
     parser.add_argument("--object-publication-prefix")
     parser.add_argument("--object-publication-mount", type=Path)
     return run(parser.parse_args())

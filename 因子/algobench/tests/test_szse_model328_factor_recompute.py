@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from algobench.formal_factor_run_schedule import ReceiptStore, FactorController, SOURCES, validate_performance_gate
-from algobench.formal_model328_manifest import OLD_REGISTRY, load_feature_manifest, source_columns
+from algobench.formal_model328_manifest import OLD_REGISTRY, load_feature_manifest, source_columns, content_hash
 from algobench.ml.artifacts import sha256_file
 
 
@@ -189,3 +189,55 @@ def test_repair_clock_does_not_replace_complete_ordinary_day_performance(setup):
                                         started=0., fresh_sources=False, clock=lambda:1.)
     assert receipt["business_correctness_passed"] and not receipt["performance_passed"]
     assert not receipt["complete_business_timing"]
+
+
+def recorded_setup(setup):
+    store, _, runs = setup
+    store.identity["performance_policy"] = "record_only"
+    store.identity_hash = content_hash(store.identity)
+    key = f"{DATES[2]}-0"
+    runs[key].update(role="optimized", performance_passed=False, business_wall_seconds=471.17)
+    gate = dict(status="accepted", identity=store.identity, performance_policy="record_only", sample=key,
+        equivalence=dict(status="accepted", date=DATES[2], compared_columns=328,
+            values_exact=True, nan_positions_exact=True, old_scientific_evidence_sha256="science"))
+    return store, gate, runs
+
+
+def test_recorded_performance_completes_and_reuses_slow_correct_days(setup):
+    current = recorded_setup(setup)
+    calls = []
+    outcome = controller(current, calls, seconds=471.17).run()
+    assert outcome["complete"] and not outcome["failures"]
+    receipt = current[0].load(DATES[2], "model328")
+    assert receipt["business_wall_seconds"] == pytest.approx(471.17)
+    assert receipt["business_correctness_passed"] and not receipt["performance_passed"]
+    calls.clear()
+    assert controller(current, calls, attempt="resume").run()["complete"]
+    assert calls == []
+
+
+@pytest.mark.parametrize("fault", ["resource", "science", "partial", "mapping", "equivalence", "identity", "nan", "policy"])
+def test_recorded_gate_requires_verified_science_resources_and_complete_sample(setup, fault):
+    store, gate, runs = recorded_setup(setup)
+    sample = runs[gate["sample"]]
+    if fault == "resource": sample["resource_passed"] = False
+    elif fault == "science": sample["business_correctness_passed"] = False
+    elif fault == "partial": sample["complete_business_timing"] = False
+    elif fault == "mapping": sample["columns"] = sample["columns"][:-1]
+    elif fault == "equivalence": gate["equivalence"]["values_exact"] = False
+    elif fault == "identity": sample["identity"] = {**store.identity, "revision": "changed"}
+    elif fault == "nan": sample["business_wall_seconds"] = float("nan")
+    else: gate["performance_policy"] = "unknown"
+    with pytest.raises(ValueError):
+        validate_performance_gate(gate, store.identity, read_receipt=runs.__getitem__)
+
+
+def test_recorded_performance_repair_retains_partial_timing(setup):
+    current = recorded_setup(setup)
+    first = controller(current, [], failed=(DATES[2], "depth"), seconds=471.).run()
+    assert first["failures"]
+    repaired = []
+    assert controller(current, repaired, attempt="repair").run()["complete"]
+    assert repaired == [(DATES[2], "depth")]
+    receipt = current[0].load(DATES[2], "model328")
+    assert not receipt["complete_business_timing"] and not receipt["performance_passed"]
