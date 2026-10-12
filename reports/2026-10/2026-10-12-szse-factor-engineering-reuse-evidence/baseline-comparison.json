@@ -1,0 +1,515 @@
+{
+  "schema_version": "szse-factor-engineering-reuse-audit-v1",
+  "audit_date": "2026-10-12",
+  "date": "2026-04-22",
+  "scope": "Read-only audit of existing execution receipts and Git objects. No SQL, business recomputation, deployment or optimization performed.",
+  "referenced_thread": {
+    "hostId": "local",
+    "threadId": "01a12ded-28a2-79b1-8ef4-d5e5118728ab",
+    "title": "26.10.12 深市新因子计算",
+    "pause_preserved": true
+  },
+  "old": {
+    "revision": "c67c5524523d54b89fb6fadfca1af92a786d4013",
+    "root": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/full-c67c5524-20260422-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+    "object_telemetry": "quota/wenjie/outputs/sirui/old-factor-bank/full-c67c5524-20260422-e8c16q24p1-m80k20-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-04-22.telemetry.json.gz",
+    "runner": {
+      "revision": "c67c5524523d54b89fb6fadfca1af92a786d4013",
+      "runtime_content_sha256": "40513893b34f31abf82ea5c7e54aa5d3be15456169e05ef0a52cd84f68826f27",
+      "runner_wall_seconds": 353.6423759525642,
+      "runner_phase_seconds": {
+        "compute_panel": 342.0195645382628,
+        "post_compute_validation": 9.318894822150469,
+        "startup_validation": 2.3038882203400135
+      },
+      "resources": {
+        "compute_memory_budget_gib": 80,
+        "compute_memory_bytes_per_input_row": 20000,
+        "compute_queue_depth": 24,
+        "compute_workers": 16,
+        "extract_workers": 8,
+        "materialized_day_limit": 1,
+        "parser_threads": 1,
+        "publication_workers": 16,
+        "release_worker_memory": true,
+        "streaming_dispatch_after_extraction": true,
+        "worker_reclaim_threshold_mib": 1536
+      },
+      "output_sha256": "0ebebc3c40cc32fc0ba1ff16858436eb7ff40ac3ec522f35f107f20ca6584883"
+    },
+    "business_guard_wall_seconds": 356.77526722475886,
+    "independent_acceptance_guard_wall_seconds": 229.06911979056895,
+    "telemetry_sha256": "75c15a9791c69ce464325069c94184b5c792d60ee21bbeff2231832b770daca8",
+    "timing_seconds": {
+      "daily_compute": 249.89991851057857,
+      "daily_extraction": 12.00006518047303,
+      "day_bucket_merge_commit": 40.27166404668242,
+      "day_callback": 49.11003854032606,
+      "day_cleanup": 0.02070023864507675,
+      "day_commit": 49.11003854032606,
+      "day_manifest_finalize": 6.232289952225983,
+      "day_preflight": 1.2251698654145002,
+      "day_result_validation": 42.861784145236015,
+      "day_universe_prepare": 4.266282372176647,
+      "factor_sum": 3788.7836557421833,
+      "shard_write": 6.038971986621618
+    },
+    "table_rows": {
+      "cancel": 2631192,
+      "order": 15211764,
+      "trade": 8008649
+    },
+    "stock_universe": {
+      "expected": 2889,
+      "available": 2883,
+      "no_evidence": 6
+    },
+    "l2_query_count": 3,
+    "l2_queries_per_table": {
+      "cancel": 1,
+      "order": 1,
+      "trade": 1
+    },
+    "ordinary_pairs": {
+      "raw": 960938998,
+      "accepted": 68706893
+    },
+    "worker_total": {
+      "count": 2889,
+      "sum": 3788.7836557421833,
+      "p50": 0.689451178535819,
+      "p95": 3.58975628390908,
+      "max": 83.6022774791345
+    },
+    "stock_phases": {
+      "aggregation_total": {
+        "count": 2889,
+        "sum": 619.2227224512026,
+        "p50": 0.14051882550120354,
+        "p95": 0.5528113882988691,
+        "max": 4.9780192309990525
+      },
+      "event_conversion": {
+        "count": 2889,
+        "sum": 97.3389518018812,
+        "p50": 0.021457436494529247,
+        "p95": 0.08653813730925318,
+        "max": 0.7203834932297468
+      },
+      "event_replay_total": {
+        "count": 2889,
+        "sum": 342.91288074757904,
+        "p50": 0.05840296484529972,
+        "p95": 0.38333946708589706,
+        "max": 5.900340094231069
+      },
+      "lifecycle_build": {
+        "count": 2889,
+        "sum": 165.26029853709042,
+        "p50": 0.028613598085939884,
+        "p95": 0.1911351911723613,
+        "max": 1.6973296022042632
+      },
+      "shared_exactness_identity": {
+        "count": 2889,
+        "sum": 210.50170585978776,
+        "p50": 0.040248037315905094,
+        "p95": 0.22536032982170562,
+        "max": 2.0134447095915675
+      },
+      "pair_dispatch_total": {
+        "count": 2889,
+        "sum": 260.0392911937088,
+        "p50": 0.014178739860653877,
+        "p95": 0.2611055418848991,
+        "max": 30.760483972728252
+      },
+      "pair_score_derive": {
+        "count": 2889,
+        "sum": 186.05693528614938,
+        "p50": 0.0075785918161273,
+        "p95": 0.17799221891909833,
+        "max": 26.32650945801288
+      },
+      "scorer_total": {
+        "count": 2889,
+        "sum": 1279.4784788750112,
+        "p50": 0.20192121714353561,
+        "p95": 1.2557636480778447,
+        "max": 29.190078925341368
+      },
+      "shared_artifact_build_total": {
+        "count": 2889,
+        "sum": 1510.1715930476785,
+        "p50": 0.2623933460563421,
+        "p95": 1.5638830156996837,
+        "max": 48.915052304044366
+      }
+    },
+    "scheduler_phases": {
+      "parent_prepare_and_submit": {
+        "count": 2883,
+        "sum": 9.760401255451143,
+        "p50": 0.000033600255846977234,
+        "p95": 0.00008199838921427729,
+        "max": 9.30333860963583
+      },
+      "parent_receive": {
+        "count": 2883,
+        "sum": 39.11117196083069,
+        "p50": 0.004754781723022461,
+        "p95": 0.007753372192382814,
+        "max": 0.8510477542877197
+      },
+      "queue_wait": {
+        "count": 2883,
+        "sum": 1927.7116565704346,
+        "p50": 0.36690330505371094,
+        "p95": 1.9055645942687989,
+        "max": 24.819677352905273
+      },
+      "worker_execution": {
+        "count": 2883,
+        "sum": 3808.399965286255,
+        "p50": 0.6928901672363281,
+        "p95": 3.654365134239204,
+        "max": 83.85803723335266
+      }
+    },
+    "f40": {
+      "scorer_wall_seconds_sum": 297.8893986232579,
+      "phase_seconds_sum": {
+        "episodes": 34.43038265965879,
+        "horizon_anchors": 11.209110870026052,
+        "matching_and_cache": 215.13424546271563,
+        "paths_and_edge_audit": 35.163071401417255
+      },
+      "raw_candidates": 2150500811,
+      "episodes": 4289468,
+      "matched_edges": 3906357,
+      "retained_candidates": 479191246,
+      "side_edges_total": 479191246,
+      "large_sides_ge5m": 13,
+      "large_stocks_ge5m": 13
+    },
+    "pair_materialization": {
+      "pair_batch_write_seconds_sum": 0,
+      "pair_parquet_write_seconds_sum": 0
+    },
+    "max_busy_workers_observed": 16,
+    "max_compute_tasks_in_flight_observed": 24
+  },
+  "current_measured": {
+    "revision": "1cca10f9176d3cfbb065ddee9ec1940bee3bb727",
+    "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/baseline-20260422-1cca10f9-r01",
+    "object_telemetry": "sirui-wangly/wangly/outputs/sirui/published/szse-model328-factor-bank/baseline-20260422-1cca10f9-r01/factor-bank/old256/runs/2026-04-22/baseline-20260422-1cca10f9-r01/panel_win0930_0935/shards/date=2026-04-22.telemetry.json.gz",
+    "runner": {
+      "wall_seconds": 730.0220820652321,
+      "runner_phase_seconds": {
+        "compute_panel": 679.0037015723065,
+        "post_compute_validation": 12.591971633955836,
+        "startup_validation": 38.42637402750552
+      },
+      "resources": {
+        "compute_memory_budget_gib": 80,
+        "compute_memory_bytes_per_input_row": 20000,
+        "compute_queue_depth": 24,
+        "compute_workers": 12,
+        "extract_workers": 1,
+        "materialized_day_limit": 1,
+        "parser_threads": 4,
+        "publication_workers": 4,
+        "release_worker_memory": true,
+        "streaming_dispatch_after_extraction": false,
+        "worker_reclaim_threshold_mib": 0
+      },
+      "runtime_content_sha256": "aad67bc31b68cc580408913526bbdb9209bc08138263c0b372b9e29bcd11db29",
+      "preload": null
+    },
+    "old_result_sha256": "0db67440eb5a38c5afe873bf15e9fbcfe7e286761a53fe7eda631a414eabe736",
+    "complete_process_sample": {
+      "date": "2026-04-22",
+      "business_wall_seconds": 1258.5585376191884,
+      "resources": {
+        "average_effective_cores": 4.193321092759558,
+        "cpu_system_seconds": 1085.815694,
+        "cpu_throttled_seconds": 0.004687,
+        "cpu_usage_seconds": 5290.705845,
+        "cpu_user_seconds": 4204.890152,
+        "io_read_bytes": 41377792,
+        "io_read_operations": 4224264,
+        "io_write_bytes": 619465572,
+        "io_write_operations": 5341983,
+        "memory_current_end_bytes": 2100473856,
+        "memory_peak_bytes": 37687590912,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1261.6982405986637
+      },
+      "performance_passed": false,
+      "resource_passed": true,
+      "business_correctness_passed": true
+    },
+    "complete_process_sample_sha256": "556fe1ae10decedb4130b429089b8479bdfaabeac76fdcb366c9de3df4bc0430",
+    "source_wall_seconds_rounded_from_thread": {
+      "old": 1102.22,
+      "cancel_buy": 57.24,
+      "cancel_sell": 5.54,
+      "depth": 48.06
+    },
+    "telemetry_sha256": "1b0eb2b9bdb786e4114dd310b764bbd2022c4a5f5b96fdafa6aab9ff13ff2222",
+    "timing_seconds": {
+      "daily_compute": 472.45554518606514,
+      "daily_extraction": 66.20113726332784,
+      "day_bucket_merge_commit": 120.99122364167124,
+      "day_callback": 131.15875597018749,
+      "day_cleanup": 0.019439568743109703,
+      "day_commit": 131.15875597018749,
+      "day_manifest_finalize": 7.952181119471788,
+      "day_preflight": 1.493911886587739,
+      "day_result_validation": 123.18431527167559,
+      "day_universe_prepare": 1.3269021268934011,
+      "factor_sum": 5504.91195775196,
+      "shard_write": 7.736486374400556
+    },
+    "table_rows": {
+      "cancel": 2631192,
+      "order": 15211764,
+      "trade": 8008649
+    },
+    "stock_universe": {
+      "expected": 2889,
+      "available": 2883,
+      "no_evidence": 6
+    },
+    "l2_query_count": 73,
+    "l2_queries_per_table": {
+      "cancel": 23,
+      "order": 27,
+      "trade": 23
+    },
+    "ordinary_pairs": {
+      "raw": 960938998,
+      "accepted": 68706893
+    },
+    "worker_total": {
+      "count": 2889,
+      "sum": 5504.91195775196,
+      "p50": 0.6476605255156755,
+      "p95": 3.592272806912659,
+      "max": 209.36765641532838
+    },
+    "stock_phases": {
+      "aggregation_total": {
+        "count": 2889,
+        "sum": 582.9982921853662,
+        "p50": 0.12749079894274473,
+        "p95": 0.5187835047021504,
+        "max": 6.949820599518716
+      },
+      "event_conversion": {
+        "count": 2889,
+        "sum": 108.32790413871408,
+        "p50": 0.02362793404608965,
+        "p95": 0.08624811079353094,
+        "max": 2.051966819912195
+      },
+      "event_replay_total": {
+        "count": 2889,
+        "sum": 412.0895101809874,
+        "p50": 0.0648137191310525,
+        "p95": 0.423993743956089,
+        "max": 8.967565141618252
+      },
+      "lifecycle_build": {
+        "count": 2889,
+        "sum": 168.39212035015225,
+        "p50": 0.03339762985706329,
+        "p95": 0.18415898587554685,
+        "max": 1.966237754561007
+      },
+      "shared_exactness_identity": {
+        "count": 2889,
+        "sum": 189.0341779179871,
+        "p50": 0.03623390104621649,
+        "p95": 0.20002355799078908,
+        "max": 1.7945724464952946
+      },
+      "pair_dispatch_total": {
+        "count": 2889,
+        "sum": 625.0840034801513,
+        "p50": 0.013887148350477219,
+        "p95": 0.3215226735919713,
+        "max": 61.97969902027398
+      },
+      "pair_score_derive": {
+        "count": 2889,
+        "sum": 538.7686694012955,
+        "p50": 0.007313814014196396,
+        "p95": 0.23271612785756546,
+        "max": 56.84420436434448
+      },
+      "scorer_total": {
+        "count": 2889,
+        "sum": 2551.4214783841744,
+        "p50": 0.18798384256660938,
+        "p95": 1.147577626444399,
+        "max": 141.95619945786893
+      },
+      "shared_artifact_build_total": {
+        "count": 2889,
+        "sum": 1919.7003213707358,
+        "p50": 0.23986586090177298,
+        "p95": 1.5420436028391111,
+        "max": 96.75634159892797
+      }
+    },
+    "scheduler_phases": {
+      "parent_prepare_and_submit": {
+        "count": 2883,
+        "sum": 0.20908266585320234,
+        "p50": 0.00003063119947910309,
+        "p95": 0.00006411029025912292,
+        "max": 0.005054527893662453
+      },
+      "parent_receive": {
+        "count": 2883,
+        "sum": 88.50302743911743,
+        "p50": 0.0038924217224121094,
+        "p95": 0.006874084472656259,
+        "max": 4.95098614692688
+      },
+      "queue_wait": {
+        "count": 2883,
+        "sum": 5578.508264064789,
+        "p50": 0.6841349601745605,
+        "p95": 3.5877263784408613,
+        "max": 151.61047196388245
+      },
+      "worker_execution": {
+        "count": 2883,
+        "sum": 5594.930833101273,
+        "p50": 0.6755599975585938,
+        "p95": 3.6292296171188365,
+        "max": 209.60867047309875
+      }
+    },
+    "f40": {
+      "scorer_wall_seconds_sum": 1629.4052011761814,
+      "phase_seconds_sum": {
+        "episodes": 33.322751806117594,
+        "horizon_anchors": 9.995847422629595,
+        "matching_and_cache": 1551.9838796304539,
+        "paths_and_edge_audit": 32.396223980002105
+      },
+      "raw_candidates": 2141700018,
+      "episodes": 4289385,
+      "matched_edges": 3969259,
+      "retained_candidates": 669278421,
+      "side_edges_total": 669278421,
+      "large_sides_ge5m": 21,
+      "large_stocks_ge5m": 22
+    },
+    "pair_materialization": {
+      "pair_batch_write_seconds_sum": 0,
+      "pair_parquet_write_seconds_sum": 0
+    },
+    "max_busy_workers_observed": 12,
+    "max_compute_tasks_in_flight_observed": 24
+  },
+  "current_inspected": {
+    "revision": "477d4469c52e82c7c6d00078407e3661af7d620d",
+    "complete_day_performance_after_latest_fixes": null,
+    "identical_core_files": [
+      {
+        "file": "因子/algobench/src/algobench/formal_event_replay.py",
+        "old_blob": "f247ca791880d49f2d40205eed498a51645ae4ca",
+        "current_blob": "f247ca791880d49f2d40205eed498a51645ae4ca",
+        "identical": true
+      },
+      {
+        "file": "因子/algobench/src/algobench/formal_exactness.py",
+        "old_blob": "8a7b9084f7c06878621adf104b4b03841e882b86",
+        "current_blob": "8a7b9084f7c06878621adf104b4b03841e882b86",
+        "identical": true
+      },
+      {
+        "file": "因子/algobench/src/algobench/formal_f40_cache.py",
+        "old_blob": "b105e8191ac638e7760d717b1822dac241127d55",
+        "current_blob": "b105e8191ac638e7760d717b1822dac241127d55",
+        "identical": true
+      },
+      {
+        "file": "因子/algobench/src/algobench/formal_lifecycle_accel.py",
+        "old_blob": "166d3ef72c3e0a467e362f591ccf9d14a87f038c",
+        "current_blob": "166d3ef72c3e0a467e362f591ccf9d14a87f038c",
+        "identical": true
+      },
+      {
+        "file": "因子/algobench/src/algobench/formal_numeric_cell_hash.py",
+        "old_blob": "7ff373f31fbf4cb618ae98e84ed67bcdf8dcd89e",
+        "current_blob": "7ff373f31fbf4cb618ae98e84ed67bcdf8dcd89e",
+        "identical": true
+      },
+      {
+        "file": "因子/algobench/src/algobench/formal_response_actions.py",
+        "old_blob": "69c7224d8a7ca097972748ca06e00c0b394e236d",
+        "current_blob": "69c7224d8a7ca097972748ca06e00c0b394e236d",
+        "identical": true
+      },
+      {
+        "file": "因子/algobench/src/algobench/formal_response_batch_arrays.py",
+        "old_blob": "584e3d55ad7c389f31a5d69acae5bc99da2879c4",
+        "current_blob": "584e3d55ad7c389f31a5d69acae5bc99da2879c4",
+        "identical": true
+      },
+      {
+        "file": "因子/algobench/src/algobench/formal_response_templates.py",
+        "old_blob": "1f80bab2c18313a9fb1a34c69da6e80514e01e6c",
+        "current_blob": "1f80bab2c18313a9fb1a34c69da6e80514e01e6c",
+        "identical": true
+      },
+      {
+        "file": "因子/algobench/src/algobench/formal_scorers.py",
+        "old_blob": "365b3b95d8011cae29ccf6fcef535f08e7599d14",
+        "current_blob": "365b3b95d8011cae29ccf6fcef535f08e7599d14",
+        "identical": true
+      },
+      {
+        "file": "因子/algobench/src/algobench/formal_sparse_assignment.py",
+        "old_blob": "05ea451d5bc8897f10d148a05195cc4c8f065601",
+        "current_blob": "05ea451d5bc8897f10d148a05195cc4c8f065601",
+        "identical": true
+      },
+      {
+        "file": "因子/algobench/src/algobench/formal_worker_memory.py",
+        "old_blob": "f1b1cc8601ebef6739d3b677a90ddde92e16e48f",
+        "current_blob": "f1b1cc8601ebef6739d3b677a90ddde92e16e48f",
+        "identical": true
+      }
+    ]
+  },
+  "comparisons": {
+    "compute_ratio": 1.8905790286044672,
+    "retained_growth": 0.396683321297568,
+    "f40_raw_growth": -0.004092438819359279,
+    "f40_scorer_ratio": 5.469832792663085,
+    "f40_delta": 1331.5158025529236,
+    "scorer_delta": 1271.9429995091632,
+    "stock_wall_delta": 1716.1283020097762,
+    "daily_compute_delta_seconds": 222.55562667548656,
+    "compute_window_after_conservatively_subtracting_full_extraction_seconds": 406.2544079227373
+  },
+  "timing_contract": {
+    "daily_compute": "Wall interval from first stock submission through all stock completion; includes queue/lock/wait. New streaming dispatch overlaps extraction; old dispatch starts after extraction.",
+    "daily_extraction": "Wall interval consumed by loader and parent stream handling; is not a server-only SQL execution time.",
+    "aggregate_process_times": "Per-stock elapsed wall intervals summed across workers; may overlap and include waits; do not sum them into day wall time.",
+    "day_commit": "Includes nested validation and manifest operations.",
+    "old_business_vs_new_complete": "Old business guard excludes separately recorded reference acceptance; new complete process includes four sources, scientific acceptance, publication and merge. These are not equal scope."
+  },
+  "unresolved": [
+    "F40 lock wait versus graph construction/solve/cache IO timing is not available in the inspected baseline aggregates.",
+    "Resource settings, host/runtime, parameter identity, feature scope and cold-cache policy differ; there is no paired causal isolation.",
+    "Worker memory reclaim is emitted as progress records; no complete reclaim timing aggregation was inspected.",
+    "No measured complete-day performance at the latest inspected revision."
+  ]
+}

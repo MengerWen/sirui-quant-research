@@ -1,0 +1,523 @@
+{
+  "schema_version": "szse-factor-repair-measurements-v1",
+  "date": "2026-04-22",
+  "measurements": [
+    {
+      "attempt": "baseline-20260422-1cca10f9-r01",
+      "revision": "1cca10f9176d3cfbb065ddee9ec1940bee3bb727",
+      "complete_business_seconds": 1258.5585376191884,
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/model328-baseline-20260422_20261012T050639Z_2c382d88f8f74f6887744507186aebfe.json",
+        "sha256": "df4d45f70c599085ad1695f0c1deb74d1a54cfde87c90574ee283c245bed7054"
+      },
+      "guard_exit": 0,
+      "resources": {
+        "average_effective_cores": 4.193321092759558,
+        "cpu_system_seconds": 1085.815694,
+        "cpu_throttled_seconds": 0.004687,
+        "cpu_usage_seconds": 5290.705845,
+        "cpu_user_seconds": 4204.890152,
+        "io_read_bytes": 41377792,
+        "io_read_operations": 4224264,
+        "io_write_bytes": 619465572,
+        "io_write_operations": 5341983,
+        "memory_current_end_bytes": 2100473856,
+        "memory_peak_bytes": 37687590912,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1261.6982405986637
+      },
+      "runner_seconds": 730.0220820652321,
+      "runner_phases": {
+        "compute_panel": 679.0037015723065,
+        "post_compute_validation": 12.591971633955836,
+        "startup_validation": 38.42637402750552
+      },
+      "stages": [
+        {
+          "date": "2026-04-22",
+          "stage": "daily_compute",
+          "seconds": 472.45554518606514
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "daily_extraction",
+          "seconds": 66.20113726332784
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_bucket_merge_commit",
+          "seconds": 120.99122364167124
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_callback",
+          "seconds": 131.15875597018749
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_cleanup",
+          "seconds": 0.019439568743109703
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_commit",
+          "seconds": 131.15875597018749
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_manifest_finalize",
+          "seconds": 7.952181119471788
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_preflight",
+          "seconds": 1.493911886587739
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_result_validation",
+          "seconds": 123.18431527167559
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_universe_prepare",
+          "seconds": 1.3269021268934011
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "factor_sum",
+          "seconds": 5504.91195775196
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "shard_write",
+          "seconds": 7.736486374400556
+        }
+      ],
+      "old_audit_seconds": null,
+      "old_audit_workers": null,
+      "hot_staging_peak_bytes": 5486477765,
+      "equivalence": null
+    },
+    {
+      "attempt": "optimized-20260422-bb09717e-r01",
+      "revision": "bb09717e1abc1eef31833cec2e618731a4af1caa",
+      "complete_business_seconds": 652.8216329375282,
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/model328-baseline-20260422_20261012T083740Z_717117c9835f40048149e9882c7c7472.json",
+        "sha256": "ad77141ed36492aab43d79f371a1099ff6b278334ee841de27e75678d98c2f7b"
+      },
+      "guard_exit": 0,
+      "resources": {
+        "average_effective_cores": 7.0264025368401235,
+        "cpu_system_seconds": 569.839837,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 4592.087579,
+        "cpu_user_seconds": 4022.247742,
+        "io_read_bytes": 43577344,
+        "io_read_operations": 4853949,
+        "io_write_bytes": 619554646,
+        "io_write_operations": 5561579,
+        "memory_current_end_bytes": 433758208,
+        "memory_peak_bytes": 35286093824,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 653.5474668471143
+      },
+      "runner_seconds": 472.94434721954167,
+      "runner_phases": {
+        "compute_panel": 458.5116078387946,
+        "post_compute_validation": 11.014187145978212,
+        "startup_validation": 3.418535904958844
+      },
+      "stages": [
+        {
+          "date": "2026-04-22",
+          "stage": "daily_compute",
+          "seconds": 320.36330862529576
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "daily_extraction",
+          "seconds": 39.998002781532705
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_bucket_merge_commit",
+          "seconds": 92.40064708516002
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_callback",
+          "seconds": 101.4559229593724
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_cleanup",
+          "seconds": 0.014346993528306484
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_commit",
+          "seconds": 101.4559229593724
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_manifest_finalize",
+          "seconds": 6.967803026549518
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_preflight",
+          "seconds": 1.499167368747294
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_result_validation",
+          "seconds": 94.47271563299
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_universe_prepare",
+          "seconds": 0.4221754167228937
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "factor_sum",
+          "seconds": 3793.0019132290035
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "shard_write",
+          "seconds": 6.788697904907167
+        }
+      ],
+      "old_audit_seconds": 57.84834056440741,
+      "old_audit_workers": 4,
+      "hot_staging_peak_bytes": 3676425808,
+      "equivalence": {
+        "compared_columns": 328,
+        "date": "2026-04-22",
+        "nan_positions_exact": true,
+        "old_scientific_evidence_sha256": "3a87c1fe746071030d45eb0e4d1ffe2026bf341e1c9254f0cd2201eaa9025284",
+        "rows": 2889,
+        "status": "accepted",
+        "values_exact": true
+      }
+    },
+    {
+      "attempt": "optimized-20260422-0da3fc24-r01",
+      "revision": "0da3fc24ae62301c12eb45b3a7dd8b3917ea0eeb",
+      "complete_business_seconds": 557.0969021683559,
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/model328-baseline-20260422_20261012T085954Z_5f9f3ba0ce05433f9bb22ff6d91b9b77.json",
+        "sha256": "bc9ec50259aea2ce80b0c0131df40590dc5a545c14a2576353ee27210736619e"
+      },
+      "guard_exit": 0,
+      "resources": {
+        "average_effective_cores": 7.974592093162433,
+        "cpu_system_seconds": 334.617177,
+        "cpu_throttled_seconds": 1.582078,
+        "cpu_usage_seconds": 4447.277652,
+        "cpu_user_seconds": 4112.660476,
+        "io_read_bytes": 35139584,
+        "io_read_operations": 4877481,
+        "io_write_bytes": 619549790,
+        "io_write_operations": 5575141,
+        "memory_current_end_bytes": 394907648,
+        "memory_peak_bytes": 40938422272,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 557.680894526653
+      },
+      "runner_seconds": 381.99459725711495,
+      "runner_phases": {
+        "compute_panel": 368.0321203507483,
+        "post_compute_validation": 10.909734370186925,
+        "startup_validation": 3.0527254650369287
+      },
+      "stages": [
+        {
+          "date": "2026-04-22",
+          "stage": "daily_compute",
+          "seconds": 241.4532914366573
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "daily_extraction",
+          "seconds": 25.68839539028704
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_bucket_merge_commit",
+          "seconds": 91.40472273249179
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_callback",
+          "seconds": 101.32808413822204
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_cleanup",
+          "seconds": 0.014608192257583141
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_commit",
+          "seconds": 101.32808413822204
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_manifest_finalize",
+          "seconds": 7.686806910671294
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_preflight",
+          "seconds": 1.5266006030142307
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_result_validation",
+          "seconds": 93.62385926395655
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_universe_prepare",
+          "seconds": 0.4284314941614866
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "factor_sum",
+          "seconds": 3695.998482786119
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "shard_write",
+          "seconds": 7.4826995227485895
+        }
+      ],
+      "old_audit_seconds": 62.85251536499709,
+      "old_audit_workers": 4,
+      "hot_staging_peak_bytes": 3666559296,
+      "equivalence": {
+        "compared_columns": 328,
+        "date": "2026-04-22",
+        "nan_positions_exact": true,
+        "old_scientific_evidence_sha256": "3a87c1fe746071030d45eb0e4d1ffe2026bf341e1c9254f0cd2201eaa9025284",
+        "rows": 2889,
+        "status": "accepted",
+        "values_exact": true
+      }
+    },
+    {
+      "attempt": "optimized-20260422-8a188a19-r01",
+      "revision": "8a188a19ba961334f581779770d765f10829adea",
+      "complete_business_seconds": 566.1944644497707,
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/model328-baseline-20260422_20261012T094000Z_e2d887d403f544bfa09a3e0319f5b431.json",
+        "sha256": "2dc78f6c24e70f25bedb103af66b3298eee2c0740f1f6eb59d5ec5192f026949"
+      },
+      "guard_exit": 0,
+      "resources": {
+        "average_effective_cores": 9.056130402052428,
+        "cpu_system_seconds": 1007.684696,
+        "cpu_throttled_seconds": 2.843107,
+        "cpu_usage_seconds": 5135.490473,
+        "cpu_user_seconds": 4127.805776,
+        "io_read_bytes": 37871616,
+        "io_read_operations": 4943654,
+        "io_write_bytes": 619611406,
+        "io_write_operations": 5558040,
+        "memory_current_end_bytes": 425902080,
+        "memory_peak_bytes": 40164515840,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 567.0733795790002
+      },
+      "runner_seconds": 385.44554074201733,
+      "runner_phases": {
+        "compute_panel": 365.79783654399216,
+        "post_compute_validation": 15.84985255356878,
+        "startup_validation": 3.797823362983763
+      },
+      "stages": [
+        {
+          "date": "2026-04-22",
+          "stage": "daily_compute",
+          "seconds": 279.34662168938667
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "daily_extraction",
+          "seconds": 45.04182305559516
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_bucket_merge_commit",
+          "seconds": 49.450019287876785
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_callback",
+          "seconds": 58.03811484016478
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_cleanup",
+          "seconds": 0.013643546961247921
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_commit",
+          "seconds": 58.03811484016478
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_manifest_finalize",
+          "seconds": 6.360093149356544
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_preflight",
+          "seconds": 1.554690768942237
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_result_validation",
+          "seconds": 51.66210440546274
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_universe_prepare",
+          "seconds": 0.4720825906842947
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "factor_sum",
+          "seconds": 4213.75824531354
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "shard_write",
+          "seconds": 6.171578768640757
+        }
+      ],
+      "old_audit_seconds": 33.78226245753467,
+      "old_audit_workers": 12,
+      "hot_staging_peak_bytes": 3867248683,
+      "equivalence": {
+        "compared_columns": 328,
+        "date": "2026-04-22",
+        "nan_positions_exact": true,
+        "old_scientific_evidence_sha256": "3a87c1fe746071030d45eb0e4d1ffe2026bf341e1c9254f0cd2201eaa9025284",
+        "rows": 2889,
+        "status": "accepted",
+        "values_exact": true
+      }
+    },
+    {
+      "attempt": "optimized-20260422-6266e270-r01",
+      "revision": "6266e27060830665afa1e753b1e5cc9632be0e0a",
+      "complete_business_seconds": 471.17232174705714,
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/model328-optimized-20260422_20261012T104404Z_80d04562e15f45babcb1d8b19ca3fcae.json",
+        "sha256": "5f4bdb682e87280898cd63723c4ec9abfcffbc4e3bf3f1bca3ba5a7508e24ec9"
+      },
+      "guard_exit": 0,
+      "resources": {
+        "average_effective_cores": 9.547604455899608,
+        "cpu_system_seconds": 509.420459,
+        "cpu_throttled_seconds": 5.527708,
+        "cpu_usage_seconds": 4506.310702,
+        "cpu_user_seconds": 3996.890243,
+        "io_read_bytes": 37806080,
+        "io_read_operations": 2977419,
+        "io_write_bytes": 633347570,
+        "io_write_operations": 3506295,
+        "memory_current_end_bytes": 388898816,
+        "memory_peak_bytes": 40184025088,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 471.9833883792162
+      },
+      "runner_seconds": 383.8380819661543,
+      "runner_phases": {
+        "compute_panel": 366.56965060997754,
+        "post_compute_validation": 13.827012901194394,
+        "startup_validation": 3.441383914090693
+      },
+      "stages": [
+        {
+          "date": "2026-04-22",
+          "stage": "daily_compute",
+          "seconds": 268.7286807950586
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "daily_extraction",
+          "seconds": 31.830977856181562
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_bucket_merge_commit",
+          "seconds": 58.45187459420413
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_callback",
+          "seconds": 66.73875558655709
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_cleanup",
+          "seconds": 0.018153948709368706
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_commit",
+          "seconds": 66.73875558655709
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_manifest_finalize",
+          "seconds": 6.2950743129476905
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_preflight",
+          "seconds": 1.4900371432304382
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_result_validation",
+          "seconds": 60.41837943624705
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "day_universe_prepare",
+          "seconds": 0.42157398629933596
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "factor_sum",
+          "seconds": 3773.5460945926607
+        },
+        {
+          "date": "2026-04-22",
+          "stage": "shard_write",
+          "seconds": 6.090369598940015
+        }
+      ],
+      "old_audit_seconds": 18.106120963580906,
+      "old_audit_workers": 12,
+      "hot_staging_peak_bytes": 3879963056,
+      "equivalence": {
+        "compared_columns": 328,
+        "date": "2026-04-22",
+        "nan_positions_exact": true,
+        "old_scientific_evidence_sha256": "3a87c1fe746071030d45eb0e4d1ffe2026bf341e1c9254f0cd2201eaa9025284",
+        "rows": 2889,
+        "status": "accepted",
+        "values_exact": true
+      }
+    }
+  ]
+}

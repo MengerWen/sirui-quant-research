@@ -1,0 +1,57 @@
+{
+  "schema_version": "szse-factor-repair-diagnostics-v1",
+  "business_revision": "6266e27060830665afa1e753b1e5cc9632be0e0a",
+  "analysis_revision": "472c50e48b6cd9ae7e7185288b99286db2fb0c70",
+  "date": "2026-04-22",
+  "input_attempt": "optimized-20260422-6266e270-r01",
+  "old_acceptance_profile": {
+    "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/model328-repair-remaining-profile_20261012T110639Z_1180f28c2d484a449143cebf2558f9cd.json",
+    "passed": true,
+    "formal_acceptance_writers_disabled": true,
+    "source_acceptance_sha256_before_after_equal": true,
+    "build_cumulative_seconds": 34.376215196000004,
+    "order_audit_wall_seconds": 20.638553532771766,
+    "day_manifest_resolve_cumulative_seconds": 9.207703987,
+    "performance_gate_sample": false,
+    "timing_limit": "Instrumented read-only analysis; overlapping thread timings cannot be added."
+  },
+  "publication": {
+    "components": 256,
+    "actual_merge_commit_wall_seconds": 58.45187459420413,
+    "cumulative_component_seconds": {
+      "copy_seconds": 577.9757469631732,
+      "encode_seconds": 76.46881391387433,
+      "fragment_read_concat_seconds": 84.22977490909398,
+      "readback_hash_seconds": 43.11578918155283,
+      "source_hash_seconds": 1.1674557952210307,
+      "total_seconds": 783.1132579585537
+    },
+    "source": "Committed day-bucket manifest metadata.publication_component_timings",
+    "timing_limit": "Component timings overlap across sixteen publication workers."
+  },
+  "f40": {
+    "minimum_observed_edges": 1000000,
+    "observed_graphs": 116,
+    "source_directory": "/tmp/wangly-szse-model328-optimized-20260422-6266e270-r01/control/f40",
+    "phase_counts": {
+      "counted": 116,
+      "lock_acquired": 116,
+      "csr_ready": 116,
+      "components_ready": 116,
+      "component_solver": 116,
+      "component_complete": 327,
+      "solved": 116
+    },
+    "cumulative_seconds": {
+      "count": 37.28640647791326,
+      "lock_wait": 1.7405113819986582,
+      "graph_build": 12.6542080771178,
+      "objective_build": 1.735073996707797,
+      "solver": 34.56864569988102,
+      "component_build": 0.0251441802829504,
+      "objective_and_solve": 36.60963607765734,
+      "component_setup_and_solve_wall": 37.0875232713297
+    },
+    "timing_limit": "Multi-stock cumulative wall time; phases are nested, and graphs below the observation threshold are excluded."
+  }
+}
