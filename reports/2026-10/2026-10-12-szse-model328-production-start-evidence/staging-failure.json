@@ -1,0 +1,82 @@
+{
+  "failed_run_id": "full-601d-20261012T1345Z",
+  "launcher_exit": {
+    "exit_code": 1,
+    "phase": "production",
+    "revision": "1d60e61997b14d08a733a4769d7c3ee26a05ccdd",
+    "run_id": "full-601d-20261012T1345Z"
+  },
+  "staging_violation": {
+    "failure_kind": "guard",
+    "reason": "hot_staging_byte_limit",
+    "bytes": 8756606385,
+    "limit_bytes": 8589934592,
+    "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-b6578e3a.scope",
+    "epoch": 1791813611.2230382
+  },
+  "staging_breakdown": {
+    "total_bytes": 8765364782,
+    "candidate_bytes": 3518853448,
+    "audit_fragment_bytes": 5246100624
+  },
+  "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/model328-production_20261012T135256Z_468a97521bc048de8d419a884546adfd.json",
+  "guard": {
+    "git_revision": "1d60e61997b14d08a733a4769d7c3ee26a05ccdd",
+    "exit_code": 4,
+    "sentinel_exit_code": null,
+    "termination_reason": "guard_infrastructure_error",
+    "guard_error": "systemd-run exited before sentinel recorded the command status",
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      }
+    },
+    "parent_slice": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      },
+      "events_source": "memory.events.local",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      },
+      "high": 128849018880,
+      "max": 137438953472,
+      "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+      "peak_bytes": 10438541312
+    }
+  }
+}

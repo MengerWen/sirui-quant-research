@@ -1,0 +1,252 @@
+{
+  "observed_at": "2026-10-12T14:47:01.577583+00:00",
+  "run_root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z",
+  "hot_root": "/tmp/wangly-szse-model328-full-601d-20261012T1420Z",
+  "business_revision": "023b2bb288030c18ffa63586d3e14539e5a927f7",
+  "performance_comparison": {
+    "business_wall_seconds": 453.71060345787555,
+    "equivalence": {
+      "compared_columns": 328,
+      "date": "2026-04-22",
+      "nan_positions_exact": true,
+      "old_scientific_evidence_sha256": "3a87c1fe746071030d45eb0e4d1ffe2026bf341e1c9254f0cd2201eaa9025284",
+      "rows": 2889,
+      "status": "accepted",
+      "values_exact": true
+    },
+    "performance_passed": false,
+    "performance_policy": "record_only"
+  },
+  "launch_identity": {
+    "RUN_ID": "full-601d-20261012T1420Z",
+    "EXPECTED_REVISION": "023b2bb288030c18ffa63586d3e14539e5a927f7",
+    "PREPARATION_ROOT": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/model328-preparation-20261012T0328Z",
+    "RUNTIME_CACHE_ROOT": "/tmp/wangly-szse-model328-preparation-20261012T0328Z",
+    "REFERENCE_SAMPLE": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-6266e270-r01/complete_process_sample.json",
+    "COLLECTION_MANIFEST": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z/calibration/daily_supports/manifest.json",
+    "launcher_pid": 2045039,
+    "control_log": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/model328-preparation-20261012T0328Z/full-601d-20261012T1420Z-control.log",
+    "started_at": "2026-10-12T14:20:06.575666+00:00"
+  },
+  "identity_summary": {
+    "revision": "023b2bb288030c18ffa63586d3e14539e5a927f7",
+    "scientific_identity": {
+      "benchmark_dates_sha256": "b549c36c8e6705b24a5a236864e0ed0ff50c66266648c58483a79fa76ca0b57e",
+      "config_sha256": "ed3b7a81e55833be20cb66a0c65c5c7b0b458943d5ad4b23c7ba0eaf5d9904d9",
+      "feature_manifest_sha256": "3e494ee7c86c6e252dec25b696901ca71ebc98ad62360f77c7d7a47b70532cc7",
+      "kernel_parameter_table": {
+        "directory": "/home/wangly/hdd-store/outputs/sirui/published/grouped-kernel-parameter-table/full-601d-b1e88253-20261010T0145Z/table",
+        "manifest_sha256": "ee9d01e99e606e946c00f28e7bceef98a4efcee300ccfd3367310017b512d6f7",
+        "parameter_pack_sha256": "34a71f477c1087471dab61c972866c359a3139c138033178f32e1f75b91ffcf5"
+      },
+      "l1_manifest_sha256": "1ba31d0b9337236c0b21de668c64197f411ac3b56fa749da2ee11e5034209d3d",
+      "python_runtime": {
+        "executable": "/usr/bin/python3.14",
+        "lock": {
+          "file_sha256": "ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44",
+          "path": "/home/wangly/src/sirui-quant-research/requirements/server-py314.lock"
+        },
+        "package_versions": {
+          "PyYAML": "6.0.3",
+          "Pygments": "2.20.0",
+          "iniconfig": "2.3.0",
+          "joblib": "1.5.3",
+          "llvmlite": "0.48.0",
+          "numba": "0.66.0",
+          "numpy": "2.4.6",
+          "packaging": "26.3",
+          "pandas": "2.3.3",
+          "pluggy": "1.6.0",
+          "psutil": "7.2.2",
+          "pyarrow": "25.0.0",
+          "pytest": "9.1.1",
+          "python-dateutil": "2.9.0.post0",
+          "pytz": "2026.3.post1",
+          "scipy": "1.18.0",
+          "setuptools": "83.0.0",
+          "six": "1.17.0",
+          "threadpoolctl": "3.6.0",
+          "tzdata": "2026.3"
+        },
+        "prefix": "/usr",
+        "runtime_cache": {
+          "file_sha256": "82de6b429988d1267d73e8a2393459784c16b3826906df31ac1f9c4bbea15ac2",
+          "path": "/tmp/wangly-szse-model328-preparation-20261012T0328Z/runtime_cache.json"
+        },
+        "runtime_cache_destination": "/tmp/wangly-szse-model328-preparation-20261012T0328Z/site-packages",
+        "version": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]"
+      },
+      "quote_input_identity": {
+        "collection_manifest_sha256": "271c8ce68499abbd99f63f2ca66999db47233ac660923f4d881ded6bc625527d",
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/model328-preparation-20261012T0328Z/quote-validation/source-proof.json",
+        "raw_input_file_count": 1264,
+        "sha256": "2f3eb33e39ae4845f4c6e0a1da2f3a56c3e001e0e679e2ff93211c18a54f9e1b"
+      },
+      "registry_hashes": {
+        "cancel": "86ede4a19e8c7a545a3b97ab4fb247bcb61dcb85dcdabbc61f08e03366b97f94",
+        "depth": "ea355191f1bfc677fab7191df8f01d3c2a9534c0acd414e6b988dd797144819d",
+        "old": "8357a638363811d6f516ff8a872ed6bbf58170b5ce1178a1d05f4d5ead194fab"
+      },
+      "runtime_content_sha256": "aad67bc31b68cc580408913526bbdb9209bc08138263c0b372b9e29bcd11db29"
+    },
+    "resource_configs": {
+      "compress_day_manifests": true,
+      "cpu_cores": 16,
+      "date_slots": 1,
+      "f40_candidate_spool": false,
+      "hot_derived_limit_bytes": 8589934592,
+      "memory_gib": 100,
+      "order_audit_workers": 12,
+      "release_worker_memory": true,
+      "scheduler": {
+        "compute_queue_depth": 24,
+        "compute_workers": 12,
+        "derived_publication_workers": 16,
+        "extract_workers": 1,
+        "materialized_day_limit": 1,
+        "parser_threads_per_stream": 4,
+        "streaming_compute_workers_after_extraction": 16,
+        "streaming_memory_budget_bytes": 85899345920,
+        "streaming_memory_bytes_per_input_row": 20000,
+        "worker_internal_threads": 1
+      },
+      "schema_version": "szse-model328-resources-v1",
+      "watchdog_check_seconds": 30,
+      "watchdog_idle_seconds": 600,
+      "worker_reclaim_threshold_mib": 1536
+    },
+    "performance_policy": "record_only"
+  },
+  "first_pressure_day": {
+    "date": "2026-01-13",
+    "sources": {
+      "old": {
+        "source": "old",
+        "status": "accepted",
+        "attempt": "production-r01",
+        "business_correctness_passed": true,
+        "resource_passed": true,
+        "scope_resource_observation": {
+          "cpu_cores": 16.0,
+          "events": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 77592948736,
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+          "swap_current_bytes": 0
+        }
+      },
+      "cancel_buy": {
+        "source": "cancel_buy",
+        "status": "accepted",
+        "attempt": "production-r01",
+        "business_correctness_passed": true,
+        "resource_passed": true,
+        "scope_resource_observation": {
+          "cpu_cores": 16.0,
+          "events": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 77592948736,
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+          "swap_current_bytes": 0
+        }
+      },
+      "cancel_sell": {
+        "source": "cancel_sell",
+        "status": "accepted",
+        "attempt": "production-r01",
+        "business_correctness_passed": true,
+        "resource_passed": true,
+        "scope_resource_observation": {
+          "cpu_cores": 16.0,
+          "events": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 77592948736,
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+          "swap_current_bytes": 0
+        }
+      },
+      "depth": {
+        "source": "depth",
+        "status": "accepted",
+        "attempt": "production-r01",
+        "business_correctness_passed": true,
+        "resource_passed": true,
+        "scope_resource_observation": {
+          "cpu_cores": 16.0,
+          "events": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 77592948736,
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+          "swap_current_bytes": 0
+        }
+      },
+      "model328": {
+        "source": "model328",
+        "status": "accepted",
+        "attempt": "production-r01",
+        "business_correctness_passed": true,
+        "resource_passed": true,
+        "scope_resource_observation": {
+          "cpu_cores": 16.0,
+          "events": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 77592948736,
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-e0a77492.scope",
+          "swap_current_bytes": 0
+        }
+      }
+    },
+    "timing": {
+      "attempt": "production-r01",
+      "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+      "business_wall_seconds": 780.5781788490713,
+      "complete_business_timing": true,
+      "date": "2026-01-13",
+      "finish_active_seconds": 7624789.577175577,
+      "receipt_sha256": "a274ad93994e34629ab0bfe6512000c1ad7f747d139f17148821afa48f39caaf",
+      "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+      "start_active_seconds": 7624008.998996728
+    }
+  },
+  "persistent_receipts_readback_passed": true
+}
