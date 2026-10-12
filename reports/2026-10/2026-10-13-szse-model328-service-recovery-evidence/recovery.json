@@ -1,0 +1,350 @@
+{
+  "schema_version": "szse-model328-service-recovery-v1",
+  "status": "resumed",
+  "full_period_accepted": false,
+  "run_id": "full-601d-20261012T1420Z",
+  "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+  "business_revision": "023b2bb288030c18ffa63586d3e14539e5a927f7",
+  "launcher_revision": "aaaa00d404d1151948186f17f47031a502fc50e7",
+  "launcher_pid": 3324998,
+  "failed_attempt": "production-r01",
+  "resume_attempt": "production-r02",
+  "accepted_dates_before_recovery": 20,
+  "accepted_dates_observed": 21,
+  "failed_production": {
+    "utc": "2026-10-12T18:58:01.999227+00:00",
+    "tcp_probes": [
+      {
+        "host": "192.168.204.21",
+        "port": 9030,
+        "connected": true
+      },
+      {
+        "host": "192.168.204.22",
+        "port": 9030,
+        "connected": true
+      }
+    ],
+    "guard": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/model328-production_20261012T143031Z_410d4d262d6b49a5b3c40601fa8dcc94.json",
+      "keys": [
+        "argv",
+        "business_command_timing",
+        "cleanup_elapsed_seconds",
+        "cpu_quota",
+        "end_ts",
+        "exit_code",
+        "git_revision",
+        "guard_error",
+        "hostname",
+        "killed_by_guard",
+        "lock_name",
+        "memory_high",
+        "memory_max",
+        "memory_swap_max",
+        "mode",
+        "name",
+        "parent_slice",
+        "peak_source",
+        "psi_memory",
+        "resource_evidence",
+        "resource_usage",
+        "scope",
+        "scope_cleanup_by_guard",
+        "scope_empty_after_cleanup",
+        "scope_kill_escalated",
+        "scope_memory_peak_bytes",
+        "scope_unit",
+        "sentinel_exit_code",
+        "start_ts",
+        "termination_reason",
+        "trading_window",
+        "watchdog"
+      ],
+      "git_revision": "023b2bb288030c18ffa63586d3e14539e5a927f7",
+      "exit_code": 1,
+      "exit_reason": null,
+      "status": null,
+      "start_ts": "2026-10-12T14:30:31.017230Z",
+      "end_ts": "2026-10-12T18:56:32.544480Z",
+      "resource_usage": {
+        "average_effective_cores": 4.634925240514045,
+        "cpu_system_seconds": 5487.57551,
+        "cpu_throttled_seconds": 40.032289,
+        "cpu_usage_seconds": 73971.605012,
+        "cpu_user_seconds": 68484.029503,
+        "io_read_bytes": 125730816,
+        "io_read_operations": 47287578,
+        "io_write_bytes": 12024226298,
+        "io_write_operations": 56835499,
+        "memory_current_end_bytes": 3830149120,
+        "memory_peak_bytes": 81895346176,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 15959.611250125803
+      },
+      "business_command_timing": {
+        "active_wall_seconds": 15958.7015698459,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/usr/bin/python3.14",
+          "scripts/run_szse_model328_factor_recompute.py",
+          "--resume",
+          "--performance-gate",
+          "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/performance_gate.json",
+          "--feature-manifest",
+          "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/inputs/feature-manifest.json",
+          "--input-preflight",
+          "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/inputs/input-preflight.json",
+          "--benchmark-dates",
+          "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/model328-preparation-20261012T0328Z/benchmark_dates.json",
+          "--priority-dates-file",
+          "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/model328-preparation-20261012T0328Z/benchmark_dates.json",
+          "--resource-config",
+          "/home/wangly/src/sirui-quant-research/因子/algobench/configs/szse_model328_resources_v1.json",
+          "--output-root",
+          "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank",
+          "--scratch-root",
+          "/home/wangly/hdd-store/scratch/sirui/szse-model328-factor-bank/full-601d-20261012T1420Z",
+          "--hot-root",
+          "/tmp/wangly-szse-model328-full-601d-20261012T1420Z/factor-bank",
+          "--expected-revision",
+          "023b2bb288030c18ffa63586d3e14539e5a927f7",
+          "--attempt",
+          "production-r01",
+          "--performance-policy",
+          "record_only",
+          "--object-publication-prefix",
+          "sirui-wangly/wangly",
+          "--object-publication-mount",
+          "/home/wangly/hdd-store"
+        ],
+        "end_epoch": 1791831390.5234406,
+        "exit_code": 1,
+        "raw_wall_seconds": 15958.70155639574,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1791815431.8218818
+      },
+      "trading_window": {
+        "active_wall_seconds": 15959.611250125803,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-13T08:57:00+08:00",
+            "missing_started": "2026-10-13T08:52:00+08:00",
+            "thaw": "2026-10-13T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/tmp/wangly-szse-model328-full-601d-20261012T1420Z/guard-runtime/trading-events/guard-model328-production-e0a77492.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000123,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    "production_outcome": {
+      "status": null,
+      "stopped": true,
+      "stop_reason": null,
+      "failures": [
+        {
+          "attempt": "production-r01",
+          "date": "2024-01-23",
+          "error": "factor panel has missing or failed dates",
+          "error_type": "ValueError",
+          "failure_kind": "date_local",
+          "source": "old"
+        },
+        {
+          "attempt": "production-r01",
+          "date": "2024-01-23",
+          "error": "cancellation scheduler day failed: DorisQueryError: ERROR 2003 (HY000): Can't connect to MySQL server on '192.168.204.21:9030' (111)",
+          "error_type": "SourceFailure",
+          "failure_kind": "database",
+          "source": "cancel_buy"
+        }
+      ],
+      "accepted_days": null,
+      "completed_days": null
+    },
+    "timers": "Tue 2026-10-13 17:43:53 CST 14h Mon 2026-10-12 17:43:53 CST 9h ago launchpadlib-cache-clean.timer launchpadlib-cache-clean.service\n"
+  },
+  "doris_recovery": {
+    "status": "accepted",
+    "rounds": [
+      {
+        "round": 1,
+        "utc": "2026-10-12T19:00:59.524849+00:00",
+        "checks": [
+          {
+            "host": "192.168.204.21",
+            "bootstrap_passed": true,
+            "select_one_passed": true
+          },
+          {
+            "host": "192.168.204.22",
+            "bootstrap_passed": true,
+            "select_one_passed": true
+          }
+        ],
+        "frontends": [
+          {
+            "Host": "192.168.204.22",
+            "Role": "FOLLOWER",
+            "IsMaster": "true",
+            "Join": "true",
+            "Alive": "true",
+            "LastStartTime": "2026-10-11 15:32:05",
+            "ErrMsg": ""
+          },
+          {
+            "Host": "192.168.204.21",
+            "Role": "FOLLOWER",
+            "IsMaster": "false",
+            "Join": "true",
+            "Alive": "true",
+            "LastStartTime": "2026-10-13 02:56:45",
+            "ErrMsg": ""
+          }
+        ]
+      },
+      {
+        "round": 2,
+        "utc": "2026-10-12T19:01:04.573375+00:00",
+        "checks": [
+          {
+            "host": "192.168.204.21",
+            "bootstrap_passed": true,
+            "select_one_passed": true
+          },
+          {
+            "host": "192.168.204.22",
+            "bootstrap_passed": true,
+            "select_one_passed": true
+          }
+        ],
+        "frontends": [
+          {
+            "Host": "192.168.204.22",
+            "Role": "FOLLOWER",
+            "IsMaster": "true",
+            "Join": "true",
+            "Alive": "true",
+            "LastStartTime": "2026-10-11 15:32:05",
+            "ErrMsg": ""
+          },
+          {
+            "Host": "192.168.204.21",
+            "Role": "FOLLOWER",
+            "IsMaster": "false",
+            "Join": "true",
+            "Alive": "true",
+            "LastStartTime": "2026-10-13 02:56:45",
+            "ErrMsg": ""
+          }
+        ]
+      },
+      {
+        "round": 3,
+        "utc": "2026-10-12T19:01:09.619986+00:00",
+        "checks": [
+          {
+            "host": "192.168.204.21",
+            "bootstrap_passed": true,
+            "select_one_passed": true
+          },
+          {
+            "host": "192.168.204.22",
+            "bootstrap_passed": true,
+            "select_one_passed": true
+          }
+        ],
+        "frontends": [
+          {
+            "Host": "192.168.204.22",
+            "Role": "FOLLOWER",
+            "IsMaster": "true",
+            "Join": "true",
+            "Alive": "true",
+            "LastStartTime": "2026-10-11 15:32:05",
+            "ErrMsg": ""
+          },
+          {
+            "Host": "192.168.204.21",
+            "Role": "FOLLOWER",
+            "IsMaster": "false",
+            "Join": "true",
+            "Alive": "true",
+            "LastStartTime": "2026-10-13 02:56:45",
+            "ErrMsg": ""
+          }
+        ]
+      }
+    ]
+  },
+  "repaired_day": {
+    "date": "2024-01-23",
+    "business_wall_seconds": 311.0002234969288,
+    "complete_business_timing": true,
+    "attempt": "production-r02",
+    "object_readback": {
+      "date": "2024-01-23",
+      "status": "accepted",
+      "source_receipt_sha256": {
+        "old": "5be896fef03b9b8a468d1be5dc5c3726a046b157fee2a2d2304dd0010d27dd61",
+        "cancel_buy": "de13af57b22b5536a083e4023d6a3ade9fc22922a74509e6eb650df9bb9aa15f",
+        "cancel_sell": "592bf19d5b3c1d4195865ea87031c45d4ce53e882eeb3c6913841d2d90c8e10e",
+        "depth": "daee78314be772e995526ffd2f4b236f9248b67c9b57f8ccb5410d85b34a938c",
+        "model328": "b0b892d1ed73aa0786dc63e8e57670b7ca991dea32158b2c19a0ed321e990be1"
+      },
+      "completion_timing_sha256": "6ddc1d64da35eb58cb9c9b0a6098eb7a534d4bf7b98d8f53235fb142512c76c5"
+    }
+  },
+  "recovery_binding": {
+    "date": "2024-01-23",
+    "timing": {
+      "attempt": "production-r02",
+      "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+      "business_wall_seconds": 311.0002234969288,
+      "complete_business_timing": true,
+      "date": "2024-01-23",
+      "finish_active_seconds": 7640933.554840382,
+      "receipt_sha256": "b0b892d1ed73aa0786dc63e8e57670b7ca991dea32158b2c19a0ed321e990be1",
+      "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+      "start_active_seconds": 7640622.554616885
+    },
+    "source_attempts": {
+      "old": "production-r02",
+      "cancel_buy": "production-r02",
+      "cancel_sell": "production-r02",
+      "depth": "production-r02",
+      "model328": "production-r02"
+    },
+    "accepted_dates_by_attempt": {
+      "production-r02": 1,
+      "production-r01": 20
+    }
+  },
+  "observed_utc": "2026-10-12T19:15:01.312900+00:00",
+  "active_units": [
+    {
+      "unit": "guard-model328-production-a93fa425.scope",
+      "ActiveState": "active",
+      "ControlGroup": "/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-a93fa425.scope",
+      "MemoryCurrent": "18568839168",
+      "MemoryPeak": "22234243072",
+      "CPUUsageNSec": "4716980973000",
+      "cgroup.events": "populated 1\nfrozen 0",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "memory.swap.current": "0"
+    }
+  ]
+}
