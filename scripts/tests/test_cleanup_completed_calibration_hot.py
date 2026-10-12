@@ -135,6 +135,20 @@ class TerminalDeletion(unittest.TestCase):
         with self.assertRaises(ValueError):
             cleanup.snapshot([root])
 
+    def test_registered_source_link_preserves_target(self):
+        root, plan = self.case()
+        source = plan.parent / 'source' / 'f40_episode_cache'
+        source.mkdir(parents=True)
+        (source / 'evidence').write_bytes(b'persistent evidence')
+        alias = root / 'results-r2' / 'candidate' / 'f40_episode_cache'
+        alias.parent.mkdir(parents=True)
+        alias.symlink_to(source)
+        with patch.object(cleanup, 'BENCHMARK_HOT', root.name), patch.object(cleanup, 'SOURCE', source.parent / 'daily_supports'):
+            cleanup.plan(plan.parent / 'links-plan.json')
+            cleanup.apply(plan.parent / 'links-plan.json')
+        self.assertFalse(root.exists())
+        self.assertEqual((source / 'evidence').read_bytes(), b'persistent evidence')
+
     def test_non_whitelisted_root_is_rejected(self):
         with tempfile.TemporaryDirectory(dir='/tmp') as directory:
             with self.assertRaises(ValueError):

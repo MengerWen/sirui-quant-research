@@ -19,6 +19,7 @@ BASE = Path('/home/wangly/hdd-store/outputs/sirui/published/structural-calibrati
 RUN = BASE / 'full-601d-exact-20261011T1209Z'
 SOURCE = BASE / 'full-601d-20261010T1330Z' / 'calibration' / 'daily_supports'
 ARCHIVES = Path('/home/wangly/hdd-store/outputs/sirui/cleanup-archives')
+BENCHMARK_HOT = 'wangly-remaining-stage-acceptance-20261011T0910Z'
 HOT_NAMES = (
     'wangly-structural-resume-full-601d-exact-20261011T1209Z',
     'wangly-launch-full-601d-exact-20261011T1209Z.log',
@@ -67,6 +68,16 @@ def hot_root(path):
     return path
 
 
+def registered_source_link(path, root, target, resolved):
+    parts = path.relative_to(root).parts
+    expected = SOURCE.parent / 'f40_episode_cache'
+    return (root.name == BENCHMARK_HOT and len(parts) == 3
+            and parts[0] in ('results-r2', 'results-r5', 'results-r6', 'results-r7', 'results-r8')
+            and parts[1] in ('baseline', 'candidate') and parts[2] == 'f40_episode_cache'
+            and target == str(expected) and resolved == expected and expected.is_dir()
+            and expected.stat().st_uid == os.getuid())
+
+
 def snapshot(roots):
     files, links, sockets, directories = [], [], [], []
     active_sockets = Path('/proc/net/unix').read_text()
@@ -80,7 +91,7 @@ def snapshot(roots):
             if stat.S_ISLNK(s.st_mode):
                 target = os.readlink(path)
                 resolved = (path.parent / target).resolve()
-                if not resolved.is_relative_to(root):
+                if not resolved.is_relative_to(root) and not registered_source_link(path, root, target, resolved):
                     raise ValueError('hot symlink escapes root')
                 links.append({'path': str(path), 'root': str(root), 'target': target,
                               'uid': s.st_uid, 'dev': s.st_dev, 'mtime_ns': s.st_mtime_ns})
