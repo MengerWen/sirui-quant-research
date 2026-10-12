@@ -70,6 +70,7 @@ def test_document_commit_preserves_gate_only_with_identical_business_code_and_in
 def test_complete_sample_binds_fresh_four_source_commit_and_guard_exit(setup, tmp_path, fault):
     store = setup[0]
     controller(setup, [], seconds=10.).run(repair_dates=[DATES[0]])
+    store.write_json("resource_history.json", dict(hot_staging_peak_bytes=1000, hot_staging_limit_bytes=8*1024**3, samples=3, violation=None))
     header = dict(fresh_process=True, dates=[DATES[0]], identity=store.identity, profile_instrumented=False,
                   cache_identity={"verified":True}, attempt="a", role="optimized", process_pid=123,
                   source_reuse=False, precomputed_inputs=False)
@@ -106,3 +107,19 @@ def test_date_classification_is_fixed_by_historical_load_before_new_results():
     assert not set(pressure)&set(ordinary)
     with pytest.raises(ValueError, match="exact canonical"):
         module.select_dates(metrics[:-1], dates)
+
+
+def test_hot_staging_limit_observes_worker_files_and_terminates_only_owned_scope(tmp_path, monkeypatch):
+    import algobench.formal_factor_resources as resources
+    from test_formal_model328_sources import scope
+    monkeypatch.setattr(resources, "observe_scope_resources", scope)
+    stopped = []
+    monitor = resources.HotStagingMonitor(tmp_path, 5, terminate=lambda:stopped.append(True))
+    child = tmp_path / "worker"
+    child.mkdir()
+    (child / "a").write_bytes(b"1234")
+    assert monitor.observe() == 4 and not stopped
+    (child / "b").write_bytes(b"56")
+    assert monitor.observe() == 6 and stopped == [True]
+    assert monitor.violation["scope"] == str(Path(scope()["scope"]))
+    assert (tmp_path / "hot-staging-violation.json").is_file()

@@ -12,7 +12,7 @@ import pandas as pd
 from .config import load_config
 from .formal_reference import load_formal_universe
 from .formal_model328_manifest import content_hash, source_columns
-from .formal_factor_resources import observe_scope_resources, SourceFailure
+from .formal_factor_resources import observe_scope_resources, SourceFailure, HotStagingMonitor
 from .formal_factor_run_schedule import business_clock
 from .ml.artifacts import atomic_write_json, sha256_file
 from .paths import ensure_reuse_paths
@@ -94,6 +94,7 @@ class ModelSources:
         self.settings = resource_settings(self.resources)
         self.pending_cancel = {}
         self.day_clocks = {}
+        self.staging_monitor = None
         self.runtime = Path(self.preflight["fixed_inputs"]["runtime"]["path"])
         self.quote_root = Path(self.preflight["quote_tick_validation_root"])
         if sha256_file(self.runtime) != self.preflight["fixed_inputs"]["runtime"]["file_sha256"]:
@@ -110,6 +111,11 @@ class ModelSources:
     def begin(self, day):
         self.day_clocks.setdefault(day, business_clock())
         observe_scope_resources()
+        if getattr(self, "args", None) and self.staging_monitor is None:
+            self.staging_monitor = HotStagingMonitor(self.args.hot_root, self.resources["hot_derived_limit_bytes"]).start()
+
+    def close(self):
+        return self.staging_monitor.close() if self.staging_monitor else None
 
     def old(self, day, attempt, store):
         self.begin(day)

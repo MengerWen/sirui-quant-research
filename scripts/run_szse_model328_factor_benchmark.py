@@ -75,6 +75,7 @@ def run(args):
         continuous_day_wall_seconds=completed["business_wall_seconds"],
         scope_resource_observation=observe_scope_resources(), final_command_clock_source="guard sentinel command timing")
     store.write_json("BENCHMARK_BUSINESS_RESULT.json", result)
+    store.write_json("resource_history.json", args._model_sources.close())
     # This last remote hash/readback is part of the guarded command clock.
     store.load(args.date, "model328")
     return 0

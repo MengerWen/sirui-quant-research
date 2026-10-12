@@ -91,6 +91,7 @@ def run(args):
         return read_reference(item)
     result = FactorController(store, adapters=adapters, merge_day=merge_day(args), attempt=args.attempt,
         performance_gate=gate, read_gate_receipt=read_gate_receipt).run(repair_dates=args.repair_date)
+    store.write_json("resource_history.json", args._model_sources.close())
     return 0 if result["complete"] else 1
 
 

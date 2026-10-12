@@ -49,6 +49,10 @@ def complete_process_sample(store, day, header, guard, *, guard_path):
             header.get("source_reuse") or header.get("precomputed_inputs")):
         raise ValueError("performance sample requires a fresh complete four-source day")
     seconds = guard_business_acceptance(guard, store.identity)
+    history = store.read_json("resource_history.json")
+    if (history is None or history.get("violation") or not 0 <= history.get("hot_staging_peak_bytes", -1) <=
+            history.get("hot_staging_limit_bytes", 0) <= 8*1024**3 or not history.get("samples")):
+        raise ValueError("performance sample hot staging resource evidence differs")
     pressure = day in store.identity["priority_dates"]
     return dict(schema_version="szse-model328-complete-process-sample-v1", date=day, source="model328",
         date_class="pressure" if pressure else "ordinary", columns=store.identity["model_columns"],
@@ -60,7 +64,8 @@ def complete_process_sample(store, day, header, guard, *, guard_path):
         source_receipts=merged["source_receipts"], merged_receipt_sha256=store.receipt_hash(day, "model328"),
         artifacts=merged["artifacts"], output_root=str(store.root), hot_root=str(store.hot_root),
         process_pid=header["process_pid"], cache_identity=header["cache_identity"],
-        guard=dict(path=str(guard_path), sha256=sha256_file(guard_path)), resources=guard["resource_usage"])
+        guard=dict(path=str(guard_path), sha256=sha256_file(guard_path)), resources=guard["resource_usage"],
+        resource_history=history, resource_history_sha256=store._hash(store.root / "resource_history.json"))
 
 
 def compare_complete_days(left, right, *, old_evidence):

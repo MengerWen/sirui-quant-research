@@ -31,6 +31,8 @@ def read_reference(item):
             raise ValueError("sample complete-process clock differs from guard")
         manifest = load_feature_manifest(ROOT / "因子/algobench/configs/szse_model328_feature_manifest_v1.json")
         store = ReceiptStore(value["output_root"], value["hot_root"], value["identity"], manifest)
+        if store._hash(store.root / "resource_history.json") != value["resource_history_sha256"]:
+            raise ValueError("sample hot staging evidence changed")
         merged = store.load(value["date"], "model328")
         if merged is None or merged["source_receipts"] != value["source_receipts"] or store.receipt_hash(value["date"], "model328") != value["merged_receipt_sha256"]:
             raise ValueError("sample durable source/day receipt changed")
