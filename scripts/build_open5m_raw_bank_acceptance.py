@@ -104,7 +104,7 @@ def factor_diagnostics_identity(root, date, record, *, compression=None):
     return manifest, identity
 
 
-def build(root, *, active_scope_resources=None):
+def build(root, *, active_scope_resources=None, audit_workers=1, object_publication=None, audit_staging_root=None):
     root = Path(root).resolve()
     result = json.loads((root / "result.json").read_text())
     config = json.loads((root / "effective_config.json").read_text())
@@ -185,7 +185,9 @@ def build(root, *, active_scope_resources=None):
             date=days[0], codes=codes, required_kinds=tuple(RAW_BANK_AUDIT_SCHEMAS),
             bucket_count=manifest["derived_bucket_count"], window_token=manifest["factor_window_token"]):
             raise ValueError("raw-bank order attribution or complete F40 matching edges are missing")
-        order_audits.append(verify_published_order_audits(root, manifest))
+        order_audits.append(verify_published_order_audits(root, manifest, workers=audit_workers,
+            object_publication=object_publication,
+            staging_root=Path(audit_staging_root) / days[0] if audit_staging_root else None))
         state_comparisons.append(dict(date=days[0], **verify_current_state_projections(
             frame, manifest["stock_proxy_bank_telemetry"], registry)))
         purpose_comparisons.append(dict(date=days[0], **verify_current_purpose_projections(

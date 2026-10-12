@@ -1,21 +1,85 @@
 """Read committed scorer telemetry without replaying orders or matching edges."""
 
 import json
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
+from pathlib import Path
+from time import perf_counter
 import numpy as np
 import pandas as pd
 
 
-def verify_published_order_audits(output_root, manifest):
-    """Read each committed bucket once and verify every stock's audit evidence."""
+def _verify_order_audit_component(job):
     import pyarrow.parquet as pq
-    from .formal_artifact_commit import resolve_artifact_components
-    from .formal_day_buckets import formal_day_bucket_root, DAY_BUCKET_SCHEMA_VERSION
     from .formal_raw_consensus_audit import verify_order_audit
     from .formal_f63_scale_audit import verify_scale_audit
     from .formal_response_audit import verify_response_winners
+    from .formal_raw_bank_startup import file_identity
+
+    started = perf_counter()
+    kind, name, path, digest, entries, stocks, day, publisher, staging_root, byte_limit = job
+    staged = Path(staging_root) / (name + ".parquet") if staging_root else None
+    try:
+        if staged is not None:
+            size = publisher.stage_verified(path, staged, expected_sha256=digest, maximum_bytes=byte_limit)
+            source = staged
+        else:
+            if digest is not None and file_identity(path)["file_sha256"] != digest:
+                raise ValueError("published bucket content differs from its readback hash")
+            source = path
+            size = Path(path).stat().st_size
+        readback = perf_counter()
+        frame = pq.ParquetFile(source).read(use_threads=False).to_pandas(use_threads=False)
+        decoded = perf_counter()
+        if len(frame) and set(frame["date"]) != {day}:
+            raise ValueError("order audit date differs from the committed factor day")
+        seen, total = set(), 0
+        for code, rows in frame.groupby("code", sort=False):
+            if code in seen or code not in entries or len(rows) != entries[code]["row_count"]:
+                raise ValueError("order audit stock coverage differs from committed entries")
+            seen.add(code)
+            total += len(rows)
+            stock = stocks[code]
+            if kind == "raw_consensus_orders":
+                verify_order_audit(rows, stock["mechanism_audit"])
+            elif kind == "f63_scale_comparison":
+                verify_scale_audit(rows, stock["f63_scale_comparison"])
+            elif kind == "response_template_winners":
+                verify_response_winners(rows, stock["response_template_winners"])
+            elif (len(stock["f40_matching"]) != 1
+                  or len(rows) != stock["f40_matching"][0]["matched_edge_count"]
+                  or rows["episode_id"].duplicated().any()
+                  or rows["replacement_order_id"].duplicated().any()
+                  or not np.isfinite(rows["W"]).all() or (rows["W"] <= 0).any()):
+                raise ValueError("persisted F40 edges differ from the accepted one-to-one matching")
+        return dict(kind=kind, name=name, seen=sorted(seen), rows=total, bytes=size,
+            readback_seconds=readback-started, decode_seconds=decoded-readback,
+            verify_seconds=perf_counter()-decoded)
+    finally:
+        if staged is not None:
+            staged.unlink(missing_ok=True)
+
+
+def verify_published_order_audits(output_root, manifest, *, workers=1, object_publication=None,
+                                 staging_root=None, maximum_component_bytes=512*1024**2):
+    """Read each committed bucket once and verify every stock's audit evidence."""
+    from .formal_artifact_commit import resolve_artifact_components
+    from .formal_day_buckets import formal_day_bucket_root, DAY_BUCKET_SCHEMA_VERSION
     from .formal_derived_fragments import RAW_BANK_AUDIT_SCHEMAS
     from .formal_raw_bank_startup import file_identity
 
+    if not isinstance(workers, int) or isinstance(workers, bool) or not 1 <= workers <= 12:
+        raise ValueError("order audit workers must be between one and twelve")
+    if bool(object_publication) != bool(staging_root) or maximum_component_bytes <= 0:
+        raise ValueError("direct order audit requires bounded task-local staging")
+    if staging_root:
+        staging_root = Path(staging_root).resolve()
+        root_output = Path(output_root).resolve()
+        if (root_output == staging_root or root_output in staging_root.parents or
+                staging_root in root_output.parents):
+            raise ValueError("order audit staging and durable output must be disjoint")
+        staging_root.mkdir(parents=True, exist_ok=False)
+    started = perf_counter()
     root = formal_day_bucket_root(output_root, manifest["date"], window_token=manifest["factor_window_token"])
     bucket_manifest = json.loads((root / "manifest.json").read_text())
     entries = bucket_manifest["metadata"]["entries"]
@@ -23,36 +87,38 @@ def verify_published_order_audits(output_root, manifest):
     published_hashes = bucket_manifest["metadata"].get("component_file_sha256")
     if published_hashes is not None and set(published_hashes) != set(components):
         raise ValueError("published bucket hash inventory differs from components")
+    if staging_root and published_hashes is None:
+        raise ValueError("direct order audit requires accepted component content hashes")
     stocks = {row["code"]: row for row in manifest["stock_proxy_bank_telemetry"]}
+    fields = dict(raw_consensus_orders="mechanism_audit", f63_scale_comparison="f63_scale_comparison",
+                  response_template_winners="response_template_winners", f40_matching_edges="f40_matching")
+    jobs = []
+    for name, path in components.items():
+        kind = name.split("__", 1)[0]
+        if kind not in RAW_BANK_AUDIT_SCHEMAS:
+            continue
+        bucket = int(name.split("__", 1)[1])
+        selected = {code: entry for code, entry in entries[kind].items() if entry["bucket"] == bucket}
+        evidence = {code: {fields[kind]: stocks[code][fields[kind]]} for code in selected if code in stocks}
+        jobs.append((kind, name, path, published_hashes[name] if published_hashes else None,
+                     selected, evidence, manifest["date"], object_publication, staging_root, maximum_component_bytes))
+    if workers == 1:
+        results = list(map(_verify_order_audit_component, jobs))
+    else:
+        # Scoring workers have exited. Each verification process decodes one
+        # committed bucket and uses one Arrow thread inside the existing guard.
+        with ProcessPoolExecutor(max_workers=workers, mp_context=get_context("spawn")) as pool:
+            results = list(pool.map(_verify_order_audit_component, jobs))
     totals = {}
     for kind in RAW_BANK_AUDIT_SCHEMAS:
         seen, total = set(), 0
-        for name, path in components.items():
-            if not name.startswith(kind + "__"):
+        for result in results:
+            if result["kind"] != kind:
                 continue
-            if published_hashes is not None and file_identity(path)["file_sha256"] != published_hashes[name]:
-                raise ValueError("published bucket content differs from its readback hash")
-            frame = pq.ParquetFile(path).read().to_pandas()
-            if len(frame) and set(frame["date"]) != {manifest["date"]}:
-                raise ValueError("order audit date differs from the committed factor day")
-            for code, rows in frame.groupby("code", sort=False):
-                if code in seen or code not in entries[kind] or len(rows) != entries[kind][code]["row_count"]:
-                    raise ValueError("order audit stock coverage differs from committed entries")
-                seen.add(code)
-                total += len(rows)
-                stock = stocks[code]
-                if kind == "raw_consensus_orders":
-                    verify_order_audit(rows, stock["mechanism_audit"])
-                elif kind == "f63_scale_comparison":
-                    verify_scale_audit(rows, stock["f63_scale_comparison"])
-                elif kind == "response_template_winners":
-                    verify_response_winners(rows, stock["response_template_winners"])
-                elif (len(stock["f40_matching"]) != 1
-                      or len(rows) != stock["f40_matching"][0]["matched_edge_count"]
-                      or rows["episode_id"].duplicated().any()
-                      or rows["replacement_order_id"].duplicated().any()
-                      or not np.isfinite(rows["W"]).all() or (rows["W"] <= 0).any()):
-                    raise ValueError("persisted F40 edges differ from the accepted one-to-one matching")
+            if seen.intersection(result["seen"]):
+                raise ValueError("order audit stock appears in multiple committed buckets")
+            seen.update(result["seen"])
+            total += result["rows"]
         for code, entry in entries[kind].items():
             if int(entry["row_count"]) > 0 and code not in seen:
                 raise ValueError("committed order audit rows are missing")
@@ -66,7 +132,10 @@ def verify_published_order_audits(output_root, manifest):
                 if expected:
                     raise ValueError("an available stock has an empty required order audit")
         totals[kind] = total
-    return dict(date=manifest["date"], row_counts=totals, manifest=file_identity(root / "manifest.json"))
+    return dict(date=manifest["date"], row_counts=totals, manifest=file_identity(root / "manifest.json"),
+                verification_workers=workers, verification_wall_seconds=perf_counter()-started,
+                component_timings={row["name"]: {key: value for key, value in row.items() if key not in {"seen", "kind", "name"}}
+                                   for row in results})
 
 
 def condition_groups(values):

@@ -64,6 +64,37 @@ class ObjectPublication:
                 raise RuntimeError(f"object publication readback failed: {path}")
         return digest.hexdigest()
 
+    def stage_verified(self, path, destination, *, expected_sha256, maximum_bytes):
+        """Read a bounded immutable object once and verify its local bytes."""
+        destination = Path(destination)
+        if destination.exists() or maximum_bytes <= 0:
+            raise ValueError("object staging requires a new bounded destination")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        digest, size = hashlib.sha256(), 0
+        try:
+            with destination.open("xb") as output, subprocess.Popen(
+                    [self.executable, "cat", self.target(path)], stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL) as process:
+                try:
+                    for block in iter(lambda: process.stdout.read(1024*1024), b""):
+                        size += len(block)
+                        if size > maximum_bytes:
+                            raise ValueError("object staging exceeds its component byte limit")
+                        digest.update(block)
+                        output.write(block)
+                    if process.wait():
+                        raise RuntimeError(f"object staging readback failed: {path}")
+                except BaseException:
+                    process.kill()
+                    process.wait()
+                    raise
+            if digest.hexdigest() != expected_sha256:
+                raise ValueError("staged object differs from its accepted content hash")
+        except BaseException:
+            destination.unlink(missing_ok=True)
+            raise
+        return size
+
     def read_json(self, path, *, optional=False):
         """Read small control records directly, independent of mount caching."""
         result = subprocess.run([self.executable, "cat", self.target(path)], stdout=subprocess.PIPE,

@@ -112,9 +112,14 @@ def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(
     verified = verify_published_order_audits(root, manifest)
     assert verified["row_counts"] == dict(raw_consensus_orders=3, f40_matching_edges=1, f63_scale_comparison=2,
         response_template_winners=len(response_frame))
+    parallel = verify_published_order_audits(root, manifest, workers=2)
+    assert parallel["row_counts"] == verified["row_counts"]
+    assert parallel["manifest"] == verified["manifest"]
+    assert len(parallel["component_timings"]) == 4
+    assert all(row["bytes"] > 0 and row["verify_seconds"] >= 0 for row in parallel["component_timings"].values())
     stock["f40_matching"][0]["matched_edge_count"] = 2
     with pytest.raises(ValueError, match="one-to-one matching"):
-        verify_published_order_audits(root, manifest)
+        verify_published_order_audits(root, manifest, workers=2)
 
 
 @pytest.fixture

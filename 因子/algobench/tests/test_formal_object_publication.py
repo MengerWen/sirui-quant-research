@@ -2,10 +2,42 @@ import hashlib
 from pathlib import Path
 import shutil
 import subprocess
+import io
 
 import pytest
 
 from algobench.prescreen_runtime import ObjectPublication, publish_file
+
+
+@pytest.mark.parametrize("fault", [None, "hash", "limit", "readback"])
+def test_bounded_object_stage_keeps_only_complete_verified_bytes(tmp_path, monkeypatch, fault):
+    data = bytes(range(256)) * 5000
+    class Process:
+        def __init__(self, argv, **kwargs):
+            assert argv == ["mc", "cat", "company/bucket/object.parquet"]
+            assert kwargs["stderr"] == subprocess.DEVNULL
+            self.stdout = io.BytesIO(data)
+        def __enter__(self): return self
+        def __exit__(self, *args): self.stdout.close()
+        def wait(self): return 1 if fault == "readback" else 0
+        def kill(self): pass
+    monkeypatch.setattr(subprocess, "Popen", Process)
+    publisher = ObjectPublication(str(tmp_path), "company/bucket")
+    destination = tmp_path / "hot/new.parquet"
+    digest = "0"*64 if fault == "hash" else hashlib.sha256(data).hexdigest()
+    limit = len(data)-1 if fault == "limit" else len(data)
+    if fault:
+        with pytest.raises((ValueError, RuntimeError)):
+            publisher.stage_verified(tmp_path / "object.parquet", destination,
+                                     expected_sha256=digest, maximum_bytes=limit)
+        assert not destination.exists()
+    else:
+        assert publisher.stage_verified(tmp_path / "object.parquet", destination,
+                                       expected_sha256=digest, maximum_bytes=limit) == len(data)
+        assert destination.read_bytes() == data
+        with pytest.raises(ValueError, match="new bounded destination"):
+            publisher.stage_verified(tmp_path / "object.parquet", destination,
+                                     expected_sha256=digest, maximum_bytes=limit)
 
 
 @pytest.mark.parametrize("listing_code,listing_output,missing", [

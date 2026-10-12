@@ -143,7 +143,9 @@ class ModelSources:
         dependency = self.preflight["python_runtime"].get("dependency_copy")
         if dependency: argv.extend(["--python-runtime-manifest", dependency["path"]])
         old_runner.main(argv)
-        acceptance = accept_old(root, active_scope_resources=observe_scope_resources())
+        acceptance = accept_old(root, active_scope_resources=observe_scope_resources(),
+            audit_workers=min(4, scheduler["compute_workers"]), object_publication=store.publisher,
+            audit_staging_root=hot / "order-audit-readback" if store.publisher else None)
         if not acceptance["passed"] or len(acceptance["factor_files"]) != 1:
             raise SourceFailure("old256 source failed complete scientific acceptance")
         columns = list(source_columns(self.manifest, "old"))
