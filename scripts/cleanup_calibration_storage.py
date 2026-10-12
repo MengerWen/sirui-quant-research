@@ -93,10 +93,20 @@ def no_references(paths):
         raise ValueError(f"unverified process references: matches={matches}, unreadable={errors}")
 
 
-def make_plan(inventory, out, minimum_bytes=8 * 1024**2):
+def terminal_benchmark_proof(roots):
+    base = Path('/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1')
+    if any(Path(root).parent != base or Path(root).name not in PROTECTED for root in roots):
+        raise ValueError('terminal benchmark pruning outside explicit retained benchmarks')
+    from cleanup_completed_calibration_hot import terminal_proof
+    return terminal_proof()
+
+
+def make_plan(inventory, out, minimum_bytes=8 * 1024**2, terminal_benchmarks=False):
     base = Path("/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1")
     groups = {}
     rows = json.loads(Path(inventory).read_text())
+    proof = terminal_benchmark_proof(r['root'] for r in rows) if terminal_benchmarks else None
+    protected = () if terminal_benchmarks else PROTECTED
     for run in rows:
         root = Path(run["root"])
         if root.parent != base or "20261010" not in root.name:
@@ -121,15 +131,17 @@ def make_plan(inventory, out, minimum_bytes=8 * 1024**2):
         identities.setdefault(row["sha256"], []).append(row)
     deletions = []
     for group in identities.values():
-        group.sort(key=lambda r: (Path(r["root"]).name not in PROTECTED, r["path"]))
+        group.sort(key=lambda r: (Path(r["root"]).name not in protected, r["path"]))
         source = group[0]
         for target in group[1:]:
-            if Path(target["root"]).name in PROTECTED:
+            if Path(target["root"]).name in protected:
                 continue
             deletions.append({"target": target, "retained": source, "removed": False})
-    plan = {"created_utc": datetime.now(timezone.utc).isoformat(), "protected_runs": PROTECTED,
+    plan = {"created_utc": datetime.now(timezone.utc).isoformat(), "protected_runs": protected,
             "inventory_runs": len(rows), "hashed_files": len(hashed), "deletions": deletions,
             "logical_bytes": sum(r["target"]["bytes"] for r in deletions)}
+    if proof is not None:
+        plan['terminal_benchmark_proof'] = proof
     write_json(out, plan)
     print(json.dumps({"planned_files": len(deletions), "logical_bytes": plan["logical_bytes"]}), flush=True)
 
@@ -144,11 +156,17 @@ def apply_plan(plan_path, receipt_path):
     plan = json.loads(Path(plan_path).read_text())
     base = Path("/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1")
     entries = plan["deletions"]
+    protected = PROTECTED
+    if 'terminal_benchmark_proof' in plan:
+        roots = [row['root'] for e in entries for row in (e['target'], e['retained'])]
+        if terminal_benchmark_proof(roots) != plan['terminal_benchmark_proof']:
+            raise ValueError('formal acceptance identity changed')
+        protected = ()
     for e in entries:
         for row in (e["target"], e["retained"]):
             if Path(row["root"]).parent != base or "20261010" not in Path(row["root"]).name:
                 raise ValueError("plan outside dated calibration scope")
-        if Path(e["target"]["root"]).name in PROTECTED or e["target"]["sha256"] != e["retained"]["sha256"]:
+        if Path(e["target"]["root"]).name in protected or e["target"]["sha256"] != e["retained"]["sha256"]:
             raise ValueError("protected target or unequal counterpart")
     no_references(e["target"]["path"] for e in entries)
     unique = {r["path"]: r for e in entries for r in (e["target"], e["retained"])}
@@ -272,9 +290,10 @@ if __name__ == "__main__":
     p.add_argument("--plan", type=Path)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--minimum-bytes", type=int, default=8 * 1024**2)
+    p.add_argument('--terminal-benchmarks', action='store_true')
     a = p.parse_args()
     if a.mode == "plan":
-        make_plan(a.inventory, a.out, a.minimum_bytes)
+        make_plan(a.inventory, a.out, a.minimum_bytes, a.terminal_benchmarks)
     elif a.mode == "apply":
         apply_plan(a.plan, a.out)
     else:

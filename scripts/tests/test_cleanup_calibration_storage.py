@@ -11,6 +11,20 @@ spec.loader.exec_module(cleanup)
 
 
 class CleanupGuards(unittest.TestCase):
+    def test_terminal_benchmarks_require_formal_acceptance(self):
+        import sys
+        sys.path.insert(0, str(Path(__file__).parents[1]))
+        import cleanup_completed_calibration_hot as terminal
+        root = '/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/' + cleanup.PROTECTED[0]
+        with patch.object(terminal, 'terminal_proof', side_effect=ValueError('not accepted')):
+            with self.assertRaises(ValueError):
+                cleanup.terminal_benchmark_proof([root])
+
+    def test_terminal_benchmarks_preserve_immutable_full_sources(self):
+        root = '/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z'
+        with self.assertRaises(ValueError):
+            cleanup.terminal_benchmark_proof([root])
+
     def test_changed_file_is_rejected(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d).resolve()
