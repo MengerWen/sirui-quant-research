@@ -1,0 +1,270 @@
+"""Canonical coverage, priority order and durable per-source factor receipts."""
+from __future__ import annotations
+
+from datetime import date
+import json
+from pathlib import Path
+
+from .formal_model328_manifest import content_hash, source_columns, SOURCE_COUNTS
+from .ml.artifacts import atomic_write_json, sha256_file
+from .prescreen_runtime import publish_file
+
+SOURCES = tuple(SOURCE_COUNTS)
+FATAL_FAILURES = frozenset({"oom", "guard", "watchdog", "global_contract", "database", "trading_window", "performance"})
+
+
+def ordered_dates(canonical, priority):
+    canonical, priority = tuple(canonical), tuple(priority)
+    if not canonical or canonical != tuple(sorted(set(canonical))):
+        raise ValueError("canonical dates must be sorted and unique")
+    for day in (*canonical, *priority):
+        if date.fromisoformat(day).isoformat() != day:
+            raise ValueError("date must be canonical ISO text")
+    if len(priority) != len(set(priority)) or not set(priority) <= set(canonical):
+        raise ValueError("priority dates are duplicated or outside canonical coverage")
+    return priority + tuple(day for day in canonical if day not in priority)
+
+
+def load_priority_dates(path):
+    raw = Path(path).read_text(encoding="utf-8")
+    value = json.loads(raw) if raw.lstrip().startswith(("[", "{")) else raw.splitlines()
+    if isinstance(value, dict):
+        value = value["priority_dates"]
+    if not isinstance(value, list) or any(not isinstance(day, str) for day in value):
+        raise ValueError("priority file must contain a date list")
+    return tuple(value)
+
+
+def apply_plan_priority(plans, priority, canonical):
+    order = ordered_dates(canonical, priority)
+    positions = {day: i for i, day in enumerate(order)}
+    if any(plan.date not in positions for plan in plans):
+        raise ValueError("query plan date lies outside canonical coverage")
+    return sorted(plans, key=lambda plan: positions[plan.date])
+
+
+class ReceiptStore:
+    """Publish data before the commit marker; resume rechecks bytes and scope."""
+    def __init__(self, root, hot_root, identity, manifest, *, publisher=None):
+        self.root, self.hot_root = Path(root).resolve(), Path(hot_root).resolve()
+        if self.root == self.hot_root or self.root in self.hot_root.parents or self.hot_root in self.root.parents:
+            raise ValueError("hot receipts and durable results must be disjoint")
+        self.identity, self.manifest, self.publisher = identity, manifest, publisher
+        self.identity_hash = content_hash(identity)
+
+    def _hash(self, path):
+        return self.publisher.readback_sha256(path) if self.publisher else sha256_file(Path(path))
+
+    def write_json(self, relative, document):
+        relative = Path(relative)
+        target = (self.root / relative).resolve()
+        if self.root not in target.parents:
+            raise ValueError("receipt target escapes run root")
+        local = self.hot_root / relative
+        atomic_write_json(local, document)
+        return publish_file(local, target, object_publication=self.publisher)
+
+    def _base(self, day, source):
+        if day not in self.identity["canonical_dates"] or source not in (*SOURCES, "model328"):
+            raise ValueError("receipt date/source lies outside run identity")
+        return Path("day_receipts") / day / source
+
+    def state(self, day, source, status, *, attempt, **detail):
+        if status not in {"pending", "running", "computed", "accepted", "failed"}:
+            raise ValueError("unknown source state")
+        if status == "accepted":
+            raise ValueError("accepted state requires a complete verified receipt")
+        return self.write_json(self._base(day, source) / "state.json", dict(date=day, source=source,
+            status=status, attempt=attempt, run_identity_sha256=self.identity_hash, **detail))
+
+    def validate_receipt(self, receipt):
+        day, source = receipt["date"], receipt["source"]
+        self._base(day, source)
+        if receipt.get("run_identity_sha256") != self.identity_hash or receipt.get("status") != "accepted":
+            raise ValueError("accepted source identity/status differs")
+        expected = ([item["model_column"] for item in self.manifest["features"]] if source == "model328"
+                    else list(source_columns(self.manifest, source)))
+        if receipt.get("columns") != expected or receipt.get("stock_keys_sha256") != self.identity["stock_keys_sha256"][day]:
+            raise ValueError("source columns or stock-day coverage differs")
+        artifacts = receipt.get("artifacts", [])
+        if not {"panel", "audit", "manifest"} <= {item["role"] for item in artifacts}:
+            raise ValueError("source receipt is missing panel/audit/manifest")
+        paths = []
+        for item in artifacts:
+            path = Path(item["path"]).resolve()
+            if self.root not in path.parents or self._hash(path) != item["sha256"]:
+                raise ValueError("source artifact path/hash differs")
+            paths.append(path)
+        if len(paths) != len(set(paths)):
+            raise ValueError("source receipt contains duplicate artifacts")
+        if receipt.get("business_correctness_passed") is not True or receipt.get("resource_passed") is not True:
+            raise ValueError("source correctness/resource acceptance is missing")
+        if source == "model328":
+            pressure = day in self.identity["priority_dates"]
+            seconds = receipt.get("business_wall_seconds")
+            if receipt.get("date_class") != ("pressure" if pressure else "ordinary") or not isinstance(seconds, (int, float)) or not 0 < seconds < float("inf"):
+                raise ValueError("merged day timing/classification differs")
+            if receipt.get("source_receipts") != {name: self.receipt_hash(day, name) for name in SOURCES}:
+                raise ValueError("merged day does not bind all four accepted sources")
+            if pressure:
+                if receipt.get("performance_target_kind") != "best_effort":
+                    raise ValueError("pressure day must use its fixed best-effort contract")
+            elif receipt.get("performance_passed") is not (seconds <= 300.):
+                raise ValueError("ordinary day performance result differs from 300-second limit")
+        return receipt
+
+    def accept(self, receipt):
+        receipt = self.validate_receipt(receipt)
+        base = self._base(receipt["date"], receipt["source"])
+        digest = self.write_json(base / "receipt.json", receipt)
+        self.write_json(base / "COMMIT.json", dict(receipt_sha256=digest, run_identity_sha256=self.identity_hash))
+        return digest
+
+    def load(self, day, source):
+        base = self.root / self._base(day, source)
+        marker = base / "COMMIT.json"
+        if not marker.is_file():
+            return None
+        document = json.loads(marker.read_text(encoding="utf-8"))
+        path = base / "receipt.json"
+        if document.get("run_identity_sha256") != self.identity_hash or self._hash(path) != document.get("receipt_sha256"):
+            raise ValueError("source commit marker hash/identity differs")
+        receipt = self.validate_receipt(json.loads(path.read_text(encoding="utf-8")))
+        if (receipt["date"], receipt["source"]) != (day, source):
+            raise ValueError("source receipt key differs")
+        return receipt
+
+    def receipt_hash(self, day, source):
+        if self.load(day, source) is None:
+            raise ValueError("source has no accepted commit")
+        return self._hash(self.root / self._base(day, source) / "receipt.json")
+
+
+def validate_performance_gate(gate, identity, *, read_receipt):
+    if gate.get("status") != "accepted" or gate.get("identity") != identity:
+        raise ValueError("performance gate identity/status differs")
+    samples = gate.get("ordinary_samples", {})
+    if len(samples) != 3:
+        raise ValueError("performance gate requires three ordinary sample dates")
+    for day, runs in samples.items():
+        if day in identity["priority_dates"] or day not in identity["canonical_dates"] or len(runs) < 3:
+            raise ValueError("ordinary sample classification or repetition count differs")
+        attempts = set()
+        for item in runs:
+            receipt = read_receipt(item)
+            if (receipt.get("date") != day or receipt.get("date_class") != "ordinary" or
+                    receipt.get("source") != "model328" or receipt.get("columns") != identity["model_columns"] or
+                    not receipt.get("business_correctness_passed") or not receipt.get("resource_passed") or
+                    not receipt.get("performance_passed") or not 0 < receipt.get("business_wall_seconds", float("inf")) <= 300. or
+                    receipt.get("identity") != identity or receipt.get("fresh_process") is not True or
+                    receipt.get("complete_business_timing") is not True or receipt.get("profile_instrumented") is not False or
+                    set(receipt.get("source_receipts", {})) != set(SOURCES)):
+                raise ValueError("ordinary sample is incomplete or exceeds 300 seconds")
+            attempt = receipt.get("attempt")
+            if not attempt or attempt in attempts:
+                raise ValueError("ordinary samples must use independent attempts")
+            attempts.add(attempt)
+    comparisons = gate.get("pressure_comparisons", {})
+    if set(comparisons) != set(identity["priority_dates"]):
+        raise ValueError("performance gate pressure comparisons are incomplete")
+    for day, item in comparisons.items():
+        if not item.get("output_equivalent") or not item.get("bottleneck_evidence"):
+            raise ValueError("pressure comparison lacks equivalence or optimization evidence")
+        for name in ("baseline", "optimized"):
+            receipt = read_receipt(item[name])
+            if (receipt.get("date") != day or receipt.get("source") != "model328" or
+                    receipt.get("date_class") != "pressure" or not receipt.get("business_correctness_passed") or
+                    not receipt.get("resource_passed") or not receipt.get("complete_business_timing") or
+                    receipt.get("columns") != identity["model_columns"] or not receipt.get("fresh_process") or
+                    receipt.get("profile_instrumented") is not False or
+                    set(receipt.get("source_receipts", {})) != set(SOURCES)):
+                raise ValueError("pressure comparison lacks a complete correct/resource-accepted day")
+            observed = receipt.get("identity", {})
+            if (observed.get("scientific_identity") != identity.get("scientific_identity") or
+                    observed.get("resource_configs") != identity.get("resource_configs") or
+                    (name == "optimized" and observed != identity)):
+                raise ValueError("pressure comparison scientific/resource identity differs")
+    return gate
+
+
+class FactorController:
+    def __init__(self, store, *, adapters, merge_day, attempt, performance_gate, read_gate_receipt):
+        if set(adapters) != set(SOURCES):
+            raise ValueError("factor controller requires all four source adapters")
+        validate_performance_gate(performance_gate, store.identity, read_receipt=read_gate_receipt)
+        self.store, self.adapters, self.merge_day, self.attempt = store, adapters, merge_day, attempt
+
+    def run(self, *, repair_dates=()):
+        failed, accepted, stopped = [], [], False
+        pressure = self.store.identity["priority_dates"]
+        dates = ordered_dates(self.store.identity["canonical_dates"], pressure)
+        if repair_dates:
+            if not set(repair_dates) <= set(dates) or len(set(repair_dates)) != len(repair_dates):
+                raise ValueError("repair dates lie outside the run or are duplicated")
+            dates = tuple(day for day in dates if day in repair_dates)
+        for day in dates:
+            if day not in pressure and any(self.store.load(p, "model328") is None for p in pressure):
+                break
+            existing = self.store.load(day, "model328")
+            if existing is not None and existing["date_class"] == "ordinary" and not existing["performance_passed"]:
+                failed.append(dict(date=day, source="model328", failure_kind="performance", attempt=self.attempt,
+                    reason="complete-day performance must be reaccepted after optimization"))
+                stopped = True
+                break
+            if existing is not None and (existing["date_class"] == "pressure" or existing["performance_passed"]):
+                accepted.append(day)
+                continue
+            day_failed = False
+            for source in SOURCES:
+                if self.store.load(day, source) is not None:
+                    continue
+                previous = self.store.root / self.store._base(day, source) / "state.json"
+                if previous.exists():
+                    state = json.loads(previous.read_text(encoding="utf-8"))
+                    if state.get("attempt") == self.attempt and state.get("status") in {"running", "computed", "failed"}:
+                        failed.append(dict(date=day, source=source, failure_kind="interrupted", attempt=self.attempt))
+                        day_failed = True
+                        continue
+                self.store.state(day, source, "running", attempt=self.attempt)
+                phase = "scoring"
+                try:
+                    receipt = self.adapters[source](day, self.attempt, self.store)
+                    self.store.state(day, source, "computed", attempt=self.attempt)
+                    phase = "acceptance"
+                    self.store.accept(receipt)
+                except Exception as error:
+                    kind = getattr(error, "failure_kind", "global_contract" if phase == "acceptance" else "date_local")
+                    failure = dict(date=day, source=source, attempt=self.attempt, failure_kind=kind,
+                                   error_type=type(error).__name__, error=str(error))
+                    self.store.state(day, source, "failed", **{k:v for k,v in failure.items() if k not in {"date", "source"}})
+                    failed.append(failure)
+                    day_failed = True
+                    if kind in FATAL_FAILURES:
+                        stopped = True
+                        break
+            if stopped:
+                break
+            if day_failed:
+                continue
+            try:
+                receipt = self.merge_day(day, self.attempt, self.store)
+                self.store.accept(receipt)
+            except Exception as error:
+                kind = getattr(error, "failure_kind", "global_contract")
+                failure = dict(date=day, source="model328", attempt=self.attempt, failure_kind=kind,
+                    error_type=type(error).__name__, error=str(error))
+                self.store.state(day, "model328", "failed", **{k:v for k,v in failure.items() if k not in {"date", "source"}})
+                failed.append(failure)
+                stopped = kind in FATAL_FAILURES
+                if stopped:
+                    break
+                continue
+            accepted.append(day)
+            if receipt["date_class"] == "ordinary" and not receipt["performance_passed"]:
+                failed.append(dict(date=day, source="model328", failure_kind="performance", attempt=self.attempt))
+                stopped = True
+                break
+        result = dict(accepted_dates=accepted, failures=failed, stopped=stopped,
+                      complete=not failed and all(self.store.load(day, "model328") is not None for day in self.store.identity["canonical_dates"]))
+        self.store.write_json(Path("attempts") / self.attempt / "result.json", result)
+        return result

@@ -104,6 +104,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 materialized_day_limit=args.materialized_day_limit, worker_internal_threads=1,
                 resume=args.resume, phase="evaluation", output_root=args.output_root, preregister_path=registry_path,
                 feature_manifest_path=getattr(args, "feature_manifest", None),
+                priority_dates=tuple(day for day in getattr(args, "priority_dates", ()) if day in dates),
                 frozen_parameters_by_window={window.window_id: args.runtime_parameters},
                 candidate_gate_configs_by_window={window.window_id: gate.gate},
                 frozen_gate_bundle_hashes_by_window={window.window_id: gate.bundle_sha256},
@@ -186,6 +187,10 @@ def run(args):
     if include_sse:
         args.exchange='XSHG'
     dates = [args.date] if args.date else runtime["kernel_calibration"]["dates"]
+    if getattr(args, "priority_dates_file", None):
+        from algobench.formal_factor_run_schedule import load_priority_dates, ordered_dates
+        args.priority_dates = load_priority_dates(args.priority_dates_file)
+        ordered_dates(runtime["kernel_calibration"]["dates"], args.priority_dates)
     if (args.diagnostic_stock or getattr(args, "profile_stock", None)) and not args.date:
         raise ValueError("stock profiling requires an explicit date")
     variant = getattr(args, "execution_variant", "optimized")
@@ -232,6 +237,7 @@ def run(args):
         "dates": dates, "runtime_content_sha256": runtime["bundle_content_sha256"],
         "registry_sha256": hashlib.sha256(registry_path.read_bytes()).hexdigest(),
         "feature_manifest": effective.get("feature_manifest"),
+        "date_schedule": effective.get("date_schedule"),
         "config_sha256": hashlib.sha256(args.config.read_bytes()).hexdigest(),
         "resolved_base_config": effective["base_config"],
         "scheduler_settings": effective["scheduler_settings"],
@@ -323,6 +329,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--feature-manifest", type=Path, help="Frozen 328-input manifest selecting the 256 old outputs")
+    parser.add_argument("--priority-dates-file", type=Path, help="Execution priority; canonical coverage remains sorted")
     parser.add_argument("--runtime-parameters", type=Path, required=True)
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--scratch-root", type=Path, required=True)

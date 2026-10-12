@@ -1,0 +1,152 @@
+from copy import deepcopy
+import json
+from pathlib import Path
+
+import pytest
+
+from algobench.formal_factor_run_schedule import ReceiptStore, FactorController, SOURCES, validate_performance_gate
+from algobench.formal_model328_manifest import OLD_REGISTRY, load_feature_manifest, source_columns
+from algobench.ml.artifacts import sha256_file
+
+DATES = ["2024-01-02", "2024-01-03", "2024-01-04", "2024-01-05", "2024-01-08"]
+
+
+@pytest.fixture
+def setup(tmp_path):
+    manifest = load_feature_manifest(OLD_REGISTRY.parent.parent / "因子/algobench/configs/szse_model328_feature_manifest_v1.json")
+    identity = dict(canonical_dates=DATES, priority_dates=[DATES[1], DATES[0]],
+        scientific_identity={"frozen": "science"}, resource_configs={"workers": 12}, revision="test",
+        model_columns=[x["model_column"] for x in manifest["features"]],
+        stock_keys_sha256={day: day for day in DATES})
+    store = ReceiptStore(tmp_path / "durable", tmp_path / "hot", identity, manifest)
+    runs = {}
+    def sample(day, attempt):
+        return dict(date=day, source="model328", date_class="pressure" if day in identity["priority_dates"] else "ordinary",
+            columns=identity["model_columns"], identity=identity, attempt=attempt, fresh_process=True,
+            business_correctness_passed=True, resource_passed=True, complete_business_timing=True,
+            profile_instrumented=False, performance_passed=True, business_wall_seconds=250.,
+            source_receipts={name: name for name in SOURCES})
+    ordinary = {}
+    for day in DATES[2:]:
+        ordinary[day] = []
+        for i in range(3):
+            key = f"{day}-{i}"
+            ordinary[day].append(key)
+            runs[key] = sample(day, key)
+    pressure = {}
+    for day in identity["priority_dates"]:
+        pressure[day] = dict(baseline=day + "-base", optimized=day + "-opt", output_equivalent=True, bottleneck_evidence="measured")
+        for suffix in ("base", "opt"):
+            runs[day + "-" + suffix] = sample(day, day + "-" + suffix)
+            runs[day + "-" + suffix]["business_wall_seconds"] = 600.
+    gate = dict(status="accepted", identity=identity, ordinary_samples=ordinary, pressure_comparisons=pressure)
+    return store, gate, runs
+
+
+def artifact_receipt(store, day, source, attempt, *, seconds=100.):
+    artifacts = []
+    for role in ("panel", "audit", "manifest"):
+        path = store.root / source / day / (role + ".data")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"{source}/{day}/{role}", encoding="utf-8")
+        artifacts.append(dict(path=str(path), sha256=sha256_file(path), role=role))
+    receipt = dict(date=day, source=source, attempt=attempt, status="accepted",
+        run_identity_sha256=store.identity_hash, stock_keys_sha256=store.identity["stock_keys_sha256"][day],
+        columns=store.identity["model_columns"] if source == "model328" else list(source_columns(store.manifest, source)),
+        artifacts=artifacts, business_correctness_passed=True, resource_passed=True)
+    if source == "model328":
+        pressure = day in store.identity["priority_dates"]
+        receipt.update(date_class="pressure" if pressure else "ordinary", business_wall_seconds=seconds,
+            performance_target_kind="best_effort" if pressure else "300s", performance_passed=seconds <= 300.,
+            source_receipts={name: store.receipt_hash(day, name) for name in SOURCES})
+    return receipt
+
+
+def controller(setup, calls, *, failed=None, seconds=100., attempt="a"):
+    store, gate, runs = setup
+    def source(name):
+        def execute(day, current_attempt, current_store):
+            calls.append((day, name))
+            if (day, name) == failed:
+                raise RuntimeError("date-local failure")
+            return artifact_receipt(current_store, day, name, current_attempt)
+        return execute
+    return FactorController(store, adapters={name: source(name) for name in SOURCES},
+        merge_day=lambda day, attempt, store: artifact_receipt(store, day, "model328", attempt, seconds=seconds),
+        attempt=attempt, performance_gate=gate, read_gate_receipt=runs.__getitem__)
+
+
+def test_heavy_barrier_and_only_failed_source_is_repaired(setup):
+    calls = []
+    run = controller(setup, calls, failed=(DATES[1], "depth")).run()
+    assert not run["complete"]
+    assert all(day in DATES[:2] for day, _ in calls)
+    assert setup[0].load(DATES[0], "model328") is not None
+    repaired = []
+    result = controller(setup, repaired, attempt="repair").run()
+    assert result["complete"] and not result["failures"]
+    assert [pair for pair in repaired if pair[0] in DATES[:2]] == [(DATES[1], "depth")]
+    assert [pair[0] for pair in repaired][1::4] == DATES[2:]
+
+
+def test_half_commit_and_corrupted_artifact_are_never_reused(setup):
+    store = setup[0]
+    receipt = artifact_receipt(store, DATES[0], "old", "a")
+    base = store._base(DATES[0], "old")
+    store.write_json(base / "receipt.json", receipt)
+    assert store.load(DATES[0], "old") is None
+    store.accept(receipt)
+    Path(receipt["artifacts"][0]["path"]).write_text("changed", encoding="utf-8")
+    with pytest.raises(ValueError, match="artifact path/hash"):
+        store.load(DATES[0], "old")
+
+
+def test_resume_rejects_parameter_or_manifest_drift(setup):
+    store = setup[0]
+    store.accept(artifact_receipt(store, DATES[0], "old", "a"))
+    changed = deepcopy(store.identity)
+    changed["scientific_identity"]["frozen"] = "other"
+    another = ReceiptStore(store.root, store.hot_root, changed, store.manifest)
+    with pytest.raises(ValueError, match="commit marker"):
+        another.load(DATES[0], "old")
+
+
+def test_ordinary_timeout_preserves_correct_results_and_stops_dispatch(setup):
+    calls = []
+    result = controller(setup, calls, seconds=301.).run()
+    assert result["stopped"] and result["failures"][0]["failure_kind"] == "performance"
+    assert not any(day in DATES[3:] for day, _ in calls)
+    receipt = setup[0].load(DATES[2], "model328")
+    assert receipt["business_correctness_passed"] and not receipt["performance_passed"]
+    calls.clear()
+    assert controller(setup, calls, attempt="repair").run()["stopped"]
+    assert calls == []
+
+
+def test_pressure_above_300_seconds_is_correctly_accepted(setup):
+    calls = []
+    controller(setup, calls, seconds=600.).run(repair_dates=DATES[:2])
+    for day in DATES[:2]:
+        receipt = setup[0].load(day, "model328")
+        assert receipt["date_class"] == "pressure" and receipt["performance_target_kind"] == "best_effort"
+
+
+@pytest.mark.parametrize("kind", ["missing_source", "version", "timing", "slow", "repeat", "classification"])
+def test_gate_rejects_incomplete_or_changed_samples(setup, kind):
+    store, gate, runs = setup
+    sample = runs[gate["ordinary_samples"][DATES[2]][0]]
+    if kind == "missing_source": sample["source_receipts"].pop("depth")
+    elif kind == "version": sample["identity"] = {**store.identity, "revision": "changed"}
+    elif kind == "timing": sample["complete_business_timing"] = False
+    elif kind == "slow": sample["business_wall_seconds"] = 300.001
+    elif kind == "repeat": gate["ordinary_samples"][DATES[2]][1] = gate["ordinary_samples"][DATES[2]][0]
+    else: sample["date_class"] = "pressure"
+    with pytest.raises(ValueError):
+        validate_performance_gate(gate, store.identity, read_receipt=runs.__getitem__)
+
+
+def test_gate_accepts_exact_300_seconds_boundary(setup):
+    store, gate, runs = setup
+    for day, keys in gate["ordinary_samples"].items():
+        for key in keys: runs[key]["business_wall_seconds"] = 300.
+    assert validate_performance_gate(gate, store.identity, read_receipt=runs.__getitem__) is gate

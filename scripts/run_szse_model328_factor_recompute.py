@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Run the four-source SZSE model factor bank under its production gates."""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "因子/algobench/src"))
+from algobench.formal_factor_run_schedule import ReceiptStore, FactorController, SOURCES, ordered_dates, load_priority_dates
+from algobench.formal_model328_manifest import content_hash, load_feature_manifest
+from algobench.formal_raw_bank_startup import object_publication_settings
+from algobench.ml.artifacts import sha256_file
+
+
+def build_run_identity(preflight, manifest, priority, benchmark, resources, revision):
+    if preflight.get("status") != "accepted" or preflight.get("l2_sql_calls") != 0 or preflight.get("scoring_calls") != 0:
+        raise ValueError("complete read-only input preflight is required")
+    if preflight.get("content_sha256") != content_hash({k: v for k, v in preflight.items() if k != "content_sha256"}):
+        raise ValueError("input preflight content hash differs")
+    canonical = preflight["dates"]
+    ordered_dates(canonical, priority)
+    if len(canonical) != 601 or preflight.get("stock_days") != 1719612:
+        raise ValueError("full 601-date/stock-day coverage is required")
+    if (preflight["feature_manifest_sha256"] != manifest["content_sha256"] or
+            preflight["registry_hashes"] != manifest["registry_hashes"]):
+        raise ValueError("preflight model/source identity differs")
+    if (benchmark.get("priority_dates") != list(priority) or benchmark.get("canonical_dates_sha256") != content_hash(canonical)
+            or benchmark.get("content_sha256") != content_hash({k:v for k,v in benchmark.items() if k != "content_sha256"})
+            or not benchmark.get("selection_evidence")):
+        raise ValueError("benchmark date classification/evidence differs")
+    scientific = dict(input_preflight_content_sha256=preflight["content_sha256"],
+        feature_manifest_sha256=manifest["content_sha256"], registry_hashes=manifest["registry_hashes"],
+        runtime_content_sha256=preflight["runtime_content_sha256"], kernel_parameter_table=preflight["kernel_parameter_table"],
+        benchmark_dates_sha256=benchmark["content_sha256"])
+    return dict(schema_version="szse-model328-run-identity-v1", canonical_dates=canonical,
+        priority_dates=list(priority), scientific_identity=scientific, resource_configs=resources, revision=revision,
+        model_columns=[x["model_column"] for x in manifest["features"]],
+        stock_keys_sha256={x["date"]: x["codes_sha256"] for x in preflight["daily_coverage"]})
+
+
+def run(args):
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    if revision != args.expected_revision:
+        raise ValueError("deployed model328 business revision differs")
+    manifest = load_feature_manifest(args.feature_manifest)
+    preflight = json.loads(args.input_preflight.read_text(encoding="utf-8"))
+    benchmark = json.loads(args.benchmark_dates.read_text(encoding="utf-8"))
+    resources = json.loads(args.resource_config.read_text(encoding="utf-8"))
+    priority = load_priority_dates(args.priority_dates_file)
+    identity = build_run_identity(preflight, manifest, priority, benchmark, resources, revision)
+    publisher = object_publication_settings(args)
+    store = ReceiptStore(args.output_root, args.hot_root, identity, manifest, publisher=publisher)
+    path = args.output_root / "run_identity.json"
+    if path.exists():
+        if not args.resume or json.loads(path.read_text(encoding="utf-8")) != identity:
+            raise ValueError("model328 resume scientific/version/configuration identity differs")
+    elif args.resume:
+        raise ValueError("model328 resume requires an existing run identity")
+    elif args.output_root.exists() and any(args.output_root.iterdir()):
+        raise ValueError("new model328 run requires a new result directory")
+    from algobench.formal_model328_sources import source_adapters, merge_day
+    adapters = source_adapters(args, identity, manifest)
+    if set(adapters) != set(SOURCES):
+        raise ValueError("all four source adapters must accept the run configuration")
+    store.write_json("run_identity.json", identity)
+    store.write_json("schedule.json", dict(canonical_dates=identity["canonical_dates"], priority_dates=list(priority),
+        execution_dates=list(ordered_dates(identity["canonical_dates"], priority)), benchmark_dates_sha256=benchmark["content_sha256"]))
+    if args.preflight_only:
+        store.write_json("startup_preflight.json", dict(status="accepted", identity=identity,
+            source_adapters=list(adapters), l2_sql_calls=0, scoring_calls=0))
+        return 0
+    if args.performance_gate is None:
+        raise ValueError("production dispatch requires a verified performance gate")
+    gate = json.loads(args.performance_gate.read_text(encoding="utf-8"))
+    def read_gate_receipt(item):
+        path = Path(item["path"])
+        if sha256_file(path) != item["sha256"]:
+            raise ValueError("performance receipt file hash differs")
+        return json.loads(path.read_text(encoding="utf-8"))
+    result = FactorController(store, adapters=adapters, merge_day=merge_day(args), attempt=args.attempt,
+        performance_gate=gate, read_gate_receipt=read_gate_receipt).run(repair_dates=args.repair_date)
+    return 0 if result["complete"] else 1
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("feature-manifest", "input-preflight", "benchmark-dates", "priority-dates-file", "resource-config", "output-root", "scratch-root", "hot-root"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--expected-revision", required=True)
+    parser.add_argument("--attempt", required=True)
+    parser.add_argument("--performance-gate", type=Path)
+    parser.add_argument("--preflight-only", action="store_true")
+    parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--repair-date", action="append", default=[])
+    parser.add_argument("--object-publication-prefix")
+    parser.add_argument("--object-publication-mount", type=Path)
+    return run(parser.parse_args(argv))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

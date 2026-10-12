@@ -146,6 +146,9 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
     settings = resolve_scheduler_settings(cfg, args)
     binding = specs.evaluation("intraday_open5m_vwap0944_0945_v1")
     selected = [args.date] if args.date else dates
+    from .formal_factor_run_schedule import ordered_dates
+    priority = tuple(getattr(args, "priority_dates", ()))
+    ordered_dates(dates, priority)
     feature_identity = None
     if getattr(args, "feature_manifest", None):
         from .formal_model328_manifest import load_feature_manifest
@@ -156,6 +159,8 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
             "dependencies": dependency_inventory(load_count_proxy_registry(registry_path), manifest)}
     return {
         "feature_manifest": feature_identity,
+        "date_schedule": {"canonical_dates_sha256": list_identity(dates), "priority_dates": list(priority),
+            "execution_dates": list(ordered_dates(selected, tuple(day for day in priority if day in selected)))},
         "schema_version": "open5m-raw-bank-startup-v1",
         "base_config": {**file_identity(cfg.path), "loader_config_hash": cfg.config_hash,
             "resolved_lowlat_src": str(cfg.lowlat_src), "resolved_snapshot_src": str(cfg.snapshot_src),

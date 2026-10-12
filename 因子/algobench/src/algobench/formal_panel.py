@@ -3484,6 +3484,7 @@ def run_formal_windows(
     engines: Mapping[str, FormalFactorEngine] | None = None,
     preregister_path: str | Path = DEFAULT_FORMAL_FACTOR_PREREGISTER,
     feature_manifest_path: str | Path | None = None,
+    priority_dates: Sequence[str] = (),
     frozen_parameters_by_window: Mapping[str, str | Path | None] | None = None,
     candidate_gate_configs_by_window: (
         Mapping[str, CandidateGateConfig] | None
@@ -4158,6 +4159,9 @@ def run_formal_windows(
             ))
             for day in plan_days
         ]
+        if priority_dates:
+            from .formal_factor_run_schedule import apply_plan_priority
+            plans = apply_plan_priority(plans, priority_dates, requested_dates)
         settings = settings_factory(
             extract_workers=worker_count,
             compute_workers=compute_workers,
