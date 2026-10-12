@@ -90,6 +90,12 @@ def warm_worker():
     return os.getpid()
 
 
+def compute_factor_only_day(day, codes, settings, scratch, *, scheduler_factory=None):
+    """Use controller-selected dates under the model328 gate and resource contract."""
+    from algobench.formal_depth_source import compute_depth_day
+    return compute_depth_day(day, codes, settings, scratch, scheduler_factory=scheduler_factory)
+
+
 def run(args):
     import pandas as pd
     from algobench.config import load_config
@@ -123,9 +129,8 @@ def run(args):
             day_start=time.perf_counter()
             universe=load_formal_universe(reference,[day]); codes=tuple(sorted(universe.code.astype(str).unique()))
             if not codes or any(len(c)!=6 or c[0] not in '03' for c in codes): raise ValueError('invalid point-in-time XSHE universe')
-            plan=QueryPlan.create(day,codes,tables=('order','trade','cancel'),data_time_upper_bound=f'{day} 09:35:00',
-                columns_by_table=QUERY_COLUMNS,table_parallelism=runtime['table_parallelism'],order_by_code_only=True,
-                stream_query_shards_by_table=runtime['stream_query_shards_by_table'])
+            plan=QueryPlan.for_research(day,codes,tables=('order','trade','cancel'),data_time_upper_bound=f'{day} 09:35:00',
+                columns_by_table=QUERY_COLUMNS)
             identity=dict(date=day,codes=list(codes),revision=args.expected_revision,config_hash=config_hash,
                 registry_hash=depth_match_registry_hash(),resource_hash=stable_hash(runtime),universe_hash=stable_hash(codes),
                 input_identity=dict(database=os.environ.get('SIRUI_DB_NAME','l2'),source='Doris',cutoff=f'{day} 09:35:00',fresh=True))

@@ -142,9 +142,12 @@ def prepare_depth_match_kernels():
     prepare_event_prestate_kernel()
     def array(dtype,ndim=1):return types.Array(dtype,ndim,'A',readonly=True)
     b=array(types.int8);i=array(types.int64);f=array(types.float64)
-    _scan.compile((b,i,i,i,b,b,i,i,i,i,i,i,array(types.int64,2),types.int64))
+    scan_signature=(b,i,i,i,b,b,i,i,i,i,i,i,array(types.int64,2),types.int64)
+    if scan_signature not in _scan.overloads:_scan.compile(scan_signature)
     _scan.disable_compile()
-    _adjacent.compile((b,f,i,b,i,i));_adjacent.disable_compile()
+    adjacent_signature=(b,f,i,b,i,i)
+    if adjacent_signature not in _adjacent.overloads:_adjacent.compile(adjacent_signature)
+    _adjacent.disable_compile()
 
 
 def _canonical(frame: pd.DataFrame) -> CanonicalEventBlock:

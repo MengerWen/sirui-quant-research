@@ -145,6 +145,7 @@ def test_shared_input_only_compilation_preserves_numeric_projection():
         event(5,'09:30:00.010','trade',bid_id=4,ask_id=2,price_tick=101,qty=200)])
     expected=project_depth_match_events(rows,compact=False)
     prepare_depth_match_kernels()
+    prepare_depth_match_kernels()
     actual=project_depth_match_events(rows,canonical_ordered=True)
     pd.testing.assert_frame_equal(actual,expected)
     for a,b in zip(aggregate_depth_match(actual),aggregate_depth_match(expected)):

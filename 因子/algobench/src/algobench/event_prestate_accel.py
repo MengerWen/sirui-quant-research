@@ -41,7 +41,7 @@ def prepare_event_prestate_kernel() -> None:
     def array(dtype):
         return types.Array(dtype, 1, "A", readonly=True)
 
-    _compiled_replay.compile(
+    signature = (
         (array(types.int8), array(types.boolean), array(types.boolean))
         + (array(types.int64),) * 8
         + (array(types.int8),) * 2
@@ -49,6 +49,8 @@ def prepare_event_prestate_kernel() -> None:
         + (types.int64,) * 4
         + (types.boolean,)
     )
+    if signature not in _compiled_replay.overloads:
+        _compiled_replay.compile(signature)
     # All replay inputs are read-only numerically; accept contiguous and
     # strided views through this signature instead of specializing per worker.
     _compiled_replay.disable_compile()
