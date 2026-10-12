@@ -124,6 +124,53 @@ def test_complete_sample_binds_fresh_four_source_commit_and_guard_exit(setup, tm
             module.read_reference(reference)
 
 
+def test_finalize_reads_committed_metadata_from_object_publication(setup, tmp_path, monkeypatch):
+    import hashlib
+    from types import SimpleNamespace
+    import build_szse_model328_performance_gate as module
+    from algobench.prescreen_runtime import ObjectPublication
+    store = setup[0]
+    controller(setup, [], seconds=10.).run(repair_dates=[DATES[0]])
+    store.write_json("resource_history.json", dict(hot_staging_peak_bytes=1000,
+        hot_staging_limit_bytes=8*1024**3, samples=3, violation=None))
+    header = dict(fresh_process=True, dates=[DATES[0]], identity=store.identity, profile_instrumented=False,
+        cache_identity={"verified":True}, attempt="a", role="optimized", process_pid=123,
+        source_reuse=False, precomputed_inputs=False, hot_root=str(store.hot_root))
+    store.write_json("run_identity.json", store.identity)
+    store.write_json("benchmark_startup.json", header)
+    document = guard(600.)
+    document["git_revision"] = store.identity["revision"]
+    document["resource_usage"]["wall_seconds"] = 601.
+    guard_path = tmp_path / "guard.json"
+    guard_path.write_text(json.dumps(document))
+    snapshot = {str(p.resolve()): p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    def read_json(self, path, *, optional=False):
+        value = snapshot.get(str(Path(path).resolve()))
+        return None if value is None and optional else json.loads(value)
+    def upload(self, source, target):
+        snapshot[str(Path(target).resolve())] = Path(source).read_bytes()
+    monkeypatch.setattr(ObjectPublication, "read_json", read_json)
+    monkeypatch.setattr(ObjectPublication, "readback_sha256", lambda self, p:
+        hashlib.sha256(snapshot[str(Path(p).resolve())]).hexdigest())
+    monkeypatch.setattr(ObjectPublication, "upload", upload)
+    monkeypatch.setattr(module, "load_feature_manifest", lambda path: store.manifest)
+    monkeypatch.setattr(module, "object_publication_settings", lambda args:
+        ObjectPublication(str(tmp_path), "test/bucket"))
+    for path in tmp_path.rglob("*"):
+        if path.is_file():
+            path.unlink()
+    args = SimpleNamespace(run_root=store.root, guard_manifest=guard_path,
+        feature_manifest=tmp_path / "feature-manifest.json", output=store.root / "sample.json",
+        object_publication_prefix="test/bucket", object_publication_mount=tmp_path)
+    assert module.finalize(args) == 0
+    publisher = ObjectPublication(str(tmp_path), "test/bucket")
+    sample = publisher.read_json(args.output)
+    assert sample["business_wall_seconds"] == 600.
+    assert sample["guard"]["sha256"] == publisher.readback_sha256(guard_path)
+    assert sample["resource_history_sha256"] == publisher.readback_sha256(store.root / "resource_history.json")
+    assert not guard_path.exists()
+
+
 def test_date_classification_is_fixed_by_historical_load_before_new_results():
     path = Path(__file__).resolve().parents[3] / "scripts/build_szse_model328_benchmark_dates.py"
     spec = importlib.util.spec_from_file_location("model328_dates", path)

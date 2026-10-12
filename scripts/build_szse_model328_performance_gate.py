@@ -50,11 +50,13 @@ def read_reference(item):
 
 
 def finalize(args):
-    identity = json.loads((args.run_root / "run_identity.json").read_text())
-    header = json.loads((args.run_root / "benchmark_startup.json").read_text())
+    publisher = object_publication_settings(args)
+    read_json = publisher.read_json if publisher else lambda path: json.loads(Path(path).read_text())
+    identity = read_json(args.run_root / "run_identity.json")
+    header = read_json(args.run_root / "benchmark_startup.json")
     manifest = load_feature_manifest(args.feature_manifest)
-    store = ReceiptStore(args.run_root, header["hot_root"], identity, manifest, publisher=object_publication_settings(args))
-    guard = json.loads(args.guard_manifest.read_text())
+    store = ReceiptStore(args.run_root, header["hot_root"], identity, manifest, publisher=publisher)
+    guard = read_json(args.guard_manifest)
     result = complete_process_sample(store, header["dates"][0], header, guard, guard_path=args.guard_manifest)
     local = Path(header["hot_root"]) / "complete_process_sample.json"
     atomic_write_json(local, result)

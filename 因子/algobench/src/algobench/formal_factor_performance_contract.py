@@ -65,7 +65,7 @@ def complete_process_sample(store, day, header, guard, *, guard_path):
         source_receipts=merged["source_receipts"], merged_receipt_sha256=store.receipt_hash(day, "model328"),
         artifacts=merged["artifacts"], output_root=str(store.root), hot_root=str(store.hot_root),
         process_pid=header["process_pid"], cache_identity=header["cache_identity"],
-        guard=dict(path=str(guard_path), sha256=sha256_file(guard_path)), resources=guard["resource_usage"],
+        guard=dict(path=str(guard_path), sha256=store._hash(guard_path)), resources=guard["resource_usage"],
         resource_history=history, resource_history_sha256=store._hash(store.root / "resource_history.json"),
         **({"object_publication": asdict(store.publisher)} if store.publisher else {}))
 
