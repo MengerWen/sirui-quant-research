@@ -175,6 +175,7 @@ def collect_evidence(
     excluded_formal_columns: set[str] | None = None,
     excluded_specification_ids: set[str] | None = None,
     telemetry_record: Mapping[str, object] | None = None,
+    manifest_reader=None,
 ) -> dict[str, object]:
     root = Path(output_root).expanduser().resolve()
     panel_path = formal_panel_shard_path(root, date, window_token=window_token)
@@ -192,7 +193,7 @@ def collect_evidence(
 
         if telemetry_record.get("date") != date:
             raise ValueError("day manifest differs from the requested date")
-        telemetry = resolve_day_manifest(telemetry_record)
+        telemetry = (manifest_reader or resolve_day_manifest)(telemetry_record)
         reference = telemetry_record.get("manifest_reference")
         if reference:
             telemetry_path = Path(reference["path"])

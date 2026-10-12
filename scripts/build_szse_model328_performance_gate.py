@@ -80,14 +80,17 @@ def scientific_audits(sample):
         raise ValueError("scientific audit requires one committed day manifest")
     record = records[0]
     with TemporaryDirectory(prefix="model328-scientific-audit-") as temporary:
-        if publisher and "manifest_reference" in record:
-            reference = record["manifest_reference"]
-            path = Path(temporary) / Path(reference["path"]).name
-            publisher.stage_verified(reference["path"], path,
-                expected_sha256=reference["sha256"], maximum_bytes=512 * 1024 * 1024)
-            record = {**record, "manifest_reference": {**reference, "path": str(path)}}
+        def read_manifest(bound):
+            from algobench.formal_panel import resolve_day_manifest
+            if publisher and "manifest_reference" in bound:
+                reference = bound["manifest_reference"]
+                path = Path(temporary) / Path(reference["path"]).name
+                publisher.stage_verified(reference["path"], path,
+                    expected_sha256=reference["sha256"], maximum_bytes=512 * 1024 * 1024)
+                bound = {**bound, "manifest_reference": {**reference, "path": str(path)}}
+            return resolve_day_manifest(bound)
         evidence = collect_evidence(old_root, date=sample["date"], window_token="win_0930_0935",
-                                    telemetry_record=record)
+                                    telemetry_record=record, manifest_reader=read_manifest)
     result = {key:evidence[key] for key in ("exactness", "candidate_hash", "replacement_ids", "calibration", "label_boundary_counts")}
     for name in SOURCES[1:]:
         frame = pd.read_parquet(next(item["path"] for item in receipts[name]["artifacts"] if item["role"] == "audit"))

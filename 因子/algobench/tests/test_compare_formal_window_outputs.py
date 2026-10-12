@@ -82,6 +82,29 @@ def test_evidence_requires_the_requested_day_manifest(tmp_path: Path):
                                 telemetry_record={"date": "2024-01-03"})
 
 
+def test_staged_manifest_retains_its_durable_path_structure(tmp_path: Path):
+    from algobench.formal_panel import resolve_day_manifest
+    module = _load_script()
+    root = tmp_path / "durable"
+    _write_fixture(root)
+    path = formal_panel_telemetry_path(root, DAY, window_token=WINDOW_TOKEN)
+    record = {"date": DAY, "manifest_reference": {
+        "path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}}
+    expected = module.collect_evidence(root, date=DAY, window_token=WINDOW_TOKEN, telemetry_record=record)
+    staged = tmp_path / "local-staged.json"
+    staged.write_bytes(path.read_bytes())
+    path.unlink()
+    def reader(bound):
+        return resolve_day_manifest({**bound, "manifest_reference": {**bound["manifest_reference"], "path": str(staged)}})
+    actual = module.collect_evidence(root, date=DAY, window_token=WINDOW_TOKEN,
+        telemetry_record=record, manifest_reader=reader)
+    assert actual == expected
+    staged.write_text("{}")
+    with pytest.raises(ValueError, match="manifest hash"):
+        module.collect_evidence(root, date=DAY, window_token=WINDOW_TOKEN,
+            telemetry_record=record, manifest_reader=reader)
+
+
 def _write_fixture(
     root: Path,
     *,
