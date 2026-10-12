@@ -385,6 +385,25 @@ def test_publication_readback_failure_preserves_committed_day_and_hot_evidence(s
     assert list((scratch / "day-bucket-publication").rglob("*.parquet"))
 
 
+def test_verified_bucket_staging_is_released_before_next_component(short_tmp_path, monkeypatch):
+    import algobench.formal_day_buckets as buckets
+    from algobench.prescreen_runtime import publish_file as publish
+    scratch, output = short_tmp_path / "s", short_tmp_path / "o"
+    fragments = _fragments(scratch, "bounded", "000001")
+    calls = []
+    def bounded_publish(source, target, **kwargs):
+        staged = list((scratch / "day-bucket-publication").rglob("*.parquet"))
+        assert staged == [source]
+        assert all(Path(fragment.path).is_file() for fragment in fragments)
+        calls.append(str(target))
+        return publish(source, target, **kwargs)
+    monkeypatch.setattr(buckets, "publish_file", bounded_publish)
+    merge_day_fragments(fragments, output_root=output, scratch_root=scratch, date=DAY,
+                        publication_workers=1)
+    assert len(calls) == len(fragments) and len(calls) > 1
+    assert not list((scratch / "day-bucket-publication").rglob("*.parquet"))
+
+
 def test_direct_day_publication_does_not_cache_absent_object_leaves(short_tmp_path, monkeypatch):
     from algobench.prescreen_runtime import ObjectPublication, sha256
     import shutil

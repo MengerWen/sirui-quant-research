@@ -255,6 +255,7 @@ def merge_day_fragments(
         staged = staged_root / relative
         staged.parent.mkdir(parents=True, exist_ok=True)
         pq.write_table(table, staged, compression="zstd")
+        encoded_bytes = staged.stat().st_size
         encoded = perf_counter()
         timings = dict(fragment_read_concat_seconds=read_finished-started,
             encode_seconds=encoded-read_finished)
@@ -279,12 +280,15 @@ def merge_day_fragments(
                 name=f"{kind}__{bucket:03d}",
                 relative_path=relative,
                 row_count=table.num_rows,
-                byte_size=int(target.stat().st_size),
+                byte_size=encoded_bytes,
                 logical_fingerprint=logical_fingerprint,
             )
         )
         publication_timings[component.name] = dict(timings, rows=table.num_rows,
             bytes=component.byte_size, total_seconds=perf_counter()-started)
+        # The target has already passed byte-for-byte readback. Source
+        # fragments remain available until the complete day manifest commits.
+        staged.unlink()
         return component, digest, staged
 
     try:
@@ -327,7 +331,7 @@ def merge_day_fragments(
         raise
 
     for _, _, staged in published:
-        staged.unlink()
+        staged.unlink(missing_ok=True)
     for directory in sorted({staged.parent for _, _, staged in published}):
         directory.rmdir()
     if published:
