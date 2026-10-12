@@ -86,18 +86,21 @@ def test_fixed_resource_config_sets_bounded_admission():
     assert settings.derived_publication_workers == 16
     assert settings.streaming_memory_budget_bytes == 80*1024**3
     assert settings.streaming_memory_bytes_per_input_row == 20000
+    assert resources()["f40_candidate_spool"] is False
     config = resources(); config["scheduler"]["compute_workers"] = 16
     with pytest.raises(ValueError, match="allocation"): module.resource_settings(config)
 
 
 @pytest.mark.parametrize("stage", ["runner", "audit"])
-def test_old_source_passes_resource_budgets_to_existing_execution_and_audit(tmp_path, monkeypatch, stage):
+@pytest.mark.parametrize("spool", [False, True])
+def test_old_source_passes_resource_budgets_to_existing_execution_and_audit(tmp_path, monkeypatch, stage, spool):
     instance, store = fixture(tmp_path, monkeypatch)
     instance.args = SimpleNamespace(feature_manifest=tmp_path / "features.json", scratch_root=tmp_path / "scratch")
     instance.preflight = dict(config=dict(path=str(tmp_path / "config.yaml")), python_runtime={})
     instance.runtime, instance.quote_root = tmp_path / "runtime.json", tmp_path / "quotes"
     instance.identity["revision"] = "a" * 40
     instance.resources["worker_reclaim_threshold_mib"] = 1536
+    instance.resources["f40_candidate_spool"] = spool
     instance.begin = lambda day: None
     import run_open5m_raw_bank
     class CapturedRunner(Exception):
@@ -108,6 +111,7 @@ def test_old_source_passes_resource_budgets_to_existing_execution_and_audit(tmp_
         assert args.release_worker_memory is True
         assert args.worker_reclaim_threshold_mib == 1536
         assert args.publication_workers == 16
+        assert args.f40_candidate_spool is spool
         if stage == "runner":
             raise CapturedRunner
     import build_open5m_raw_bank_acceptance
@@ -118,6 +122,13 @@ def test_old_source_passes_resource_budgets_to_existing_execution_and_audit(tmp_
     monkeypatch.setattr(build_open5m_raw_bank_acceptance, "build", capture_audit)
     with pytest.raises(CapturedRunner):
         instance.old(DAY, "first", store)
+
+
+@pytest.mark.parametrize("value", [0, 1, None, "false"])
+def test_resource_config_requires_boolean_f40_candidate_spool(value):
+    config = resources(); config["f40_candidate_spool"] = value
+    with pytest.raises(ValueError, match="candidate spool"):
+        module.resource_settings(config)
 
 
 @pytest.mark.parametrize("workers", [-1, 0, 13, True, 1.5, "12"])

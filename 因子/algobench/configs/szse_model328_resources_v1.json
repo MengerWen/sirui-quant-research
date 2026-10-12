@@ -21,5 +21,6 @@
   "release_worker_memory": true,
   "worker_reclaim_threshold_mib": 1536,
   "order_audit_workers": 12,
+  "f40_candidate_spool": false,
   "compress_day_manifests": true
 }

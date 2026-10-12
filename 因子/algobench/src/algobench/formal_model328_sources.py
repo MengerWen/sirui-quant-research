@@ -41,6 +41,8 @@ def resource_settings(resources):
     audit_workers = resources.get("order_audit_workers", min(4, settings.compute_workers))
     if type(audit_workers) is not int or not 1 <= audit_workers <= min(12, settings.quota.cpu_cores):
         raise ValueError("model328 order audit workers must be between one and twelve within the CPU quota")
+    if type(resources.get("f40_candidate_spool", True)) is not bool:
+        raise ValueError("model328 F40 candidate spool setting must be boolean")
     return settings
 
 
@@ -139,9 +141,11 @@ class ModelSources:
                 "--output-root", str(root), "--scratch-root", str(self.args.scratch_root / "old256" / day / attempt),
                 "--expected-revision", self.identity["revision"], "--date", day,
                 "--local-temp-root", str(hot / "temp"), "--local-spool-root", str(hot / "spool"),
-                "--local-derived-scratch", "--f40-candidate-spool",
+                "--local-derived-scratch",
                 "--compute-memory-budget-gib", str(scheduler["streaming_memory_budget_bytes"] // 1024**3),
                 "--compute-memory-bytes-per-input-row", str(scheduler["streaming_memory_bytes_per_input_row"])]
+        if self.resources.get("f40_candidate_spool", True):
+            argv.append("--f40-candidate-spool")
         for argument, key in (("extract-workers", "extract_workers"), ("compute-workers", "compute_workers"),
                               ("compute-queue-depth", "compute_queue_depth"), ("parser-threads", "parser_threads_per_stream"),
                               ("materialized-day-limit", "materialized_day_limit"), ("publication-workers", "derived_publication_workers")):
