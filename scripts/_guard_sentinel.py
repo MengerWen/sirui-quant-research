@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -44,6 +45,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--ready-file", type=Path, required=True)
     parser.add_argument("--start-file", type=Path, required=True)
     parser.add_argument("--release-file", type=Path, required=True)
+    parser.add_argument("--command-timing-file", type=Path)
     parser.add_argument("--start-timeout", type=float, default=30.0)
     parser.add_argument("--timeout", type=float, default=600.0)
     parser.add_argument("--guard-pid", type=int)
@@ -64,8 +66,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not args.start_file.exists():
         _atomic_write(args.exit_code_file, "125\n")
         return 125
+    command_start = active_monotonic()
+    raw_start, start_epoch = time.monotonic(), time.time()
     completed = subprocess.run(_oom_preferred_command(command), check=False)
+    raw_end, end_epoch = time.monotonic(), time.time()
+    command_end = active_monotonic()
     returncode = _normalise_returncode(completed.returncode)
+    if args.command_timing_file:
+        _atomic_write(args.command_timing_file, json.dumps(dict(
+            schema_version="guard-business-command-timing-v1", command=command, exit_code=returncode,
+            start_epoch=start_epoch, end_epoch=end_epoch, raw_wall_seconds=raw_end-raw_start,
+            active_wall_seconds=command_end-command_start,
+            boundary="before child process creation through command exit; active clock excludes confirmed trading freezes")) + "\n")
     _atomic_write(args.exit_code_file, f"{returncode}\n")
 
     deadline = active_monotonic() + args.timeout

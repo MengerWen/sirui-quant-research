@@ -1510,6 +1510,7 @@ def _run_systemd(
         ready_file = temporary / "ready"
         start_file = temporary / "start"
         release_file = temporary / "release"
+        command_timing_file = temporary / "command-timing.json"
         sentinel_argv = [
             sys.executable,
             str(SENTINEL),
@@ -1521,6 +1522,8 @@ def _run_systemd(
             str(start_file),
             "--release-file",
             str(release_file),
+            "--command-timing-file",
+            str(command_timing_file),
             "--timeout",
             "600",
             "--guard-pid",
@@ -1762,6 +1765,8 @@ def _run_systemd(
                 "exit_code": exit_code,
                 "sentinel_exit_code": sentinel_exit_code,
                 "killed_by_guard": False,
+                "business_command_timing": (json.loads(command_timing_file.read_text())
+                                            if command_timing_file.is_file() else None),
                 "scope_memory_peak_bytes": snapshot[
                     "scope_memory_peak_bytes"
                 ],
@@ -2070,6 +2075,7 @@ def _merge_outcome(manifest: dict[str, Any], outcome: dict[str, Any]) -> None:
             "mode": outcome["mode"],
             "exit_code": outcome["exit_code"],
             "sentinel_exit_code": outcome["sentinel_exit_code"],
+            "business_command_timing": outcome.get("business_command_timing"),
             "killed_by_guard": outcome["killed_by_guard"],
             "scope_memory_peak_bytes": outcome["scope_memory_peak_bytes"],
             "peak_source": outcome["peak_source"],
