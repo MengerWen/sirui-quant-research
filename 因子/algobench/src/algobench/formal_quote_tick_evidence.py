@@ -370,6 +370,7 @@ def build_formal_quote_tick_daily_validations(
     target_dates: Sequence[str],
     *,
     query_runner: Callable[[str], pd.DataFrame] | None = None,
+    daily_bar_provider: Callable[[str, str, Sequence[str]], pd.DataFrame] | None = None,
     rqdata_loader: (
         Callable[[Sequence[str]], RQDataTickSizeEvidence] | None
     ) = None,
@@ -434,9 +435,21 @@ def build_formal_quote_tick_daily_validations(
     start = (
         pd.Timestamp(dates[0]).date() - timedelta(days=int(history_calendar_days))
     ).isoformat()
-    sql = l1_io.sql_daily_bar(start=start, end=dates[-1])
-    runner = query_runner or l1_io.run_l1_query
-    bars = runner(sql).copy()
+    if daily_bar_provider is not None:
+        if query_runner is not None:
+            raise ValueError("quote validation requires one daily-bar source")
+        bars = daily_bar_provider(start, dates[-1], sorted(days.code.unique())).copy()
+        query_evidence = bars.attrs.get("bounded_query_evidence")
+        if not query_evidence or query_evidence.get("policy") != "single-date-code-range-v1":
+            raise ValueError("quote daily-bar provider requires bounded source evidence")
+        import json
+        query_sha256 = hashlib.sha256(json.dumps(query_evidence, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    else:
+        sql = l1_io.sql_daily_bar(start=start, end=dates[-1])
+        runner = query_runner or l1_io.run_l1_query
+        bars = runner(sql).copy()
+        query_evidence = None
+        query_sha256 = hashlib.sha256(sql.encode("utf-8")).hexdigest()
     required_bars = {
         "order_book_id",
         "date",
@@ -582,7 +595,6 @@ def build_formal_quote_tick_daily_validations(
     )
     bar_row_counts = bars.groupby("code", sort=False).size().to_dict()
 
-    query_sha256 = hashlib.sha256(sql.encode("utf-8")).hexdigest()
     payloads: dict[str, dict[str, object]] = {}
     for target in dates:
         expected_codes = tuple(
@@ -723,6 +735,7 @@ def build_formal_quote_tick_daily_validations(
                 "daily_bar_history_start": start,
                 "daily_bar_history_end": target,
                 "daily_bar_query_sha256": query_sha256,
+                **({"bounded_query_evidence": query_evidence} if query_evidence is not None else {}),
                 "daily_bar_history_row_count": int(
                     sum(
                         int(bar_row_counts.get(code, 0))

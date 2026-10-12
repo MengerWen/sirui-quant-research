@@ -20,6 +20,11 @@ def load_cached_quote_tick_validations(universe, dates, *, root, window_token):
     """Counters retain source scope; membership and hashes certify the subset."""
     result = {}
     for day in dates:
+        szse_manifest = Path(root) / 'XSHE' / day / 'quote-reference.json'
+        if szse_manifest.is_file():
+            selected = universe.loc[universe.date.astype(str).eq(day)]
+            result[day] = _load_szse_reference_validation(szse_manifest, selected, day)
+            continue
         sse_manifest=Path(root)/'XSHG'/day/'quote-reference.json'
         selected=universe.loc[universe.date.astype(str).eq(day)]
         if not selected.empty and 'exchange' in selected and selected.exchange.astype(str).eq('XSHG').all():
@@ -61,6 +66,48 @@ def load_cached_quote_tick_validations(universe, dates, *, root, window_token):
         payload['validation_hash'] = _payload_hash(payload)
         result[day] = payload
     return result
+
+
+def _load_szse_reference_validation(path, selected, day):
+    raw = path.read_bytes()
+    document = json.loads(raw)
+    source = document['quote_tick_daily_validation']
+    codes = sorted(selected.code.astype(str).unique())
+    if (document.get('schema_version') != 'szse-quote-tick-reference-v1' or document.get('exchange') != 'XSHE' or
+            document.get('date') != day or not codes or document.get('expected_codes') != codes or
+            source.get('status') != 'passed' or source.get('failures') or source.get('target_date') != day or
+            source.get('expected_stock_count') != len(codes) or source.get('validation_hash') != _payload_hash(source)):
+        raise ValueError('cached XSHE quote reference membership/date/hash/status differs')
+    proof_path = Path(document['source_proof']['path'])
+    proof_raw = proof_path.read_bytes()
+    proof = json.loads(proof_raw)
+    if (hashlib.sha256(proof_raw).hexdigest() != document['source_proof']['sha256'] or
+            proof.get('status') != 'accepted' or proof.get('policy') != 'single-date-code-range-v1' or
+            source.get('source_evidence', {}).get('bounded_query_evidence', {}).get('source_proof_sha256') != document['source_proof']['sha256']):
+        raise ValueError('cached XSHE bounded source proof differs')
+    result = dict(source)
+    result['source_evidence'] = {**source['source_evidence'], 'cached_source_manifest': str(path),
+        'cached_source_manifest_sha256': hashlib.sha256(raw).hexdigest(), 'selected_codes': codes}
+    result['validation_hash'] = _payload_hash(result)
+    return result
+
+
+def validate_szse_quote_reference_inputs(root):
+    """Check the complete raw L1 evidence once during full input preflight."""
+    proof_path = Path(root) / 'source-proof.json'
+    if not proof_path.is_file():
+        return None
+    proof = json.loads(proof_path.read_text())
+    manifest_path = Path(proof['collection_manifest']['path'])
+    raw = manifest_path.read_bytes()
+    if proof.get('status') != 'accepted' or hashlib.sha256(raw).hexdigest() != proof['collection_manifest']['sha256']:
+        raise ValueError('quote source collection manifest hash/status differs')
+    collection = json.loads(raw)
+    for item in collection['artifacts']:
+        if hashlib.sha256(Path(item['path']).read_bytes()).hexdigest() != item['sha256']:
+            raise ValueError('quote raw L1 evidence file changed')
+    return dict(path=str(proof_path), sha256=hashlib.sha256(proof_path.read_bytes()).hexdigest(),
+                raw_input_file_count=len(collection['artifacts']), collection_manifest_sha256=proof['collection_manifest']['sha256'])
 
 
 def _load_sse_reference_validation(path,selected,day):

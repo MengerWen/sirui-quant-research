@@ -11,7 +11,7 @@ from .formal_grouped_kernel_parameters import table_from_reference
 from .formal_model328_manifest import content_hash, load_feature_manifest
 from .formal_raw_bank_startup import file_identity, python_runtime_identity
 from .formal_reference import load_formal_dates, load_formal_universe
-from .formal_quote_tick_cache import load_cached_quote_tick_validations
+from .formal_quote_tick_cache import load_cached_quote_tick_validations, validate_szse_quote_reference_inputs
 from .formal_runtime_v2 import validate_runtime_parameters_v2
 from .grouped_calibration_precheck import KERNELS
 from .paths import rqdata_batch_manifest_path
@@ -49,6 +49,7 @@ def build_input_preflight(*, config, feature_manifest, dates_file, runtime_param
     if table.manifest["stock_days"] != 1719612:
         raise ValueError("full parameter table stock-day coverage differs")
     coverage, quote_sources = [], []
+    quote_input_identity = validate_szse_quote_reference_inputs(quote_tick_validation_root)
     for day in dates:
         universe = load_formal_universe(cfg, [day])
         codes = sorted(universe.code.astype(str).tolist())
@@ -78,6 +79,7 @@ def build_input_preflight(*, config, feature_manifest, dates_file, runtime_param
         kernel_parameter_table=reference, l1_manifest=file_identity(rqdata_batch_manifest_path(cfg.output_root)),
         dates=dates, stock_days=1719612, daily_coverage=coverage, quote_sources=quote_sources,
         quote_tick_validation_root=str(Path(quote_tick_validation_root).resolve()),
+        quote_input_identity=quote_input_identity,
         python_runtime=python_runtime_identity(python_runtime_manifest),
         research_query_policy="single-day-code-range-v1", account_sql_lock="/tmp/sirui-doris-sql-<uid>.lock")
     result["content_sha256"] = content_hash(result)
