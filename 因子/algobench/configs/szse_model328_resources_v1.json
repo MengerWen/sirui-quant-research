@@ -18,5 +18,6 @@
   "watchdog_check_seconds": 30,
   "date_slots": 1,
   "release_worker_memory": true,
+  "worker_reclaim_threshold_mib": 1536,
   "compress_day_manifests": true
 }

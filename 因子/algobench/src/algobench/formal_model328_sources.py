@@ -32,6 +32,10 @@ def resource_settings(resources):
     settings = SchedulerSettings(ResourceQuota(resources["cpu_cores"], resources["memory_gib"]), **resources["scheduler"])
     if settings.extract_workers != 1 or settings.parser_threads_per_stream != 4 or settings.compute_workers > 12:
         raise ValueError("model328 mixed extraction/compute allocation exceeds 16 cores")
+    threshold = resources.get("worker_reclaim_threshold_mib", 0)
+    if (type(threshold) is not int or not 0 <= threshold <= resources["memory_gib"] * 1024
+            or threshold and not resources.get("release_worker_memory")):
+        raise ValueError("model328 worker reclaim threshold requires enabled release within the memory budget")
     return settings
 
 
@@ -138,6 +142,8 @@ class ModelSources:
             argv.extend(["--" + argument, str(scheduler[key])])
         for option in ("compress_day_manifests", "release_worker_memory"):
             if self.resources[option]: argv.append("--" + option.replace("_", "-"))
+        if self.resources.get("worker_reclaim_threshold_mib", 0):
+            argv.extend(["--worker-reclaim-threshold-mib", str(self.resources["worker_reclaim_threshold_mib"])])
         if store.publisher:
             argv.extend(["--object-publication-prefix", store.publisher.prefix, "--object-publication-mount", store.publisher.mount_root])
         dependency = self.preflight["python_runtime"].get("dependency_copy")

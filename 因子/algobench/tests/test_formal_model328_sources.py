@@ -88,6 +88,39 @@ def test_fixed_resource_config_sets_bounded_admission():
     with pytest.raises(ValueError, match="allocation"): module.resource_settings(config)
 
 
+def test_old_source_passes_threshold_reclaim_to_the_existing_runner(tmp_path, monkeypatch):
+    instance, store = fixture(tmp_path, monkeypatch)
+    instance.args = SimpleNamespace(feature_manifest=tmp_path / "features.json", scratch_root=tmp_path / "scratch")
+    instance.preflight = dict(config=dict(path=str(tmp_path / "config.yaml")), python_runtime={})
+    instance.runtime, instance.quote_root = tmp_path / "runtime.json", tmp_path / "quotes"
+    instance.identity["revision"] = "a" * 40
+    instance.resources["worker_reclaim_threshold_mib"] = 1536
+    instance.begin = lambda day: None
+    import run_open5m_raw_bank
+    class CapturedRunner(Exception):
+        pass
+    def capture(args):
+        assert args.release_worker_memory is True
+        assert args.worker_reclaim_threshold_mib == 1536
+        raise CapturedRunner
+    monkeypatch.setattr(run_open5m_raw_bank, "run", capture)
+    with pytest.raises(CapturedRunner):
+        instance.old(DAY, "first", store)
+
+
+@pytest.mark.parametrize("threshold", [-1, 1.5, True, "1536", 102401])
+def test_resource_config_rejects_invalid_reclaim_threshold(threshold):
+    config = resources(); config["worker_reclaim_threshold_mib"] = threshold
+    with pytest.raises(ValueError, match="reclaim threshold"):
+        module.resource_settings(config)
+
+
+def test_resource_config_requires_release_for_threshold_reclaim():
+    config = resources(); config["release_worker_memory"] = False
+    with pytest.raises(ValueError, match="reclaim threshold"):
+        module.resource_settings(config)
+
+
 def test_receipt_readback_uses_object_records_without_a_mount_cache(tmp_path, monkeypatch):
     _, store = fixture(tmp_path, monkeypatch)
     class Publisher:
