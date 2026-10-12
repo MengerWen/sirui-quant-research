@@ -1037,6 +1037,7 @@ def _run_multiwindow(
     build_labels=False,
     retain_full_day_manifests=True,
     compress_day_manifests=False,
+    day_finalizer=None,
 ):
     import algobench.formal_panel as panel_module
 
@@ -1078,6 +1079,7 @@ def _run_multiwindow(
         build_labels=build_labels,
         retain_full_day_manifests=retain_full_day_manifests,
         compress_day_manifests=compress_day_manifests,
+        day_finalizer=day_finalizer,
         formal_label_price_batch=(
             _formal_price_batch() if build_labels else None
         ),
@@ -1179,6 +1181,32 @@ def test_multiwindow_runner_shares_query_and_finalizes_in_config_order(
     )
     assert not (tmp_path / "pair_candidates").exists()
     assert not (tmp_path / ".pair-candidate-staging").exists()
+
+
+def test_day_finalizer_reads_live_payloads_before_scheduler_release(tmp_path, monkeypatch):
+    original = _MultiWindowScheduler.run
+    observed = []
+    def release_after_day(self, plans, *, manifest_path=None, on_day_complete=None):
+        run = original(self, plans, manifest_path=manifest_path, on_day_complete=on_day_complete)
+        for task in run.tasks:
+            task.payload = None
+        return run
+    monkeypatch.setattr(_MultiWindowScheduler, "run", release_after_day)
+    def finalize(date_record, tasks, settings):
+        assert date_record.date == DAY1 and all(task.payload is not None for task in tasks)
+        assert formal_panel_shard_path(tmp_path, DAY1, window_token="win_0930_1030").is_file()
+        observed.append(tuple(task.consumer for task in tasks))
+    result, _ = _run_multiwindow(tmp_path, monkeypatch, day_finalizer=finalize)
+    assert observed == [result.consumer_order]
+    assert all(task.payload is None for task in result.scheduler_run.tasks)
+
+
+def test_day_finalizer_failure_prevents_complete_run_commit(tmp_path, monkeypatch):
+    def finalize(*args):
+        raise RuntimeError("auxiliary source validation failed")
+    with pytest.raises(RuntimeError, match="auxiliary source validation"):
+        _run_multiwindow(tmp_path, monkeypatch, day_finalizer=finalize)
+    assert not list(tmp_path.glob("complete_manifest*.json"))
 
 
 def test_intraday_only_label_free_query_prunes_target_interval(

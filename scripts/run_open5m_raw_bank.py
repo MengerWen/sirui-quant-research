@@ -99,6 +99,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 universe_loader=(partial(load_formal_universe,
                     exchanges=('XSHG',)) if getattr(args, 'exchange', 'XSHE') == 'XSHG' else None),
                 settings_factory=raw_bank_settings_factory(args),
+                day_finalizer=getattr(args, '_day_finalizer', None),
                 evaluation_ids=["intraday_open5m_vwap0944_0945_v1"], start=dates[0], end=dates[-1], dates=dates,
                 workers=args.extract_workers, compute_workers=args.compute_workers,
                 compute_queue_depth=args.compute_queue_depth, parser_threads_per_stream=args.parser_threads,
@@ -282,8 +283,6 @@ def run(args):
     result["runner_phase_seconds"] = {"startup_validation": phase_started-started}
     try:
         outcome = compute_panel(args, specs, window, dates, registry_path, gate, cfg=cfg, effective_config=effective)
-        if getattr(args, '_run_observer', None) is not None:
-            args._run_observer(outcome.scheduler_run)
         result["runner_phase_seconds"]["compute_panel"] = time.perf_counter()-phase_started
         phase_started = time.perf_counter()
         run_result = outcome.window_runs[window.window_id]
@@ -329,7 +328,7 @@ def run(args):
     return 0
 
 
-def main(argv=None, *, scheduler_factory=None, run_observer=None):
+def main(argv=None, *, scheduler_factory=None, day_finalizer=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--feature-manifest", type=Path, help="Frozen 328-input manifest selecting the 256 old outputs")
@@ -395,7 +394,7 @@ def main(argv=None, *, scheduler_factory=None, run_observer=None):
     parser.add_argument("--f40-candidate-spool", action="store_true",
         help="Replay exact large-graph candidates from run-owned local disk instead of recomputing them")
     args = parser.parse_args(argv)
-    args._scheduler_factory, args._run_observer = scheduler_factory, run_observer
+    args._scheduler_factory, args._day_finalizer = scheduler_factory, day_finalizer
     if args.worker_reclaim_threshold_mib and not args.release_worker_memory:
         parser.error("--worker-reclaim-threshold-mib requires --release-worker-memory")
     try:

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, replace
+from dataclasses import asdict
 import json
 from pathlib import Path
 import sys
@@ -180,13 +180,14 @@ class ModelSources:
             if missing_depth:
                 scheduler.register("depth24", DepthConsumer())
             return scheduler
-        def observe(run):
-            if run is None:
-                raise SourceFailure("shared factor stream has no scheduler evidence")
+        def finalize_auxiliary(date_record, day_tasks, settings):
+            from snapshot.scheduler import SchedulerRun
+            if date_record.date != day:
+                raise SourceFailure("shared factor stream date differs")
             from .formal_cancel_source import finalize_direction_day
             from .formal_depth_source import finalize_depth_day
             def source_run(name):
-                return replace(run, tasks=tuple(item for item in run.tasks if item.consumer == name))
+                return SchedulerRun(settings, (date_record,), tuple(item for item in day_tasks if item.consumer == name))
             seconds = perf_counter() - started
             if missing_directions:
                 panels, audits, accepted, measured = finalize_direction_day(day, self.codes(day),
@@ -200,7 +201,7 @@ class ModelSources:
                     query=query, business_wall_seconds=seconds)
                 measured["shared_raw_extraction"] = True
                 auxiliary["depth"] = (panel, audit, accepted, measured)
-        old_runner.main(argv, scheduler_factory=scheduler_factory, run_observer=observe)
+        old_runner.main(argv, scheduler_factory=scheduler_factory, day_finalizer=finalize_auxiliary)
         acceptance = accept_old(root, active_scope_resources=observe_scope_resources(),
             audit_workers=self.resources.get("order_audit_workers", min(4, scheduler["compute_workers"])),
             object_publication=store.publisher,

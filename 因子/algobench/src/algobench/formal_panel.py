@@ -3482,6 +3482,7 @@ def run_formal_windows(
     scheduler_factory=None,
     settings_factory=None,
     engines: Mapping[str, FormalFactorEngine] | None = None,
+    day_finalizer=None,
     preregister_path: str | Path = DEFAULT_FORMAL_FACTOR_PREREGISTER,
     feature_manifest_path: str | Path | None = None,
     priority_dates: Sequence[str] = (),
@@ -4422,6 +4423,10 @@ def run_formal_windows(
                 label_shard_paths[family_id].append(context["shard"])
                 label_manifests[family_id].append(label_manifest)
                 labels_finalized[family_id].add(day)
+
+            if day_finalizer is not None:
+                # The scheduler releases day payloads after this callback returns.
+                day_finalizer(date_record, day_tasks, settings)
 
         scheduler_run = _run_scheduler(
             scheduler,

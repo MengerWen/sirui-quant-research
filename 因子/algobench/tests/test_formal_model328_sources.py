@@ -177,12 +177,25 @@ def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, m
         def __init__(self, settings, **kwargs): self.settings = settings
         def register(self, name, handler): registrations[name] = handler
     monkeypatch.setattr(formal_raw_bank_startup, "raw_bank_scheduler_factory", lambda: Scheduler)
-    def old_main(argv, *, scheduler_factory, run_observer):
+    def old_main(argv, *, scheduler_factory, day_finalizer):
         settings = module.resource_settings(resources())
         scheduler_factory(settings, telemetry_sink=lambda row: None)
-        tasks = tuple(TaskRecord(name, DAY, code, "skipped_no_data", 0, 0., 0, ())
-                      for name in registrations for code in instance.codes(DAY))
-        run_observer(SchedulerRun(settings, (DateRecord(DAY, "done", 2, 0.),), tasks))
+        from test_formal_cancel_source import raw_input
+        from snapshot.scheduler import CodeDayInput
+        from algobench.formal_depth_source import empty_depth
+        _, original = raw_input()
+        frames = {name: getattr(original, name).copy() for name in ("order", "trade", "cancel")}
+        for frame in frames.values():
+            frame["data_time"] = pd.to_datetime(frame["data_time"]) + (pd.Timestamp(DAY) - pd.Timestamp(original.date))
+        raw = CodeDayInput(DAY, "000001", **frames)
+        tasks = []
+        for name, handler in registrations.items():
+            payload = handler(raw).payload if name == "cancel_directions" else empty_depth(DAY, raw.code)
+            tasks.append(TaskRecord(name, DAY, raw.code, "done", raw.input_rows, .1, 0, (), payload=payload))
+            tasks.append(TaskRecord(name, DAY, "000002", "skipped_no_data", 0, 0., 0, ()))
+        day_finalizer(DateRecord(DAY, "done", 2, .1), tuple(tasks), settings)
+        released = tuple(__import__("dataclasses").replace(item, payload=None) for item in tasks)
+        assert all(item.payload is None for item in released)
         return 0
     monkeypatch.setattr(runner, "main", old_main)
     monkeypatch.setattr(acceptance, "build", lambda *a, **k: dict(passed=True, factor_files=[dict(path=str(root / "panel.parquet"))]))
@@ -202,5 +215,5 @@ def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, m
         result = instance.depth(DAY, "first", store) if source == "depth" else instance.cancel(source[7:], DAY, "first", store)
         assert result["source"] == source and result["measured"]["shared_raw_extraction"]
         assert result["panel"].code.tolist() == ["000001", "000002"]
-        assert result["panel"].iloc[:, 2:].isna().all().all()
+        assert result["panel"].iloc[1, 2:].isna().all()
     assert not instance.pending_auxiliary
