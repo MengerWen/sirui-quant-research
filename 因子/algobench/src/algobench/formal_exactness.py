@@ -17,6 +17,7 @@ from .formal_numeric_hash import hash_array
 
 EXACTNESS_IDENTITY_SCHEMA_VERSION = "formal-exactness-identity-v1"
 _OBJECT_HASH_BLOCK_ROWS = 32768
+_OBJECT_ARRAY_HASH_BYTES = 64 * 1024 * 1024
 
 
 def frame_exactness_identity(frame: pd.DataFrame) -> dict[str, object]:
@@ -69,9 +70,12 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row
         for start in range(0, len(series), block_rows):
             hashes = None if _column_hashes is None or column not in _column_hashes else _column_hashes[column][start:start+block_rows]
             if hashes is None:
-                normalized = _hashable_series(series.iloc[start:start+block_rows])
-                hashes = hash_array(normalized._values)
-                del normalized
+                block = series.iloc[start:start+block_rows]
+                hashes = _int64_array_column_hashes(block) if object_values else None
+                if hashes is None:
+                    normalized = _hashable_series(block)
+                    hashes = hash_array(normalized._values)
+                    del normalized
             hashes = hashes.astype("<u8", copy=False)
             # Per-cell hashes are independent of block boundaries; only the
             # bounded canonical strings remain live while updating the v1 digest.
@@ -212,6 +216,28 @@ def _hashable_series(series: pd.Series) -> pd.Series:
     if numeric_sequences is not None:
         return numeric_sequences
     return series.map(_canonical_cell)
+
+
+def _int64_array_column_hashes(series):
+    if not len(series) or not isinstance(series.iloc[0], np.ndarray):
+        return None
+    from .formal_numeric_cell_hash import int64_ragged_array_hashes, prepare_numeric_cell_hash_kernel
+    if not prepare_numeric_cell_hash_kernel():
+        return None
+    arrays = series.to_numpy(dtype=object, copy=False)
+    lengths = np.empty(len(arrays), dtype=np.int64)
+    total = 0
+    for position, value in enumerate(arrays):
+        if (not isinstance(value, np.ndarray) or value.ndim != 1 or value.dtype != np.dtype("int64")
+                or value.size > 262144):
+            return None
+        total += value.nbytes
+        if total > _OBJECT_ARRAY_HASH_BYTES:
+            return None
+        lengths[position] = value.size
+    offsets = np.r_[np.int64(0), np.cumsum(lengths)]
+    values = np.concatenate(arrays)
+    return int64_ragged_array_hashes(values, offsets, np.arange(len(arrays), dtype=np.int64))
 
 
 def _hashable_numeric_sequences(raw, series):
