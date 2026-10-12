@@ -77,6 +77,7 @@ def build_input_preflight(*, config, feature_manifest, dates_file, runtime_param
         fixed_inputs=identities, runtime_content_sha256=runtime["bundle_content_sha256"],
         kernel_parameter_table=reference, l1_manifest=file_identity(rqdata_batch_manifest_path(cfg.output_root)),
         dates=dates, stock_days=1719612, daily_coverage=coverage, quote_sources=quote_sources,
+        quote_tick_validation_root=str(Path(quote_tick_validation_root).resolve()),
         python_runtime=python_runtime_identity(python_runtime_manifest),
         research_query_policy="single-day-code-range-v1", account_sql_lock="/tmp/sirui-doris-sql-<uid>.lock")
     result["content_sha256"] = content_hash(result)

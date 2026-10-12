@@ -64,6 +64,24 @@ class ObjectPublication:
                 raise RuntimeError(f"object publication readback failed: {path}")
         return digest.hexdigest()
 
+    def read_json(self, path, *, optional=False):
+        """Read small control records directly, independent of mount caching."""
+        result = subprocess.run([self.executable, "cat", self.target(path)], stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL)
+        if result.returncode:
+            if optional:
+                probe = subprocess.run([self.executable, "stat", "--json", self.target(path)],
+                                       stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+                try:
+                    error = json.loads(probe.stdout).get("error", {})
+                except (ValueError, AttributeError):
+                    error = {}
+                code = error.get("cause", {}).get("error", {}).get("Code")
+                if code in {"NoSuchKey", "NoSuchObject", "NotFound"}:
+                    return None
+            raise RuntimeError(f"object control-record readback failed: {path}")
+        return json.loads(result.stdout)
+
     def upload(self, source, target):
         attributes = f"uid={os.getuid()};gid={os.getgid()};mode={stat.S_IFREG | 0o600}"
         with Path(source).open("rb") as stream:

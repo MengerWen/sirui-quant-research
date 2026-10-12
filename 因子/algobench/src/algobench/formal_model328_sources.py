@@ -1,0 +1,219 @@
+"""Four-source factor execution, scientific acceptance and ordered daily merge."""
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+import json
+from pathlib import Path
+import sys
+import time
+
+import numpy as np
+import pandas as pd
+
+from .config import load_config
+from .formal_reference import load_formal_universe
+from .formal_model328_manifest import content_hash, source_columns
+from .formal_factor_resources import observe_scope_resources, SourceFailure
+from .ml.artifacts import atomic_write_json, sha256_file
+from .paths import ensure_reuse_paths
+from .prescreen_runtime import publish_file
+
+ROOT = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(ROOT / "scripts"))
+DIRECTORIES = dict(old="old256", cancel_buy="cancel-buy24", cancel_sell="cancel-sell24", depth="depth24")
+
+
+def resource_settings(resources):
+    from snapshot.scheduler import ResourceQuota, SchedulerSettings
+    if (resources.get("schema_version") != "szse-model328-resources-v1" or resources.get("cpu_cores") != 16 or
+            resources.get("memory_gib") != 100 or resources.get("date_slots") != 1 or
+            not 0 < resources.get("hot_derived_limit_bytes", 0) <= 8 * 1024**3):
+        raise ValueError("model328 resource limits differ from the single-slot 100G contract")
+    settings = SchedulerSettings(ResourceQuota(resources["cpu_cores"], resources["memory_gib"]), **resources["scheduler"])
+    if settings.extract_workers != 1 or settings.parser_threads_per_stream != 4 or settings.compute_workers > 12:
+        raise ValueError("model328 mixed extraction/compute allocation exceeds 16 cores")
+    return settings
+
+
+def validate_source_keys(panel, day, codes, columns):
+    if (list(panel.columns) != ["date", "code", *columns] or panel.code.astype(str).tolist() != list(codes) or
+            not panel.date.astype(str).eq(day).all() or panel.duplicated(["date", "code"]).any() or
+            np.isinf(panel[list(columns)].to_numpy(float)).any()):
+        raise SourceFailure("factor source columns, values or canonical stock-day coverage differs")
+
+
+def publish_source(store, day, source, attempt, panel, audit, acceptance, measured, resources):
+    columns = list(source_columns(store.manifest, source))
+    validate_source_keys(panel, day, panel.code.astype(str).tolist(), columns)
+    if content_hash(panel.code.astype(str).tolist()) != store.identity["stock_keys_sha256"][day]:
+        raise SourceFailure("factor source differs from the accepted L1 stock universe")
+    relative = Path(DIRECTORIES[source]) / "days" / day / attempt
+    local = store.hot_root / relative
+    local.mkdir(parents=True, exist_ok=False)
+    panel.to_parquet(local / "factors.parquet", index=False)
+    audit.to_parquet(local / "audit.parquet", index=False)
+    atomic_write_json(local / "telemetry.json", measured)
+    atomic_write_json(local / "acceptance.json", acceptance)
+    files = [local / name for name in ("factors.parquet", "audit.parquet", "telemetry.json", "acceptance.json")]
+    if sum(path.stat().st_size for path in store.hot_root.rglob("*") if path.is_file()) > resources["hot_derived_limit_bytes"]:
+        raise SourceFailure("model328 hot derived staging exceeds its verified byte limit", "guard")
+    def publish(path):
+        target = store.root / relative / path.name
+        size = path.stat().st_size
+        digest = publish_file(path, target, object_publication=store.publisher, remove_source=True)
+        return dict(path=str(target), sha256=digest, bytes=size,
+                    role={"factors.parquet": "panel", "audit.parquet": "audit"}.get(path.name, "evidence"))
+    with ThreadPoolExecutor(max_workers=resources["scheduler"]["derived_publication_workers"]) as pool:
+        artifacts = list(pool.map(publish, files))
+    scope = observe_scope_resources()
+    manifest = dict(date=day, source=source, attempt=attempt, rows=len(panel), columns=columns,
+                    artifacts=artifacts, acceptance=acceptance, run_identity_sha256=store.identity_hash,
+                    scope_resource_observation=scope)
+    digest = store.write_json(relative / "manifest.json", manifest)
+    artifacts.append(dict(path=str(store.root / relative / "manifest.json"), sha256=digest, role="manifest"))
+    return dict(date=day, source=source, attempt=attempt, status="accepted", columns=columns,
+                run_identity_sha256=store.identity_hash, stock_keys_sha256=store.identity["stock_keys_sha256"][day],
+                artifacts=artifacts, business_correctness_passed=True, resource_passed=True,
+                scope_resource_observation=scope)
+
+
+class ModelSources:
+    def __init__(self, args, identity, manifest):
+        self.args, self.identity, self.manifest = args, identity, manifest
+        self.preflight = json.loads(args.input_preflight.read_text(encoding="utf-8"))
+        self.resources = identity["resource_configs"]
+        self.cfg = load_config(self.preflight["config"]["path"])
+        ensure_reuse_paths(lowlat_src=self.cfg.lowlat_src, snapshot_src=self.cfg.snapshot_src)
+        self.settings = resource_settings(self.resources)
+        self.pending_cancel = {}
+        self.day_clocks = {}
+        self.runtime = Path(self.preflight["fixed_inputs"]["runtime"]["path"])
+        self.quote_root = Path(self.preflight["quote_tick_validation_root"])
+        if sha256_file(self.runtime) != self.preflight["fixed_inputs"]["runtime"]["file_sha256"]:
+            raise SourceFailure("model328 formal parameter file changed after preflight")
+        if sha256_file(Path(self.preflight["config"]["path"])) != self.preflight["config"]["file_sha256"]:
+            raise SourceFailure("model328 source config changed after preflight")
+
+    def codes(self, day):
+        codes = sorted(load_formal_universe(self.cfg, [day]).code.astype(str).tolist())
+        if content_hash(codes) != self.identity["stock_keys_sha256"][day]:
+            raise SourceFailure("model328 current L1 universe changed after preflight")
+        return codes
+
+    def begin(self, day):
+        self.day_clocks.setdefault(day, time.perf_counter())
+        observe_scope_resources()
+
+    def old(self, day, attempt, store):
+        self.begin(day)
+        import run_open5m_raw_bank as old_runner
+        from build_open5m_raw_bank_acceptance import build as accept_old
+        root = store.root / "old256" / "runs" / day / attempt
+        hot = store.hot_root / "old256" / "runs" / day / attempt
+        scheduler = self.resources["scheduler"]
+        argv = ["--config", self.preflight["config"]["path"], "--feature-manifest", str(self.args.feature_manifest),
+                "--runtime-parameters", str(self.runtime), "--quote-tick-validation-root", str(self.quote_root),
+                "--output-root", str(root), "--scratch-root", str(self.args.scratch_root / "old256" / day / attempt),
+                "--expected-revision", self.identity["revision"], "--date", day,
+                "--local-temp-root", str(hot / "temp"), "--local-spool-root", str(hot / "spool"),
+                "--local-derived-scratch", "--f40-candidate-spool",
+                "--compute-memory-budget-gib", str(scheduler["streaming_memory_budget_bytes"] // 1024**3),
+                "--compute-memory-bytes-per-input-row", str(scheduler["streaming_memory_bytes_per_input_row"])]
+        for argument, key in (("extract-workers", "extract_workers"), ("compute-workers", "compute_workers"),
+                              ("compute-queue-depth", "compute_queue_depth"), ("parser-threads", "parser_threads_per_stream"),
+                              ("materialized-day-limit", "materialized_day_limit"), ("publication-workers", "derived_publication_workers")):
+            argv.extend(["--" + argument, str(scheduler[key])])
+        for option in ("compress_day_manifests", "release_worker_memory"):
+            if self.resources[option]: argv.append("--" + option.replace("_", "-"))
+        if store.publisher:
+            argv.extend(["--object-publication-prefix", store.publisher.prefix, "--object-publication-mount", store.publisher.mount_root])
+        dependency = self.preflight["python_runtime"].get("dependency_copy")
+        if dependency: argv.extend(["--python-runtime-manifest", dependency["path"]])
+        old_runner.main(argv)
+        acceptance = accept_old(root, active_scope_resources=observe_scope_resources())
+        if not acceptance["passed"] or len(acceptance["factor_files"]) != 1:
+            raise SourceFailure("old256 source failed complete scientific acceptance")
+        columns = list(source_columns(self.manifest, "old"))
+        panel = pd.read_parquet(acceptance["factor_files"][0]["path"], columns=["date", "code", *columns]).sort_values("code").reset_index(drop=True)
+        validate_source_keys(panel, day, self.codes(day), columns)
+        # The complete acceptance binds order audits, state/context projections and all raw-bank manifests.
+        acceptance_hash = sha256_file(root / "FACTOR_BANK_RESULT.json")
+        audit = pd.DataFrame([dict(date=day, code=code, acceptance_path=str(root / "FACTOR_BANK_RESULT.json"),
+                                  acceptance_sha256=acceptance_hash) for code in panel.code])
+        return publish_source(store, day, "old", attempt, panel, audit, acceptance,
+                              json.loads((root / "result.json").read_text()), self.resources)
+
+    def cancel(self, side, day, attempt, store):
+        self.begin(day)
+        key = day, attempt, side
+        if key in self.pending_cancel:
+            return self.pending_cancel.pop(key)
+        from run_open5m_cancel_phase_directions import compute_factor_only_day
+        directions = tuple(name for name in ("buy", "sell") if store.load(day, "cancel_" + name) is None)
+        panels, audits, acceptance, measured = compute_factor_only_day(day, self.codes(day), self.settings,
+            store.hot_root / "cancel-directions" / day / attempt, directions=directions)
+        for direction in directions:
+            receipt = publish_source(store, day, "cancel_" + direction, attempt, panels[direction], audits[direction],
+                                     acceptance[direction], measured, self.resources)
+            self.pending_cancel[(day, attempt, direction)] = receipt
+        return self.pending_cancel.pop(key)
+
+    def depth(self, day, attempt, store):
+        self.begin(day)
+        from run_open5m_depth_match_panel import compute_factor_only_day
+        panel, audit, acceptance, measured = compute_factor_only_day(day, self.codes(day), self.settings,
+            store.hot_root / "depth24" / "scheduler" / day / attempt)
+        return publish_source(store, day, "depth", attempt, panel, audit, acceptance, measured, self.resources)
+
+    def merge(self, day, attempt, store):
+        self.begin(day)
+        codes = self.codes(day)
+        result = pd.DataFrame(dict(date=[day] * len(codes), code=codes))
+        source_receipts = {}
+        feature_frames = []
+        for source in DIRECTORIES:
+            receipt = store.load(day, source)
+            if receipt is None: raise SourceFailure("328-column merge requires all four accepted sources")
+            artifact = next(item for item in receipt["artifacts"] if item["role"] == "panel")
+            frame = pd.read_parquet(artifact["path"])
+            columns = list(source_columns(self.manifest, source))
+            validate_source_keys(frame, day, codes, columns)
+            mapping = {item["original_column"]: item["model_column"] for item in self.manifest["features"] if item["source"] == source}
+            feature_frames.append(frame[columns].rename(columns=mapping))
+            source_receipts[source] = store.receipt_hash(day, source)
+        model_columns = [item["model_column"] for item in self.manifest["features"]]
+        result = pd.concat([result, *feature_frames], axis=1)[["date", "code", *model_columns]]
+        relative = Path("model328/shards") / ("date=" + day + ".parquet")
+        local = store.hot_root / relative
+        local.parent.mkdir(parents=True, exist_ok=True)
+        result.to_parquet(local, index=False)
+        digest = publish_file(local, store.root / relative, object_publication=store.publisher, remove_source=True)
+        audit_relative = Path("model328/audits") / (day + ".json")
+        audit_hash = store.write_json(audit_relative, dict(date=day, rows=len(result), columns=model_columns,
+            source_receipts=source_receipts, stock_keys_sha256=self.identity["stock_keys_sha256"][day]))
+        scope = observe_scope_resources()
+        manifest_relative = Path("model328/manifests") / (day + ".json")
+        manifest_hash = store.write_json(manifest_relative, dict(date=day, source_receipts=source_receipts,
+            parquet_sha256=digest, scope_resource_observation=scope, run_identity_sha256=store.identity_hash))
+        seconds = time.perf_counter() - self.day_clocks[day]
+        pressure = day in self.identity["priority_dates"]
+        return dict(date=day, source="model328", status="accepted", attempt=attempt,
+            columns=model_columns, run_identity_sha256=store.identity_hash, stock_keys_sha256=self.identity["stock_keys_sha256"][day],
+            source_receipts=source_receipts, business_correctness_passed=True, resource_passed=True,
+            business_wall_seconds=seconds, date_class="pressure" if pressure else "ordinary",
+            performance_target_kind="best_effort" if pressure else "300_seconds", performance_passed=pressure or seconds <= 300.,
+            timing_scope="first date source work through complete 328-column durable artifacts; process benchmark separately binds startup and final exit",
+            scope_resource_observation=scope, artifacts=[dict(path=str(store.root / relative), sha256=digest, role="panel"),
+                dict(path=str(store.root / audit_relative), sha256=audit_hash, role="audit"),
+                dict(path=str(store.root / manifest_relative), sha256=manifest_hash, role="manifest")])
+
+
+def source_adapters(args, identity, manifest):
+    sources = ModelSources(args, identity, manifest)
+    args._model_sources = sources
+    return dict(old=sources.old, cancel_buy=lambda day, attempt, store: sources.cancel("buy", day, attempt, store),
+                cancel_sell=lambda day, attempt, store: sources.cancel("sell", day, attempt, store), depth=sources.depth)
+
+
+def merge_day(args):
+    return args._model_sources.merge

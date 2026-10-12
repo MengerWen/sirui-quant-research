@@ -1,0 +1,22 @@
+{
+  "schema_version": "szse-model328-resources-v1",
+  "cpu_cores": 16,
+  "memory_gib": 100,
+  "scheduler": {
+    "extract_workers": 1,
+    "compute_workers": 12,
+    "compute_queue_depth": 24,
+    "parser_threads_per_stream": 4,
+    "materialized_day_limit": 1,
+    "worker_internal_threads": 1,
+    "streaming_memory_budget_bytes": 85899345920,
+    "streaming_memory_bytes_per_input_row": 20000,
+    "derived_publication_workers": 4
+  },
+  "hot_derived_limit_bytes": 8589934592,
+  "watchdog_idle_seconds": 600,
+  "watchdog_check_seconds": 30,
+  "date_slots": 1,
+  "release_worker_memory": true,
+  "compress_day_manifests": true
+}

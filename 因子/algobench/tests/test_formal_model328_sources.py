@@ -1,0 +1,98 @@
+import json
+from pathlib import Path
+from types import SimpleNamespace
+import time
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from algobench.formal_factor_run_schedule import ReceiptStore, SOURCES
+from algobench.formal_model328_manifest import load_feature_manifest, source_columns, content_hash
+from algobench.formal_factor_resources import validate_scope_resources, SourceFailure
+from algobench import formal_model328_sources as module
+
+ROOT = Path(__file__).resolve().parents[1]
+DAY = "2026-04-22"
+
+
+def resources():
+    return json.loads((ROOT / "configs/szse_model328_resources_v1.json").read_text())
+
+
+def scope():
+    return dict(scope="/sys/fs/cgroup/user.slice/guard-model328.scope", memory_max_bytes=100*1024**3,
+                memory_peak_bytes=10000, swap_current_bytes=0, cpu_cores=16, events=dict(oom=0, oom_kill=0, max=0))
+
+
+def fixture(tmp_path, monkeypatch):
+    manifest = load_feature_manifest(ROOT / "configs/szse_model328_feature_manifest_v1.json")
+    identity = dict(canonical_dates=[DAY], priority_dates=[DAY], stock_keys_sha256={DAY:content_hash(["000001", "000002"])})
+    store = ReceiptStore(tmp_path / "output", tmp_path / "hot", identity, manifest)
+    monkeypatch.setattr(module, "observe_scope_resources", scope)
+    instance = module.ModelSources.__new__(module.ModelSources)
+    instance.identity, instance.manifest, instance.resources = identity, manifest, resources()
+    instance.day_clocks = {DAY:time.perf_counter()}
+    instance.codes = lambda day: ["000001", "000002"]
+    return instance, store
+
+
+def test_all_four_source_panels_merge_in_frozen_328_order_and_keep_nan(tmp_path, monkeypatch):
+    instance, store = fixture(tmp_path, monkeypatch)
+    expected = []
+    for index, source in enumerate(SOURCES):
+        columns = list(source_columns(store.manifest, source))
+        values = np.arange(len(columns))/1000. + index/10.
+        values[-1] = np.nan
+        expected.extend(values)
+        panel = pd.DataFrame([dict(date=DAY, code=code, **dict(zip(columns, values))) for code in instance.codes(DAY)])
+        receipt = module.publish_source(store, DAY, source, "first", panel, panel[["date", "code"]],
+                                        dict(rows=2, columns=len(columns)), {}, resources())
+        store.accept(receipt)
+    receipt = instance.merge(DAY, "first", store)
+    store.accept(receipt)
+    artifact = next(item for item in receipt["artifacts"] if item["role"] == "panel")
+    frame = pd.read_parquet(artifact["path"])
+    assert frame.columns.tolist() == ["date", "code", *[item["model_column"] for item in store.manifest["features"]]]
+    np.testing.assert_array_equal(frame.iloc[0, 2:].to_numpy(float), expected)
+    assert store.load(DAY, "model328")["source_receipts"] == {source: store.receipt_hash(DAY, source) for source in SOURCES}
+
+
+def test_merge_rejects_missing_or_changed_source(tmp_path, monkeypatch):
+    instance, store = fixture(tmp_path, monkeypatch)
+    with pytest.raises(SourceFailure, match="all four"):
+        instance.merge(DAY, "first", store)
+    columns = list(source_columns(store.manifest, "old"))
+    panel = pd.DataFrame([dict(date=DAY, code="000001", **dict.fromkeys(columns, np.nan))])
+    with pytest.raises(SourceFailure, match="universe"):
+        module.publish_source(store, DAY, "old", "first", panel, panel[["date", "code"]], {}, {}, resources())
+
+
+@pytest.mark.parametrize("fault", ["memory", "cpu", "swap", "oom", "scope"])
+def test_live_source_resource_acceptance_requires_actual_guard_limits(fault):
+    observation = scope()
+    if fault == "memory": observation["memory_peak_bytes"] = 100*1024**3+1
+    if fault == "cpu": observation["cpu_cores"] = 17
+    if fault == "swap": observation["swap_current_bytes"] = 1
+    if fault == "oom": observation["events"]["oom"] = 1
+    if fault == "scope": observation["scope"] = "/sys/fs/cgroup/user.slice"
+    with pytest.raises(SourceFailure): validate_scope_resources(observation)
+
+
+def test_fixed_resource_config_sets_bounded_admission():
+    settings = module.resource_settings(resources())
+    assert settings.compute_workers == 12 and settings.compute_queue_depth == 24
+    assert settings.streaming_memory_budget_bytes == 80*1024**3
+    assert settings.streaming_memory_bytes_per_input_row == 20000
+    config = resources(); config["scheduler"]["compute_workers"] = 16
+    with pytest.raises(ValueError, match="allocation"): module.resource_settings(config)
+
+
+def test_receipt_readback_uses_object_records_without_a_mount_cache(tmp_path, monkeypatch):
+    _, store = fixture(tmp_path, monkeypatch)
+    class Publisher:
+        def read_json(self, path, optional=False):
+            assert optional is True and path.name == "COMMIT.json"
+            return None
+    store.publisher = Publisher()
+    assert store.load(DAY, "old") is None

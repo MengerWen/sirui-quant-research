@@ -104,7 +104,7 @@ def factor_diagnostics_identity(root, date, record, *, compression=None):
     return manifest, identity
 
 
-def build(root):
+def build(root, *, active_scope_resources=None):
     root = Path(root).resolve()
     result = json.loads((root / "result.json").read_text())
     config = json.loads((root / "effective_config.json").read_text())
@@ -122,11 +122,21 @@ def build(root):
             raise ValueError("256-column old source contract differs")
     if result["dates"] != config["selected_dates"]["dates"]:
         raise ValueError("result dates differ from the resolved launch identity")
-    guard_pointer = root / "guard_manifest.path"
-    guard_path = Path(guard_pointer.read_text().strip())
-    guard = json.loads(guard_path.read_text())
-    verified_guard = validate_guard_evidence(guard_pointer, revision=result["business_revision"])
-    acceptance = guard_acceptance(result, guard)
+    if active_scope_resources is None:
+        guard_pointer = root / "guard_manifest.path"
+        guard_path = Path(guard_pointer.read_text().strip())
+        guard = json.loads(guard_path.read_text())
+        verified_guard = validate_guard_evidence(guard_pointer, revision=result["business_revision"])
+        acceptance = guard_acceptance(result, guard)
+        guard_identity = file_identity(guard_path)
+        timing_scope = "guard cgroup wall time including business process startup; cold process does not imply cold OS page cache"
+    else:
+        from algobench.formal_factor_resources import validate_scope_resources
+        verified_guard = validate_scope_resources(active_scope_resources)
+        guard_identity = None
+        acceptance = dict(business_correctness_passed=bool(result.get("passed")), performance_passed=False,
+                          business_wall_seconds=result["wall_seconds"], memory_peak_bytes=verified_guard["memory_peak_bytes"])
+        timing_scope = "old-factor source within the model328 business scope; final process timing and guard exit are accepted by the total runner"
     acceptance.update(schema_version="open5m-raw-bank-post-exit-acceptance-v1",
         business_revision=result["business_revision"], dates=result["dates"],
         profile_instrumented=bool(result.get("profile_instrumented")),
@@ -134,9 +144,9 @@ def build(root):
         formal_column_count=config["registry"]["formal_column_count"],
         diagnostic_column_count=config["registry"]["diagnostic_column_count"],
         full_universe=not bool(result.get("diagnostic_stock")),
-        guard_manifest=file_identity(guard_path),
+        guard_manifest=guard_identity,
         guard_resource_evidence=verified_guard,
-        timing_scope="guard cgroup wall time including business process startup; cold process does not imply cold OS page cache")
+        timing_scope=timing_scope)
     manifests = {m["date"]: m for m in result.get("factor_manifests", [])}
     files = result.get("output_files", [])
     if set(manifests) != set(result["dates"]) or len(files) != len(result["dates"]):

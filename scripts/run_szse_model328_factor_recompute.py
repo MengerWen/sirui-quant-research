@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
@@ -41,6 +42,7 @@ def build_run_identity(preflight, manifest, priority, benchmark, resources, revi
 
 
 def run(args):
+    started = time.perf_counter()
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if revision != args.expected_revision:
         raise ValueError("deployed model328 business revision differs")
@@ -67,6 +69,10 @@ def run(args):
     store.write_json("run_identity.json", identity)
     store.write_json("schedule.json", dict(canonical_dates=identity["canonical_dates"], priority_dates=list(priority),
         execution_dates=list(ordered_dates(identity["canonical_dates"], priority)), benchmark_dates_sha256=benchmark["content_sha256"]))
+    store.write_json("source_capabilities.json", dict(sources=list(adapters), counts=manifest["source_counts"],
+        columns={source: [item["original_column"] for item in manifest["features"] if item["source"] == source] for source in SOURCES},
+        factor_only=True, builds_total=False, builds_labels=False, research_query_policy="single-day-code-range-v1",
+        effective_resource_config=resources, shared_startup_wall_seconds=time.perf_counter() - started))
     if args.preflight_only:
         store.write_json("startup_preflight.json", dict(status="accepted", identity=identity,
             source_adapters=list(adapters), l2_sql_calls=0, scoring_calls=0))

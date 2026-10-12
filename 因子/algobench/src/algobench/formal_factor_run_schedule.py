@@ -55,6 +55,14 @@ class ReceiptStore:
     def _hash(self, path):
         return self.publisher.readback_sha256(path) if self.publisher else sha256_file(Path(path))
 
+    def read_json(self, relative, *, optional=False):
+        path = self.root / relative
+        if self.publisher:
+            return self.publisher.read_json(path, optional=optional)
+        if optional and not path.is_file():
+            return None
+        return json.loads(path.read_text(encoding="utf-8"))
+
     def write_json(self, relative, document):
         relative = Path(relative)
         target = (self.root / relative).resolve()
@@ -123,13 +131,13 @@ class ReceiptStore:
     def load(self, day, source):
         base = self.root / self._base(day, source)
         marker = base / "COMMIT.json"
-        if not marker.is_file():
+        document = self.read_json(self._base(day, source) / "COMMIT.json", optional=True)
+        if document is None:
             return None
-        document = json.loads(marker.read_text(encoding="utf-8"))
         path = base / "receipt.json"
         if document.get("run_identity_sha256") != self.identity_hash or self._hash(path) != document.get("receipt_sha256"):
             raise ValueError("source commit marker hash/identity differs")
-        receipt = self.validate_receipt(json.loads(path.read_text(encoding="utf-8")))
+        receipt = self.validate_receipt(self.read_json(self._base(day, source) / "receipt.json"))
         if (receipt["date"], receipt["source"]) != (day, source):
             raise ValueError("source receipt key differs")
         return receipt
@@ -218,9 +226,8 @@ class FactorController:
             for source in SOURCES:
                 if self.store.load(day, source) is not None:
                     continue
-                previous = self.store.root / self.store._base(day, source) / "state.json"
-                if previous.exists():
-                    state = json.loads(previous.read_text(encoding="utf-8"))
+                state = self.store.read_json(self.store._base(day, source) / "state.json", optional=True)
+                if state is not None:
                     if state.get("attempt") == self.attempt and state.get("status") in {"running", "computed", "failed"}:
                         failed.append(dict(date=day, source=source, failure_kind="interrupted", attempt=self.attempt))
                         day_failed = True

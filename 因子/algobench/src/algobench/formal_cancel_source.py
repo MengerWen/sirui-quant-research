@@ -98,7 +98,10 @@ def compute_direction_day(day, codes, settings, scratch, *, directions=("buy", "
     started = time.perf_counter()
     run = scheduler.run([plan], manifest_path=scratch / "scheduler.jsonl", progress_hot_path=scratch / "progress.jsonl")
     if len(run.dates) != 1 or run.dates[0].status not in ("done", "complete"):
-        raise ValueError("cancellation scheduler day failed")
+        from .formal_factor_resources import SourceFailure
+        detail = run.dates[0].error if run.dates else "no completed day"
+        raise SourceFailure("cancellation scheduler day failed: " + detail,
+                            "database" if not run.tasks else "date_local")
     records = {item.code: item for item in run.tasks}
     if len(records) != len(run.tasks) or set(records) != set(codes):
         raise ValueError("cancellation scheduler stock ownership differs")
