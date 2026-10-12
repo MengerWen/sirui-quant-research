@@ -79,6 +79,13 @@ class ObjectPublication:
                 code = error.get("cause", {}).get("error", {}).get("Code")
                 if code in {"NoSuchKey", "NoSuchObject", "NotFound"}:
                     return None
+                # Some mc releases omit the S3 error code. A successful,
+                # empty exact-key listing proves absence without interpreting
+                # human-readable errors or swallowing connection failures.
+                listing = subprocess.run([self.executable, "ls", "--json", self.target(path)],
+                                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+                if listing.returncode == 0 and not listing.stdout.strip():
+                    return None
             raise RuntimeError(f"object control-record readback failed: {path}")
         return json.loads(result.stdout)
 
