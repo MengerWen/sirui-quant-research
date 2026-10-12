@@ -1,0 +1,13 @@
+Running as unit: guard-terminal-cleanup-source-tests-20261012-c0d210ab.scope; invocation ID: 91aeb9ade44a4db9a84b7f57c124d5a4
+{"roots": 1, "files": 2, "links": 0, "orphan_sockets": 0, "logical_bytes": 34, "allocated_bytes": 8192, "persistent_duplicate_files": 0, "persistent_duplicate_bytes": 0, "archive_members": 1, "source_archives": 0, "complete": false, "deleted_roots": []}
+{"roots": 1, "files": 2, "links": 0, "orphan_sockets": 0, "logical_bytes": 34, "allocated_bytes": 8192, "persistent_duplicate_files": 0, "persistent_duplicate_bytes": 0, "archive_members": 1, "source_archives": 0, "complete": false, "deleted_roots": []}
+{"roots": 1, "files": 2, "links": 0, "orphan_sockets": 0, "logical_bytes": 34, "allocated_bytes": 8192, "persistent_duplicate_files": 0, "persistent_duplicate_bytes": 0, "archive_members": 1, "source_archives": 0, "complete": false, "deleted_roots": []}
+{"roots": 1, "files": 2, "links": 1, "orphan_sockets": 0, "logical_bytes": 34, "allocated_bytes": 8192, "persistent_duplicate_files": 0, "persistent_duplicate_bytes": 0, "archive_members": 1, "source_archives": 0, "complete": false, "deleted_roots": []}
+{"roots": 1, "files": 2, "links": 1, "orphan_sockets": 0, "logical_bytes": 34, "allocated_bytes": 8192, "persistent_duplicate_files": 0, "persistent_duplicate_bytes": 0, "archive_members": 1, "source_archives": 0, "complete": true, "deleted_roots": ["/tmp/wangly-terminal-test-sgs4bvch"]}
+{"roots": 1, "files": 2, "links": 0, "orphan_sockets": 0, "logical_bytes": 34, "allocated_bytes": 8192, "persistent_duplicate_files": 0, "persistent_duplicate_bytes": 0, "archive_members": 1, "source_archives": 0, "complete": false, "deleted_roots": []}
+{"roots": 1, "files": 2, "links": 0, "orphan_sockets": 0, "logical_bytes": 34, "allocated_bytes": 8192, "persistent_duplicate_files": 0, "persistent_duplicate_bytes": 0, "archive_members": 1, "source_archives": 0, "complete": true, "deleted_roots": ["/tmp/wangly-terminal-test-oigkdhjp"]}
+{"roots": 1, "files": 2, "links": 0, "orphan_sockets": 0, "logical_bytes": 34, "allocated_bytes": 8192, "persistent_duplicate_files": 0, "persistent_duplicate_bytes": 0, "archive_members": 1, "source_archives": 0, "complete": false, "deleted_roots": []}
+----------------------------------------------------------------------
+Ran 17 tests in 0.140s
+
+OK

@@ -1,0 +1,10 @@
+Running as unit: guard-terminal-cleanup-plan-20261012-0262ac4e.scope; invocation ID: 49acab7bd4e44cb8a4430997f8f5f135
+Traceback (most recent call last):
+  File "/home/wangly/src/sirui-quant-research/scripts/cleanup_completed_calibration_hot.py", line 317, in <module>
+    plan(args.plan)
+    ~~~~^^^^^^^^^^^
+  File "/home/wangly/src/sirui-quant-research/scripts/cleanup_completed_calibration_hot.py", line 209, in plan
+    record = snapshot(roots)
+  File "/home/wangly/src/sirui-quant-research/scripts/cleanup_completed_calibration_hot.py", line 84, in snapshot
+    raise ValueError('hot symlink escapes root')
+ValueError: hot symlink escapes root

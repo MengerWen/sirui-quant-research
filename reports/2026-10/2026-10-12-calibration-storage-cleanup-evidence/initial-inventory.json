@@ -1,0 +1,1362 @@
+{
+  "utc": "2026-10-12T01:45:33Z",
+  "uid": 1007,
+  "tmp": [
+    {
+      "path": "/tmp/wangly-structural-resume-full-601d-exact-20261011T1209Z",
+      "directory": true,
+      "link": false,
+      "dev": 36,
+      "mtime": 1791720574.8847332
+    },
+    {
+      "path": "/tmp/wangly-launch-full-601d-exact-20261011T1209Z.log",
+      "directory": false,
+      "link": false,
+      "dev": 36,
+      "mtime": 1791743807.2807908
+    },
+    {
+      "path": "/tmp/wangly-layered-reuse-acceptance-20261011T1210Z",
+      "directory": true,
+      "link": false,
+      "dev": 36,
+      "mtime": 1791720518.1369674
+    },
+    {
+      "path": "/tmp/wangly-exact-date-quantile-linux-20261011T1205Z",
+      "directory": true,
+      "link": false,
+      "dev": 36,
+      "mtime": 1791720054.4697351
+    },
+    {
+      "path": "/tmp/wangly-structural-resume-full-601d-remaining-20261011T0927Z",
+      "directory": true,
+      "link": false,
+      "dev": 36,
+      "mtime": 1791710919.1818652
+    },
+    {
+      "path": "/tmp/wangly-full-601d-remaining-20261011T0927Z-launcher.log",
+      "directory": false,
+      "link": false,
+      "dev": 36,
+      "mtime": 1791717116.6782825
+    },
+    {
+      "path": "/tmp/wangly-remaining-stage-acceptance-20261011T0910Z",
+      "directory": true,
+      "link": false,
+      "dev": 36,
+      "mtime": 1791710685.8467362
+    },
+    {
+      "path": "/tmp/wangly-grouped-formal-full-601d-20261010T1330Z",
+      "directory": true,
+      "link": false,
+      "dev": 36,
+      "mtime": 1791638748.4984007
+    },
+    {
+      "path": "/tmp/wangly-grouped-formal-full-601d-20261010T1325Z",
+      "directory": true,
+      "link": false,
+      "dev": 36,
+      "mtime": 1791638469.4990325
+    },
+    {
+      "path": "/tmp/wangly-normal-60s-f010bbbc-20261010T1035Z",
+      "directory": true,
+      "link": false,
+      "dev": 36,
+      "mtime": 1791628508.6697133
+    },
+    {
+      "path": "/tmp/wangly-global-estimate-summary-12b3ef2b.tar",
+      "directory": false,
+      "link": false,
+      "dev": 36,
+      "mtime": 1791610709.944451
+    },
+    {
+      "path": "/tmp/wangly-collection-overlap-summary-bd174420.tar",
+      "directory": false,
+      "link": false,
+      "dev": 36,
+      "mtime": 1791610573.167835
+    },
+    {
+      "path": "/tmp/wangly-f40-pipeline-summary-bd174420.tar",
+      "directory": false,
+      "link": false,
+      "dev": 36,
+      "mtime": 1791609664.8280613
+    },
+    {
+      "path": "/tmp/wangly-action-projection-summary-c3b70dc9-20261010.tar",
+      "directory": false,
+      "link": false,
+      "dev": 36,
+      "mtime": 1791608402.779696
+    },
+    {
+      "path": "/tmp/wangly-structural-normal-3184ee9f-20261010",
+      "directory": true,
+      "link": false,
+      "dev": 36,
+      "mtime": 1791600438.7194788
+    },
+    {
+      "path": "/tmp/sirui-doris-sql-1007.lock",
+      "directory": false,
+      "link": false,
+      "dev": 36,
+      "mtime": 1791598760.40524
+    },
+    {
+      "path": "/tmp/wangly-old-factor-parameters-b1e88253-full",
+      "directory": true,
+      "link": false,
+      "dev": 36,
+      "mtime": 1791596781.6711826
+    },
+    {
+      "path": "/tmp/wangly-old-factor-parameters-b1e88253-canary",
+      "directory": true,
+      "link": false,
+      "dev": 36,
+      "mtime": 1791596543.4854689
+    }
+  ],
+  "runs": [
+    {
+      "name": "action-projection-c3b70dc9-20261010T0440Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791607182.4414675
+    },
+    {
+      "name": "best-pressure-702325e9-20261010T1245Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791636324.4591072
+    },
+    {
+      "name": "collect-extreme-20241230-3184ee9f-20261010T0250Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791600795.3203273
+    },
+    {
+      "name": "collect-extreme-20241230-b63488b0-20261010T0328Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791602868.2543235
+    },
+    {
+      "name": "collect-extreme-20241230-c3b70dc9-20261010T0440Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791607329.733012
+    },
+    {
+      "name": "collect-normal-20250402-3184ee9f-20261010T0246Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791600328.034357
+    },
+    {
+      "name": "collect-normal-20250402-b63488b0-20261010T0328Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791602779.9625897
+    },
+    {
+      "name": "collect-normal-20250402-c3b70dc9-20261010T0440Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791607183.5533862
+    },
+    {
+      "name": "collect-overlap-bd174420-20261010T0500Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791609447.188519
+    },
+    {
+      "name": "f40-components-b63488b0-20261010T0328Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791603926.5421987
+    },
+    {
+      "name": "f40-hybrid-421df37e-20261010T0815Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791619930.5878322
+    },
+    {
+      "name": "f40-pipeline-bd174420-20261010T0500Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791608371.2784486
+    },
+    {
+      "name": "f40-reduction-12b3ef2b-20261010T0535Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791610622.5138507
+    },
+    {
+      "name": "final-canary-0135b034-20261010T0910Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791623079.9755704
+    },
+    {
+      "name": "final-canary-01c81273-20261010T0920Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791624135.4809625
+    },
+    {
+      "name": "full-601d-20261010T1325Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791638364.1281366
+    },
+    {
+      "name": "full-601d-20261010T1330Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791638645.493798
+    },
+    {
+      "name": "full-601d-exact-20261011T1209Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791720572.171936
+    },
+    {
+      "name": "full-601d-remaining-20261011T0927Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791710915.9946604
+    },
+    {
+      "name": "global-estimate-12b3ef2b-20261010T0535Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791610470.4377003
+    },
+    {
+      "name": "global-merge-12b3ef2b-20261010T0535Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791610609.7034037
+    },
+    {
+      "name": "linux-shards-421df37e-20261010T0810Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791619842.2176254
+    },
+    {
+      "name": "local-cases-b6a8292b-20261010T0830Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791620834.5475833
+    },
+    {
+      "name": "normal-60s-020113b5-20261010T1150Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791632989.2764347
+    },
+    {
+      "name": "normal-60s-079e97c0-20261010T1050Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791628989.0693238
+    },
+    {
+      "name": "normal-60s-0d31f1ad-20261010T1145Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791632640.8200364
+    },
+    {
+      "name": "normal-60s-2347235e-20261010T1040Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791628620.2636337
+    },
+    {
+      "name": "normal-60s-3129b1c6-20261010T1110Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791630085.6877992
+    },
+    {
+      "name": "normal-60s-318bd674-20261010T1140Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791631567.652043
+    },
+    {
+      "name": "normal-60s-3a7d5939-20261010T1125Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791630612.005071
+    },
+    {
+      "name": "normal-60s-53d56dfe-20261010T1200Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791633739.3435524
+    },
+    {
+      "name": "normal-60s-702325e9-20261010T1130Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791630919.4050558
+    },
+    {
+      "name": "normal-60s-b8b56e6f-20261010T1200Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791632330.5349364
+    },
+    {
+      "name": "normal-60s-ba77d66d-20261010T1135Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791631197.323376
+    },
+    {
+      "name": "normal-60s-baseline-0c5b72ca-20261010T1015Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791627127.213148
+    },
+    {
+      "name": "normal-60s-baseline-0c5b72ca-20261010T1025Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791627876.9765236
+    },
+    {
+      "name": "normal-60s-c255f25e-20261010T1215Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791634687.576394
+    },
+    {
+      "name": "normal-60s-cea4b7ae-20261010T1105Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791629682.2137547
+    },
+    {
+      "name": "normal-60s-d82e5c5f-20261010T1055Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791629203.1235123
+    },
+    {
+      "name": "normal-60s-e8f1a544-20261010T1100Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791629556.6437404
+    },
+    {
+      "name": "normal-60s-f010bbbc-20261010T1035Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791628148.5751824
+    },
+    {
+      "name": "normal-60s-f1a1e188-20261010T1120Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791630223.7299435
+    },
+    {
+      "name": "remaining-stage-acceptance-20261011T0910Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791709191.330206
+    },
+    {
+      "name": "resource-check-b63488b0-20261010T0328Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791602779.5795748
+    },
+    {
+      "name": "stock-bbo-41c62d18-20261010T0727Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791617161.6436281
+    },
+    {
+      "name": "stock-bbo-f0c76fb3-20261010T0710Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791616214.0927699
+    },
+    {
+      "name": "stock-shards-421df37e-20261010T0820Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791619988.4701478
+    },
+    {
+      "name": "throughput-bd174420-20261010T0500Z",
+      "directory": true,
+      "link": false,
+      "bytes": 4096,
+      "uid": 1007,
+      "dev": 51,
+      "mtime": 1791608333.089198
+    }
+  ],
+  "scratch": {
+    "/home/wangly/hdd-store/scratch/sirui/grouped-kernel-calibration": [
+      {
+        "name": "szse-v1-166cb933-20261009T160445Z",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791561912.015367
+      },
+      {
+        "name": "szse-v1-5e1b5cf9-20261009T160920Z",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791562198.8905573
+      },
+      {
+        "name": "szse-v1-7a8735d4-20261009T160123Z",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791561721.4264665
+      }
+    ],
+    "/home/wangly/hdd-store/scratch/sirui/grouped-kernel-parameter-table": [
+      {
+        "name": "canary-2d-b1e88253-20261010T0144Z",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791596528.456574
+      },
+      {
+        "name": "full-601d-b1e88253-20261010T0145Z",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791596589.4722023
+      }
+    ],
+    "/home/wangly/hdd-store/scratch/sirui/open5m-cancel-phase-2024-2026q2-e4f11f940374-20260905T122117Z": [],
+    "/home/wangly/hdd-store/scratch/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z": [],
+    "/home/wangly/hdd-store/scratch/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z": [],
+    "/home/wangly/hdd-store/scratch/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z": [],
+    "/home/wangly/hdd-store/scratch/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z": [],
+    "/home/wangly/hdd-store/scratch/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z": [],
+    "/home/wangly/hdd-store/scratch/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z": [],
+    "/home/wangly/hdd-store/scratch/sirui/open5m-cancel-phase-directions": [
+      {
+        "name": "cancel-phase-bs-63e21702470e-20260909T033315Z",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1788924795.5270183
+      }
+    ],
+    "/home/wangly/hdd-store/scratch/sirui/open5m-depth-match": [
+      {
+        "name": "20260908T092114Z-single-day-i01-ed50592",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1788859277.109693
+      },
+      {
+        "name": "20260908T092856Z-single-day-i02-ca250fa",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1788859738.7555866
+      },
+      {
+        "name": "20260908T094032Z-single-day-i03-63948f2",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1788860435.0191205
+      },
+      {
+        "name": "20260908T095227Z-single-day-i04-9ad04ab",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1788861149.3073173
+      },
+      {
+        "name": "20260908T095616Z-single-day-i05-147ab55",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1788861379.0828
+      },
+      {
+        "name": "20260908T100452Z-full-history-i01-147ab55",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1788861896.6371858
+      }
+    ],
+    "/home/wangly/hdd-store/scratch/sirui/open5m-order-qty-distribution": [
+      {
+        "name": "open5m-order-qty-distribution-szse-2024-2026q2-20260904-ea60f4d53482",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1788530422.4849782
+      },
+      {
+        "name": "report-font",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1788531467.6340292
+      },
+      {
+        "name": "validate_open5m_order_qty_run.py",
+        "directory": false,
+        "link": false,
+        "bytes": 10382,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1788531650.0541234
+      }
+    ],
+    "/home/wangly/hdd-store/scratch/sirui/structural-calibration-grouped-v1": [
+      {
+        "name": "collect-extreme-20241230-3184ee9f-20261010T0250Z",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791600795.5977771
+      },
+      {
+        "name": "collect-extreme-20241230-b63488b0-20261010T0328Z",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791602869.005032
+      },
+      {
+        "name": "collect-extreme-20241230-c3b70dc9-20261010T0440Z",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791607329.7818508
+      },
+      {
+        "name": "collect-normal-20250402-3184ee9f-20261010T0246Z",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791600328.332423
+      },
+      {
+        "name": "collect-normal-20250402-b63488b0-20261010T0328Z",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791602780.0613565
+      },
+      {
+        "name": "collect-normal-20250402-c3b70dc9-20261010T0440Z",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791607183.691925
+      },
+      {
+        "name": "collect-overlap-bd174420-20261010T0500Z",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791609447.415369
+      },
+      {
+        "name": "final-canary-0135b034-20261010T0910Z",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791623101.1656191
+      },
+      {
+        "name": "final-canary-01c81273-20261010T0920Z",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791624170.569493
+      }
+    ]
+  },
+  "published_groups": [
+    "structural-calibration-grouped-v1",
+    "calibration-storage-cleanup",
+    "grouped-calibration-precheck",
+    "grouped-kernel-calibration",
+    "grouped-kernel-parameter-table",
+    "old-factor-binding-regression",
+    "old-factor-readiness-grouped-v1"
+  ],
+  "full-601d-20261010T1330Z": {
+    "root": [
+      {
+        "name": "calibration",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791638654.676156
+      },
+      {
+        "name": "checkpoint-20261011-remaining-stage-optimization.json",
+        "directory": false,
+        "link": false,
+        "bytes": 646,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791707928.0464754
+      },
+      {
+        "name": "formal.log",
+        "directory": false,
+        "link": false,
+        "bytes": 49312,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791688404.7380972
+      },
+      {
+        "name": "guard_manifest.path",
+        "directory": false,
+        "link": false,
+        "bytes": 167,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791707927.2354896
+      },
+      {
+        "name": "launch_identity.json",
+        "directory": false,
+        "link": false,
+        "bytes": 700,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791638650.329871
+      },
+      {
+        "name": "launcher.log",
+        "directory": false,
+        "link": false,
+        "bytes": 49494,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791707927.4451063
+      },
+      {
+        "name": "launcher.pid",
+        "directory": false,
+        "link": false,
+        "bytes": 8,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791638649.832769
+      },
+      {
+        "name": "launcher.sh",
+        "directory": false,
+        "link": false,
+        "bytes": 4568,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791638646.0448713
+      },
+      {
+        "name": "launcher_exit.json",
+        "directory": false,
+        "link": false,
+        "bytes": 112,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791707926.0690556
+      },
+      {
+        "name": "pause-20261011-remaining-stage-optimization.json",
+        "directory": false,
+        "link": false,
+        "bytes": 1402,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791707630.2556748
+      },
+      {
+        "name": "preflight",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791638645.7399971
+      },
+      {
+        "name": "resume-20261011-remaining-stage-optimization.json",
+        "directory": false,
+        "link": false,
+        "bytes": 773,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791710916.366075
+      }
+    ],
+    "calibration": [
+      {
+        "name": "daily_evidence",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791638806.8829708
+      },
+      {
+        "name": "daily_logs",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791638746.298844
+      },
+      {
+        "name": "daily_supports",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791638745.9483116
+      },
+      {
+        "name": "f40_episode_cache",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791689425.5898192
+      },
+      {
+        "name": "f40_stage_timings",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791689424.4114218
+      },
+      {
+        "name": "f40_stages",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791688649.380023
+      },
+      {
+        "name": "run_identity.json",
+        "directory": false,
+        "link": false,
+        "bytes": 16765,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791638655.114911
+      }
+    ]
+  },
+  "full-601d-remaining-20261011T0927Z": {
+    "root": [
+      {
+        "name": "calibration",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791710919.0011706
+      },
+      {
+        "name": "formal.log",
+        "directory": false,
+        "link": false,
+        "bytes": 2180,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791717109.9580343
+      },
+      {
+        "name": "guard_manifest.path",
+        "directory": false,
+        "link": false,
+        "bytes": 169,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791717116.3857262
+      },
+      {
+        "name": "launcher_exit.json",
+        "directory": false,
+        "link": false,
+        "bytes": 149,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791717116.751285
+      },
+      {
+        "name": "resume_identity.json",
+        "directory": false,
+        "link": false,
+        "bytes": 773,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791710916.2097561
+      },
+      {
+        "name": "resume_start_verification.json",
+        "directory": false,
+        "link": false,
+        "bytes": 699,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791711134.522355
+      }
+    ],
+    "calibration": [
+      {
+        "name": "daily_supports",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791712588.885707
+      },
+      {
+        "name": "f40_reuse",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791712628.6742733
+      },
+      {
+        "name": "f40_stage_timings",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791712842.5539305
+      },
+      {
+        "name": "f40_stages",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791712627.6846452
+      },
+      {
+        "name": "result.json",
+        "directory": false,
+        "link": false,
+        "bytes": 296,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791717109.5880208
+      },
+      {
+        "name": "run_identity.json",
+        "directory": false,
+        "link": false,
+        "bytes": 16880,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791710919.1868026
+      }
+    ]
+  },
+  "full-601d-exact-20261011T1209Z": {
+    "root": [
+      {
+        "name": "SEALED.json",
+        "directory": false,
+        "link": false,
+        "bytes": 1304,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743896.334261
+      },
+      {
+        "name": "calibration",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791720574.7810824
+      },
+      {
+        "name": "completion_checks.json",
+        "directory": false,
+        "link": false,
+        "bytes": 24221,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743826.815874
+      },
+      {
+        "name": "evidence",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743842.212129
+      },
+      {
+        "name": "formal.log",
+        "directory": false,
+        "link": false,
+        "bytes": 521,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743805.0057077
+      },
+      {
+        "name": "guard_manifest.json",
+        "directory": false,
+        "link": false,
+        "bytes": 7388,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743807.3077917
+      },
+      {
+        "name": "guard_manifest.path",
+        "directory": false,
+        "link": false,
+        "bytes": 165,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743807.135833
+      },
+      {
+        "name": "handoff.json",
+        "directory": false,
+        "link": false,
+        "bytes": 7891,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743843.644392
+      },
+      {
+        "name": "launcher.log",
+        "directory": false,
+        "link": false,
+        "bytes": 701,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743842.5774908
+      },
+      {
+        "name": "launcher.pid",
+        "directory": false,
+        "link": false,
+        "bytes": 8,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743842.5193071
+      },
+      {
+        "name": "launcher.sh",
+        "directory": false,
+        "link": false,
+        "bytes": 4877,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743842.3990717
+      },
+      {
+        "name": "launcher_exit.json",
+        "directory": false,
+        "link": false,
+        "bytes": 147,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743808.933851
+      },
+      {
+        "name": "post_exit_checks.json",
+        "directory": false,
+        "link": false,
+        "bytes": 1299,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743842.374421
+      },
+      {
+        "name": "resume_identity.json",
+        "directory": false,
+        "link": false,
+        "bytes": 692,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791720572.3558161
+      }
+    ],
+    "calibration": [
+      {
+        "name": "business_correctness.json",
+        "directory": false,
+        "link": false,
+        "bytes": 974,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743777.619709
+      },
+      {
+        "name": "calibration_bundle.json",
+        "directory": false,
+        "link": false,
+        "bytes": 1272959,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743777.4768147
+      },
+      {
+        "name": "daily_supports",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791721989.3166966
+      },
+      {
+        "name": "determinism_check.json",
+        "directory": false,
+        "link": false,
+        "bytes": 292,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743777.6708355
+      },
+      {
+        "name": "f40_reuse",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791722047.4388885
+      },
+      {
+        "name": "f40_stage_timings",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791722387.9405403
+      },
+      {
+        "name": "f40_stages.json",
+        "directory": false,
+        "link": false,
+        "bytes": 333554,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791742536.882992
+      },
+      {
+        "name": "f40_stages",
+        "directory": true,
+        "link": false,
+        "bytes": 4096,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791722045.3875778
+      },
+      {
+        "name": "final_acceptance.json",
+        "directory": false,
+        "link": false,
+        "bytes": 765,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743807.9339733
+      },
+      {
+        "name": "parameter_conformance.json",
+        "directory": false,
+        "link": false,
+        "bytes": 732,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743804.685754
+      },
+      {
+        "name": "result.json",
+        "directory": false,
+        "link": false,
+        "bytes": 648,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743804.9503102
+      },
+      {
+        "name": "run_identity.json",
+        "directory": false,
+        "link": false,
+        "bytes": 17040,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791720574.89103
+      },
+      {
+        "name": "run_summary.json",
+        "directory": false,
+        "link": false,
+        "bytes": 17485,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743800.881309
+      },
+      {
+        "name": "runtime_parameters_v2.json",
+        "directory": false,
+        "link": false,
+        "bytes": 1343562,
+        "uid": 1007,
+        "dev": 51,
+        "mtime": 1791743802.102602
+      }
+    ]
+  },
+  "formal_target": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z"
+}

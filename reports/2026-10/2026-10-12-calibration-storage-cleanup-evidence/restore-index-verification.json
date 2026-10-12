@@ -1,0 +1,119 @@
+{
+  "indexes": [
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/collect-extreme-20241230-3184ee9f-20261010T0250Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 1
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/collect-extreme-20241230-b63488b0-20261010T0328Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 1
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/collect-extreme-20241230-c3b70dc9-20261010T0440Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 1
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/collect-normal-20250402-3184ee9f-20261010T0246Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 1
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/collect-normal-20250402-b63488b0-20261010T0328Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 1
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/collect-normal-20250402-c3b70dc9-20261010T0440Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 1
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/collect-overlap-bd174420-20261010T0500Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 2
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/f40-components-b63488b0-20261010T0328Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 6
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/f40-hybrid-421df37e-20261010T0815Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 10
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/f40-pipeline-bd174420-20261010T0500Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 30
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-0135b034-20261010T0910Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 2
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 1
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/global-merge-12b3ef2b-20261010T0535Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 5
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/local-cases-b6a8292b-20261010T0830Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 11
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-020113b5-20261010T1150Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 3
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-079e97c0-20261010T1050Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 1
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-0d31f1ad-20261010T1145Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 3
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-318bd674-20261010T1140Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 3
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-3a7d5939-20261010T1125Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 3
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 12
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-702325e9-20261010T1130Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 3
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-b8b56e6f-20261010T1200Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 3
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-ba77d66d-20261010T1135Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 1
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-c255f25e-20261010T1215Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 23
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-cea4b7ae-20261010T1105Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 3
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-d82e5c5f-20261010T1055Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 3
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-f1a1e188-20261010T1120Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 3
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/stock-bbo-41c62d18-20261010T0727Z/PRUNED_DUPLICATE_FILES.json",
+      "restore_count": 2
+    }
+  ],
+  "restore_references": 139,
+  "unique_retained_sources": 40,
+  "all_sources_present": true
+}

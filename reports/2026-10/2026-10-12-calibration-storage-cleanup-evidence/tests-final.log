@@ -1,0 +1,30 @@
+Running as unit: guard-terminal-cleanup-tests-final-20261012-f699e306.scope; invocation ID: 2ae0ccb3f3e142a1b1ee23f2ea9a6f18
+test_changed_file_is_rejected (test_cleanup_calibration_storage.CleanupGuards.test_changed_file_is_rejected) ... ok
+test_link_and_outside_root_are_rejected (test_cleanup_calibration_storage.CleanupGuards.test_link_and_outside_root_are_rejected) ... ok
+test_open_file_in_other_process_is_rejected (test_cleanup_calibration_storage.CleanupGuards.test_open_file_in_other_process_is_rejected) ... ok
+test_pytest_navigation_link_requires_internal_target (test_cleanup_calibration_storage.CleanupGuards.test_pytest_navigation_link_requires_internal_target) ... ok
+test_unreferenced_path_passes_process_check (test_cleanup_calibration_storage.CleanupGuards.test_unreferenced_path_passes_process_check) ... ok
+test_archive_content_mismatch_is_rejected (test_cleanup_completed_calibration_hot.ArchiveIdentity.test_archive_content_mismatch_is_rejected) ... ok
+test_footer_date_requires_one_identity (test_cleanup_completed_calibration_hot.ArchiveIdentity.test_footer_date_requires_one_identity) ... ok
+test_member_content_mismatch_is_rejected (test_cleanup_completed_calibration_hot.ArchiveIdentity.test_member_content_mismatch_is_rejected) ... ok
+test_source_archive_and_member_are_both_verified (test_cleanup_completed_calibration_hot.ArchiveIdentity.test_source_archive_and_member_are_both_verified) ... ok
+test_undeclared_archive_member_is_rejected (test_cleanup_completed_calibration_hot.ArchiveIdentity.test_undeclared_archive_member_is_rejected) ... ok
+test_changed_file_preserves_hot_tree (test_cleanup_completed_calibration_hot.TerminalDeletion.test_changed_file_preserves_hot_tree) ... {"roots": 1, "files": 2, "links": 0, "orphan_sockets": 0, "logical_bytes": 34, "allocated_bytes": 8192, "persistent_duplicate_files": 0, "persistent_duplicate_bytes": 0, "archive_members": 1, "source_archives": 0, "complete": false, "deleted_roots": []}
+ok
+test_external_navigation_link_is_rejected (test_cleanup_completed_calibration_hot.TerminalDeletion.test_external_navigation_link_is_rejected) ... {"roots": 1, "files": 2, "links": 0, "orphan_sockets": 0, "logical_bytes": 34, "allocated_bytes": 8192, "persistent_duplicate_files": 0, "persistent_duplicate_bytes": 0, "archive_members": 1, "source_archives": 0, "complete": false, "deleted_roots": []}
+ok
+test_non_whitelisted_root_is_rejected (test_cleanup_completed_calibration_hot.TerminalDeletion.test_non_whitelisted_root_is_rejected) ... ok
+test_registered_source_link_preserves_target (test_cleanup_completed_calibration_hot.TerminalDeletion.test_registered_source_link_preserves_target) ... {"roots": 1, "files": 2, "links": 0, "orphan_sockets": 0, "logical_bytes": 34, "allocated_bytes": 8192, "persistent_duplicate_files": 0, "persistent_duplicate_bytes": 0, "archive_members": 1, "source_archives": 0, "complete": false, "deleted_roots": []}
+{"roots": 1, "files": 2, "links": 1, "orphan_sockets": 0, "logical_bytes": 34, "allocated_bytes": 8192, "persistent_duplicate_files": 0, "persistent_duplicate_bytes": 0, "archive_members": 1, "source_archives": 0, "complete": false, "deleted_roots": []}
+{"roots": 1, "files": 2, "links": 1, "orphan_sockets": 0, "logical_bytes": 34, "allocated_bytes": 8192, "persistent_duplicate_files": 0, "persistent_duplicate_bytes": 0, "archive_members": 1, "source_archives": 0, "complete": true, "deleted_roots": ["/tmp/wangly-terminal-test-4n3_kcwn"]}
+ok
+test_unique_archive_is_read_back_before_deletion (test_cleanup_completed_calibration_hot.TerminalDeletion.test_unique_archive_is_read_back_before_deletion) ... {"roots": 1, "files": 2, "links": 0, "orphan_sockets": 0, "logical_bytes": 34, "allocated_bytes": 8192, "persistent_duplicate_files": 0, "persistent_duplicate_bytes": 0, "archive_members": 1, "source_archives": 0, "complete": false, "deleted_roots": []}
+{"roots": 1, "files": 2, "links": 0, "orphan_sockets": 0, "logical_bytes": 34, "allocated_bytes": 8192, "persistent_duplicate_files": 0, "persistent_duplicate_bytes": 0, "archive_members": 1, "source_archives": 0, "complete": true, "deleted_roots": ["/tmp/wangly-terminal-test-ztskgrek"]}
+ok
+test_unverified_recovery_disposition_preserves_hot_tree (test_cleanup_completed_calibration_hot.TerminalDeletion.test_unverified_recovery_disposition_preserves_hot_tree) ... {"roots": 1, "files": 2, "links": 0, "orphan_sockets": 0, "logical_bytes": 34, "allocated_bytes": 8192, "persistent_duplicate_files": 0, "persistent_duplicate_bytes": 0, "archive_members": 1, "source_archives": 0, "complete": false, "deleted_roots": []}
+ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.152s
+
+OK

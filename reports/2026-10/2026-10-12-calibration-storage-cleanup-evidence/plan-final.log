@@ -1,0 +1,13 @@
+Running as unit: guard-terminal-cleanup-plan-final-20261012-74615bfc.scope; invocation ID: 62fb4c9aa2d44984b9522292c946a82f
+Traceback (most recent call last):
+  File "/home/wangly/src/sirui-quant-research/scripts/cleanup_completed_calibration_hot.py", line 328, in <module>
+    plan(args.plan)
+    ~~~~^^^^^^^^^^^
+  File "/home/wangly/src/sirui-quant-research/scripts/cleanup_completed_calibration_hot.py", line 226, in plan
+    record['source_archives'] = dispositions(record['files'])
+                                ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/wangly/src/sirui-quant-research/scripts/cleanup_completed_calibration_hot.py", line 205, in dispositions
+    archives = cache_sources(rows)
+  File "/home/wangly/src/sirui-quant-research/scripts/cleanup_completed_calibration_hot.py", line 188, in cache_sources
+    raise ValueError('compact cache key does not match persistent source')
+ValueError: compact cache key does not match persistent source

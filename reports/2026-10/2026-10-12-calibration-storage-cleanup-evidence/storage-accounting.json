@@ -1,0 +1,256 @@
+{
+  "measured_at_utc": "2026-10-12T02:41:50.666781+00:00",
+  "tmpfs_deleted_file_allocated_bytes": 10348130304,
+  "tmpfs_deleted_file_logical_bytes": 10027545976,
+  "tmpfs_reclaimed_GiB": 9.637447357177734,
+  "s3_duplicate_deleted_bytes": 813358116,
+  "new_audit_folder_bytes_snapshot": 285403817,
+  "new_pruned_index_bytes": 7249,
+  "future_accounting_manifest_metadata_reserve_bytes": 1048576,
+  "s3_net_reduction_lower_bound_bytes": 526898474,
+  "s3_net_reduction_lower_bound_GiB": 0.49071244336664677,
+  "new_pruned_indexes": [
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/PRUNED_DUPLICATE_FILES.json",
+      "bytes": 519,
+      "sha256": "234944c54f9a567108d67b6542c2296e3deadf1f4d83cc36ef5d19e9a1e231bb"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/PRUNED_DUPLICATE_FILES.json",
+      "bytes": 5378,
+      "sha256": "398f5374e51568a3e05cf4009e209b7592f3374cd7cf6a08f28835ed4cf5b773"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-702325e9-20261010T1130Z/PRUNED_DUPLICATE_FILES.json",
+      "bytes": 1352,
+      "sha256": "d746e6d5b247902ceebc81c58714d111ac907ca339e0a9b366447cbe5bb19ee7"
+    }
+  ],
+  "audit_file_snapshot": [
+    {
+      "path": "RESTORE.md",
+      "bytes": 622
+    },
+    {
+      "path": "SHA256SUMS",
+      "bytes": 492
+    },
+    {
+      "path": "allocation-before.json",
+      "bytes": 847
+    },
+    {
+      "path": "apply-guard.path",
+      "bytes": 171
+    },
+    {
+      "path": "apply.log",
+      "bytes": 3751
+    },
+    {
+      "path": "audit-limit-guard.json",
+      "bytes": 5822
+    },
+    {
+      "path": "benchmark-apply-guard.json",
+      "bytes": 5913
+    },
+    {
+      "path": "benchmark-apply-guard.path",
+      "bytes": 173
+    },
+    {
+      "path": "benchmark-apply.log",
+      "bytes": 3306
+    },
+    {
+      "path": "benchmark-plan-guard.json",
+      "bytes": 5980
+    },
+    {
+      "path": "benchmark-plan-guard.path",
+      "bytes": 172
+    },
+    {
+      "path": "benchmark-plan.log",
+      "bytes": 6889
+    },
+    {
+      "path": "benchmark-tests-guard.json",
+      "bytes": 5587
+    },
+    {
+      "path": "benchmark-tests-guard.path",
+      "bytes": 173
+    },
+    {
+      "path": "benchmark-tests.log",
+      "bytes": 2321
+    },
+    {
+      "path": "benchmarks-deletion-receipt.json",
+      "bytes": 20459
+    },
+    {
+      "path": "benchmarks-inventory.json",
+      "bytes": 17305
+    },
+    {
+      "path": "benchmarks-plan.json",
+      "bytes": 20417
+    },
+    {
+      "path": "bounded-plan-guard.path",
+      "bytes": 178
+    },
+    {
+      "path": "bounded-plan.log",
+      "bytes": 2807
+    },
+    {
+      "path": "cleanup-apply-guard.json",
+      "bytes": 5784
+    },
+    {
+      "path": "cleanup-plan-guard.json",
+      "bytes": 5795
+    },
+    {
+      "path": "cleanup-receipt.json",
+      "bytes": 35497
+    },
+    {
+      "path": "cleanup-tests-guard.json",
+      "bytes": 5607
+    },
+    {
+      "path": "compressed-plan.json",
+      "bytes": 370
+    },
+    {
+      "path": "control-final-verification.json",
+      "bytes": 747
+    },
+    {
+      "path": "empty-directory-cleanup.json",
+      "bytes": 2053
+    },
+    {
+      "path": "empty-scope-audit.json",
+      "bytes": 2211
+    },
+    {
+      "path": "final-check-guard.json",
+      "bytes": 5709
+    },
+    {
+      "path": "final-check-guard.path",
+      "bytes": 177
+    },
+    {
+      "path": "final-check.log",
+      "bytes": 2172
+    },
+    {
+      "path": "final-verification.json",
+      "bytes": 1873
+    },
+    {
+      "path": "final-verify.py",
+      "bytes": 4240
+    },
+    {
+      "path": "hot-files.tar.gz",
+      "bytes": 272056845
+    },
+    {
+      "path": "nested-empty-directory-cleanup.json",
+      "bytes": 539
+    },
+    {
+      "path": "per-root-summary.json",
+      "bytes": 38917
+    },
+    {
+      "path": "plan-final-guard.json",
+      "bytes": 176
+    },
+    {
+      "path": "plan-final.log",
+      "bytes": 961
+    },
+    {
+      "path": "plan-guard.json",
+      "bytes": 170
+    },
+    {
+      "path": "plan.json.gz",
+      "bytes": 13082847
+    },
+    {
+      "path": "plan.log",
+      "bytes": 648
+    },
+    {
+      "path": "post-cleanup-verification.json",
+      "bytes": 1415
+    },
+    {
+      "path": "restore-check-guard.json",
+      "bytes": 5702
+    },
+    {
+      "path": "restore-check-guard.path",
+      "bytes": 179
+    },
+    {
+      "path": "restore-check.log",
+      "bytes": 8046
+    },
+    {
+      "path": "restore-index-verification.json",
+      "bytes": 5789
+    },
+    {
+      "path": "retained-sources.SHA256SUMS",
+      "bytes": 10399
+    },
+    {
+      "path": "source-plan-guard.json",
+      "bytes": 177
+    },
+    {
+      "path": "source-plan.log",
+      "bytes": 2298
+    },
+    {
+      "path": "source-tests-guard.json",
+      "bytes": 178
+    },
+    {
+      "path": "source-tests.log",
+      "bytes": 2326
+    },
+    {
+      "path": "summary.json",
+      "bytes": 1795
+    },
+    {
+      "path": "tests-final-guard.json",
+      "bytes": 177
+    },
+    {
+      "path": "tests-final.log",
+      "bytes": 4700
+    },
+    {
+      "path": "tests-guard.json",
+      "bytes": 171
+    },
+    {
+      "path": "tests.log",
+      "bytes": 3742
+    }
+  ],
+  "storage_measurement_basis": "S3 logical bytes; tmpfs regular-file st_blocks*512, 153031 distinct inodes; ext4 quota measured separately; S3 backend physical allocation not measured"
+}

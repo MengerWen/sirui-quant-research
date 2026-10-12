@@ -1,0 +1,382 @@
+{
+  "created_utc": "2026-10-12T02:30:25.505480+00:00",
+  "protected_runs": [],
+  "inventory_runs": 4,
+  "hashed_files": 34,
+  "deletions": [
+    {
+      "target": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection/daily_supports/date=2024-12-30/f40_sources.tar",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z",
+        "bytes": 242114560,
+        "mtime_ns": 1791624570291873284,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 242114560,
+        "sha256": "a32d1139d1be4e4cad2617ad1e93ad6f521dfab6c60b841307874a08ebf94675"
+      },
+      "retained": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/pressure/collection/daily_supports/date=2024-12-30/f40_sources.tar",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z",
+        "bytes": 242114560,
+        "mtime_ns": 1791636783681131694,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 242114560,
+        "sha256": "a32d1139d1be4e4cad2617ad1e93ad6f521dfab6c60b841307874a08ebf94675"
+      },
+      "removed": false
+    },
+    {
+      "target": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-702325e9-20261010T1130Z/normal-2/collection/daily_supports/date=2025-04-02/day_pack.arrow",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-702325e9-20261010T1130Z",
+        "bytes": 14287378,
+        "mtime_ns": 1791631076827872376,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 14287872,
+        "sha256": "c0b8d84d31d3b2787c28cb6e0adeef3a31e07f67946c5823c148f57b812d5f86"
+      },
+      "retained": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-702325e9-20261010T1130Z/normal-1/collection/daily_supports/date=2025-04-02/day_pack.arrow",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-702325e9-20261010T1130Z",
+        "bytes": 14287378,
+        "mtime_ns": 1791630977903236353,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 14287872,
+        "sha256": "c0b8d84d31d3b2787c28cb6e0adeef3a31e07f67946c5823c148f57b812d5f86"
+      },
+      "removed": false
+    },
+    {
+      "target": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/day_pack.arrow",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 14287378,
+        "mtime_ns": 1791633887004171187,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 14287872,
+        "sha256": "32968cf63b980b2e30d84f1600d65e556e59cd41bc1b82c8f9a5935977d0b3e8"
+      },
+      "retained": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/day_pack.arrow",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 14287378,
+        "mtime_ns": 1791633807328234728,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 14287872,
+        "sha256": "32968cf63b980b2e30d84f1600d65e556e59cd41bc1b82c8f9a5935977d0b3e8"
+      },
+      "removed": false
+    },
+    {
+      "target": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-702325e9-20261010T1130Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-702325e9-20261010T1130Z",
+        "bytes": 180889600,
+        "mtime_ns": 1791630981307361473,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 180889600,
+        "sha256": "eabb4f645314f2ce729139fb23ed30fad431981eddf4a83696c6c51a08220e20"
+      },
+      "retained": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection/daily_supports/date=2025-04-02/f40_sources.tar",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z",
+        "bytes": 180889600,
+        "mtime_ns": 1791624278747165259,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 180889600,
+        "sha256": "eabb4f645314f2ce729139fb23ed30fad431981eddf4a83696c6c51a08220e20"
+      },
+      "removed": false
+    },
+    {
+      "target": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-702325e9-20261010T1130Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-702325e9-20261010T1130Z",
+        "bytes": 180889600,
+        "mtime_ns": 1791631080134993931,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 180889600,
+        "sha256": "eabb4f645314f2ce729139fb23ed30fad431981eddf4a83696c6c51a08220e20"
+      },
+      "retained": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection/daily_supports/date=2025-04-02/f40_sources.tar",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z",
+        "bytes": 180889600,
+        "mtime_ns": 1791624278747165259,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 180889600,
+        "sha256": "eabb4f645314f2ce729139fb23ed30fad431981eddf4a83696c6c51a08220e20"
+      },
+      "removed": false
+    },
+    {
+      "target": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000000",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633890171287959,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "0d60150ff34c4ec0473e078bf04c9d87cd4490938234e58eccca402f4875b06e"
+      },
+      "retained": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000000",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633812398421153,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "0d60150ff34c4ec0473e078bf04c9d87cd4490938234e58eccca402f4875b06e"
+      },
+      "removed": false
+    },
+    {
+      "target": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000001",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633890171287959,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "6f28072aac98efe00562517d0168440b451caeae64fb7fbd54b916cf5f5dd5a1"
+      },
+      "retained": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000001",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633810618355702,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "6f28072aac98efe00562517d0168440b451caeae64fb7fbd54b916cf5f5dd5a1"
+      },
+      "removed": false
+    },
+    {
+      "target": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000002",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633891883351083,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "f6b2054514cfdad95b2c112b40f92a053e7f860e2198cb66b4a23e1ecbe71874"
+      },
+      "retained": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000002",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633811668394311,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "f6b2054514cfdad95b2c112b40f92a053e7f860e2198cb66b4a23e1ecbe71874"
+      },
+      "removed": false
+    },
+    {
+      "target": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000003",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633893074394997,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "5d6148e429b0360bc9b73d90012dc657093126dde99f79f633657f4aae6014c2"
+      },
+      "retained": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000003",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633811644393429,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "5d6148e429b0360bc9b73d90012dc657093126dde99f79f633657f4aae6014c2"
+      },
+      "removed": false
+    },
+    {
+      "target": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000004",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633894631452406,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "5b6e343aa77f5a12a0787618d837e70fe4eb72b7e490ef3fa1dce8975b5b843c"
+      },
+      "retained": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000004",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633813633466565,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "5b6e343aa77f5a12a0787618d837e70fe4eb72b7e490ef3fa1dce8975b5b843c"
+      },
+      "removed": false
+    },
+    {
+      "target": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000005",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633896055504911,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "5e91b5ca37321bd0ede73de31fc1b20ba7d25095584fb125c90dcc76ca2f38b6"
+      },
+      "retained": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000005",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633814496498298,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "5e91b5ca37321bd0ede73de31fc1b20ba7d25095584fb125c90dcc76ca2f38b6"
+      },
+      "removed": false
+    },
+    {
+      "target": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000006",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633897470557084,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "0815c17363c43a371df37a762a50d0bca088700073722739083be92bfb2a0da6"
+      },
+      "retained": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000006",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633814996516683,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "0815c17363c43a371df37a762a50d0bca088700073722739083be92bfb2a0da6"
+      },
+      "removed": false
+    },
+    {
+      "target": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000007",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633898195583816,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "28013b7cadc0d7797930210c18596921adf736699b4a975bbd8b5ba8cc627fc1"
+      },
+      "retained": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000007",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633815069519368,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "28013b7cadc0d7797930210c18596921adf736699b4a975bbd8b5ba8cc627fc1"
+      },
+      "removed": false
+    },
+    {
+      "target": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000008",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633900029651438,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "9ff3cee833f623722397847c02cabd13591f3c5dca1f744127e5509ac32a8f19"
+      },
+      "retained": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000008",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633816710579708,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "9ff3cee833f623722397847c02cabd13591f3c5dca1f744127e5509ac32a8f19"
+      },
+      "removed": false
+    },
+    {
+      "target": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000009",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633900982686577,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "9398c7359cf235ec9d6237122c9bdad5714fb1d6be45022959ff9409478008e4"
+      },
+      "retained": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000009",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 16777216,
+        "mtime_ns": 1791633817973626149,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 16777216,
+        "sha256": "9398c7359cf235ec9d6237122c9bdad5714fb1d6be45022959ff9409478008e4"
+      },
+      "removed": false
+    },
+    {
+      "target": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000010",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 13117440,
+        "mtime_ns": 1791633901905720609,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 13117440,
+        "sha256": "c37a5db18c64eccab7615b9c8b6bf9a23d3d28f6267cb96b411b4c756b8c2c4b"
+      },
+      "retained": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000010",
+        "root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z",
+        "bytes": 13117440,
+        "mtime_ns": 1791633819627687005,
+        "uid": 1007,
+        "dev": 51,
+        "allocated_bytes": 13117440,
+        "sha256": "c37a5db18c64eccab7615b9c8b6bf9a23d3d28f6267cb96b411b4c756b8c2c4b"
+      },
+      "removed": false
+    }
+  ],
+  "logical_bytes": 813358116,
+  "terminal_benchmark_proof": {
+    "run_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z",
+    "seal_sha256": "783289276023960a4340d9f584592fb57d5fc063f4d41b45010137afbd9a41a2",
+    "runtime_sha256": "b9571e893fe92a514731dcfbd73c2ac9a976391122b62a63777d59959fcd5461"
+  }
+}

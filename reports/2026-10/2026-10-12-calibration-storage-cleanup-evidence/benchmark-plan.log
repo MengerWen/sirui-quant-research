@@ -1,0 +1,36 @@
+Running as unit: guard-terminal-benchmark-plan-20261012-72534a39.scope; invocation ID: 504156e4f5f9488983e3bdebcd1f99f1
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection/daily_supports/date=2024-12-30/day_pack.arrow
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/pressure/collection/daily_supports/date=2024-12-30/day_pack.arrow
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-702325e9-20261010T1130Z/normal-1/collection/daily_supports/date=2025-04-02/day_pack.arrow
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection/daily_supports/date=2025-04-02/day_pack.arrow
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-702325e9-20261010T1130Z/normal-2/collection/daily_supports/date=2025-04-02/day_pack.arrow
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/day_pack.arrow
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/day_pack.arrow
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/pressure/collection/daily_supports/date=2024-12-30/f40_sources.tar
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection/daily_supports/date=2024-12-30/f40_sources.tar
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000000
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection/daily_supports/date=2025-04-02/f40_sources.tar
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-702325e9-20261010T1130Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000001
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000002
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000003
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000004
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000005
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000006
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000007
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000008
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000009
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000001
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000000
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000002
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000003
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000004
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-702325e9-20261010T1130Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000005
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000006
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000007
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000009
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000008
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000010
+hashed /home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar.part-000010
+{"planned_files": 16, "logical_bytes": 813358116}

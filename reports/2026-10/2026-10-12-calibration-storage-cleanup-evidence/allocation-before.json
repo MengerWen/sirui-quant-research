@@ -1,0 +1,9 @@
+{
+  "regular_files": 153031,
+  "unique_inodes": 153031,
+  "hardlinks": [],
+  "unique_allocated_bytes": 10348130304,
+  "quota_stdout": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 2786452  10000000 10000000           35635       0       0        \n",
+  "quota_stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n",
+  "df_stdout": "Filesystem             1B-blocks         Used         Available Use% Mounted on\ntmpfs               403259760640 138803945472      264455815168  35% /tmp\n/dev/sdi2           469771632640 122689343488      323143983104  28% /\ns3fs           72057594021150720            0 72057594021150720   0% /home/wangly/hdd-store\n"
+}

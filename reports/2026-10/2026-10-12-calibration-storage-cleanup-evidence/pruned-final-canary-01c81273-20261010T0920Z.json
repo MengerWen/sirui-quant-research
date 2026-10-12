@@ -1,0 +1,11 @@
+{
+  "status": "restore exact files before using original publication receipts",
+  "restore": [
+    {
+      "relative": "after/collection/daily_supports/date=2024-12-30/f40_sources.tar",
+      "retained_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/pressure/collection/daily_supports/date=2024-12-30/f40_sources.tar",
+      "sha256": "a32d1139d1be4e4cad2617ad1e93ad6f521dfab6c60b841307874a08ebf94675",
+      "bytes": 242114560
+    }
+  ]
+}

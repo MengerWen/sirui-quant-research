@@ -1,0 +1,401 @@
+{
+  "roots": 17,
+  "files": 153031,
+  "links": 75,
+  "orphan_sockets": 1,
+  "logical_bytes": 10027545976,
+  "allocated_bytes": 10348130304,
+  "persistent_duplicate_files": 128080,
+  "persistent_duplicate_bytes": 8526868040,
+  "archive_members": 12091,
+  "source_archives": [
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-03/132acf695a30faf563723d78220378624a5cfed3647ebc3aaa7e846c1819fe65/episodes.tar",
+      "sha256": "93b1fbe8f1f839557f8f999e57c5a195e0b4947a99d250a4b2b6971b12520521",
+      "bytes": 176773120,
+      "member_count": 2838,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-03/132acf695a30faf563723d78220378624a5cfed3647ebc3aaa7e846c1819fe65/manifest.json",
+      "manifest_sha256": "0b86eb3dd0e852707f0760768ea79c0cf47999db6d72e1229386aeda9d952328"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2024-12-27/69cfc369370e508a391631059891295f72b8249cc797bd8e96647f777ad46c06/episodes.tar",
+      "sha256": "95ed6c90035d2fa3f531a741f0e5a09cf699e47b8d726c062b0f3fc5f089b98f",
+      "bytes": 176445440,
+      "member_count": 2840,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2024-12-27/69cfc369370e508a391631059891295f72b8249cc797bd8e96647f777ad46c06/manifest.json",
+      "manifest_sha256": "72fd882b3657451ec4a3e67d008f410ac7fce83ac0d89c491c85b43c1b9b5032"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-11/202ad0e01fdb7728f2971d5e3be4295ba15750e85791a85a5a28e16569036b3b/episodes.tar",
+      "sha256": "686a69e61a55a41eca58c2e26994d3cf42498bb3960dc366f274b8eb84e6ba49",
+      "bytes": 209899520,
+      "member_count": 2849,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-11/202ad0e01fdb7728f2971d5e3be4295ba15750e85791a85a5a28e16569036b3b/manifest.json",
+      "manifest_sha256": "301d49d62cb3952dbbc716d579bf8e9f97cd249f917cf3e7871ac3365df7edf3"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-05/535bd95cc29cf612bb9a07c231128476aaac5e09c4f01fc525cd47fc744b5193/episodes.tar",
+      "sha256": "5b36e918d35b7b3c35775adcac55fbfd2d553cae76ca699657c0a9115089cec0",
+      "bytes": 191416320,
+      "member_count": 2848,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-05/535bd95cc29cf612bb9a07c231128476aaac5e09c4f01fc525cd47fc744b5193/manifest.json",
+      "manifest_sha256": "04e81a16c1f9932a9db81b68d179389b59d1a0f981001608993a25bcbe445e1d"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-19/d67bbbf64a39a50741a3a2f121fd7f11804bd8ed89fc0f6cb6a1a23a0e89971a/episodes.tar",
+      "sha256": "ceb1866d7550a6d061bc9ac7ec68ac174285d2be809f9851ad8daed2b950ab87",
+      "bytes": 194754560,
+      "member_count": 2852,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-19/d67bbbf64a39a50741a3a2f121fd7f11804bd8ed89fc0f6cb6a1a23a0e89971a/manifest.json",
+      "manifest_sha256": "94ebe7328aeff9760e3a3ce5f2f0e72bf87980b2052d2d2ed9424dd0adfc110a"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-03-05/cbea00eeefbbe60103830cc2c5e3f108fdbeab56f414565566fa22364d07bafa/episodes.tar",
+      "sha256": "87af4c10453f8c8ed8933799bd199b76b096d89fbdc0890c2fb3420930258a54",
+      "bytes": 185876480,
+      "member_count": 2851,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-03-05/cbea00eeefbbe60103830cc2c5e3f108fdbeab56f414565566fa22364d07bafa/manifest.json",
+      "manifest_sha256": "da946b76bd0b6a39bf69d1877a191b90edb06b5253f3d2f6aebcb8a2a4412a33"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-03-03/8bb3ee5002e74accd5b9308a5fb2922a4bd9062f096db91e602e786c4c10e87f/episodes.tar",
+      "sha256": "6dadd27a191efe180545bcf116899505cd5d1006968641955f333c6a30fe3327",
+      "bytes": 216565760,
+      "member_count": 2850,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-03-03/8bb3ee5002e74accd5b9308a5fb2922a4bd9062f096db91e602e786c4c10e87f/manifest.json",
+      "manifest_sha256": "97d5a78f75d2de7d19a567d31f7d4b3726e9781242b18c886d95c59dc52bc793"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-14/7d6cb0be3912efe8de9222c60afa2e1431983dc1cc320c941735d69cffca22b1/episodes.tar",
+      "sha256": "c3d0d78bdaddccd95352b64a317ec1fb1054d95afe9a0b57ef5809ca7edf34ec",
+      "bytes": 206161920,
+      "member_count": 2849,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-14/7d6cb0be3912efe8de9222c60afa2e1431983dc1cc320c941735d69cffca22b1/manifest.json",
+      "manifest_sha256": "4a74509c69de73d1ed86888425443721fb713558919c0b3341c0e6a898c018bc"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-12/e1480033ec6949c03ac6d78eb58406671ac0104d971b69b289019b27db2396cb/episodes.tar",
+      "sha256": "ece5eee6506a3c43c06c8c1e071ff2e6d9cf9e412652be6f6ca682c9f42bb1fb",
+      "bytes": 193423360,
+      "member_count": 2849,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-12/e1480033ec6949c03ac6d78eb58406671ac0104d971b69b289019b27db2396cb/manifest.json",
+      "manifest_sha256": "8af4df8ced09691b8b0b64bdcbb9c742a1f1ba191462a4cc084e098284b4c716"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-08/f9175dd5b86b6e555c59dc7095f349e2d39962160dce8213d570047a78266287/episodes.tar",
+      "sha256": "579902614c057f9fcd6951a0cb57efe5bf24780038fe81e7177ab0b1a46f3137",
+      "bytes": 160696320,
+      "member_count": 2839,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-08/f9175dd5b86b6e555c59dc7095f349e2d39962160dce8213d570047a78266287/manifest.json",
+      "manifest_sha256": "0d3b04d18f4d3ec29d90b904c483696bf32478236b1d8260f3e9512ce37c5784"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-10/1bb548d41927153e41e87ee43910e8f78885181f9d01af1969c68b759b4a9a2d/episodes.tar",
+      "sha256": "f4b24576cc4b1a75c1508ebe09b5b47064be49ccb8f6a53935304d0c4cf5e91c",
+      "bytes": 208230400,
+      "member_count": 2848,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-10/1bb548d41927153e41e87ee43910e8f78885181f9d01af1969c68b759b4a9a2d/manifest.json",
+      "manifest_sha256": "b0e8c3aaa5f26680c7d2846a6ef99542d73dffcbc8ca1bd131989cd1587fa4ca"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-16/756717f64a9506b278e345204528786e567609fe00880807b98161fc526c47e2/episodes.tar",
+      "sha256": "e173e2d825d1d170e850916b726994393df367cc9223846dafd83755ea14c021",
+      "bytes": 180695040,
+      "member_count": 2844,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-16/756717f64a9506b278e345204528786e567609fe00880807b98161fc526c47e2/manifest.json",
+      "manifest_sha256": "c4620e879d78322b902d273b529d0e26d1045a09d6fc173b20912c69e1ea7bd1"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-23/4122c90f87d9e1e24046b05af97d7dd033555425baab20b9529ad4f4104881c6/episodes.tar",
+      "sha256": "f10b3fb8fada70378a12bdfa99de37f775392c79151567eab92e30759488ce3f",
+      "bytes": 180131840,
+      "member_count": 2849,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-23/4122c90f87d9e1e24046b05af97d7dd033555425baab20b9529ad4f4104881c6/manifest.json",
+      "manifest_sha256": "75cfd5645489934056f15c60d5ff3a61f39ea6f4a6823cbc5c6626e5f4cc3d5b"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-09/c5629ceaa8c65ed656b2d61393e71f8aa7647524222d1588274d73e369f9a143/episodes.tar",
+      "sha256": "0e850282f7732b603fbe9d27b09da058cb8b56fd034690a9cd27c9c2144b14ab",
+      "bytes": 163368960,
+      "member_count": 2840,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-09/c5629ceaa8c65ed656b2d61393e71f8aa7647524222d1588274d73e369f9a143/manifest.json",
+      "manifest_sha256": "0abb35869d290347e3317a4ce2e86ca7573521b70a1d2b770b34faeacf408b20"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-27/5c4f854da0bd0b6ee51a121b03936a5d37fe69b2731cf990df0da7fe869b9c33/episodes.tar",
+      "sha256": "b6a0ca5b15cbeedecc504770c58a5e5b5697b434ad635f34a3c5e314c19cff1f",
+      "bytes": 220067840,
+      "member_count": 2851,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-27/5c4f854da0bd0b6ee51a121b03936a5d37fe69b2731cf990df0da7fe869b9c33/manifest.json",
+      "manifest_sha256": "ab055bbbf0a63faa01a9143c8b1cf2b0cf0abc252d2f08869cb68f51cab4027b"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-03-04/a7d74f3f608454828c244a955179d099acc12fec5848f2e58d1e7477de9d0e2e/episodes.tar",
+      "sha256": "7e1a9f4be74027ff0a1fabb562b83be98b87a7ade05f61378200724fb075f3ad",
+      "bytes": 188825600,
+      "member_count": 2852,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-03-04/a7d74f3f608454828c244a955179d099acc12fec5848f2e58d1e7477de9d0e2e/manifest.json",
+      "manifest_sha256": "ff226dbab3849d00acc2de46ee278279e64d04eefe9322fa53a61b74d77b6979"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-13/f2a28e0c9044063902a68472ebbb9ec8653d071b11ef22f6760f74698f6f826a/episodes.tar",
+      "sha256": "53e3ec4fc2c81aff2f0ec9e49dbe2c7a11a80f2ae0464890d6aa5565e85082ee",
+      "bytes": 179875840,
+      "member_count": 2841,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-13/f2a28e0c9044063902a68472ebbb9ec8653d071b11ef22f6760f74698f6f826a/manifest.json",
+      "manifest_sha256": "d963fb59992790604ebaf502b1bf020737050a7f4d367c3b0af49804e45273f3"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-24/9ff5fbe6a9e1ddc33a470c1d0d0cea1b7402a5bbc1b18e25bf77d050b2023cc6/episodes.tar",
+      "sha256": "b3f4ba83a9104f18cfc0f8e9587c390d099b88fc93aa2b0ba4c7e8058234b02f",
+      "bytes": 267335680,
+      "member_count": 2851,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-24/9ff5fbe6a9e1ddc33a470c1d0d0cea1b7402a5bbc1b18e25bf77d050b2023cc6/manifest.json",
+      "manifest_sha256": "c8bf65ada55ce9a64f8ac10a7fedfd3cae26b464eab1a433ae006be950fcb8a9"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-21/e03870a315ad309bb3628f9bf124cf952dd753fb6992a2a2bda303111305946f/episodes.tar",
+      "sha256": "6b407cce801627df6b1c8bce4803e7fff3738f077b156a54f7ba263c0629b336",
+      "bytes": 227665920,
+      "member_count": 2852,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-21/e03870a315ad309bb3628f9bf124cf952dd753fb6992a2a2bda303111305946f/manifest.json",
+      "manifest_sha256": "9a853a07f801620a760a905aa5c581edc86798f8a74f5f3270191451d78b475b"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-14/8884c1e8a74b1814dc8f2ae5ca5c859dad4874f6bd41e38b3f14b983c4ae980c/episodes.tar",
+      "sha256": "a2958d1a5fc5d04b9b4b11979d0e3824fe747f3f9149ff3667190bb20385ea81",
+      "bytes": 150343680,
+      "member_count": 2843,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-14/8884c1e8a74b1814dc8f2ae5ca5c859dad4874f6bd41e38b3f14b983c4ae980c/manifest.json",
+      "manifest_sha256": "112eadfa2adcc9ad8ac1b4550e8e8ac451d756af803a5c5c05e103cfff608b32"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-20/9134109a54c9d8d5d5030986eba5aeb1372737797d5f28d7d6b0f91d45dd621f/episodes.tar",
+      "sha256": "5fadc1d4e317385fd5007970ed57085ec629900d2e0833ecace0f6cec1962b0f",
+      "bytes": 221440000,
+      "member_count": 2851,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-20/9134109a54c9d8d5d5030986eba5aeb1372737797d5f28d7d6b0f91d45dd621f/manifest.json",
+      "manifest_sha256": "ea78875e1fcfb6b7fd933da826eba85e15c60f2ae6eb03d092143b0717ca3c89"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-13/f84c918d85671471d75f6607588796228353fafc99bb3405c50e6d0bc0d1ee65/episodes.tar",
+      "sha256": "2b75f6ddb6469b0d392747990791951171e2c90e0ad846c800d602b520a4ef57",
+      "bytes": 209428480,
+      "member_count": 2849,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-13/f84c918d85671471d75f6607588796228353fafc99bb3405c50e6d0bc0d1ee65/manifest.json",
+      "manifest_sha256": "a4a2cda1949507231250cc3c03f3ea64f9ff3bf5f0ab445302889746e8fee44c"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2024-12-26/f516c4c91669b4e7266528109cca7a93eaa8afadc6d9573599f9f2bd78e677e5/episodes.tar",
+      "sha256": "d15067c8c807ce5264dbf8de6324c6e2ee477a45f39baf1b80e9e786354e88a8",
+      "bytes": 159559680,
+      "member_count": 2842,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2024-12-26/f516c4c91669b4e7266528109cca7a93eaa8afadc6d9573599f9f2bd78e677e5/manifest.json",
+      "manifest_sha256": "325ec756ace47eb0354a6e875bbbc306164b3183e5038bc6df6b7d0681a8f90a"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-24/03d1ca626240059fb0f72f8b3d78fa35929a5111a39b3314a16607ba82264e7a/episodes.tar",
+      "sha256": "77c004ba5b886388e095e52829a43f9d8348b951d8dbc2120504cb432c8c08d3",
+      "bytes": 158904320,
+      "member_count": 2847,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-24/03d1ca626240059fb0f72f8b3d78fa35929a5111a39b3314a16607ba82264e7a/manifest.json",
+      "manifest_sha256": "f7e693865e84c74971e7db738e3d220faf5b7242810c190caf217404bc8c5e5c"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-21/cf779c1fc907d846aa6afd4eb26f05eab8831d8529c709dd3f4a3a5aadfc7470/episodes.tar",
+      "sha256": "efc3a632edef47f4398d1fb4f63d8d6e52d750edd0df0545c79d73f103f82e1d",
+      "bytes": 168366080,
+      "member_count": 2847,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-21/cf779c1fc907d846aa6afd4eb26f05eab8831d8529c709dd3f4a3a5aadfc7470/manifest.json",
+      "manifest_sha256": "09e43e9dcb710a91687ae32291e22df35ec86d85283021d37f9286aa15d53ee3"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-15/8772ca738081fa066935b9f724e84d3ea4e4d5e8a28e41c37720c3f348741a7b/episodes.tar",
+      "sha256": "4f5368b5da0b6ba433214f70f0775f288ce6d59d75c80bc9e1469d00e5883985",
+      "bytes": 194109440,
+      "member_count": 2843,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-15/8772ca738081fa066935b9f724e84d3ea4e4d5e8a28e41c37720c3f348741a7b/manifest.json",
+      "manifest_sha256": "9fd18105df15ebedddc46993b731f0d39537fa75f423e3150cff615fa872186d"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-10/0a2c2180a5d7e912ba5e1d75f19d622aa4aaa76d94e4eb018e52bd02a56a3304/episodes.tar",
+      "sha256": "fb75a7bd26f16bea3391162f5471e9c099d204f4517e583ed6452637450a34cd",
+      "bytes": 164945920,
+      "member_count": 2840,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-10/0a2c2180a5d7e912ba5e1d75f19d622aa4aaa76d94e4eb018e52bd02a56a3304/manifest.json",
+      "manifest_sha256": "b19bf0e702da429b961b44a81603ff0bece22c405e2b8faf7f859207bf2ae681"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-06/21d08c08b3c038ebb8cfd99ae14d41d6b822e47580a3a38c486bfb32f454bed7/episodes.tar",
+      "sha256": "23718bba225822d69465f7deb21f11bcc361da441fccb8dcb18eeeb16a16b8bf",
+      "bytes": 169256960,
+      "member_count": 2849,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-06/21d08c08b3c038ebb8cfd99ae14d41d6b822e47580a3a38c486bfb32f454bed7/manifest.json",
+      "manifest_sha256": "e9713691a32c108a2c8f44e05b769b889b6e9c2465341ba5ef9cdc409d26b519"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-03-07/269ca8f59ca146e4f73ccc0ef18ca3097b08434c2946088aea6f992b25cad070/episodes.tar",
+      "sha256": "4b9efd2c635c347ccac640721a26d6838e2dfe27f9549ba782aad33f2297c997",
+      "bytes": 211210240,
+      "member_count": 2850,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-03-07/269ca8f59ca146e4f73ccc0ef18ca3097b08434c2946088aea6f992b25cad070/manifest.json",
+      "manifest_sha256": "2e7c118c386bf9112e02edb8f5e1799b110914abb786fab8773a1288021945c7"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2024-12-30/1f462af09fe5bdbfa9df15978176bb8c0146855d5f0762e53857ec665f6df2f7/episodes.tar",
+      "sha256": "71c0a549fc5c2638bf9ef8cfb420bc1e135d0759bcf1c1bb70703f40a6eec055",
+      "bytes": 190730240,
+      "member_count": 2837,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2024-12-30/1f462af09fe5bdbfa9df15978176bb8c0146855d5f0762e53857ec665f6df2f7/manifest.json",
+      "manifest_sha256": "798b5e856ce81974cc30618b237832d13178e500a1f366ca0306b8678087ff45"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-25/459de7fc6a960aa739f89daae3333d33c4bb4cafefe5c2823641bf80aa54e58b/episodes.tar",
+      "sha256": "dd1c6675f287f438a8501c042e4cf6c1ee0646f9d8a8f5887c75b54f7f11aeab",
+      "bytes": 230144000,
+      "member_count": 2850,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-25/459de7fc6a960aa739f89daae3333d33c4bb4cafefe5c2823641bf80aa54e58b/manifest.json",
+      "manifest_sha256": "d8c3e7049ce342e92a508c9f5546b11809ac358fef25a3ed553cf2f26b0624fa"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-17/f32b38c5ad5e5e4b22bcd1d013349e12ef2b185e9f5d4ca50e5e839353d2ae76/episodes.tar",
+      "sha256": "4999488b147ebaf087e24f7f2d689e820ca00287d2caf1e3e35408adffcaf4a9",
+      "bytes": 164208640,
+      "member_count": 2845,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-17/f32b38c5ad5e5e4b22bcd1d013349e12ef2b185e9f5d4ca50e5e839353d2ae76/manifest.json",
+      "manifest_sha256": "a6693a991dc4e50f690828ffab4df6bde6eb5a30b9d2d3c51665da300b921d96"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-07/57376849fb3ccad72d30c8f8aeedbdce77f6c7d78afbb1ff32cd9a9c3581b4fc/episodes.tar",
+      "sha256": "529057c22d7421ba2b5c1f52090dbfe3a8b7ee75a50d759e501041665ee001e6",
+      "bytes": 192849920,
+      "member_count": 2849,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-07/57376849fb3ccad72d30c8f8aeedbdce77f6c7d78afbb1ff32cd9a9c3581b4fc/manifest.json",
+      "manifest_sha256": "eabc8eb9379b20d36cbcb92ca87d1a53f5cac99a1f5d145eef92430d2ad3f24a"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-28/91fd16c1f1373d94c80546184afad93fdee4d5c43724008f06344a19f6a55752/episodes.tar",
+      "sha256": "6f63b0e0328d4e82e39f8bebeb796ff6d8413c3770810908350db97843033bd6",
+      "bytes": 213852160,
+      "member_count": 2851,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-28/91fd16c1f1373d94c80546184afad93fdee4d5c43724008f06344a19f6a55752/manifest.json",
+      "manifest_sha256": "a1d5286c63e814f8b141015c5a449c4fc484be51626cf112109f8c68274da79e"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-07/2b11ab3f515267f5206aab275c1609fcd479cd1c5659c6b6f5ae8c6f62a5939e/episodes.tar",
+      "sha256": "5354f2e75a89cfc100865c5ea279195cab29adbc8c971203f3f9d020cc0d5502",
+      "bytes": 152780800,
+      "member_count": 2839,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-07/2b11ab3f515267f5206aab275c1609fcd479cd1c5659c6b6f5ae8c6f62a5939e/manifest.json",
+      "manifest_sha256": "703a4e0694ac5730780f77b13300525864789cd005cf45653ba450ea8865390f"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-18/5cc4bac07e1ce9fe29362ac9bde5e62e8be2192c6ab128e83fd9b522b2e32fca/episodes.tar",
+      "sha256": "cf983e6364d2ef236c32e4b2817a5921a702f74f94e49fc4a7e87afa6b235717",
+      "bytes": 205731840,
+      "member_count": 2852,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-18/5cc4bac07e1ce9fe29362ac9bde5e62e8be2192c6ab128e83fd9b522b2e32fca/manifest.json",
+      "manifest_sha256": "2ce4f210010ad3b314d1618beba53483e727fadc938f6d9ff4a6552d1d648b02"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-17/8ea271e06238cea71238c037b8d692bf859dd4ca557557980505db39d93158f6/episodes.tar",
+      "sha256": "0ad2a6d9156f8b9245b539dbacef58848962857ad6dfd8cfa892fc2a6fbf9d8a",
+      "bytes": 240230400,
+      "member_count": 2852,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-17/8ea271e06238cea71238c037b8d692bf859dd4ca557557980505db39d93158f6/manifest.json",
+      "manifest_sha256": "0060f4b276b5a03ff1f4ec6e54cdee776d4a7859b407111bb2392905da43a279"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-27/5aaf94c59211813b752fc38a3d99f737d0788e5706a1c82a39bb200d584dbfa7/episodes.tar",
+      "sha256": "20fc77731c35c22784c56b0c13cfcf726f7a5c134c8f75bab604201593c438a4",
+      "bytes": 183132160,
+      "member_count": 2847,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-27/5aaf94c59211813b752fc38a3d99f737d0788e5706a1c82a39bb200d584dbfa7/manifest.json",
+      "manifest_sha256": "5d5112f1476f1cf869cd6faecdbc1475f4384f882d2b35b78d862d00e01d0458"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2024-12-31/095401f140885aa5d26845c0916ffb961f7f484e41195f30ba56acf1437a87cc/episodes.tar",
+      "sha256": "d90d20cf5fd31c3347c0867dd742f869ccc2bf9390bdccbd344cb6a19e3eb0ff",
+      "bytes": 153763840,
+      "member_count": 2838,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2024-12-31/095401f140885aa5d26845c0916ffb961f7f484e41195f30ba56acf1437a87cc/manifest.json",
+      "manifest_sha256": "9e2e1c1ff0c78d2c958cd5dba83d1288533d8e8efbb4d63aab54b224c8b3401f"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-06/cf6298c1fbcbd57ed2410f1e016cacaffcce381f2d0a95b8c99f335ffc15c60b/episodes.tar",
+      "sha256": "c7486e7a63d9169d64d4641456bc0115c70c6a3853cf0161b4fcb3f7b2a32330",
+      "bytes": 200519680,
+      "member_count": 2836,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-06/cf6298c1fbcbd57ed2410f1e016cacaffcce381f2d0a95b8c99f335ffc15c60b/manifest.json",
+      "manifest_sha256": "82717913494392c92c36f271f5565222dced5cf75cf72d051fdf3e29e89af3c0"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-20/6b545fe7829399e8e15468d41606452347deef862946aae4f3b4f0c475282e10/episodes.tar",
+      "sha256": "1554d33bd01b12c6112c7230510557fe8d5674ca85ad86fb2f5a6e6f28a3f06c",
+      "bytes": 198778880,
+      "member_count": 2845,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-20/6b545fe7829399e8e15468d41606452347deef862946aae4f3b4f0c475282e10/manifest.json",
+      "manifest_sha256": "58390898fc2d981e0e812749a6fb820832ae699abd7756530d37bf0f9933ff5b"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-26/49caef64524638d1d985793134b5807f33b26dec27b2059cf60b0cb07f607759/episodes.tar",
+      "sha256": "f2d2608b36e57e44edaeb1656f7e6c2de5fdda2fff69a5e9f67a7d6d7db4cac6",
+      "bytes": 219791360,
+      "member_count": 2851,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-26/49caef64524638d1d985793134b5807f33b26dec27b2059cf60b0cb07f607759/manifest.json",
+      "manifest_sha256": "024e36144a1c93bc46da9467d40d1040b2126fdafd4d9fe21ff333309ef82673"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-02/7acacebcb6fb03b16babefd724d9e850017c01a38e5693ae37e15bd4b905742e/episodes.tar",
+      "sha256": "cb7adbbb8cfd0b129973beb534756245b2e748cbabb0686b18f659d64cb0dad0",
+      "bytes": 168273920,
+      "member_count": 2836,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-02/7acacebcb6fb03b16babefd724d9e850017c01a38e5693ae37e15bd4b905742e/manifest.json",
+      "manifest_sha256": "fa5bbf2435ff9948bfe756ff641ad4d5daed65cc24affa7ac7bf0a44fd78261c"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-03-06/3433e349864a4a6b9f5b8b127c3c2e30efaa975a85eaa2ef01d09ad608bea234/episodes.tar",
+      "sha256": "b2f8f71c75a3a8b8b76757e306e6de46918575c6d37f288a979a2d8167ad2ae9",
+      "bytes": 209326080,
+      "member_count": 2850,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-03-06/3433e349864a4a6b9f5b8b127c3c2e30efaa975a85eaa2ef01d09ad608bea234/manifest.json",
+      "manifest_sha256": "13def6ccf5fd558a6fa476a719e711ebd955cde642826a8ce82f358a463bf9a3"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-22/8dc1496b90dde590a68d9c0edc39813f9e62ad5717498fd1cd00faea0b5dcffc/episodes.tar",
+      "sha256": "bbaf9f796eb828ed3ea612ac03ab46c225d9beb16760a4a71806f4c4216e06a4",
+      "bytes": 165560320,
+      "member_count": 2848,
+      "manifest_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-22/8dc1496b90dde590a68d9c0edc39813f9e62ad5717498fd1cd00faea0b5dcffc/manifest.json",
+      "manifest_sha256": "dc7ef3ecbf08a2ddfd741ad0743282e1f5f2493e2dfa0de64d70810f1552dba1"
+    }
+  ],
+  "complete": true,
+  "deleted_roots": [
+    "/tmp/wangly-structural-resume-full-601d-exact-20261011T1209Z",
+    "/tmp/wangly-launch-full-601d-exact-20261011T1209Z.log",
+    "/tmp/wangly-layered-reuse-acceptance-20261011T1210Z",
+    "/tmp/wangly-exact-date-quantile-linux-20261011T1205Z",
+    "/tmp/wangly-structural-resume-full-601d-remaining-20261011T0927Z",
+    "/tmp/wangly-full-601d-remaining-20261011T0927Z-launcher.log",
+    "/tmp/wangly-remaining-stage-acceptance-20261011T0910Z",
+    "/tmp/wangly-grouped-formal-full-601d-20261010T1330Z",
+    "/tmp/wangly-grouped-formal-full-601d-20261010T1325Z",
+    "/tmp/wangly-normal-60s-f010bbbc-20261010T1035Z",
+    "/tmp/wangly-global-estimate-summary-12b3ef2b.tar",
+    "/tmp/wangly-collection-overlap-summary-bd174420.tar",
+    "/tmp/wangly-f40-pipeline-summary-bd174420.tar",
+    "/tmp/wangly-action-projection-summary-c3b70dc9-20261010.tar",
+    "/tmp/wangly-structural-normal-3184ee9f-20261010",
+    "/tmp/wangly-old-factor-parameters-b1e88253-full",
+    "/tmp/wangly-old-factor-parameters-b1e88253-canary"
+  ],
+  "plan_sha256": "cdf9e8dcd24ffb7ca645500b7e0261d257dbe01d3dc9adb30f97ae00581bb3e1",
+  "archive_sha256": "7687776934faf658c16cef473f427c63bb60c8789414dd382fce6bac5878e472",
+  "archive_bytes": 272056845,
+  "formal_proof": {
+    "run_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z",
+    "seal_sha256": "783289276023960a4340d9f584592fb57d5fc063f4d41b45010137afbd9a41a2",
+    "runtime_sha256": "b9571e893fe92a514731dcfbd73c2ac9a976391122b62a63777d59959fcd5461"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "status": "restore exact files before using original publication receipts",
+  "restore": [
+    {
+      "relative": "normal-2/collection/daily_supports/date=2025-04-02/day_pack.arrow",
+      "retained_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-702325e9-20261010T1130Z/normal-1/collection/daily_supports/date=2025-04-02/day_pack.arrow",
+      "sha256": "c0b8d84d31d3b2787c28cb6e0adeef3a31e07f67946c5823c148f57b812d5f86",
+      "bytes": 14287378
+    },
+    {
+      "relative": "normal-1/collection/daily_supports/date=2025-04-02/f40_sources.tar",
+      "retained_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection/daily_supports/date=2025-04-02/f40_sources.tar",
+      "sha256": "eabb4f645314f2ce729139fb23ed30fad431981eddf4a83696c6c51a08220e20",
+      "bytes": 180889600
+    },
+    {
+      "relative": "normal-2/collection/daily_supports/date=2025-04-02/f40_sources.tar",
+      "retained_path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/after/collection/daily_supports/date=2025-04-02/f40_sources.tar",
+      "sha256": "eabb4f645314f2ce729139fb23ed30fad431981eddf4a83696c6c51a08220e20",
+      "bytes": 180889600
+    }
+  ]
+}

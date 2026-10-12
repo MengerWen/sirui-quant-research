@@ -1,0 +1,57 @@
+[
+  {
+    "path": "/home/wangly/hdd-store/scratch/sirui/structural-calibration-grouped-v1/collect-extreme-20241230-3184ee9f-20261010T0250Z",
+    "removed": true,
+    "logical_file_bytes": 0
+  },
+  {
+    "path": "/home/wangly/hdd-store/scratch/sirui/structural-calibration-grouped-v1/collect-extreme-20241230-b63488b0-20261010T0328Z",
+    "removed": true,
+    "logical_file_bytes": 0
+  },
+  {
+    "path": "/home/wangly/hdd-store/scratch/sirui/structural-calibration-grouped-v1/collect-extreme-20241230-c3b70dc9-20261010T0440Z",
+    "removed": true,
+    "logical_file_bytes": 0
+  },
+  {
+    "path": "/home/wangly/hdd-store/scratch/sirui/structural-calibration-grouped-v1/collect-normal-20250402-3184ee9f-20261010T0246Z",
+    "removed": true,
+    "logical_file_bytes": 0
+  },
+  {
+    "path": "/home/wangly/hdd-store/scratch/sirui/structural-calibration-grouped-v1/collect-normal-20250402-b63488b0-20261010T0328Z",
+    "removed": true,
+    "logical_file_bytes": 0
+  },
+  {
+    "path": "/home/wangly/hdd-store/scratch/sirui/structural-calibration-grouped-v1/collect-normal-20250402-c3b70dc9-20261010T0440Z",
+    "removed": true,
+    "logical_file_bytes": 0
+  },
+  {
+    "path": "/home/wangly/hdd-store/scratch/sirui/structural-calibration-grouped-v1/collect-overlap-bd174420-20261010T0500Z",
+    "removed": true,
+    "logical_file_bytes": 0
+  },
+  {
+    "path": "/home/wangly/hdd-store/scratch/sirui/structural-calibration-grouped-v1/final-canary-0135b034-20261010T0910Z",
+    "removed": false,
+    "reason": "nonempty"
+  },
+  {
+    "path": "/home/wangly/hdd-store/scratch/sirui/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z",
+    "removed": false,
+    "reason": "nonempty"
+  },
+  {
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/old-factor-readiness-grouped-v1/full-601d-20261010T1325Z",
+    "removed": true,
+    "logical_file_bytes": 0
+  },
+  {
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/old-factor-readiness-grouped-v1/full-601d-20261010T1330Z",
+    "removed": true,
+    "logical_file_bytes": 0
+  }
+]

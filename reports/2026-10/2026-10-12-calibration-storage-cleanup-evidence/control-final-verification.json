@@ -1,0 +1,16 @@
+{
+  "verified_at_utc": "2026-10-12T02:41:50.068553+00:00",
+  "guard_scopes_checked": [
+    "guard-terminal-benchmark-apply-20261012-014d6790.scope",
+    "guard-terminal-benchmark-plan-20261012-72534a39.scope",
+    "guard-terminal-benchmark-tests-20261012-e5462cb1.scope",
+    "guard-terminal-cleanup-apply-20261012-d9904d3d.scope",
+    "guard-terminal-cleanup-bounded-plan-20261012-207729c4.scope",
+    "guard-terminal-cleanup-final-check-20261012-bea37e45.scope",
+    "guard-terminal-cleanup-restore-check-20261012-8eb79d82.scope",
+    "guard-terminal-cleanup-source-plan-20261012-f905c77f.scope",
+    "guard-terminal-cleanup-source-tests-20261012-c0d210ab.scope"
+  ],
+  "remaining_scope_or_timer_units": [],
+  "all_own_guards_completed": true
+}

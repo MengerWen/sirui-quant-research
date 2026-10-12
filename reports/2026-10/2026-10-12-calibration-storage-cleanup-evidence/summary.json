@@ -1,0 +1,39 @@
+{
+  "roots": 17,
+  "files": 153031,
+  "links": 75,
+  "orphan_sockets": 1,
+  "logical_bytes": 10027545976,
+  "allocated_bytes": 10348130304,
+  "persistent_duplicate_files": 128080,
+  "persistent_duplicate_bytes": 8526868040,
+  "archive_members": 12091,
+  "source_archives": 45,
+  "complete": true,
+  "deleted_roots": [
+    "/tmp/wangly-structural-resume-full-601d-exact-20261011T1209Z",
+    "/tmp/wangly-launch-full-601d-exact-20261011T1209Z.log",
+    "/tmp/wangly-layered-reuse-acceptance-20261011T1210Z",
+    "/tmp/wangly-exact-date-quantile-linux-20261011T1205Z",
+    "/tmp/wangly-structural-resume-full-601d-remaining-20261011T0927Z",
+    "/tmp/wangly-full-601d-remaining-20261011T0927Z-launcher.log",
+    "/tmp/wangly-remaining-stage-acceptance-20261011T0910Z",
+    "/tmp/wangly-grouped-formal-full-601d-20261010T1330Z",
+    "/tmp/wangly-grouped-formal-full-601d-20261010T1325Z",
+    "/tmp/wangly-normal-60s-f010bbbc-20261010T1035Z",
+    "/tmp/wangly-global-estimate-summary-12b3ef2b.tar",
+    "/tmp/wangly-collection-overlap-summary-bd174420.tar",
+    "/tmp/wangly-f40-pipeline-summary-bd174420.tar",
+    "/tmp/wangly-action-projection-summary-c3b70dc9-20261010.tar",
+    "/tmp/wangly-structural-normal-3184ee9f-20261010",
+    "/tmp/wangly-old-factor-parameters-b1e88253-full",
+    "/tmp/wangly-old-factor-parameters-b1e88253-canary"
+  ],
+  "archive_bytes": 272056845,
+  "archive_sha256": "7687776934faf658c16cef473f427c63bb60c8789414dd382fce6bac5878e472",
+  "formal_proof": {
+    "run_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z",
+    "seal_sha256": "783289276023960a4340d9f584592fb57d5fc063f4d41b45010137afbd9a41a2",
+    "runtime_sha256": "b9571e893fe92a514731dcfbd73c2ac9a976391122b62a63777d59959fcd5461"
+  }
+}

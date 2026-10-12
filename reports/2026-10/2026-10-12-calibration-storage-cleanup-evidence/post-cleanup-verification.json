@@ -1,0 +1,17 @@
+{
+  "verified_at_utc": "2026-10-12T02:21:09Z",
+  "formal_seal_files_verified": 2433,
+  "cleanup_restore_files_verified": 5,
+  "formal_target": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z",
+  "runtime_sha256": "b9571e893fe92a514731dcfbd73c2ac9a976391122b62a63777d59959fcd5461",
+  "frozen_input_sha256": {
+    "kernel_table_manifest": "ee9d01e99e606e946c00f28e7bceef98a4efcee300ccfd3367310017b512d6f7",
+    "r19_runtime": "d7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc"
+  },
+  "all_hot_targets_absent": true,
+  "server_revision": "3454934807593150f5f39e0b91fe6d958ff7c979",
+  "server_clean": true,
+  "quota_stdout": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 2786460  10000000 10000000           35636       0       0        \n",
+  "quota_stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n",
+  "df_stdout": "Filesystem             1B-blocks         Used         Available Use% Mounted on\ntmpfs               403259760640 131755909120      271503851520  33% /tmp\n/dev/sdi2           469771632640 122679885824      323153440768  28% /\ns3fs           72057594021150720            0 72057594021150720   0% /home/wangly/hdd-store\n"
+}

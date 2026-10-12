@@ -1,0 +1,9 @@
+{
+  "original_bytes": 142575082,
+  "original_sha256": "cdf9e8dcd24ffb7ca645500b7e0261d257dbe01d3dc9adb30f97ae00581bb3e1",
+  "compressed_bytes": 13082847,
+  "compressed_sha256": "513ff9873b940fc6c2739ce92ff28a72266ca08f186d25cc1962fc9bce768eb1",
+  "readback_passed": true,
+  "removed_uncompressed_logical_bytes": 142575082,
+  "net_s3_logical_bytes_recovered": 129492235
+}
