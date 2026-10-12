@@ -255,13 +255,22 @@ def test_shared_projection_hashes_match_independent_v1_frames(size, monkeypatch)
         sparse=("date", "nested"), empty=())
     expected = {name: frame_exactness_identity(frame.loc[:, columns]) for name, columns in projections.items()}
     normalized = []
+    native = []
     original = exactness._hashable_series
+    original_arrays = exactness._int64_array_column_hashes
     def observe(series):
         normalized.append((series.name, len(series)))
         return original(series)
     monkeypatch.setattr(exactness, "_hashable_series", observe)
+    def observe_arrays(series):
+        result = original_arrays(series)
+        if result is not None:
+            native.append((series.name, len(series)))
+        return result
+    monkeypatch.setattr(exactness, "_int64_array_column_hashes", observe_arrays)
     assert exactness.frame_exactness_identities(frame, projections) == expected
-    assert sum(length for _, length in normalized) == size*len(frame.columns)
+    assert sum(length for _, length in normalized + native) == size*len(frame.columns)
+    assert all(length <= exactness._OBJECT_HASH_BLOCK_ROWS for _, length in native)
     for invalid in [("value", "date"), ("missing",), ("date", "date")]:
         with pytest.raises(ValueError, match="column order"):
             exactness.frame_exactness_identities(frame, dict(invalid=invalid))
