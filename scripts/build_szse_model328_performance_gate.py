@@ -26,7 +26,7 @@ def read_reference(item):
     value = json.loads(path.read_text())
     if value.get("schema_version") == "szse-model328-complete-process-sample-v1":
         guard = value["guard"]
-        if sha256_file(guard["path"]) != guard["sha256"]: raise ValueError("sample guard evidence changed")
+        if sha256_file(Path(guard["path"])) != guard["sha256"]: raise ValueError("sample guard evidence changed")
         if guard_business_acceptance(json.loads(Path(guard["path"]).read_text()), value["identity"]) != value["business_wall_seconds"]:
             raise ValueError("sample complete-process clock differs from guard")
         manifest = load_feature_manifest(ROOT / "因子/algobench/configs/szse_model328_feature_manifest_v1.json")

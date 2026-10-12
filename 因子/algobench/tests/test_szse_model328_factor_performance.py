@@ -90,6 +90,15 @@ def test_complete_sample_binds_fresh_four_source_commit_and_guard_exit(setup, tm
         sample = complete_process_sample(store, DATES[0], header, document, guard_path=path)
         assert sample["performance_passed"] and sample["date_class"] == "pressure"
         assert sample["business_wall_seconds"] == 600.
+        import build_szse_model328_performance_gate as module
+        from algobench.ml.artifacts import sha256_file
+        output = tmp_path / "sample.json"
+        output.write_text(json.dumps(sample))
+        reference = dict(path=str(output), sha256=sha256_file(output))
+        assert module.read_reference(reference) == sample
+        path.write_text(json.dumps(document) + "\n")
+        with pytest.raises(ValueError, match="guard evidence changed"):
+            module.read_reference(reference)
 
 
 def test_date_classification_is_fixed_by_historical_load_before_new_results():
