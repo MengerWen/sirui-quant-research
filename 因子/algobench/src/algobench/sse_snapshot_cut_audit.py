@@ -66,23 +66,28 @@ class SnapshotCutAudit:
 
     def result(self,*,native_failure=None):
         failures=[];runs=[];current=[]
+        def classification(item):
+            return ('official_fields_unavailable' if item['field_error'] is not None else
+                'native_replay_unavailable' if native_failure and item['cumulative_trades']>=self.trades else
+                'missing_trade_interval' if item['candidate_positions']==0 else 'no_simultaneous_ten_level_state')
         for item in self.snapshots:
             if item['matched']:
                 if current:runs.append(current);current=[]
             else:
                 current.append(item)
                 failure={k:v for k,v in item.items() if k not in ('prices','best_distance')}
-                failure['classification']=('official_fields_unavailable' if item['field_error'] is not None else
-                    'native_replay_unavailable' if native_failure and item['cumulative_trades']>=self.trades else
-                    'missing_trade_interval' if item['candidate_positions']==0 else 'no_simultaneous_ten_level_state')
+                failure['classification']=classification(item)
                 failures.append(failure)
         if current:runs.append(current)
         sustained=[]
         for run in runs:
             start,end=pd.Timestamp(run[0]['time']),pd.Timestamp(run[-1]['time'])
+            classes={classification(x) for x in run}
             sustained.append(dict(first=str(start),last=str(end),seconds=float((end-start).total_seconds()),snapshots=len(run),
-                                  classification='missing_trade_interval' if any(x['candidate_positions']==0 for x in run) else 'no_simultaneous_ten_level_state',
-                                  missing_message_evidence=len(run)>1 and end>start and all(x['field_error'] is None for x in run)))
+                                  classification='native_replay_unavailable' if 'native_replay_unavailable' in classes else
+                                    'official_fields_unavailable' if 'official_fields_unavailable' in classes else
+                                    'missing_trade_interval' if 'missing_trade_interval' in classes else 'no_simultaneous_ten_level_state',
+                                  missing_message_evidence=len(run)>1 and end>start and classes.issubset({'missing_trade_interval','no_simultaneous_ten_level_state'})))
         return dict(date=self.day,snapshots=self.raw_snapshots,unique_frames=len(self.snapshots),
                     matched=sum(x['multiplicity'] for x in self.snapshots if x['matched']),
                     matched_unique=sum(x['matched'] for x in self.snapshots),

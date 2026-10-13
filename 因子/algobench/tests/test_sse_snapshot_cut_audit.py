@@ -46,3 +46,11 @@ def test_unavailable_official_queue_is_not_zero_filled_or_missing_trade_evidence
     r=a.result()
     assert r['official_fields_unavailable']==1 and r['no_cumulative_interval']==0
     assert r['mismatches'][0]['classification']=='official_fields_unavailable'
+
+
+def test_multiple_snapshots_after_replay_failure_preserve_unavailable_classification():
+    f=pd.concat([frame(),frame().assign(mdtime='93006000')],ignore_index=True)
+    r=SnapshotCutAudit(f,'2024-01-02').result(native_failure={'error':'missing passive order'})
+    assert r['sustained'][0]['seconds']==3
+    assert r['sustained'][0]['classification']=='native_replay_unavailable'
+    assert not r['sustained'][0]['missing_message_evidence']
