@@ -1,0 +1,61 @@
+import numpy as np
+import pandas as pd
+from algobench.sse_original_v2 import keyed_uniform,TailReferenceHazard,OriginalV2
+from algobench.sse_censored_tick_model import TickHazard
+from algobench.sse_hidden_remainder_model import HiddenRemainder
+from algobench.sse_order_research import FEATURES
+
+
+def hazard(market,p=.1):
+    return TickHazard((0,),np.array([np.log(p/(1-p))]),np.zeros(len(FEATURES)),FEATURES,
+                      np.zeros(len(FEATURES)),np.ones(len(FEATURES)),market,('2024-01-02',),{})
+
+
+def identities():
+    return pd.DataFrame(dict(date=['2024-01-02']*3,code=['600000','600001','600000'],
+                             channel_no=[1,1,2],order_id=[1,1,1],market=['XSHG']*3))
+
+
+def test_fixed_counter_draws_are_independent_of_batching_and_identity_scope():
+    f=identities();u=keyed_uniform(f)
+    assert np.array_equal(u,np.vstack([keyed_uniform(f.iloc[:1]),keyed_uniform(f.iloc[1:])]))
+    assert not np.array_equal(u[0],u[1]) and not np.array_equal(u[0],u[2])
+    assert u.shape==(3,20) and ((u>=0)&(u<1)).all()
+
+
+def test_reference_changes_only_survival_above_cut_and_tiny_hazards_resolve_ticks():
+    a=hazard('XSHG');b=hazard('XSHE',.2);h=TailReferenceHazard(a,b,3)
+    x=np.zeros((5,len(FEATURES)));k=np.array([0,1,3,4,5])
+    assert np.allclose(np.exp(h.log_survival(k,x)),[1,.9,.9**3,.9**3*.8,.9**3*.8**2])
+    a.intercept[:]=-40;b.intercept[:]=-40
+    assert h.conditional_quantile(.9,np.array([1000]),np.array([1009]),x[:1])[0]==1008
+
+
+def test_v2_identity_includes_rules_models_training_dates_seed_and_unique_namespace():
+    hidden=HiddenRemainder('XSHG',('2024-01-02',),np.zeros(9),np.ones(9),np.zeros(10),{}, {},{})
+    m=OriginalV2(hazard('XSHG'),hidden,{'official_sse_text_sha256':'text','catalog_sha256':'rules'}, {'input':'data'},5)
+    identity=m.identity()
+    assert identity['cache_namespace']=='original-order-v2-research'
+    assert identity['seed']==20261013 and identity['m']==20
+    assert OriginalV2.from_dict(m.to_dict()).parameter_hash==m.parameter_hash
+
+
+def test_all_twenty_draws_preserve_proved_original_attributes():
+    from algobench.sse_order_research import project_stock_day
+    from algobench.sse_truth_mask import ORDER_COLUMNS,TRADE_COLUMNS,CANCEL_COLUMNS
+    o=pd.DataFrame([(1,1,'600001',100,2.5,'2024-01-02 09:20:00','S',1,'L'),
+                    (2,1,'600001',100,2.49,'2024-01-02 09:20:01','B',2,'L'),
+                    (5,1,'600001',100,2.60,'2024-01-02 09:30:01','B',3,'L')],
+                   columns=[c for c in ORDER_COLUMNS if c!='received_time'])
+    t=pd.DataFrame([(4,1,'600001',100,2.5,'2024-01-02 09:30:01','B',3,1)],
+                   columns=[c for c in TRADE_COLUMNS if c!='received_time'])
+    c=pd.DataFrame(columns=[c for c in CANCEL_COLUMNS if c!='received_time'])
+    f,d=project_stock_day(o,t,c,market='XSHG',date='2024-01-02',code='600001')
+    hidden=HiddenRemainder('XSHG',('2024-01-02',),np.zeros(9),np.ones(9),np.zeros(10),{}, {},{})
+    m=OriginalV2(hazard('XSHG'),hidden,{'official_sse_text_sha256':'text'}, {'input':'data'},5)
+    result=m.estimate(f)
+    assert d['status']=='complete' and len(result)==1
+    assert result.sample_limit_conditional_L.iloc[0]==[260]*20
+    assert result.sample_quantity.iloc[0]==[200]*20
+    assert result.sample_type_feasible.iloc[0]==[1]*20
+    assert result.type_point.iloc[0]=='L' and result.type_probability_identified.iloc[0]

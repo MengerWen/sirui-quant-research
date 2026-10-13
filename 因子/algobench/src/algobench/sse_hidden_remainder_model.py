@@ -68,6 +68,7 @@ class HiddenRemainder:
         probability=np.full(len(frame),np.nan)
         exact=frame.proof_qty.ge(0).to_numpy() | frame.residual_qty.gt(0).to_numpy()
         probability[exact]=0
+        probability[frame.proof_qty.gt(frame.executed+frame.residual_qty).to_numpy()]=1
         virtual=reached_levels(frame)
         if virtual.empty:return probability
         stop=virtual.loc[virtual.stop].copy()
