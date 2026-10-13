@@ -134,7 +134,12 @@ def score_estimates(frame,model):
             hidden_min=float(r.hidden_remainder_probability) if np.isfinite(r.hidden_remainder_probability) else 0.
             brier_lower.append(2*hidden_min**2 if r.true_type!='M' else 0.)
             brier_upper.append(2*(1-hidden_min)**2 if r.true_type=='M' else 2.)
-    return dict(orders=len(f),verified_truth_orders=int(verified.sum()),limit_orders=int(limit.sum()),
+    return dict(orders=len(f),observed_truth_orders=int(f.true_type.ne('').sum()),
+                v1_computable_truth_orders=int((f.true_type.ne('')&f.v1_computable).sum()),
+                v2_unavailable_truth_orders=int((f.true_type.ne('')&f.estimate_unavailable).sum()),
+                observed_limit_truth_orders=int(f.true_type.eq('L').sum()),
+                unavailable_limit_truth_orders=int((f.true_type.eq('L')&~limit).sum()),
+                verified_truth_orders=int(verified.sum()),limit_orders=int(limit.sum()),
                 v1_exact_price_hits=int(v1_error.eq(0).sum()),v2_exact_price_hits=int(p_error.eq(0).sum()),
                 v1_price_absolute_error_sum=int(v1_error.abs().sum()),v2_price_absolute_error_sum=int(p_error.abs().sum()),
                 v1_price_error_histogram={str(k):int(v) for k,v in v1_error.value_counts().sort_index().items()},
