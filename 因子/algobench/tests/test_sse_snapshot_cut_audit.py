@@ -31,3 +31,11 @@ def test_all_levels_must_match_at_one_position_and_volume_is_independent():
     a=SnapshotCutAudit(frame().assign(totalvolumetrade='101'),'2024-01-02')
     a(SimpleNamespace(etype='trade',qty=100,seq=1,ts=pd.Timestamp('2024-01-02 09:30:01')),b)
     assert a.result()['no_cumulative_interval']==1
+
+
+def test_each_source_snapshot_is_counted_and_unavailable_replay_is_separate():
+    a=SnapshotCutAudit(pd.concat([frame(),frame()]),'2024-01-02')
+    r=a.result(native_failure={'error':'missing passive order'})
+    assert r['snapshots']==2 and r['unique_frames']==1
+    assert r['mismatches'][0]['classification']=='native_replay_unavailable'
+    assert not r['sustained'][0]['missing_message_evidence']
