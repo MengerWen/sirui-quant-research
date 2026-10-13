@@ -189,10 +189,20 @@ def feasible_set(observation: Observation, context: RuleContext,
             minimum = max(minimum, 200)
         elif o.side == "B":
             minimum = ((minimum+99)//100)*100
-        if known_qty is not None:
-            if not minimum <= known_qty <= maximum:
+        type_quantity = known_qty
+        if o.executed and not o.residual_qty and o.episode_complete and kind in (
+                'L', 'five_to_limit', 'opposite_best', 'fill_or_kill'):
+            # These types cannot discard a partially filled remainder. The
+            # uncertainty after an exhausted level belongs to IOC components.
+            type_quantity = observed
+        if type_quantity is not None and type_quantity < minimum:
+            if known_qty is not None:
                 raise ValueError("proof quantity conflicts with exchange units/cap")
-            minimum = maximum = known_qty
+            continue
+        if type_quantity is not None:
+            if not minimum <= type_quantity <= maximum:
+                raise ValueError("proof quantity conflicts with exchange units/cap")
+            minimum = maximum = type_quantity
         if minimum > maximum:
             continue
         quantity[kind] = (minimum, maximum)

@@ -47,7 +47,7 @@ def test_visible_residual_preserves_proofs_and_quantity():
 
 
 def test_star_quantity_minimum_and_per_type_cap():
-    f=feasible_set(Observation('B',200,(250,),last_level_exhausted=True),context(board='star'))
+    f=feasible_set(Observation('B',200,(250,),last_level_exhausted=True,episode_complete=False),context(board='star'))
     assert f.quantity_by_type['L'] == (200,100000)
     assert f.quantity_by_type['five_ioc'] == (200,50000)
 
@@ -64,3 +64,10 @@ def test_main_no_band_auction_and_star_risk_warning_exemption():
     o=Observation('B',200,(250,),last_level_exhausted=True)
     assert feasible_set(o,context(risk_warning_or_delisting=True)).types == ('L',)
     assert 'five_ioc' in feasible_set(o,context(board='star',risk_warning_or_delisting=True)).types
+
+
+def test_rare_depth_proves_ioc_and_limit_component_has_exact_filled_quantity():
+    f=feasible_set(Observation('B',37,(250,),last_level_exhausted=True),context())
+    assert f.types == ('five_ioc',) and f.quantity_by_type['five_ioc'][0]==100
+    f=feasible_set(Observation('B',100,(250,),last_level_exhausted=True),context())
+    assert f.quantity_by_type['L']==(100,100) and f.quantity_by_type['five_ioc']==(100,1000000)
