@@ -1,0 +1,33 @@
+from types import SimpleNamespace
+import pandas as pd
+from algobench.paths import ensure_reuse_paths
+ensure_reuse_paths()
+from snapshot.orderbook import OrderBook
+from algobench.sse_snapshot_cut_audit import SnapshotCutAudit
+
+
+def frame():
+    return pd.DataFrame([dict(mdtime='93003000',numtrades='1',totalvolumetrade='100',
+                              buypricequeue='24900',buyorderqtyqueue='100',sellpricequeue='25000',sellorderqtyqueue='200')])
+
+
+def test_exact_cut_can_be_between_order_messages_after_same_trade_total():
+    a=SnapshotCutAudit(frame(),'2024-01-02');b=OrderBook()
+    b.apply_order(1,'B',24900,100)
+    a(SimpleNamespace(etype='trade',qty=100,seq=1,ts=pd.Timestamp('2024-01-02 09:30:01')),b)
+    b.apply_order(2,'S',25000,200)
+    a(SimpleNamespace(etype='order',qty=200,seq=2,ts=pd.Timestamp('2024-01-02 09:30:02')),b)
+    assert a.result()['matched']==1 and a.snapshots[0]['candidate_positions']==2
+
+
+def test_all_levels_must_match_at_one_position_and_volume_is_independent():
+    a=SnapshotCutAudit(frame(),'2024-01-02');b=OrderBook()
+    b.apply_order(1,'B',24900,100)
+    a(SimpleNamespace(etype='trade',qty=100,seq=1,ts=pd.Timestamp('2024-01-02 09:30:01')),b)
+    b.apply_cancel(1,100);b.apply_order(2,'S',25000,200)
+    a(SimpleNamespace(etype='order',qty=200,seq=2,ts=pd.Timestamp('2024-01-02 09:30:02')),b)
+    assert a.result()['matched']==0
+    assert a.result()['mismatches'][0]['closest']['differences'][0]['side'] in ('B','S')
+    a=SnapshotCutAudit(frame().assign(totalvolumetrade='101'),'2024-01-02')
+    a(SimpleNamespace(etype='trade',qty=100,seq=1,ts=pd.Timestamp('2024-01-02 09:30:01')),b)
+    assert a.result()['no_cumulative_interval']==1
