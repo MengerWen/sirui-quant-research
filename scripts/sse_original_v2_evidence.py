@@ -1,0 +1,165 @@
+"""Verify research output contracts and export aggregates without order identifiers."""
+from __future__ import annotations
+import argparse
+from collections import Counter
+import gzip
+import json
+import os
+from pathlib import Path
+import time
+import numpy as np
+import pandas as pd
+from sse_stage1_common import sha,write
+from sse_original_v2_inputs import ROOT,DATES,HOLDOUT_DATES,SNAPSHOT_DATES,save_payload
+from algobench.sse_original_v2 import VERSION,SEED,M
+from algobench.sse_order_research import TYPES
+
+BASE=Path('/tmp/wenjie-sse-original-v2-20261013')
+CONTRACT_COLUMNS=('market','date','version','seed','model_parameter_sha256','rule_text_sha256','fitting_dates',
+    'types','proof_price','proof_type','proof_qty','limit_lower','limit_upper',
+    'quantity_lower_by_type','quantity_upper_by_type','limit_point_conditional_L','quantity_point',
+    'limit_estimate_unavailable','quantity_estimate_unavailable','sample_limit_conditional_L',
+    'sample_quantity','sample_type_feasible','sample_hidden_remainder')
+
+
+def validate_contract_frame(f,identity):
+    if not len(f):return dict(rows=0,limit_unknown=0,quantity_unknown=0)
+    for key,expected in [('version',VERSION),('seed',SEED),('market',identity['market']),
+                         ('model_parameter_sha256',identity['model_parameter_sha256'])]:
+        if not f[key].eq(expected).all():raise ValueError('output identity differs: '+key)
+    if not f.rule_text_sha256.eq(identity['rules']['official_sse_text_sha256']).all():raise ValueError('rule text identity differs')
+    if not f.fitting_dates.eq('|'.join(identity['fitting_dates'])).all():raise ValueError('fitting date identity differs')
+    arrays={name:np.asarray(f[name].tolist(),np.int64) for name in (
+        'sample_limit_conditional_L','sample_quantity','sample_type_feasible','sample_hidden_remainder')}
+    if any(a.shape!=(len(f),M) for a in arrays.values()):raise ValueError('twenty scenarios required')
+    price,qty,kinds,hidden=(arrays[n] for n in arrays)
+    if np.any((kinds<=0)|(kinds&~f.types.to_numpy(np.int64)[:,None])):raise ValueError('sample type is outside feasible set')
+    for values,point,proof in [(price,f.limit_point_conditional_L,f.proof_price),(qty,f.quantity_point,f.proof_qty)]:
+        known=proof.ge(0).to_numpy()
+        if np.any(values[known]!=proof.to_numpy()[known,None]) or np.any(point.to_numpy()[known]!=proof.to_numpy()[known]):
+            raise ValueError('proved attribute changed')
+    for kind in TYPES:
+        known=f.proof_type.eq(kind).to_numpy()
+        if np.any(kinds[known]!=(1<<TYPES.index(kind))):raise ValueError('proved type changed')
+    available=price>=0;lo=f.limit_lower.to_numpy()[:,None];hi=f.limit_upper.to_numpy()[:,None]
+    if np.any(available&((price<lo)|(price>hi))):raise ValueError('sample price is outside feasible interval')
+    if np.any(qty[f.quantity_estimate_unavailable.to_numpy()]!=-1) or np.any(hidden[f.quantity_estimate_unavailable.to_numpy()]!=-1):
+        raise ValueError('unknown quantity converted into an endpoint scenario')
+    lower=np.asarray(f.quantity_lower_by_type.tolist(),np.int64);upper=np.asarray(f.quantity_upper_by_type.tolist(),np.int64)
+    fits=np.zeros_like(qty,bool)
+    for index in range(len(TYPES)):
+        fits|=((kinds&(1<<index))!=0)&(qty>=lower[:,index,None])&(qty<=upper[:,index,None])
+    if np.any((qty>=0)&~fits):raise ValueError('sample quantity is outside all feasible types')
+    return dict(rows=len(f),limit_unknown=int(f.limit_estimate_unavailable.sum()),quantity_unknown=int(f.quantity_estimate_unavailable.sum()))
+
+
+def histogram_quantiles(histogram,absolute=False):
+    merged=Counter()
+    for value,count in histogram.items():merged[abs(int(value)) if absolute else int(value)]+=int(count)
+    if not merged:return {}
+    values=np.array(sorted(merged),np.int64);counts=np.array([merged[v] for v in values],np.int64)
+    cumulative=counts.cumsum();total=int(cumulative[-1])
+    return {str(q):int(values[np.searchsorted(cumulative,max(1,int(np.ceil(q*total))),side='left')])
+            for q in (0,.1,.25,.5,.75,.9,.95,.99,1)}
+
+
+def compact_metrics(metrics):
+    result={k:v for k,v in metrics.items() if not k.endswith(('histogram','_hist'))}
+    for key,value in metrics.items():
+        if key.endswith(('histogram','_hist')):
+            result[key+'_quantiles']=histogram_quantiles(value)
+            result[key+'_absolute_quantiles']=histogram_quantiles(value,True)
+    return result
+
+
+def compact_snapshot(record):
+    stocks=record['by_stock'];classes=Counter();levels=Counter();times=Counter()
+    for r in stocks:
+        classes.update(r['classifications']);levels.update(r['mismatch_side_levels']);times.update(r['mismatch_time_bins'])
+    return {k:v for k,v in record.items() if k!='by_stock'}|dict(
+        unique_frames=sum(r['unique_frames'] for r in stocks),matched_unique=sum(r['matched_unique'] for r in stocks),
+        classifications=dict(classes),mismatch_side_levels=dict(levels),mismatch_time_bins=dict(times),
+        sustained_runs=sum(r['sustained_runs'] for r in stocks),sustained_max_seconds=max((r['sustained_max_seconds'] for r in stocks),default=0),
+        by_board=[dict(board=b,stocks=len(part),snapshots=sum(r['snapshots'] for r in part),matched=sum(r['matched'] for r in part))
+                  for b in sorted({r['board'] for r in stocks}) if (part:=[r for r in stocks if r['board']==b])])
+
+
+def guard_receipts(base):
+    result=[];seen=set()
+    for pointer in sorted(list(base.glob('*-guard.pointer'))+[base/'inputs-guard.json']):
+        if not pointer.exists():continue
+        target=Path(pointer.read_text().strip())
+        if str(target) in seen:continue
+        seen.add(str(target));v=json.loads(target.read_text())
+        result.append(dict(pointer=str(pointer),manifest=str(target),sha256=sha(target),
+            **{k:v.get(k) for k in ('scope_unit','git_revision','exit_code','resource_usage','resource_evidence',
+                                  'scope_memory_peak_bytes','business_command_timing','trading_window')}))
+    return result
+
+
+def archive_receipt(source,root,name):
+    local=source.with_name(source.name+'.evidence.gz')
+    with open(source,'rb') as incoming,open(local,'wb') as target:
+        with gzip.GzipFile(filename='',mode='wb',fileobj=target,mtime=0) as outgoing:
+            __import__('shutil').copyfileobj(incoming,outgoing)
+    return save_payload(local,root/'evidence'/(sha(source)+'-'+name),root)
+
+
+def run_evidence(root=ROOT,base=BASE):
+    if os.name!='posix' or os.environ.get('USER')!='wenjie':raise RuntimeError('evidence computation requires wenjie')
+    root,base=Path(root),Path(base);started=time.perf_counter();out=base/'evidence';out.mkdir(parents=True,exist_ok=True)
+    sources={name:base/path for name,path in [('replay','replay/summary.json'),('estimates','models/estimates.json'),
+        ('overlap','models/overlap.json'),('forward','forward/summary.json'),('snapshots','snapshot-audit/summary.json'),
+        ('cancel_ids','cancel-ids/summary.json')]}
+    loaded={k:json.loads(p.read_text()) for k,p in sources.items()}
+    replay=loaded['replay']['days'];estimates=loaded['estimates']['days']
+    if {(r['market'],r['date']) for r in replay}!={(m,d) for m in ('XSHG','XSHE') for d in DATES}:raise ValueError('22 full replay dates required')
+    if any(r['rule_errors'] or r['counterexamples'] for r in replay):raise ValueError('rule counterexamples remain')
+    expected={(m,d,'sse_only' if m=='XSHG' and d in HOLDOUT_DATES else 'own_exchange') for m in ('XSHG','XSHE') for d in DATES}|{('XSHG',d,'szse_tail_reference') for d in HOLDOUT_DATES}
+    if {(r['market'],r['date'],r['alternative']) for r in estimates}!=expected:raise ValueError('all v2 payload alternatives required')
+    for name,dates in [('forward',HOLDOUT_DATES),('snapshots',SNAPSHOT_DATES),('cancel_ids',('2024-01-02','2026-06-30'))]:
+        if {r['date'] for r in loaded[name]['days']}!=set(dates):raise ValueError('incomplete evidence: '+name)
+    contracts=[]
+    for record in estimates:
+        totals=Counter()
+        for item in record['payloads']:
+            if sha(item['path'])!=item['sha256']:raise ValueError('final v2 payload checksum differs')
+            f=pd.read_parquet(item['path'],columns=CONTRACT_COLUMNS)
+            totals.update(validate_contract_frame(f,record['identity']))
+        contracts.append(dict(market=record['market'],date=record['date'],alternative=record['alternative'],**totals))
+        print(json.dumps(contracts[-1]),flush=True)
+    archives=[dict(name=name,**archive_receipt(p,root,name+'.json.gz')) for name,p in sources.items()]
+    for market in ('XSHE','XSHG'):
+        p=base/'models'/f'{market}-fit.json';archives.append(dict(name=market+'_fit',**archive_receipt(p,root,market+'-fit.json.gz')))
+    result=dict(schema='original-order-v2-public-aggregate-evidence-v1',
+        execution=dict(account='wenjie',wangly_accessed=False,factors_executed=False,seed=SEED,m=M),
+        archived_receipts=archives,contracts=contracts,
+        order_ids=loaded['cancel_ids'],snapshot_coverage=json.loads((root/'snapshot-coverage.json').read_text()),
+        replay=[{k:v for k,v in r.items() if k in ('market','date','stock_days','complete_stock_days','rule_errors','counterexamples','mask','seconds','order_rows','peak_source_bytes','peak_ipc_admitted_bytes','workers')}|
+                dict(failure_classes=dict(Counter(x['status'] for x in r['failures'])),
+                     strata=[dict(stratum=s['stratum'],feasible=s['feasible'],v1=compact_metrics(s['v1'])) for s in r['strata']]) for r in replay],
+        estimates=[{k:v for k,v in r.items() if k not in ('scores','payloads','source_order_payloads')}|
+                   dict(scores=[dict(stratum=s['stratum'],metrics=compact_metrics(s['metrics'])) for s in r.get('scores',[])]) for r in estimates],
+        fit={m:json.loads((base/'models'/f'{m}-fit.json').read_text()) for m in ('XSHE','XSHG')},
+        overlap=loaded['overlap'],forward=loaded['forward'],snapshots=[compact_snapshot(r) for r in loaded['snapshots']['days']],
+        guards=guard_receipts(base),query_budget=json.loads((root/'budget.json').read_text()),
+        quantity_training_hypothesis=json.loads((base/'models/XSHE-quantity-training-hypothesis.json').read_text()))
+    for name,records in [('replay',replay),('estimates',estimates),('snapshot_audit',loaded['snapshots']['days']),('forward',loaded['forward']['days'])]:
+        costs=[]
+        for r in records:
+            count=r.get('stock_days',r.get('source_stock_days',r.get('stocks',0)))
+            if count:costs.append(r['seconds']/count)
+        result.setdefault('measured_costs',{})[name]=dict(stock_day_seconds_min=min(costs),stock_day_seconds_mean=float(np.mean(costs)),
+            stock_day_seconds_max=max(costs),extrapolated_601_day_seconds_per_stock=float(np.mean(costs))*601,
+            interpretation='linear wall-time extrapolation at the measured worker configuration; not an executed run or a memory forecast')
+    result['validation_seconds']=time.perf_counter()-started
+    registry=json.loads((root/'storage.json').read_text());result['registered_payload_bytes']=sum(e['bytes'] for e in registry['files'])
+    result['registered_payload_count']=len(registry['files'])
+    write(out/'aggregate.json',result);save_payload(out/'aggregate.json',root/'evidence'/('aggregate-'+sha(out/'aggregate.json')+'.json'),root)
+    print(json.dumps(dict(evidence=str(out/'aggregate.json'),seconds=result['validation_seconds'],payload_bytes=result['registered_payload_bytes'])),flush=True)
+    return result
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,default=ROOT);p.add_argument('--base',type=Path,default=BASE)
+    a=p.parse_args();run_evidence(a.root,a.base)

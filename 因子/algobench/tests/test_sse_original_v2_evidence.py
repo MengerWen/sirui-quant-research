@@ -1,0 +1,44 @@
+import importlib.util
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import pytest
+
+
+def module():
+    path=Path(__file__).resolve().parents[3]/'scripts/sse_original_v2_evidence.py'
+    spec=importlib.util.spec_from_file_location('order_only_evidence',path)
+    m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
+
+
+def fixture():
+    m=module();f=pd.DataFrame(dict(market=['XSHG']*2,version=[m.VERSION]*2,seed=[m.SEED]*2,
+        model_parameter_sha256=['model']*2,rule_text_sha256=['rules']*2,fitting_dates=['2024-01-02']*2,
+        types=[1,3],proof_price=[205,-1],proof_type=['L',''],proof_qty=[300,-1],
+        limit_lower=[205,200],limit_upper=[205,210],limit_point_conditional_L=[205,203],quantity_point=[300,-1],
+        quantity_lower_by_type=[[300,-1,-1,-1,-1,-1,-1],[100,100,-1,-1,-1,-1,-1]],
+        quantity_upper_by_type=[[300,-1,-1,-1,-1,-1,-1],[100,1000,-1,-1,-1,-1,-1]],
+        limit_estimate_unavailable=[False,False],quantity_estimate_unavailable=[False,True],
+        sample_limit_conditional_L=[[205]*20,[203]*20],sample_quantity=[[300]*20,[-1]*20],
+        sample_type_feasible=[[1]*20,[3]*20],sample_hidden_remainder=[[0]*20,[-1]*20]))
+    identity=dict(market='XSHG',model_parameter_sha256='model',rules={'official_sse_text_sha256':'rules'},fitting_dates=['2024-01-02'])
+    return m,f,identity
+
+
+def test_contract_rejects_changed_proofs_outside_bounds_and_unknown_endpoint_draws():
+    m,f,i=fixture();assert m.validate_contract_frame(f,i)==dict(rows=2,limit_unknown=0,quantity_unknown=1)
+    for column,value in [('sample_limit_conditional_L',[206]*20),('sample_quantity',[299]*20),('sample_type_feasible',[2]*20)]:
+        g=f.copy();g.at[0,column]=value
+        with pytest.raises(ValueError):m.validate_contract_frame(g,i)
+    g=f.copy();g.at[1,'sample_quantity']=[100]*20
+    with pytest.raises(ValueError,match='unknown quantity'):m.validate_contract_frame(g,i)
+    g=f.copy();g.at[1,'sample_limit_conditional_L']=[211]*20
+    with pytest.raises(ValueError,match='outside feasible interval'):m.validate_contract_frame(g,i)
+
+
+def test_histogram_quantiles_use_order_counts_and_preserve_signed_and_absolute_errors():
+    m=module();h={'-10':1,'0':98,'5':1}
+    assert m.histogram_quantiles(h)['0']==-10
+    assert m.histogram_quantiles(h)['0.99']==0
+    assert m.histogram_quantiles(h,True)['1']==10
+    assert m.compact_metrics({'orders':100,'tick_error_histogram':h})['orders']==100
