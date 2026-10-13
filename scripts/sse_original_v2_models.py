@@ -132,6 +132,40 @@ def output_columns(frame):
     return [c for c in frame if c not in excluded and not c.startswith('true_')]
 
 
+def score_strata(frame):
+    yield from strata(frame)
+    for label,mask in [('active',frame.active),('resting',~frame.active),
+                       ('pure_t',frame.active&frame.residual_qty.eq(0)),
+                       ('active_residual',frame.active&frame.residual_qty.gt(0))]:
+        if mask.any():yield {'scope':label},frame.loc[mask]
+    for side in ('B','S'):
+        part=frame.loc[frame.side.eq(side)]
+        if len(part):yield {'side':side},part
+
+
+def paired_tail_delta(estimated,own):
+    keys=['market','date','code','channel_no','order_id']
+    if not estimated[keys].equals(own[keys]):raise ValueError('paired tail identities differ')
+    f=estimated.copy()
+    f['time_bin']=np.searchsorted([30,60,120],f.seconds.to_numpy(),side='right')
+    first=np.array(estimated.sample_limit_conditional_L.tolist(),np.int64)
+    second=np.array(own.sample_limit_conditional_L.tolist(),np.int64)
+    valid=(first>0)&(second>0);delta=np.where(valid,first-second,0)
+    point=(estimated.limit_point_conditional_L-own.limit_point_conditional_L).to_numpy()
+    eligible=(estimated.limit_point_conditional_L.gt(0)&own.limit_point_conditional_L.gt(0)).to_numpy()
+    width=((estimated.limit_q90_conditional_L-estimated.limit_q10_conditional_L)-
+           (own.limit_q90_conditional_L-own.limit_q10_conditional_L)).to_numpy()
+    result=[]
+    for board,time_bin,pure in sorted(set(zip(f.board,f.time_bin,f.active&f.residual_qty.eq(0)))):
+        mask=f.board.eq(board).to_numpy()&f.time_bin.eq(time_bin).to_numpy()&(f.active&f.residual_qty.eq(0)).eq(pure).to_numpy()
+        m=mask&eligible
+        result.append(dict(board=board,time_bin=int(time_bin),pure_t=bool(pure),orders=int(mask.sum()),
+            price_orders=int(m.sum()),point_changed=int((point[m]!=0).sum()),point_absolute_delta_sum=int(np.abs(point[m]).sum()),
+            interval_width_delta_sum=int(width[m].sum()),sample_price_values=int(valid[mask].sum()),
+            sample_changed=int(((delta[mask]!=0)&valid[mask]).sum()),sample_absolute_delta_sum=int(np.abs(delta[mask]).sum())))
+    return result
+
+
 def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPLAY_WORK,work=WORK):
     root,work=Path(root),Path(work);all_records=records(replay)
     models={m:load_model(m,root) for m in markets}
@@ -145,12 +179,19 @@ def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPL
         for alternative in alternatives:
             started=time.perf_counter();reference=models['XSHE'] if alternative=='szse_tail_reference' else None
             out=work/market/day/alternative;out.mkdir(parents=True,exist_ok=True)
-            pages=[];estimates=[]
+            pages=[];estimates=[];paired=[]
             for page,item in enumerate(record['payloads']):
                 if sha(item['path'])!=item['sha256']:raise ValueError('estimate input hash differs')
                 frame=pd.read_parquet(item['path']);estimated=model.estimate(frame,reference=reference)
                 local=out/f'orders-{page:04}.parquet';estimated[output_columns(estimated)].to_parquet(local,index=False,compression='zstd')
                 pages.append(save_payload(local,root/'v2'/market/day/alternative/local.name,root))
+                if alternative=='szse_tail_reference':
+                    own_path=work/market/day/'sse_only'/local.name
+                    columns=['market','date','code','channel_no','order_id','sample_limit_conditional_L',
+                             'limit_point_conditional_L','limit_q10_conditional_L','limit_q90_conditional_L']
+                    own_info=next(r for r in summary['days'] if r['market']==market and r['date']==day and r['alternative']=='sse_only')
+                    if sha(own_path)!=own_info['payloads'][page]['sha256']:raise ValueError('paired own tail checksum differs')
+                    paired.extend(paired_tail_delta(estimated,pd.read_parquet(own_path,columns=columns)))
                 for direction in ('lower','upper'):
                     columns=['market','date','code','channel_no','order_id','birth_ns','side','types','source_status',
                              'quantity_lower_by_type','quantity_upper_by_type','proof_price','proof_type','proof_qty',
@@ -159,7 +200,7 @@ def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPL
                     flow=estimated[columns]
                     flow_local=out/f'{direction}-flow-{page:04}.parquet';flow.to_parquet(flow_local,index=False,compression='zstd')
                     save_payload(flow_local,root/'v2'/market/day/alternative/flow_local.name,root)
-                if day in HOLDOUT_DATES:
+                if market=='XSHE' and day in HOLDOUT_DATES:
                     # Raw sample arrays are unnecessary for score aggregation.
                     columns=[c for c in estimated if not c.startswith('sample_') and c not in ('opposite_prices','opposite_quantities')]
                     estimates.append(estimated[columns])
@@ -167,10 +208,10 @@ def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPL
             info=dict(market=market,date=day,alternative=alternative,identity=model.identity(reference=reference),
                       payloads=pages,seconds=time.perf_counter()-started,source_stock_days=record['stock_days'],
                       complete_stock_days=record['complete_stock_days'],source_order_payloads=record['payloads'],
-                      stored_view='proofs, feasible sets, estimates, scenarios and identities; fitting features and validation truth stay in the source order payloads')
+                      stored_view='proofs, feasible sets, estimates, scenarios and identities; fitting features and validation truth stay in the source order payloads',paired_tail_delta_pages=paired)
             if estimates:
                 frame=pd.concat(estimates,ignore_index=True)
-                info['scores']=[dict(stratum=s,metrics=score_estimates(f,model)) for s,f in strata(frame)] if market=='XSHE' else []
+                info['scores']=[dict(stratum=s,metrics=score_estimates(f,model)) for s,f in score_strata(frame)] if market=='XSHE' else []
                 info['quantity_hypothesis']=quantity_hypothesis(frame,model) if market=='XSHE' else None
             write(out/'summary.json',info);summary['days'].append(info);write(work/'estimates.json',summary)
             del estimates
