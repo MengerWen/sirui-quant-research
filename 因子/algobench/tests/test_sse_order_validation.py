@@ -37,3 +37,4 @@ def test_forward_draws_keep_unidentified_types_as_observable_bounds():
     outcomes=forward_scenarios(r,[250,251],[100,200],((250,100),))
     assert all(o['exact_any'] and not o['exact_all'] for o in outcomes)
     assert outcomes[0]['statistics_lower'][0]==0 and outcomes[0]['statistics_upper'][0]==1
+    assert len({id(o) for o in outcomes})==1

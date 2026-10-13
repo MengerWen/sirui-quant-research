@@ -68,15 +68,18 @@ def forward_scenarios(record,prices,depth,actual_consumed):
     """
     actual=(int(record.executed),int(record.residual_qty),
             int(record.residual_price) if record.residual_qty else None,tuple(actual_consumed))
-    outcomes=[];cache={}
+    outcomes=[];cache={};outcome_cache={}
+    protection=max(record.worst_price,record.residual_price) if record.side=='B' else min(
+        v for v in (record.worst_price,record.residual_price) if v>=0) if max(record.worst_price,record.residual_price)>=0 else None
+    if protection is not None and protection<0:protection=None
     for q,p,mask in zip(record.sample_quantity,record.sample_limit_conditional_L,record.sample_type_feasible):
+        scenario=(int(q),int(p),int(mask))
+        if scenario in outcome_cache:
+            outcomes.append(outcome_cache[scenario]);continue
         candidates=[]
         if int(q)<=0:outcomes.append(dict(available=False));continue
         for kind in decode_types(mask):
             if kind=='L' and int(p)<0:continue
-            protection=max(record.worst_price,record.residual_price) if record.side=='B' else min(
-                v for v in (record.worst_price,record.residual_price) if v>=0) if max(record.worst_price,record.residual_price)>=0 else None
-            if protection is not None and protection<0:protection=None
             key=(kind,int(q),int(p),protection)
             if key not in cache:
                 cache[key]=match_order(record.side,kind,int(q),prices,depth,limit=int(p) if kind=='L' else None,
@@ -90,9 +93,10 @@ def forward_scenarios(record,prices,depth,actual_consumed):
                 record.active and m.residual>0 and m.residual_price!=record.worst_price,m.exhausted_levels,
                 [v[1] for v in m.consumed[:10]]+[0]*max(0,10-len(m.consumed))])
         matrix=np.asarray(statistics,np.int64)
-        outcomes.append(dict(available=True,exact_any=any(exact),exact_all=all(exact),
+        outcome=dict(available=True,exact_any=any(exact),exact_all=all(exact),
             statistics_lower=matrix.min(0).tolist(),statistics_upper=matrix.max(0).tolist(),
-            exhausted_possible=sorted({m.exhausted_levels for m in candidates})))
+            exhausted_possible=sorted({m.exhausted_levels for m in candidates}))
+        outcome_cache[scenario]=outcome;outcomes.append(outcome)
     return outcomes
 
 

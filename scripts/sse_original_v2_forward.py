@@ -63,6 +63,8 @@ def forward_stock(payload):
                 prices,depth=book.depth('S' if r.side=='B' else 'B')
                 prices=[p//100 for p in prices]
                 outcomes=forward_scenarios(r,prices,depth,consumption.get(oid,()))
+                repetitions=Counter(id(o) for o in outcomes)
+                distinct={id(o):o for o in outcomes}
                 time_bin=int(np.searchsorted([30,60,120],r.seconds,side='right'))
                 for group in ('all',f'{r.board}|{time_bin}|'+('active' if r.active else 'resting')):
                     s=stats.setdefault(alternative+'|'+group,empty_stat());s['orders']+=1
@@ -72,11 +74,12 @@ def forward_stock(payload):
                     actual=np.r_[r.residual_qty>0,r.active and r.residual_qty>0 and r.residual_price==r.worst_price,
                         r.active and r.residual_qty>0 and r.residual_price!=r.worst_price,exhausted,amounts+[0]*max(0,10-len(amounts))]
                     s['actual']+=actual*len(outcomes);s['actual_exhausted'][str(exhausted)]+=len(outcomes)
-                    for o in outcomes:
+                    for key,o in distinct.items():
                         if not o['available']:continue
-                        s['available_scenarios']+=1;s['exact_any']+=int(o['exact_any']);s['exact_all']+=int(o['exact_all'])
-                        s['lower']+=o['statistics_lower'];s['upper']+=o['statistics_upper']
-                        for level in o['exhausted_possible']:s['possible_exhausted'][str(level)]+=1
+                        weight=repetitions[key]
+                        s['available_scenarios']+=weight;s['exact_any']+=weight*int(o['exact_any']);s['exact_all']+=weight*int(o['exact_all'])
+                        s['lower']+=np.array(o['statistics_lower'],np.int64)*weight;s['upper']+=np.array(o['statistics_upper'],np.int64)*weight
+                        for level in o['exhausted_possible']:s['possible_exhausted'][str(level)]+=weight
         try:book.apply_source_event(row)
         except Exception as error:failure=dict(seq=int(row.seq),error=f'{type(error).__name__}: {error}');break
     for s in stats.values():
@@ -133,6 +136,7 @@ def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=8,model_work=M
             for k in ('actual','lower','upper'):t[k]=t[k].tolist()
             for k in ('actual_exhausted','possible_exhausted'):t[k]=dict(t[k])
         record=dict(date=day,stocks=len(results),seconds=time.perf_counter()-started,stats=totals,
+                    unavailable_orders={a:sum(r['unavailable'].get(a,0) for r in results) for a in files},
                     native_failure_stocks=sum(r['native_failure'] is not None for r in results))
         detail=out/'details.jsonl.gz'
         with gzip.open(detail,'wt',encoding='utf-8') as stream:
