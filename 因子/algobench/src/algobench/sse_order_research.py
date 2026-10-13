@@ -17,15 +17,15 @@ FEATURES=('log_qty_depth1','log_qty_depth2','log_qty_depth5','log_qty_depth10',
 
 def tick(value):
     if value is None or pd.isna(value) or float(value)<=0:return None
-    scaled=float(value)*100
-    if abs(scaled-round(scaled))>1e-5:raise ValueError('stock price is off A-share tick grid')
-    return int(round(scaled))
+    native=int(round(float(value)*10000))
+    if native%100:raise ValueError('stock price is off A-share tick grid')
+    return native//100
 
 
 def truth_price(value,kind):
     if kind=='L':return tick(value)
-    # M/U quote fields do not specify a submitted limit price. Preserve a
-    # valid legacy representation, while ignoring off-grid placeholder values.
+    # M/U quote fields do not specify a submitted limit price. Tick-compatible
+    # quote fields can be retained for auditing; placeholders stay unknown.
     try:return tick(value)
     except (ValueError,OverflowError):return None
 

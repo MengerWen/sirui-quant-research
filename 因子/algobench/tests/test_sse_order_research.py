@@ -42,6 +42,13 @@ def test_nonlimit_quote_placeholder_is_not_a_submitted_limit_truth():
     assert d['status']=='complete' and d['counterexamples']==0 and f.true_price.iloc[0]==-1
 
 
+def test_vendor_floating_price_uses_the_same_native_integer_grid_as_book_events():
+    import numpy as np
+    from algobench.sse_order_research import tick
+    assert tick(np.float32(63.72))==6372
+    assert tick(63.720001)==6372
+
+
 def test_missing_passive_order_returns_failure_position():
     o,t,c=tables()
     o=o.loc[o.order_id.ne(1)].copy();o.code='600001';t.code='600001';c.code='600001'
