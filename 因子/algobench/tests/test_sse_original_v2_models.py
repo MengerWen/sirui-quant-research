@@ -36,6 +36,20 @@ def test_fitting_admission_discards_passive_and_incomplete_rows_per_page(monkeyp
     assert result.order_id.tolist()==[1]
 
 
+def test_source_pages_reuse_verified_local_bytes_and_validate_persistent_fallback(tmp_path):
+    import pytest
+    m=module();persistent=tmp_path/'persistent.parquet';persistent.write_bytes(b'order payload')
+    item={'path':str(persistent),'sha256':m.sha(persistent)}
+    record={'market':'XSHG','date':'2024-01-02'}
+    cache=tmp_path/'local';local=cache/'XSHG/2024-01-02'/persistent.name
+    local.parent.mkdir(parents=True);local.write_bytes(persistent.read_bytes())
+    assert m.source_order_page(record,item,cache)==local
+    local.write_bytes(b'other identity')
+    assert m.source_order_page(record,item,cache)==persistent
+    persistent.write_bytes(b'corrupt source')
+    with pytest.raises(ValueError,match='checksum differs'):m.source_order_page(record,item,cache)
+
+
 def test_persistent_v2_view_retains_contract_without_duplicating_truth_or_features():
     m=module()
     columns=['order_id','proof_qty','types','sample_quantity','version','levels','true_qty','v1_price',

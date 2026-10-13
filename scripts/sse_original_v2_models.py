@@ -30,11 +30,19 @@ def records(root=REPLAY_WORK):
     return json.loads((Path(root)/'summary.json').read_text())['days']
 
 
+def source_order_page(record,item,local_root=REPLAY_WORK):
+    if 'market' in record and 'date' in record:
+        local=Path(local_root)/record['market']/record['date']/Path(item['path']).name
+        if local.exists() and sha(local)==item['sha256']:return local
+    source=Path(item['path'])
+    if sha(source)!=item['sha256']:raise ValueError('order source checksum differs')
+    return source
+
+
 def read_payloads(record,columns=None):
     pieces=[]
     for item in record['payloads']:
-        if sha(item['path'])!=item['sha256']:raise ValueError('order payload checksum differs')
-        pieces.append(pd.read_parquet(item['path'],columns=columns))
+        pieces.append(pd.read_parquet(source_order_page(record,item),columns=columns))
     if not pieces:return pd.DataFrame(columns=columns)
     return pd.concat(pieces,ignore_index=True)
 
@@ -43,8 +51,7 @@ def read_training(selected):
     pieces=[]
     for record in selected:
         for item in record['payloads']:
-            if sha(item['path'])!=item['sha256']:raise ValueError('training page checksum differs')
-            page=pd.read_parquet(item['path'],columns=FIT_COLUMNS)
+            page=pd.read_parquet(source_order_page(record,item),columns=FIT_COLUMNS)
             pieces.append(page.loc[page.active&page.stock_complete&page.episode_complete].copy())
     return pd.concat(pieces,ignore_index=True)
 
@@ -75,7 +82,7 @@ def fit_models(markets=('XSHE','XSHG'),*,root=ROOT,replay=REPLAY_WORK,work=WORK)
         cut=int(exact.lower_k.max())+1 if len(exact) else 0
         exact=exact.copy();exact['tail_group']=groups(exact,np.ones(len(exact),int))
         cuts={key:int(part.lower_k.max())+1 for key,part in exact.groupby('tail_group',sort=True)}
-        identity=dict(training_inputs=[dict(date=r['date'],input_sha256=r['input_sha256'],
+        identity=dict(fitting_runner_sha256=sha(Path(__file__)),training_inputs=[dict(date=r['date'],input_sha256=r['input_sha256'],
                                             payload_sha256=[p['sha256'] for p in r['payloads']]) for r in selected],
                       scientific_modules={n:sha(REPOSITORY/'因子/algobench/src/algobench'/f'{n}.py') for n in (
                           'sse_censored_tick_model','sse_hidden_remainder_model','sse_original_v2')},
@@ -94,7 +101,7 @@ def fit_models(markets=('XSHE','XSHG'),*,root=ROOT,replay=REPLAY_WORK,work=WORK)
             pieces=[]
             for r in selected:
                 for item in r['payloads']:
-                    q=pd.read_parquet(item['path'],columns=test_columns)
+                    q=pd.read_parquet(source_order_page(r,item),columns=test_columns)
                     pieces.append(q.loc[q.true_type.ne('')&q.active&q.residual_qty.eq(0)&q.true_qty.gt(q.executed)&q.side.eq('B')])
             hypothesis=pd.concat(pieces,ignore_index=True)
             write(work/'XSHE-quantity-training-hypothesis.json',quantity_hypothesis(hypothesis,bundle))
@@ -211,8 +218,7 @@ def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPL
             out=work/market/day/alternative;out.mkdir(parents=True,exist_ok=True)
             pages=[];estimates=[];paired=[]
             for page,item in enumerate(record['payloads']):
-                if sha(item['path'])!=item['sha256']:raise ValueError('estimate input hash differs')
-                frame=pd.read_parquet(item['path']);estimated=model.estimate(frame,reference=reference)
+                frame=pd.read_parquet(source_order_page(record,item));estimated=model.estimate(frame,reference=reference)
                 local=out/f'orders-{page:04}.parquet';estimated[output_columns(estimated)].to_parquet(local,index=False,compression='zstd')
                 pages.append(save_payload(local,root/'v2'/market/day/alternative/local.name,root))
                 if alternative=='szse_tail_reference':
