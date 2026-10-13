@@ -148,10 +148,13 @@ def feasible_summary(f):
                 counterexamples=int(f.rule_violation.sum()))
 
 
-def run_replay(markets,dates,*,root=ROOT,work=WORK,workers=8,maximum_codes=None,persist=False):
+def run_replay(markets,dates,*,root=ROOT,work=WORK,workers=8,maximum_codes=None,persist=False,filtered_local_pages=False):
     if os.name!='posix' or os.environ.get('USER')!='wenjie':raise RuntimeError('research execution requires wenjie')
     root,work=Path(root),Path(work)
     catalog=json.loads((root/'inputs.json').read_text())
+    reader=stock_group
+    if filtered_local_pages:
+        from sse_original_v2_pages import stock_group as reader
     summary=dict(schema='original-order-replay-v2',days=[])
     for market in markets:
         available=[e for e in catalog['days'] if e['market']==market and e['date'] in dates]
@@ -160,7 +163,7 @@ def run_replay(markets,dates,*,root=ROOT,work=WORK,workers=8,maximum_codes=None,
         for entry in sorted(available,key=lambda e:e['date']):
             day=entry['date'];started=time.perf_counter()
             out=work/market/day;out.mkdir(parents=True,exist_ok=True)
-            identity=__import__('hashlib').sha256(json.dumps(dict(entry=entry,replay=sha(Path(__file__)),
+            identity=__import__('hashlib').sha256(json.dumps(dict(entry=entry,replay=sha(Path(__file__)),local_reader=sha(Path(reader.__code__.co_filename)),
                 modules={name:sha(Path(project_stock_day.__code__.co_filename).with_name(name+'.py'))
                          for name in ('sse_order_research','sse_original_order_rules','sse_truth_mask')}),sort_keys=True).encode()).hexdigest()
             manifests,codes=stage_inputs(entry,out)
@@ -173,7 +176,7 @@ def run_replay(markets,dates,*,root=ROOT,work=WORK,workers=8,maximum_codes=None,
             with ProcessPoolExecutor(max_workers=workers) as pool:
                 for start in range(0,len(codes),64):
                     group_codes=codes[start:start+64]
-                    for tables,source_bytes in stock_group(manifests,group_codes):
+                    for tables,source_bytes in reader(manifests,group_codes):
                         peak_source_bytes=max(peak_source_bytes,source_bytes)
                         grouped=[{str(c):f for c,f in t.groupby('code',sort=False)} for t in tables]
                         pending=deque();admitted=0
@@ -207,7 +210,7 @@ def run_replay(markets,dates,*,root=ROOT,work=WORK,workers=8,maximum_codes=None,
                 for page,start in enumerate(range(0,len(frame),500000)):
                     local=out/f'orders-{page:04}.parquet'
                     frame.iloc[start:start+500000].to_parquet(local,index=False,compression='zstd')
-                    record['payloads'].append(save_payload(local,root/'orders'/market/day/local.name,root))
+                    record['payloads'].append(save_payload(local,root/'orders'/market/day/identity[:16]/local.name,root))
             write(out/'summary.json',record)
             summary['days'].append(record)
             write(work/'summary.json',summary)
@@ -222,7 +225,8 @@ if __name__=='__main__':
     p.add_argument('--workers',type=int,default=8)
     p.add_argument('--maximum-codes',type=int)
     p.add_argument('--persist',action='store_true')
+    p.add_argument('--filtered-local-pages',action='store_true')
     p.add_argument('--root',type=Path,default=ROOT)
     p.add_argument('--work',type=Path,default=WORK)
     a=p.parse_args();run_replay(a.markets,a.dates,root=a.root,work=a.work,workers=a.workers,
-                              maximum_codes=a.maximum_codes,persist=a.persist)
+                              maximum_codes=a.maximum_codes,persist=a.persist,filtered_local_pages=a.filtered_local_pages)

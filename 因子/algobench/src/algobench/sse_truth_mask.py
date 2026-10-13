@@ -13,23 +13,30 @@ def _continuous(ts: pd.Series) -> np.ndarray:
     s = ts.dt.hour * 3600 + ts.dt.minute * 60 + ts.dt.second
     return ((s >= 34200) & (s <= 41400) | (s >= 46800) & (s < 53820)).to_numpy()
 
-def _own_best_prices(order, trade, cancel):
-    """Resting price of SZSE own-best (U) orders from an SZSE-semantics replay."""
+def _resolve_own_best(frames,own_ids,proved_prices):
+    """Resolve U prices in the published book including converted M residuals."""
     from snapshot.events import build_event_stream
     from snapshot.orderbook import OrderBook
-
-    book, prices = OrderBook(strict=False), {}
-    for row in build_event_stream(order, trade, cancel).itertuples(index=False):
-        if row.evtype == "order":
-            book.apply_order(row.order_id, row.side, row.price_i, row.qty, row.ord_type)
-            if str(row.ord_type).upper().startswith("U"):
-                state = book.orders[int(row.order_id)]
-                prices[int(row.order_id)] = state.price_i if state.resting else None
-        elif row.evtype == "trade":
-            book.apply_trade(row.bid_id, row.ask_id, row.qty)
-        else:
-            book.apply_cancel(row.order_id, row.qty)
-    return prices
+    book=OrderBook(strict=False);prices={};unrested=set()
+    events=build_event_stream(*frames)
+    source=[c for c in events if c!='received_ts']
+    events=events.sort_values('received_ts',kind='stable').drop_duplicates(source).sort_values('seq',kind='stable')
+    for row in events.itertuples(index=False):
+        if row.evtype=='order':
+            oid=int(row.order_id);price=int(row.price_i)
+            if oid in own_ids:
+                price=proved_prices.get(oid,book.best_price(row.side))
+                if price is None:unrested.add(oid);continue
+                prices[oid]=price
+            book.apply_order(oid,row.side,price,row.qty,'L')
+        elif row.evtype=='trade':book.apply_trade(row.bid_id,row.ask_id,row.qty)
+        elif int(row.order_id) not in unrested:book.apply_cancel(row.order_id,row.qty)
+    order,trade,cancel=frames
+    order=order.loc[~order.order_id.isin(unrested)].copy()
+    own=order.order_id.isin(prices)
+    order.loc[own,'price']=order.loc[own,'order_id'].map(prices)/10000
+    cancel=cancel.loc[~cancel.order_id.isin(unrested)].copy()
+    return [order,trade,cancel],len(unrested)
 
 def szse_to_sse_publication(order, trade, cancel):
     from algobench.paths import ensure_reuse_paths
@@ -56,7 +63,7 @@ def szse_to_sse_publication(order, trade, cancel):
     c_ts = pd.to_datetime(cancel.data_time)
     first_cancel = (cancel.assign(_ts=c_ts.to_numpy(), _row=cancel.index).drop_duplicates("order_id")
                     .set_index("order_id"))
-    u_prices = _own_best_prices(order, trade, cancel) if (kinds == "U").any() else {}
+    u_prices = {}
     # A resting order cannot move: a later passive fill fixes an own-best order's
     # price better than the replay's view of the own side at arrival.
     for oid in order.order_id[kinds.eq("U").to_numpy()].astype(np.int64):
@@ -65,6 +72,7 @@ def szse_to_sse_publication(order, trade, cancel):
             u_prices[int(oid)] = int(round(float(legs.price.iloc[0]) * 10000))
 
     removed, drop_orders, drop_cancels, residuals = [], [], [], []
+    own_ids=set()
     stats = dict(orders=len(order), execution_born=0, residuals=0, hidden_remainders=0, zero_fill_market=0,
                  own_best=0, own_best_unrested=0)
     new_price = order.price.to_numpy(float).copy()
@@ -102,16 +110,9 @@ def szse_to_sse_publication(order, trade, cancel):
                 raise ValueError(f"unexecuted SZSE market order without immediate cancel: {oid}")
         elif kind == "U":
             stats["own_best"] += 1
-            price = u_prices.get(oid)
-            if price is None:
-                stats["own_best_unrested"] += 1
-                removed.append(int(row.seq))
-                drop_orders.append(i)
-                if cancel_hit is not None:
-                    removed.append(int(cancel_hit.seq))
-                    drop_cancels.append(int(cancel_hit._row))
-            else:
-                new_price[i] = price / 10000
+            own_ids.add(oid)
+            # The placeholder is replaced before the row enters the book.
+            new_price[i] = u_prices.get(oid,100) / 10000
     pub_order = order.assign(price=new_price, ord_type="L").drop(index=drop_orders)
     pub_cancel = cancel.drop(index=drop_cancels)
     # SZSE vendor directions of the rows that survive, in sequence order.
@@ -134,4 +135,6 @@ def szse_to_sse_publication(order, trade, cancel):
         pub_order = pd.concat([pub_order, extra[ORDER_COLUMNS]], ignore_index=True)
     frames = [f.assign(received_time=f.received_time if "received_time" in f else f.data_time)[cols]
               for f, cols in ((pub_order, ORDER_COLUMNS), (pub_trade, TRADE_COLUMNS), (pub_cancel, CANCEL_COLUMNS))]
+    if own_ids:
+        frames,stats['own_best_unrested']=_resolve_own_best(frames,own_ids,u_prices)
     return (*frames, stats)
