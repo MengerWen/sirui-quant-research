@@ -15,6 +15,7 @@ def fixture():
     m=module();f=pd.DataFrame(dict(market=['XSHG']*2,version=[m.VERSION]*2,seed=[m.SEED]*2,
         model_parameter_sha256=['model']*2,rule_text_sha256=['rules']*2,fitting_dates=['2024-01-02']*2,
         types=[1,3],proof_price=[205,-1],proof_type=['L',''],proof_qty=[300,-1],
+        executed=[100,100],residual_qty=[200,0],hidden_remainder_probability=[0,np.nan],
         limit_lower=[205,200],limit_upper=[205,210],limit_point_conditional_L=[205,203],quantity_point=[300,-1],
         quantity_lower_by_type=[[300,-1,-1,-1,-1,-1,-1],[100,100,-1,-1,-1,-1,-1]],
         quantity_upper_by_type=[[300,-1,-1,-1,-1,-1,-1],[100,1000,-1,-1,-1,-1,-1]],
@@ -34,6 +35,10 @@ def test_contract_rejects_changed_proofs_outside_bounds_and_unknown_endpoint_dra
     with pytest.raises(ValueError,match='unknown quantity'):m.validate_contract_frame(g,i)
     g=f.copy();g.at[1,'sample_limit_conditional_L']=[211]*20
     with pytest.raises(ValueError,match='outside feasible interval'):m.validate_contract_frame(g,i)
+    g=f.copy();g.at[0,'hidden_remainder_probability']=.1
+    with pytest.raises(ValueError,match='proved quantity contradicts'):m.validate_contract_frame(g,i)
+    g=f.copy();g.at[0,'sample_hidden_remainder']=[1]*20
+    with pytest.raises(ValueError,match='proved hidden remainder'):m.validate_contract_frame(g,i)
 
 
 def test_histogram_quantiles_use_order_counts_and_preserve_signed_and_absolute_errors():
@@ -54,3 +59,4 @@ def test_zero_fill_truth_requires_same_security_no_trade_and_immediate_full_canc
     cancel.loc[2,'qty']=99
     r=m.zero_market_strata(order,{('000002',1,1)},cancel,{})
     assert r['verified_zero_market']==1 and r['no_trade_without_immediate_full_cancel']==1
+    assert m.zero_market_strata(order.iloc[:0],set(),cancel,{})['verified_zero_market']==0

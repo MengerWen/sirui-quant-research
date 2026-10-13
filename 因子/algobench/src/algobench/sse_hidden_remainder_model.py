@@ -80,6 +80,7 @@ class HiddenRemainder:
         for j,r in enumerate(stop.itertuples(index=False)):
             index=positions.loc[(r.date,r.code,r.channel_no,r.order_id)]
             pos=original.loc[index]
+            if exact[pos]:continue
             if r.rare:probability[pos]=1
             elif r.group in self.density:
                 counts=self.density[r.group]

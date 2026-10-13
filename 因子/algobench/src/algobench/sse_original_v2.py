@@ -202,7 +202,7 @@ class OriginalV2:
         result['sample_hidden_remainder']=[r.tolist() for r in hidden_value]
         result['sample_type_feasible']=[[int(mask)&((1<<1)|(1<<5)) if h else int(mask) for h in draws]
                                        for mask,draws in zip(frame.types,hidden)]
-        result['sample_market_protection']=np.where(frame.active,frame.worst_price,-1)
+        result['matching_witness_protection']=np.where(frame.active,frame.worst_price,-1)
         # Flows contain attribute endpoints and their type constraints. They
         # cannot be interpreted as bounds of an arbitrary nonmonotone statistic.
         result['lower_flow_limit_price']=np.where(frame.side.eq('B'),frame.limit_lower,frame.limit_upper)

@@ -41,6 +41,12 @@ def test_no_observed_stop_density_keeps_new_stop_probability_unknown():
     assert np.isnan(m.probability(f.iloc[[200]])[0])
 
 
+def test_proved_quantity_fixes_hidden_remainder_probability():
+    f=observations();m=fit_hidden_remainder(f,market='XSHG',fitting_dates=['2024-01-02'])
+    exact=f.iloc[[200,204]].copy();exact['proof_qty']=[100,200]
+    assert np.array_equal(m.probability(exact),[0.,1.])
+
+
 def test_insufficient_rare_variation_preserves_unknown_rates_and_visible_distribution():
     f=observations();f=f.loc[(f.index>=200)|(f.residual_qty>0)].reset_index(drop=True)
     m=fit_hidden_remainder(f,market='XSHG',fitting_dates=['2024-01-02'])

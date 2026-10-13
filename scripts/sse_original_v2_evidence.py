@@ -17,7 +17,7 @@ from algobench.sse_order_research import TYPES
 
 BASE=Path('/tmp/wenjie-sse-original-v2-20261013')
 CONTRACT_COLUMNS=('market','date','version','seed','model_parameter_sha256','rule_text_sha256','fitting_dates',
-    'types','proof_price','proof_type','proof_qty','limit_lower','limit_upper',
+    'types','proof_price','proof_type','proof_qty','executed','residual_qty','hidden_remainder_probability','limit_lower','limit_upper',
     'quantity_lower_by_type','quantity_upper_by_type','limit_point_conditional_L','quantity_point',
     'limit_estimate_unavailable','quantity_estimate_unavailable','sample_limit_conditional_L',
     'sample_quantity','sample_type_feasible','sample_hidden_remainder')
@@ -42,6 +42,11 @@ def validate_contract_frame(f,identity):
     for kind in TYPES:
         known=f.proof_type.eq(kind).to_numpy()
         if np.any(kinds[known]!=(1<<TYPES.index(kind))):raise ValueError('proved type changed')
+    known=f.proof_qty.ge(0).to_numpy()
+    expected_hidden=(f.proof_qty>f.executed+f.residual_qty).to_numpy()
+    if np.any(f.hidden_remainder_probability.to_numpy()[known]!=expected_hidden[known]):
+        raise ValueError('proved quantity contradicts hidden remainder probability')
+    if np.any(hidden[known]!=expected_hidden[known,None]):raise ValueError('proved hidden remainder changed')
     available=price>=0;lo=f.limit_lower.to_numpy()[:,None];hi=f.limit_upper.to_numpy()[:,None]
     if np.any(available&((price<lo)|(price>hi))):raise ValueError('sample price is outside feasible interval')
     if np.any(qty[f.quantity_estimate_unavailable.to_numpy()]!=-1) or np.any(hidden[f.quantity_estimate_unavailable.to_numpy()]!=-1):
@@ -81,7 +86,7 @@ def zero_market_strata(order,trade_keys,cancel,previous_close):
     canceled=cancel.copy();canceled['data_time']=pd.to_datetime(canceled.data_time)
     canceled=canceled.sort_values('seq',kind='stable').drop_duplicates(keys)
     f=f.merge(canceled[keys+['qty','data_time']],on=keys,how='left',suffixes=('','_cancel'))
-    not_traded=np.array([tuple(r) not in trade_keys for r in f[keys].itertuples(index=False,name=None)])
+    not_traded=np.array([tuple(r) not in trade_keys for r in f[keys].itertuples(index=False,name=None)],dtype=bool)
     exact_cancel=f.qty.eq(f.qty_cancel)&f.data_time.eq(f.data_time_cancel)
     verified=f.loc[not_traded&exact_cancel].copy()
     if not len(verified):return dict(verified_zero_market=0,no_trade_without_immediate_full_cancel=int((not_traded&~exact_cancel).sum()),strata=[])
