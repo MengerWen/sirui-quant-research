@@ -109,6 +109,7 @@ def strata(frame):
     f=frame.copy()
     price=np.maximum(f.opposite_best.to_numpy(),f.v1_price.to_numpy())/100
     f['price_bin']=pd.cut(price,[-np.inf,5,10,20,50,np.inf],labels=['<5','5-10','10-20','20-50','>=50'],right=False).astype(str)
+    f.loc[price<=0,'price_bin']='unknown'
     f['time_bin']=pd.cut(f.seconds,[0,30,60,120,300],labels=['0-30','30-60','60-120','120-300'],right=False).astype(str)
     yield {'scope':'all'},f
     for columns in [('date',),('board',),('price_bin',),('time_bin',),('date','board','price_bin','time_bin')]:
@@ -162,7 +163,10 @@ def run_replay(markets,dates,*,root=ROOT,work=WORK,workers=8,maximum_codes=None,
                 modules={name:sha(Path(project_stock_day.__code__.co_filename).with_name(name+'.py'))
                          for name in ('sse_order_research','sse_original_order_rules','sse_truth_mask')}),sort_keys=True).encode()).hexdigest()
             manifests,codes=stage_inputs(entry,out)
-            if maximum_codes is not None:codes=codes[:maximum_codes]
+            if maximum_codes is not None:
+                if maximum_codes<1:raise ValueError('positive pilot stock count required')
+                indices=np.linspace(0,len(codes)-1,min(maximum_codes,len(codes)),dtype=int)
+                codes=[codes[i] for i in indices]
             diagnostics=[]
             peak_source_bytes=peak_ipc_admitted_bytes=0
             with ProcessPoolExecutor(max_workers=workers) as pool:
