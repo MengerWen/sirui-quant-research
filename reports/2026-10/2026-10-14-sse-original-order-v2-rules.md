@@ -2,6 +2,8 @@
 
 2024-01-02 至 2026-06-30 的样本适用 2023 年版交易规则。两所 2026 年版均自 2026-07-06 生效，不应用于本样本。沪市规则原文、暂缓实施附件及来源哈希已核对；深市旧规则 PDF 当前返回 404，条款使用官方已索引正文和同期官方问答交叉核对。[沪市 2023 发布通知](https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/c_20250612_10824490.shtml)、[沪市 2026 生效日期](https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml)、[深市 2026 生效日期](https://investor.szse.cn/lawrules/rule/trade/t20260424_620190.html)。
 
+沪市 2023 发布页的元数据将生效日期标为 2023-02-17；通知正文明确按首只注册制主板股票上市首日起施行，实际日期为 2023-04-10。规则实现使用正文规定的日期；本任务全部样本均在其后。[2023 通知正文第一项](https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/c_20250612_10824490.shtml)、[首批注册制主板企业上市日期](https://www.csrc.gov.cn/shanghai/c105566/c7402810/content.shtml)。
+
 ## 价格笼子与集合竞价
 
 |板块|连续竞价买入上界|连续竞价卖出下界|
@@ -27,6 +29,8 @@
 沪市主板买入量为 100 股或整数倍，单笔不超过 100 万股；卖出余额不足 100 股时可以一次卖出。科创板单笔最低 200 股、可按 1 股递增，限价最多 10 万股、市价最多 5 万股，卖出余额不足 200 股可以一次卖出。不能给科创板套用主板的整百申报约束。A 股 tick 为 0.01 元，基金的 0.001 元 tick 不进入本任务股票可行集。[沪市原文 3.3.8、3.3.9、3.3.11、6.1.7](https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/10824490/files/dcbe58edb194451d93f19b1f7dd8fb4c.docx)。
 
 沪市主板一般涨跌幅 10%，主板风险警示股票 5%，科创板 20%；首次上市前五个交易日、退市整理首日等规则列明状态不设日涨跌幅限制。科创板风险警示股票仍按科创板规则处理。未知上市状态、停牌状态或日涨跌停字段保留未知，不能仅凭前收盘价乘一个比例替代真实当日价格限制。深市主板和创业板一般为 10%、20%，主板风险警示为 5%。[沪市原文 3.3.13、4.4.10、6.1.6、6.1.14](https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/10824490/files/dcbe58edb194451d93f19b1f7dd8fb4c.docx)、[深市 2023 原文 3.3.13](https://docs.static.szse.cn/www/lawrules/rule/trade/W020230217564423808793.pdf)。
+
+2025-06-27 将主板风险警示股涨跌幅改为 10% 的文件是征求意见稿。上交所 2026-04-24 发布说明明确，该项调整随 2026 交易规则于 2026-07-06 正式实施。因此本任务至 2026-06-30 的样本仍使用 5%，不使用征求意见稿或其后生效规则。[2025 征求意见](https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20250627_10783267.shtml)、[2026 修订发布说明](https://big5.sse.com.cn/site/cht/www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20260424_10816474.shtml)。
 
 ## 可行集的字段语义
 
