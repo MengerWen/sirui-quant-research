@@ -48,6 +48,7 @@ def forward_stock(payload):
     source=[c for c in events if c!='received_ts']
     events=events.sort_values('received_ts',kind='stable').drop_duplicates(source).sort_values('seq',kind='stable')
     records={a:{int(r.order_id):r for r in f.itertuples(index=False)} for a,f in estimates.items()}
+    expected={a:len(f) for a,f in estimates.items()}
     trades=events.loc[events.etype.eq('trade')&events.side.isin(['B','S'])].copy()
     trades['active_id']=np.where(trades.side.eq('B'),trades.bid_id,trades.ask_id)
     consumption={int(k):tuple((int(p)//100,int(q)) for p,q in part.groupby('price_tick',sort=False).qty.sum().items())
@@ -86,7 +87,11 @@ def forward_stock(payload):
     for s in stats.values():
         for k in ('actual','lower','upper'):s[k]=s[k].tolist()
         for k in ('actual_exhausted','possible_exhausted'):s[k]=dict(s[k])
-    result=dict(date=day,code=code,input_sha256=identity,stats=stats,unavailable=dict(unavailable),
+    unencountered={a:expected[a]-stats.get(a+'|all',{}).get('orders',0)-unavailable[a] for a in records}
+    if any(n<0 for n in unencountered.values()):raise ValueError('forward denominator exceeds source orders')
+    unavailable.update(unencountered)
+    result=dict(date=day,code=code,input_sha256=identity,stats=stats,expected_orders=expected,
+                unavailable=dict(unavailable),unencountered_orders=unencountered,
                 native_failure=failure,seconds=active_monotonic()-started)
     write(receipt,result);return result
 
@@ -140,7 +145,9 @@ def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=8,model_work=M
             for k in ('actual','lower','upper'):t[k]=t[k].tolist()
             for k in ('actual_exhausted','possible_exhausted'):t[k]=dict(t[k])
         record=dict(date=day,stocks=len(results),seconds=active_monotonic()-started,stats=totals,
+                    expected_orders={a:sum(r['expected_orders'].get(a,0) for r in results) for a in files},
                     unavailable_orders={a:sum(r['unavailable'].get(a,0) for r in results) for a in files},
+                    unencountered_orders={a:sum(r['unencountered_orders'].get(a,0) for r in results) for a in files},
                     native_failure_stocks=sum(r['native_failure'] is not None for r in results))
         detail=out/'details.jsonl.gz'
         with gzip.open(detail,'wt',encoding='utf-8') as stream:
