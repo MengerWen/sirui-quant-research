@@ -1,0 +1,36 @@
+{
+  "schema": "model328-scoped-file-cache-reclaim-v1",
+  "unit": "guard-model328-production-a93fa425.scope",
+  "controller_pid": 3325047,
+  "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+  "business_revision": "023b2bb288030c18ffa63586d3e14539e5a927f7",
+  "kernel_release": "7.0.0-27-generic",
+  "requested_bytes": 2147483648,
+  "swappiness": 0,
+  "elapsed_seconds": 0.1805010288953781,
+  "error": null,
+  "before": {
+    "epoch": 1791882982.9642785,
+    "memory.current": "68505440256\n",
+    "memory.peak": "84806959104\n",
+    "memory.swap.current": "0\n",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+    "memory.stat": "anon 26145509376\nfile 42009800704\nkernel 235413504\nkernel_stack 311296\npagetables 54308864\nsec_pagetables 0\npercpu 8320\nsock 0\nvmalloc 0\nshmem 47874048\nzswap 0\nzswapped 0\nfile_mapped 8192\nfile_dirty 0\nfile_writeback 0\nswapcached 0\nanon_thp 8566865920\nfile_thp 0\nshmem_thp 0\ninactive_anon 922554368\nactive_anon 25383616512\ninactive_file 41957531648\nactive_file 4411392\nunevictable 0\nslab_reclaimable 168002464\nslab_unreclaimable 12762336\nslab 180764800\nhugetlb 0\nworkingset_refault_anon 0\nworkingset_refault_file 1758\nworkingset_activate_anon 0\nworkingset_activate_file 0\nworkingset_restore_anon 0\nworkingset_restore_file 0\nworkingset_nodereclaim 0\npgdemote_kswapd 0\npgdemote_direct 0\npgdemote_khugepaged 0\npgdemote_proactive 0\npgpromote_success 0\npgscan 530324\npgsteal 530324\npswpin 0\npswpout 0\npgscan_kswapd 353355\npgscan_direct 176967\npgscan_khugepaged 2\npgscan_proactive 0\npgsteal_kswapd 353355\npgsteal_direct 176967\npgsteal_khugepaged 2\npgsteal_proactive 0\npgfault 5055834835\npgmajfault 66\npgrefill 200\npgactivate 0\npgdeactivate 0\npglazyfree 0\npglazyfreed 0\nswpin_zero 0\nswpout_zero 0\nzswpin 0\nzswpout 0\nzswpwb 0\nthp_fault_alloc 2894140\nthp_collapse_alloc 536\nthp_swpout 0\nthp_swpout_fallback 0\nnuma_pages_migrated 199646899\nnuma_pte_updates 3697413623\nnuma_hint_faults 2404937186\n",
+    "memory.pressure": "some avg10=0.14 avg60=0.51 avg300=1.49 total=963757811\nfull avg10=0.14 avg60=0.51 avg300=1.49 total=963756818\n",
+    "cpu.stat": "usage_usec 390415028538\nuser_usec 361625466846\nsystem_usec 28789561692\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 429546\nnr_throttled 133249\nthrottled_usec 391209836\nnr_bursts 0\nburst_usec 0\n",
+    "cgroup.events": "populated 1\nfrozen 0\n"
+  },
+  "after": {
+    "epoch": 1791882983.1449635,
+    "memory.current": "66355859456\n",
+    "memory.peak": "84806959104\n",
+    "memory.swap.current": "0\n",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+    "memory.stat": "anon 26145509376\nfile 39860219904\nkernel 235413504\nkernel_stack 311296\npagetables 54308864\nsec_pagetables 0\npercpu 8320\nsock 0\nvmalloc 0\nshmem 47874048\nzswap 0\nzswapped 0\nfile_mapped 8192\nfile_dirty 0\nfile_writeback 0\nswapcached 0\nanon_thp 8566865920\nfile_thp 0\nshmem_thp 0\ninactive_anon 922554368\nactive_anon 25383608320\ninactive_file 39807950848\nactive_file 4411392\nunevictable 0\nslab_reclaimable 168002392\nslab_unreclaimable 12762336\nslab 180764728\nhugetlb 0\nworkingset_refault_anon 0\nworkingset_refault_file 1758\nworkingset_activate_anon 0\nworkingset_activate_file 0\nworkingset_restore_anon 0\nworkingset_restore_file 0\nworkingset_nodereclaim 0\npgdemote_kswapd 0\npgdemote_direct 0\npgdemote_khugepaged 0\npgdemote_proactive 0\npgpromote_success 0\npgscan 1055124\npgsteal 1055124\npswpin 0\npswpout 0\npgscan_kswapd 353355\npgscan_direct 176967\npgscan_khugepaged 2\npgscan_proactive 524800\npgsteal_kswapd 353355\npgsteal_direct 176967\npgsteal_khugepaged 2\npgsteal_proactive 524800\npgfault 5055840431\npgmajfault 66\npgrefill 526\npgactivate 0\npgdeactivate 0\npglazyfree 0\npglazyfreed 0\nswpin_zero 0\nswpout_zero 0\nzswpin 0\nzswpout 0\nzswpwb 0\nthp_fault_alloc 2894140\nthp_collapse_alloc 536\nthp_swpout 0\nthp_swpout_fallback 0\nnuma_pages_migrated 199647025\nnuma_pte_updates 3697413623\nnuma_hint_faults 2404942656\n",
+    "memory.pressure": "some avg10=0.14 avg60=0.51 avg300=1.49 total=963757811\nfull avg10=0.14 avg60=0.51 avg300=1.49 total=963756818\n",
+    "cpu.stat": "usage_usec 390415209696\nuser_usec 361625644973\nsystem_usec 28789564722\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 429548\nnr_throttled 133249\nthrottled_usec 391209836\nnr_bursts 0\nburst_usec 0\n",
+    "cgroup.events": "populated 1\nfrozen 0\n"
+  },
+  "limits_unchanged": true,
+  "science_source_unchanged": true
+}

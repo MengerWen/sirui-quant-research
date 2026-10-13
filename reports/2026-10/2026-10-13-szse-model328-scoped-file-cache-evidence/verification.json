@@ -1,0 +1,91 @@
+{
+  "schema": "model328-scoped-file-cache-verification-v1",
+  "run": "full-601d-20261012T1420Z",
+  "business_revision": "023b2bb288030c18ffa63586d3e14539e5a927f7",
+  "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+  "kernel_reference": "https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html#memory",
+  "requested_total_bytes": 19327352832,
+  "observed_file_delta_bytes": -19400691712,
+  "reclaim_syscall_seconds": 2.825299561023712,
+  "objects": [
+    {
+      "source": "/tmp/wangly-szse-model328-full-601d-20261012T1420Z/control/resource-reclaims/20261013T171622+0800-2g-file-cache.json",
+      "object": "sirui-wangly/wangly/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/resource-reclaims/20261013T171622+0800-2g-file-cache.json",
+      "sha256": "fb290387878f36414cf0e82fe182f8d0673f17fda3232a9d062333f7e3a8723c",
+      "bytes": 4640,
+      "local_file": "20261013T171622+0800-2g-file-cache.json"
+    },
+    {
+      "source": "/tmp/wangly-szse-model328-full-601d-20261012T1420Z/control/resource-reclaims/20261013T172503+0800-4g-file-cache-1791883503859716700.json",
+      "object": "sirui-wangly/wangly/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/resource-reclaims/20261013T172503+0800-4g-file-cache-1791883503859716700.json",
+      "sha256": "1227ad79a1b5e9676fe36e6b904158ccc3ba91b77c8791e6adf482a6f3687450",
+      "bytes": 4669,
+      "local_file": "20261013T172503+0800-4g-file-cache-1791883503859716700.json"
+    },
+    {
+      "source": "/tmp/wangly-szse-model328-full-601d-20261012T1420Z/control/resource-reclaims/20261013T172505+0800-4g-file-cache-1791883505632919332.json",
+      "object": "sirui-wangly/wangly/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/resource-reclaims/20261013T172505+0800-4g-file-cache-1791883505632919332.json",
+      "sha256": "70457e93de0cc425da6ab73acd3f82573afaf312efd4673c64dd1afdcbadc92c",
+      "bytes": 4668,
+      "local_file": "20261013T172505+0800-4g-file-cache-1791883505632919332.json"
+    },
+    {
+      "source": "/tmp/wangly-szse-model328-full-601d-20261012T1420Z/control/resource-reclaims/20261013T172507+0800-4g-file-cache-1791883507831374352.json",
+      "object": "sirui-wangly/wangly/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/resource-reclaims/20261013T172507+0800-4g-file-cache-1791883507831374352.json",
+      "sha256": "c1af2553a79ede862b54fe50117fb18e00d3ecb7a33a8a0abb61ced9950ef7b6",
+      "bytes": 4669,
+      "local_file": "20261013T172507+0800-4g-file-cache-1791883507831374352.json"
+    },
+    {
+      "source": "/tmp/wangly-szse-model328-full-601d-20261012T1420Z/control/resource-reclaims/20261013T172509+0800-4g-file-cache-1791883509972893328.json",
+      "object": "sirui-wangly/wangly/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/resource-reclaims/20261013T172509+0800-4g-file-cache-1791883509972893328.json",
+      "sha256": "ba3353d844b7797b7d457640db59dcf9701452e7ea86f06feb121809ecef9df0",
+      "bytes": 4675,
+      "local_file": "20261013T172509+0800-4g-file-cache-1791883509972893328.json"
+    }
+  ],
+  "all_object_bytes_match": true,
+  "post_reclaim_observation": {
+    "utc": "2026-10-13T09:28:09.789517+00:00",
+    "accepted_days": 167,
+    "required_days": 601,
+    "full_period_completed": false,
+    "scope": [
+      {
+        "unit": "guard-model328-production-a93fa425.scope",
+        "memory_current_bytes": 58710421504,
+        "memory_peak_bytes": 84806959104,
+        "memory_breakdown": {
+          "anon": 35098406912,
+          "file": 23031070720,
+          "shmem": 60366848,
+          "kernel": 277438464,
+          "file_dirty": 0
+        },
+        "events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+        "swap_current_bytes": 0
+      }
+    ],
+    "failed_sources": [
+      {
+        "date": "2024-04-02",
+        "source": "old",
+        "attempt": "production-r02",
+        "failure_kind": "date_local",
+        "error_type": "RuntimeError"
+      }
+    ],
+    "independent_day_readback": {
+      "date": "2024-09-02",
+      "status": "accepted",
+      "source_receipt_sha256": {
+        "old": "c0c7d04d11cae8b2063400d00b477b5d8c51340a3193279209c732d0d99e447c",
+        "cancel_buy": "d8380af9bd46e00bddf8a794fc2e98c9cdf1139fef98b7fc594da5c99b3527cd",
+        "cancel_sell": "0639bf93a181d12ce0862044087db20bef20bd20619669897ae79a251e5f2c9f",
+        "depth": "0dafcfcf81c829cc029bdc041faff4e93401987227a2c27502dba80e02eef5d6",
+        "model328": "522bab0f14a929a4ada0a78cb3baa08bf61a9388be85173a7e4240270dd1b789"
+      },
+      "completion_timing_sha256": "fe9c6d9a6b0f4c10c4dd8fe572a226670adb0f153d01cb0c6ddb8d06b0e13d6a"
+    }
+  }
+}
