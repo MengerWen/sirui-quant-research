@@ -60,6 +60,42 @@ def auc(y,p):
     return float((rankdata(p)[y].sum()-positive*(positive+1)/2)/(positive*negative))
 
 
+def forward_scenarios(record,prices,depth,actual_consumed):
+    """Match all still-feasible types for each of the twenty attribute draws.
+
+    Type subdivisions without an identified probability remain a set. This
+    yields observable-statistic bounds without adding an arbitrary type prior.
+    """
+    actual=(int(record.executed),int(record.residual_qty),
+            int(record.residual_price) if record.residual_qty else None,tuple(actual_consumed))
+    outcomes=[];cache={}
+    for q,p,mask in zip(record.sample_quantity,record.sample_limit_conditional_L,record.sample_type_feasible):
+        candidates=[]
+        if int(q)<=0:outcomes.append(dict(available=False));continue
+        for kind in decode_types(mask):
+            if kind=='L' and int(p)<0:continue
+            protection=max(record.worst_price,record.residual_price) if record.side=='B' else min(
+                v for v in (record.worst_price,record.residual_price) if v>=0) if max(record.worst_price,record.residual_price)>=0 else None
+            if protection is not None and protection<0:protection=None
+            key=(kind,int(q),int(p),protection)
+            if key not in cache:
+                cache[key]=match_order(record.side,kind,int(q),prices,depth,limit=int(p) if kind=='L' else None,
+                    protection=protection,own_best=int(record.own_best) if record.own_best>=0 else None)
+            candidates.append(cache[key])
+        exact=[(m.executed,m.residual,m.residual_price,m.consumed)==actual for m in candidates]
+        if not candidates:outcomes.append(dict(available=False));continue
+        statistics=[]
+        for m in candidates:
+            statistics.append(np.r_[m.residual>0,record.active and m.residual>0 and m.residual_price==record.worst_price,
+                record.active and m.residual>0 and m.residual_price!=record.worst_price,m.exhausted_levels,
+                [v[1] for v in m.consumed[:10]]+[0]*max(0,10-len(m.consumed))])
+        matrix=np.asarray(statistics,np.int64)
+        outcomes.append(dict(available=True,exact_any=any(exact),exact_all=all(exact),
+            statistics_lower=matrix.min(0).tolist(),statistics_upper=matrix.max(0).tolist(),
+            exhausted_possible=sorted({m.exhausted_levels for m in candidates})))
+    return outcomes
+
+
 def score_estimates(frame,model):
     f=frame.reset_index(drop=True)
     verified=f.true_type.ne('')&~f.estimate_unavailable&f.v1_computable

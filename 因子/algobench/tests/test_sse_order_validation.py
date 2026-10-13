@@ -23,3 +23,17 @@ def test_auc_ties_and_positive_negative_ordering():
     assert auc([0,1],[.1,.9])==1
     assert auc([0,1],[.5,.5])==.5
     assert auc([1,1],[.1,.2]) is None
+
+
+def test_forward_draws_keep_unidentified_types_as_observable_bounds():
+    from types import SimpleNamespace
+    from algobench.sse_order_validation import forward_scenarios
+    r=SimpleNamespace(side='B',active=True,executed=100,residual_qty=0,residual_price=-1,
+        worst_price=250,own_best=249,sample_quantity=[100]*20,
+        sample_limit_conditional_L=[251]*20,sample_type_feasible=[1|2|4]*20)
+    outcomes=forward_scenarios(r,[250,251],[100,200],((250,100),))
+    assert len(outcomes)==20 and all(o['exact_all'] for o in outcomes)
+    r.sample_quantity=[200]*20
+    outcomes=forward_scenarios(r,[250,251],[100,200],((250,100),))
+    assert all(o['exact_any'] and not o['exact_all'] for o in outcomes)
+    assert outcomes[0]['statistics_lower'][0]==0 and outcomes[0]['statistics_upper'][0]==1
