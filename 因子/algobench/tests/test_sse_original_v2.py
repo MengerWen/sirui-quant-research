@@ -51,6 +51,29 @@ def test_reference_tail_uses_each_order_cohort_cut():
     assert h.conditional_mode(np.zeros(2,int),np.full(2,8),np.zeros((2,len(FEATURES)))).tolist()==[2,4]
 
 
+def test_scenarios_preserve_conditional_price_distribution_across_hidden_outcomes():
+    n=4096
+    f=pd.DataFrame({name:np.zeros(n) for name in FEATURES})
+    f=f.assign(market='XSHG',date='2024-01-02',code='600000',channel_no=1,order_id=np.arange(n),
+               active=True,side='B',board='main',seconds=10,episode_complete=True,exhausted=True,
+               executed=100,residual_qty=0,proof_qty=-1,types=3,lower_k=0,upper_k=9,
+               opposite_best=1000,log_price_tick=np.log(1000),seconds_0_30=1,levels=1,
+               limit_lower=1000,limit_upper=1009,qty_lower=100,qty_upper=1000000,worst_price=1000,
+               source_status='complete')
+    f['opposite_quantities']=[[100] for _ in range(n)]
+    coefficient=np.zeros(10);coefficient[0]=-np.log(2)
+    hidden=HiddenRemainder('XSHG',('2024-01-02',),np.zeros(9),np.ones(9),coefficient,
+                          {'main|2|0|1':{'stop':1,'continue':1}},
+                          {'main|all':{'values':[100],'cdf':[1]}},{})
+    m=OriginalV2(hazard('XSHG',1e-12),hidden,{'official_sse_text_sha256':'text'},{},10)
+    result=m.estimate(f)
+    price=np.array(result.sample_limit_conditional_L.tolist()).ravel()
+    remainder=np.array(result.sample_hidden_remainder.tolist()).ravel().astype(bool)
+    assert abs(remainder.mean()-.5)<.01
+    assert abs(price[remainder].mean()-price[~remainder].mean())<.15
+    assert abs(np.corrcoef(price,remainder)[0,1])<.05
+
+
 def test_all_twenty_draws_preserve_proved_original_attributes():
     from algobench.sse_order_research import project_stock_day
     from algobench.sse_truth_mask import ORDER_COLUMNS,TRADE_COLUMNS,CANCEL_COLUMNS

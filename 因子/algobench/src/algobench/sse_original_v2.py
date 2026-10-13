@@ -29,7 +29,7 @@ def keyed_uniform(frame,seed=SEED,m=M):
 
 
 class TailReferenceHazard:
-    """Own exchange below an identified cut; explicit reference shape above it."""
+    """Own exchange within observed exact-stop range, reference shape above it."""
     def __init__(self,own,reference,cut):
         if own.market!='XSHG' or reference.market!='XSHE':raise ValueError('tail alternative requires SSE own and SZSE reference models')
         if own.feature_names!=reference.feature_names:raise ValueError('tail feature identities differ')
@@ -127,6 +127,7 @@ class OriginalV2:
         frame=frame.reset_index(drop=True)
         result=frame.copy();n=len(frame)
         u=keyed_uniform(frame,seed,M)
+        hidden_u=keyed_uniform(frame,seed+2,M)
         result['observed_exact_stop_ceiling']=self.cuts(frame)
         result['within_observed_exact_stop_range']=frame.upper_k.lt(result.observed_exact_stop_ceiling)&frame.lower_k.ge(0)
         probability=self.hidden.probability(frame)
@@ -166,7 +167,7 @@ class OriginalV2:
         hidden=np.zeros((n,M),bool)
         missing_excess=np.zeros(n,bool)
         for j in range(M):
-            hidden[:,j]=np.isfinite(probability)&(u[:,j]<np.nan_to_num(probability))&~known
+            hidden[:,j]=np.isfinite(probability)&(hidden_u[:,j]<np.nan_to_num(probability))&~known
             if hidden[:,j].any():
                 f=frame.loc[hidden[:,j]]
                 excess=self.hidden.excess_quantile(f,keyed_uniform(f,seed+1,M)[:,j])
