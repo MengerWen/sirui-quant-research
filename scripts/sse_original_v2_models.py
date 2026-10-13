@@ -38,16 +38,25 @@ def read_payloads(record,columns=None):
     return pd.concat(pieces,ignore_index=True)
 
 
+def read_training(selected):
+    pieces=[]
+    for record in selected:
+        for item in record['payloads']:
+            if sha(item['path'])!=item['sha256']:raise ValueError('training page checksum differs')
+            page=pd.read_parquet(item['path'],columns=FIT_COLUMNS)
+            pieces.append(page.loc[page.active&page.stock_complete&page.episode_complete].copy())
+    return pd.concat(pieces,ignore_index=True)
+
+
 def fit_models(markets=('XSHE','XSHG'),*,root=ROOT,replay=REPLAY_WORK,work=WORK):
     root,work=Path(root),Path(work);work.mkdir(parents=True,exist_ok=True)
     all_records=records(replay);models={}
     for market in markets:
         selected=[r for r in all_records if r['market']==market and r['date'] in FIT_DATES]
         if {r['date'] for r in selected}!=set(FIT_DATES):raise ValueError('eight fitting dates required')
-        if any(r['rule_errors'] or r['counterexamples'] for r in selected):raise ValueError('repair rule counterexamples before model fitting')
+        if any(r['rule_errors'] or r['counterexamples'] for r in all_records if r['market']==market):raise ValueError('repair rule counterexamples before model fitting')
         started=time.perf_counter()
-        training=pd.concat([read_payloads(r,FIT_COLUMNS) for r in selected],ignore_index=True)
-        training=training.loc[training.stock_complete&training.episode_complete].reset_index(drop=True)
+        training=read_training(selected)
         hidden=fit_hidden_remainder(training,market=market,fitting_dates=FIT_DATES,max_iterations=400)
         probability=hidden.probability(training)
         eligible=training.active & training.lower_k.ge(0) & training.upper_k.ge(training.lower_k) & training.types.map(lambda x:bool(int(x)&1))

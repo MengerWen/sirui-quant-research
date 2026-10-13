@@ -25,3 +25,12 @@ def test_visible_excess_hypothesis_is_checked_against_hidden_truth():
     model=SimpleNamespace(hidden=SimpleNamespace(excess={'main|1|0|1':{'values':[200],'cdf':[1.]}}))
     r=m.quantity_hypothesis(f,model)
     assert r['hidden_truth_orders']==2 and r['strata'][0]['ks_distance']==0
+
+
+def test_fitting_admission_discards_passive_and_incomplete_rows_per_page(monkeypatch):
+    m=module();f=pd.DataFrame(dict(active=[True,False,True,True],stock_complete=[True,True,False,True],
+                                 episode_complete=[True,True,True,False],order_id=[1,2,3,4]))
+    monkeypatch.setattr(m,'sha',lambda p:'hash')
+    monkeypatch.setattr(m.pd,'read_parquet',lambda path,columns:f)
+    result=m.read_training([{'payloads':[{'path':'page','sha256':'hash'}]}])
+    assert result.order_id.tolist()==[1]
