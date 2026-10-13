@@ -173,7 +173,7 @@ def project_stock_day(order,trade,cancel,*,market,date,code,metadata=None,checkp
                     protection_lower=_integer(feasible.protection_lower),protection_upper=_integer(feasible.protection_upper),
                     types=encode_types(feasible.types),qty_lower=min(v[0] for v in feasible.quantity_by_type.values()),
                     qty_upper=max(v[1] for v in feasible.quantity_by_type.values()),
-                    proof_price=_integer(feasible.proof_price),proof_type=o.original_type or '',proof_qty=_integer(feasible.proof_qty),
+                    proof_price=_integer(feasible.proof_price),proof_type=feasible.proof_type or '',proof_qty=_integer(feasible.proof_qty),
                     cannot_reach_next=feasible.cannot_reach_next_level is True,lower_k=lower_k,upper_k=upper_k,
                     v1_price=v1_price,v1_qty=o.original_qty if o.original_qty is not None else observed_qty,
                     true_qty=actual['qty'] if actual else -1,true_price=_integer(actual['price']) if actual else -1,
@@ -189,6 +189,7 @@ def project_stock_day(order,trade,cancel,*,market,date,code,metadata=None,checkp
                       round_lot=float(observed_qty%100==0),
                       log_previous_activity=float(np.log1p(max(previous_activity or 0,0))),
                       previous_activity_missing=float(previous_activity is None))
+        record['stock_complete']=failure is None
         rows.append(record)
     diagnostics=dict(market=market,date=date,code=code,status='complete' if failure is None else 'native_replay_failure',
                      source_rows=len(frame),replayed_rows=position+1 if failure is None else position,

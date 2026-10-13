@@ -231,9 +231,13 @@ def feasible_set(observation: Observation, context: RuleContext,
             lower > next_opposite_price if o.side == "S" and lower is not None else None)
     if "L" not in types:
         lower, upper = None, None
+    proof_type=o.proof_type or (next(iter(types)) if len(types)==1 else None)
+    proof_price=o.proof_price
+    if proof_price is None and types=={'L'} and lower is not None and lower==upper:
+        proof_price=lower
     return FeasibleSet(lower, upper, protection_lower, protection_upper,
                        tuple(sorted(types)), {t:quantity[t] for t in sorted(types)},
-                       o.proof_price, o.proof_type, known_qty, cannot, tuple(limitations))
+                       proof_price, proof_type, known_qty, cannot, tuple(limitations))
 
 
 def rule_identity(catalog_path: str | Path) -> dict:
