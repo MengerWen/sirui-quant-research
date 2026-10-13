@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -47,6 +48,16 @@ def test_histogram_quantiles_use_order_counts_and_preserve_signed_and_absolute_e
     assert m.histogram_quantiles(h)['0.99']==0
     assert m.histogram_quantiles(h,True)['1']==10
     assert m.compact_metrics({'orders':100,'tick_error_histogram':h})['orders']==100
+
+
+def test_resource_receipts_only_bind_completed_guard_manifests(tmp_path):
+    m=module()
+    for name,exit_code in [('finished',0),('running',None)]:
+        target=tmp_path/(name+'.json');target.write_text(json.dumps({'exit_code':exit_code,'scope_unit':name}))
+        (tmp_path/(name+'-guard.pointer')).write_text(str(target))
+    receipts=m.guard_receipts(tmp_path)
+    assert len(receipts)==1 and receipts[0]['scope_unit']=='finished'
+    assert receipts[0]['sha256']==m.sha(tmp_path/'finished.json')
 
 
 def test_zero_fill_truth_requires_same_security_no_trade_and_immediate_full_cancel():

@@ -189,6 +189,7 @@ def guard_receipts(base):
         target=Path(pointer.read_text().strip())
         if str(target) in seen:continue
         seen.add(str(target));v=json.loads(target.read_text())
+        if v.get('exit_code') is None:continue
         result.append(dict(pointer=str(pointer),manifest=str(target),sha256=sha(target),
             **{k:v.get(k) for k in ('scope_unit','git_revision','exit_code','resource_usage','resource_evidence',
                                   'scope_memory_peak_bytes','business_command_timing','trading_window')}))
