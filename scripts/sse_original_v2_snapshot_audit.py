@@ -12,7 +12,8 @@ import numpy as np
 import pandas as pd
 from sse_stage1_common import sha,write
 from sse_original_v2_inputs import ROOT,SNAPSHOT_DATES,save_payload
-from sse_original_v2_replay import stage_inputs,stock_group
+from sse_original_v2_replay import stage_inputs
+from sse_original_v2_pages import stock_group
 from algobench.paths import ensure_reuse_paths
 from algobench.sse_snapshot_cut_audit import SnapshotCutAudit
 
@@ -90,7 +91,7 @@ def run_audit(dates=SNAPSHOT_DATES,*,root=ROOT,work=WORK,workers=8):
         snapshots_by_code={c:f.drop(columns='code') for c,f in snapshots.groupby('code',sort=False)}
         codes=sorted(snapshots_by_code);results=[]
         identity=__import__('hashlib').sha256(json.dumps(dict(entry=entry,official=official,
-            runner=sha(Path(__file__)),audit=sha(Path(SnapshotCutAudit.__call__.__code__.co_filename))),sort_keys=True).encode()).hexdigest()
+            runner=sha(Path(__file__)),local_reader=sha(Path(stock_group.__code__.co_filename)),audit=sha(Path(SnapshotCutAudit.__call__.__code__.co_filename))),sort_keys=True).encode()).hexdigest()
         with ProcessPoolExecutor(max_workers=workers) as pool:
             missing=set(codes)-set(native_codes)
             for code in sorted(missing):

@@ -211,6 +211,7 @@ def run_evidence(root=ROOT,base=BASE):
         fit={m:json.loads((base/'models'/f'{m}-fit.json').read_text()) for m in ('XSHE','XSHG')},
         overlap=loaded['overlap'],forward=loaded['forward'],snapshots=[compact_snapshot(r) for r in loaded['snapshots']['days']],
         guards=guard_receipts(base),query_budget=json.loads((root/'budget.json').read_text()),
+        local_page_read_benchmark=json.loads((base/'local-page-benchmark.json').read_text()),
         quantity_training_hypothesis=json.loads((base/'models/XSHE-quantity-training-hypothesis.json').read_text()))
     result['zero_market']=zero_market_evidence(replay,base)
     for name,records in [('replay',replay),('estimates',estimates),('snapshot_audit',loaded['snapshots']['days']),('forward',loaded['forward']['days'])]:

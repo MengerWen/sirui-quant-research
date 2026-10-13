@@ -12,7 +12,8 @@ import numpy as np
 import pandas as pd
 from sse_stage1_common import sha,write
 from sse_original_v2_inputs import ROOT,HOLDOUT_DATES,save_payload
-from sse_original_v2_replay import stage_inputs,stock_group
+from sse_original_v2_replay import stage_inputs
+from sse_original_v2_pages import stock_group
 from algobench.paths import ensure_reuse_paths
 from algobench.sse_order_validation import forward_scenarios
 from algobench.sse_order_research import TYPES
@@ -102,7 +103,7 @@ def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=8,model_work=M
         if {e['alternative'] for e in models}!={'sse_only','szse_tail_reference'}:raise ValueError('both explicit SSE tail alternatives required')
         out=work/day;out.mkdir(parents=True,exist_ok=True);manifests,codes=stage_inputs(entry,out)
         identity=__import__('hashlib').sha256(json.dumps(dict(input=entry,estimates=models,
-            runner=sha(Path(__file__)),matcher=sha(Path(forward_scenarios.__code__.co_filename))),sort_keys=True).encode()).hexdigest()
+            runner=sha(Path(__file__)),local_reader=sha(Path(stock_group.__code__.co_filename)),matcher=sha(Path(forward_scenarios.__code__.co_filename))),sort_keys=True).encode()).hexdigest()
         files={m['alternative']:sorted((model_work/'XSHG'/day/m['alternative']).glob('orders-*.parquet')) for m in models}
         results=[]
         with ProcessPoolExecutor(max_workers=workers) as pool:
