@@ -1,11 +1,11 @@
 """Explicit research-v2 identities, conditional estimates and seeded scenarios."""
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass,field
 import hashlib
 import json
 import numpy as np
 from .sse_censored_tick_model import TickHazard,exposure,validate_intervals
-from .sse_hidden_remainder_model import HiddenRemainder
+from .sse_hidden_remainder_model import HiddenRemainder,groups
 from .sse_order_research import FEATURES,TYPES,decode_types
 
 VERSION='sse-original-order-v2-research-1'
@@ -33,16 +33,19 @@ class TailReferenceHazard:
     def __init__(self,own,reference,cut):
         if own.market!='XSHG' or reference.market!='XSHE':raise ValueError('tail alternative requires SSE own and SZSE reference models')
         if own.feature_names!=reference.feature_names:raise ValueError('tail feature identities differ')
-        self.own,self.reference,self.cut=own,reference,int(cut)
+        self.own,self.reference,self.cut=own,reference,np.asarray(cut,np.int64)
+
+    def cuts(self,n):
+        return np.broadcast_to(self.cut,(n,))
 
     def log_survival(self,k,x):
-        k=np.asarray(k,np.int64);cut=np.full(len(k),self.cut,np.int64)
+        k=np.asarray(k,np.int64);cut=self.cuts(len(k))
         continued=-np.logaddexp(0,self.reference.eta(x))
         return self.own.log_survival(np.minimum(k,cut),x)+np.sum(
             (exposure(np.maximum(k,cut),self.reference.knots)-exposure(cut,self.reference.knots))*continued,axis=1)
 
     def relative(self,lower,upper,x,continued=None):
-        cut=np.full(len(lower),self.cut,np.int64)
+        cut=self.cuts(len(lower))
         own,reference=continued or (-np.logaddexp(0,self.own.eta(x)),-np.logaddexp(0,self.reference.eta(x)))
         return np.sum((exposure(np.minimum(upper,cut),self.own.knots)-exposure(np.minimum(lower,cut),self.own.knots))*own,axis=1)+np.sum(
             (exposure(np.maximum(upper,cut),self.reference.knots)-exposure(np.maximum(lower,cut),self.reference.knots))*reference,axis=1)
@@ -72,6 +75,7 @@ class OriginalV2:
     rules: dict
     source_identity: dict
     tail_cut: int
+    tail_cuts: dict=field(default_factory=dict)
 
     def __post_init__(self):
         if self.limit.market!=self.hidden.market or self.limit.fitting_dates!=self.hidden.fitting_dates:
@@ -80,7 +84,7 @@ class OriginalV2:
 
     def to_dict(self):
         return dict(version=VERSION,limit=self.limit.to_dict(),hidden=self.hidden.to_dict(),rules=self.rules,
-                    source_identity=self.source_identity,tail_cut=self.tail_cut,
+                    source_identity=self.source_identity,tail_cut=self.tail_cut,tail_cuts=self.tail_cuts,
                     identification=dict(limit='conditional on L and rare-depth mixture weights',
                                         market_type='feasible probability set; unidentifiable subdivisions have no point probability',
                                         hidden_remainder=self.hidden.to_dict()['identification']),seed=SEED,m=M)
@@ -93,15 +97,20 @@ class OriginalV2:
     def from_dict(cls,value):
         if value['version']!=VERSION:raise ValueError('v2 cache identity differs')
         return cls(TickHazard.from_dict(value['limit']),HiddenRemainder.from_dict(value['hidden']),
-                   value['rules'],value['source_identity'],value['tail_cut'])
+                   value['rules'],value['source_identity'],value['tail_cut'],value.get('tail_cuts',{}))
+
+    def cuts(self,frame):
+        if not self.tail_cuts:return np.full(len(frame),self.tail_cut,np.int64)
+        return np.array([self.tail_cuts.get(k,0) for k in groups(frame,np.ones(len(frame),int))],np.int64)
 
     def identity(self,*,seed=SEED,reference=None):
         parameters=self.parameter_hash if reference is None else hashlib.sha256(json.dumps(
-            dict(own=self.parameter_hash,reference=reference.parameter_hash,cut=self.tail_cut),sort_keys=True).encode()).hexdigest()
+            dict(own=self.parameter_hash,reference=reference.parameter_hash,cuts=self.tail_cuts,cut=self.tail_cut),sort_keys=True).encode()).hexdigest()
         return dict(version=VERSION,rules=self.rules,model_parameter_sha256=parameters,own_parameter_sha256=self.parameter_hash,
                     fitting_dates=list(self.limit.fitting_dates),market=self.limit.market,seed=seed,m=M,
                     tail_reference_sha256=reference.parameter_hash if reference is not None else None,
                     tail_cut=self.tail_cut if reference is not None else None,
+                    tail_cuts=self.tail_cuts if reference is not None else None,
                     cache_namespace='original-order-v2-research')
 
     def estimate(self,frame,*,seed=SEED,reference=None):
@@ -109,7 +118,8 @@ class OriginalV2:
         frame=frame.reset_index(drop=True)
         result=frame.copy();n=len(frame)
         u=keyed_uniform(frame,seed,M)
-        hazard=self.limit if reference is None else TailReferenceHazard(self.limit,reference.limit,self.tail_cut)
+        result['identifiable_tail_cut']=self.cuts(frame)
+        result['tail_shape_identified']=frame.upper_k.lt(result.identifiable_tail_cut)&frame.lower_k.ge(0)
         probability=self.hidden.probability(frame)
         known=frame.proof_qty.ge(0).to_numpy()
         result['hidden_remainder_probability']=probability
@@ -131,6 +141,7 @@ class OriginalV2:
         price=np.full((n,M),-1,np.int64);point=np.full(n,-1,np.int64);q10=point.copy();q90=point.copy()
         if eligible.any():
             f=frame.loc[eligible];x=f[list(FEATURES)].to_numpy(float)
+            hazard=self.limit if reference is None else TailReferenceHazard(self.limit,reference.limit,self.cuts(f))
             lower,upper=f.lower_k.to_numpy(),f.upper_k.to_numpy()
             sign=np.where(f.side.eq('B'),1,-1)
             k=np.column_stack([hazard.conditional_quantile(u[eligible,j],lower,upper,x) for j in range(M)])

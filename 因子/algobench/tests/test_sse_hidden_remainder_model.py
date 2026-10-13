@@ -33,3 +33,9 @@ def test_unidentified_sell_side_remains_unknown_and_holdout_fit_is_rejected():
     assert np.isnan(m.probability(sells)[0])
     with pytest.raises(ValueError,match='training dates'):
         fit_hidden_remainder(f,market='XSHG',fitting_dates=['2026-01-05'])
+
+
+def test_no_observed_stop_density_keeps_new_stop_probability_unknown():
+    f=observations();m=fit_hidden_remainder(f,market='XSHG',fitting_dates=['2024-01-02'])
+    for counts in m.density.values():counts['stop']=0
+    assert np.isnan(m.probability(f.iloc[[200]])[0])

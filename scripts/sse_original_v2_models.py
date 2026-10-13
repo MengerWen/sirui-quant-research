@@ -63,6 +63,8 @@ def fit_models(markets=('XSHE','XSHG'),*,root=ROOT,replay=REPLAY_WORK,work=WORK)
             raise RuntimeError('original-order likelihood optimizer needs repair before estimates')
         exact=f.loc[f.lower_k.eq(f.upper_k)&f.proof_type.eq('L')]
         cut=int(exact.lower_k.max())+1 if len(exact) else 0
+        exact=exact.copy();exact['tail_group']=groups(exact,np.ones(len(exact),int))
+        cuts={key:int(part.lower_k.max())+1 for key,part in exact.groupby('tail_group',sort=True)}
         identity=dict(training_inputs=[dict(date=r['date'],input_sha256=r['input_sha256'],
                                             payload_sha256=[p['sha256'] for p in r['payloads']]) for r in selected],
                       scientific_modules={n:sha(REPOSITORY/'因子/algobench/src/algobench'/f'{n}.py') for n in (
@@ -70,11 +72,11 @@ def fit_models(markets=('XSHE','XSHG'),*,root=ROOT,replay=REPLAY_WORK,work=WORK)
                       fitting_rows=len(training),limit_likelihood_rows=len(f),limit_weight_sum=float(mixture_weight[eligible.to_numpy()].sum()),
                       unavailable_stock_days=sum(r['stock_days']-r['complete_stock_days'] for r in selected),
                       semantics='conditional L likelihood weighted by exchange-specific hidden IOC posterior; unidentifiable market subdivisions retained as sets')
-        bundle=OriginalV2(model,hidden,rule_identity(REPOSITORY/'docs/sse-original-order-v2/rules-2023.json'),identity,cut)
+        bundle=OriginalV2(model,hidden,rule_identity(REPOSITORY/'docs/sse-original-order-v2/rules-2023.json'),identity,cut,cuts)
         local=work/f'{market}.json';write(local,bundle.to_dict())
         payload=save_payload(local,root/'models'/market/'bundle.json',root)
         report=dict(market=market,seconds=time.perf_counter()-started,identity=bundle.identity(),payload=payload,
-                    limit_optimizer=model.optimizer,hidden_optimizer=hidden.optimizer,tail_cut=cut,
+                    limit_optimizer=model.optimizer,hidden_optimizer=hidden.optimizer,tail_cut=cut,tail_cuts=cuts,
                     by_date={d:dict(rows=int(training.date.eq(d).sum()),limit_rows=int(f.date.eq(d).sum())) for d in FIT_DATES})
         write(work/f'{market}-fit.json',report);models[market]=bundle
         if market=='XSHE':
@@ -168,25 +170,28 @@ def overlap_comparison(root=ROOT,replay=REPLAY_WORK,work=WORK):
         columns=list(set(FEATURES)|{'board','date','code','side','active','seconds','opposite_best','v1_price','stock_complete'})
         f=read_payloads(record,columns)
         f=f.loc[f.active&f.stock_complete]
-        for s,part in strata(f):
+        f=f.copy();f['tail_group']=groups(f,np.ones(len(f),int))
+        for key,part in f.groupby('tail_group',sort=True):
             if not len(part):continue
             # The grid resolves the low-tick region and extends to the largest
             # exact SSE stop. Truth scores and scenario draws use every tick.
             x=part[list(FEATURES)].to_numpy(float)
-            cut=models['XSHG'].tail_cut
-            grid=np.unique(np.r_[np.arange(min(cut,100)+1),np.linspace(0,cut,101).astype(int)])
+            cut=models['XSHG'].tail_cuts.get(key,0)
+            if cut==0:
+                result.append(dict(date=record['date'],group=key,orders=len(part),status='no_exact_sse_stop_in_training'));continue
+            grid=np.unique(np.r_[np.arange(min(cut-1,100)+1),np.linspace(0,cut-1,101).astype(int)])
             cdf={}
             for market,model in models.items():
                 values=[]
                 for k in grid:
                     total=0.
                     for start in range(0,len(x),65536):
-                        chunk=x[start:start+65536];lower=np.zeros(len(chunk),np.int64);upper=np.full(len(chunk),cut,np.int64)
+                        chunk=x[start:start+65536];lower=np.zeros(len(chunk),np.int64);upper=np.full(len(chunk),cut-1,np.int64)
                         mass=np.exp(model.limit.interval_log_probability(lower,np.full(len(chunk),k,np.int64),chunk)-model.limit.interval_log_probability(lower,upper,chunk))
                         total+=mass.sum()
                     values.append(total/len(x))
                 cdf[market]=values
-            result.append(dict(date=record['date'],stratum=s,orders=len(part),cut=cut,ticks=grid.tolist(),
+            result.append(dict(date=record['date'],group=key,orders=len(part),cut=cut,ticks=grid.tolist(),
                                sse_cdf=cdf['XSHG'],szse_cdf_on_same_covariates=cdf['XSHE'],
                                cdf_grid_max_difference=float(np.max(np.abs(np.array(cdf['XSHG'])-cdf['XSHE'])))))
     write(Path(work)/'overlap.json',dict(schema='same-covariate-overlap-v1',comparisons=result));return result

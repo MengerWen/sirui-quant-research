@@ -82,7 +82,8 @@ class HiddenRemainder:
             if r.rare:probability[pos]=1
             elif r.group in self.density:
                 counts=self.density[r.group]
-                probability[pos]=min(1.,rate[j]/max(1-rate[j],1e-12)*counts['continue']/max(counts['stop'],1))
+                if counts['stop']>0:
+                    probability[pos]=min(1.,rate[j]/max(1-rate[j],1e-12)*counts['continue']/counts['stop'])
         return probability
 
     def excess_quantile(self,frame,u):

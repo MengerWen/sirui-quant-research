@@ -43,6 +43,12 @@ def test_v2_identity_includes_rules_models_training_dates_seed_and_unique_namesp
     assert m.identity(reference=ref)['model_parameter_sha256']!=identity['model_parameter_sha256']
 
 
+def test_reference_tail_uses_each_order_cohort_cut():
+    h=TailReferenceHazard(hazard('XSHG'),hazard('XSHE',.2),np.array([0,2,5]))
+    survival=np.exp(h.log_survival(np.full(3,4),np.zeros((3,len(FEATURES)))))
+    assert np.allclose(survival,[.8**4,.9**2*.8**2,.9**4])
+
+
 def test_all_twenty_draws_preserve_proved_original_attributes():
     from algobench.sse_order_research import project_stock_day
     from algobench.sse_truth_mask import ORDER_COLUMNS,TRADE_COLUMNS,CANCEL_COLUMNS
