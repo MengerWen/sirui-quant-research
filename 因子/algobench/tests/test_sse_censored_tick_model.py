@@ -57,3 +57,25 @@ def test_mle_recovers_known_geometric_hazard_and_roundtrips_identity():
     assert restored.parameter_hash==model.parameter_hash
     with pytest.raises(ValueError,match='training-only'):
         fit_tick_hazard(np.empty((len(truth),0)),lo,hi,feature_names=(),market='XSHE',fitting_dates=('2026-01-05',),knots=(0,))
+
+
+def test_accepted_order_likelihood_conditions_on_rule_support():
+    rng=np.random.default_rng(12)
+    truth=rng.geometric(.25,20000)-1
+    truth=truth[truth<=10]
+    lo=np.minimum(truth,3);hi=np.where(truth<3,truth,10)
+    model=fit_tick_hazard(np.empty((len(truth),0)),lo,hi,feature_names=(),market='XSHE',
+                          fitting_dates=('2024-01-02',),knots=(0,),
+                          support_lower=np.zeros(len(truth),int),support_upper=np.full(len(truth),10))
+    assert model.optimizer['success'] and model.optimizer['conditional_entry_support']
+    assert abs(1/(1+np.exp(-model.intercept[0]))-.25)<.01
+
+
+def test_full_rule_interval_does_not_identify_a_stopping_hazard():
+    lo=np.zeros(20,int);hi=np.full(20,12)
+    model=fit_tick_hazard(np.empty((20,0)),lo,hi,feature_names=(),market='XSHG',
+                          fitting_dates=('2024-01-02',),knots=(0,),support_lower=lo,support_upper=hi)
+    assert model.optimizer['loss']==0 and model.optimizer['gradient_max']==0
+    with pytest.raises(ValueError,match='outside accepted-order'):
+        fit_tick_hazard(np.empty((20,0)),lo,hi,feature_names=(),market='XSHG',
+                        fitting_dates=('2024-01-02',),support_lower=lo,support_upper=hi-1)

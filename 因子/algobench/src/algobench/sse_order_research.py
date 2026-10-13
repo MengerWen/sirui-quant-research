@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from .paths import ensure_reuse_paths
 from .sse_reconstruction import LogicalOrder
-from .sse_original_order_rules import RuleContext, Observation, feasible_set
+from .sse_original_order_rules import RuleContext, Observation, feasible_set,price_bounds
 from .sse_truth_mask import szse_to_sse_publication
 
 TYPES=('L','five_ioc','five_to_limit','opposite_best','own_best','all_ioc','fill_or_kill')
@@ -160,9 +160,14 @@ def project_stock_day(order,trade,cancel,*,market,date,code,metadata=None,checkp
         sign=1 if o.side=='B' else -1
         limit_low,limit_high=feasible.limit_lower,feasible.limit_upper
         lower_k,upper_k=-1,-1
+        support_lower,support_upper=-1,-1
         if executed and opposite_best is not None and limit_low is not None and limit_high is not None:
             lower_k,upper_k=sorted((sign*(limit_low-opposite_best),sign*(limit_high-opposite_best)))
             lower_k=max(0,lower_k)
+            entry_low,entry_high=price_bounds(context,o.side)
+            endpoint=entry_high if o.side=='B' else entry_low
+            if endpoint is not None:
+                support_lower,support_upper=0,sign*(endpoint-opposite_best)
         record=dict(market=market,date=date,code=code,board=board,channel_no=int(frame.channel_no.iloc[0]),
                     order_id=oid,first_seq=o.first_seq,birth_ns=int(birth_time.value),side=o.side,seconds=float(seconds),
                     active=bool(executed),episode_complete=complete,executed=executed,residual_qty=o.native_add_qty,
@@ -177,6 +182,7 @@ def project_stock_day(order,trade,cancel,*,market,date,code,metadata=None,checkp
                     quantity_upper_by_type=[feasible.quantity_by_type[t][1] if t in feasible.types else -1 for t in TYPES],
                     proof_price=_integer(feasible.proof_price),proof_type=feasible.proof_type or '',proof_qty=_integer(feasible.proof_qty),
                     cannot_reach_next=feasible.cannot_reach_next_level is True,lower_k=lower_k,upper_k=upper_k,
+                    support_lower=support_lower,support_upper=support_upper,proof_submit_ns=-1 if o.submit_ts is None else int(o.submit_ts.value),
                     v1_price=v1_price,v1_qty=o.original_qty if o.original_qty is not None else observed_qty,
                     true_qty=actual['qty'] if actual else -1,true_price=_integer(actual['price']) if actual else -1,
                     true_type=actual['kind'] if actual else '',rule_violation=bool(violation),
@@ -255,6 +261,7 @@ def unavailable_orders(frame,verified,market,date,code,board,metadata,truth):
                     quantity_lower_by_type=[qty_lower if t in allowed else -1 for t in TYPES],
                     quantity_upper_by_type=[((100000 if t=='L' else 50000) if board=='star' else 1000000) if t in allowed else -1 for t in TYPES],
                     proof_price=-1,proof_type='',proof_qty=-1,cannot_reach_next=False,lower_k=-1,upper_k=-1,
+                    support_lower=-1,support_upper=-1,proof_submit_ns=-1,
                     v1_price=-1,v1_qty=-1,true_qty=actual['qty'] if actual else -1,
                     true_price=_integer(actual['price']) if actual else -1,true_type=actual['kind'] if actual else '',rule_violation=False,
                     opposite_prices=[],opposite_quantities=[],stock_complete=False,

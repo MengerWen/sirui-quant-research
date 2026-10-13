@@ -22,7 +22,7 @@ from algobench.sse_order_validation import score_estimates
 WORK=Path('/tmp/wenjie-sse-original-v2-20261013/models')
 FIT_COLUMNS=sorted(set(FEATURES)|{'market','date','code','channel_no','order_id','board','seconds','active','side',
     'episode_complete','executed','residual_qty','exhausted','proof_qty','opposite_quantities','types','stock_complete',
-    'lower_k','upper_k','proof_type','source_status'})
+    'lower_k','upper_k','support_lower','support_upper','proof_type','source_status'})
 
 
 def records(root=REPLAY_WORK):
@@ -56,7 +56,8 @@ def fit_models(markets=('XSHE','XSHG'),*,root=ROOT,replay=REPLAY_WORK,work=WORK)
         f=training.loc[eligible]
         model=fit_tick_hazard(f[list(FEATURES)].to_numpy(float),f.lower_k.to_numpy(),f.upper_k.to_numpy(),
                              feature_names=FEATURES,market=market,fitting_dates=FIT_DATES,
-                             weight=mixture_weight[eligible.to_numpy()],max_iterations=400)
+                             weight=mixture_weight[eligible.to_numpy()],max_iterations=400,
+                             support_lower=f.support_lower.to_numpy(),support_upper=f.support_upper.to_numpy())
         if not model.optimizer['success'] or not hidden.optimizer['success']:
             write(work/f'{market}-optimizer-failure.json',dict(limit=model.optimizer,hidden=hidden.optimizer))
             raise RuntimeError('original-order likelihood optimizer needs repair before estimates')

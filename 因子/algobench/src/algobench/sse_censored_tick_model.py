@@ -122,7 +122,8 @@ def likelihood_gradient(parameter,x,lower,upper,knots,weight=None):
 
 
 def fit_tick_hazard(x,lower,upper,*,feature_names,market,fitting_dates,
-                    knots=DEFAULT_KNOTS,weight=None,max_iterations=200,batch_rows=65536):
+                    knots=DEFAULT_KNOTS,weight=None,max_iterations=200,batch_rows=65536,
+                    support_lower=None,support_upper=None):
     lower,upper=validate_intervals(lower,upper)
     x=np.asarray(x,float)
     if x.ndim!=2 or x.shape!=(len(lower),len(feature_names)) or not np.isfinite(x).all():
@@ -130,6 +131,11 @@ def fit_tick_hazard(x,lower,upper,*,feature_names,market,fitting_dates,
     if market not in ('XSHG','XSHE') or any(d>='2026-01-01' for d in fitting_dates):
         raise ValueError('model must have one exchange and training-only dates')
     if len(lower)==0:raise ValueError('no identifiable limit observations')
+    conditional=support_lower is not None or support_upper is not None
+    if conditional:
+        support_lower,support_upper=validate_intervals(support_lower,support_upper)
+        if support_lower.shape!=lower.shape or ((lower<support_lower)|(upper>support_upper)).any():
+            raise ValueError('observation lies outside accepted-order support')
     mean,scale=x.mean(axis=0),x.std(axis=0)
     scale=np.where(scale>1e-12,scale,1)
     design=np.clip((x-mean)/scale,-8,8)
@@ -140,6 +146,9 @@ def fit_tick_hazard(x,lower,upper,*,feature_names,market,fitting_dates,
         for start in range(0,len(x),batch_rows):
             sl=slice(start,min(start+batch_rows,len(x)))
             loss,grad=likelihood_gradient(parameter,design[sl],lower[sl],upper[sl],knots,weights[sl])
+            if conditional:
+                normalization,normalization_grad=likelihood_gradient(parameter,design[sl],support_lower[sl],support_upper[sl],knots,weights[sl])
+                loss-=normalization;grad-=normalization_grad
             total+=loss;gradient+=grad
         return total/weights.sum(),gradient/weights.sum()
     result=minimize(objective,initial,jac=True,method='L-BFGS-B',bounds=[(-20,20)]*len(initial),
@@ -147,7 +156,7 @@ def fit_tick_hazard(x,lower,upper,*,feature_names,market,fitting_dates,
     optimizer=dict(success=bool(result.success),message=str(result.message),iterations=int(result.nit),
                    loss=float(result.fun),rows=len(x),exact_rows=int((lower==upper).sum()),
                    gradient_max=float(np.max(np.abs(result.jac))),bounds=[-20,20],
-                   standardized_feature_bounds=[-8,8],hazard_logit_bounds=[-40,40],
+                   standardized_feature_bounds=[-8,8],hazard_logit_bounds=[-40,40],conditional_entry_support=conditional,
                    exact_stops_by_band=np.bincount(np.searchsorted(knots,lower[lower==upper],side='right')-1,minlength=len(knots)).tolist())
     return TickHazard(tuple(knots),result.x[:len(knots)],result.x[len(knots):],tuple(feature_names),
                       mean,scale,market,tuple(fitting_dates),optimizer)
