@@ -79,12 +79,14 @@ def strata(frame):
 
 
 def score_v1(f):
-    true=f.true_type.ne('')
+    total_truth=int(f.true_type.ne('').sum())
+    true=f.true_type.ne('') & f.v1_computable if 'v1_computable' in f else f.true_type.ne('')
     limit=true & f.true_type.eq('L')
     error=(f.v1_price-f.true_price).loc[limit]
     qty_error=(f.v1_qty-f.true_qty).loc[true]
     hidden=true & f.true_qty.gt(f.executed+f.residual_qty) & f.active & f.residual_qty.eq(0)
-    result=dict(orders=len(f),truth_orders=int(true.sum()),limit_orders=int(limit.sum()),
+    result=dict(orders=len(f),truth_orders=int(true.sum()),total_observed_truth_orders=total_truth,
+                unavailable_truth_orders=total_truth-int(true.sum()),limit_orders=int(limit.sum()),
                 exact_limit_hits=int(error.eq(0).sum()),type_hits=int(f.loc[true,'true_type'].eq('L').sum()),
                 hidden_remainder_orders=int(hidden.sum()),hidden_identified_v1=0,
                 quantity_absolute_error_sum=int(qty_error.abs().sum()),quantity_signed_error_sum=int(qty_error.sum()),

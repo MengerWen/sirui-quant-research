@@ -130,7 +130,7 @@ def project_stock_day(order,trade,cancel,*,market,date,code,metadata=None,checkp
         opposite_best=opposite[0][0] if opposite[0] else None
         executed=sum(t[2] for t in o.initial_trades)
         prices=tuple(t[3]//100 for t in o.initial_trades)
-        proof_qty=o.original_qty if complete else None
+        proof_qty=o.original_qty
         proof_price=None if o.original_price is None else o.original_price//100
         context=RuleContext(date,market,board,True,opposite_best,own_best,prior_trade,
                             tick(metadata.get('prev_close')),tick(metadata.get('limit_down')),tick(metadata.get('limit_up')),
@@ -173,6 +173,8 @@ def project_stock_day(order,trade,cancel,*,market,date,code,metadata=None,checkp
                     protection_lower=_integer(feasible.protection_lower),protection_upper=_integer(feasible.protection_upper),
                     types=encode_types(feasible.types),qty_lower=min(v[0] for v in feasible.quantity_by_type.values()),
                     qty_upper=max(v[1] for v in feasible.quantity_by_type.values()),
+                    quantity_lower_by_type=[feasible.quantity_by_type[t][0] if t in feasible.types else -1 for t in TYPES],
+                    quantity_upper_by_type=[feasible.quantity_by_type[t][1] if t in feasible.types else -1 for t in TYPES],
                     proof_price=_integer(feasible.proof_price),proof_type=feasible.proof_type or '',proof_qty=_integer(feasible.proof_qty),
                     cannot_reach_next=feasible.cannot_reach_next_level is True,lower_k=lower_k,upper_k=upper_k,
                     v1_price=v1_price,v1_qty=o.original_qty if o.original_qty is not None else observed_qty,
@@ -190,10 +192,75 @@ def project_stock_day(order,trade,cancel,*,market,date,code,metadata=None,checkp
                       log_previous_activity=float(np.log1p(max(previous_activity or 0,0))),
                       previous_activity_missing=float(previous_activity is None))
         record['stock_complete']=failure is None
+        record['source_status']='native_book_verified'
+        record['v1_computable']=True
         rows.append(record)
+    if failure is not None:
+        rows.extend(unavailable_orders(frame,rows,market,date,code,board,metadata,truth))
     diagnostics=dict(market=market,date=date,code=code,status='complete' if failure is None else 'native_replay_failure',
                      source_rows=len(frame),replayed_rows=position+1 if failure is None else position,
                      orders=len(rows),failure=failure,mask=mask_stats,
                      counterexamples=len(violations),counterexample_samples=violations[:10],
                      rule_errors=len(rule_errors),rule_error_samples=rule_errors[:10],seconds=time.perf_counter()-started)
     return pd.DataFrame(rows),diagnostics
+
+
+def unavailable_orders(frame,verified,market,date,code,board,metadata,truth):
+    """Retain every observed identity after a source failure with broad bounds.
+
+    No quote, original arrival time or absence of a residual is certified after
+    the book becomes unavailable. Raw observed executions still bound a limit
+    price, and published quantities give an original-quantity lower bound.
+    """
+    kept={r['order_id'] for r in verified};parts=[]
+    for kind in ('order','cancel'):
+        f=frame.loc[frame.etype.eq(kind),['order_id','side','seq','ts','qty','price_tick']].copy()
+        f['kind']=kind;parts.append(f)
+    t=frame.loc[frame.etype.eq('trade')]
+    for side,column in (('B','bid_id'),('S','ask_id')):
+        f=t[[column,'seq','ts','qty','price_tick']].rename(columns={column:'order_id'}).copy()
+        f['side']=side;f['kind']='trade';parts.append(f)
+    legs=pd.concat(parts,ignore_index=True).sort_values('seq',kind='stable')
+    rows=[]
+    for oid,part in legs.groupby('order_id',sort=False):
+        oid=int(oid)
+        if oid in kept:continue
+        first=part.iloc[0];seconds=(pd.Timestamp(first.ts)-pd.Timestamp(date+' 09:30:00')).total_seconds()
+        if not 0<=seconds<300:continue
+        side=part.side.iloc[0]
+        a=part.loc[part.kind.eq('order')];trades=part.loc[part.kind.eq('trade')];c=part.loc[part.kind.eq('cancel')]
+        active=t.loc[(t.side.eq('B')&t.bid_id.eq(oid))|(t.side.eq('S')&t.ask_id.eq(oid))]
+        executed=int(active.qty.sum());residual=int(a.qty.sum())
+        total_observed=max(executed+residual,int(trades.qty.sum()+c.qty.sum()))
+        qty_lower=max(total_observed,200) if side=='B' and board=='star' else ((total_observed+99)//100)*100 if side=='B' else total_observed
+        lower=tick(metadata.get('limit_down')) or 1
+        upper=tick(metadata.get('limit_up')) or (999999 if market=='XSHG' else -1)
+        if len(trades):
+            if side=='B':lower=max(lower,int(trades.price_tick.max())//100)
+            else:upper=min(upper,int(trades.price_tick.min())//100) if upper>=0 else int(trades.price_tick.min())//100
+        residual_price=int(a.price_tick.iloc[0])//100 if len(a) else -1
+        if residual_price>=0:lower=upper=residual_price
+        allowed=('L','five_ioc','five_to_limit','opposite_best','own_best') if market=='XSHG' else ('L','five_ioc','all_ioc','fill_or_kill','opposite_best','own_best')
+        if market=='XSHG' and board=='main' and metadata.get('is_st') is True:allowed=('L',)
+        if board=='star' and qty_lower>50000:allowed=('L',)
+        actual=truth.get(oid)
+        worst=int(active.price_tick.max() if side=='B' else active.price_tick.min())//100 if len(active) else -1
+        record=dict(market=market,date=date,code=code,board=board,channel_no=int(frame.channel_no.iloc[0]),
+                    order_id=oid,first_seq=int(first.seq),birth_ns=int(pd.Timestamp(first.ts).value),side=side,seconds=float(seconds),
+                    active=bool(len(active)),episode_complete=False,executed=executed,residual_qty=residual,
+                    residual_price=residual_price,worst_price=worst,levels=int(active.price_tick.nunique()),
+                    exhausted=False,next_price=-1,opposite_best=-1,own_best=-1,limit_lower=lower,limit_upper=upper,
+                    protection_lower=tick(metadata.get('limit_down')) or 1,protection_upper=tick(metadata.get('limit_up')) or (999999 if market=='XSHG' else -1),
+                    types=encode_types(allowed),qty_lower=qty_lower,qty_upper=100000 if board=='star' else 1000000,
+                    quantity_lower_by_type=[qty_lower if t in allowed else -1 for t in TYPES],
+                    quantity_upper_by_type=[((100000 if t=='L' else 50000) if board=='star' else 1000000) if t in allowed else -1 for t in TYPES],
+                    proof_price=-1,proof_type='',proof_qty=-1,cannot_reach_next=False,lower_k=-1,upper_k=-1,
+                    v1_price=-1,v1_qty=-1,true_qty=actual['qty'] if actual else -1,
+                    true_price=_integer(actual['price']) if actual else -1,true_type=actual['kind'] if actual else '',rule_violation=False,
+                    opposite_prices=[],opposite_quantities=[],stock_complete=False,
+                    source_status='native_book_unavailable; original_arrival_unknown',v1_computable=False)
+        record.update({name:0. for name in FEATURES if name!='levels'})
+        record.update(growth_board=float(board!='main'),round_lot=float(total_observed%100==0),
+                      log_price_tick=float(np.log(max(residual_price,worst,1))),previous_activity_missing=1.)
+        rows.append(record)
+    return rows

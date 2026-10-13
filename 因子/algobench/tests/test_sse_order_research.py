@@ -40,3 +40,6 @@ def test_missing_passive_order_returns_failure_position():
     f,d=project_stock_day(o,t,c,market='XSHG',date='2024-01-02',code='600001')
     assert d['status']=='native_replay_failure'
     assert 'missing passive' in d['failure']['error'] and d['failure']['seq']==4
+    assert set(f.order_id)=={1,3} and not f.v1_computable.any()
+    assert f.source_status.str.contains('unavailable').all()
+    assert all(len(v)==7 for v in f.quantity_lower_by_type)
