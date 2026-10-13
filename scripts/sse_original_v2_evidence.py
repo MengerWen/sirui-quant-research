@@ -72,6 +72,68 @@ def compact_metrics(metrics):
     return result
 
 
+def zero_market_strata(order,trade_keys,cancel,previous_close):
+    """An immediate full cancel and no trade jointly verify a zero-fill M order."""
+    keys=['code','channel_no','order_id'];f=order.copy()
+    f['data_time']=pd.to_datetime(f.data_time)
+    f=f.drop_duplicates(keys).loc[f.data_time.dt.time.ge(__import__('datetime').time(9,30))&f.data_time.dt.time.lt(__import__('datetime').time(9,35))]
+    canceled=cancel.copy();canceled['data_time']=pd.to_datetime(canceled.data_time)
+    canceled=canceled.sort_values('seq',kind='stable').drop_duplicates(keys)
+    f=f.merge(canceled[keys+['qty','data_time']],on=keys,how='left',suffixes=('','_cancel'))
+    not_traded=np.array([tuple(r) not in trade_keys for r in f[keys].itertuples(index=False,name=None)])
+    exact_cancel=f.qty.eq(f.qty_cancel)&f.data_time.eq(f.data_time_cancel)
+    verified=f.loc[not_traded&exact_cancel].copy()
+    if not len(verified):return dict(verified_zero_market=0,no_trade_without_immediate_full_cancel=int((not_traded&~exact_cancel).sum()),strata=[])
+    verified['board']=np.where(verified.code.str.startswith('3'),'chinext','main')
+    prices=verified.code.map(previous_close)
+    verified['price_bin']=pd.cut(prices,[-np.inf,5,10,20,50,np.inf],labels=['<5','5-10','10-20','20-50','>=50'],right=False).astype(str)
+    verified.loc[prices.isna()|prices.le(0),'price_bin']='unknown'
+    seconds=(verified.data_time-verified.data_time.dt.normalize()-pd.Timedelta(hours=9,minutes=30)).dt.total_seconds()
+    verified['time_bin']=np.searchsorted([30,60,120],seconds.to_numpy(),side='right')
+    result=[]
+    for columns in [('board',),('price_bin',),('time_bin',),('board','price_bin','time_bin')]:
+        for key,part in verified.groupby(list(columns),observed=True,sort=True):
+            if not isinstance(key,tuple):key=(key,)
+            result.append(dict(stratum=dict(zip(columns,key)),orders=len(part),quantity_sum=int(part.qty.sum())))
+    return dict(verified_zero_market=len(verified),no_trade_without_immediate_full_cancel=int((not_traded&~exact_cancel).sum()),strata=result)
+
+
+def zero_market_evidence(replay,base):
+    from algobench.formal_reference import load_formal_dates,_read_l1_dataset
+    from sse_stage1_common import cfg
+    calendar=load_formal_dates(cfg(),start_date=DATES[0],end_date=DATES[-1])
+    prior={d:(calendar[calendar.index(d)-1] if calendar.index(d)>0 else None) for d in DATES}
+    daily=_read_l1_dataset(cfg(),'daily_price',required_columns=('date','code','close'),start_date=DATES[0],end_date=DATES[-1])
+    output=[]
+    def normalized(series):return series.map(lambda c:(c.decode() if isinstance(c,bytes) else str(c)).split('.')[0])
+    for record in replay:
+        if record['market']!='XSHE':continue
+        day=record['date'];started=time.perf_counter();local=base/'replay/XSHE'/day/'input'
+        manifests={t:json.loads((Path(record['input']['root'])/(t+'-complete.json')).read_text()) for t in ('order','trade','cancel')}
+        def pages(table,columns):
+            for index,item in enumerate(manifests[table]['files']):
+                p=local/f'{table}-{index:04}.parquet'
+                if sha(p)!=item['sha256']:raise ValueError('zero-fill source checksum differs')
+                yield pd.read_parquet(p,columns=columns)
+        pieces=[]
+        for f in pages('order',['code','channel_no','order_id','qty','data_time','ord_type']):
+            kind=f.ord_type.map(lambda v:v.decode() if isinstance(v,bytes) else str(v)).str[:1]
+            pieces.append(f.loc[kind.eq('M')].copy())
+        order=pd.concat(pieces,ignore_index=True);order['code']=normalized(order.code)
+        ids=order.order_id.unique();trade_keys=set();parts=[]
+        for f in pages('trade',['code','channel_no','bid_id','ask_id']):
+            for side in ('bid_id','ask_id'):
+                p=f.loc[f[side].isin(ids),['code','channel_no',side]].copy();p['code']=normalized(p.code)
+                trade_keys.update(p.itertuples(index=False,name=None))
+        for f in pages('cancel',['seq','code','channel_no','order_id','qty','data_time']):
+            p=f.loc[f.order_id.isin(ids)].copy();p['code']=normalized(p.code);parts.append(p)
+        cancel=pd.concat(parts,ignore_index=True)
+        close=daily.loc[daily.date.eq(prior[day])].set_index('code').close.to_dict() if prior[day] else {}
+        result=zero_market_strata(order,trade_keys,cancel,close)
+        output.append(dict(date=day,seconds=time.perf_counter()-started,price_bin_basis='previous trading day close from existing reference cache; unknown when unavailable',**result))
+    return output
+
+
 def compact_snapshot(record):
     stocks=record['by_stock'];classes=Counter();levels=Counter();times=Counter()
     for r in stocks:
@@ -144,6 +206,7 @@ def run_evidence(root=ROOT,base=BASE):
         overlap=loaded['overlap'],forward=loaded['forward'],snapshots=[compact_snapshot(r) for r in loaded['snapshots']['days']],
         guards=guard_receipts(base),query_budget=json.loads((root/'budget.json').read_text()),
         quantity_training_hypothesis=json.loads((base/'models/XSHE-quantity-training-hypothesis.json').read_text()))
+    result['zero_market']=zero_market_evidence(replay,base)
     for name,records in [('replay',replay),('estimates',estimates),('snapshot_audit',loaded['snapshots']['days']),('forward',loaded['forward']['days'])]:
         costs=[]
         for r in records:

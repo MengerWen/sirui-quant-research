@@ -42,3 +42,15 @@ def test_histogram_quantiles_use_order_counts_and_preserve_signed_and_absolute_e
     assert m.histogram_quantiles(h)['0.99']==0
     assert m.histogram_quantiles(h,True)['1']==10
     assert m.compact_metrics({'orders':100,'tick_error_histogram':h})['orders']==100
+
+
+def test_zero_fill_truth_requires_same_security_no_trade_and_immediate_full_cancel():
+    m=module();order=pd.DataFrame(dict(code=['000001','000002','300001'],channel_no=[1]*3,order_id=[1]*3,
+        qty=[100]*3,data_time=['2024-01-02 09:30:10']*3))
+    cancel=order.assign(seq=[2,4,6])
+    r=m.zero_market_strata(order,{('000002',1,1)},cancel,{'000001':8,'300001':20})
+    assert r['verified_zero_market']==2
+    assert {s['stratum']['board'] for s in r['strata'] if set(s['stratum'])=={'board'}}=={'main','chinext'}
+    cancel.loc[2,'qty']=99
+    r=m.zero_market_strata(order,{('000002',1,1)},cancel,{})
+    assert r['verified_zero_market']==1 and r['no_trade_without_immediate_full_cancel']==1
