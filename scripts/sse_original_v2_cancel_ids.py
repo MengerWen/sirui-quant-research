@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import subprocess
 import time
 import pandas as pd
 from sse_stage1_common import collect,load_raw,sha,write
@@ -14,6 +15,26 @@ WORK=Path('/tmp/wenjie-sse-original-v2-20261013/cancel-ids')
 FIELDS=('seq','channel_no','code','data_time','order_id')
 
 
+def verified_first_stage(source,item,cache,restore):
+    """Read the registered bytes through a verified cache or object service."""
+    source,cache,restore=Path(source),Path(cache),Path(restore)
+    for candidate,method in ((cache,'verified_task_cache'),(source,'verified_persistent_file')):
+        try:
+            if candidate.stat().st_size==item['bytes'] and sha(candidate)==item['sha256']:
+                return candidate,method
+        except (FileNotFoundError,PermissionError):pass
+    relative=source.relative_to('/home/wenjie/hdd-store')
+    restore.parent.mkdir(parents=True,exist_ok=True)
+    temporary=restore.with_suffix(restore.suffix+'.partial')
+    with temporary.open('wb') as stream:
+        subprocess.run(['mc','cat','quota/wenjie/'+relative.as_posix()],stdout=stream,
+                       stderr=subprocess.PIPE,check=True,timeout=120)
+    if temporary.stat().st_size!=item['bytes'] or sha(temporary)!=item['sha256']:
+        raise ValueError('restored first-stage evidence checksum differs')
+    temporary.replace(restore)
+    return restore,'verified_object_restore'
+
+
 def complete_cancel_ids(root=ROOT,work=WORK):
     if os.name!='posix' or os.environ.get('USER')!='wenjie':raise RuntimeError('order identity research requires wenjie')
     root,work=Path(root),Path(work);work.mkdir(parents=True,exist_ok=True)
@@ -23,9 +44,9 @@ def complete_cancel_ids(root=ROOT,work=WORK):
     for day in ('2024-01-02','2026-06-30'):
         started=active_monotonic();out=work/day;out.mkdir(parents=True,exist_ok=True)
         source=root/'order-ids'/day/'first-appearance.parquet'
-        if str(source) not in registry or sha(source)!=registry[str(source)]['sha256']:raise ValueError('first-stage zero-query evidence checksum differs')
-        local_source=out/'first-stage.parquet'
-        __import__('shutil').copyfile(source,local_source)
+        if str(source) not in registry:raise ValueError('first-stage zero-query evidence is not registered')
+        local_source,source_method=verified_first_stage(source,registry[str(source)],
+            work.parent/'order-ids'/day/'first-appearance.parquet',out/'first-stage-restored.parquet')
         baseline=pd.read_parquet(local_source)
         narrow=out/'raw';collect(day,narrow,{'cancel':FIELDS},tables=('cancel',),all_codes=True,bounds=(400000,999999))
         manifest=json.loads((narrow/'cancel-complete.json').read_text());pages=[]
@@ -47,6 +68,7 @@ def complete_cancel_ids(root=ROOT,work=WORK):
                 payloads.append(save_payload(local,root/'cancel-ids'/day/local.name,root))
             del summary,gaps
         record=dict(date=day,original_first_stage_identities=len(baseline),cancel_completed_identities=len(combined),
+                    first_stage_source_sha256=registry[str(source)]['sha256'],first_stage_read_method=source_method,
                     identities_newly_seen_in_cancel=len(combined)-len(baseline),collisions=collision_summary(combined),
                     scopes=scopes,cancel_pages=pages,private_payloads=payloads,seconds=active_monotonic()-started,
                     scope_range=['400000','999999'],interpretation='all retained A/T references plus C identities; numeric gaps alone do not prove unpublished orders')
