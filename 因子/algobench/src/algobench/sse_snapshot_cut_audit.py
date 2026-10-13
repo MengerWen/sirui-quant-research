@@ -29,11 +29,16 @@ class SnapshotCutAudit:
         counts=frame.groupby(list(frame.columns),dropna=False,sort=False).size().rename('multiplicity').reset_index()
         frame=counts.sort_values('mdtime',kind='stable')
         for r in frame.itertuples(index=False):
-            quantities=(int(r.numtrades),int(r.totalvolumetrade))
-            prices=tuple(queue(getattr(r,c)) for c in ('buypricequeue','buyorderqtyqueue','sellpricequeue','sellorderqtyqueue'))
+            error=None
+            try:
+                quantities=(int(r.numtrades),int(r.totalvolumetrade))
+                prices=tuple(queue(getattr(r,c)) for c in ('buypricequeue','buyorderqtyqueue','sellpricequeue','sellorderqtyqueue'))
+            except (ValueError,TypeError,ArithmeticError) as exception:
+                error=f'{type(exception).__name__}: {exception}';quantities=(-1,-1);prices=None
             item=dict(time=str(timestamp(day,r.mdtime)),cumulative_trades=quantities[0],cumulative_volume=quantities[1],
-                      prices=prices,matched=False,multiplicity=int(r.multiplicity),candidate_positions=0,closest=None,best_distance=None)
-            self.targets.setdefault(quantities,[]).append(len(self.snapshots));self.snapshots.append(item)
+                      prices=prices,matched=False,field_error=error,multiplicity=int(r.multiplicity),candidate_positions=0,closest=None,best_distance=None)
+            if error is None:self.targets.setdefault(quantities,[]).append(len(self.snapshots))
+            self.snapshots.append(item)
         self.trades=self.volume=0
 
     def __call__(self,row,book):
@@ -67,7 +72,8 @@ class SnapshotCutAudit:
             else:
                 current.append(item)
                 failure={k:v for k,v in item.items() if k not in ('prices','best_distance')}
-                failure['classification']=('native_replay_unavailable' if native_failure and item['cumulative_trades']>=self.trades else
+                failure['classification']=('official_fields_unavailable' if item['field_error'] is not None else
+                    'native_replay_unavailable' if native_failure and item['cumulative_trades']>=self.trades else
                     'missing_trade_interval' if item['candidate_positions']==0 else 'no_simultaneous_ten_level_state')
                 failures.append(failure)
         if current:runs.append(current)
@@ -76,10 +82,11 @@ class SnapshotCutAudit:
             start,end=pd.Timestamp(run[0]['time']),pd.Timestamp(run[-1]['time'])
             sustained.append(dict(first=str(start),last=str(end),seconds=float((end-start).total_seconds()),snapshots=len(run),
                                   classification='missing_trade_interval' if any(x['candidate_positions']==0 for x in run) else 'no_simultaneous_ten_level_state',
-                                  missing_message_evidence=len(run)>1 and end>start))
+                                  missing_message_evidence=len(run)>1 and end>start and all(x['field_error'] is None for x in run)))
         return dict(date=self.day,snapshots=self.raw_snapshots,unique_frames=len(self.snapshots),
                     matched=sum(x['multiplicity'] for x in self.snapshots if x['matched']),
                     matched_unique=sum(x['matched'] for x in self.snapshots),
-                    no_cumulative_interval=sum(x['multiplicity'] for x in self.snapshots if x['candidate_positions']==0),
+                    no_cumulative_interval=sum(x['multiplicity'] for x in self.snapshots if x['candidate_positions']==0 and x['field_error'] is None),
+                    official_fields_unavailable=sum(x['multiplicity'] for x in self.snapshots if x['field_error'] is not None),
                     replayed_trades=self.trades,replayed_volume=self.volume,
                     mismatches=failures,sustained=sustained,native_failure=native_failure)

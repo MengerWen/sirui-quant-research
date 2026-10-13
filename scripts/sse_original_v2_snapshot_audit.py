@@ -38,6 +38,8 @@ def audit_stock(payload):
     source=[c for c in events if c!='received_ts']
     events=events.sort_values('received_ts',kind='stable').drop_duplicates(source).sort_values('seq',kind='stable')
     book=SSEOrderBook();failure=None;replayed=0
+    from types import SimpleNamespace
+    audit(SimpleNamespace(etype='order',qty=0,seq=-1,ts=pd.Timestamp(day)),book)
     if events.seq.duplicated().any():failure=dict(kind='duplicate_sequence',count=int(events.seq.duplicated().sum()))
     elif not len(events):failure=dict(kind='native_context_unavailable')
     else:

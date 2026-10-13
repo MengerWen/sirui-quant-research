@@ -39,3 +39,10 @@ def test_each_source_snapshot_is_counted_and_unavailable_replay_is_separate():
     assert r['snapshots']==2 and r['unique_frames']==1
     assert r['mismatches'][0]['classification']=='native_replay_unavailable'
     assert not r['sustained'][0]['missing_message_evidence']
+
+
+def test_unavailable_official_queue_is_not_zero_filled_or_missing_trade_evidence():
+    a=SnapshotCutAudit(frame().assign(buypricequeue=None),'2024-01-02')
+    r=a.result()
+    assert r['official_fields_unavailable']==1 and r['no_cumulative_interval']==0
+    assert r['mismatches'][0]['classification']=='official_fields_unavailable'
