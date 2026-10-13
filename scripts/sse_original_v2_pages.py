@@ -9,7 +9,8 @@ import time
 import numpy as np
 import pandas as pd
 from sse_stage1_common import sha,write
-from sse_original_v2_replay import stock_group as full_page_group
+from sse_original_v2_replay import stock_group as full_page_group,stage_inputs
+from sse_original_v2_inputs import ROOT
 
 BASE=Path('/tmp/wenjie-sse-original-v2-20261013')
 
@@ -50,17 +51,11 @@ def stock_group(manifests,codes):
 def run_benchmark(base=BASE):
     if os.name!='posix' or os.environ.get('USER')!='wenjie':raise RuntimeError('business read timing requires wenjie')
     base=Path(base);selected=[]
-    replay=json.loads((base/'replay/summary.json').read_text())['days']
+    catalog=json.loads((ROOT/'inputs.json').read_text())['days']
     for market,day in [('XSHE','2024-01-02'),('XSHG','2026-06-30')]:
-        r=next(r for r in replay if r['market']==market and r['date']==day)
-        local=base/'replay'/market/day/'input';manifests={};codes=set()
-        for table in ('order','trade','cancel'):
-            manifest=json.loads((Path(r['input']['root'])/(table+'-complete.json')).read_text());items=[]
-            for index,item in enumerate(manifest['files']):
-                p=local/f'{table}-{index:04}.parquet'
-                if sha(p)!=item['sha256']:raise ValueError('benchmark source checksum differs')
-                codes.update(code_values(str(p)));items.append(dict(item,path=str(p)))
-            manifests[table]=dict(manifest,files=items)
+        entry=next(r for r in catalog if r['market']==market and r['date']==day)
+        manifests,codes=stage_inputs(entry,base/'page-benchmark'/market/day)
+        source_hash=__import__('hashlib').sha256(json.dumps(entry,sort_keys=True).encode()).hexdigest()
         codes=sorted(codes)
         for label,subset in [('first',codes[:64]),('last',codes[-64:])]:
             rounds=[]
@@ -74,7 +69,7 @@ def run_benchmark(base=BASE):
                     pd.testing.assert_frame_equal(before,after,check_exact=True)
                 rounds.append(dict(order=[m for m,_ in order],seconds=timings))
             selected.append(dict(market=market,date=day,group=label,stocks=len(subset),rows=[len(f) for f in outputs['full_local_page']],
-                                 rounds=rounds,exact_equal=True,source_sha256=r['input_sha256']))
+                                 rounds=rounds,exact_equal=True,source_sha256=source_hash))
             print(json.dumps(selected[-1]),flush=True)
     result=dict(schema='original-order-v2-local-page-read-benchmark-v1',comparisons=selected,
                 interpretation='paired local reads in both method orders with identical group rows; excludes Doris and S3 staging')
