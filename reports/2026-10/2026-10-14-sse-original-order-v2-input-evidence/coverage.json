@@ -1,0 +1,1807 @@
+{
+  "schema": "original-order-v2-input-coverage-v1",
+  "account": "wenjie",
+  "inputs": [
+    {
+      "market": "XSHG",
+      "date": "2024-01-02",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHG/2024-01-02",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2258,
+      "native_observed_stock_codes": 2255,
+      "seconds": 283.04543378949165,
+      "tables": {
+        "order": {
+          "manifest_sha256": "d4c9cf2daae91dc799ae90dda7ea282d1b588aa01f031f665e9622192d173c48",
+          "pages": 8,
+          "rows": 4175507,
+          "bytes": 39477892
+        },
+        "trade": {
+          "manifest_sha256": "db53d7047a21bdbdfa148ff584d07641fe661b62610c57d72f0abc0a4a9026c1",
+          "pages": 7,
+          "rows": 2728188,
+          "bytes": 27882155
+        },
+        "cancel": {
+          "manifest_sha256": "bc1497eb1b72b4d035068671fa358285f7e3f474c517a218ec5cecaf1fa6266f",
+          "pages": 7,
+          "rows": 1075314,
+          "bytes": 11961520
+        }
+      }
+    },
+    {
+      "market": "XSHG",
+      "date": "2024-04-01",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHG/2024-04-01",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2267,
+      "native_observed_stock_codes": 2267,
+      "seconds": 387.3211181620136,
+      "tables": {
+        "order": {
+          "manifest_sha256": "28c209a384635c5e106422091299b0c591cd9a2348b5a9f67d9595870e5684fc",
+          "pages": 9,
+          "rows": 4598368,
+          "bytes": 44607518
+        },
+        "trade": {
+          "manifest_sha256": "fbf022b95923e17c14e6052d4cc6ade54f67f9c6efe2435f8eba88933feb936b",
+          "pages": 8,
+          "rows": 3130617,
+          "bytes": 31705949
+        },
+        "cancel": {
+          "manifest_sha256": "72b8370925b44f3f1a398cac943708b4853860554bc02e70bef887f499adbbdd",
+          "pages": 7,
+          "rows": 1069389,
+          "bytes": 12095935
+        }
+      }
+    },
+    {
+      "market": "XSHG",
+      "date": "2024-07-01",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHG/2024-07-01",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2267,
+      "native_observed_stock_codes": 2259,
+      "seconds": 242.05438734032214,
+      "tables": {
+        "order": {
+          "manifest_sha256": "297b51f2edeaa047e7f5a8d4f28942e0d4fd55da80434df225041948d3cecd57",
+          "pages": 7,
+          "rows": 3239517,
+          "bytes": 31333662
+        },
+        "trade": {
+          "manifest_sha256": "1e38685d9ad65db05828351374f4c43a20e50525fd128ab336391c6eb62ee740",
+          "pages": 7,
+          "rows": 2077825,
+          "bytes": 22113925
+        },
+        "cancel": {
+          "manifest_sha256": "dd0c673cc6fc7f53b0e0011f52e8349af9a6387dca9e0de0e1773bdf3dfdd88b",
+          "pages": 7,
+          "rows": 812832,
+          "bytes": 9683297
+        }
+      }
+    },
+    {
+      "market": "XSHG",
+      "date": "2024-10-08",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHG/2024-10-08",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2267,
+      "native_observed_stock_codes": 2260,
+      "seconds": 320.2280416432768,
+      "tables": {
+        "order": {
+          "manifest_sha256": "bbe5d2b22f606cb5d05391de23aeb026dbc9cf2d19da321022382d4a0cb8a2fc",
+          "pages": 15,
+          "rows": 9903241,
+          "bytes": 88900935
+        },
+        "trade": {
+          "manifest_sha256": "006114d545a486d09bfff76f0e8733ea1ef8fdba553d3315d43cb4c0e0e6b0dc",
+          "pages": 13,
+          "rows": 6694455,
+          "bytes": 63994084
+        },
+        "cancel": {
+          "manifest_sha256": "6b421d5c7e3bcaaa2d300cc9a7c409116f5c1c679700b1dc6ae41f95b7fc32bc",
+          "pages": 7,
+          "rows": 2415824,
+          "bytes": 24883602
+        }
+      }
+    },
+    {
+      "market": "XSHG",
+      "date": "2025-01-02",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHG/2025-01-02",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2274,
+      "native_observed_stock_codes": 2269,
+      "seconds": 136.38370600622147,
+      "tables": {
+        "order": {
+          "manifest_sha256": "cdb4dd7ba89ae8693ae9e413c4cad946bbe7f9ff715fa5d0a42171d59cf5544d",
+          "pages": 9,
+          "rows": 4910839,
+          "bytes": 46163079
+        },
+        "trade": {
+          "manifest_sha256": "4e342eef44111a3cc83f92d72e741c58050a486a4586b6a8035d2364205e6fe3",
+          "pages": 8,
+          "rows": 3450674,
+          "bytes": 35130732
+        },
+        "cancel": {
+          "manifest_sha256": "db5b97922de61b6b31faffe84e9cae3ae75df8a3c47c8ce8e2716c249fd4af65",
+          "pages": 7,
+          "rows": 1212710,
+          "bytes": 13125994
+        }
+      }
+    },
+    {
+      "market": "XSHG",
+      "date": "2025-04-01",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHG/2025-04-01",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2278,
+      "native_observed_stock_codes": 2271,
+      "seconds": 139.7324536750093,
+      "tables": {
+        "order": {
+          "manifest_sha256": "57f1d03bc67f30dc0404c7654f82923cdda55ebc7f63d6ec3cedd1993c4c8546",
+          "pages": 10,
+          "rows": 5324029,
+          "bytes": 49564202
+        },
+        "trade": {
+          "manifest_sha256": "487f95445d020c01be0fad29c6e7f40983a786f25393c67671fce231d2197ea8",
+          "pages": 8,
+          "rows": 3280488,
+          "bytes": 33272359
+        },
+        "cancel": {
+          "manifest_sha256": "ad70633f9dbc02654d56ee6fbcbe36d1823cc6cfda860153800e0d1f27e31194",
+          "pages": 7,
+          "rows": 1167237,
+          "bytes": 13011155
+        }
+      }
+    },
+    {
+      "market": "XSHG",
+      "date": "2025-07-01",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHG/2025-07-01",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2284,
+      "native_observed_stock_codes": 2275,
+      "seconds": 192.9724986590445,
+      "tables": {
+        "order": {
+          "manifest_sha256": "db864c3561b21cfdbed4606a59d0b95bc7f203efc1f88565c6124f395a06adf4",
+          "pages": 10,
+          "rows": 5773820,
+          "bytes": 53405209
+        },
+        "trade": {
+          "manifest_sha256": "a64bebf2913f349607de3bb113440d7b91ee7fe2127d32da6130ae8652163ed4",
+          "pages": 8,
+          "rows": 3484692,
+          "bytes": 34816510
+        },
+        "cancel": {
+          "manifest_sha256": "6b48ab3ddf1165ce464fef5ce5490624a259ace34c0c94ad687e162f629ac417",
+          "pages": 7,
+          "rows": 1134529,
+          "bytes": 12575397
+        }
+      }
+    },
+    {
+      "market": "XSHG",
+      "date": "2025-10-09",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHG/2025-10-09",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2284,
+      "native_observed_stock_codes": 2277,
+      "seconds": 228.831036596559,
+      "tables": {
+        "order": {
+          "manifest_sha256": "737cdd86797f1b1e85d9a800918628646f46d16ef303ae1b8827e690ce761ad7",
+          "pages": 14,
+          "rows": 8242632,
+          "bytes": 73552185
+        },
+        "trade": {
+          "manifest_sha256": "c76eab17fbe6912ddae9dc487109447f8e5f924421b3d615f436bbeb14c7dca1",
+          "pages": 12,
+          "rows": 5935095,
+          "bytes": 56779809
+        },
+        "cancel": {
+          "manifest_sha256": "818fadbe3ab511f356af42c5ca15c1795cc233a0885301360dbfd545d4619313",
+          "pages": 7,
+          "rows": 2048553,
+          "bytes": 19693904
+        }
+      }
+    },
+    {
+      "market": "XSHG",
+      "date": "2026-01-05",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHG/2026-01-05",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2299,
+      "native_observed_stock_codes": 2294,
+      "seconds": 200.90598772000521,
+      "tables": {
+        "order": {
+          "manifest_sha256": "4083c32ff27d375abb1bb3e3a66890947e423b48c61ad39f0ad3f3a4fc2d5603",
+          "pages": 13,
+          "rows": 8161156,
+          "bytes": 71927157
+        },
+        "trade": {
+          "manifest_sha256": "6175f50039a76b5d2ccb71f2a0d700262e61c3e6106e4d9c5654d89ac003336e",
+          "pages": 11,
+          "rows": 5692606,
+          "bytes": 53455058
+        },
+        "cancel": {
+          "manifest_sha256": "904fcf7732a8d4ba42548ae0acf5906999a4444ea171d20484ca1f3427388ac6",
+          "pages": 8,
+          "rows": 2004730,
+          "bytes": 19453961
+        }
+      }
+    },
+    {
+      "market": "XSHG",
+      "date": "2026-04-01",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHG/2026-04-01",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2308,
+      "native_observed_stock_codes": 2301,
+      "seconds": 229.37273419182748,
+      "tables": {
+        "order": {
+          "manifest_sha256": "9933034fa1ae1c4f0ed5dd2556e3f5492ad2d9b9f35eadbc1111690a0ade2dc7",
+          "pages": 15,
+          "rows": 8979783,
+          "bytes": 78823055
+        },
+        "trade": {
+          "manifest_sha256": "2427fd9179c519a228c9a1f26b1bbdada2cf31745ce28333e4393f3f1cf3dabc",
+          "pages": 12,
+          "rows": 6060659,
+          "bytes": 56189337
+        },
+        "cancel": {
+          "manifest_sha256": "e5d1d819369a00bc0fa233d72a491e1bd75c0b29a0a9d8ae5cb96cbb3539ac72",
+          "pages": 8,
+          "rows": 2490949,
+          "bytes": 23359422
+        }
+      }
+    },
+    {
+      "market": "XSHG",
+      "date": "2026-06-30",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHG/2026-06-30",
+      "new": true,
+      "reused_root": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/level4-raw",
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2311,
+      "native_observed_stock_codes": 2297,
+      "seconds": 36.41828036867082,
+      "tables": {
+        "order": {
+          "manifest_sha256": "2ca1e16c01c6a217e71ab11dd703c39e7cde334f4b06f87e25cb521f796854a2",
+          "pages": 93,
+          "rows": 9452246,
+          "bytes": 165206757
+        },
+        "trade": {
+          "manifest_sha256": "310430625899b9704ff3b5b70afcf4d317433638ee0f50d825b8407e8f3e14cc",
+          "pages": 93,
+          "rows": 6296432,
+          "bytes": 116069163
+        },
+        "cancel": {
+          "manifest_sha256": "d6b10d007b6f815779e418853f0a697ca8ad6e41d9877a9951dc321df825ccbe",
+          "pages": 93,
+          "rows": 3205042,
+          "bytes": 56397875
+        }
+      }
+    },
+    {
+      "market": "XSHE",
+      "date": "2024-01-02",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHE/2024-01-02",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2839,
+      "native_observed_stock_codes": 0,
+      "seconds": 146.29619192704558,
+      "tables": {
+        "order": {
+          "manifest_sha256": "851595742ec8c80dce5e071af8353ee52bb56a59c33d82ea6b3c7a322a72a938",
+          "pages": 14,
+          "rows": 8004259,
+          "bytes": 77469338
+        },
+        "trade": {
+          "manifest_sha256": "0a5eab56a2f9773ee065e98eabcbd2a2cdc20a4f440c1864a5103488e10f5853",
+          "pages": 10,
+          "rows": 4279425,
+          "bytes": 43500881
+        },
+        "cancel": {
+          "manifest_sha256": "c591cf9d768e4ce8be582e52e33eacf6c04e7e31626dcbdbeac01733991bbe62",
+          "pages": 8,
+          "rows": 1385768,
+          "bytes": 15970594
+        }
+      }
+    },
+    {
+      "market": "XSHE",
+      "date": "2024-04-01",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHE/2024-04-01",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2846,
+      "native_observed_stock_codes": 0,
+      "seconds": 208.41902967449278,
+      "tables": {
+        "order": {
+          "manifest_sha256": "1639a8f06bd6dc0f10f2841abdee0604c5f231f58fc69e948bccc6d2bc10a758",
+          "pages": 15,
+          "rows": 8730922,
+          "bytes": 85010751
+        },
+        "trade": {
+          "manifest_sha256": "ab6cb46bbe193b6e01c00b9c12b6f70501863e456af5202fbeeb8596259ea7e2",
+          "pages": 11,
+          "rows": 4664708,
+          "bytes": 48350373
+        },
+        "cancel": {
+          "manifest_sha256": "8909b25ee4b6cd8ca77315039d9de150f4dfa00225626dffa5928c9dc40c2f01",
+          "pages": 8,
+          "rows": 1456298,
+          "bytes": 16815710
+        }
+      }
+    },
+    {
+      "market": "XSHE",
+      "date": "2024-07-01",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHE/2024-07-01",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2848,
+      "native_observed_stock_codes": 0,
+      "seconds": 188.6855122866109,
+      "tables": {
+        "order": {
+          "manifest_sha256": "34ede0dcca294406014bee614ca88d3427d0de7bc999d54133ff6854eb2b6ff2",
+          "pages": 12,
+          "rows": 6323208,
+          "bytes": 61723177
+        },
+        "trade": {
+          "manifest_sha256": "508c8469311eaded474a319411d4b777a2ce8f693e4705b3b476034fa949505f",
+          "pages": 8,
+          "rows": 3268258,
+          "bytes": 34365563
+        },
+        "cancel": {
+          "manifest_sha256": "572fc94b6a11fee38e550c834d48ad0031f7d1b78abc3393f945f69b16ef6955",
+          "pages": 8,
+          "rows": 1089964,
+          "bytes": 13484077
+        }
+      }
+    },
+    {
+      "market": "XSHE",
+      "date": "2024-10-08",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHE/2024-10-08",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2835,
+      "native_observed_stock_codes": 0,
+      "seconds": 509.05259089916945,
+      "tables": {
+        "order": {
+          "manifest_sha256": "bc054f03c47e0dfac4072df996c61ebe380d7f81220a3cc2863faf59df22bcd5",
+          "pages": 26,
+          "rows": 17970857,
+          "bytes": 172862235
+        },
+        "trade": {
+          "manifest_sha256": "471fb8c80ece6c3eded0390ce573046253a12a355e4c2d371ccd516280b54dfa",
+          "pages": 17,
+          "rows": 9764581,
+          "bytes": 97545507
+        },
+        "cancel": {
+          "manifest_sha256": "0ad728c6576fe611d990a4e346e7dd1d7ff9f21377baddf9a39025aefa09c30c",
+          "pages": 9,
+          "rows": 3410145,
+          "bytes": 36965209
+        }
+      }
+    },
+    {
+      "market": "XSHE",
+      "date": "2025-01-02",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHE/2025-01-02",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2848,
+      "native_observed_stock_codes": 0,
+      "seconds": 249.26173303090036,
+      "tables": {
+        "order": {
+          "manifest_sha256": "133b6dd249df6211bed878e4bf1f98a35f64c64baaaf7557430df71ee12c186a",
+          "pages": 17,
+          "rows": 9738751,
+          "bytes": 93255429
+        },
+        "trade": {
+          "manifest_sha256": "f1aaf3a8a567bcd636fcdce1b421b7ae241049a8c62435b6bc1ad52b312bc394",
+          "pages": 11,
+          "rows": 5309083,
+          "bytes": 55174218
+        },
+        "cancel": {
+          "manifest_sha256": "bce0b9546ee059778e6ac60c3b7618732f6d78707dc07dab0b9cb2939240e4f2",
+          "pages": 8,
+          "rows": 1774392,
+          "bytes": 19398096
+        }
+      }
+    },
+    {
+      "market": "XSHE",
+      "date": "2025-04-01",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHE/2025-04-01",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2862,
+      "native_observed_stock_codes": 0,
+      "seconds": 287.53687090519816,
+      "tables": {
+        "order": {
+          "manifest_sha256": "ac88968614dfbd3787f09669ea02c963a8177bd4ad00a9f3383c447fd2b1df3c",
+          "pages": 16,
+          "rows": 9604678,
+          "bytes": 92155200
+        },
+        "trade": {
+          "manifest_sha256": "04d98cf66ef21949c77cfdf489095748d0dcec0d2b7f2fadf1ee2aec1f11d48b",
+          "pages": 11,
+          "rows": 4791772,
+          "bytes": 49045174
+        },
+        "cancel": {
+          "manifest_sha256": "027538a1aa5ca75894396518ca49980985e2e8720f75ea1cd6f727a5acbd7a02",
+          "pages": 8,
+          "rows": 1581414,
+          "bytes": 17888823
+        }
+      }
+    },
+    {
+      "market": "XSHE",
+      "date": "2025-07-01",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHE/2025-07-01",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2869,
+      "native_observed_stock_codes": 0,
+      "seconds": 288.3959816945717,
+      "tables": {
+        "order": {
+          "manifest_sha256": "bb1665a6e8202902c9cd1753d203428c20f3c08d0cd329d317f5fa740c0b2aa4",
+          "pages": 20,
+          "rows": 12189074,
+          "bytes": 114988077
+        },
+        "trade": {
+          "manifest_sha256": "4357c58c50e983f526ec16c979b382fe766d0b18ee03bf38e8fffe82dcc20cd0",
+          "pages": 13,
+          "rows": 6213539,
+          "bytes": 62550297
+        },
+        "cancel": {
+          "manifest_sha256": "4d3cc39cf6d007395a0ad5ee61724921fb521d591ec4d83cd51210a882d086d3",
+          "pages": 8,
+          "rows": 1813532,
+          "bytes": 19851976
+        }
+      }
+    },
+    {
+      "market": "XSHE",
+      "date": "2025-10-09",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHE/2025-10-09",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2875,
+      "native_observed_stock_codes": 0,
+      "seconds": 330.57625833619386,
+      "tables": {
+        "order": {
+          "manifest_sha256": "fca9a9fb3526bc3e9ac5a1bc5ad08f8d7735159e266af6ea8694140191c21b0a",
+          "pages": 22,
+          "rows": 13975737,
+          "bytes": 128105531
+        },
+        "trade": {
+          "manifest_sha256": "82140b4a5102d3e16147a243d3c03cf284705b38dd7a6eeb9dc16be769a73f30",
+          "pages": 15,
+          "rows": 7826359,
+          "bytes": 76255252
+        },
+        "cancel": {
+          "manifest_sha256": "ad7a2bed8fd80824855b92ae8dad8ae34570cf70f7ce97b26578cc07c3faa937",
+          "pages": 8,
+          "rows": 2224847,
+          "bytes": 23047737
+        }
+      }
+    },
+    {
+      "market": "XSHE",
+      "date": "2026-01-05",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHE/2026-01-05",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2883,
+      "native_observed_stock_codes": 0,
+      "seconds": 272.0538948168978,
+      "tables": {
+        "order": {
+          "manifest_sha256": "d5718b3b31d361682f93f6f1230ab158b272830ed63c9f5933a93975ea1d1dd1",
+          "pages": 26,
+          "rows": 16410941,
+          "bytes": 149255106
+        },
+        "trade": {
+          "manifest_sha256": "d4e09e4f35631f76e3737d7ff75546a113527651bdf1374b2cbacc7ac45214a5",
+          "pages": 17,
+          "rows": 9332272,
+          "bytes": 91143342
+        },
+        "cancel": {
+          "manifest_sha256": "834aa11e48f7ddf9448df6845f5b62513fd0f0f2a5e2ecf3b4d6ca732219537b",
+          "pages": 8,
+          "rows": 2622115,
+          "bytes": 26711734
+        }
+      }
+    },
+    {
+      "market": "XSHE",
+      "date": "2026-04-01",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHE/2026-04-01",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2886,
+      "native_observed_stock_codes": 0,
+      "seconds": 328.2600553771481,
+      "tables": {
+        "order": {
+          "manifest_sha256": "78baec0ff4769e147e24a8f723c3166fa21bd41c05933857bb6759e27943e4f5",
+          "pages": 24,
+          "rows": 15815871,
+          "bytes": 144584263
+        },
+        "trade": {
+          "manifest_sha256": "e19148dabed820d77ca20cc576061551fd9c6b7539e4b9f75b7a2dfafa8decca",
+          "pages": 16,
+          "rows": 8594944,
+          "bytes": 83957933
+        },
+        "cancel": {
+          "manifest_sha256": "ebad03d46301731131bd98ece5f70d8653dfd64be2a3405bf6be550950c9895b",
+          "pages": 8,
+          "rows": 2893612,
+          "bytes": 28901322
+        }
+      }
+    },
+    {
+      "market": "XSHE",
+      "date": "2026-06-30",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input",
+      "new": false,
+      "reused_root": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input",
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2894,
+      "native_observed_stock_codes": 0,
+      "seconds": 6.210245192050934e-05,
+      "tables": {
+        "order": {
+          "manifest_sha256": "acafb2038af4eb71b79c211d7530953d8803def41a6891fca1abf75b717365f1",
+          "pages": 32,
+          "rows": 16380411,
+          "bytes": 329457008
+        },
+        "trade": {
+          "manifest_sha256": "f42a99e3fe5f4a6825160e01efa07e262ea561f3754a8d757ab19fd4c2acf3a6",
+          "pages": 21,
+          "rows": 9060485,
+          "bytes": 175559034
+        },
+        "cancel": {
+          "manifest_sha256": "e82df34be70beab98573576957aa3726e609d6bfba1a850c1f9126393d234dce",
+          "pages": 7,
+          "rows": 3334155,
+          "bytes": 62654390
+        }
+      }
+    },
+    {
+      "market": "XSHG",
+      "date": "2026-05-06",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHG/2026-05-06",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2311,
+      "native_observed_stock_codes": null,
+      "seconds": 195.38822529278696,
+      "tables": {
+        "order": {
+          "manifest_sha256": "c7e93992867fa2d77869866d7c5837b0da0c9b9f6a38500f493de48f030b6278",
+          "pages": 15,
+          "rows": 10134899,
+          "bytes": 87419233
+        },
+        "trade": {
+          "manifest_sha256": "79575cf42959611291a5f4d1afdfc5684eefd68244334ed0a76977a4187e0f85",
+          "pages": 13,
+          "rows": 7375408,
+          "bytes": 69561103
+        },
+        "cancel": {
+          "manifest_sha256": "d316101357dd1d1dd7f6f18bbb04761f64d72cc30a25fd4493746cb8d9ea0e0f",
+          "pages": 8,
+          "rows": 2686535,
+          "bytes": 25199133
+        }
+      }
+    },
+    {
+      "market": "XSHG",
+      "date": "2026-06-01",
+      "root": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/raw/XSHG/2026-06-01",
+      "new": true,
+      "reused_root": null,
+      "fields": {
+        "order": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ],
+        "trade": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ],
+        "cancel": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "side",
+          "order_id"
+        ]
+      },
+      "seed_codes": 2314,
+      "native_observed_stock_codes": null,
+      "seconds": 186.53640368487686,
+      "tables": {
+        "order": {
+          "manifest_sha256": "51f987c82e4eedfda19f17f4f0736df04e66f15bc71737670a11544d729a483e",
+          "pages": 16,
+          "rows": 9931856,
+          "bytes": 85874738
+        },
+        "trade": {
+          "manifest_sha256": "129096a46a196c306f0c3a92f538c74f1b463d8ef42e4aee64c580e5f49a5ffa",
+          "pages": 13,
+          "rows": 7013937,
+          "bytes": 66341389
+        },
+        "cancel": {
+          "manifest_sha256": "0eb22e8e3d96675067fad4a2b10fa5df7037670bbc483f82f286cd5ffb4bf7a1",
+          "pages": 8,
+          "rows": 3200430,
+          "bytes": 28562217
+        }
+      }
+    }
+  ],
+  "snapshot_source": "l2.official_snapshot_history_raw",
+  "snapshots": [
+    {
+      "date": "2024-01-02",
+      "rows": 217295,
+      "stocks": 2255,
+      "duplicate_stock_times": 0,
+      "time_min": 93000000,
+      "time_max": 93459000,
+      "seconds": 122.32798783760518,
+      "pages": 32,
+      "bytes": 7893321
+    },
+    {
+      "date": "2024-04-01",
+      "rows": 218775,
+      "stocks": 2267,
+      "duplicate_stock_times": 0,
+      "time_min": 93000000,
+      "time_max": 93459000,
+      "seconds": 93.11317751184106,
+      "pages": 32,
+      "bytes": 8362494
+    },
+    {
+      "date": "2024-07-01",
+      "rows": 209611,
+      "stocks": 2259,
+      "duplicate_stock_times": 0,
+      "time_min": 93000000,
+      "time_max": 93459000,
+      "seconds": 128.63906291592866,
+      "pages": 32,
+      "bytes": 7106024
+    },
+    {
+      "date": "2024-10-08",
+      "rows": 224419,
+      "stocks": 2260,
+      "duplicate_stock_times": 0,
+      "time_min": 93000000,
+      "time_max": 93459000,
+      "seconds": 142.53343989606947,
+      "pages": 32,
+      "bytes": 10160707
+    },
+    {
+      "date": "2025-01-02",
+      "rows": 297841,
+      "stocks": 2269,
+      "duplicate_stock_times": 80336,
+      "time_min": 93000000,
+      "time_max": 93459000,
+      "seconds": 113.39648530445993,
+      "pages": 32,
+      "bytes": 9569789
+    },
+    {
+      "date": "2025-04-01",
+      "rows": 219879,
+      "stocks": 2271,
+      "duplicate_stock_times": 0,
+      "time_min": 93000000,
+      "time_max": 93459000,
+      "seconds": 162.59748001769185,
+      "pages": 32,
+      "bytes": 8425344
+    },
+    {
+      "date": "2025-07-01",
+      "rows": 220262,
+      "stocks": 2275,
+      "duplicate_stock_times": 0,
+      "time_min": 93000000,
+      "time_max": 93459000,
+      "seconds": 167.61992940399796,
+      "pages": 32,
+      "bytes": 8261196
+    },
+    {
+      "date": "2025-10-09",
+      "rows": 223992,
+      "stocks": 2277,
+      "duplicate_stock_times": 0,
+      "time_min": 93000000,
+      "time_max": 93459000,
+      "seconds": 227.276586830616,
+      "pages": 32,
+      "bytes": 9977319
+    },
+    {
+      "date": "2026-01-05",
+      "rows": 226052,
+      "stocks": 2299,
+      "duplicate_stock_times": 0,
+      "time_min": 93000000,
+      "time_max": 93459000,
+      "seconds": 137.45778248086572,
+      "pages": 32,
+      "bytes": 9747496
+    },
+    {
+      "date": "2026-04-01",
+      "rows": 228006,
+      "stocks": 2308,
+      "duplicate_stock_times": 0,
+      "time_min": 93000000,
+      "time_max": 93459000,
+      "seconds": 99.63158429414034,
+      "pages": 32,
+      "bytes": 10279751
+    },
+    {
+      "date": "2026-05-06",
+      "rows": 229292,
+      "stocks": 2312,
+      "duplicate_stock_times": 0,
+      "time_min": 93000000,
+      "time_max": 93459000,
+      "seconds": 136.65304107032716,
+      "pages": 32,
+      "bytes": 10870838
+    },
+    {
+      "date": "2026-06-01",
+      "rows": 229168,
+      "stocks": 2315,
+      "duplicate_stock_times": 0,
+      "time_min": 93000000,
+      "time_max": 93459000,
+      "seconds": 131.09851239155978,
+      "pages": 32,
+      "bytes": 11055424
+    },
+    {
+      "date": "2026-06-30",
+      "rows": 227602,
+      "stocks": 2311,
+      "duplicate_stock_times": 0,
+      "time_min": 93000000,
+      "time_max": 93459000,
+      "seconds": 115.04838424734771,
+      "pages": 32,
+      "bytes": 10772224
+    }
+  ],
+  "query_budget_at_input_completion": {
+    "XSHG": {
+      "query_count": 794,
+      "bytes_read": 12092770885,
+      "read_rows": 177473086,
+      "retained_rows": 164596287,
+      "max_queries": 5000,
+      "max_bytes": 40000000000
+    },
+    "XSHE": {
+      "query_count": 436,
+      "bytes_read": 15038571807,
+      "read_rows": 219656547,
+      "retained_rows": 203061326,
+      "max_queries": 1200,
+      "max_bytes": 45000000000
+    }
+  },
+  "guards": [
+    {
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-original-v2-inputs_20261013T160026Z_6b4121c93c9b4e178b076a38eb4db795.json",
+      "sha256": "8152ddb6bc7fec619681ba66bf1bc12acfeddc5b2e0f4fd207d75081375cf3cc",
+      "scope_unit": "guard-sse-original-v2-inputs-068f538e.scope",
+      "git_revision": "c718e9abba70330bde26cb82cb852ff5c88353b2",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.15147209641900647,
+        "cpu_system_seconds": 426.554678,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 840.477338,
+        "cpu_user_seconds": 413.922661,
+        "io_read_bytes": 3919872,
+        "io_read_operations": 11426426,
+        "io_write_bytes": 6390917376,
+        "io_write_operations": 15713463,
+        "memory_current_end_bytes": 1240899584,
+        "memory_peak_bytes": 2464522240,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 5548.727177281864
+      },
+      "scope_memory_peak_bytes": 2464522240,
+      "business_command_timing": {
+        "active_wall_seconds": 5548.230261591263,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/usr/bin/python3.14",
+          "scripts/sse_original_v2_inputs.py"
+        ],
+        "end_epoch": 1791912775.0826547,
+        "exit_code": 0,
+        "raw_wall_seconds": 5548.230250391178,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1791907226.8524024
+      },
+      "trading_window": {
+        "active_wall_seconds": 5548.727177281864,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-14T08:57:00+08:00",
+            "missing_started": "2026-10-14T08:52:00+08:00",
+            "thaw": "2026-10-14T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/tmp/wenjie-sse-original-v2-20261013/guard/trading-events/guard-sse-original-v2-inputs-068f538e.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00032,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    },
+    {
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-original-v2-snapshot-input_20261013T180131Z_1250d61e312042989a4084b17c659d53.json",
+      "sha256": "fbd1b46e34bec217bf665adbe042c9804ad67b14864481525540b6af13735d59",
+      "scope_unit": "guard-sse-original-v2-snapshot-input-e07f2f99.scope",
+      "git_revision": "407f7b534f27da5fca2912131030e0b35434cc79",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.03448470946342872,
+        "cpu_system_seconds": 21.341818,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 75.030155,
+        "cpu_user_seconds": 53.688338,
+        "io_read_bytes": 1507328,
+        "io_read_operations": 1830889,
+        "io_write_bytes": 1205543510,
+        "io_write_operations": 2198790,
+        "memory_current_end_bytes": 477802496,
+        "memory_peak_bytes": 1380900864,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 2175.751403084025
+      },
+      "scope_memory_peak_bytes": 1380900864,
+      "business_command_timing": {
+        "active_wall_seconds": 2175.7033769609407,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/usr/bin/python3.14",
+          "-u",
+          "scripts/sse_original_v2_snapshots.py"
+        ],
+        "end_epoch": 1791916667.3450646,
+        "exit_code": 0,
+        "raw_wall_seconds": 2175.7033633906394,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1791914491.6416998
+      },
+      "trading_window": {
+        "active_wall_seconds": 2175.751403084025,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-14T08:57:00+08:00",
+            "missing_started": "2026-10-14T08:52:00+08:00",
+            "thaw": "2026-10-14T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/tmp/wenjie-sse-original-v2-20261013/guard/trading-events/guard-sse-original-v2-snapshot-input-e07f2f99.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000283,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    }
+  ]
+}
