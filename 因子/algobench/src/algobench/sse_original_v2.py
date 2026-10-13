@@ -96,7 +96,9 @@ class OriginalV2:
                    value['rules'],value['source_identity'],value['tail_cut'])
 
     def identity(self,*,seed=SEED,reference=None):
-        return dict(version=VERSION,rules=self.rules,model_parameter_sha256=self.parameter_hash,
+        parameters=self.parameter_hash if reference is None else hashlib.sha256(json.dumps(
+            dict(own=self.parameter_hash,reference=reference.parameter_hash,cut=self.tail_cut),sort_keys=True).encode()).hexdigest()
+        return dict(version=VERSION,rules=self.rules,model_parameter_sha256=parameters,own_parameter_sha256=self.parameter_hash,
                     fitting_dates=list(self.limit.fitting_dates),market=self.limit.market,seed=seed,m=M,
                     tail_reference_sha256=reference.parameter_hash if reference is not None else None,
                     tail_cut=self.tail_cut if reference is not None else None,
@@ -183,7 +185,7 @@ class OriginalV2:
         result['upper_flow_limit_price']=np.where(frame.side.eq('B'),frame.limit_upper,frame.limit_lower)
         result['lower_flow_quantity']=frame.qty_lower
         result['upper_flow_quantity']=frame.qty_upper
-        result['version']=VERSION;result['model_parameter_sha256']=self.parameter_hash
+        result['version']=VERSION;result['model_parameter_sha256']=self.identity(seed=seed,reference=reference)['model_parameter_sha256']
         result['rule_text_sha256']=self.rules['official_sse_text_sha256']
         result['rule_catalog_sha256']=self.rules.get('catalog_sha256','')
         result['fitting_dates']='|'.join(self.limit.fitting_dates)

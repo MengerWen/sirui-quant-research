@@ -38,6 +38,9 @@ def test_v2_identity_includes_rules_models_training_dates_seed_and_unique_namesp
     assert identity['cache_namespace']=='original-order-v2-research'
     assert identity['seed']==20261013 and identity['m']==20
     assert OriginalV2.from_dict(m.to_dict()).parameter_hash==m.parameter_hash
+    ref_hidden=HiddenRemainder('XSHE',('2024-01-02',),np.zeros(9),np.ones(9),np.zeros(10),{}, {},{})
+    ref=OriginalV2(hazard('XSHE'),ref_hidden,{}, {},5)
+    assert m.identity(reference=ref)['model_parameter_sha256']!=identity['model_parameter_sha256']
 
 
 def test_all_twenty_draws_preserve_proved_original_attributes():
