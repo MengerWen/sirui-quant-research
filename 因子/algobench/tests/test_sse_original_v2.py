@@ -47,6 +47,8 @@ def test_reference_tail_uses_each_order_cohort_cut():
     h=TailReferenceHazard(hazard('XSHG'),hazard('XSHE',.2),np.array([0,2,5]))
     survival=np.exp(h.log_survival(np.full(3,4),np.zeros((3,len(FEATURES)))))
     assert np.allclose(survival,[.8**4,.9**2*.8**2,.9**4])
+    h=TailReferenceHazard(hazard('XSHG',.01),hazard('XSHE',.9),np.array([2,4]))
+    assert h.conditional_mode(np.zeros(2,int),np.full(2,8),np.zeros((2,len(FEATURES)))).tolist()==[2,4]
 
 
 def test_all_twenty_draws_preserve_proved_original_attributes():

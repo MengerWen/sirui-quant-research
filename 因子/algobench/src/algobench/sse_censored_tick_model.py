@@ -64,6 +64,15 @@ class TickHazard:
         rng=np.random.default_rng(seed)
         return np.stack([self.conditional_quantile(rng.random(len(lower)),lower,upper,x) for _ in range(m)],axis=1)
 
+    def conditional_mode(self,lower,upper,x):
+        lower,upper=validate_intervals(lower,upper)
+        best=lower.copy();score=self.interval_log_probability(best,best,x)
+        for knot in self.knots:
+            candidate=np.maximum(lower,knot);candidate=np.minimum(candidate,upper)
+            value=self.interval_log_probability(candidate,candidate,x)
+            better=value>score;best=np.where(better,candidate,best);score=np.maximum(score,value)
+        return best
+
     def to_dict(self):
         value=dict(schema='original-order-censored-tick-hazard-v1',knots=list(self.knots),
                    intercept=self.intercept.tolist(),coefficient=self.coefficient.tolist(),

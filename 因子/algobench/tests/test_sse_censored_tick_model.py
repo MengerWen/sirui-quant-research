@@ -79,3 +79,8 @@ def test_full_rule_interval_does_not_identify_a_stopping_hazard():
     with pytest.raises(ValueError,match='outside accepted-order'):
         fit_tick_hazard(np.empty((20,0)),lo,hi,feature_names=(),market='XSHG',
                         fitting_dates=('2024-01-02',),support_lower=lo,support_upper=hi-1)
+
+
+def test_conditional_mode_checks_hazard_band_boundaries():
+    model=geometric();model.knots=(0,3);model.intercept=np.log(np.array([.01,.9])/(1-np.array([.01,.9])))
+    assert model.conditional_mode(np.array([0,4]),np.array([8,8]),np.empty((2,0))).tolist()==[3,4]

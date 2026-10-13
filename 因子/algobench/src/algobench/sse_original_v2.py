@@ -67,6 +67,15 @@ class TailReferenceHazard:
             right=np.where(reached,middle,right);left=np.where(reached,left,middle+1)
         return np.where(u==0,lower,np.where(u==1,upper,left))
 
+    def conditional_mode(self,lower,upper,x):
+        lower,upper=validate_intervals(lower,upper);cut=self.cuts(len(lower))
+        candidates=[lower,cut]+[np.full(len(lower),k,np.int64) for k in sorted(set(self.own.knots)|set(self.reference.knots))]
+        best=lower.copy();score=self.interval_log_probability(best,best,x)
+        for candidate in candidates:
+            candidate=np.minimum(np.maximum(candidate,lower),upper);value=self.interval_log_probability(candidate,candidate,x)
+            better=value>score;best=np.where(better,candidate,best);score=np.maximum(score,value)
+        return best
+
 
 @dataclass
 class OriginalV2:
@@ -138,7 +147,7 @@ class OriginalV2:
             lower_prob.append(lo.tolist());upper_prob.append(hi.tolist())
         result['type_probability_lower']=lower_prob;result['type_probability_upper']=upper_prob
         eligible=frame.active.to_numpy() & frame.lower_k.ge(0).to_numpy() & frame.upper_k.ge(frame.lower_k).to_numpy()
-        price=np.full((n,M),-1,np.int64);point=np.full(n,-1,np.int64);q10=point.copy();q90=point.copy()
+        price=np.full((n,M),-1,np.int64);point=np.full(n,-1,np.int64);q10=point.copy();q50=point.copy();q90=point.copy()
         if eligible.any():
             f=frame.loc[eligible];x=f[list(FEATURES)].to_numpy(float)
             hazard=self.limit if reference is None else TailReferenceHazard(self.limit,reference.limit,self.cuts(f))
@@ -146,11 +155,12 @@ class OriginalV2:
             sign=np.where(f.side.eq('B'),1,-1)
             k=np.column_stack([hazard.conditional_quantile(u[eligible,j],lower,upper,x) for j in range(M)])
             price[eligible]=f.opposite_best.to_numpy()[:,None]+sign[:,None]*k
-            for quantile,out in ((.5,point),(.1,q10),(.9,q90)):
+            point[eligible]=f.opposite_best.to_numpy()+sign*hazard.conditional_mode(lower,upper,x)
+            for quantile,out in ((.5,q50),(.1,q10),(.9,q90)):
                 out[eligible]=f.opposite_best.to_numpy()+sign*hazard.conditional_quantile(quantile,lower,upper,x)
         fixed=frame.limit_lower.ge(0)&frame.limit_lower.eq(frame.limit_upper)
         price[fixed]=frame.loc[fixed,'limit_lower'].to_numpy()[:,None]
-        point[fixed]=frame.loc[fixed,'limit_lower'];q10[fixed]=point[fixed];q90[fixed]=point[fixed]
+        point[fixed]=frame.loc[fixed,'limit_lower'];q10[fixed]=point[fixed];q50[fixed]=point[fixed];q90[fixed]=point[fixed]
         base=(frame.executed+frame.residual_qty).to_numpy(np.int64)
         quantities=np.repeat(base[:,None],M,axis=1)
         hidden=np.zeros((n,M),bool)
@@ -174,9 +184,10 @@ class OriginalV2:
         unavailable|=~frame.episode_complete.to_numpy() & ~known
         unavailable|=missing_excess
         hidden=(quantities>base[:,None])&frame.residual_qty.eq(0).to_numpy()[:,None]
-        quantities[unavailable]=-1;price[unavailable]=-1;point[unavailable]=-1;q10[unavailable]=-1;q90[unavailable]=-1
+        quantities[unavailable]=-1;price[unavailable]=-1;point[unavailable]=-1;q10[unavailable]=-1;q50[unavailable]=-1;q90[unavailable]=-1
         hidden[unavailable]=False
         result['limit_point_conditional_L']=point
+        result['limit_q50_conditional_L']=q50
         result['limit_q10_conditional_L']=np.minimum(q10,q90);result['limit_q90_conditional_L']=np.maximum(q10,q90)
         result['sample_limit_conditional_L']=[r.tolist() for r in price]
         result['estimate_unavailable']=unavailable
