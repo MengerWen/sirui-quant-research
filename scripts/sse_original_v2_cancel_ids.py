@@ -6,6 +6,7 @@ from pathlib import Path
 import time
 import pandas as pd
 from sse_stage1_common import collect,load_raw,sha,write
+from sirui_trading_window import active_monotonic
 from sse_original_v2_inputs import ROOT,ResearchBudget,save_payload
 from algobench.sse_order_id_audit import first_appearances,collision_summary,audit_scope,gap_summary
 
@@ -20,7 +21,7 @@ def complete_cancel_ids(root=ROOT,work=WORK):
     receipt=dict(schema='all-channel-original-order-ids-with-cancel-v2',days=[])
     registry={f['path']:f for f in json.loads((root/'storage.json').read_text())['files']}
     for day in ('2024-01-02','2026-06-30'):
-        started=time.perf_counter();out=work/day;out.mkdir(parents=True,exist_ok=True)
+        started=active_monotonic();out=work/day;out.mkdir(parents=True,exist_ok=True)
         source=root/'order-ids'/day/'first-appearance.parquet'
         if str(source) not in registry or sha(source)!=registry[str(source)]['sha256']:raise ValueError('first-stage zero-query evidence checksum differs')
         local_source=out/'first-stage.parquet'
@@ -47,7 +48,7 @@ def complete_cancel_ids(root=ROOT,work=WORK):
             del summary,gaps
         record=dict(date=day,original_first_stage_identities=len(baseline),cancel_completed_identities=len(combined),
                     identities_newly_seen_in_cancel=len(combined)-len(baseline),collisions=collision_summary(combined),
-                    scopes=scopes,cancel_pages=pages,private_payloads=payloads,seconds=time.perf_counter()-started,
+                    scopes=scopes,cancel_pages=pages,private_payloads=payloads,seconds=active_monotonic()-started,
                     scope_range=['400000','999999'],interpretation='all retained A/T references plus C identities; numeric gaps alone do not prove unpublished orders')
         receipt['days'].append(record);write(work/'summary.json',receipt)
         local=out/'summary.json';write(local,record);save_payload(local,root/'cancel-ids'/day/local.name,root)

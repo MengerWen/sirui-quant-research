@@ -9,6 +9,7 @@ import time
 import numpy as np
 import pandas as pd
 from sse_stage1_common import sha,write
+from sirui_trading_window import active_monotonic
 from sse_original_v2_replay import stock_group as full_page_group,stage_inputs
 from sse_original_v2_inputs import ROOT
 
@@ -63,7 +64,7 @@ def run_benchmark(base=BASE):
             for order in (methods,methods[::-1]):
                 timings={};outputs={}
                 for mode,loader in order:
-                    started=time.perf_counter();groups=list(loader(manifests,subset));timings[mode]=time.perf_counter()-started
+                    started=active_monotonic();groups=list(loader(manifests,subset));timings[mode]=active_monotonic()-started
                     outputs[mode]=[pd.concat([g[0][i] for g in groups],ignore_index=True) for i in range(3)]
                 for before,after in zip(outputs['full_local_page'],outputs['filtered_local_page']):
                     pd.testing.assert_frame_equal(before,after,check_exact=True)

@@ -11,9 +11,9 @@ import time
 import numpy as np
 import pandas as pd
 from sse_stage1_common import sha,write
+from sirui_trading_window import active_monotonic
 from sse_original_v2_inputs import ROOT,SNAPSHOT_DATES,save_payload
-from sse_original_v2_replay import stage_inputs
-from sse_original_v2_pages import stock_group
+from sse_original_v2_replay import stage_inputs,stock_group
 from algobench.paths import ensure_reuse_paths
 from algobench.sse_snapshot_cut_audit import SnapshotCutAudit
 
@@ -30,7 +30,7 @@ def audit_stock(payload):
     ensure_reuse_paths()
     from snapshot.events import build_event_stream
     from snapshot.sse_orderbook import SSEOrderBook
-    started=time.perf_counter();audit=SnapshotCutAudit(snapshots,day)
+    started=active_monotonic();audit=SnapshotCutAudit(snapshots,day)
     tables=[f.copy() for f in tables]
     for f in tables:
         if 'received_time' not in f:f['received_time']=f.data_time
@@ -50,7 +50,7 @@ def audit_stock(payload):
                 failure=dict(seq=int(row.seq),time=str(row.ts),error=f'{type(error).__name__}: {error}');break
             audit(row,book);replayed+=1
     result=dict(audit.result(native_failure=failure),code=code,board='star' if code.startswith(('688','689')) else 'main',
-                input_sha256=identity,source_events=len(events),replayed_events=replayed,seconds=time.perf_counter()-started)
+                input_sha256=identity,source_events=len(events),replayed_events=replayed,seconds=active_monotonic()-started)
     write(receipt,result)
     return compact(result)
 
@@ -70,13 +70,16 @@ def compact(result):
             sustained_max_seconds=max((r['seconds'] for r in result['sustained']),default=0))
 
 
-def run_audit(dates=SNAPSHOT_DATES,*,root=ROOT,work=WORK,workers=8):
+def run_audit(dates=SNAPSHOT_DATES,*,root=ROOT,work=WORK,workers=8,filtered_local_pages=False):
     if os.name!='posix' or os.environ.get('USER')!='wenjie':raise RuntimeError('snapshot audit requires wenjie')
     root,work=Path(root),Path(work);work.mkdir(parents=True,exist_ok=True)
+    reader=stock_group
+    if filtered_local_pages:
+        from sse_original_v2_pages import stock_group as reader
     inputs=json.loads((root/'inputs.json').read_text())['days']
     coverage=json.loads((root/'snapshot-coverage.json').read_text())['days'];summary=dict(days=[])
     for day in dates:
-        started=time.perf_counter();entry=next(e for e in inputs if e['market']=='XSHG' and e['date']==day)
+        started=active_monotonic();entry=next(e for e in inputs if e['market']=='XSHG' and e['date']==day)
         official=next(e for e in coverage if e['date']==day);out=work/day;out.mkdir(parents=True,exist_ok=True)
         manifests,native_codes=stage_inputs(entry,out)
         parts=[]
@@ -91,14 +94,14 @@ def run_audit(dates=SNAPSHOT_DATES,*,root=ROOT,work=WORK,workers=8):
         snapshots_by_code={c:f.drop(columns='code') for c,f in snapshots.groupby('code',sort=False)}
         codes=sorted(snapshots_by_code);results=[]
         identity=__import__('hashlib').sha256(json.dumps(dict(entry=entry,official=official,
-            runner=sha(Path(__file__)),local_reader=sha(Path(stock_group.__code__.co_filename)),audit=sha(Path(SnapshotCutAudit.__call__.__code__.co_filename))),sort_keys=True).encode()).hexdigest()
+            runner=sha(Path(__file__)),local_reader=sha(Path(reader.__code__.co_filename)),audit=sha(Path(SnapshotCutAudit.__call__.__code__.co_filename))),sort_keys=True).encode()).hexdigest()
         with ProcessPoolExecutor(max_workers=workers) as pool:
             missing=set(codes)-set(native_codes)
             for code in sorted(missing):
                 empty=tuple(pd.DataFrame(columns=manifests[t]['fields']) for t in ('order','trade','cancel'))
                 results.append(pool.submit(audit_stock,(day,code,empty,snapshots_by_code[code],identity,str(out))).result())
             for start in range(0,len(codes),64):
-                for tables,_ in stock_group(manifests,codes[start:start+64]):
+                for tables,_ in reader(manifests,codes[start:start+64]):
                     grouped=[{str(c):f for c,f in t.groupby('code',sort=False)} for t in tables]
                     pending=deque();admitted=0
                     for code in sorted(set().union(*(g.keys() for g in grouped))&set(codes[start:start+64])):
@@ -109,13 +112,15 @@ def run_audit(dates=SNAPSHOT_DATES,*,root=ROOT,work=WORK,workers=8):
                         pending.append((pool.submit(audit_stock,(day,code,parts,snapshots_by_code[code],identity,str(out))),size));admitted+=size
                     while pending:future,_=pending.popleft();results.append(future.result())
                     if len(results)%100<64:print(json.dumps(dict(date=day,stocks=len(results))),flush=True)
-        record=dict(date=day,stocks=len(results),coverage_rows=official['rows'],seconds=time.perf_counter()-started,
+        record=dict(date=day,stocks=len(results),coverage_rows=official['rows'],seconds=active_monotonic()-started,
                     snapshots=sum(r['snapshots'] for r in results),matched=sum(r['matched'] for r in results),
                     native_failure_stocks=sum(r['native_failure'] for r in results),by_stock=results)
         local=out/'details.jsonl.gz'
         with gzip.open(local,'wt',encoding='utf-8') as stream:
             for code in codes:stream.write((out/f'{code}.json').read_text().replace('\n','')+'\n')
         record['private_details']=save_payload(local,root/'snapshot-audit'/day/local.name,root)
+        record['seconds']=active_monotonic()-started
+        record['clock']='guard active clock; includes audit and persistence'
         write(out/'summary.json',record);summary['days'].append(record);write(work/'summary.json',summary)
         print(json.dumps({k:v for k,v in record.items() if k not in ('by_stock','private_details')}),flush=True)
     return summary
@@ -123,4 +128,5 @@ def run_audit(dates=SNAPSHOT_DATES,*,root=ROOT,work=WORK,workers=8):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--dates',nargs='+',choices=SNAPSHOT_DATES,default=list(SNAPSHOT_DATES))
-    p.add_argument('--workers',type=int,default=8);a=p.parse_args();run_audit(a.dates,workers=a.workers)
+    p.add_argument('--workers',type=int,default=8);p.add_argument('--filtered-local-pages',action='store_true')
+    a=p.parse_args();run_audit(a.dates,workers=a.workers,filtered_local_pages=a.filtered_local_pages)

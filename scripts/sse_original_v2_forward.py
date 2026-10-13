@@ -11,9 +11,9 @@ import time
 import numpy as np
 import pandas as pd
 from sse_stage1_common import sha,write
+from sirui_trading_window import active_monotonic
 from sse_original_v2_inputs import ROOT,HOLDOUT_DATES,save_payload
-from sse_original_v2_replay import stage_inputs
-from sse_original_v2_pages import stock_group
+from sse_original_v2_replay import stage_inputs,stock_group
 from algobench.paths import ensure_reuse_paths
 from algobench.sse_order_validation import forward_scenarios
 from algobench.sse_order_research import TYPES
@@ -40,7 +40,7 @@ def forward_stock(payload):
     ensure_reuse_paths()
     from snapshot.events import build_event_stream
     from snapshot.sse_orderbook import SSEOrderBook
-    started=time.perf_counter();tables=[f.copy() for f in tables]
+    started=active_monotonic();tables=[f.copy() for f in tables]
     for f in tables:
         if 'received_time' not in f:f['received_time']=f.data_time
     events=build_event_stream(*tables).rename(columns={'evtype':'etype','price_i':'price_tick'})
@@ -87,28 +87,31 @@ def forward_stock(payload):
         for k in ('actual','lower','upper'):s[k]=s[k].tolist()
         for k in ('actual_exhausted','possible_exhausted'):s[k]=dict(s[k])
     result=dict(date=day,code=code,input_sha256=identity,stats=stats,unavailable=dict(unavailable),
-                native_failure=failure,seconds=time.perf_counter()-started)
+                native_failure=failure,seconds=active_monotonic()-started)
     write(receipt,result);return result
 
 
-def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=8,model_work=MODEL_WORK):
+def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=8,model_work=MODEL_WORK,filtered_local_pages=False):
     if os.name!='posix' or os.environ.get('USER')!='wenjie':raise RuntimeError('forward validation requires wenjie')
     root,work,model_work=Path(root),Path(work),Path(model_work);work.mkdir(parents=True,exist_ok=True)
+    reader=stock_group
+    if filtered_local_pages:
+        from sse_original_v2_pages import stock_group as reader
     inputs=json.loads((root/'inputs.json').read_text())['days'];estimated=json.loads((model_work/'estimates.json').read_text())['days']
     summary=dict(schema='original-order-v2-conditional-forward-v1',statistics=['residual','residual_at_last','residual_beyond_last','exhausted_levels']+[f'consumed_rank_{j}' for j in range(1,11)],days=[],
                  interpretation='conditions on observed initial trades; checks matching compatibility, not independent validation of hidden attributes; unidentified types retain statistic bounds')
     for day in dates:
-        started=time.perf_counter();entry=next(e for e in inputs if e['market']=='XSHG' and e['date']==day)
+        started=active_monotonic();entry=next(e for e in inputs if e['market']=='XSHG' and e['date']==day)
         models=[e for e in estimated if e['market']=='XSHG' and e['date']==day]
         if {e['alternative'] for e in models}!={'sse_only','szse_tail_reference'}:raise ValueError('both explicit SSE tail alternatives required')
         out=work/day;out.mkdir(parents=True,exist_ok=True);manifests,codes=stage_inputs(entry,out)
         identity=__import__('hashlib').sha256(json.dumps(dict(input=entry,estimates=models,
-            runner=sha(Path(__file__)),local_reader=sha(Path(stock_group.__code__.co_filename)),matcher=sha(Path(forward_scenarios.__code__.co_filename))),sort_keys=True).encode()).hexdigest()
+            runner=sha(Path(__file__)),local_reader=sha(Path(reader.__code__.co_filename)),matcher=sha(Path(forward_scenarios.__code__.co_filename))),sort_keys=True).encode()).hexdigest()
         files={m['alternative']:sorted((model_work/'XSHG'/day/m['alternative']).glob('orders-*.parquet')) for m in models}
         results=[]
         with ProcessPoolExecutor(max_workers=workers) as pool:
             for start in range(0,len(codes),32):
-                for tables,_ in stock_group(manifests,codes[start:start+32]):
+                for tables,_ in reader(manifests,codes[start:start+32]):
                     grouped=[{str(c):f for c,f in t.groupby('code',sort=False)} for t in tables]
                     present=sorted(set().union(*(g.keys() for g in grouped)))
                     estimates={}
@@ -136,13 +139,15 @@ def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=8,model_work=M
         for t in totals.values():
             for k in ('actual','lower','upper'):t[k]=t[k].tolist()
             for k in ('actual_exhausted','possible_exhausted'):t[k]=dict(t[k])
-        record=dict(date=day,stocks=len(results),seconds=time.perf_counter()-started,stats=totals,
+        record=dict(date=day,stocks=len(results),seconds=active_monotonic()-started,stats=totals,
                     unavailable_orders={a:sum(r['unavailable'].get(a,0) for r in results) for a in files},
                     native_failure_stocks=sum(r['native_failure'] is not None for r in results))
         detail=out/'details.jsonl.gz'
         with gzip.open(detail,'wt',encoding='utf-8') as stream:
             for r in results:stream.write(json.dumps(r)+'\n')
         record['private_details']=save_payload(detail,root/'forward'/day/detail.name,root)
+        record['seconds']=active_monotonic()-started
+        record['clock']='guard active clock; includes matching and persistence'
         summary['days'].append(record);write(work/'summary.json',summary)
         print(json.dumps(dict(date=day,stocks=len(results),seconds=record['seconds'])),flush=True)
     return summary
@@ -150,4 +155,5 @@ def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=8,model_work=M
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--dates',nargs='+',choices=HOLDOUT_DATES,default=list(HOLDOUT_DATES))
-    p.add_argument('--workers',type=int,default=8);a=p.parse_args();run_forward(a.dates,workers=a.workers)
+    p.add_argument('--workers',type=int,default=8);p.add_argument('--filtered-local-pages',action='store_true')
+    a=p.parse_args();run_forward(a.dates,workers=a.workers,filtered_local_pages=a.filtered_local_pages)

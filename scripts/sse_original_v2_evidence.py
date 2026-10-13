@@ -10,6 +10,7 @@ import time
 import numpy as np
 import pandas as pd
 from sse_stage1_common import sha,write
+from sirui_trading_window import active_monotonic
 from sse_original_v2_inputs import ROOT,DATES,HOLDOUT_DATES,SNAPSHOT_DATES,save_payload
 from algobench.sse_original_v2 import VERSION,SEED,M
 from algobench.sse_order_research import TYPES
@@ -108,7 +109,7 @@ def zero_market_evidence(replay,base):
     def normalized(series):return series.map(lambda c:(c.decode() if isinstance(c,bytes) else str(c)).split('.')[0])
     for record in replay:
         if record['market']!='XSHE':continue
-        day=record['date'];started=time.perf_counter();local=base/'replay/XSHE'/day/'input'
+        day=record['date'];started=active_monotonic();local=base/'replay/XSHE'/day/'input'
         manifests={t:json.loads((Path(record['input']['root'])/(t+'-complete.json')).read_text()) for t in ('order','trade','cancel')}
         def pages(table,columns):
             for index,item in enumerate(manifests[table]['files']):
@@ -132,7 +133,7 @@ def zero_market_evidence(replay,base):
         cancel=pd.concat(parts,ignore_index=True)
         close=daily.loc[daily.date.eq(prior[day])].set_index('code').close.to_dict() if prior[day] else {}
         result=zero_market_strata(order,trade_keys,cancel,close)
-        output.append(dict(date=day,seconds=time.perf_counter()-started,native_truth_orders_by_type=dict(native_types),
+        output.append(dict(date=day,seconds=active_monotonic()-started,native_truth_orders_by_type=dict(native_types),
             price_bin_basis='previous trading day close from existing reference cache; unknown when unavailable',**result))
     return output
 
@@ -199,7 +200,7 @@ def archive_receipt(source,root,name):
 
 def run_evidence(root=ROOT,base=BASE):
     if os.name!='posix' or os.environ.get('USER')!='wenjie':raise RuntimeError('evidence computation requires wenjie')
-    root,base=Path(root),Path(base);started=time.perf_counter();out=base/'evidence';out.mkdir(parents=True,exist_ok=True)
+    root,base=Path(root),Path(base);started=active_monotonic();out=base/'evidence';out.mkdir(parents=True,exist_ok=True)
     sources={name:base/path for name,path in [('replay','replay/summary.json'),('estimates','models/estimates.json'),
         ('overlap','models/overlap.json'),('forward','forward/summary.json'),('snapshots','snapshot-audit/summary.json'),
         ('cancel_ids','cancel-ids/summary.json')]}
@@ -233,7 +234,7 @@ def run_evidence(root=ROOT,base=BASE):
         execution=dict(account='wenjie',wangly_accessed=False,factors_executed=False,seed=SEED,m=M),
         archived_receipts=archives,contracts=contracts,
         order_ids=loaded['cancel_ids'],snapshot_coverage=json.loads((root/'snapshot-coverage.json').read_text()),
-        replay=[{k:v for k,v in r.items() if k in ('market','date','stock_days','complete_stock_days','rule_errors','counterexamples','mask','seconds','order_rows','peak_source_bytes','peak_ipc_admitted_bytes','workers')}|
+        replay=[{k:v for k,v in r.items() if k in ('market','date','stock_days','complete_stock_days','rule_errors','counterexamples','mask','seconds','order_rows','peak_source_bytes','peak_ipc_admitted_bytes','workers','phase_seconds','clock')}|
                 dict(failure_classes=dict(Counter(x['status'] for x in r['failures'])),
                      strata=[dict(stratum=s['stratum'],feasible=s['feasible'],v1=compact_metrics(s['v1'])) for s in r['strata']]) for r in replay],
         estimates=[{k:v for k,v in r.items() if k not in ('scores','payloads','source_order_payloads')}|
@@ -253,7 +254,7 @@ def run_evidence(root=ROOT,base=BASE):
         result.setdefault('measured_costs',{})[name]=dict(stock_day_seconds_min=min(costs),stock_day_seconds_mean=float(np.mean(costs)),
             stock_day_seconds_max=max(costs),extrapolated_601_day_seconds_per_stock=float(np.mean(costs))*601,
             interpretation='linear wall-time extrapolation at the measured worker configuration; not an executed run or a memory forecast')
-    result['validation_seconds']=time.perf_counter()-started
+    result['validation_seconds']=active_monotonic()-started
     registry=json.loads((root/'storage.json').read_text());result['registered_payload_bytes']=sum(e['bytes'] for e in registry['files'])
     result['registered_payload_count']=len(registry['files'])
     known={Path(e['path']) for e in registry['files']}

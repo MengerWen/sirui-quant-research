@@ -10,6 +10,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 from scipy.stats import ks_2samp
 from sse_stage1_common import write,sha,ROOT as REPOSITORY
+from sirui_trading_window import active_monotonic
 from sse_original_v2_inputs import ROOT,FIT_DATES,HOLDOUT_DATES,save_payload,DATES
 from sse_original_v2_replay import WORK as REPLAY_WORK,strata
 from algobench.sse_order_research import FEATURES
@@ -55,7 +56,7 @@ def fit_models(markets=('XSHE','XSHG'),*,root=ROOT,replay=REPLAY_WORK,work=WORK)
         selected=[r for r in all_records if r['market']==market and r['date'] in FIT_DATES]
         if {r['date'] for r in selected}!=set(FIT_DATES):raise ValueError('eight fitting dates required')
         if any(r['rule_errors'] or r['counterexamples'] for r in all_records if r['market']==market):raise ValueError('repair rule counterexamples before model fitting')
-        started=time.perf_counter()
+        started=active_monotonic()
         training=read_training(selected)
         hidden=fit_hidden_remainder(training,market=market,fitting_dates=FIT_DATES,max_iterations=400)
         probability=hidden.probability(training)
@@ -84,7 +85,7 @@ def fit_models(markets=('XSHE','XSHG'),*,root=ROOT,replay=REPLAY_WORK,work=WORK)
         bundle=OriginalV2(model,hidden,rule_identity(REPOSITORY/'docs/sse-original-order-v2/rules-2023.json'),identity,cut,cuts)
         local=work/f'{market}.json';write(local,bundle.to_dict())
         payload=save_payload(local,root/'models'/market/'bundle.json',root)
-        report=dict(market=market,seconds=time.perf_counter()-started,identity=bundle.identity(),payload=payload,
+        report=dict(market=market,seconds=active_monotonic()-started,identity=bundle.identity(),payload=payload,
                     limit_optimizer=model.optimizer,hidden_optimizer=hidden.optimizer,tail_cut=cut,tail_cuts=cuts,
                     by_date={d:dict(rows=int(training.date.eq(d).sum()),limit_rows=int(f.date.eq(d).sum())) for d in FIT_DATES})
         write(work/f'{market}-fit.json',report);models[market]=bundle
@@ -97,6 +98,10 @@ def fit_models(markets=('XSHE','XSHG'),*,root=ROOT,replay=REPLAY_WORK,work=WORK)
                     pieces.append(q.loc[q.true_type.ne('')&q.active&q.residual_qty.eq(0)&q.true_qty.gt(q.executed)&q.side.eq('B')])
             hypothesis=pd.concat(pieces,ignore_index=True)
             write(work/'XSHE-quantity-training-hypothesis.json',quantity_hypothesis(hypothesis,bundle))
+        report['parameter_fitting_seconds']=report['seconds']
+        report['seconds']=active_monotonic()-started
+        report['clock']='guard active clock; excludes confirmed trading freezes'
+        write(work/f'{market}-fit.json',report)
         print(json.dumps(dict(market=market,fit_seconds=report['seconds'],rows=len(training),limit_rows=len(f),
                               limit_success=model.optimizer['success'],hidden_success=hidden.optimizer['success'],tail_cut=cut)),flush=True)
         del training,f,exact,probability,mixture_weight
@@ -202,7 +207,7 @@ def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPL
         model=models[market]
         alternatives=('sse_only','szse_tail_reference') if market=='XSHG' and day in HOLDOUT_DATES else ('own_exchange',)
         for alternative in alternatives:
-            started=time.perf_counter();reference=models['XSHE'] if alternative=='szse_tail_reference' else None
+            started=active_monotonic();reference=models['XSHE'] if alternative=='szse_tail_reference' else None
             out=work/market/day/alternative;out.mkdir(parents=True,exist_ok=True)
             pages=[];estimates=[];paired=[]
             for page,item in enumerate(record['payloads']):
@@ -223,7 +228,7 @@ def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPL
                     estimates.append(estimated[columns])
                 print(json.dumps(dict(market=market,date=day,alternative=alternative,page=page,rows=len(estimated))),flush=True)
             info=dict(market=market,date=day,alternative=alternative,identity=model.identity(reference=reference),
-                      payloads=pages,seconds=time.perf_counter()-started,source_stock_days=record['stock_days'],
+                      payloads=pages,seconds=active_monotonic()-started,source_stock_days=record['stock_days'],
                       complete_stock_days=record['complete_stock_days'],source_order_payloads=record['payloads'],
                       stored_view='proofs, feasible sets, estimates, scenarios and identities; fitting features and validation truth stay in the source order payloads',paired_tail_delta_pages=paired)
             info['endpoint_streams']=write_flow_views(out,root/'v2'/market/day/alternative,root,pages,info['identity'])
@@ -231,6 +236,8 @@ def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPL
                 frame=pd.concat(estimates,ignore_index=True)
                 info['scores']=[dict(stratum=s,metrics=score_estimates(f,model)) for s,f in score_strata(frame)] if market=='XSHE' else []
                 info['quantity_hypothesis']=quantity_hypothesis(frame,model) if market=='XSHE' else None
+            info['seconds']=active_monotonic()-started
+            info['clock']='guard active clock; includes inference, persistence and held-out scoring'
             write(out/'summary.json',info);summary['days'].append(info);write(work/'estimates.json',summary)
             del estimates
             __import__('gc').collect()

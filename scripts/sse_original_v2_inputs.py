@@ -5,11 +5,11 @@ import argparse
 import json
 import os
 from pathlib import Path
-import time
 import shutil
 import pandas as pd
 
 from sse_stage1_common import Budget, OLD, RUN, TABLES, universe, sha, write
+from sirui_trading_window import active_monotonic
 from snapshot.io import TABLE_COLUMNS
 from snapshot.io import StreamMetrics,load_table_code_range
 from snapshot.query_plan import QueryPlan
@@ -197,7 +197,7 @@ def collect_inputs(markets, dates, root=ROOT):
             candidates=([RUN/'level4-raw'] if day=='2026-06-30' else []) if market=='XSHG' else (
                 [OLD/'szse-input'] if day=='2026-06-30' else [])
             reused=next((p for p in candidates if compatible_raw(p,day,fields)),None)
-            started=time.perf_counter()
+            started=active_monotonic()
             if reused is None:
                 # Each page is at most 64 MiB; stop before a new persistent
                 # payload could exceed the user budget, including metadata.
@@ -224,7 +224,7 @@ def collect_inputs(markets, dates, root=ROOT):
                         target=combined
             entry=dict(market=market,date=day,root=str(target),new=reused is None or target!=reused,
                        reused_root=str(reused) if reused is not None else None,
-                       fields=fields,seed_codes=len(selected),native_observed_stock_codes=len(native_codes),seconds=time.perf_counter()-started,
+                       fields=fields,seed_codes=len(selected),native_observed_stock_codes=len(native_codes),seconds=active_monotonic()-started,
                        manifests={t:sha(target/f'{t}-complete.json') for t in TABLES})
             catalog['days'].append(entry)
             write(catalog_path,catalog)

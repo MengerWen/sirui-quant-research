@@ -13,6 +13,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 from sse_stage1_common import sha,write,cfg,universe,load_raw
+from sirui_trading_window import active_monotonic
 from sse_original_v2_inputs import ROOT,DATES,FIT_DATES,HOLDOUT_DATES,save_payload
 from algobench.sse_order_research import project_stock_day
 
@@ -142,8 +143,9 @@ def feasible_summary(f):
     finite=pure & f.limit_lower.ge(0) & f.limit_upper.ge(f.limit_lower)
     width=(f.limit_upper-f.limit_lower).loc[finite]
     unique=f.types.map(lambda m:int(m).bit_count()==1)
+    quantiles=width.quantile([.0,.1,.25,.5,.75,.9,.95,.99,1]) if len(width) else {}
     return dict(orders=len(f),pure_t=int(pure.sum()),finite_pure_t=int(finite.sum()),
-                interval_width_quantiles={str(q):float(width.quantile(q)) for q in (.0,.1,.25,.5,.75,.9,.95,.99,1)} if len(width) else {},
+                interval_width_quantiles={str(q):float(v) for q,v in quantiles.items()} if len(width) else {},
                 cannot_reach_next=int((pure & f.cannot_reach_next).sum()),unique_types=int(unique.sum()),
                 counterexamples=int(f.rule_violation.sum()))
 
@@ -155,24 +157,27 @@ def run_replay(markets,dates,*,root=ROOT,work=WORK,workers=8,maximum_codes=None,
     reader=stock_group
     if filtered_local_pages:
         from sse_original_v2_pages import stock_group as reader
-    summary=dict(schema='original-order-replay-v2',days=[])
+    summary=dict(schema='original-order-replay-v2',days=[],metadata_seconds={})
     for market in markets:
         available=[e for e in catalog['days'] if e['market']==market and e['date'] in dates]
         if set(dates)-{e['date'] for e in available}:raise ValueError('required input dates incomplete')
-        metadata=metadata_for(dates,market)
+        metadata_started=active_monotonic();metadata=metadata_for(dates,market)
+        summary['metadata_seconds'][market]=active_monotonic()-metadata_started
         for entry in sorted(available,key=lambda e:e['date']):
-            day=entry['date'];started=time.perf_counter()
+            day=entry['date'];started=active_monotonic()
             out=work/market/day;out.mkdir(parents=True,exist_ok=True)
             identity=__import__('hashlib').sha256(json.dumps(dict(entry=entry,replay=sha(Path(__file__)),local_reader=sha(Path(reader.__code__.co_filename)),
                 modules={name:sha(Path(project_stock_day.__code__.co_filename).with_name(name+'.py'))
                          for name in ('sse_order_research','sse_original_order_rules','sse_truth_mask')}),sort_keys=True).encode()).hexdigest()
             manifests,codes=stage_inputs(entry,out)
+            staging_seconds=active_monotonic()-started
             if maximum_codes is not None:
                 if maximum_codes<1:raise ValueError('positive pilot stock count required')
                 indices=np.linspace(0,len(codes)-1,min(maximum_codes,len(codes)),dtype=int)
                 codes=[codes[i] for i in indices]
             diagnostics=[]
             peak_source_bytes=peak_ipc_admitted_bytes=0
+            stock_started=active_monotonic()
             with ProcessPoolExecutor(max_workers=workers) as pool:
                 for start in range(0,len(codes),64):
                     group_codes=codes[start:start+64]
@@ -193,8 +198,11 @@ def run_replay(markets,dates,*,root=ROOT,work=WORK,workers=8,maximum_codes=None,
                             peak_ipc_admitted_bytes=max(peak_ipc_admitted_bytes,admitted)
                         while pending:consume()
                         del grouped,tables
+            stock_work_seconds=active_monotonic()-stock_started
+            concat_started=active_monotonic()
             frames=[pd.read_parquet(d['path']) for d in diagnostics if d['path']]
             frame=pd.concat(frames,ignore_index=True) if frames else pd.DataFrame()
+            concat_seconds=active_monotonic()-concat_started;score_started=active_monotonic()
             record=dict(market=market,date=day,input=entry,stock_days=len(codes),input_sha256=identity,
                         complete_stock_days=sum(d['status']=='complete' for d in diagnostics),
                         failures=[d for d in diagnostics if d['status']!='complete'],
@@ -203,14 +211,19 @@ def run_replay(markets,dates,*,root=ROOT,work=WORK,workers=8,maximum_codes=None,
                         rule_error_samples=[x for d in diagnostics for x in d.get('rule_error_samples',[])][:30],
                         mask={k:sum(d.get('mask',{}).get(k,0) for d in diagnostics) for k in ('orders','zero_fill_market','hidden_remainders','own_best')},
                         strata=[dict(stratum=s,feasible=feasible_summary(f),v1=score_v1(f)) for s,f in strata(frame)] if len(frame) else [],
-                        seconds=time.perf_counter()-started,order_rows=len(frame),payloads=[],
+                        seconds=active_monotonic()-started,order_rows=len(frame),payloads=[],
                         peak_source_bytes=peak_source_bytes,peak_ipc_admitted_bytes=peak_ipc_admitted_bytes,
                         workers=workers)
+            score_seconds=active_monotonic()-score_started;persist_started=active_monotonic()
             if persist:
                 for page,start in enumerate(range(0,len(frame),500000)):
                     local=out/f'orders-{page:04}.parquet'
                     frame.iloc[start:start+500000].to_parquet(local,index=False,compression='zstd')
                     record['payloads'].append(save_payload(local,root/'orders'/market/day/identity[:16]/local.name,root))
+            record['seconds']=active_monotonic()-started
+            record['phase_seconds']=dict(staging=staging_seconds,stock_group_and_parallel_work=stock_work_seconds,
+                local_order_read_and_concat=concat_seconds,score_aggregation=score_seconds,persistence=active_monotonic()-persist_started)
+            record['clock']='guard active clock; excludes confirmed trading freezes'
             write(out/'summary.json',record)
             summary['days'].append(record)
             write(work/'summary.json',summary)

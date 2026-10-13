@@ -8,6 +8,7 @@ from pathlib import Path
 import time
 import pandas as pd
 from sse_stage1_common import bounded_snapshot_sql,sha,write,universe
+from sirui_trading_window import active_monotonic
 from sse_original_v2_inputs import ROOT,SNAPSHOT_DATES,ResearchBudget,collect_day,save_payload
 from snapshot.io import TABLE_COLUMNS
 from snapshot.bounded_page_io import PageBudgetExceeded
@@ -36,7 +37,7 @@ def collect_snapshots(dates=SNAPSHOT_DATES,root=ROOT,work=WORK):
     coverage=json.loads(coverage_path.read_text()) if coverage_path.exists() else dict(source='l2.official_snapshot_history_raw',days=[])
     for day in dates:
         if any(e['date']==day for e in coverage['days']):continue
-        started=time.perf_counter();pages=[]
+        started=active_monotonic();pages=[]
         target=root/'snapshots'/day;target.mkdir(parents=True,exist_ok=True)
         def page(lo,hi):
             receipt=target/f'{lo:06}-{hi:06}.json'
@@ -61,7 +62,7 @@ def collect_snapshots(dates=SNAPSHOT_DATES,root=ROOT,work=WORK):
                     duplicate_stock_times=int(frame.duplicated(['nescsecurityid','mdtime']).sum()),
                     time_min=int(frame.mdtime.astype('int64').min()) if len(frame) else None,
                     time_max=int(frame.mdtime.astype('int64').max()) if len(frame) else None,
-                    pages=pages,seconds=time.perf_counter()-started)
+                    pages=pages,seconds=active_monotonic()-started)
         coverage['days'].append(record);write(coverage_path,coverage)
         print(json.dumps({k:record[k] for k in ('date','rows','stocks','duplicate_stock_times','seconds')}),flush=True)
     # Snapshot coverage is established before any additional native context.
@@ -69,10 +70,10 @@ def collect_snapshots(dates=SNAPSHOT_DATES,root=ROOT,work=WORK):
         if any(e['market']=='XSHG' and e['date']==day for e in catalog['days']):continue
         fields={t:tuple(c for c in TABLE_COLUMNS[t] if c!='received_time') for t in ('order','trade','cancel')}
         selected=sorted(universe(day,'XSHG').code.astype(str).unique());target=root/'raw'/'XSHG'/day
-        started=time.perf_counter();collect_day(day,'XSHG',target,fields,selected,root)
+        started=active_monotonic();collect_day(day,'XSHG',target,fields,selected,root)
         catalog['days'].append(dict(market='XSHG',date=day,root=str(target),new=True,reused_root=None,
                                    fields=fields,seed_codes=len(selected),native_observed_stock_codes=None,
-                                   seconds=time.perf_counter()-started,manifests={t:sha(target/f'{t}-complete.json') for t in fields}))
+                                   seconds=active_monotonic()-started,manifests={t:sha(target/f'{t}-complete.json') for t in fields}))
         write(catalog_path,catalog)
     return coverage
 

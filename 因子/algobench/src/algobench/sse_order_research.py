@@ -55,9 +55,10 @@ def project_stock_day(order,trade,cancel,*,market,date,code,metadata=None,checkp
     failure is returned with its position; no missing resting order is invented.
     """
     ensure_reuse_paths()
+    from sirui_trading_window import active_monotonic
     from snapshot.events import build_event_stream
     from snapshot.sse_orderbook import SSEOrderBook
-    started=time.perf_counter()
+    started=active_monotonic()
     metadata=metadata or {}
     tables=[f.copy() for f in (order,trade,cancel)]
     for f in tables:
@@ -73,7 +74,7 @@ def project_stock_day(order,trade,cancel,*,market,date,code,metadata=None,checkp
             *tables,mask_stats=szse_to_sse_publication(*tables)
         except Exception as error:
             return pd.DataFrame(),dict(market=market,date=date,code=code,status='mask_failure',
-                                       error=f'{type(error).__name__}: {error}',seconds=time.perf_counter()-started)
+                                       error=f'{type(error).__name__}: {error}',seconds=active_monotonic()-started)
         for f in tables:f['code']='6'+str(code)[1:]
     frame=build_event_stream(*tables).rename(columns={'evtype':'etype','price_i':'price_tick'})
     frame=frame.loc[frame.ts.lt(date+' 09:35:00')].copy()
@@ -84,7 +85,7 @@ def project_stock_day(order,trade,cancel,*,market,date,code,metadata=None,checkp
         rows=unavailable_orders(frame,[],market,date,code,board,metadata,truth)
         return pd.DataFrame(rows),dict(market=market,date=date,code=code,status='source_sequence_conflict',
             duplicate_sequences=int(frame.seq.duplicated().sum()),timestamp_reversals=int(frame.ts.diff().lt(pd.Timedelta(0)).sum()),
-            mask=mask_stats,counterexamples=sum(r['rule_violation'] for r in rows),rule_errors=0,seconds=time.perf_counter()-started)
+            mask=mask_stats,counterexamples=sum(r['rule_violation'] for r in rows),rule_errors=0,seconds=active_monotonic()-started)
     book=SSEOrderBook()
     logical,arrival,after={}, {}, {}
     latest=None
@@ -220,7 +221,7 @@ def project_stock_day(order,trade,cancel,*,market,date,code,metadata=None,checkp
                      source_rows=len(frame),replayed_rows=position+1 if failure is None else position,
                      orders=len(rows),failure=failure,mask=mask_stats,
                      counterexamples=len(violations),counterexample_samples=violations[:10],
-                     rule_errors=len(rule_errors),rule_error_samples=rule_errors[:10],seconds=time.perf_counter()-started)
+                     rule_errors=len(rule_errors),rule_error_samples=rule_errors[:10],seconds=active_monotonic()-started)
     return pd.DataFrame(rows),diagnostics
 
 
