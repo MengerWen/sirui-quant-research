@@ -39,3 +39,12 @@ def test_no_observed_stop_density_keeps_new_stop_probability_unknown():
     f=observations();m=fit_hidden_remainder(f,market='XSHG',fitting_dates=['2024-01-02'])
     for counts in m.density.values():counts['stop']=0
     assert np.isnan(m.probability(f.iloc[[200]])[0])
+
+
+def test_insufficient_rare_variation_preserves_unknown_rates_and_visible_distribution():
+    f=observations();f=f.loc[(f.index>=200)|(f.residual_qty>0)].reset_index(drop=True)
+    m=fit_hidden_remainder(f,market='XSHG',fitting_dates=['2024-01-02'])
+    assert not m.optimizer['identified'] and m.optimizer['fit_status']=='unidentified'
+    ambiguous=f.loc[f.residual_qty.eq(0)]
+    assert np.isnan(m.probability(ambiguous)).all()
+    assert m.excess_quantile(ambiguous.iloc[:1],.5)[0]==100

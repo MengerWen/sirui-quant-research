@@ -59,6 +59,7 @@ class HiddenRemainder:
     optimizer: dict
 
     def rate(self,frame,level):
+        if self.optimizer.get('identified') is False:return np.full(len(frame),np.nan)
         x=(features(frame,level)-self.mean)/self.scale
         return expit(np.clip(self.coefficient[0]+np.clip(x,-8,8)@self.coefficient[1:],-40,40))
 
@@ -82,7 +83,7 @@ class HiddenRemainder:
             if r.rare:probability[pos]=1
             elif r.group in self.density:
                 counts=self.density[r.group]
-                if counts['stop']>0:
+                if counts['stop']>0 and np.isfinite(rate[j]):
                     probability[pos]=min(1.,rate[j]/max(1-rate[j],1e-12)*counts['continue']/counts['stop'])
         return probability
 
@@ -120,16 +121,23 @@ def fit_hidden_remainder(frame,*,market,fitting_dates,max_iterations=200):
     if set(frame.market.unique())!={market} or set(frame.date.unique())-set(fitting_dates):raise ValueError('foreign exchange or holdout rows')
     virtual=reached_levels(frame)
     rare=virtual.loc[virtual.rare].copy()
-    if rare.empty or rare.stop.nunique()<2:raise ValueError('rare-depth transport is not identified')
+    identified=not rare.empty and rare.stop.nunique()==2
     x=features(rare,rare.exhausted_level.to_numpy());y=rare.stop.to_numpy(float)
-    mean,scale=x.mean(0),x.std(0);scale=np.where(scale>1e-12,scale,1)
+    mean=x.mean(0) if len(x) else np.zeros(len(FEATURES))
+    scale=x.std(0) if len(x) else np.ones(len(FEATURES));scale=np.where(scale>1e-12,scale,1)
     design=np.column_stack([np.ones(len(x)),np.clip((x-mean)/scale,-8,8)])
     def objective(beta):
         eta=design@beta
         return float(np.mean(np.logaddexp(0,eta)-y*eta)),design.T@(expit(eta)-y)/len(y)
-    initial=np.zeros(design.shape[1]);initial[0]=np.log(y.mean()/(1-y.mean()))
-    result=minimize(objective,initial,jac=True,method='L-BFGS-B',bounds=[(-20,20)]*len(initial),
-                    options=dict(maxiter=max_iterations,gtol=1e-7,ftol=1e-10))
+    initial=np.zeros(design.shape[1])
+    if identified:
+        initial[0]=np.log(y.mean()/(1-y.mean()))
+        result=minimize(objective,initial,jac=True,method='L-BFGS-B',bounds=[(-20,20)]*len(initial),
+                        options=dict(maxiter=max_iterations,gtol=1e-7,ftol=1e-10))
+    else:
+        from types import SimpleNamespace
+        result=SimpleNamespace(success=True,message='rare-depth rate unidentified; probability intervals retained',
+                               nit=0,fun=None,jac=np.zeros_like(initial),x=initial)
     density={}
     for key,part in virtual.loc[~virtual.rare].groupby('group',sort=True):
         density[key]=dict(stop=int(part.stop.sum()),continue_=int((~part.stop).sum()))
@@ -147,7 +155,8 @@ def fit_hidden_remainder(frame,*,market,fitting_dates,max_iterations=200):
             values,cdf=values[chosen],cdf[chosen];cdf[-1]=1
         excess[key]=dict(values=values.tolist(),cdf=cdf.tolist(),rows=len(part))
     optimizer=dict(success=bool(result.success),message=str(result.message),iterations=int(result.nit),
-                   loss=float(result.fun),rare_rows=len(rare),rare_stops=int(rare.stop.sum()),
+                   loss=float(result.fun) if result.fun is not None else None,identified=identified,
+                   fit_status='fitted' if identified else 'unidentified',rare_rows=len(rare),rare_stops=int(rare.stop.sum()),
                    visible_excess_rows=len(visible),gradient_max=float(np.max(np.abs(result.jac))),
                    coefficient_bounds=[-20,20],feature_bounds=[-8,8])
     return HiddenRemainder(market,tuple(fitting_dates),mean,scale,result.x,density,excess,optimizer)
