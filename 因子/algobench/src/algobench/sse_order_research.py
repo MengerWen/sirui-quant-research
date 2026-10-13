@@ -22,6 +22,14 @@ def tick(value):
     return int(round(scaled))
 
 
+def truth_price(value,kind):
+    if kind=='L':return tick(value)
+    # M/U quote fields do not specify a submitted limit price. Preserve a
+    # valid legacy representation, while ignoring off-grid placeholder values.
+    try:return tick(value)
+    except (ValueError,OverflowError):return None
+
+
 def encode_types(types):
     return sum(1<<TYPES.index(t) for t in types)
 
@@ -59,7 +67,7 @@ def project_stock_day(order,trade,cancel,*,market,date,code,metadata=None,checkp
     truth={}
     mask_stats={}
     if market=='XSHE':
-        truth={int(r.order_id):dict(qty=int(r.qty),price=tick(r.price),kind=str(r.ord_type)[:1])
+        truth={int(r.order_id):dict(qty=int(r.qty),price=truth_price(r.price,str(r.ord_type)[:1]),kind=str(r.ord_type)[:1])
                for r in tables[0].itertuples(index=False)}
         try:
             *tables,mask_stats=szse_to_sse_publication(*tables)

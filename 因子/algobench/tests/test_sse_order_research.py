@@ -33,6 +33,15 @@ def test_hidden_market_remainder_is_not_labelled_as_quantity_proof():
     assert 'all_ioc' in decode_types(r.types)
 
 
+def test_nonlimit_quote_placeholder_is_not_a_submitted_limit_truth():
+    import pytest
+    from algobench.sse_order_research import truth_price
+    assert truth_price(.123,'M') is None
+    with pytest.raises(ValueError,match='tick grid'):truth_price(.123,'L')
+    f,d=project_stock_day(*tables('M',200,.123,True),market='XSHE',date='2024-01-02',code='000001')
+    assert d['status']=='complete' and d['counterexamples']==0 and f.true_price.iloc[0]==-1
+
+
 def test_missing_passive_order_returns_failure_position():
     o,t,c=tables()
     o=o.loc[o.order_id.ne(1)].copy();o.code='600001';t.code='600001';c.code='600001'

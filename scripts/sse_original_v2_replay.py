@@ -58,7 +58,8 @@ def _work(payload):
         prior=json.loads(receipt.read_text())
         if prior['input_sha256']!=metadata['input_sha256']:raise ValueError('stock replay identity differs')
         if target.exists() and sha(target)==prior['sha256']:return prior
-    frame,diagnostics=project_stock_day(*tables,market=market,date=day,code=code,metadata=metadata)
+    try:frame,diagnostics=project_stock_day(*tables,market=market,date=day,code=code,metadata=metadata)
+    except Exception as error:raise RuntimeError(f'{market} {day} {code}: {type(error).__name__}: {error}') from error
     diagnostics['input_sha256']=metadata['input_sha256']
     if len(frame):
         frame.to_parquet(target,index=False,compression='zstd')
