@@ -1,6 +1,8 @@
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
+import sys
 
 
 def module():
@@ -25,3 +27,15 @@ def test_superset_failed_stock_receipts_are_excluded_without_modifying_source(tm
     assert [r['code'] for r in included]==['000001','302132']
     assert [r['code'] for r in excluded]==['200521']
     assert json.loads((p/'200521.json').read_text())['status']=='mask_failure'
+
+
+def test_scope_cli_bootstraps_dependencies_in_a_fresh_process():
+    root=Path(__file__).resolve().parents[3]
+    source=root/'scripts/sse_original_v2_scope.py'
+    dependencies=[p for p in sys.path if p and not Path(p).resolve().is_relative_to(root)]
+    paths=[str(root/'scripts'),str(root/'因子/algobench/src'),*dependencies]
+    command=f"import sys,runpy;sys.path[:0]={paths!r};sys.argv={[str(source),'--help']!r};runpy.run_path({str(source)!r},run_name='__main__')"
+    result=subprocess.run([sys.executable,'-I','-c',command],capture_output=True,text=True,timeout=30,
+                          creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+    assert result.returncode==0,result.stderr
+    assert '--root' in result.stdout and '--work' in result.stdout
