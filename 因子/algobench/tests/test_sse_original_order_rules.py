@@ -76,3 +76,8 @@ def test_rare_depth_proves_ioc_and_limit_component_has_exact_filled_quantity():
 def test_star_quantity_between_market_and_limit_caps_identifies_limit():
     f=feasible_set(Observation('B',200,(250,),74800,250,True,proof_qty=75000),context(board='star'))
     assert f.types==('L',) and f.proof_qty==75000
+
+
+def test_no_opposite_quote_excludes_opposite_best_residual():
+    f=feasible_set(Observation('B',0,(),100,249),context(opposite_best=None))
+    assert 'opposite_best' not in f.types and 'own_best' in f.types

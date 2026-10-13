@@ -153,7 +153,7 @@ def feasible_set(observation: Observation, context: RuleContext,
         else:
             if o.residual_price != c.own_best:
                 types.difference_update(("own_best", "five_to_limit"))
-            if c.opposite_best is not None and o.residual_price != c.opposite_best:
+            if o.residual_price != c.opposite_best:
                 types.discard("opposite_best")
         lower = max(lower, o.residual_price)
         upper = min(upper, o.residual_price) if upper is not None else o.residual_price
