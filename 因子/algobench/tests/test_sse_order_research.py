@@ -59,3 +59,14 @@ def test_missing_passive_order_returns_failure_position():
     assert set(f.order_id)=={1,3} and not f.v1_computable.any()
     assert f.source_status.str.contains('unavailable').all()
     assert all(len(v)==7 for v in f.quantity_lower_by_type)
+
+
+def test_unavailable_book_retains_unknown_upper_without_daily_price_band():
+    o,t,c=tables()
+    o=o.loc[o.order_id.ne(1)&o.order_id.ne(3)].copy()
+    o.code='688615';t.code='688615';c.code='688615'
+    f,d=project_stock_day(o,t,c,market='XSHG',date='2024-01-02',code='688615')
+    assert d['status']=='native_replay_failure'
+    assert f.protection_upper.eq(-1).all()
+    active=f.loc[f.order_id.eq(3)].iloc[0]
+    assert active.limit_lower==250 and active.limit_upper==-1

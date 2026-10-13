@@ -254,7 +254,7 @@ def unavailable_orders(frame,verified,market,date,code,board,metadata,truth):
         total_observed=max(executed+residual,int(trades.qty.sum()+c.qty.sum()))
         qty_lower=max(total_observed,200) if side=='B' and board=='star' else ((total_observed+99)//100)*100 if side=='B' else total_observed
         lower=tick(metadata.get('limit_down')) or 1
-        upper=tick(metadata.get('limit_up')) or (999999 if market=='XSHG' else -1)
+        upper=tick(metadata.get('limit_up')) or -1
         if len(trades):
             if side=='B':lower=max(lower,int(trades.price_tick.max())//100)
             else:upper=min(upper,int(trades.price_tick.min())//100) if upper>=0 else int(trades.price_tick.min())//100
@@ -270,7 +270,7 @@ def unavailable_orders(frame,verified,market,date,code,board,metadata,truth):
                     active=bool(len(active)),episode_complete=False,executed=executed,residual_qty=residual,
                     residual_price=residual_price,worst_price=worst,levels=int(active.price_tick.nunique()),
                     exhausted=False,next_price=-1,opposite_best=-1,own_best=-1,limit_lower=lower,limit_upper=upper,
-                    protection_lower=tick(metadata.get('limit_down')) or 1,protection_upper=tick(metadata.get('limit_up')) or (999999 if market=='XSHG' else -1),
+                    protection_lower=tick(metadata.get('limit_down')) or 1,protection_upper=tick(metadata.get('limit_up')) or -1,
                     types=encode_types(allowed),qty_lower=qty_lower,qty_upper=100000 if board=='star' else 1000000,
                     quantity_lower_by_type=[qty_lower if t in allowed else -1 for t in TYPES],
                     quantity_upper_by_type=[((100000 if t=='L' else 50000) if board=='star' else 1000000) if t in allowed else -1 for t in TYPES],
