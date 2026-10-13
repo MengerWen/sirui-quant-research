@@ -13,6 +13,7 @@ from pathlib import Path
 RULE_VERSION = "sse-original-order-rules-2023-v1"
 SSE_TYPES = ("L", "five_ioc", "five_to_limit", "opposite_best", "own_best")
 SZSE_TYPES = ("L", "five_ioc", "all_ioc", "fill_or_kill", "opposite_best", "own_best")
+SSE_MAX_SUBMISSION_PRICE_TICK = 999999
 
 
 @dataclass(frozen=True)
@@ -100,11 +101,16 @@ def half_up_ratio(ticks: int, numerator: int, denominator: int = 100) -> int:
     return (2*ticks*numerator+denominator)//(2*denominator)
 
 
+def absolute_price_bounds(market, daily_lower=None, daily_upper=None):
+    """Combine a known daily band with the gateway's strict 10000-yuan ceiling."""
+    lower, upper = daily_lower or 1, daily_upper
+    if market == "XSHG":
+        upper = min(upper or SSE_MAX_SUBMISSION_PRICE_TICK, SSE_MAX_SUBMISSION_PRICE_TICK)
+    return lower, upper
+
+
 def price_bounds(context: RuleContext, side: str) -> tuple[int, int | None]:
-    lower, upper = context.daily_lower or 1, context.daily_upper
-    # The gateway's strict 10000-yuan price ceiling is independently documented.
-    if context.market == "XSHG":
-        upper = min(upper or 999999, 999999)
+    lower, upper = absolute_price_bounds(context.market, context.daily_lower, context.daily_upper)
     if (context.market == "XSHG" and context.board == "main" and context.daily_band_known_absent
             and (not context.continuous or context.temporary_halt)):
         base = context.previous_close if context.auction_phase == "opening" and not context.temporary_halt else (context.latest_trade or context.previous_close)
@@ -218,7 +224,7 @@ def feasible_set(observation: Observation, context: RuleContext,
         limitations.append("daily_price_band_unavailable")
     protection_lower, protection_upper = None, None
     if c.market == "XSHG" and types.difference({"L"}):
-        protection_lower, protection_upper = c.daily_lower or 1, min(c.daily_upper or 999999,999999)
+        protection_lower, protection_upper = absolute_price_bounds(c.market, c.daily_lower, c.daily_upper)
         if o.executed:
             if o.side == "B": protection_lower = max(protection_lower,max(o.execution_prices))
             else: protection_upper = min(protection_upper,min(o.execution_prices))

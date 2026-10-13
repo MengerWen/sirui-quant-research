@@ -8,6 +8,13 @@ def context(**changes):
                                own_best=249,previous_close=250,daily_lower=225,daily_upper=275),**changes)
 
 
+def test_absolute_price_bounds_keep_exchange_specific_gateway_constraint():
+    from algobench.sse_original_order_rules import absolute_price_bounds
+    assert absolute_price_bounds('XSHG')==(1,999999)
+    assert absolute_price_bounds('XSHG',225,275)==(225,275)
+    assert absolute_price_bounds('XSHE')==(1,None)
+
+
 def test_cage_board_floor_and_half_up():
     assert price_bounds(context(),'B') == (225,260)
     assert price_bounds(context(board='star'),'B') == (225,255)

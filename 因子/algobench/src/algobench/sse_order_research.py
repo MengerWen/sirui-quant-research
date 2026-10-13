@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from .paths import ensure_reuse_paths
 from .sse_reconstruction import LogicalOrder
-from .sse_original_order_rules import RuleContext, Observation, feasible_set,price_bounds
+from .sse_original_order_rules import RuleContext, Observation, feasible_set,price_bounds,absolute_price_bounds
 from .sse_truth_mask import szse_to_sse_publication
 
 TYPES=('L','five_ioc','five_to_limit','opposite_best','own_best','all_ioc','fill_or_kill')
@@ -253,8 +253,8 @@ def unavailable_orders(frame,verified,market,date,code,board,metadata,truth):
         executed=int(active.qty.sum());residual=int(a.qty.sum())
         total_observed=max(executed+residual,int(trades.qty.sum()+c.qty.sum()))
         qty_lower=max(total_observed,200) if side=='B' and board=='star' else ((total_observed+99)//100)*100 if side=='B' else total_observed
-        lower=tick(metadata.get('limit_down')) or 1
-        upper=tick(metadata.get('limit_up')) or -1
+        absolute_lower,absolute_upper=absolute_price_bounds(market,tick(metadata.get('limit_down')),tick(metadata.get('limit_up')))
+        lower,upper=absolute_lower,_integer(absolute_upper)
         if len(trades):
             if side=='B':lower=max(lower,int(trades.price_tick.max())//100)
             else:upper=min(upper,int(trades.price_tick.min())//100) if upper>=0 else int(trades.price_tick.min())//100
@@ -270,7 +270,7 @@ def unavailable_orders(frame,verified,market,date,code,board,metadata,truth):
                     active=bool(len(active)),episode_complete=False,executed=executed,residual_qty=residual,
                     residual_price=residual_price,worst_price=worst,levels=int(active.price_tick.nunique()),
                     exhausted=False,next_price=-1,opposite_best=-1,own_best=-1,limit_lower=lower,limit_upper=upper,
-                    protection_lower=tick(metadata.get('limit_down')) or 1,protection_upper=tick(metadata.get('limit_up')) or -1,
+                    protection_lower=absolute_lower,protection_upper=_integer(absolute_upper),
                     types=encode_types(allowed),qty_lower=qty_lower,qty_upper=100000 if board=='star' else 1000000,
                     quantity_lower_by_type=[qty_lower if t in allowed else -1 for t in TYPES],
                     quantity_upper_by_type=[((100000 if t=='L' else 50000) if board=='star' else 1000000) if t in allowed else -1 for t in TYPES],
