@@ -115,9 +115,11 @@ def zero_market_evidence(replay,base):
                 p=local/f'{table}-{index:04}.parquet'
                 if sha(p)!=item['sha256']:raise ValueError('zero-fill source checksum differs')
                 yield pd.read_parquet(p,columns=columns)
-        pieces=[]
+        pieces=[];native_types=Counter()
         for f in pages('order',['code','channel_no','order_id','qty','data_time','ord_type']):
             kind=f.ord_type.map(lambda v:v.decode() if isinstance(v,bytes) else str(v)).str[:1]
+            ts=pd.to_datetime(f.data_time);window=ts.ge(day+' 09:30:00')&ts.lt(day+' 09:35:00')
+            native_types.update(kind.loc[window].value_counts().to_dict())
             pieces.append(f.loc[kind.eq('M')].copy())
         order=pd.concat(pieces,ignore_index=True);order['code']=normalized(order.code)
         ids=order.order_id.unique();trade_keys=set();parts=[]
@@ -130,8 +132,36 @@ def zero_market_evidence(replay,base):
         cancel=pd.concat(parts,ignore_index=True)
         close=daily.loc[daily.date.eq(prior[day])].set_index('code').close.to_dict() if prior[day] else {}
         result=zero_market_strata(order,trade_keys,cancel,close)
-        output.append(dict(date=day,seconds=time.perf_counter()-started,price_bin_basis='previous trading day close from existing reference cache; unknown when unavailable',**result))
+        output.append(dict(date=day,seconds=time.perf_counter()-started,native_truth_orders_by_type=dict(native_types),
+            price_bin_basis='previous trading day close from existing reference cache; unknown when unavailable',**result))
     return output
+
+
+def query_phases(root):
+    result={}
+    fields=('query_count','read_rows','retained_rows','discarded_rows','bytes_read','call_seconds',
+            'first_row_seconds','drain_seconds','sql_lock_wait_seconds','trading_window_wait_seconds',
+            'sql_first_byte_seconds','transfer_after_first_byte_seconds','parse_seconds','grouping_seconds')
+    with (Path(root)/'queries.jsonl').open() as source:
+        for line in source:
+            row=json.loads(line);key=tuple(row[k] for k in ('market','stage','date','table','status'))
+            counters=result.setdefault(key,Counter());counters.update({k:row.get(k,0) for k in fields})
+            counters['max_completed_query_rows']=max(counters['max_completed_query_rows'],row.get('max_completed_query_rows',0))
+            counters['max_completed_query_bytes']=max(counters['max_completed_query_bytes'],row.get('max_completed_query_bytes',0))
+    return [dict(zip(('market','stage','date','table','status'),key))|dict(counters) for key,counters in sorted(result.items())]
+
+
+def projection_costs(replay,base):
+    results=[]
+    for record in replay:
+        day=Path(base)/'replay'/record['market']/record['date'];values=[]
+        for p in day.glob('*.json'):
+            if len(p.stem)!=6 or not p.stem.isdigit():continue
+            r=json.loads(p.read_text());values.append(r['seconds'])
+        results.append(dict(market=record['market'],date=record['date'],stock_days=len(values),
+            stock_projection_seconds_sum=float(sum(values)),stock_projection_seconds_quantiles={str(q):float(np.quantile(values,q)) for q in (0,.5,.9,.95,.99,1)},
+            interpretation='sum of concurrent individual stock wall times, excluding Parquet writes; not additive with total phase wall time'))
+    return results
 
 
 def compact_snapshot(record):
@@ -212,6 +242,7 @@ def run_evidence(root=ROOT,base=BASE):
         overlap=loaded['overlap'],forward=loaded['forward'],snapshots=[compact_snapshot(r) for r in loaded['snapshots']['days']],
         guards=guard_receipts(base),query_budget=json.loads((root/'budget.json').read_text()),
         local_page_read_benchmark=json.loads((base/'local-page-benchmark.json').read_text()),
+        query_phases=query_phases(root),projection_costs=projection_costs(replay,base),
         quantity_training_hypothesis=json.loads((base/'models/XSHE-quantity-training-hypothesis.json').read_text()))
     result['zero_market']=zero_market_evidence(replay,base)
     for name,records in [('replay',replay),('estimates',estimates),('snapshot_audit',loaded['snapshots']['days']),('forward',loaded['forward']['days'])]:
@@ -225,6 +256,13 @@ def run_evidence(root=ROOT,base=BASE):
     result['validation_seconds']=time.perf_counter()-started
     registry=json.loads((root/'storage.json').read_text());result['registered_payload_bytes']=sum(e['bytes'] for e in registry['files'])
     result['registered_payload_count']=len(registry['files'])
+    known={Path(e['path']) for e in registry['files']}
+    metadata={root/n for n in ('budget.json','queries.jsonl','storage.json','inputs.json','snapshot-coverage.json')}
+    for e in json.loads((root/'inputs.json').read_text())['days']:
+        source=Path(e['root'])
+        if source.is_relative_to(root):metadata.update(source/(t+'-complete.json') for t in ('order','trade','cancel'))
+    metadata.update(Path(g['manifest']) for g in result['guards'])
+    result['known_metadata_bytes']=sum(p.stat().st_size for p in metadata-known if p.exists())
     write(out/'aggregate.json',result);save_payload(out/'aggregate.json',root/'evidence'/('aggregate-'+sha(out/'aggregate.json')+'.json'),root)
     print(json.dumps(dict(evidence=str(out/'aggregate.json'),seconds=result['validation_seconds'],payload_bytes=result['registered_payload_bytes'])),flush=True)
     return result
