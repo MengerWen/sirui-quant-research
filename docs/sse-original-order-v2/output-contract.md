@@ -24,7 +24,7 @@ v2 是独立研究入口，版本为 `sse-original-order-v2-research-1`，缓存
 | 估计 | `limit_q10_conditional_L`, `limit_q50_conditional_L`, `limit_q90_conditional_L` | 条件于 L 的价格分位数；卖单的 10% 和 90% 按价格顺序排列 |
 | 估计 | `hidden_remainder_probability`, `hidden_probability_identified` | 同交易所稀有深度模型给出的即时撤余概率及可估状态 |
 | 估计 | `type_probability_lower`, `type_probability_upper`, `type_point` | 类型概率可行集；未识别的细分类型不分配任意点概率 |
-| 估计 | `quantity_point`, `quantity_q10`, `quantity_q90`, `quantity_point_kind` | 固定抽样的数量均值及分位数；分别标记证明、稀有深度分布迁移、条件于 L 或未知 |
+| 估计 | `quantity_point`, `quantity_q10`, `quantity_q90`, `quantity_point_kind` | 固定抽样的数量均值及分位数；分别标记证明、稀有深度分布迁移或未知 |
 | 识别 | `identifiable_tail_cut`, `tail_shape_identified` | 对应分组的拟合期精确 L 停止点范围；范围以上的自有模型形状属于外推 |
 | 抽样 | `sample_limit_conditional_L`, `sample_quantity`, `sample_hidden_remainder`, `sample_type_feasible` | 长度 20 的联合属性情景；类型未识别时每个情景仍保留类型集合 |
 | 状态 | `source_status`, `stock_complete`, `episode_complete`, `estimate_unavailable` | 严格盘口回放、初始成交回合截止和估计可用状态；`stock_complete` 仅表示严格回放结束，不证明源消息无缺失 |

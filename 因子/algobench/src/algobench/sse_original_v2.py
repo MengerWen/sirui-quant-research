@@ -193,8 +193,7 @@ class OriginalV2:
         result['estimate_unavailable']=unavailable
         result['limit_estimate_unavailable']=point<0
         result['quantity_estimate_unavailable']=quantity_unavailable
-        result['quantity_point_kind']=np.where(quantity_unavailable,'unknown',np.where(known,'proved',
-            np.where(np.isfinite(probability),'rare_depth_transport','conditional_on_L')))
+        result['quantity_point_kind']=np.where(quantity_unavailable,'unknown',np.where(known,'proved','rare_depth_transport'))
         result['quantity_point']=np.round(quantities.mean(1)).astype(np.int64)
         result['quantity_q10']=np.quantile(quantities,.1,axis=1,method='inverted_cdf').astype(np.int64)
         result['quantity_q90']=np.quantile(quantities,.9,axis=1,method='inverted_cdf').astype(np.int64)
