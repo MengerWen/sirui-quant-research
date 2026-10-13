@@ -34,3 +34,10 @@ def test_fitting_admission_discards_passive_and_incomplete_rows_per_page(monkeyp
     monkeypatch.setattr(m.pd,'read_parquet',lambda path,columns:f)
     result=m.read_training([{'payloads':[{'path':'page','sha256':'hash'}]}])
     assert result.order_id.tolist()==[1]
+
+
+def test_persistent_v2_view_retains_contract_without_duplicating_truth_or_features():
+    m=module()
+    columns=['order_id','proof_qty','types','sample_quantity','version','levels','true_qty','v1_price',
+             'log_qty_depth1','opposite_quantities']
+    assert m.output_columns(pd.DataFrame(columns=columns))==columns[:6]

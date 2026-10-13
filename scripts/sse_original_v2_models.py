@@ -127,6 +127,11 @@ def quantity_hypothesis(frame,model):
                 interpretation='tests transport of visible hang/continue excess to hidden IOC excess; no SZSE parameters are used by SSE')
 
 
+def output_columns(frame):
+    excluded=(set(FEATURES)-{'levels'})|{'v1_price','v1_qty','opposite_prices','opposite_quantities','rule_violation'}
+    return [c for c in frame if c not in excluded and not c.startswith('true_')]
+
+
 def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPLAY_WORK,work=WORK):
     root,work=Path(root),Path(work);all_records=records(replay)
     models={m:load_model(m,root) for m in markets}
@@ -144,7 +149,7 @@ def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPL
             for page,item in enumerate(record['payloads']):
                 if sha(item['path'])!=item['sha256']:raise ValueError('estimate input hash differs')
                 frame=pd.read_parquet(item['path']);estimated=model.estimate(frame,reference=reference)
-                local=out/f'orders-{page:04}.parquet';estimated.to_parquet(local,index=False,compression='zstd')
+                local=out/f'orders-{page:04}.parquet';estimated[output_columns(estimated)].to_parquet(local,index=False,compression='zstd')
                 pages.append(save_payload(local,root/'v2'/market/day/alternative/local.name,root))
                 for direction in ('lower','upper'):
                     columns=['market','date','code','channel_no','order_id','birth_ns','side','types','source_status',
@@ -161,7 +166,8 @@ def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPL
                 print(json.dumps(dict(market=market,date=day,alternative=alternative,page=page,rows=len(estimated))),flush=True)
             info=dict(market=market,date=day,alternative=alternative,identity=model.identity(reference=reference),
                       payloads=pages,seconds=time.perf_counter()-started,source_stock_days=record['stock_days'],
-                      complete_stock_days=record['complete_stock_days'])
+                      complete_stock_days=record['complete_stock_days'],source_order_payloads=record['payloads'],
+                      stored_view='proofs, feasible sets, estimates, scenarios and identities; fitting features and validation truth stay in the source order payloads')
             if estimates:
                 frame=pd.concat(estimates,ignore_index=True)
                 info['scores']=[dict(stratum=s,metrics=score_estimates(f,model)) for s,f in strata(frame)] if market=='XSHE' else []
