@@ -1,6 +1,6 @@
 import numpy as np
 import pandas as pd
-from algobench.sse_hidden_remainder_model import fit_hidden_remainder,HiddenRemainder
+from algobench.sse_hidden_remainder_model import fit_hidden_remainder,HiddenRemainder,groups
 
 
 def observations():
@@ -45,6 +45,12 @@ def test_proved_quantity_fixes_hidden_remainder_probability():
     f=observations();m=fit_hidden_remainder(f,market='XSHG',fitting_dates=['2024-01-02'])
     exact=f.iloc[[200,204]].copy();exact['proof_qty']=[100,200]
     assert np.array_equal(m.probability(exact),[0.,1.])
+
+
+def test_price_cohorts_respect_exact_tick_boundaries():
+    ticks=np.array([499,500,999,1000,1999,2000,4999,5000])
+    f=pd.DataFrame(dict(board=['main']*len(ticks),log_price_tick=np.log(ticks),seconds=10))
+    assert groups(f,np.ones(len(ticks),int))==[f'main|{p}|0|1' for p in [0,1,1,2,2,3,3,4]]
 
 
 def test_insufficient_rare_variation_preserves_unknown_rates_and_visible_distribution():

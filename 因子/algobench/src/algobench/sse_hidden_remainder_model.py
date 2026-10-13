@@ -22,7 +22,7 @@ def features(frame,level):
 
 
 def groups(frame,level):
-    price=np.exp(frame.log_price_tick.to_numpy())/100
+    price=np.rint(np.exp(frame.log_price_tick.to_numpy()))/100
     price_bin=np.searchsorted([5,10,20,50],price,side='right')
     time_bin=np.searchsorted([30,60,120],frame.seconds.to_numpy(),side='right')
     return [f'{b}|{p}|{t}|{int(l)}' for b,p,t,l in zip(frame.board,price_bin,time_bin,level)]
