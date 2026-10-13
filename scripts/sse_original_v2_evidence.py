@@ -14,6 +14,7 @@ from sirui_trading_window import active_monotonic
 from sse_original_v2_inputs import ROOT,DATES,HOLDOUT_DATES,SNAPSHOT_DATES,save_payload
 from algobench.sse_original_v2 import VERSION,SEED,M
 from algobench.sse_order_research import TYPES
+from sse_original_v2_scope import research_stock
 
 BASE=Path('/tmp/wenjie-sse-original-v2-20261013')
 CONTRACT_COLUMNS=('market','date','version','seed','model_parameter_sha256','rule_text_sha256','fitting_dates',
@@ -83,6 +84,8 @@ def zero_market_strata(order,trade_keys,cancel,previous_close):
     keys=['code','channel_no','order_id'];f=order.copy()
     f['data_time']=pd.to_datetime(f.data_time)
     f=f.drop_duplicates(keys).loc[f.data_time.dt.time.ge(__import__('datetime').time(9,30))&f.data_time.dt.time.lt(__import__('datetime').time(9,35))]
+    outside_scope=int((~f.code.map(lambda c:research_stock('XSHE',c))).sum())
+    f=f.loc[f.code.map(lambda c:research_stock('XSHE',c))].copy()
     canceled=cancel.copy();canceled['data_time']=pd.to_datetime(canceled.data_time)
     canceled=canceled.sort_values('seq',kind='stable').drop_duplicates(keys)
     f=f.merge(canceled[keys+['qty','data_time']],on=keys,how='left',suffixes=('','_cancel'))
@@ -105,7 +108,7 @@ def zero_market_strata(order,trade_keys,cancel,previous_close):
                 if not isinstance(key,tuple):key=(key,)
                 result.append(dict(stratum=dict(zip(columns,key)),orders=len(group),quantity_sum=int(group.qty.sum())))
         return result
-    return dict(verified_zero_market=len(verified),verified_zero_market_by_vendor_type={str(k):int(v) for k,v in verified.vendor_type.value_counts().items()},
+    return dict(source_out_of_scope_window_orders=outside_scope,verified_zero_market=len(verified),verified_zero_market_by_vendor_type={str(k):int(v) for k,v in verified.vendor_type.value_counts().items()},
                 no_trade_without_immediate_full_cancel=int((not_traded&~exact_cancel).sum()),strata=strata(verified),
                 zero_trade_observation_window=dict(orders=len(window_zero),by_vendor_type={str(k):int(v) for k,v in window_zero.vendor_type.value_counts().items()},strata=strata(window_zero)),
                 semantics='M/U with no trade before 09:35 is a window count; only same-time full cancellation verifies zero-fill disappearance')
@@ -170,6 +173,7 @@ def projection_costs(replay,base):
         day=Path(base)/'replay'/record['market']/record['date'];values=[]
         for p in day.glob('*.json'):
             if len(p.stem)!=6 or not p.stem.isdigit():continue
+            if not research_stock(record['market'],p.stem):continue
             r=json.loads(p.read_text());values.append(r['seconds'])
         results.append(dict(market=record['market'],date=record['date'],stock_days=len(values),
             stock_projection_seconds_sum=float(sum(values)),stock_projection_seconds_quantiles={str(q):float(np.quantile(values,q)) for q in (0,.5,.9,.95,.99,1)},
@@ -247,7 +251,7 @@ def run_evidence(root=ROOT,base=BASE):
         execution=dict(account='wenjie',wangly_accessed=False,factors_executed=False,seed=SEED,m=M),
         archived_receipts=archives,contracts=contracts,
         order_ids=loaded['cancel_ids'],snapshot_coverage=json.loads((root/'snapshot-coverage.json').read_text()),
-        replay=[{k:v for k,v in r.items() if k in ('market','date','stock_days','complete_stock_days','rule_errors','counterexamples','mask','seconds','order_rows','peak_source_bytes','peak_ipc_admitted_bytes','workers','phase_seconds','clock')}|
+        replay=[{k:v for k,v in r.items() if k in ('market','date','stock_days','complete_stock_days','rule_errors','counterexamples','mask','seconds','order_rows','peak_source_bytes','peak_ipc_admitted_bytes','workers','phase_seconds','clock','scope','selection_identity_sha256','scope_processing_seconds','replay_seconds')}|
                 dict(failure_classes=dict(Counter(x['status'] for x in r['failures'])),
                      strata=[dict(stratum=s['stratum'],feasible=s['feasible'],v1=compact_metrics(s['v1'])) for s in r['strata']]) for r in replay],
         estimates=[{k:v for k,v in r.items() if k not in ('scores','payloads','source_order_payloads')}|

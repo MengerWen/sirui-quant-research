@@ -82,7 +82,7 @@ def fit_models(markets=('XSHE','XSHG'),*,root=ROOT,replay=REPLAY_WORK,work=WORK)
         cut=int(exact.lower_k.max())+1 if len(exact) else 0
         exact=exact.copy();exact['tail_group']=groups(exact,np.ones(len(exact),int))
         cuts={key:int(part.lower_k.max())+1 for key,part in exact.groupby('tail_group',sort=True)}
-        identity=dict(fitting_runner_sha256=sha(Path(__file__)),training_inputs=[dict(date=r['date'],input_sha256=r['input_sha256'],
+        identity=dict(fitting_runner_sha256=sha(Path(__file__)),training_inputs=[dict(date=r['date'],input_sha256=r['input_sha256'],selection_identity_sha256=r.get('selection_identity_sha256'),
                                             payload_sha256=[p['sha256'] for p in r['payloads']]) for r in selected],
                       scientific_modules={n:sha(REPOSITORY/'因子/algobench/src/algobench'/f'{n}.py') for n in (
                           'sse_censored_tick_model','sse_hidden_remainder_model','sse_original_v2')},

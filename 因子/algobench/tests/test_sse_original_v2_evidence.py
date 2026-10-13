@@ -84,3 +84,11 @@ def test_zero_trade_own_best_is_counted_without_claiming_disappearance():
     assert r['zero_trade_observation_window']['by_vendor_type']=={'U':2,'M':1}
     assert r['no_trade_without_immediate_full_cancel']==1
     assert len([s for s in r['zero_trade_observation_window']['strata'] if set(s['stratum'])=={'vendor_type'}])==2
+
+
+def test_zero_trade_window_uses_ashare_membership_of_a_reused_superset():
+    m=module();order=pd.DataFrame(dict(code=['000001','200521'],channel_no=[1,1],order_id=[1,1],
+        qty=[100,100],data_time=['2026-06-30 09:30:10']*2,ord_type=['M','M']))
+    r=m.zero_market_strata(order,set(),order.assign(seq=[2,4]),{})
+    assert r['source_out_of_scope_window_orders']==1
+    assert r['verified_zero_market']==r['zero_trade_observation_window']['orders']==1
