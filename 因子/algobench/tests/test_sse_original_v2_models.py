@@ -22,7 +22,7 @@ def test_visible_excess_hypothesis_is_checked_against_hidden_truth():
     f=pd.DataFrame(dict(true_type=['M','M'],true_qty=[300,300],active=[True,True],residual_qty=[0,0],
                         executed=[100,100],side=['B','B'],board=['main','main'],log_price_tick=[np.log(1000)]*2,
                         seconds=[10,10],levels=[1,1]))
-    model=SimpleNamespace(hidden=SimpleNamespace(excess={'main|1|0|1':{'values':[200],'cdf':[1.]}}))
+    model=SimpleNamespace(hidden=SimpleNamespace(excess={'main|2|0|1':{'values':[200],'cdf':[1.]}}))
     r=m.quantity_hypothesis(f,model)
     assert r['hidden_truth_orders']==2 and r['strata'][0]['ks_distance']==0
 
