@@ -219,7 +219,7 @@ def run_evidence(root=ROOT,base=BASE):
     if os.name!='posix' or os.environ.get('USER')!='wenjie':raise RuntimeError('evidence computation requires wenjie')
     root,base=Path(root),Path(base);started=active_monotonic();out=base/'evidence';out.mkdir(parents=True,exist_ok=True)
     sources={name:base/path for name,path in [('replay','replay/summary.json'),('estimates','models/estimates.json'),
-        ('overlap','models/overlap.json'),('forward','forward/summary.json'),('snapshots','snapshot-audit/summary.json'),
+        ('overlap','models/overlap.json'),('forward','forward/summary.json'),('snapshots','snapshot-publication-audit/summary.json'),
         ('cancel_ids','cancel-ids/summary.json')]}
     loaded={k:json.loads(p.read_text()) for k,p in sources.items()}
     replay=loaded['replay']['days'];estimates=loaded['estimates']['days']

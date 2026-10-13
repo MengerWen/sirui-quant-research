@@ -1,4 +1,4 @@
-"""Independent official snapshot cuts beside the strict visible SSE book."""
+"""Independent official snapshot cuts from native published resting quantities."""
 from __future__ import annotations
 import argparse
 from collections import Counter,deque
@@ -16,8 +16,9 @@ from sse_original_v2_inputs import ROOT,SNAPSHOT_DATES,save_payload
 from sse_original_v2_replay import stage_inputs,stock_group
 from algobench.paths import ensure_reuse_paths
 from algobench.sse_snapshot_cut_audit import SnapshotCutAudit
+from algobench.sse_publication_book import SSEPublicationBook
 
-WORK=Path('/tmp/wenjie-sse-original-v2-20261013/snapshot-audit')
+WORK=Path('/tmp/wenjie-sse-original-v2-20261013/snapshot-publication-audit')
 
 
 def audit_stock(payload):
@@ -29,7 +30,6 @@ def audit_stock(payload):
         raise ValueError('snapshot audit checkpoint identity differs')
     ensure_reuse_paths()
     from snapshot.events import build_event_stream
-    from snapshot.sse_orderbook import SSEOrderBook
     started=active_monotonic();audit=SnapshotCutAudit(snapshots,day)
     tables=[f.copy() for f in tables]
     for f in tables:
@@ -38,7 +38,7 @@ def audit_stock(payload):
     events=events.loc[events.ts.lt(day+' 09:35:00')]
     source=[c for c in events if c!='received_ts']
     events=events.sort_values('received_ts',kind='stable').drop_duplicates(source).sort_values('seq',kind='stable')
-    book=SSEOrderBook();failure=None;replayed=0
+    book=SSEPublicationBook();failure=None;replayed=0
     from types import SimpleNamespace
     audit(SimpleNamespace(etype='order',qty=0,seq=-1,ts=pd.Timestamp(day)),book)
     if events.seq.duplicated().any():failure=dict(kind='duplicate_sequence',count=int(events.seq.duplicated().sum()))
@@ -94,7 +94,9 @@ def run_audit(dates=SNAPSHOT_DATES,*,root=ROOT,work=WORK,workers=8,filtered_loca
         snapshots_by_code={c:f.drop(columns='code') for c,f in snapshots.groupby('code',sort=False)}
         codes=sorted(snapshots_by_code);results=[]
         identity=__import__('hashlib').sha256(json.dumps(dict(entry=entry,official=official,
-            runner=sha(Path(__file__)),local_reader=sha(Path(reader.__code__.co_filename)),audit=sha(Path(SnapshotCutAudit.__call__.__code__.co_filename))),sort_keys=True).encode()).hexdigest()
+            runner=sha(Path(__file__)),local_reader=sha(Path(reader.__code__.co_filename)),audit=sha(Path(SnapshotCutAudit.__call__.__code__.co_filename)),
+            publication_book=sha(Path(SSEPublicationBook.apply_source_event.__code__.co_filename)),
+            quantity_book=sha(Path(SSEPublicationBook.apply_order.__code__.co_filename))),sort_keys=True).encode()).hexdigest()
         with ProcessPoolExecutor(max_workers=workers) as pool:
             missing=set(codes)-set(native_codes)
             for code in sorted(missing):
@@ -118,7 +120,7 @@ def run_audit(dates=SNAPSHOT_DATES,*,root=ROOT,work=WORK,workers=8,filtered_loca
         local=out/'details.jsonl.gz'
         with gzip.open(local,'wt',encoding='utf-8') as stream:
             for code in codes:stream.write((out/f'{code}.json').read_text().replace('\n','')+'\n')
-        record['private_details']=save_payload(local,root/'snapshot-audit'/day/local.name,root)
+        record['private_details']=save_payload(local,root/'snapshot-publication-audit'/day/identity[:16]/local.name,root)
         record['seconds']=active_monotonic()-started
         record['clock']='guard active clock; includes audit and persistence'
         write(out/'summary.json',record);summary['days'].append(record);write(work/'summary.json',summary)
