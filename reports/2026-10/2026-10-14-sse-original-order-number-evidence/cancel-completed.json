@@ -1,0 +1,3846 @@
+{
+  "schema": "all-channel-original-order-ids-with-cancel-v2",
+  "days": [
+    {
+      "date": "2024-01-02",
+      "original_first_stage_identities": 5912390,
+      "cancel_completed_identities": 5912390,
+      "first_stage_source_sha256": "5a45eccf07c547a5841f3489b96f2bbb1af5e49da3aa9ba1a12192733c831fc6",
+      "first_stage_read_method": "verified_task_cache",
+      "identities_newly_seen_in_cancel": 0,
+      "collisions": {
+        "identities": 5912390,
+        "numbers_reused_across_channels_or_securities": 1099200,
+        "channel_numbers_reused_across_securities": 0,
+        "security_numbers_reused_across_channels": 0,
+        "securities_on_multiple_channels": 0
+      },
+      "scopes": {
+        "channel": {
+          "groups": 6,
+          "monotone_groups": 0,
+          "arrival_reversals": 1177558,
+          "repeated_numbers": 0,
+          "segments": 0,
+          "missing_numbers": 0,
+          "lengths": {},
+          "time_bands": [],
+          "prefix_pairs": []
+        },
+        "security": {
+          "groups": 2937,
+          "monotone_groups": 2937,
+          "arrival_reversals": 0,
+          "repeated_numbers": 0,
+          "segments": 5418375,
+          "missing_numbers": 2979888345,
+          "time_bands": [
+            {
+              "time_band": "09:30:00",
+              "segments": 1275510,
+              "missing_numbers": 682201777
+            },
+            {
+              "time_band": "09:30:30",
+              "segments": 500407,
+              "missing_numbers": 278566892
+            },
+            {
+              "time_band": "09:31:00",
+              "segments": 440371,
+              "missing_numbers": 254343745
+            },
+            {
+              "time_band": "09:31:30",
+              "segments": 334647,
+              "missing_numbers": 185767223
+            },
+            {
+              "time_band": "09:32:00",
+              "segments": 350557,
+              "missing_numbers": 197146267
+            },
+            {
+              "time_band": "09:32:30",
+              "segments": 284231,
+              "missing_numbers": 158772034
+            },
+            {
+              "time_band": "09:33:00",
+              "segments": 331694,
+              "missing_numbers": 189441252
+            },
+            {
+              "time_band": "09:33:30",
+              "segments": 282888,
+              "missing_numbers": 159466299
+            },
+            {
+              "time_band": "09:34:00",
+              "segments": 305199,
+              "missing_numbers": 166832936
+            },
+            {
+              "time_band": "09:34:30",
+              "segments": 247549,
+              "missing_numbers": 136472021
+            },
+            {
+              "time_band": "preopen",
+              "segments": 1065322,
+              "missing_numbers": 570877899
+            }
+          ],
+          "prefix_pairs": [
+            {
+              "left_prefix": "501",
+              "right_prefix": "501",
+              "segments": 3750,
+              "missing_numbers": 84896363
+            },
+            {
+              "left_prefix": "502",
+              "right_prefix": "502",
+              "segments": 283,
+              "missing_numbers": 8403050
+            },
+            {
+              "left_prefix": "506",
+              "right_prefix": "506",
+              "segments": 222,
+              "missing_numbers": 6820416
+            },
+            {
+              "left_prefix": "508",
+              "right_prefix": "508",
+              "segments": 2111,
+              "missing_numbers": 18475392
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "510",
+              "segments": 56753,
+              "missing_numbers": 49230772
+            },
+            {
+              "left_prefix": "511",
+              "right_prefix": "511",
+              "segments": 12117,
+              "missing_numbers": 30487650
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "512",
+              "segments": 65664,
+              "missing_numbers": 61951290
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "513",
+              "segments": 92254,
+              "missing_numbers": 62594335
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "515",
+              "segments": 34203,
+              "missing_numbers": 70867814
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "516",
+              "segments": 23975,
+              "missing_numbers": 77676876
+            },
+            {
+              "left_prefix": "517",
+              "right_prefix": "517",
+              "segments": 4181,
+              "missing_numbers": 33473422
+            },
+            {
+              "left_prefix": "518",
+              "right_prefix": "518",
+              "segments": 2071,
+              "missing_numbers": 8409034
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "560",
+              "segments": 11158,
+              "missing_numbers": 35148062
+            },
+            {
+              "left_prefix": "561",
+              "right_prefix": "561",
+              "segments": 7811,
+              "missing_numbers": 37099701
+            },
+            {
+              "left_prefix": "562",
+              "right_prefix": "562",
+              "segments": 6684,
+              "missing_numbers": 28609452
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "563",
+              "segments": 3188,
+              "missing_numbers": 7757103
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "588",
+              "segments": 40446,
+              "missing_numbers": 35060743
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "600",
+              "segments": 2037055,
+              "missing_numbers": 766910816
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "601",
+              "segments": 848625,
+              "missing_numbers": 234833815
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "603",
+              "segments": 1379905,
+              "missing_numbers": 611529780
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "605",
+              "segments": 242895,
+              "missing_numbers": 121440794
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "688",
+              "segments": 542139,
+              "missing_numbers": 587155893
+            },
+            {
+              "left_prefix": "689",
+              "right_prefix": "689",
+              "segments": 885,
+              "missing_numbers": 1055772
+            }
+          ],
+          "length_distribution_private": true,
+          "length_quantiles": {
+            "0.5": 116,
+            "0.9": 1225,
+            "0.95": 2180,
+            "0.99": 6000,
+            "1": 713365
+          }
+        },
+        "channel_security": {
+          "groups": 2937,
+          "monotone_groups": 2937,
+          "arrival_reversals": 0,
+          "repeated_numbers": 0,
+          "segments": 5418375,
+          "missing_numbers": 2979888345,
+          "time_bands": [
+            {
+              "time_band": "09:30:00",
+              "segments": 1275510,
+              "missing_numbers": 682201777
+            },
+            {
+              "time_band": "09:30:30",
+              "segments": 500407,
+              "missing_numbers": 278566892
+            },
+            {
+              "time_band": "09:31:00",
+              "segments": 440371,
+              "missing_numbers": 254343745
+            },
+            {
+              "time_band": "09:31:30",
+              "segments": 334647,
+              "missing_numbers": 185767223
+            },
+            {
+              "time_band": "09:32:00",
+              "segments": 350557,
+              "missing_numbers": 197146267
+            },
+            {
+              "time_band": "09:32:30",
+              "segments": 284231,
+              "missing_numbers": 158772034
+            },
+            {
+              "time_band": "09:33:00",
+              "segments": 331694,
+              "missing_numbers": 189441252
+            },
+            {
+              "time_band": "09:33:30",
+              "segments": 282888,
+              "missing_numbers": 159466299
+            },
+            {
+              "time_band": "09:34:00",
+              "segments": 305199,
+              "missing_numbers": 166832936
+            },
+            {
+              "time_band": "09:34:30",
+              "segments": 247549,
+              "missing_numbers": 136472021
+            },
+            {
+              "time_band": "preopen",
+              "segments": 1065322,
+              "missing_numbers": 570877899
+            }
+          ],
+          "prefix_pairs": [
+            {
+              "left_prefix": "501",
+              "right_prefix": "501",
+              "segments": 3750,
+              "missing_numbers": 84896363
+            },
+            {
+              "left_prefix": "502",
+              "right_prefix": "502",
+              "segments": 283,
+              "missing_numbers": 8403050
+            },
+            {
+              "left_prefix": "506",
+              "right_prefix": "506",
+              "segments": 222,
+              "missing_numbers": 6820416
+            },
+            {
+              "left_prefix": "508",
+              "right_prefix": "508",
+              "segments": 2111,
+              "missing_numbers": 18475392
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "510",
+              "segments": 56753,
+              "missing_numbers": 49230772
+            },
+            {
+              "left_prefix": "511",
+              "right_prefix": "511",
+              "segments": 12117,
+              "missing_numbers": 30487650
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "512",
+              "segments": 65664,
+              "missing_numbers": 61951290
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "513",
+              "segments": 92254,
+              "missing_numbers": 62594335
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "515",
+              "segments": 34203,
+              "missing_numbers": 70867814
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "516",
+              "segments": 23975,
+              "missing_numbers": 77676876
+            },
+            {
+              "left_prefix": "517",
+              "right_prefix": "517",
+              "segments": 4181,
+              "missing_numbers": 33473422
+            },
+            {
+              "left_prefix": "518",
+              "right_prefix": "518",
+              "segments": 2071,
+              "missing_numbers": 8409034
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "560",
+              "segments": 11158,
+              "missing_numbers": 35148062
+            },
+            {
+              "left_prefix": "561",
+              "right_prefix": "561",
+              "segments": 7811,
+              "missing_numbers": 37099701
+            },
+            {
+              "left_prefix": "562",
+              "right_prefix": "562",
+              "segments": 6684,
+              "missing_numbers": 28609452
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "563",
+              "segments": 3188,
+              "missing_numbers": 7757103
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "588",
+              "segments": 40446,
+              "missing_numbers": 35060743
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "600",
+              "segments": 2037055,
+              "missing_numbers": 766910816
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "601",
+              "segments": 848625,
+              "missing_numbers": 234833815
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "603",
+              "segments": 1379905,
+              "missing_numbers": 611529780
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "605",
+              "segments": 242895,
+              "missing_numbers": 121440794
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "688",
+              "segments": 542139,
+              "missing_numbers": 587155893
+            },
+            {
+              "left_prefix": "689",
+              "right_prefix": "689",
+              "segments": 885,
+              "missing_numbers": 1055772
+            }
+          ],
+          "length_distribution_private": true,
+          "length_quantiles": {
+            "0.5": 116,
+            "0.9": 1225,
+            "0.95": 2180,
+            "0.99": 6000,
+            "1": 713365
+          }
+        }
+      },
+      "cancel_pages": [
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/cancel-ids/raw/2024-01-02/cancel-0000.parquet",
+          "bytes": 2709093,
+          "sha256": "3fad0a2279f66619aa6c6746d71a6ad3e8272a3f031084a48c0c78ca9c6262ff",
+          "code_range": [
+            "400000",
+            "600108"
+          ],
+          "rows": 179101,
+          "metrics": {
+            "rows": 179101,
+            "read_rows": 179101,
+            "retained_rows": 179101,
+            "discarded_rows": 0,
+            "bytes_read": 8510496,
+            "first_row_seconds": 0.8986387327313423,
+            "elapsed_seconds": 3.7909128731116652,
+            "peak_rss_bytes": 714391552,
+            "query_count": 1,
+            "drain_seconds": 3.134029658511281,
+            "sql_lock_wait_seconds": 7.521174848079681e-05,
+            "trading_window_wait_seconds": 0.00011174194514751434,
+            "sql_first_byte_seconds": 0.8971215263009071,
+            "transfer_after_first_byte_seconds": 2.2325174873694777,
+            "parse_seconds": 0.008923761546611786,
+            "grouping_seconds": 0.10058666579425335,
+            "max_completed_query_rows": 179101,
+            "max_completed_query_bytes": 8510496
+          }
+        },
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/cancel-ids/raw/2024-01-02/cancel-0001.parquet",
+          "bytes": 2587552,
+          "sha256": "fb12c8eef5b278b07974cb935c0984c90b0dce18b8166c7bcf3a32392c3cb0f8",
+          "code_range": [
+            "600109",
+            "600571"
+          ],
+          "rows": 170985,
+          "metrics": {
+            "rows": 170985,
+            "read_rows": 170985,
+            "retained_rows": 170985,
+            "discarded_rows": 0,
+            "bytes_read": 8089693,
+            "first_row_seconds": 0.022082933224737644,
+            "elapsed_seconds": 1.0243404330685735,
+            "peak_rss_bytes": 714391552,
+            "query_count": 1,
+            "drain_seconds": 0.0572150768712163,
+            "sql_lock_wait_seconds": 5.303137004375458e-05,
+            "trading_window_wait_seconds": 4.096049815416336e-05,
+            "sql_first_byte_seconds": 0.021212843246757984,
+            "transfer_after_first_byte_seconds": 0.03372366074472666,
+            "parse_seconds": 0.01028540451079607,
+            "grouping_seconds": 0.034245481714606285,
+            "max_completed_query_rows": 170985,
+            "max_completed_query_bytes": 8089693
+          }
+        },
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/cancel-ids/raw/2024-01-02/cancel-0002.parquet",
+          "bytes": 3684661,
+          "sha256": "8ddbe5b47d65b7053dfb664df54e91d3351a8dbf8f636504b99596629e61e2d2",
+          "code_range": [
+            "600572",
+            "601826"
+          ],
+          "rows": 268958,
+          "metrics": {
+            "rows": 268958,
+            "read_rows": 268958,
+            "retained_rows": 268958,
+            "discarded_rows": 0,
+            "bytes_read": 12747039,
+            "first_row_seconds": 0.02387123554944992,
+            "elapsed_seconds": 0.970729161053896,
+            "peak_rss_bytes": 714391552,
+            "query_count": 1,
+            "drain_seconds": 0.07249782979488373,
+            "sql_lock_wait_seconds": 4.34117391705513e-05,
+            "trading_window_wait_seconds": 3.375113010406494e-05,
+            "sql_first_byte_seconds": 0.022740558721125126,
+            "transfer_after_first_byte_seconds": 0.04684017226099968,
+            "parse_seconds": 0.052954087033867836,
+            "grouping_seconds": 0.08949295338243246,
+            "max_completed_query_rows": 268958,
+            "max_completed_query_bytes": 12747039
+          }
+        },
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/cancel-ids/raw/2024-01-02/cancel-0003.parquet",
+          "bytes": 3951775,
+          "sha256": "a0d18ec995ab3122dc220abd56b19926ea9d6e5f259e148194547bb3c261fadb",
+          "code_range": [
+            "601827",
+            "603797"
+          ],
+          "rows": 288361,
+          "metrics": {
+            "rows": 288361,
+            "read_rows": 288361,
+            "retained_rows": 288361,
+            "discarded_rows": 0,
+            "bytes_read": 13657911,
+            "first_row_seconds": 0.02230237890034914,
+            "elapsed_seconds": 0.9820617297664285,
+            "peak_rss_bytes": 714391552,
+            "query_count": 1,
+            "drain_seconds": 0.07653007563203573,
+            "sql_lock_wait_seconds": 3.926083445549011e-05,
+            "trading_window_wait_seconds": 2.744048833847046e-05,
+            "sql_first_byte_seconds": 0.021083040162920952,
+            "transfer_after_first_byte_seconds": 0.052133587189018726,
+            "parse_seconds": 0.010510529391467571,
+            "grouping_seconds": 0.05988847091794014,
+            "max_completed_query_rows": 288361,
+            "max_completed_query_bytes": 13657911
+          }
+        },
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/cancel-ids/raw/2024-01-02/cancel-0004.parquet",
+          "bytes": 3110443,
+          "sha256": "3ee0fb633fc04b694a451ed6662231be48056d43fbb3eed55fcb2ba572d6c9dd",
+          "code_range": [
+            "603798",
+            "688321"
+          ],
+          "rows": 216493,
+          "metrics": {
+            "rows": 216493,
+            "read_rows": 216493,
+            "retained_rows": 216493,
+            "discarded_rows": 0,
+            "bytes_read": 10277401,
+            "first_row_seconds": 0.023538049310445786,
+            "elapsed_seconds": 1.5965046491473913,
+            "peak_rss_bytes": 714391552,
+            "query_count": 1,
+            "drain_seconds": 0.06895511597394943,
+            "sql_lock_wait_seconds": 4.3810345232486725e-05,
+            "trading_window_wait_seconds": 3.292970359325409e-05,
+            "sql_first_byte_seconds": 0.02257101610302925,
+            "transfer_after_first_byte_seconds": 0.04313519224524498,
+            "parse_seconds": 0.008294576779007912,
+            "grouping_seconds": 0.1035955073311925,
+            "max_completed_query_rows": 216493,
+            "max_completed_query_bytes": 10277401
+          }
+        },
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/cancel-ids/raw/2024-01-02/cancel-0005.parquet",
+          "bytes": 1480030,
+          "sha256": "253d95bb3f4477fac1e438431c903047b702444ce498ea729f5a6132d2921de5",
+          "code_range": [
+            "688322",
+            "999999"
+          ],
+          "rows": 90010,
+          "metrics": {
+            "rows": 90010,
+            "read_rows": 90010,
+            "retained_rows": 90010,
+            "discarded_rows": 0,
+            "bytes_read": 4277028,
+            "first_row_seconds": 0.022734129801392555,
+            "elapsed_seconds": 1.5707220369949937,
+            "peak_rss_bytes": 714391552,
+            "query_count": 1,
+            "drain_seconds": 0.041124746203422546,
+            "sql_lock_wait_seconds": 8.728262037038803e-05,
+            "trading_window_wait_seconds": 5.745049566030502e-05,
+            "sql_first_byte_seconds": 0.021481229923665524,
+            "transfer_after_first_byte_seconds": 0.016395648941397667,
+            "parse_seconds": 0.006981175392866135,
+            "grouping_seconds": 0.11684215255081654,
+            "max_completed_query_rows": 90010,
+            "max_completed_query_bytes": 4277028
+          }
+        }
+      ],
+      "private_payloads": [
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/cancel-ids/2024-01-02/channel-summary.json",
+          "bytes": 1943,
+          "sha256": "a3988d8d153640f0780f299d5e2cbaeeabdf9bf609b7344f32e3e9237b581c85"
+        },
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/cancel-ids/2024-01-02/security-summary.json",
+          "bytes": 28993098,
+          "sha256": "5bb81eb6b7d9db0ed9884ea3b7bc378ba5c6cdcb0c9905093798a19d62363924"
+        },
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/cancel-ids/2024-01-02/channel_security-summary.json",
+          "bytes": 29051838,
+          "sha256": "e1db3f5b9af8e3bb08f77027cd30300ab6b89364c20b9c0482c247140c8fcbde"
+        }
+      ],
+      "seconds": 74.46464364696294,
+      "scope_range": [
+        "400000",
+        "999999"
+      ],
+      "interpretation": "all retained A/T references plus C identities; numeric gaps alone do not prove unpublished orders"
+    },
+    {
+      "date": "2026-06-30",
+      "original_first_stage_identities": 12478138,
+      "cancel_completed_identities": 12478742,
+      "first_stage_source_sha256": "c61750080970b576f32dd665cb1fb155a061d9e01181b0c1eab35fe024a81bc6",
+      "first_stage_read_method": "verified_task_cache",
+      "identities_newly_seen_in_cancel": 604,
+      "collisions": {
+        "identities": 12478742,
+        "numbers_reused_across_channels_or_securities": 2486403,
+        "channel_numbers_reused_across_securities": 0,
+        "security_numbers_reused_across_channels": 0,
+        "securities_on_multiple_channels": 0
+      },
+      "scopes": {
+        "channel": {
+          "groups": 6,
+          "monotone_groups": 0,
+          "arrival_reversals": 1887428,
+          "repeated_numbers": 0,
+          "segments": 996203,
+          "missing_numbers": 1250096,
+          "lengths": {
+            "1": 835171,
+            "2": 116778,
+            "3": 25801,
+            "4": 8941,
+            "5": 3828,
+            "6": 1985,
+            "7": 1154,
+            "8": 672,
+            "9": 432,
+            "10": 351,
+            "11": 309,
+            "12": 200,
+            "13": 124,
+            "14": 88,
+            "15": 64,
+            "16": 63,
+            "17": 45,
+            "18": 28,
+            "19": 30,
+            "20": 23,
+            "21": 21,
+            "22": 11,
+            "23": 11,
+            "24": 9,
+            "25": 7,
+            "26": 9,
+            "27": 2,
+            "28": 5,
+            "29": 3,
+            "30": 5,
+            "31": 2,
+            "32": 2,
+            "33": 4,
+            "34": 2,
+            "35": 4,
+            "36": 1,
+            "37": 2,
+            "38": 2,
+            "39": 1,
+            "41": 1,
+            "42": 1,
+            "43": 2,
+            "44": 1,
+            "47": 1,
+            "48": 2,
+            "53": 1,
+            "56": 1,
+            "65": 1,
+            "85": 1,
+            "92": 1
+          },
+          "time_bands": [
+            {
+              "time_band": "09:30:00",
+              "segments": 126659,
+              "missing_numbers": 147580
+            },
+            {
+              "time_band": "09:30:30",
+              "segments": 102186,
+              "missing_numbers": 120052
+            },
+            {
+              "time_band": "09:31:00",
+              "segments": 89714,
+              "missing_numbers": 106577
+            },
+            {
+              "time_band": "09:31:30",
+              "segments": 77050,
+              "missing_numbers": 93654
+            },
+            {
+              "time_band": "09:32:00",
+              "segments": 73374,
+              "missing_numbers": 91493
+            },
+            {
+              "time_band": "09:32:30",
+              "segments": 68848,
+              "missing_numbers": 85789
+            },
+            {
+              "time_band": "09:33:00",
+              "segments": 67113,
+              "missing_numbers": 84490
+            },
+            {
+              "time_band": "09:33:30",
+              "segments": 61029,
+              "missing_numbers": 76553
+            },
+            {
+              "time_band": "09:34:00",
+              "segments": 61312,
+              "missing_numbers": 77275
+            },
+            {
+              "time_band": "09:34:30",
+              "segments": 57437,
+              "missing_numbers": 72516
+            },
+            {
+              "time_band": "preopen",
+              "segments": 211481,
+              "missing_numbers": 294117
+            }
+          ],
+          "prefix_pairs": [
+            {
+              "left_prefix": "501",
+              "right_prefix": "501",
+              "segments": 7,
+              "missing_numbers": 8
+            },
+            {
+              "left_prefix": "501",
+              "right_prefix": "513",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "501",
+              "right_prefix": "515",
+              "segments": 7,
+              "missing_numbers": 10
+            },
+            {
+              "left_prefix": "501",
+              "right_prefix": "517",
+              "segments": 2,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "501",
+              "right_prefix": "561",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "501",
+              "right_prefix": "588",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "501",
+              "right_prefix": "600",
+              "segments": 32,
+              "missing_numbers": 54
+            },
+            {
+              "left_prefix": "501",
+              "right_prefix": "601",
+              "segments": 14,
+              "missing_numbers": 22
+            },
+            {
+              "left_prefix": "501",
+              "right_prefix": "603",
+              "segments": 22,
+              "missing_numbers": 32
+            },
+            {
+              "left_prefix": "501",
+              "right_prefix": "605",
+              "segments": 7,
+              "missing_numbers": 7
+            },
+            {
+              "left_prefix": "501",
+              "right_prefix": "688",
+              "segments": 8,
+              "missing_numbers": 12
+            },
+            {
+              "left_prefix": "502",
+              "right_prefix": "502",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "502",
+              "right_prefix": "600",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "502",
+              "right_prefix": "688",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "506",
+              "right_prefix": "501",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "506",
+              "right_prefix": "506",
+              "segments": 3,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "506",
+              "right_prefix": "513",
+              "segments": 2,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "506",
+              "right_prefix": "563",
+              "segments": 1,
+              "missing_numbers": 4
+            },
+            {
+              "left_prefix": "506",
+              "right_prefix": "588",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "506",
+              "right_prefix": "600",
+              "segments": 10,
+              "missing_numbers": 19
+            },
+            {
+              "left_prefix": "506",
+              "right_prefix": "601",
+              "segments": 2,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "506",
+              "right_prefix": "603",
+              "segments": 4,
+              "missing_numbers": 6
+            },
+            {
+              "left_prefix": "506",
+              "right_prefix": "605",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "508",
+              "right_prefix": "508",
+              "segments": 4,
+              "missing_numbers": 10
+            },
+            {
+              "left_prefix": "508",
+              "right_prefix": "510",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "508",
+              "right_prefix": "512",
+              "segments": 2,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "508",
+              "right_prefix": "513",
+              "segments": 1,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "508",
+              "right_prefix": "515",
+              "segments": 1,
+              "missing_numbers": 4
+            },
+            {
+              "left_prefix": "508",
+              "right_prefix": "516",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "508",
+              "right_prefix": "561",
+              "segments": 2,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "508",
+              "right_prefix": "600",
+              "segments": 15,
+              "missing_numbers": 23
+            },
+            {
+              "left_prefix": "508",
+              "right_prefix": "601",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "508",
+              "right_prefix": "603",
+              "segments": 8,
+              "missing_numbers": 8
+            },
+            {
+              "left_prefix": "508",
+              "right_prefix": "605",
+              "segments": 2,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "508",
+              "right_prefix": "688",
+              "segments": 3,
+              "missing_numbers": 5
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "501",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "502",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "510",
+              "segments": 2,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "513",
+              "segments": 2,
+              "missing_numbers": 6
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "515",
+              "segments": 8,
+              "missing_numbers": 14
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "516",
+              "segments": 3,
+              "missing_numbers": 7
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "560",
+              "segments": 2,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "561",
+              "segments": 1,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "562",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "563",
+              "segments": 1,
+              "missing_numbers": 4
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "588",
+              "segments": 4,
+              "missing_numbers": 5
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "600",
+              "segments": 45,
+              "missing_numbers": 72
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "601",
+              "segments": 23,
+              "missing_numbers": 37
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "603",
+              "segments": 22,
+              "missing_numbers": 37
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "605",
+              "segments": 5,
+              "missing_numbers": 5
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "688",
+              "segments": 21,
+              "missing_numbers": 31
+            },
+            {
+              "left_prefix": "511",
+              "right_prefix": "513",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "511",
+              "right_prefix": "515",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "511",
+              "right_prefix": "600",
+              "segments": 5,
+              "missing_numbers": 5
+            },
+            {
+              "left_prefix": "511",
+              "right_prefix": "601",
+              "segments": 4,
+              "missing_numbers": 5
+            },
+            {
+              "left_prefix": "511",
+              "right_prefix": "603",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "501",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "512",
+              "segments": 7,
+              "missing_numbers": 17
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "513",
+              "segments": 7,
+              "missing_numbers": 7
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "515",
+              "segments": 2,
+              "missing_numbers": 4
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "516",
+              "segments": 1,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "517",
+              "segments": 2,
+              "missing_numbers": 4
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "520",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "560",
+              "segments": 2,
+              "missing_numbers": 9
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "561",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "563",
+              "segments": 1,
+              "missing_numbers": 4
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "588",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "589",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "600",
+              "segments": 68,
+              "missing_numbers": 96
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "601",
+              "segments": 21,
+              "missing_numbers": 30
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "603",
+              "segments": 22,
+              "missing_numbers": 27
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "605",
+              "segments": 6,
+              "missing_numbers": 10
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "688",
+              "segments": 23,
+              "missing_numbers": 28
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "501",
+              "segments": 4,
+              "missing_numbers": 14
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "506",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "510",
+              "segments": 5,
+              "missing_numbers": 9
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "512",
+              "segments": 3,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "513",
+              "segments": 96,
+              "missing_numbers": 162
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "515",
+              "segments": 44,
+              "missing_numbers": 65
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "516",
+              "segments": 8,
+              "missing_numbers": 16
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "517",
+              "segments": 4,
+              "missing_numbers": 7
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "520",
+              "segments": 2,
+              "missing_numbers": 6
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "530",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "560",
+              "segments": 8,
+              "missing_numbers": 20
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "561",
+              "segments": 2,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "562",
+              "segments": 2,
+              "missing_numbers": 6
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "563",
+              "segments": 4,
+              "missing_numbers": 7
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "588",
+              "segments": 13,
+              "missing_numbers": 20
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "589",
+              "segments": 4,
+              "missing_numbers": 9
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "600",
+              "segments": 424,
+              "missing_numbers": 621
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "601",
+              "segments": 185,
+              "missing_numbers": 302
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "603",
+              "segments": 166,
+              "missing_numbers": 249
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "605",
+              "segments": 48,
+              "missing_numbers": 65
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "688",
+              "segments": 111,
+              "missing_numbers": 150
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "501",
+              "segments": 3,
+              "missing_numbers": 4
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "506",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "508",
+              "segments": 1,
+              "missing_numbers": 8
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "510",
+              "segments": 6,
+              "missing_numbers": 15
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "511",
+              "segments": 2,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "512",
+              "segments": 4,
+              "missing_numbers": 5
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "513",
+              "segments": 25,
+              "missing_numbers": 34
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "515",
+              "segments": 103,
+              "missing_numbers": 200
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "516",
+              "segments": 11,
+              "missing_numbers": 22
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "517",
+              "segments": 10,
+              "missing_numbers": 19
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "520",
+              "segments": 3,
+              "missing_numbers": 8
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "560",
+              "segments": 9,
+              "missing_numbers": 26
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "562",
+              "segments": 2,
+              "missing_numbers": 7
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "563",
+              "segments": 3,
+              "missing_numbers": 7
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "588",
+              "segments": 10,
+              "missing_numbers": 20
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "589",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "600",
+              "segments": 535,
+              "missing_numbers": 844
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "601",
+              "segments": 221,
+              "missing_numbers": 359
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "603",
+              "segments": 248,
+              "missing_numbers": 350
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "605",
+              "segments": 77,
+              "missing_numbers": 104
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "688",
+              "segments": 214,
+              "missing_numbers": 329
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "501",
+              "segments": 3,
+              "missing_numbers": 6
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "510",
+              "segments": 2,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "512",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "513",
+              "segments": 13,
+              "missing_numbers": 22
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "515",
+              "segments": 11,
+              "missing_numbers": 26
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "516",
+              "segments": 15,
+              "missing_numbers": 25
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "517",
+              "segments": 5,
+              "missing_numbers": 8
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "520",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "560",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "562",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "588",
+              "segments": 2,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "600",
+              "segments": 105,
+              "missing_numbers": 155
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "601",
+              "segments": 37,
+              "missing_numbers": 59
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "603",
+              "segments": 45,
+              "missing_numbers": 71
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "605",
+              "segments": 19,
+              "missing_numbers": 23
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "688",
+              "segments": 26,
+              "missing_numbers": 42
+            },
+            {
+              "left_prefix": "517",
+              "right_prefix": "512",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "517",
+              "right_prefix": "513",
+              "segments": 2,
+              "missing_numbers": 5
+            },
+            {
+              "left_prefix": "517",
+              "right_prefix": "515",
+              "segments": 11,
+              "missing_numbers": 15
+            },
+            {
+              "left_prefix": "517",
+              "right_prefix": "516",
+              "segments": 3,
+              "missing_numbers": 6
+            },
+            {
+              "left_prefix": "517",
+              "right_prefix": "517",
+              "segments": 8,
+              "missing_numbers": 8
+            },
+            {
+              "left_prefix": "517",
+              "right_prefix": "520",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "517",
+              "right_prefix": "530",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "517",
+              "right_prefix": "560",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "517",
+              "right_prefix": "588",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "517",
+              "right_prefix": "589",
+              "segments": 2,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "517",
+              "right_prefix": "600",
+              "segments": 54,
+              "missing_numbers": 66
+            },
+            {
+              "left_prefix": "517",
+              "right_prefix": "601",
+              "segments": 23,
+              "missing_numbers": 33
+            },
+            {
+              "left_prefix": "517",
+              "right_prefix": "603",
+              "segments": 20,
+              "missing_numbers": 24
+            },
+            {
+              "left_prefix": "517",
+              "right_prefix": "605",
+              "segments": 11,
+              "missing_numbers": 18
+            },
+            {
+              "left_prefix": "517",
+              "right_prefix": "688",
+              "segments": 17,
+              "missing_numbers": 25
+            },
+            {
+              "left_prefix": "518",
+              "right_prefix": "600",
+              "segments": 6,
+              "missing_numbers": 8
+            },
+            {
+              "left_prefix": "518",
+              "right_prefix": "601",
+              "segments": 2,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "518",
+              "right_prefix": "603",
+              "segments": 4,
+              "missing_numbers": 6
+            },
+            {
+              "left_prefix": "518",
+              "right_prefix": "605",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "518",
+              "right_prefix": "688",
+              "segments": 2,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "520",
+              "right_prefix": "501",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "520",
+              "right_prefix": "508",
+              "segments": 1,
+              "missing_numbers": 5
+            },
+            {
+              "left_prefix": "520",
+              "right_prefix": "510",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "520",
+              "right_prefix": "513",
+              "segments": 6,
+              "missing_numbers": 9
+            },
+            {
+              "left_prefix": "520",
+              "right_prefix": "515",
+              "segments": 1,
+              "missing_numbers": 4
+            },
+            {
+              "left_prefix": "520",
+              "right_prefix": "516",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "520",
+              "right_prefix": "520",
+              "segments": 5,
+              "missing_numbers": 5
+            },
+            {
+              "left_prefix": "520",
+              "right_prefix": "561",
+              "segments": 2,
+              "missing_numbers": 5
+            },
+            {
+              "left_prefix": "520",
+              "right_prefix": "563",
+              "segments": 2,
+              "missing_numbers": 6
+            },
+            {
+              "left_prefix": "520",
+              "right_prefix": "588",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "520",
+              "right_prefix": "600",
+              "segments": 28,
+              "missing_numbers": 44
+            },
+            {
+              "left_prefix": "520",
+              "right_prefix": "601",
+              "segments": 13,
+              "missing_numbers": 23
+            },
+            {
+              "left_prefix": "520",
+              "right_prefix": "603",
+              "segments": 8,
+              "missing_numbers": 9
+            },
+            {
+              "left_prefix": "520",
+              "right_prefix": "605",
+              "segments": 4,
+              "missing_numbers": 7
+            },
+            {
+              "left_prefix": "520",
+              "right_prefix": "688",
+              "segments": 5,
+              "missing_numbers": 6
+            },
+            {
+              "left_prefix": "530",
+              "right_prefix": "512",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "530",
+              "right_prefix": "515",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "530",
+              "right_prefix": "600",
+              "segments": 3,
+              "missing_numbers": 5
+            },
+            {
+              "left_prefix": "530",
+              "right_prefix": "601",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "508",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "510",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "512",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "513",
+              "segments": 8,
+              "missing_numbers": 10
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "515",
+              "segments": 9,
+              "missing_numbers": 12
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "516",
+              "segments": 3,
+              "missing_numbers": 4
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "520",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "560",
+              "segments": 6,
+              "missing_numbers": 7
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "561",
+              "segments": 3,
+              "missing_numbers": 4
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "563",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "588",
+              "segments": 5,
+              "missing_numbers": 9
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "589",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "600",
+              "segments": 81,
+              "missing_numbers": 115
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "601",
+              "segments": 35,
+              "missing_numbers": 46
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "603",
+              "segments": 18,
+              "missing_numbers": 26
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "605",
+              "segments": 5,
+              "missing_numbers": 5
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "688",
+              "segments": 10,
+              "missing_numbers": 14
+            },
+            {
+              "left_prefix": "561",
+              "right_prefix": "512",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "561",
+              "right_prefix": "513",
+              "segments": 2,
+              "missing_numbers": 13
+            },
+            {
+              "left_prefix": "561",
+              "right_prefix": "515",
+              "segments": 3,
+              "missing_numbers": 4
+            },
+            {
+              "left_prefix": "561",
+              "right_prefix": "517",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "561",
+              "right_prefix": "561",
+              "segments": 3,
+              "missing_numbers": 8
+            },
+            {
+              "left_prefix": "561",
+              "right_prefix": "563",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "561",
+              "right_prefix": "588",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "561",
+              "right_prefix": "600",
+              "segments": 28,
+              "missing_numbers": 41
+            },
+            {
+              "left_prefix": "561",
+              "right_prefix": "601",
+              "segments": 17,
+              "missing_numbers": 37
+            },
+            {
+              "left_prefix": "561",
+              "right_prefix": "603",
+              "segments": 12,
+              "missing_numbers": 18
+            },
+            {
+              "left_prefix": "561",
+              "right_prefix": "605",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "561",
+              "right_prefix": "688",
+              "segments": 11,
+              "missing_numbers": 23
+            },
+            {
+              "left_prefix": "562",
+              "right_prefix": "506",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "562",
+              "right_prefix": "513",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "562",
+              "right_prefix": "515",
+              "segments": 3,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "562",
+              "right_prefix": "516",
+              "segments": 2,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "562",
+              "right_prefix": "520",
+              "segments": 1,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "562",
+              "right_prefix": "563",
+              "segments": 1,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "562",
+              "right_prefix": "588",
+              "segments": 3,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "562",
+              "right_prefix": "589",
+              "segments": 1,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "562",
+              "right_prefix": "600",
+              "segments": 27,
+              "missing_numbers": 35
+            },
+            {
+              "left_prefix": "562",
+              "right_prefix": "601",
+              "segments": 7,
+              "missing_numbers": 9
+            },
+            {
+              "left_prefix": "562",
+              "right_prefix": "603",
+              "segments": 10,
+              "missing_numbers": 11
+            },
+            {
+              "left_prefix": "562",
+              "right_prefix": "605",
+              "segments": 3,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "562",
+              "right_prefix": "688",
+              "segments": 12,
+              "missing_numbers": 17
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "512",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "513",
+              "segments": 6,
+              "missing_numbers": 14
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "515",
+              "segments": 3,
+              "missing_numbers": 6
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "516",
+              "segments": 2,
+              "missing_numbers": 4
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "517",
+              "segments": 1,
+              "missing_numbers": 5
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "520",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "530",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "560",
+              "segments": 3,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "563",
+              "segments": 4,
+              "missing_numbers": 4
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "588",
+              "segments": 2,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "589",
+              "segments": 2,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "600",
+              "segments": 48,
+              "missing_numbers": 72
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "601",
+              "segments": 20,
+              "missing_numbers": 28
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "603",
+              "segments": 15,
+              "missing_numbers": 23
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "605",
+              "segments": 5,
+              "missing_numbers": 5
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "688",
+              "segments": 5,
+              "missing_numbers": 5
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "501",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "508",
+              "segments": 2,
+              "missing_numbers": 5
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "510",
+              "segments": 2,
+              "missing_numbers": 4
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "511",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "512",
+              "segments": 3,
+              "missing_numbers": 4
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "513",
+              "segments": 13,
+              "missing_numbers": 18
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "515",
+              "segments": 8,
+              "missing_numbers": 16
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "516",
+              "segments": 5,
+              "missing_numbers": 5
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "517",
+              "segments": 2,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "520",
+              "segments": 1,
+              "missing_numbers": 4
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "560",
+              "segments": 3,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "561",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "562",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "563",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "588",
+              "segments": 20,
+              "missing_numbers": 34
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "600",
+              "segments": 235,
+              "missing_numbers": 336
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "601",
+              "segments": 101,
+              "missing_numbers": 156
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "603",
+              "segments": 87,
+              "missing_numbers": 115
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "605",
+              "segments": 13,
+              "missing_numbers": 18
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "688",
+              "segments": 71,
+              "missing_numbers": 92
+            },
+            {
+              "left_prefix": "589",
+              "right_prefix": "512",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "589",
+              "right_prefix": "513",
+              "segments": 5,
+              "missing_numbers": 6
+            },
+            {
+              "left_prefix": "589",
+              "right_prefix": "515",
+              "segments": 4,
+              "missing_numbers": 9
+            },
+            {
+              "left_prefix": "589",
+              "right_prefix": "517",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "589",
+              "right_prefix": "520",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "589",
+              "right_prefix": "588",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "589",
+              "right_prefix": "589",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "589",
+              "right_prefix": "600",
+              "segments": 22,
+              "missing_numbers": 25
+            },
+            {
+              "left_prefix": "589",
+              "right_prefix": "601",
+              "segments": 10,
+              "missing_numbers": 13
+            },
+            {
+              "left_prefix": "589",
+              "right_prefix": "603",
+              "segments": 12,
+              "missing_numbers": 22
+            },
+            {
+              "left_prefix": "589",
+              "right_prefix": "605",
+              "segments": 4,
+              "missing_numbers": 4
+            },
+            {
+              "left_prefix": "589",
+              "right_prefix": "688",
+              "segments": 7,
+              "missing_numbers": 8
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "501",
+              "segments": 35,
+              "missing_numbers": 63
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "506",
+              "segments": 11,
+              "missing_numbers": 25
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "508",
+              "segments": 13,
+              "missing_numbers": 15
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "510",
+              "segments": 57,
+              "missing_numbers": 85
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "511",
+              "segments": 2,
+              "missing_numbers": 8
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "512",
+              "segments": 83,
+              "missing_numbers": 135
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "513",
+              "segments": 433,
+              "missing_numbers": 638
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "515",
+              "segments": 537,
+              "missing_numbers": 841
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "516",
+              "segments": 100,
+              "missing_numbers": 157
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "517",
+              "segments": 53,
+              "missing_numbers": 68
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "518",
+              "segments": 4,
+              "missing_numbers": 10
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "520",
+              "segments": 34,
+              "missing_numbers": 75
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "530",
+              "segments": 2,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "560",
+              "segments": 56,
+              "missing_numbers": 80
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "561",
+              "segments": 32,
+              "missing_numbers": 56
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "562",
+              "segments": 32,
+              "missing_numbers": 36
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "563",
+              "segments": 52,
+              "missing_numbers": 76
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "588",
+              "segments": 219,
+              "missing_numbers": 297
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "589",
+              "segments": 20,
+              "missing_numbers": 27
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "600",
+              "segments": 211112,
+              "missing_numbers": 270393
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "601",
+              "segments": 57769,
+              "missing_numbers": 73786
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "603",
+              "segments": 81363,
+              "missing_numbers": 100466
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "605",
+              "segments": 13661,
+              "missing_numbers": 16530
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "688",
+              "segments": 74980,
+              "missing_numbers": 94957
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "689",
+              "segments": 104,
+              "missing_numbers": 117
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "501",
+              "segments": 12,
+              "missing_numbers": 23
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "502",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "506",
+              "segments": 3,
+              "missing_numbers": 3
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "508",
+              "segments": 7,
+              "missing_numbers": 9
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "510",
+              "segments": 20,
+              "missing_numbers": 63
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "512",
+              "segments": 21,
+              "missing_numbers": 31
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "513",
+              "segments": 177,
+              "missing_numbers": 278
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "515",
+              "segments": 217,
+              "missing_numbers": 394
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "516",
+              "segments": 42,
+              "missing_numbers": 62
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "517",
+              "segments": 20,
+              "missing_numbers": 29
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "520",
+              "segments": 9,
+              "missing_numbers": 11
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "560",
+              "segments": 39,
+              "missing_numbers": 61
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "561",
+              "segments": 14,
+              "missing_numbers": 19
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "562",
+              "segments": 12,
+              "missing_numbers": 21
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "563",
+              "segments": 14,
+              "missing_numbers": 30
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "588",
+              "segments": 100,
+              "missing_numbers": 140
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "589",
+              "segments": 7,
+              "missing_numbers": 11
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "600",
+              "segments": 57820,
+              "missing_numbers": 74280
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "601",
+              "segments": 24320,
+              "missing_numbers": 31165
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "603",
+              "segments": 26264,
+              "missing_numbers": 32669
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "605",
+              "segments": 4382,
+              "missing_numbers": 5282
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "688",
+              "segments": 21792,
+              "missing_numbers": 27413
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "689",
+              "segments": 53,
+              "missing_numbers": 70
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "501",
+              "segments": 10,
+              "missing_numbers": 11
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "506",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "508",
+              "segments": 10,
+              "missing_numbers": 17
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "510",
+              "segments": 13,
+              "missing_numbers": 20
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "511",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "512",
+              "segments": 25,
+              "missing_numbers": 35
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "513",
+              "segments": 143,
+              "missing_numbers": 210
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "515",
+              "segments": 247,
+              "missing_numbers": 423
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "516",
+              "segments": 46,
+              "missing_numbers": 66
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "517",
+              "segments": 29,
+              "missing_numbers": 32
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "518",
+              "segments": 3,
+              "missing_numbers": 8
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "520",
+              "segments": 6,
+              "missing_numbers": 12
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "530",
+              "segments": 3,
+              "missing_numbers": 5
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "560",
+              "segments": 26,
+              "missing_numbers": 31
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "561",
+              "segments": 17,
+              "missing_numbers": 27
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "562",
+              "segments": 10,
+              "missing_numbers": 12
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "563",
+              "segments": 15,
+              "missing_numbers": 21
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "588",
+              "segments": 84,
+              "missing_numbers": 114
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "589",
+              "segments": 6,
+              "missing_numbers": 11
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "600",
+              "segments": 81420,
+              "missing_numbers": 100291
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "601",
+              "segments": 26327,
+              "missing_numbers": 32758
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "603",
+              "segments": 51941,
+              "missing_numbers": 62426
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "605",
+              "segments": 7902,
+              "missing_numbers": 9453
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "688",
+              "segments": 34644,
+              "missing_numbers": 42604
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "689",
+              "segments": 51,
+              "missing_numbers": 71
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "501",
+              "segments": 4,
+              "missing_numbers": 21
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "506",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "510",
+              "segments": 2,
+              "missing_numbers": 6
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "512",
+              "segments": 5,
+              "missing_numbers": 6
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "513",
+              "segments": 30,
+              "missing_numbers": 54
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "515",
+              "segments": 95,
+              "missing_numbers": 124
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "516",
+              "segments": 13,
+              "missing_numbers": 17
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "517",
+              "segments": 6,
+              "missing_numbers": 11
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "560",
+              "segments": 6,
+              "missing_numbers": 8
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "561",
+              "segments": 5,
+              "missing_numbers": 8
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "562",
+              "segments": 6,
+              "missing_numbers": 9
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "563",
+              "segments": 6,
+              "missing_numbers": 8
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "588",
+              "segments": 10,
+              "missing_numbers": 14
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "600",
+              "segments": 13782,
+              "missing_numbers": 16746
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "601",
+              "segments": 4245,
+              "missing_numbers": 5173
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "603",
+              "segments": 7838,
+              "missing_numbers": 9276
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "605",
+              "segments": 3262,
+              "missing_numbers": 3880
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "688",
+              "segments": 6074,
+              "missing_numbers": 7264
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "689",
+              "segments": 10,
+              "missing_numbers": 10
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "501",
+              "segments": 20,
+              "missing_numbers": 30
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "502",
+              "segments": 1,
+              "missing_numbers": 1
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "506",
+              "segments": 2,
+              "missing_numbers": 19
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "508",
+              "segments": 5,
+              "missing_numbers": 6
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "510",
+              "segments": 18,
+              "missing_numbers": 21
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "511",
+              "segments": 4,
+              "missing_numbers": 6
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "512",
+              "segments": 22,
+              "missing_numbers": 38
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "513",
+              "segments": 129,
+              "missing_numbers": 192
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "515",
+              "segments": 208,
+              "missing_numbers": 326
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "516",
+              "segments": 34,
+              "missing_numbers": 41
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "517",
+              "segments": 16,
+              "missing_numbers": 17
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "518",
+              "segments": 1,
+              "missing_numbers": 2
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "560",
+              "segments": 27,
+              "missing_numbers": 38
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "561",
+              "segments": 8,
+              "missing_numbers": 9
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "562",
+              "segments": 9,
+              "missing_numbers": 11
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "563",
+              "segments": 13,
+              "missing_numbers": 21
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "588",
+              "segments": 65,
+              "missing_numbers": 96
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "589",
+              "segments": 10,
+              "missing_numbers": 15
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "600",
+              "segments": 75310,
+              "missing_numbers": 95059
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "601",
+              "segments": 21889,
+              "missing_numbers": 27477
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "603",
+              "segments": 34525,
+              "missing_numbers": 42397
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "605",
+              "segments": 6045,
+              "missing_numbers": 7280
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "688",
+              "segments": 38294,
+              "missing_numbers": 47063
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "689",
+              "segments": 42,
+              "missing_numbers": 50
+            },
+            {
+              "left_prefix": "689",
+              "right_prefix": "600",
+              "segments": 122,
+              "missing_numbers": 147
+            },
+            {
+              "left_prefix": "689",
+              "right_prefix": "601",
+              "segments": 43,
+              "missing_numbers": 61
+            },
+            {
+              "left_prefix": "689",
+              "right_prefix": "603",
+              "segments": 33,
+              "missing_numbers": 42
+            },
+            {
+              "left_prefix": "689",
+              "right_prefix": "605",
+              "segments": 9,
+              "missing_numbers": 13
+            },
+            {
+              "left_prefix": "689",
+              "right_prefix": "688",
+              "segments": 41,
+              "missing_numbers": 47
+            },
+            {
+              "left_prefix": "689",
+              "right_prefix": "689",
+              "segments": 8,
+              "missing_numbers": 10
+            }
+          ]
+        },
+        "security": {
+          "groups": 2721,
+          "monotone_groups": 2580,
+          "arrival_reversals": 1096,
+          "repeated_numbers": 0,
+          "segments": 11314343,
+          "missing_numbers": 5559372719,
+          "time_bands": [
+            {
+              "time_band": "09:30:00",
+              "segments": 1470771,
+              "missing_numbers": 676842907
+            },
+            {
+              "time_band": "09:30:30",
+              "segments": 1366806,
+              "missing_numbers": 665497677
+            },
+            {
+              "time_band": "09:31:00",
+              "segments": 1350793,
+              "missing_numbers": 658327795
+            },
+            {
+              "time_band": "09:31:30",
+              "segments": 1014389,
+              "missing_numbers": 495905947
+            },
+            {
+              "time_band": "09:32:00",
+              "segments": 859283,
+              "missing_numbers": 423005224
+            },
+            {
+              "time_band": "09:32:30",
+              "segments": 761938,
+              "missing_numbers": 377498307
+            },
+            {
+              "time_band": "09:33:00",
+              "segments": 754448,
+              "missing_numbers": 373367955
+            },
+            {
+              "time_band": "09:33:30",
+              "segments": 683848,
+              "missing_numbers": 339591998
+            },
+            {
+              "time_band": "09:34:00",
+              "segments": 667400,
+              "missing_numbers": 330233041
+            },
+            {
+              "time_band": "09:34:30",
+              "segments": 597165,
+              "missing_numbers": 295140476
+            },
+            {
+              "time_band": "preopen",
+              "segments": 1787502,
+              "missing_numbers": 923961392
+            }
+          ],
+          "prefix_pairs": [
+            {
+              "left_prefix": "501",
+              "right_prefix": "501",
+              "segments": 635,
+              "missing_numbers": 10223397
+            },
+            {
+              "left_prefix": "502",
+              "right_prefix": "502",
+              "segments": 24,
+              "missing_numbers": 768728
+            },
+            {
+              "left_prefix": "506",
+              "right_prefix": "506",
+              "segments": 200,
+              "missing_numbers": 1132160
+            },
+            {
+              "left_prefix": "508",
+              "right_prefix": "508",
+              "segments": 337,
+              "missing_numbers": 5678505
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "510",
+              "segments": 966,
+              "missing_numbers": 9740416
+            },
+            {
+              "left_prefix": "511",
+              "right_prefix": "511",
+              "segments": 115,
+              "missing_numbers": 2682016
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "512",
+              "segments": 1620,
+              "missing_numbers": 16047598
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "513",
+              "segments": 8831,
+              "missing_numbers": 23667223
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "515",
+              "segments": 13541,
+              "missing_numbers": 17191601
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "516",
+              "segments": 2182,
+              "missing_numbers": 18819770
+            },
+            {
+              "left_prefix": "517",
+              "right_prefix": "517",
+              "segments": 1511,
+              "missing_numbers": 6602979
+            },
+            {
+              "left_prefix": "518",
+              "right_prefix": "518",
+              "segments": 206,
+              "missing_numbers": 2903028
+            },
+            {
+              "left_prefix": "520",
+              "right_prefix": "520",
+              "segments": 431,
+              "missing_numbers": 3057149
+            },
+            {
+              "left_prefix": "530",
+              "right_prefix": "530",
+              "segments": 47,
+              "missing_numbers": 993868
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "560",
+              "segments": 1442,
+              "missing_numbers": 10398249
+            },
+            {
+              "left_prefix": "561",
+              "right_prefix": "561",
+              "segments": 837,
+              "missing_numbers": 10317374
+            },
+            {
+              "left_prefix": "562",
+              "right_prefix": "562",
+              "segments": 707,
+              "missing_numbers": 7641018
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "563",
+              "segments": 869,
+              "missing_numbers": 4958651
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "588",
+              "segments": 5245,
+              "missing_numbers": 20230251
+            },
+            {
+              "left_prefix": "589",
+              "right_prefix": "589",
+              "segments": 541,
+              "missing_numbers": 4943805
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "600",
+              "segments": 4695345,
+              "missing_numbers": 1704096978
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "601",
+              "segments": 1498703,
+              "missing_numbers": 531441959
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "603",
+              "segments": 2555423,
+              "missing_numbers": 1448433081
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "605",
+              "segments": 452726,
+              "missing_numbers": 272583080
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "688",
+              "segments": 2068824,
+              "missing_numbers": 1422396725
+            },
+            {
+              "left_prefix": "689",
+              "right_prefix": "689",
+              "segments": 3035,
+              "missing_numbers": 2423110
+            }
+          ],
+          "length_distribution_private": true,
+          "length_quantiles": {
+            "0.5": 74,
+            "0.9": 1127,
+            "0.95": 2203,
+            "0.99": 6605,
+            "1": 852093
+          }
+        },
+        "channel_security": {
+          "groups": 2721,
+          "monotone_groups": 2580,
+          "arrival_reversals": 1096,
+          "repeated_numbers": 0,
+          "segments": 11314343,
+          "missing_numbers": 5559372719,
+          "time_bands": [
+            {
+              "time_band": "09:30:00",
+              "segments": 1470771,
+              "missing_numbers": 676842907
+            },
+            {
+              "time_band": "09:30:30",
+              "segments": 1366806,
+              "missing_numbers": 665497677
+            },
+            {
+              "time_band": "09:31:00",
+              "segments": 1350793,
+              "missing_numbers": 658327795
+            },
+            {
+              "time_band": "09:31:30",
+              "segments": 1014389,
+              "missing_numbers": 495905947
+            },
+            {
+              "time_band": "09:32:00",
+              "segments": 859283,
+              "missing_numbers": 423005224
+            },
+            {
+              "time_band": "09:32:30",
+              "segments": 761938,
+              "missing_numbers": 377498307
+            },
+            {
+              "time_band": "09:33:00",
+              "segments": 754448,
+              "missing_numbers": 373367955
+            },
+            {
+              "time_band": "09:33:30",
+              "segments": 683848,
+              "missing_numbers": 339591998
+            },
+            {
+              "time_band": "09:34:00",
+              "segments": 667400,
+              "missing_numbers": 330233041
+            },
+            {
+              "time_band": "09:34:30",
+              "segments": 597165,
+              "missing_numbers": 295140476
+            },
+            {
+              "time_band": "preopen",
+              "segments": 1787502,
+              "missing_numbers": 923961392
+            }
+          ],
+          "prefix_pairs": [
+            {
+              "left_prefix": "501",
+              "right_prefix": "501",
+              "segments": 635,
+              "missing_numbers": 10223397
+            },
+            {
+              "left_prefix": "502",
+              "right_prefix": "502",
+              "segments": 24,
+              "missing_numbers": 768728
+            },
+            {
+              "left_prefix": "506",
+              "right_prefix": "506",
+              "segments": 200,
+              "missing_numbers": 1132160
+            },
+            {
+              "left_prefix": "508",
+              "right_prefix": "508",
+              "segments": 337,
+              "missing_numbers": 5678505
+            },
+            {
+              "left_prefix": "510",
+              "right_prefix": "510",
+              "segments": 966,
+              "missing_numbers": 9740416
+            },
+            {
+              "left_prefix": "511",
+              "right_prefix": "511",
+              "segments": 115,
+              "missing_numbers": 2682016
+            },
+            {
+              "left_prefix": "512",
+              "right_prefix": "512",
+              "segments": 1620,
+              "missing_numbers": 16047598
+            },
+            {
+              "left_prefix": "513",
+              "right_prefix": "513",
+              "segments": 8831,
+              "missing_numbers": 23667223
+            },
+            {
+              "left_prefix": "515",
+              "right_prefix": "515",
+              "segments": 13541,
+              "missing_numbers": 17191601
+            },
+            {
+              "left_prefix": "516",
+              "right_prefix": "516",
+              "segments": 2182,
+              "missing_numbers": 18819770
+            },
+            {
+              "left_prefix": "517",
+              "right_prefix": "517",
+              "segments": 1511,
+              "missing_numbers": 6602979
+            },
+            {
+              "left_prefix": "518",
+              "right_prefix": "518",
+              "segments": 206,
+              "missing_numbers": 2903028
+            },
+            {
+              "left_prefix": "520",
+              "right_prefix": "520",
+              "segments": 431,
+              "missing_numbers": 3057149
+            },
+            {
+              "left_prefix": "530",
+              "right_prefix": "530",
+              "segments": 47,
+              "missing_numbers": 993868
+            },
+            {
+              "left_prefix": "560",
+              "right_prefix": "560",
+              "segments": 1442,
+              "missing_numbers": 10398249
+            },
+            {
+              "left_prefix": "561",
+              "right_prefix": "561",
+              "segments": 837,
+              "missing_numbers": 10317374
+            },
+            {
+              "left_prefix": "562",
+              "right_prefix": "562",
+              "segments": 707,
+              "missing_numbers": 7641018
+            },
+            {
+              "left_prefix": "563",
+              "right_prefix": "563",
+              "segments": 869,
+              "missing_numbers": 4958651
+            },
+            {
+              "left_prefix": "588",
+              "right_prefix": "588",
+              "segments": 5245,
+              "missing_numbers": 20230251
+            },
+            {
+              "left_prefix": "589",
+              "right_prefix": "589",
+              "segments": 541,
+              "missing_numbers": 4943805
+            },
+            {
+              "left_prefix": "600",
+              "right_prefix": "600",
+              "segments": 4695345,
+              "missing_numbers": 1704096978
+            },
+            {
+              "left_prefix": "601",
+              "right_prefix": "601",
+              "segments": 1498703,
+              "missing_numbers": 531441959
+            },
+            {
+              "left_prefix": "603",
+              "right_prefix": "603",
+              "segments": 2555423,
+              "missing_numbers": 1448433081
+            },
+            {
+              "left_prefix": "605",
+              "right_prefix": "605",
+              "segments": 452726,
+              "missing_numbers": 272583080
+            },
+            {
+              "left_prefix": "688",
+              "right_prefix": "688",
+              "segments": 2068824,
+              "missing_numbers": 1422396725
+            },
+            {
+              "left_prefix": "689",
+              "right_prefix": "689",
+              "segments": 3035,
+              "missing_numbers": 2423110
+            }
+          ],
+          "length_distribution_private": true,
+          "length_quantiles": {
+            "0.5": 74,
+            "0.9": 1127,
+            "0.95": 2203,
+            "0.99": 6605,
+            "1": 852093
+          }
+        }
+      },
+      "cancel_pages": [
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/cancel-ids/raw/2026-06-30/cancel-0000.parquet",
+          "bytes": 1751904,
+          "sha256": "f609286817ee1a6525db7954ac003ffd15fa713c9850964f8005a8d3dcd81caa",
+          "code_range": [
+            "400000",
+            "600110"
+          ],
+          "rows": 112782,
+          "metrics": {
+            "rows": 112782,
+            "read_rows": 112782,
+            "retained_rows": 112782,
+            "discarded_rows": 0,
+            "bytes_read": 5464145,
+            "first_row_seconds": 0.49531489238142967,
+            "elapsed_seconds": 2.2213096423074603,
+            "peak_rss_bytes": 3719135232,
+            "query_count": 1,
+            "drain_seconds": 1.2941925562918186,
+            "sql_lock_wait_seconds": 7.321126759052277e-05,
+            "trading_window_wait_seconds": 5.8202072978019714e-05,
+            "sql_first_byte_seconds": 0.4939142791554332,
+            "transfer_after_first_byte_seconds": 0.7972159143537283,
+            "parse_seconds": 0.008911391720175743,
+            "grouping_seconds": 0.08516171015799046,
+            "max_completed_query_rows": 112782,
+            "max_completed_query_bytes": 5464145
+          }
+        },
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/cancel-ids/raw/2026-06-30/cancel-0001.parquet",
+          "bytes": 10780071,
+          "sha256": "2ed39f11ef573547112e9427377072dab58f039b77044b83ae59203df2f4056e",
+          "code_range": [
+            "600111",
+            "600779"
+          ],
+          "rows": 944699,
+          "metrics": {
+            "rows": 944699,
+            "read_rows": 944699,
+            "retained_rows": 944699,
+            "discarded_rows": 0,
+            "bytes_read": 45724150,
+            "first_row_seconds": 0.02540634386241436,
+            "elapsed_seconds": 1.1681637158617377,
+            "peak_rss_bytes": 3719135232,
+            "query_count": 1,
+            "drain_seconds": 0.20204318407922983,
+            "sql_lock_wait_seconds": 4.4791027903556824e-05,
+            "trading_window_wait_seconds": 2.8211623430252075e-05,
+            "sql_first_byte_seconds": 0.024608944542706013,
+            "transfer_after_first_byte_seconds": 0.16474142763763666,
+            "parse_seconds": 0.02817668952047825,
+            "grouping_seconds": 0.15855112206190825,
+            "max_completed_query_rows": 944699,
+            "max_completed_query_bytes": 45724150
+          }
+        },
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/cancel-ids/raw/2026-06-30/cancel-0002.parquet",
+          "bytes": 7110220,
+          "sha256": "93b34e665a87e2410687d11c2211d081991d71a9b4a69f9ff0a13238389b579e",
+          "code_range": [
+            "600780",
+            "603058"
+          ],
+          "rows": 600576,
+          "metrics": {
+            "rows": 600576,
+            "read_rows": 600576,
+            "retained_rows": 600576,
+            "discarded_rows": 0,
+            "bytes_read": 29112141,
+            "first_row_seconds": 0.0242232047021389,
+            "elapsed_seconds": 1.0674688871949911,
+            "peak_rss_bytes": 3719135232,
+            "query_count": 1,
+            "drain_seconds": 0.16811043862253428,
+            "sql_lock_wait_seconds": 3.550015389919281e-05,
+            "trading_window_wait_seconds": 2.6980414986610413e-05,
+            "sql_first_byte_seconds": 0.023133419454097748,
+            "transfer_after_first_byte_seconds": 0.140678227879107,
+            "parse_seconds": 0.01721424888819456,
+            "grouping_seconds": 0.09942504856735468,
+            "max_completed_query_rows": 600576,
+            "max_completed_query_bytes": 29112141
+          }
+        },
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/cancel-ids/raw/2026-06-30/cancel-0003.parquet",
+          "bytes": 7348941,
+          "sha256": "d9ba5f451ce496dd27d8432032099721309661ef3748e46e95b9cf884dd4d2b6",
+          "code_range": [
+            "603059",
+            "603910"
+          ],
+          "rows": 613580,
+          "metrics": {
+            "rows": 613580,
+            "read_rows": 613580,
+            "retained_rows": 613580,
+            "discarded_rows": 0,
+            "bytes_read": 29755742,
+            "first_row_seconds": 0.026920778676867485,
+            "elapsed_seconds": 1.3138586124405265,
+            "peak_rss_bytes": 3719135232,
+            "query_count": 1,
+            "drain_seconds": 0.18362937681376934,
+            "sql_lock_wait_seconds": 4.76716086268425e-05,
+            "trading_window_wait_seconds": 3.411155194044113e-05,
+            "sql_first_byte_seconds": 0.02585436310619116,
+            "transfer_after_first_byte_seconds": 0.15341562032699585,
+            "parse_seconds": 0.018005277030169964,
+            "grouping_seconds": 0.09783627092838287,
+            "max_completed_query_rows": 613580,
+            "max_completed_query_bytes": 29755742
+          }
+        },
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/cancel-ids/raw/2026-06-30/cancel-0004.parquet",
+          "bytes": 7772160,
+          "sha256": "d66f37c7ce524f221e7b45924506c79bb8fe84928859385a9a6b3573ec6b9a6e",
+          "code_range": [
+            "603911",
+            "688402"
+          ],
+          "rows": 650876,
+          "metrics": {
+            "rows": 650876,
+            "read_rows": 650876,
+            "retained_rows": 650876,
+            "discarded_rows": 0,
+            "bytes_read": 31587530,
+            "first_row_seconds": 0.027128584682941437,
+            "elapsed_seconds": 0.76252397056669,
+            "peak_rss_bytes": 3719135232,
+            "query_count": 1,
+            "drain_seconds": 0.151960545219481,
+            "sql_lock_wait_seconds": 4.549045115709305e-05,
+            "trading_window_wait_seconds": 3.5841017961502075e-05,
+            "sql_first_byte_seconds": 0.02627174463123083,
+            "transfer_after_first_byte_seconds": 0.1209239587187767,
+            "parse_seconds": 0.01861296221613884,
+            "grouping_seconds": 0.13744120113551617,
+            "max_completed_query_rows": 650876,
+            "max_completed_query_bytes": 31587530
+          }
+        },
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/cancel-ids/raw/2026-06-30/cancel-0005.parquet",
+          "bytes": 3771548,
+          "sha256": "a308e89979fd0664a6ea4676c43d54e3021d1f0b24f1f329ec2e76c51165c16a",
+          "code_range": [
+            "688403",
+            "999999"
+          ],
+          "rows": 284281,
+          "metrics": {
+            "rows": 284281,
+            "read_rows": 284281,
+            "retained_rows": 284281,
+            "discarded_rows": 0,
+            "bytes_read": 13791165,
+            "first_row_seconds": 0.02481056936085224,
+            "elapsed_seconds": 1.060209204442799,
+            "peak_rss_bytes": 3719135232,
+            "query_count": 1,
+            "drain_seconds": 0.07732071541249752,
+            "sql_lock_wait_seconds": 9.928271174430847e-05,
+            "trading_window_wait_seconds": 3.8040801882743835e-05,
+            "sql_first_byte_seconds": 0.023625941015779972,
+            "transfer_after_first_byte_seconds": 0.05017419997602701,
+            "parse_seconds": 0.009471594356000423,
+            "grouping_seconds": 0.12974470760673285,
+            "max_completed_query_rows": 284281,
+            "max_completed_query_bytes": 13791165
+          }
+        }
+      ],
+      "private_payloads": [
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/cancel-ids/2026-06-30/channel-summary.json",
+          "bytes": 4787,
+          "sha256": "59518321b78d47fbffb3b4e19e97ec7c1cfbb94cbea8bf07cf4a24afefa5301d"
+        },
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/cancel-ids/2026-06-30/channel-gaps.parquet",
+          "bytes": 9017750,
+          "sha256": "1b76bfc528562188d6cca39b9ee98844c6c6408061c1e2f58e2abecff842ce6f"
+        },
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/cancel-ids/2026-06-30/security-summary.json",
+          "bytes": 38545794,
+          "sha256": "caf9f04167706e25e11b712808a72f192ec397907205cb26a2ee81b64a917e88"
+        },
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/cancel-ids/2026-06-30/channel_security-summary.json",
+          "bytes": 38600214,
+          "sha256": "1ebb3192dccbc67cc1b3fd16e3bf5218ffc1a6083bd08e6a33b2c5d0257d5245"
+        }
+      ],
+      "seconds": 148.0568539351225,
+      "scope_range": [
+        "400000",
+        "999999"
+      ],
+      "interpretation": "all retained A/T references plus C identities; numeric gaps alone do not prove unpublished orders"
+    }
+  ],
+  "source_summary_sha256": "46ced6ecb4575ed127f9954c69e05d08ccdd01ddb4d29fbd0fc3b1d0f4d715e2",
+  "source_summary_path": "/tmp/wenjie-sse-original-v2-20261013/cancel-ids/summary.json",
+  "guard": {
+    "manifest": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-original-v2-cancel-identities-18de375853fbbe2b_20261013T222914Z_63f0766005014db8810b914acb751925.json",
+    "sha256": "1b352c0e79e64dddc7a44109b73d7e5538a5cf05ca0555aba5bcd204707b2868",
+    "git_revision": "93ec639d172a4f623bc4e692adf5beb4875063a0",
+    "exit_code": 0,
+    "scope_unit": "guard-sse-original-v2-cancel-identities-18de375853fbbe2b-229770b4.scope",
+    "scope_memory_peak_bytes": 7721521152,
+    "resource_usage": {
+      "average_effective_cores": 0.7494722191592549,
+      "cpu_system_seconds": 44.528499,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 170.399491,
+      "cpu_user_seconds": 125.870992,
+      "io_read_bytes": 45056,
+      "io_read_operations": 112970,
+      "io_write_bytes": 421955968,
+      "io_write_operations": 114251,
+      "memory_current_end_bytes": 369418240,
+      "memory_peak_bytes": 7721521152,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 227.35931585449725
+    },
+    "business_command_timing": {
+      "active_wall_seconds": 227.14962400868535,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "/usr/bin/python3.14",
+        "-u",
+        "scripts/sse_original_v2_cancel_ids.py"
+      ],
+      "end_epoch": 1791930781.5373263,
+      "exit_code": 0,
+      "raw_wall_seconds": 227.1496133375913,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1791930554.387711
+    },
+    "trading_window": {
+      "active_wall_seconds": 227.35931585449725,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-10-14T08:57:00+08:00",
+          "missing_started": "2026-10-14T08:52:00+08:00",
+          "thaw": "2026-10-14T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/tmp/wenjie-sse-original-v2-20261013/guard/trading-events/guard-sse-original-v2-cancel-identities-18de375853fbbe2b-229770b4.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 0.000267,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    }
+  },
+  "budget_after_cancel": {
+    "XSHG": {
+      "query_count": 806,
+      "bytes_read": 12305765326,
+      "read_rows": 181893788,
+      "retained_rows": 169016989,
+      "max_queries": 5000,
+      "max_bytes": 40000000000
+    },
+    "XSHE": {
+      "query_count": 436,
+      "bytes_read": 15038571807,
+      "read_rows": 219656547,
+      "retained_rows": 203061326,
+      "max_queries": 1200,
+      "max_bytes": 45000000000
+    }
+  }
+}
