@@ -71,3 +71,8 @@ def test_rare_depth_proves_ioc_and_limit_component_has_exact_filled_quantity():
     assert f.types == ('five_ioc',) and f.quantity_by_type['five_ioc'][0]==100
     f=feasible_set(Observation('B',100,(250,),last_level_exhausted=True),context())
     assert f.quantity_by_type['L']==(100,100) and f.quantity_by_type['five_ioc']==(100,1000000)
+
+
+def test_star_quantity_between_market_and_limit_caps_identifies_limit():
+    f=feasible_set(Observation('B',200,(250,),74800,250,True,proof_qty=75000),context(board='star'))
+    assert f.types==('L',) and f.proof_qty==75000

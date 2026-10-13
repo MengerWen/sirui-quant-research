@@ -196,12 +196,10 @@ def feasible_set(observation: Observation, context: RuleContext,
             # uncertainty after an exhausted level belongs to IOC components.
             type_quantity = observed
         if type_quantity is not None and type_quantity < minimum:
-            if known_qty is not None:
-                raise ValueError("proof quantity conflicts with exchange units/cap")
             continue
         if type_quantity is not None:
             if not minimum <= type_quantity <= maximum:
-                raise ValueError("proof quantity conflicts with exchange units/cap")
+                continue
             minimum = maximum = type_quantity
         if minimum > maximum:
             continue
@@ -209,6 +207,9 @@ def feasible_set(observation: Observation, context: RuleContext,
     types.intersection_update(quantity)
     if not types:
         raise ValueError("empty quantity feasible set")
+    exact_quantities={lo for t,(lo,hi) in quantity.items() if t in types and lo==hi}
+    if known_qty is None and len(exact_quantities)==1 and all(lo==hi for t,(lo,hi) in quantity.items() if t in types):
+        known_qty=next(iter(exact_quantities))
     if not o.episode_complete:
         limitations.append("initial_episode_censored_by_cutoff")
     if c.base is None:
@@ -239,4 +240,5 @@ def rule_identity(catalog_path: str | Path) -> dict:
     catalog = json.loads(Path(catalog_path).read_text(encoding="utf-8"))
     payload = json.dumps(catalog, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     return dict(version=RULE_VERSION, catalog_sha256=hashlib.sha256(payload).hexdigest(),
+                implementation_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                 official_sse_text_sha256=catalog['sources'][0]['joined_word_text_sha256'])
