@@ -1,0 +1,59 @@
+import numpy as np
+import pytest
+from scipy.optimize._numdiff import approx_derivative
+from algobench.sse_censored_tick_model import TickHazard,likelihood_gradient,fit_tick_hazard
+
+
+def geometric(p=.25):
+    return TickHazard((0,1,2,5),np.full(4,np.log(p/(1-p))),np.empty(0),(),np.empty(0),np.empty(0),'XSHG',('2024-01-02',),{})
+
+
+def test_interval_mass_matches_sum_of_discrete_stopping_probabilities():
+    model=geometric()
+    lo,hi=np.array([0,2,7]),np.array([0,5,9])
+    actual=np.exp(model.interval_log_probability(lo,hi,np.empty((3,0))))
+    expected=np.array([sum(.25*.75**k for k in range(a,b+1)) for a,b in zip(lo,hi)])
+    assert np.allclose(actual,expected)
+
+
+def test_interval_likelihood_analytic_gradient():
+    x=np.array([[.2,-.5],[.8,.1],[-.3,.4]])
+    lo,hi=np.array([0,2,5]),np.array([0,4,9])
+    knots=(0,1,3)
+    theta=np.array([-1.,-2.,-.5,.4,-.2])
+    loss,gradient=likelihood_gradient(theta,x,lo,hi,knots)
+    numerical=approx_derivative(lambda t:likelihood_gradient(t,x,lo,hi,knots)[0],theta).ravel()
+    assert np.isfinite(loss) and np.allclose(gradient,numerical,rtol=1e-5,atol=1e-7)
+
+
+def test_conditional_draws_reproducible_and_inside_rule_bounds():
+    model=geometric()
+    lo,hi=np.array([2,8]),np.array([6,8]);x=np.empty((2,0))
+    first=model.sample(lo,hi,x,seed=17)
+    assert first.shape==(2,20)
+    assert np.array_equal(first,model.sample(lo,hi,x,seed=17))
+    assert ((first>=lo[:,None])&(first<=hi[:,None])).all()
+    assert model.conditional_quantile(0,lo,hi,x).tolist()==lo.tolist()
+    assert model.conditional_quantile(1,lo,hi,x).tolist()==hi.tolist()
+
+
+def test_low_hazard_conditioning_retains_tick_resolution():
+    model=geometric()
+    model.intercept[:]=-40
+    x=np.empty((3,0));lo=np.array([1000,1000,1000]);hi=np.array([1009,1009,1009])
+    assert model.conditional_quantile(np.array([.1,.5,.9]),lo,hi,x).tolist()==[1000,1004,1008]
+    assert np.isfinite(model.interval_log_probability(lo,hi,x)).all()
+
+
+def test_mle_recovers_known_geometric_hazard_and_roundtrips_identity():
+    rng=np.random.default_rng(8)
+    truth=rng.geometric(.25,8000)-1
+    lo=np.where(np.arange(len(truth))%3==0,truth,(truth//3)*3)
+    hi=np.where(np.arange(len(truth))%3==0,truth,lo+2)
+    model=fit_tick_hazard(np.empty((len(truth),0)),lo,hi,feature_names=(),market='XSHE',fitting_dates=('2024-01-02',),knots=(0,),max_iterations=100)
+    assert model.optimizer['success']
+    assert abs(1/(1+np.exp(-model.intercept[0]))-.25)<.01
+    restored=TickHazard.from_dict(model.to_dict())
+    assert restored.parameter_hash==model.parameter_hash
+    with pytest.raises(ValueError,match='training-only'):
+        fit_tick_hazard(np.empty((len(truth),0)),lo,hi,feature_names=(),market='XSHE',fitting_dates=('2026-01-05',),knots=(0,))
