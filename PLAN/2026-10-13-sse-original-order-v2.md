@@ -1,7 +1,5 @@
 # 沪市原始委托还原 v2 实现计划
 
-> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
-
 **Goal:** 在独立研究入口中输出原始委托的证明、规则可行集和删失估计，完成订单真值与官方快照检验。
 
 **Architecture:** 严格原生盘口和已成立的证明继续使用现有实现。v2 模块独立构造规则可行集、沪深各自拟合的模型、概率与抽样，缓存绑定规则和参数哈希。研究脚本仅在 wenjie 上按日期恢复执行，不调用因子或定标入口。

@@ -1,0 +1,97 @@
+{
+  "schema": "original-order-rules-2023-v1",
+  "verified_sample_dates": ["2024-01-02", "2026-06-30"],
+  "tick_yuan": "0.01",
+  "rounding": "positive-half-up; minimum one-tick distance and minimum one-tick absolute price",
+  "cage": {
+    "continuous_only": true,
+    "temporary_halt_exempt": true,
+    "buy_ratio": "1.02",
+    "sell_ratio": "0.98",
+    "minimum_ticks": {"XSHG.main": 10, "XSHG.star": 0, "XSHE.main": 10, "XSHE.chinext": 10},
+    "base_priority": ["opposite_best", "own_best", "latest_trade", "previous_close"],
+    "outside_range": "invalid on entry; not parked",
+    "auction_carryover": "existing accepted orders continue; do not reapply continuous cage"
+  },
+  "XSHG": {
+    "market_types": ["five_ioc", "five_to_limit", "opposite_best", "own_best"],
+    "market_protection_limit": "required; applies to execution and converted resting price",
+    "main_risk_warning_and_delisting_market_orders": false,
+    "star_risk_warning_board_exempt": true,
+    "main_buy_unit": 100,
+    "main_max_quantity": 1000000,
+    "star_min_quantity": 200,
+    "star_increment": 1,
+    "star_limit_max_quantity": 100000,
+    "star_market_max_quantity": 50000,
+    "small_sell_balance": "all of the remaining balance below the board minimum may be sold once",
+    "price_limit_ratio": {"main": "0.10", "main_risk_warning": "0.05", "star": "0.20"},
+    "no_daily_price_limit": ["IPO first five trading days", "delisting first day", "main relisting first day", "other explicitly designated cases"],
+    "main_no_band_opening_auction": ["0.50 * previous_close", "9.00 * previous_close"],
+    "main_no_band_closing_or_halt_auction": ["0.90 * latest_trade", "1.10 * latest_trade"],
+    "star_auction_cage": null,
+    "gateway_price_strict_upper_yuan": "10000"
+  },
+  "XSHE": {
+    "market_types": ["opposite_best", "own_best", "five_ioc", "all_ioc", "fill_or_kill"],
+    "market_only_daily_band_continuous": true,
+    "buy_unit": 100,
+    "max_quantity": 1000000,
+    "price_limit_ratio": {"main": "0.10", "main_risk_warning": "0.05", "chinext": "0.20"}
+  },
+  "sources": [
+    {
+      "title": "上海证券交易所交易规则（2023年修订）及发布通知",
+      "notice": "https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/c_20250612_10824490.shtml",
+      "document": "https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/10824490/files/dcbe58edb194451d93f19b1f7dd8fb4c.docx",
+      "document_sha256": "7aa2319f6dcf597be1e86b3b69d7c2ad0e6acb2a5d0cc6be48a01af602fded40",
+      "joined_word_text_sha256": "96a2dd0fac6240947616701fa6600c5006e29850a46dffd5ce6797282e5722e8",
+      "clauses": ["3.3.4", "3.3.5", "3.3.6", "3.3.8", "3.3.9", "3.3.11", "3.3.13", "3.3.14", "3.3.15", "3.3.16", "3.3.17", "3.4.2", "4.4.9", "4.4.10", "6.1.6", "6.1.7", "6.1.8", "6.1.14"]
+    },
+    {
+      "title": "上海证券交易所交易规则（2023年修订）暂缓实施条文",
+      "document": "https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/10824490/files/3f0cc77bae0543c795a42731398bc8e0.docx",
+      "document_sha256": "13cd6f14fdc5b8ecb5fad1876c6ecb05bf6c163d5217a2f2d687029ffa5bf4e2",
+      "scope": "block transactions and non-stock halt auctions; no deferral of the stock market types or protection limit"
+    },
+    {
+      "title": "上交所完善交易制度优化交易监管 切实推动活跃市场",
+      "url": "https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20230810_5725020.shtml",
+      "stock_registration_transition": "2023-04-10"
+    },
+    {
+      "title": "上海证券交易所交易规则（2026年修订）发布通知",
+      "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml",
+      "effective": "2026-07-06",
+      "sample_applicability": false
+    },
+    {
+      "title": "深圳证券交易所交易规则（2023年修订）发布通知",
+      "url": "https://investor.szse.cn/lawrules/index/rule/t20230217_598773.html",
+      "document": "https://docs.static.szse.cn/www/lawrules/rule/trade/W020230217564423808793.pdf",
+      "live_document_status": "404; clauses checked against official indexed text and official explanatory pages",
+      "clauses": ["3.3.4", "3.3.13", "3.3.16", "3.3.18", "3.3.19", "3.3.21"]
+    },
+    {
+      "title": "深交所投资者服务热线问答（2023年第8期）",
+      "url": "https://investor.szse.cn/index/update/t20230509_600303.html",
+      "scope": "price cage, base definition, auction carryover and entry rejection"
+    },
+    {
+      "title": "深交所主板投资入市手册（十三）",
+      "url": "https://investor.szse.cn/institute/rules/t20230621_601279.html",
+      "scope": "2023 rule transition, ten-tick floor for main and ChiNext, parked-to-rejected transition"
+    },
+    {
+      "title": "深圳证券交易所交易规则（2026年修订）发布通知",
+      "url": "https://investor.szse.cn/lawrules/rule/trade/t20260424_620190.html",
+      "effective": "2026-07-06",
+      "sample_applicability": false
+    },
+    {
+      "title": "上交所 C3 竞价交易网关接口规范",
+      "url": "https://www.sse.com.cn/services/tradingtech/data/c/10800223/files/36886e5e6b7144478c7da9e181dd8c91.pdf",
+      "scope": "strict 10000 yuan gateway ceiling and protection price meaning"
+    }
+  ]
+}
