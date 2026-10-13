@@ -127,8 +127,8 @@ class OriginalV2:
         frame=frame.reset_index(drop=True)
         result=frame.copy();n=len(frame)
         u=keyed_uniform(frame,seed,M)
-        result['identifiable_tail_cut']=self.cuts(frame)
-        result['tail_shape_identified']=frame.upper_k.lt(result.identifiable_tail_cut)&frame.lower_k.ge(0)
+        result['observed_exact_stop_ceiling']=self.cuts(frame)
+        result['within_observed_exact_stop_range']=frame.upper_k.lt(result.observed_exact_stop_ceiling)&frame.lower_k.ge(0)
         probability=self.hidden.probability(frame)
         known=frame.proof_qty.ge(0).to_numpy()
         result['hidden_remainder_probability']=probability

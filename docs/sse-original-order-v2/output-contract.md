@@ -8,7 +8,7 @@ v2 是独立研究入口，版本为 `sse-original-order-v2-research-1`，缓存
 
 订单身份为 `(market,date,code,channel_no,order_id)`。模型身份包含版本、规则目录和官方文本 SHA-256、规则实现哈希、拟合输入及科学模块哈希、参数哈希、拟合日期、种子和抽样数。种子为 `20261013`，每单 `M=20`；按订单身份生成计数器随机数，批次大小和进程顺序不会改变抽样。
 
-沪市与深市各自拟合模型。沪市留出日输出 `sse_only` 和 `szse_tail_reference` 两个身份；后者只在沪市各板块、股价和时段分组的可识别删失点以上使用深市停止概率形状。两者参数身份不同，结果同时保留，研究程序不选用其中一个。
+沪市与深市各自拟合模型。沪市留出日输出 `sse_only` 和 `szse_tail_reference` 两个身份；后者只在沪市各板块、股价和时段分组的拟合期精确 L 停止点上限以上使用深市停止概率形状。两者参数身份不同，结果同时保留，研究程序不选用其中一个。这个上限是数据覆盖范围，不是对范围内所有停止概率均已完成统计识别的证明。
 
 ## 每单字段
 
@@ -25,7 +25,7 @@ v2 是独立研究入口，版本为 `sse-original-order-v2-research-1`，缓存
 | 估计 | `hidden_remainder_probability`, `hidden_probability_identified` | 同交易所稀有深度模型给出的即时撤余概率及可估状态 |
 | 估计 | `type_probability_lower`, `type_probability_upper`, `type_point` | 类型概率可行集；未识别的细分类型不分配任意点概率 |
 | 估计 | `quantity_point`, `quantity_q10`, `quantity_q90`, `quantity_point_kind` | 固定抽样的数量均值及分位数；分别标记证明、稀有深度分布迁移或未知 |
-| 识别 | `identifiable_tail_cut`, `tail_shape_identified` | 对应分组的拟合期精确 L 停止点范围；范围以上的自有模型形状属于外推 |
+| 覆盖 | `observed_exact_stop_ceiling`, `within_observed_exact_stop_range` | 对应分组的拟合期精确 L 停止点范围；范围以上的自有模型形状属于外推，范围以内仍依赖模型及市价混合假设 |
 | 抽样 | `sample_limit_conditional_L`, `sample_quantity`, `sample_hidden_remainder`, `sample_type_feasible` | 长度 20 的联合属性情景；类型未识别时每个情景仍保留类型集合 |
 | 状态 | `source_status`, `stock_complete`, `episode_complete`, `estimate_unavailable` | 严格盘口回放、初始成交回合截止和估计可用状态；`stock_complete` 仅表示严格回放结束，不证明源消息无缺失 |
 | 身份 | `version`, `rule_text_sha256`, `rule_catalog_sha256`, `model_parameter_sha256`, `fitting_dates`, `seed` | 每笔输出的模型、规则与随机性身份 |

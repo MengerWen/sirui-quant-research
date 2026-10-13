@@ -70,6 +70,7 @@ def test_all_twenty_draws_preserve_proved_original_attributes():
     assert result.sample_quantity.iloc[0]==[200]*20
     assert result.sample_type_feasible.iloc[0]==[1]*20
     assert result.type_point.iloc[0]=='L' and result.type_probability_identified.iloc[0]
+    assert result.observed_exact_stop_ceiling.iloc[0]==5
     seller=f.assign(side='S',proof_qty=-1,proof_type='',residual_qty=0,residual_price=-1,types=3,
                     lower_k=0,upper_k=5,opposite_best=250,limit_lower=245,limit_upper=250)
     estimated=m.estimate(seller)
