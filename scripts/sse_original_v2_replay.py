@@ -2,6 +2,8 @@
 from __future__ import annotations
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+from collections import deque
+import shutil
 import json
 import os
 from pathlib import Path
@@ -66,6 +68,43 @@ def _work(payload):
     return diagnostics
 
 
+def stage_inputs(entry,out):
+    local=Path(out)/'input';local.mkdir(parents=True,exist_ok=True)
+    manifests={};codes=set()
+    for table in ('order','trade','cancel'):
+        manifest=json.loads((Path(entry['root'])/f'{table}-complete.json').read_text())
+        items=[]
+        for number,item in enumerate(manifest['files']):
+            target=local/f'{table}-{number:04}.parquet'
+            if not target.exists() or sha(target)!=item['sha256']:
+                shutil.copyfile(item['path'],target)
+                if sha(target)!=item['sha256']:raise ValueError('local source page checksum differs')
+            values=pd.read_parquet(target,columns=['code']).code
+            normalized=values.map(lambda c:(c.decode() if isinstance(c,bytes) else str(c)).split('.')[0])
+            codes.update(normalized.unique())
+            items.append(dict(item,path=str(target)))
+        manifests[table]=dict(manifest,files=items)
+    return manifests,sorted(codes)
+
+
+def stock_group(manifests,codes):
+    selected=set(codes);tables=[]
+    for table in ('order','trade','cancel'):
+        pieces=[]
+        manifest=manifests[table]
+        for item in manifest['files']:
+            if not any(item['code_range'][0]<=c<=item['code_range'][1] for c in codes):continue
+            part=pd.read_parquet(item['path'])
+            part['code']=part.code.map(lambda c:(c.decode() if isinstance(c,bytes) else str(c)).split('.')[0])
+            pieces.append(part.loc[part.code.isin(selected)].copy())
+        tables.append(pd.concat(pieces,ignore_index=True) if pieces else pd.DataFrame(columns=manifest['fields']))
+    source_bytes=sum(int(f.memory_usage(index=True,deep=True).sum()) for f in tables)
+    if source_bytes>2*(1<<30) and len(codes)>1:
+        middle=len(codes)//2
+        yield from stock_group(manifests,codes[:middle]);yield from stock_group(manifests,codes[middle:])
+    else:yield tables,source_bytes
+
+
 def strata(frame):
     f=frame.copy()
     price=np.maximum(f.opposite_best.to_numpy(),f.v1_price.to_numpy())/100
@@ -122,21 +161,30 @@ def run_replay(markets,dates,*,root=ROOT,work=WORK,workers=8,maximum_codes=None,
             identity=__import__('hashlib').sha256(json.dumps(dict(entry=entry,replay=sha(Path(__file__)),
                 modules={name:sha(Path(project_stock_day.__code__.co_filename).with_name(name+'.py'))
                          for name in ('sse_order_research','sse_original_order_rules','sse_truth_mask')}),sort_keys=True).encode()).hexdigest()
-            tables=[load_raw(entry['root'],t) for t in ('order','trade','cancel')]
-            for f in tables:f['code']=f.code.map(lambda c:(c.decode() if isinstance(c,bytes) else str(c)).split('.')[0])
-            grouped=[{str(c):f for c,f in t.groupby('code',sort=False)} for t in tables]
-            codes=sorted(set().union(*(g.keys() for g in grouped)))
+            manifests,codes=stage_inputs(entry,out)
             if maximum_codes is not None:codes=codes[:maximum_codes]
-            def tasks():
-                for code in codes:
-                    parts=tuple(g.get(code,t.iloc[:0].copy()) for g,t in zip(grouped,tables))
-                    yield market,day,code,parts,dict(metadata.get((day,code),{}),input_sha256=identity),str(out)
             diagnostics=[]
+            peak_source_bytes=peak_ipc_admitted_bytes=0
             with ProcessPoolExecutor(max_workers=workers) as pool:
-                for number,d in enumerate(pool.map(_work,tasks(),chunksize=1,buffersize=2*workers),1):
-                    diagnostics.append(d)
-                    if number%100==0:print(json.dumps(dict(market=market,date=day,stocks=number,status=d['status'])),flush=True)
-            del grouped,tables
+                for start in range(0,len(codes),64):
+                    group_codes=codes[start:start+64]
+                    for tables,source_bytes in stock_group(manifests,group_codes):
+                        peak_source_bytes=max(peak_source_bytes,source_bytes)
+                        grouped=[{str(c):f for c,f in t.groupby('code',sort=False)} for t in tables]
+                        pending=deque();admitted=0
+                        def consume():
+                            nonlocal admitted
+                            future,size=pending.popleft();diagnostics.append(future.result());admitted-=size
+                            if len(diagnostics)%100==0:print(json.dumps(dict(market=market,date=day,stocks=len(diagnostics))),flush=True)
+                        for code in sorted(set().union(*(g.keys() for g in grouped))):
+                            parts=tuple(g.get(code,t.iloc[:0].copy()) for g,t in zip(grouped,tables))
+                            size=2*sum(int(f.memory_usage(index=True,deep=True).sum()) for f in parts)
+                            while pending and (len(pending)>=2*workers or admitted+size>(1<<30)):consume()
+                            payload=(market,day,code,parts,dict(metadata.get((day,code),{}),input_sha256=identity),str(out))
+                            pending.append((pool.submit(_work,payload),size));admitted+=size
+                            peak_ipc_admitted_bytes=max(peak_ipc_admitted_bytes,admitted)
+                        while pending:consume()
+                        del grouped,tables
             frames=[pd.read_parquet(d['path']) for d in diagnostics if d['path']]
             frame=pd.concat(frames,ignore_index=True) if frames else pd.DataFrame()
             record=dict(market=market,date=day,input=entry,stock_days=len(codes),input_sha256=identity,
@@ -147,7 +195,9 @@ def run_replay(markets,dates,*,root=ROOT,work=WORK,workers=8,maximum_codes=None,
                         rule_error_samples=[x for d in diagnostics for x in d.get('rule_error_samples',[])][:30],
                         mask={k:sum(d.get('mask',{}).get(k,0) for d in diagnostics) for k in ('orders','zero_fill_market','hidden_remainders','own_best')},
                         strata=[dict(stratum=s,feasible=feasible_summary(f),v1=score_v1(f)) for s,f in strata(frame)] if len(frame) else [],
-                        seconds=time.perf_counter()-started,order_rows=len(frame),payloads=[])
+                        seconds=time.perf_counter()-started,order_rows=len(frame),payloads=[],
+                        peak_source_bytes=peak_source_bytes,peak_ipc_admitted_bytes=peak_ipc_admitted_bytes,
+                        workers=workers)
             if persist:
                 for page,start in enumerate(range(0,len(frame),500000)):
                     local=out/f'orders-{page:04}.parquet'
