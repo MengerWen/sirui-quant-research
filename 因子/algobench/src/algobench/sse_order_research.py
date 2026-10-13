@@ -71,8 +71,12 @@ def project_stock_day(order,trade,cancel,*,market,date,code,metadata=None,checkp
     frame=frame.loc[frame.ts.lt(date+' 09:35:00')].copy()
     source=[c for c in frame if c!='received_ts']
     frame=frame.sort_values('received_ts',kind='stable').drop_duplicates(source).sort_values('seq',kind='stable').reset_index(drop=True)
+    board='star' if market=='XSHG' and code.startswith(('688','689')) else 'chinext' if market=='XSHE' and code.startswith('3') else 'main'
     if frame.seq.duplicated().any() or (len(frame) and not frame.ts.is_monotonic_increasing):
-        return pd.DataFrame(),dict(market=market,date=date,code=code,status='source_sequence_conflict',seconds=time.perf_counter()-started)
+        rows=unavailable_orders(frame,[],market,date,code,board,metadata,truth)
+        return pd.DataFrame(rows),dict(market=market,date=date,code=code,status='source_sequence_conflict',
+            duplicate_sequences=int(frame.seq.duplicated().sum()),timestamp_reversals=int(frame.ts.diff().lt(pd.Timedelta(0)).sum()),
+            mask=mask_stats,counterexamples=sum(r['rule_violation'] for r in rows),rule_errors=0,seconds=time.perf_counter()-started)
     book=SSEOrderBook()
     logical,arrival,after={}, {}, {}
     latest=None
@@ -112,7 +116,6 @@ def project_stock_day(order,trade,cancel,*,market,date,code,metadata=None,checkp
             logical[int(row.order_id)].cancels.append((int(row.seq),pd.Timestamp(row.ts),int(row.qty)))
         if checkpoint is not None:checkpoint(row,book)
     if failure is None:book.assert_conservation()
-    board='star' if market=='XSHG' and code.startswith(('688','689')) else 'chinext' if market=='XSHE' and code.startswith('3') else 'main'
     previous_activity=metadata.get('previous_activity')
     rows,violations,rule_errors=[],[],[]
     for oid,o in logical.items():
@@ -202,7 +205,9 @@ def project_stock_day(order,trade,cancel,*,market,date,code,metadata=None,checkp
         record['v1_computable']=True
         rows.append(record)
     if failure is not None:
-        rows.extend(unavailable_orders(frame,rows,market,date,code,board,metadata,truth))
+        unavailable=unavailable_orders(frame,rows,market,date,code,board,metadata,truth)
+        rows.extend(unavailable)
+        violations.extend(dict(order_id=r['order_id'],fields=['unavailable_bounds']) for r in unavailable if r['rule_violation'])
     diagnostics=dict(market=market,date=date,code=code,status='complete' if failure is None else 'native_replay_failure',
                      source_rows=len(frame),replayed_rows=position+1 if failure is None else position,
                      orders=len(rows),failure=failure,mask=mask_stats,
@@ -269,5 +274,11 @@ def unavailable_orders(frame,verified,market,date,code,board,metadata,truth):
         record.update({name:0. for name in FEATURES if name!='levels'})
         record.update(growth_board=float(board!='main'),round_lot=float(total_observed%100==0),
                       log_price_tick=float(np.log(max(residual_price,worst,1))),previous_activity_missing=1.)
+        if actual:
+            true_types={'L':{'L'},'U':{'own_best'},'M':set(TYPES)-{'L','own_best','five_to_limit'}}.get(actual['kind'],set())
+            record['rule_violation']=not true_types.intersection(allowed) or not any(
+                record['quantity_lower_by_type'][i]<=actual['qty']<=record['quantity_upper_by_type'][i]
+                for i,t in enumerate(TYPES) if t in true_types and t in allowed) or (
+                actual['kind']=='L' and (actual['price']<lower or (upper>=0 and actual['price']>upper)))
         rows.append(record)
     return rows
