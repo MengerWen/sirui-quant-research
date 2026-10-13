@@ -132,6 +132,31 @@ def output_columns(frame):
     return [c for c in frame if c not in excluded and not c.startswith('true_')]
 
 
+def write_flow_views(out,target,root,pages,identity):
+    """Two independent stream views share immutable per-order contract pages."""
+    views=[]
+    for direction in ('lower','upper'):
+        columns=['market','date','code','channel_no','order_id','birth_ns','side','types','source_status',
+                 'quantity_lower_by_type','quantity_upper_by_type','proof_price','proof_type','proof_qty',
+                 'version','rule_text_sha256','model_parameter_sha256','seed',
+                 direction+'_flow_limit_price',direction+'_flow_quantity']
+        local=Path(out)/(direction+'-flow.json')
+        write(local,dict(schema='original-order-v2-flow-view-v1',direction=direction,identity=identity,
+                         columns=columns,pages=pages))
+        views.append(dict(direction=direction,**save_payload(local,Path(target)/local.name,root)))
+    return views
+
+
+def flow_pages(catalog):
+    """Yield one endpoint stream page after checking its v2 source identity."""
+    view=json.loads(Path(catalog).read_text())
+    if view['schema']!='original-order-v2-flow-view-v1' or view['identity']['cache_namespace']!='original-order-v2-research':
+        raise ValueError('v2 endpoint stream identity differs')
+    for page in view['pages']:
+        if sha(page['path'])!=page['sha256']:raise ValueError('v2 endpoint stream source checksum differs')
+        yield pd.read_parquet(page['path'],columns=view['columns'])
+
+
 def score_strata(frame):
     yield from strata(frame)
     for label,mask in [('active',frame.active),('resting',~frame.active),
@@ -192,14 +217,6 @@ def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPL
                     own_info=next(r for r in summary['days'] if r['market']==market and r['date']==day and r['alternative']=='sse_only')
                     if sha(own_path)!=own_info['payloads'][page]['sha256']:raise ValueError('paired own tail checksum differs')
                     paired.extend(paired_tail_delta(estimated,pd.read_parquet(own_path,columns=columns)))
-                for direction in ('lower','upper'):
-                    columns=['market','date','code','channel_no','order_id','birth_ns','side','types','source_status',
-                             'quantity_lower_by_type','quantity_upper_by_type','proof_price','proof_type','proof_qty',
-                             'version','rule_text_sha256','model_parameter_sha256','seed',
-                             direction+'_flow_limit_price',direction+'_flow_quantity']
-                    flow=estimated[columns]
-                    flow_local=out/f'{direction}-flow-{page:04}.parquet';flow.to_parquet(flow_local,index=False,compression='zstd')
-                    save_payload(flow_local,root/'v2'/market/day/alternative/flow_local.name,root)
                 if market=='XSHE' and day in HOLDOUT_DATES:
                     # Raw sample arrays are unnecessary for score aggregation.
                     columns=[c for c in estimated if not c.startswith('sample_') and c not in ('opposite_prices','opposite_quantities')]
@@ -209,6 +226,7 @@ def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPL
                       payloads=pages,seconds=time.perf_counter()-started,source_stock_days=record['stock_days'],
                       complete_stock_days=record['complete_stock_days'],source_order_payloads=record['payloads'],
                       stored_view='proofs, feasible sets, estimates, scenarios and identities; fitting features and validation truth stay in the source order payloads',paired_tail_delta_pages=paired)
+            info['endpoint_streams']=write_flow_views(out,root/'v2'/market/day/alternative,root,pages,info['identity'])
             if estimates:
                 frame=pd.concat(estimates,ignore_index=True)
                 info['scores']=[dict(stratum=s,metrics=score_estimates(f,model)) for s,f in score_strata(frame)] if market=='XSHE' else []

@@ -41,3 +41,18 @@ def test_persistent_v2_view_retains_contract_without_duplicating_truth_or_featur
     columns=['order_id','proof_qty','types','sample_quantity','version','levels','true_qty','v1_price',
              'log_qty_depth1','opposite_quantities']
     assert m.output_columns(pd.DataFrame(columns=columns))==columns[:6]
+
+
+def test_endpoint_stream_reads_verified_contract_projection_and_rejects_v1(tmp_path):
+    import json
+    import pytest
+    m=module();p=tmp_path/'orders.parquet'
+    pd.DataFrame(dict(order_id=[1,2],lower_flow_quantity=[100,200],upper_flow_quantity=[100,1000])).to_parquet(p,index=False)
+    view=dict(schema='original-order-v2-flow-view-v1',direction='lower',identity={'cache_namespace':'original-order-v2-research'},
+              columns=['order_id','lower_flow_quantity'],pages=[{'path':str(p),'sha256':m.sha(p)}])
+    catalog=tmp_path/'lower-flow.json';catalog.write_text(json.dumps(view))
+    assert list(m.flow_pages(catalog))[0].lower_flow_quantity.tolist()==[100,200]
+    view['identity']['cache_namespace']='sse-visible-v1';catalog.write_text(json.dumps(view))
+    with pytest.raises(ValueError,match='identity'):list(m.flow_pages(catalog))
+    view['identity']['cache_namespace']='original-order-v2-research';catalog.write_text(json.dumps(view));p.write_bytes(b'changed')
+    with pytest.raises(ValueError,match='checksum'):list(m.flow_pages(catalog))

@@ -188,6 +188,12 @@ def run_evidence(root=ROOT,base=BASE):
             if sha(item['path'])!=item['sha256']:raise ValueError('final v2 payload checksum differs')
             f=pd.read_parquet(item['path'],columns=CONTRACT_COLUMNS)
             totals.update(validate_contract_frame(f,record['identity']))
+        if {v['direction'] for v in record['endpoint_streams']}!={'lower','upper'}:raise ValueError('both endpoint streams required')
+        for view in record['endpoint_streams']:
+            if sha(view['path'])!=view['sha256']:raise ValueError('endpoint stream catalog checksum differs')
+            catalog=json.loads(Path(view['path']).read_text())
+            if catalog['pages']!=record['payloads'] or catalog['identity']!=record['identity']:raise ValueError('endpoint stream sources differ')
+            if view['direction']+'_flow_quantity' not in catalog['columns']:raise ValueError('endpoint quantity column absent')
         contracts.append(dict(market=record['market'],date=record['date'],alternative=record['alternative'],**totals))
         print(json.dumps(contracts[-1]),flush=True)
     archives=[dict(name=name,**archive_receipt(p,root,name+'.json.gz')) for name,p in sources.items()]
