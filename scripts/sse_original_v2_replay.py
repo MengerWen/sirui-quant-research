@@ -1,0 +1,171 @@
+"""Recoverable order-only replay, feasible-set falsification and v1 scorecards."""
+from __future__ import annotations
+import argparse
+from concurrent.futures import ProcessPoolExecutor
+import json
+import os
+from pathlib import Path
+import time
+import numpy as np
+import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
+from sse_stage1_common import sha,write,cfg,universe,load_raw
+from sse_original_v2_inputs import ROOT,DATES,FIT_DATES,HOLDOUT_DATES,save_payload
+from algobench.sse_order_research import project_stock_day
+
+WORK=Path('/tmp/wenjie-sse-original-v2-20261013/replay')
+
+
+def metadata_for(dates,market):
+    from algobench.formal_reference import load_formal_dates,_read_l1_dataset
+    calendar=load_formal_dates(cfg(),start_date='2024-01-02',end_date='2026-06-30')
+    prior={day:(calendar[calendar.index(day)-1] if day in calendar and calendar.index(day)>0 else None) for day in dates}
+    result={}
+    if market=='XSHG':
+        from algobench.anchors.sse_reference import load_reference,reference_root
+        frame=load_reference(reference_root(cfg()),sorted(set(dates)|{d for d in prior.values() if d is not None}))
+        for day in dates:
+            now=frame.loc[frame.date.eq(day)].copy()
+            old=frame.loc[frame.date.eq(prior[day])].set_index('code') if prior[day] else pd.DataFrame()
+            for r in now.to_dict('records'):
+                r={k:None if pd.isna(v) else v for k,v in r.items()}
+                activity=old.loc[r['code'],'num_trades'] if len(old) and r['code'] in old.index and 'num_trades' in old else None
+                r['previous_activity']=float(activity) if activity is not None and pd.notna(activity) else None
+                result[(day,r['code'])]=r
+    else:
+        previous_days=[d for d in prior.values() if d is not None]
+        old=_read_l1_dataset(cfg(),'daily_price',required_columns=('date','code','num_trades'),
+                             start_date=min(previous_days),end_date=max(previous_days)) if previous_days else pd.DataFrame()
+        old=old.set_index(['date','code']) if len(old) else old
+        for day in dates:
+            for r in universe(day,market).to_dict('records'):
+                r={k:None if pd.isna(v) else v for k,v in r.items()}
+                key=(prior[day],r['code'])
+                activity=old.loc[key,'num_trades'] if len(old) and key in old.index else None
+                r['previous_activity']=float(activity) if activity is not None and pd.notna(activity) else None
+                result[(day,r['code'])]=r
+    return result
+
+
+def _work(payload):
+    market,day,code,tables,metadata,out=payload
+    target=Path(out)/f'{code}.parquet'
+    receipt=target.with_suffix('.json')
+    if receipt.exists():
+        prior=json.loads(receipt.read_text())
+        if prior['input_sha256']!=metadata['input_sha256']:raise ValueError('stock replay identity differs')
+        if target.exists() and sha(target)==prior['sha256']:return prior
+    frame,diagnostics=project_stock_day(*tables,market=market,date=day,code=code,metadata=metadata)
+    diagnostics['input_sha256']=metadata['input_sha256']
+    if len(frame):
+        frame.to_parquet(target,index=False,compression='zstd')
+        diagnostics.update(path=str(target),sha256=sha(target),bytes=target.stat().st_size)
+    else:diagnostics.update(path=None,sha256=None,bytes=0)
+    write(receipt,diagnostics)
+    return diagnostics
+
+
+def strata(frame):
+    f=frame.copy()
+    price=np.maximum(f.opposite_best.to_numpy(),f.v1_price.to_numpy())/100
+    f['price_bin']=pd.cut(price,[-np.inf,5,10,20,50,np.inf],labels=['<5','5-10','10-20','20-50','>=50'],right=False).astype(str)
+    f['time_bin']=pd.cut(f.seconds,[0,30,60,120,300],labels=['0-30','30-60','60-120','120-300'],right=False).astype(str)
+    yield {'scope':'all'},f
+    for columns in [('date',),('board',),('price_bin',),('time_bin',),('date','board','price_bin','time_bin')]:
+        for values,part in f.groupby(list(columns),observed=True,sort=True):
+            if len(columns)==1 and not isinstance(values,tuple):values=(values,)
+            yield dict(zip(columns,values)),part
+
+
+def score_v1(f):
+    true=f.true_type.ne('')
+    limit=true & f.true_type.eq('L')
+    error=(f.v1_price-f.true_price).loc[limit]
+    qty_error=(f.v1_qty-f.true_qty).loc[true]
+    hidden=true & f.true_qty.gt(f.executed+f.residual_qty) & f.active & f.residual_qty.eq(0)
+    result=dict(orders=len(f),truth_orders=int(true.sum()),limit_orders=int(limit.sum()),
+                exact_limit_hits=int(error.eq(0).sum()),type_hits=int(f.loc[true,'true_type'].eq('L').sum()),
+                hidden_remainder_orders=int(hidden.sum()),hidden_identified_v1=0,
+                quantity_absolute_error_sum=int(qty_error.abs().sum()),quantity_signed_error_sum=int(qty_error.sum()),
+                quantity_exact_hits=int(qty_error.eq(0).sum()),
+                price_absolute_error_sum=int(error.abs().sum()),price_signed_error_sum=int(error.sum()),
+                tick_error_histogram={str(k):int(v) for k,v in error.value_counts().sort_index().items()})
+    return result
+
+
+def feasible_summary(f):
+    pure=f.active & f.residual_qty.eq(0)
+    finite=pure & f.limit_lower.ge(0) & f.limit_upper.ge(f.limit_lower)
+    width=(f.limit_upper-f.limit_lower).loc[finite]
+    unique=f.types.map(lambda m:int(m).bit_count()==1)
+    return dict(orders=len(f),pure_t=int(pure.sum()),finite_pure_t=int(finite.sum()),
+                interval_width_quantiles={str(q):float(width.quantile(q)) for q in (.0,.1,.25,.5,.75,.9,.95,.99,1)} if len(width) else {},
+                cannot_reach_next=int((pure & f.cannot_reach_next).sum()),unique_types=int(unique.sum()),
+                counterexamples=int(f.rule_violation.sum()))
+
+
+def run_replay(markets,dates,*,root=ROOT,work=WORK,workers=8,maximum_codes=None,persist=False):
+    if os.name!='posix' or os.environ.get('USER')!='wenjie':raise RuntimeError('research execution requires wenjie')
+    root,work=Path(root),Path(work)
+    catalog=json.loads((root/'inputs.json').read_text())
+    summary=dict(schema='original-order-replay-v2',days=[])
+    for market in markets:
+        available=[e for e in catalog['days'] if e['market']==market and e['date'] in dates]
+        if set(dates)-{e['date'] for e in available}:raise ValueError('required input dates incomplete')
+        metadata=metadata_for(dates,market)
+        for entry in sorted(available,key=lambda e:e['date']):
+            day=entry['date'];started=time.perf_counter()
+            out=work/market/day;out.mkdir(parents=True,exist_ok=True)
+            identity=__import__('hashlib').sha256(json.dumps(dict(entry=entry,replay=sha(Path(__file__)),
+                modules={name:sha(Path(project_stock_day.__code__.co_filename).with_name(name+'.py'))
+                         for name in ('sse_order_research','sse_original_order_rules','sse_truth_mask')}),sort_keys=True).encode()).hexdigest()
+            tables=[load_raw(entry['root'],t) for t in ('order','trade','cancel')]
+            for f in tables:f['code']=f.code.map(lambda c:(c.decode() if isinstance(c,bytes) else str(c)).split('.')[0])
+            grouped=[{str(c):f for c,f in t.groupby('code',sort=False)} for t in tables]
+            codes=sorted(set().union(*(g.keys() for g in grouped)))
+            if maximum_codes is not None:codes=codes[:maximum_codes]
+            def tasks():
+                for code in codes:
+                    parts=tuple(g.get(code,t.iloc[:0].copy()) for g,t in zip(grouped,tables))
+                    yield market,day,code,parts,dict(metadata.get((day,code),{}),input_sha256=identity),str(out)
+            diagnostics=[]
+            with ProcessPoolExecutor(max_workers=workers) as pool:
+                for number,d in enumerate(pool.map(_work,tasks(),chunksize=1,buffersize=2*workers),1):
+                    diagnostics.append(d)
+                    if number%100==0:print(json.dumps(dict(market=market,date=day,stocks=number,status=d['status'])),flush=True)
+            del grouped,tables
+            frames=[pd.read_parquet(d['path']) for d in diagnostics if d['path']]
+            frame=pd.concat(frames,ignore_index=True) if frames else pd.DataFrame()
+            record=dict(market=market,date=day,input=entry,stock_days=len(codes),input_sha256=identity,
+                        complete_stock_days=sum(d['status']=='complete' for d in diagnostics),
+                        failures=[d for d in diagnostics if d['status']!='complete'],
+                        rule_errors=sum(d.get('rule_errors',0) for d in diagnostics),counterexamples=sum(d.get('counterexamples',0) for d in diagnostics),
+                        counterexample_samples=[x for d in diagnostics for x in d.get('counterexample_samples',[])][:30],
+                        rule_error_samples=[x for d in diagnostics for x in d.get('rule_error_samples',[])][:30],
+                        mask={k:sum(d.get('mask',{}).get(k,0) for d in diagnostics) for k in ('orders','zero_fill_market','hidden_remainders','own_best')},
+                        strata=[dict(stratum=s,feasible=feasible_summary(f),v1=score_v1(f)) for s,f in strata(frame)] if len(frame) else [],
+                        seconds=time.perf_counter()-started,order_rows=len(frame),payloads=[])
+            if persist:
+                for page,start in enumerate(range(0,len(frame),500000)):
+                    local=out/f'orders-{page:04}.parquet'
+                    frame.iloc[start:start+500000].to_parquet(local,index=False,compression='zstd')
+                    record['payloads'].append(save_payload(local,root/'orders'/market/day/local.name,root))
+            write(out/'summary.json',record)
+            summary['days'].append(record)
+            write(work/'summary.json',summary)
+            print(json.dumps({k:record[k] for k in ('market','date','stock_days','complete_stock_days','rule_errors','counterexamples','seconds','order_rows')}),flush=True)
+    return summary
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--markets',nargs='+',choices=('XSHG','XSHE'),default=['XSHG','XSHE'])
+    p.add_argument('--dates',nargs='+',choices=DATES,default=list(DATES))
+    p.add_argument('--workers',type=int,default=8)
+    p.add_argument('--maximum-codes',type=int)
+    p.add_argument('--persist',action='store_true')
+    p.add_argument('--root',type=Path,default=ROOT)
+    p.add_argument('--work',type=Path,default=WORK)
+    a=p.parse_args();run_replay(a.markets,a.dates,root=a.root,work=a.work,workers=a.workers,
+                              maximum_codes=a.maximum_codes,persist=a.persist)

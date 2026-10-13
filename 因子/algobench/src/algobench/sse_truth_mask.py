@@ -1,0 +1,137 @@
+"""SZSE publication masking for independent original-order truth validation."""
+from __future__ import annotations
+import numpy as np
+import pandas as pd
+ORDER_COLUMNS = ["seq", "channel_no", "code", "qty", "price", "data_time", "received_time", "side", "order_id", "ord_type"]
+TRADE_COLUMNS = ["seq", "channel_no", "code", "qty", "price", "data_time", "received_time", "side", "bid_id", "ask_id"]
+CANCEL_COLUMNS = ["seq", "channel_no", "code", "qty", "data_time", "received_time", "side", "order_id"]
+
+def _text(series):
+    return series.map(lambda v: v.decode("ascii", "ignore") if isinstance(v, (bytes, bytearray)) else str(v)).str.upper()
+
+def _continuous(ts: pd.Series) -> np.ndarray:
+    s = ts.dt.hour * 3600 + ts.dt.minute * 60 + ts.dt.second
+    return ((s >= 34200) & (s <= 41400) | (s >= 46800) & (s < 53820)).to_numpy()
+
+def _own_best_prices(order, trade, cancel):
+    """Resting price of SZSE own-best (U) orders from an SZSE-semantics replay."""
+    from snapshot.events import build_event_stream
+    from snapshot.orderbook import OrderBook
+
+    book, prices = OrderBook(strict=False), {}
+    for row in build_event_stream(order, trade, cancel).itertuples(index=False):
+        if row.evtype == "order":
+            book.apply_order(row.order_id, row.side, row.price_i, row.qty, row.ord_type)
+            if str(row.ord_type).upper().startswith("U"):
+                state = book.orders[int(row.order_id)]
+                prices[int(row.order_id)] = state.price_i if state.resting else None
+        elif row.evtype == "trade":
+            book.apply_trade(row.bid_id, row.ask_id, row.qty)
+        else:
+            book.apply_cancel(row.order_id, row.qty)
+    return prices
+
+def szse_to_sse_publication(order, trade, cancel):
+    from algobench.paths import ensure_reuse_paths
+
+    ensure_reuse_paths()
+
+    order = order.sort_values("seq").reset_index(drop=True)
+    trade = trade.sort_values("seq").reset_index(drop=True)
+    cancel = cancel.sort_values("seq").reset_index(drop=True)
+    kinds = _text(order.ord_type).str[:1]
+    o_seq = pd.Series(order.seq.to_numpy(np.int64), index=order.order_id.to_numpy(np.int64))
+    t_ts = pd.to_datetime(trade.data_time)
+    bid_seq = o_seq.reindex(trade.bid_id.to_numpy(np.int64)).to_numpy(float)
+    ask_seq = o_seq.reindex(trade.ask_id.to_numpy(np.int64)).to_numpy(float)
+    directed = _continuous(t_ts) & np.isfinite(bid_seq) & np.isfinite(ask_seq)
+    buyer = bid_seq > ask_seq
+    aggressor = np.where(buyer, trade.bid_id, trade.ask_id).astype(np.int64)
+    side = np.where(directed, np.where(buyer, "B", "S"), "N")
+    runs = (pd.DataFrame(dict(aggressor=aggressor[directed], qty=trade.qty.to_numpy(np.int64)[directed],
+                              price=trade.price.to_numpy(float)[directed], seq=trade.seq.to_numpy(np.int64)[directed],
+                              ts=t_ts.to_numpy()[directed]))
+            .groupby("aggressor").agg(executed=("qty", "sum"), last_price=("price", "last"),
+                                      last_seq=("seq", "max"), first_ts=("ts", "min"), last_ts=("ts", "max")))
+    c_ts = pd.to_datetime(cancel.data_time)
+    first_cancel = (cancel.assign(_ts=c_ts.to_numpy(), _row=cancel.index).drop_duplicates("order_id")
+                    .set_index("order_id"))
+    u_prices = _own_best_prices(order, trade, cancel) if (kinds == "U").any() else {}
+    # A resting order cannot move: a later passive fill fixes an own-best order's
+    # price better than the replay's view of the own side at arrival.
+    for oid in order.order_id[kinds.eq("U").to_numpy()].astype(np.int64):
+        legs = trade.loc[(trade.bid_id.eq(oid) | trade.ask_id.eq(oid)) & (aggressor != oid)]
+        if len(legs):
+            u_prices[int(oid)] = int(round(float(legs.price.iloc[0]) * 10000))
+
+    removed, drop_orders, drop_cancels, residuals = [], [], [], []
+    stats = dict(orders=len(order), execution_born=0, residuals=0, hidden_remainders=0, zero_fill_market=0,
+                 own_best=0, own_best_unrested=0)
+    new_price = order.price.to_numpy(float).copy()
+    for i, row in enumerate(order.itertuples(index=False)):
+        oid, kind, qty = int(row.order_id), kinds[i], int(row.qty)
+        cancel_hit = first_cancel.loc[oid] if oid in first_cancel.index else None
+        if oid in runs.index:
+            run = runs.loc[oid]
+            stats["execution_born"] += 1
+            removed.append(int(row.seq))
+            drop_orders.append(i)
+            remainder = qty - int(run.executed)
+            if remainder <= 0:
+                continue
+            hidden = (kind == "M" and cancel_hit is not None and cancel_hit._ts == run.last_ts
+                      and int(cancel_hit.qty) == remainder)
+            if hidden:
+                stats["hidden_remainders"] += 1
+                removed.append(int(cancel_hit.seq))
+                drop_cancels.append(int(cancel_hit._row))
+                continue
+            price = float(run.last_price) if kind == "M" else float(row.price)
+            ts = run.first_ts if run.first_ts == run.last_ts else run.last_ts
+            residuals.append(dict(after=int(run.last_seq), channel_no=row.channel_no, code=row.code, qty=remainder,
+                                  price=price, data_time=ts, received_time=getattr(row, "received_time", ts), side=row.side,
+                                  order_id=oid, ord_type="L"))
+            stats["residuals"] += 1
+        elif kind == "M":
+            if cancel_hit is not None and cancel_hit._ts == pd.Timestamp(row.data_time) and int(cancel_hit.qty) == qty:
+                stats["zero_fill_market"] += 1
+                removed += [int(row.seq), int(cancel_hit.seq)]
+                drop_orders.append(i)
+                drop_cancels.append(int(cancel_hit._row))
+            else:
+                raise ValueError(f"unexecuted SZSE market order without immediate cancel: {oid}")
+        elif kind == "U":
+            stats["own_best"] += 1
+            price = u_prices.get(oid)
+            if price is None:
+                stats["own_best_unrested"] += 1
+                removed.append(int(row.seq))
+                drop_orders.append(i)
+                if cancel_hit is not None:
+                    removed.append(int(cancel_hit.seq))
+                    drop_cancels.append(int(cancel_hit._row))
+            else:
+                new_price[i] = price / 10000
+    pub_order = order.assign(price=new_price, ord_type="L").drop(index=drop_orders)
+    pub_cancel = cancel.drop(index=drop_cancels)
+    # SZSE vendor directions of the rows that survive, in sequence order.
+    vendor = dict(trade=trade.side.to_numpy(), cancel=pub_cancel.side.to_numpy())
+    pub_trade = trade.assign(side=side)
+    # Renumber without the removed own slots, doubled so each residual A can
+    # take the odd slot right after its last initial execution.
+    removed = np.sort(np.asarray(removed, dtype=np.int64))
+
+    def renumber(seqs):
+        seqs = np.asarray(seqs, dtype=np.int64)
+        return 2 * (seqs - np.searchsorted(removed, seqs, side="left"))
+
+    pub_order = pub_order.assign(seq=renumber(pub_order.seq))
+    pub_trade = pub_trade.assign(seq=renumber(pub_trade.seq))
+    pub_cancel = pub_cancel.assign(seq=renumber(pub_cancel.seq))
+    if residuals:
+        extra = pd.DataFrame(residuals)
+        extra["seq"] = renumber(extra.pop("after")) + 1
+        pub_order = pd.concat([pub_order, extra[ORDER_COLUMNS]], ignore_index=True)
+    frames = [f.assign(received_time=f.received_time if "received_time" in f else f.data_time)[cols]
+              for f, cols in ((pub_order, ORDER_COLUMNS), (pub_trade, TRADE_COLUMNS), (pub_cancel, CANCEL_COLUMNS))]
+    return (*frames, stats)
