@@ -20,7 +20,7 @@ from algobench.sse_order_research import TYPES
 WORK=Path('/tmp/wenjie-sse-original-v2-20261013/forward')
 MODEL_WORK=Path('/tmp/wenjie-sse-original-v2-20261013/models')
 FIELDS=('order_id','side','seconds','board','active','executed','residual_qty','residual_price','worst_price',
-        'levels','exhausted','own_best','episode_complete','estimate_unavailable','stock_complete',
+        'levels','exhausted','own_best','episode_complete','estimate_unavailable','quantity_estimate_unavailable','stock_complete',
         'sample_quantity','sample_limit_conditional_L','sample_type_feasible')
 
 
@@ -58,7 +58,7 @@ def forward_stock(payload):
             for alternative,lookup in records.items():
                 r=lookup.get(oid)
                 if r is None:continue
-                if r.estimate_unavailable or not r.stock_complete or not r.episode_complete:
+                if r.estimate_unavailable or r.quantity_estimate_unavailable or not r.stock_complete or not r.episode_complete:
                     unavailable[alternative]+=1;continue
                 prices,depth=book.depth('S' if r.side=='B' else 'B')
                 prices=[p//100 for p in prices]

@@ -139,6 +139,7 @@ def score_estimates(frame,model):
                 v2_unavailable_truth_orders=int((f.true_type.ne('')&f.estimate_unavailable).sum()),
                 observed_limit_truth_orders=int(f.true_type.eq('L').sum()),
                 unavailable_limit_truth_orders=int((f.true_type.eq('L')&~limit).sum()),
+                unavailable_quantity_truth_orders=int((f.true_type.ne('')&~quantity).sum()),
                 verified_truth_orders=int(verified.sum()),limit_orders=int(limit.sum()),
                 v1_exact_price_hits=int(v1_error.eq(0).sum()),v2_exact_price_hits=int(p_error.eq(0).sum()),
                 v1_price_absolute_error_sum=int(v1_error.abs().sum()),v2_price_absolute_error_sum=int(p_error.abs().sum()),

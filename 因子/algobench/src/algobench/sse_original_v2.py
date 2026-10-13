@@ -182,22 +182,25 @@ class OriginalV2:
         quantities[known]=frame.loc[known,'proof_qty'].to_numpy(np.int64)[:,None]
         unavailable=frame.source_status.str.startswith('native_book_unavailable').to_numpy() if 'source_status' in frame else np.zeros(n,bool)
         unavailable|=~frame.episode_complete.to_numpy() & ~known
-        unavailable|=missing_excess
+        quantity_unavailable=unavailable|missing_excess|(~known&~np.isfinite(probability))
         hidden=(quantities>base[:,None])&frame.residual_qty.eq(0).to_numpy()[:,None]
-        quantities[unavailable]=-1;price[unavailable]=-1;point[unavailable]=-1;q10[unavailable]=-1;q50[unavailable]=-1;q90[unavailable]=-1
-        hidden[unavailable]=False
+        quantities[quantity_unavailable]=-1;price[unavailable]=-1;point[unavailable]=-1;q10[unavailable]=-1;q50[unavailable]=-1;q90[unavailable]=-1
+        hidden[quantity_unavailable]=False
         result['limit_point_conditional_L']=point
         result['limit_q50_conditional_L']=q50
         result['limit_q10_conditional_L']=np.minimum(q10,q90);result['limit_q90_conditional_L']=np.maximum(q10,q90)
         result['sample_limit_conditional_L']=[r.tolist() for r in price]
         result['estimate_unavailable']=unavailable
-        result['quantity_point_kind']=np.where(unavailable,'unknown',np.where(known,'proved',
+        result['limit_estimate_unavailable']=point<0
+        result['quantity_estimate_unavailable']=quantity_unavailable
+        result['quantity_point_kind']=np.where(quantity_unavailable,'unknown',np.where(known,'proved',
             np.where(np.isfinite(probability),'rare_depth_transport','conditional_on_L')))
         result['quantity_point']=np.round(quantities.mean(1)).astype(np.int64)
         result['quantity_q10']=np.quantile(quantities,.1,axis=1,method='inverted_cdf').astype(np.int64)
         result['quantity_q90']=np.quantile(quantities,.9,axis=1,method='inverted_cdf').astype(np.int64)
         result['sample_quantity']=[r.tolist() for r in quantities]
-        result['sample_hidden_remainder']=[r.tolist() for r in hidden]
+        hidden_value=hidden.astype(np.int8);hidden_value[quantity_unavailable]=-1
+        result['sample_hidden_remainder']=[r.tolist() for r in hidden_value]
         result['sample_type_feasible']=[[int(mask)&((1<<1)|(1<<5)) if h else int(mask) for h in draws]
                                        for mask,draws in zip(frame.types,hidden)]
         result['sample_market_protection']=np.where(frame.active,frame.worst_price,-1)
