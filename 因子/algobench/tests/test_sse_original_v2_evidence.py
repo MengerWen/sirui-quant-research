@@ -71,3 +71,16 @@ def test_zero_fill_truth_requires_same_security_no_trade_and_immediate_full_canc
     r=m.zero_market_strata(order,{('000002',1,1)},cancel,{})
     assert r['verified_zero_market']==1 and r['no_trade_without_immediate_full_cancel']==1
     assert m.zero_market_strata(order.iloc[:0],set(),cancel,{})['verified_zero_market']==0
+
+
+def test_zero_trade_own_best_is_counted_without_claiming_disappearance():
+    m=module();order=pd.DataFrame(dict(code=['000001','000002','300001'],channel_no=[1]*3,order_id=[1]*3,
+        qty=[100]*3,data_time=['2024-01-02 09:30:10']*3,ord_type=[b'M',b'U',b'U']))
+    cancel=order.assign(seq=[2,4,6]);cancel.loc[1,'data_time']='2024-01-02 09:31:10'
+    r=m.zero_market_strata(order,set(),cancel,{})
+    assert r['verified_zero_market']==2
+    assert r['verified_zero_market_by_vendor_type']=={'M':1,'U':1}
+    assert r['zero_trade_observation_window']['orders']==3
+    assert r['zero_trade_observation_window']['by_vendor_type']=={'U':2,'M':1}
+    assert r['no_trade_without_immediate_full_cancel']==1
+    assert len([s for s in r['zero_trade_observation_window']['strata'] if set(s['stratum'])=={'vendor_type'}])==2

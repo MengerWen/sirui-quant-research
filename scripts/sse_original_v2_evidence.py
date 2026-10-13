@@ -79,7 +79,7 @@ def compact_metrics(metrics):
 
 
 def zero_market_strata(order,trade_keys,cancel,previous_close):
-    """An immediate full cancel and no trade jointly verify a zero-fill M order."""
+    """Separate M/U window nontrading from a verified immediate full cancel."""
     keys=['code','channel_no','order_id'];f=order.copy()
     f['data_time']=pd.to_datetime(f.data_time)
     f=f.drop_duplicates(keys).loc[f.data_time.dt.time.ge(__import__('datetime').time(9,30))&f.data_time.dt.time.lt(__import__('datetime').time(9,35))]
@@ -88,20 +88,27 @@ def zero_market_strata(order,trade_keys,cancel,previous_close):
     f=f.merge(canceled[keys+['qty','data_time']],on=keys,how='left',suffixes=('','_cancel'))
     not_traded=np.array([tuple(r) not in trade_keys for r in f[keys].itertuples(index=False,name=None)],dtype=bool)
     exact_cancel=f.qty.eq(f.qty_cancel)&f.data_time.eq(f.data_time_cancel)
+    f['vendor_type']=f.ord_type.map(lambda v:(v.decode() if isinstance(v,bytes) else str(v))[:1]) if 'ord_type' in f else 'M'
+    window_zero=f.loc[not_traded].copy()
     verified=f.loc[not_traded&exact_cancel].copy()
-    if not len(verified):return dict(verified_zero_market=0,no_trade_without_immediate_full_cancel=int((not_traded&~exact_cancel).sum()),strata=[])
-    verified['board']=np.where(verified.code.str.startswith('3'),'chinext','main')
-    prices=verified.code.map(previous_close)
-    verified['price_bin']=pd.cut(prices,[-np.inf,5,10,20,50,np.inf],labels=['<5','5-10','10-20','20-50','>=50'],right=False).astype(str)
-    verified.loc[prices.isna()|prices.le(0),'price_bin']='unknown'
-    seconds=(verified.data_time-verified.data_time.dt.normalize()-pd.Timedelta(hours=9,minutes=30)).dt.total_seconds()
-    verified['time_bin']=np.searchsorted([30,60,120],seconds.to_numpy(),side='right')
-    result=[]
-    for columns in [('board',),('price_bin',),('time_bin',),('board','price_bin','time_bin')]:
-        for key,part in verified.groupby(list(columns),observed=True,sort=True):
-            if not isinstance(key,tuple):key=(key,)
-            result.append(dict(stratum=dict(zip(columns,key)),orders=len(part),quantity_sum=int(part.qty.sum())))
-    return dict(verified_zero_market=len(verified),no_trade_without_immediate_full_cancel=int((not_traded&~exact_cancel).sum()),strata=result)
+    def strata(part):
+        if not len(part):return []
+        part=part.copy();part['board']=np.where(part.code.str.startswith('3'),'chinext','main')
+        prices=part.code.map(previous_close)
+        part['price_bin']=pd.cut(prices,[-np.inf,5,10,20,50,np.inf],labels=['<5','5-10','10-20','20-50','>=50'],right=False).astype(str)
+        part.loc[prices.isna()|prices.le(0),'price_bin']='unknown'
+        seconds=(part.data_time-part.data_time.dt.normalize()-pd.Timedelta(hours=9,minutes=30)).dt.total_seconds()
+        part['time_bin']=np.searchsorted([30,60,120],seconds.to_numpy(),side='right')
+        result=[]
+        for columns in [('vendor_type',),('board',),('price_bin',),('time_bin',),('vendor_type','board','price_bin','time_bin')]:
+            for key,group in part.groupby(list(columns),observed=True,sort=True):
+                if not isinstance(key,tuple):key=(key,)
+                result.append(dict(stratum=dict(zip(columns,key)),orders=len(group),quantity_sum=int(group.qty.sum())))
+        return result
+    return dict(verified_zero_market=len(verified),verified_zero_market_by_vendor_type={str(k):int(v) for k,v in verified.vendor_type.value_counts().items()},
+                no_trade_without_immediate_full_cancel=int((not_traded&~exact_cancel).sum()),strata=strata(verified),
+                zero_trade_observation_window=dict(orders=len(window_zero),by_vendor_type={str(k):int(v) for k,v in window_zero.vendor_type.value_counts().items()},strata=strata(window_zero)),
+                semantics='M/U with no trade before 09:35 is a window count; only same-time full cancellation verifies zero-fill disappearance')
 
 
 def zero_market_evidence(replay,base):
@@ -126,7 +133,7 @@ def zero_market_evidence(replay,base):
             kind=f.ord_type.map(lambda v:v.decode() if isinstance(v,bytes) else str(v)).str[:1]
             ts=pd.to_datetime(f.data_time);window=ts.ge(day+' 09:30:00')&ts.lt(day+' 09:35:00')
             native_types.update(kind.loc[window].value_counts().to_dict())
-            pieces.append(f.loc[kind.eq('M')].copy())
+            pieces.append(f.loc[kind.isin(('M','U'))].copy())
         order=pd.concat(pieces,ignore_index=True);order['code']=normalized(order.code)
         ids=order.order_id.unique();trade_keys=set();parts=[]
         for f in pages('trade',['code','channel_no','bid_id','ask_id']):
