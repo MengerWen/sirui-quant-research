@@ -1,0 +1,216 @@
+{
+  "schema": "szse-model328-trading-window-verification-v1",
+  "status": "accepted",
+  "run_id": "full-601d-20261012T1420Z",
+  "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+  "business_revision": "023b2bb288030c18ffa63586d3e14539e5a927f7",
+  "continuation_revision": "aaaa00d404d1151948186f17f47031a502fc50e7",
+  "scope_unit": "guard-model328-production-a93fa425.scope",
+  "published_path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/2026-10-13-trading-window-evidence.json",
+  "window_seconds": 2699.9948210716248,
+  "freeze_cpu_proof": {
+    "first_utc": "2026-10-13T00:52:58.787724+00:00",
+    "second_utc": "2026-10-13T00:55:28.864435+00:00",
+    "seconds": 150.077,
+    "cpu_nanoseconds_delta": 0,
+    "frozen": true,
+    "production_days": 81,
+    "trading_events": [
+      {
+        "action": "freeze",
+        "source": "helper",
+        "planned_at": "2026-10-13T08:50:00+08:00",
+        "actual_at": "2026-10-13T08:50:00.756291+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.00002,
+        "freeze_seconds": null,
+        "test_override": false,
+        "event": "freeze_started",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791852600.756291,
+        "planned_thaw_at": "2026-10-13T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      },
+      {
+        "action": "freeze",
+        "source": "helper",
+        "planned_at": "2026-10-13T08:50:00+08:00",
+        "actual_at": "2026-10-13T08:50:00.761001+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.00473,
+        "freeze_seconds": 0.000137,
+        "test_override": false,
+        "event": "freeze_requested",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791852600.761001,
+        "planned_thaw_at": "2026-10-13T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      },
+      {
+        "action": "freeze",
+        "source": "helper",
+        "planned_at": "2026-10-13T08:50:00+08:00",
+        "actual_at": "2026-10-13T08:50:00.761152+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.004881,
+        "freeze_seconds": 0.000288,
+        "test_override": false,
+        "event": "frozen",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791852600.761152,
+        "planned_thaw_at": "2026-10-13T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      }
+    ],
+    "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+    "swap": "0"
+  },
+  "post_resume_sample": {
+    "utc": "2026-10-13T01:40:39.564323+00:00",
+    "cgroup_events": "populated 1\nfrozen 0",
+    "cpu_usage_nanoseconds": 180178337806000,
+    "cpu_nanoseconds_since_frozen": 3013603660000,
+    "memory_peak_bytes": 63778906112,
+    "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+    "swap_current_bytes": 0
+  },
+  "source_state_mtime_utc": "2026-10-13T00:46:02.889436+00:00",
+  "receipt_wall_time_reference_seconds": 3050.111,
+  "readback": {
+    "observed_utc": "2026-10-13T01:43:55.221045+00:00",
+    "event_log_path": "/tmp/wangly-szse-model328-full-601d-20261012T1420Z/guard-runtime/trading-events/guard-model328-production-a93fa425.scope.jsonl",
+    "event_log_sha256": "9fef818e7776879ce6202123c56ec6fcc0460fb79f24750f1142f5b14f62c054",
+    "events": [
+      {
+        "action": "freeze",
+        "source": "helper",
+        "planned_at": "2026-10-13T08:50:00+08:00",
+        "actual_at": "2026-10-13T08:50:00.756291+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.00002,
+        "freeze_seconds": null,
+        "test_override": false,
+        "event": "freeze_started",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791852600.756291,
+        "planned_thaw_at": "2026-10-13T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      },
+      {
+        "action": "freeze",
+        "source": "helper",
+        "planned_at": "2026-10-13T08:50:00+08:00",
+        "actual_at": "2026-10-13T08:50:00.761001+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.00473,
+        "freeze_seconds": 0.000137,
+        "test_override": false,
+        "event": "freeze_requested",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791852600.761001,
+        "planned_thaw_at": "2026-10-13T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      },
+      {
+        "action": "freeze",
+        "source": "helper",
+        "planned_at": "2026-10-13T08:50:00+08:00",
+        "actual_at": "2026-10-13T08:50:00.761152+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.004881,
+        "freeze_seconds": 0.000288,
+        "test_override": false,
+        "event": "frozen",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791852600.761152,
+        "planned_thaw_at": "2026-10-13T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      },
+      {
+        "action": "thaw",
+        "source": "helper",
+        "planned_at": "2026-10-13T09:35:00+08:00",
+        "actual_at": "2026-10-13T09:35:00.755973+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.004849,
+        "freeze_seconds": null,
+        "test_override": false,
+        "event": "thaw",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791855300.755973,
+        "planned_thaw_at": "2026-10-13T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      }
+    ],
+    "day_readback": {
+      "date": "2024-04-30",
+      "status": "accepted",
+      "source_receipt_sha256": {
+        "old": "9bc48d2aaf1a891adfce18ab65b1a1501998222bda396c96ca3cd991a532061e",
+        "cancel_buy": "ccd667dfa294ef25a32b696801903ebd159e2a9fafa6d825cab8416f59e0bfc1",
+        "cancel_sell": "f7da694f5e4076aa391c3326aba54256272307254a8dbf983068b12629f079bb",
+        "depth": "57a1cc121eb4cb2c6567d27ec75bf2df52c2af46a8fec1b80ef3e9173fad561d",
+        "model328": "c56864109739366a9f32505fbef98f744790c36334c9535118ab5da1f9a233ad"
+      },
+      "completion_timing_sha256": "2ebc869edd4f9e4dece556524e0304cae308554d5cb2f3654794344ea49261df",
+      "completion_timing": {
+        "attempt": "production-r02",
+        "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+        "business_wall_seconds": 350.38800674304366,
+        "complete_business_timing": true,
+        "date": "2024-04-30",
+        "finish_active_seconds": 7661282.737732337,
+        "receipt_sha256": "c56864109739366a9f32505fbef98f744790c36334c9535118ab5da1f9a233ad",
+        "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+        "start_active_seconds": 7660932.349725594
+      },
+      "last_modified": "2026-10-13T09:36:53+08:00"
+    },
+    "timers": {
+      "freeze": "ActiveState=active\nNextElapseUSecRealtime=Wed 2026-10-14 08:50:00 CST\nLastTriggerUSec=Tue 2026-10-13 08:50:00 CST\n",
+      "thaw": "ActiveState=active\nNextElapseUSecRealtime=Wed 2026-10-14 09:35:00 CST\nLastTriggerUSec=Tue 2026-10-13 09:35:00 CST\n"
+    }
+  },
+  "coverage_snapshot": {
+    "utc": "2026-10-13T01:40:39.564323+00:00",
+    "accepted_days": 82,
+    "canonical_days": 601,
+    "full_period_accepted": false,
+    "unresolved_source_dates": [
+      {
+        "date": "2024-04-02",
+        "source": "old",
+        "attempt": "production-r02",
+        "failure_kind": "date_local"
+      }
+    ]
+  }
+}
