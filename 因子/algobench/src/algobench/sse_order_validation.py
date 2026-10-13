@@ -1,0 +1,117 @@
+"""Independent matching and proper order-level scoring for research outputs."""
+from __future__ import annotations
+from dataclasses import dataclass
+import numpy as np
+from scipy.stats import rankdata
+from .sse_order_research import FEATURES,decode_types
+
+
+@dataclass(frozen=True)
+class Match:
+    executed: int
+    residual: int
+    residual_price: int | None
+    cancelled: int
+    consumed: tuple[tuple[int,int],...]
+    exhausted_levels: int
+
+
+def match_order(side,kind,quantity,prices,depth,*,limit=None,protection=None,own_best=None):
+    if side not in ('B','S') or quantity<=0:raise ValueError('invalid original order')
+    if len(prices)!=len(depth) or any(q<=0 for q in depth):raise ValueError('invalid pre-arrival depth')
+    sign=1 if side=='B' else -1
+    if any(sign*(prices[j+1]-prices[j])<=0 for j in range(len(prices)-1)):raise ValueError('opposite levels out of price priority')
+    if kind=='own_best':
+        if own_best is not None and protection is not None and sign*(own_best-protection)>0:
+            return Match(0,0,None,quantity,(),0)
+        return Match(0,quantity if own_best is not None else 0,own_best,quantity if own_best is None else 0,(),0)
+    if kind=='opposite_best':
+        if not prices:return Match(0,0,None,quantity,(),0)
+        limit=prices[0]
+        if protection is not None and sign*(limit-protection)>0:return Match(0,0,None,quantity,(),0)
+    if kind not in ('L','five_ioc','five_to_limit','opposite_best','all_ioc','fill_or_kill'):raise ValueError('unknown matching type')
+    if kind=='L' and limit is None:raise ValueError('limit order requires a price')
+    if kind in ('five_ioc','five_to_limit','all_ioc','fill_or_kill') and protection is None:
+        protection=float('inf') if side=='B' else -float('inf')
+    consumed=[];remaining=quantity;exhausted=0
+    maximum_levels=5 if kind in ('five_ioc','five_to_limit') else len(prices)
+    for p,d in list(zip(prices,depth))[:maximum_levels]:
+        boundary=limit if kind in ('L','opposite_best') else protection
+        if boundary is not None and sign*(p-boundary)>0:break
+        amount=min(remaining,d)
+        if amount:consumed.append((int(p),int(amount)));remaining-=amount
+        if amount==d:exhausted+=1
+        if remaining==0:break
+    if kind=='fill_or_kill' and remaining:return Match(0,0,None,quantity,(),0)
+    executed=quantity-remaining
+    rest_price=None
+    if remaining and kind in ('L','opposite_best'):rest_price=limit
+    if remaining and kind=='five_to_limit':
+        rest_price=consumed[-1][0] if consumed else own_best
+        if rest_price is not None and protection is not None and sign*(rest_price-protection)>0:rest_price=None
+    residual=remaining if rest_price is not None else 0
+    return Match(executed,residual,int(rest_price) if residual else None,remaining-residual,tuple(consumed),exhausted)
+
+
+def auc(y,p):
+    y=np.asarray(y,bool);p=np.asarray(p,float)
+    positive=int(y.sum());negative=len(y)-positive
+    if not positive or not negative:return None
+    return float((rankdata(p)[y].sum()-positive*(positive+1)/2)/(positive*negative))
+
+
+def score_estimates(frame,model):
+    f=frame.reset_index(drop=True)
+    verified=f.true_type.ne('')&~f.estimate_unavailable&f.v1_computable
+    limit=verified&f.true_type.eq('L')&f.limit_point_conditional_L.ge(0)
+    p_error=(f.limit_point_conditional_L-f.true_price).loc[limit]
+    v1_error=(f.v1_price-f.true_price).loc[limit]
+    quantity=verified&f.quantity_point.ge(0)
+    q_error=(f.quantity_point-f.true_qty).loc[quantity]
+    q1_error=(f.v1_qty-f.true_qty).loc[quantity]
+    coverage=(f.true_price.ge(f.limit_q10_conditional_L)&f.true_price.le(f.limit_q90_conditional_L)).loc[limit]
+    score=np.zeros(int(limit.sum()))
+    part=f.loc[limit]
+    active=part.active & part.lower_k.ge(0)
+    if active.any():
+        a=part.loc[active];x=a[list(FEATURES)].to_numpy(float)
+        k=np.where(a.side.eq('B'),1,-1)*(a.true_price-a.opposite_best).to_numpy()
+        indices=np.flatnonzero(active.to_numpy())
+        score[indices]=model.limit.interval_log_probability(k,k,x)-model.limit.interval_log_probability(a.lower_k,a.upper_k,x)
+    ambiguous=verified&f.active&f.residual_qty.eq(0)&f.proof_qty.lt(0)
+    available=ambiguous&np.isfinite(f.hidden_remainder_probability)
+    y=(f.true_qty>f.executed+f.residual_qty).loc[available].to_numpy(bool)
+    p=f.hidden_remainder_probability.loc[available].to_numpy(float)
+    calibration=[]
+    for bin_index in range(10):
+        selected=(p>=bin_index/10)&(p<(bin_index+1)/10 if bin_index<9 else p<=1)
+        if selected.any():calibration.append(dict(bin=bin_index,orders=int(selected.sum()),mean_probability=float(p[selected].mean()),observed_rate=float(y[selected].mean())))
+    # Vendor truth distinguishes L/M/U, but not individual M subtypes. Score
+    # the entire feasible probability set rather than a selected uniform prior.
+    brier_lower=[];brier_upper=[];type_identified=type_hits=0
+    for r in f.loc[verified].itertuples(index=False):
+        classes=set('L' if t=='L' else 'U' if t=='own_best' else 'M' for t in decode_types(r.types))
+        if len(classes)==1:
+            predicted=next(iter(classes));value=0. if predicted==r.true_type else 2.
+            brier_lower.append(value);brier_upper.append(value);type_identified+=1;type_hits+=int(predicted==r.true_type)
+        else:
+            hidden_min=float(r.hidden_remainder_probability) if np.isfinite(r.hidden_remainder_probability) else 0.
+            brier_lower.append(2*hidden_min**2 if r.true_type!='M' else 0.)
+            brier_upper.append(2*(1-hidden_min)**2 if r.true_type=='M' else 2.)
+    return dict(orders=len(f),verified_truth_orders=int(verified.sum()),limit_orders=int(limit.sum()),
+                v1_exact_price_hits=int(v1_error.eq(0).sum()),v2_exact_price_hits=int(p_error.eq(0).sum()),
+                v1_price_absolute_error_sum=int(v1_error.abs().sum()),v2_price_absolute_error_sum=int(p_error.abs().sum()),
+                v1_price_error_histogram={str(k):int(v) for k,v in v1_error.value_counts().sort_index().items()},
+                v2_price_error_histogram={str(k):int(v) for k,v in p_error.value_counts().sort_index().items()},
+                interval80_hits=int(coverage.sum()),v2_log_score_sum=float(score.sum()),
+                v1_log_score='-inf' if v1_error.ne(0).any() else 0.,v1_zero_probability_truth=int(v1_error.ne(0).sum()),
+                type_orders=int(verified.sum()),type_probability_identified=type_identified,type_identified_hits=type_hits,
+                v1_type_brier_sum=float(2*f.loc[verified,'true_type'].ne('L').sum()),
+                v2_type_brier_lower_sum=float(sum(brier_lower)),v2_type_brier_upper_sum=float(sum(brier_upper)),
+                hidden_ambiguous_orders=int(ambiguous.sum()),hidden_scored_orders=int(available.sum()),
+                hidden_true_positive=int(y.sum()),hidden_auc=auc(y,p),hidden_brier=float(np.mean((p-y)**2)) if len(y) else None,
+                v1_hidden_auc=.5 if len(y) and 0<y.sum()<len(y) else None,
+                v1_hidden_brier=float(y.mean()) if len(y) else None,hidden_calibration=calibration,
+                quantity_orders=int(quantity.sum()),v1_quantity_absolute_error_sum=int(q1_error.abs().sum()),
+                v2_quantity_absolute_error_sum=int(q_error.abs().sum()),v1_quantity_signed_error_sum=int(q1_error.sum()),
+                v2_quantity_signed_error_sum=int(q_error.sum()),quantity_exact_hits=int(q_error.eq(0).sum()))
