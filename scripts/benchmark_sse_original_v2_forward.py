@@ -1,6 +1,7 @@
 """Real-stock forward throughput including verified inputs and durable readback."""
 from __future__ import annotations
 import argparse
+import ast
 import cProfile
 import hashlib
 import json
@@ -48,6 +49,12 @@ def run(day,workers,backend,stocks,output,*,profile=False):
         # The scientific kernel is AST-identical and importable by spawned workers.
         runner.forward_stock=current.forward_stock
     original_stage=current.stage_inputs
+    if backend=='reference':
+        source=subprocess.check_output(['git','show',REFERENCE+':scripts/sse_original_v2_replay.py'],cwd=Path(current.__file__).parents[1])
+        node=next(f for f in ast.parse(source).body if isinstance(f,ast.FunctionDef) and f.name=='stage_inputs')
+        namespace=dict(current.stage_inputs.__globals__)
+        exec(compile(ast.Module(body=[node],type_ignores=[]),'<reference-stage>','exec'),namespace)
+        original_stage=namespace['stage_inputs']
     def staged(entry,out):
         manifests,codes=original_stage(entry,BASE/'forward'/day)
         if not set(selected)<=set(codes):raise ValueError('benchmark golden coverage differs from source')
@@ -72,7 +79,7 @@ def run(day,workers,backend,stocks,output,*,profile=False):
         if scientific_result(actual)!=scientific_result(reference[code]):
             raise AssertionError('forward science differs for '+code)
     record=summary['days'][0]
-    result=dict(schema='sse-forward-full-pipeline-benchmark-v1',date=day,backend=backend,workers=workers,
+    result=dict(schema='sse-forward-full-pipeline-benchmark-v1',date=day,backend=backend,workers=workers,profile_enabled=profile,
         stocks=stocks,selected_codes_sha256=hashlib.sha256(json.dumps(selected).encode()).hexdigest(),
         source_results_sha256=hashlib.sha256(json.dumps([scientific_result(reference[c]) for c in selected],sort_keys=True).encode()).hexdigest(),
         exact_equal=True,seconds=elapsed,cpu_seconds=after-cpu,effective_cores=(after-cpu)/elapsed,

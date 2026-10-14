@@ -11,11 +11,14 @@ def module():
     m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
 
 
-def test_local_staging_verifies_source_hash_and_stock_groups_preserve_rows(tmp_path):
+@pytest.mark.parametrize('binary',[False,True])
+def test_local_staging_verifies_source_hash_and_stock_groups_preserve_rows(tmp_path,binary):
     m=module();raw=tmp_path/'source';raw.mkdir()
     for table in ('order','trade','cancel'):
         p=raw/f'{table}.parquet'
-        pd.DataFrame(dict(code=['600000','600001','600000'],value=[1,2,3])).to_parquet(p,index=False)
+        codes=['600000','600001','600000']
+        if binary:codes=[c.encode() for c in codes]
+        pd.DataFrame(dict(code=codes,value=[1,2,3])).to_parquet(p,index=False)
         manifest=dict(fields=['code','value'],files=[dict(path=str(p),sha256=m.sha(p),code_range=['600000','600001'])])
         (raw/f'{table}-complete.json').write_text(json.dumps(manifest))
     manifests,codes=m.stage_inputs({'root':str(raw)},tmp_path/'work')

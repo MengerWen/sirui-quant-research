@@ -81,9 +81,9 @@ def stage_inputs(entry,out):
             if not target.exists() or sha(target)!=item['sha256']:
                 shutil.copyfile(item['path'],target)
                 if sha(target)!=item['sha256']:raise ValueError('local source page checksum differs')
-            values=pd.read_parquet(target,columns=['code']).code
-            normalized=values.map(lambda c:(c.decode() if isinstance(c,bytes) else str(c)).split('.')[0])
-            codes.update(normalized.unique())
+            from sse_original_v2_pages import normalized
+            values=pd.read_parquet(target,columns=['code']).code.unique()
+            codes.update(normalized(value) for value in values)
             items.append(dict(item,path=str(target)))
         manifests[table]=dict(manifest,files=items)
     return manifests,sorted(codes)
