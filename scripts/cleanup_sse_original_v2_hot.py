@@ -79,6 +79,18 @@ def pool_map(function, rows):
         return list(pool.map(function, rows))
 
 
+def source_link(path, target):
+    """Only the recorded local input aliases may be preserved without traversal."""
+    path, target = Path(path), Path(target)
+    relative = path.relative_to(BASE).parts
+    if len(relative)==3 and relative[0]=='snapshot-publication-audit' and relative[2]=='input':
+        return target==BASE/'snapshot-audit'/relative[1]/'input'
+    if (len(relative)==4 and relative[:2]==('replay','XSHE') and relative[3]=='input'
+            and relative[2] in ('2024-01-02','2024-04-01','2024-07-01','2024-10-08','2025-01-02')):
+        return target==BASE/'replay-76c107-counterexample'/'XSHE'/relative[2]/'input'
+    return False
+
+
 def archive(rows, plan):
     members = {str(Path(r['path']).relative_to('/tmp')): r for r in rows}
     archive_path = OUT/'recovery.tar.gz'
@@ -128,14 +140,23 @@ def plan():
     terminal = proof()
     sources = source_index()
     sizes = {r['bytes'] for r in sources}
-    candidates, diagnostics, kept = [], [], Counter()
+    candidates, diagnostics, kept, links = [], [], Counter(), []
     for root in HOT:
         for directory, subdirs, filenames in os.walk(root, followlinks=False):
             here = Path(directory)
             subdirs[:] = [s for s in subdirs if not (root == BASE and here == BASE and s in ('site','guard'))]
-            for subdir in subdirs:
+            for subdir in list(subdirs):
                 p = here/subdir
-                if p.is_symlink() or p.stat().st_uid != os.getuid() or p.stat().st_dev != root.stat().st_dev:
+                s=p.lstat()
+                if p.is_symlink():
+                    target=os.readlink(p)
+                    if (root!=BASE or s.st_uid!=os.getuid() or s.st_dev!=root.stat().st_dev
+                            or not source_link(p,target) or Path(target).is_symlink()):
+                        raise ValueError('unregistered hot input alias')
+                    links.append(dict(path=str(p),target=target,uid=s.st_uid,dev=s.st_dev))
+                    subdirs.remove(subdir)
+                    continue
+                if s.st_uid != os.getuid() or s.st_dev != root.stat().st_dev:
                     raise ValueError('unexpected link, owner or filesystem in hot tree')
             for name in filenames:
                 p = here/name
@@ -185,6 +206,7 @@ def plan():
     record = dict(schema='sse-v2-hot-cleanup-v1',created_utc=datetime.now(timezone.utc).isoformat(),
                   terminal=terminal,cleanup_revision=subprocess.check_output(['git','-C',str(REPO),'rev-parse','HEAD'],text=True).strip(),
                   targets=targets,diagnostics=diagnostics,retained_sources=list(retained.values()),
+                  preserved_input_aliases=links,
                   kept_bytes=dict(kept),unique_parquet_files=len(rejected),unique_parquet_bytes=sum(r['bytes'] for r in rejected),
                   before={str(r):sum(p.stat().st_size for p in r.rglob('*') if p.is_file()) for r in HOT})
     write_json(OUT/'plan.json',record)

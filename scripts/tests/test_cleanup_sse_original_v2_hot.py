@@ -13,6 +13,12 @@ spec.loader.exec_module(cleanup)
 
 
 class SourceContract(unittest.TestCase):
+    def test_input_alias_requires_the_exact_recorded_target(self):
+        p=cleanup.BASE/'snapshot-publication-audit/2026-06-30/input'
+        self.assertTrue(cleanup.source_link(p,cleanup.BASE/'snapshot-audit/2026-06-30/input'))
+        self.assertFalse(cleanup.source_link(p,Path('/home/wenjie/hdd-store/outputs/sirui/other-run')))
+        self.assertFalse(cleanup.source_link(cleanup.BASE/'models/input',cleanup.BASE/'snapshot-audit/2026-06-30/input'))
+
     def test_same_size_with_different_content_is_preserved(self):
         row=dict(bytes=10,sha256='new')
         self.assertIsNone(cleanup.source_for(row,[dict(path='/retained',bytes=10,sha256='old')]))
