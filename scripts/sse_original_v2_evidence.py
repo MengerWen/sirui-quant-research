@@ -181,6 +181,32 @@ def projection_costs(replay,base):
     return results
 
 
+def measured_stage_costs(records):
+    """按独立执行记录描述完整成本；接续墙钟仅用于描述本次工作。"""
+    measurements=[]
+    for record in records:
+        count=record.get('stock_days',record.get('source_stock_days',record.get('stocks',0)))
+        if not count:continue
+        timings=record.get('page_timings',[])
+        reused_stocks=int(record.get('reused_stocks',0))
+        reused_pages=sum(bool(t.get('reused',False)) for t in timings)
+        computed=record.get('computed_stocks')
+        complete=not reused_stocks and not reused_pages and (computed is None or computed==count)
+        seconds=float(record['seconds'])
+        cost=seconds/count if complete else None
+        measurements.append({k:record[k] for k in ('market','date','alternative') if k in record}|dict(
+            stock_days=count,seconds=seconds,complete_execution=complete,
+            reused_stocks=reused_stocks,computed_stocks=computed,reused_pages=reused_pages,
+            workers=record.get('compute_workers',record.get('workers')),
+            page_workers=sorted({t['workers'] for t in timings if 'workers' in t}),
+            stock_day_seconds=cost,
+            extrapolated_601_day_seconds_per_stock=cost*601 if cost is not None else None,
+            extrapolated_601_phase_seconds=seconds*601 if complete else None))
+    return dict(schema='sse-complete-execution-costs-v1',measurements=measurements,
+        interpretation='each complete execution is extrapolated independently at its observed configuration; '
+                      'resume receipts report only the work performed; no 601-day run or memory forecast')
+
+
 def compact_snapshot(record):
     stocks=record['by_stock'];classes=Counter();levels=Counter();times=Counter()
     for r in stocks:
@@ -264,13 +290,7 @@ def run_evidence(root=ROOT,base=BASE):
         quantity_training_hypothesis=json.loads((base/'models/XSHE-quantity-training-hypothesis.json').read_text()))
     result['zero_market']=zero_market_evidence(replay,base)
     for name,records in [('replay',replay),('estimates',estimates),('snapshot_audit',loaded['snapshots']['days']),('forward',loaded['forward']['days'])]:
-        costs=[]
-        for r in records:
-            count=r.get('stock_days',r.get('source_stock_days',r.get('stocks',0)))
-            if count:costs.append(r['seconds']/count)
-        result.setdefault('measured_costs',{})[name]=dict(stock_day_seconds_min=min(costs),stock_day_seconds_mean=float(np.mean(costs)),
-            stock_day_seconds_max=max(costs),extrapolated_601_day_seconds_per_stock=float(np.mean(costs))*601,
-            interpretation='linear wall-time extrapolation at the measured worker configuration; not an executed run or a memory forecast')
+        result.setdefault('measured_costs',{})[name]=measured_stage_costs(records)
     result['validation_seconds']=active_monotonic()-started
     registry=json.loads((root/'storage.json').read_text());result['registered_payload_bytes']=sum(e['bytes'] for e in registry['files'])
     result['registered_payload_count']=len(registry['files'])
