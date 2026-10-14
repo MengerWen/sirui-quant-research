@@ -1,0 +1,38 @@
+# 深市 328 列单日四分钟性能优化实施计划
+
+> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
+
+**Goal:** 2025-11-18 完整股票池、完整 328 列单日业务进程通过科学等价性验收，并将端到端有效耗时控制在 240 秒以内。
+
+**Architecture:** 沿用四来源适配器、单次 L2 页流、公共因子引擎、DailyScheduler 和已提交制品独立回读验收。优化依据同日实测的取数、CPU 计算、发布、验收及退出成本；输入、冻结参数、候选资格、精确匹配与订单审计合同均须保持。
+
+**Tech Stack:** Python 3.14、NumPy、pandas、Numba、PyArrow、SciPy、systemd guard、Doris 范围页、S3 对象接口。
+
+## 范围与验收
+
+- 仅运行 2025-11-18 的基线、必要的股票级诊断和优化完整日复测。601 日生产保持暂停。
+- 两次完整日均使用新进程、新输出、新 scratch、新 attempt；不复用正式来源面板或计算中间制品。现有依赖与 JIT 缓存采用同一口径并记录文件身份。
+- 完整业务以 guard sentinel 的 active wall clock 为准，包含启动、取数、计算、压缩、持久发布、独立回读与验收、收尾及退出。冻结时间另记。
+- 全部股票键、列序、数值、NaN 位置、四来源审计与老库科学身份精确对照。目标 240 秒独立于既有 300 秒指标，不能以修改指标阈值验收。
+- 账户上限 16 核，scope 上限 100 GiB、swap 0、派生热暂存 8 GiB。SQL 仍为单日、账户锁串行、完整有界代码范围页。
+
+## 函数级复用决定
+
+| 能力与入口 | 契约、测试及性能依据 | 决定 |
+| --- | --- | --- |
+| `scripts/run_szse_model328_factor_benchmark.py::run`、`formal_factor_performance_contract.complete_process_sample` | 新进程、四来源、最终 guard 退出；`test_szse_model328_factor_performance.py`；2026-10-12 完整日 471.17 秒 | 直接复用完整日测量和结果对照 |
+| `formal_model328_sources.ModelSources.old`、`source_adapters`、`merge` | 256+24+24+24 列、L1 股票键、共享原始输入、冻结身份；`test_formal_model328_sources.py` | 保留四来源和共享输入链路，仅扩展实测确认的等待环节 |
+| `scripts/run_open5m_raw_bank.py` → `formal_engine.FormalFactorEngine.run_stock_day` | 因子范围、订单生命周期、候选配对、F40/BBO、原始归因审计；既有老库及 scorer 测试；历史长股票共享准备与打分占主要成本 | 保留引擎及科学算法，在已确认热点中复用索引、批量数值和缓存能力 |
+| `snapshot.query_plan.QueryPlan.for_research`、`snapshot.scheduler.DailyScheduler` | 单日范围页、4 线程解析、字节准入、重股票调度及纯计算 16 核；计算效率规约和调度测试 | 直接复用，不增加数据库并发或扩大单 SQL 预算 |
+| `formal_raw_bank_diagnostics.verify_published_order_audits`、`_verify_order_audit_component` | 每个持久桶回读并核对订单、F40 匹配、响应赢家和 f63；有界暂存、单进程单 Arrow 线程、最多 12 个验收进程 | 保留独立持久回读及验证，可依据实测扩展调度和数值验证 |
+| `ReceiptStore`、`ObjectPublication`、`prescreen_runtime.publish_file` | COMMIT 与制品 SHA、对象上传后回读、来源独立恢复；已有发布和来源测试 | 保留完整提交语义，优化前检查重复 IO 与串行等待 |
+
+## 实施步骤
+
+1. 核对原任务暂停状态、服务器 main/revision、GitHub 来源、依赖身份、配额、运行引用和恢复材料。
+2. 用既有 benchmark 运行完整日基线，保存 guard、启动器、阶段遥测和完整科学参考结果。建立“完整业务 >240 秒即未通过”的反馈信号。
+3. 根据基线细分 CPU 热点和 IO 等待，形成函数级成本；必要时用已有单股 profile 入口最小化诊断，诊断不作为完整日性能成绩。
+4. 每个独立优化先补充真实差异对应的回归验证，再实施、运行必要检查，独立提交并推送。保留其他任务的未提交文件。
+5. 每次部署前核对服务器没有运行引用，快进到已发布的 main SHA，重新生成绑定该 revision 的只读输入预检。原生产结果不覆盖。
+6. 在固定同日与缓存口径下复测完整业务。记录实际有效核数、吞吐、峰值内存、IO、暂存、冻结与退出；用公共完整日比较核对全部结果和科学身份。
+7. 最终报告列明基线与优化版本、真实完整耗时、阶段瓶颈、240 秒判定、结果位置和本地/GitHub/服务器状态。未达到目标时继续有依据的优化，不能把局部计时或外推写成通过。
