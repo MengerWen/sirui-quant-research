@@ -1,8 +1,12 @@
 """Verify research output contracts and export aggregates without order identifiers."""
 from __future__ import annotations
 import argparse
+import ast
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 import gzip
+import hashlib
+import inspect
 import json
 import os
 from pathlib import Path
@@ -160,11 +164,50 @@ def query_phases(root):
             'sql_first_byte_seconds','transfer_after_first_byte_seconds','parse_seconds','grouping_seconds')
     with (Path(root)/'queries.jsonl').open() as source:
         for line in source:
-            row=json.loads(line);key=tuple(row[k] for k in ('market','stage','date','table','status'))
+            row=json.loads(line);key=tuple(row[k] for k in ('market','stage','date','table'))+(row.get('status','unrecorded'),)
             counters=result.setdefault(key,Counter());counters.update({k:row.get(k,0) for k in fields})
             counters['max_completed_query_rows']=max(counters['max_completed_query_rows'],row.get('max_completed_query_rows',0))
             counters['max_completed_query_bytes']=max(counters['max_completed_query_bytes'],row.get('max_completed_query_bytes',0))
     return [dict(zip(('market','stage','date','table','status'),key))|dict(counters) for key,counters in sorted(result.items())]
+
+
+def contract_checkpoint_key(record):
+    validator=ast.dump(ast.parse(inspect.getsource(validate_contract_frame)),include_attributes=False)
+    identity=dict(schema='sse-v2-contract-checkpoint-v1',version=VERSION,seed=SEED,m=M,types=TYPES,
+        validator=validator,columns=CONTRACT_COLUMNS,
+        record={k:record[k] for k in ('market','date','alternative','identity','payloads','endpoint_streams')})
+    return hashlib.sha256(json.dumps(identity,sort_keys=True).encode()).hexdigest()
+
+
+def validate_contract_record(record,directory):
+    key=contract_checkpoint_key(record);checkpoint=Path(directory)/(key+'.json')
+    if checkpoint.exists():
+        cached=json.loads(checkpoint.read_text())
+        if cached['schema']!='sse-v2-contract-checkpoint-v1' or cached['identity']!=key:
+            raise ValueError('contract checkpoint identity differs')
+        def checked(item):
+            if sha(item['path'])!=item['sha256']:raise ValueError('final v2 payload checksum differs')
+        # 哈希读取释放 GIL；有界并行回读核对文件内容，无需再次展开抽样数组。
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            list(pool.map(checked,[*record['payloads'],*record['endpoint_streams']]))
+        return cached['result']
+    totals=Counter()
+    for item in record['payloads']:
+        if sha(item['path'])!=item['sha256']:raise ValueError('final v2 payload checksum differs')
+        frame=pd.read_parquet(item['path'],columns=CONTRACT_COLUMNS)
+        totals.update(validate_contract_frame(frame,record['identity']))
+    if {v['direction'] for v in record['endpoint_streams']}!={'lower','upper'}:
+        raise ValueError('both endpoint streams required')
+    for view in record['endpoint_streams']:
+        if sha(view['path'])!=view['sha256']:raise ValueError('endpoint stream catalog checksum differs')
+        catalog=json.loads(Path(view['path']).read_text())
+        if catalog['pages']!=record['payloads'] or catalog['identity']!=record['identity']:
+            raise ValueError('endpoint stream sources differ')
+        if view['direction']+'_flow_quantity' not in catalog['columns']:
+            raise ValueError('endpoint quantity column absent')
+    result=dict(market=record['market'],date=record['date'],alternative=record['alternative'],**totals)
+    write(checkpoint,dict(schema='sse-v2-contract-checkpoint-v1',identity=key,result=result))
+    return result
 
 
 def projection_costs(replay,base):
@@ -257,18 +300,7 @@ def run_evidence(root=ROOT,base=BASE):
         if {r['date'] for r in loaded[name]['days']}!=set(dates):raise ValueError('incomplete evidence: '+name)
     contracts=[]
     for record in estimates:
-        totals=Counter()
-        for item in record['payloads']:
-            if sha(item['path'])!=item['sha256']:raise ValueError('final v2 payload checksum differs')
-            f=pd.read_parquet(item['path'],columns=CONTRACT_COLUMNS)
-            totals.update(validate_contract_frame(f,record['identity']))
-        if {v['direction'] for v in record['endpoint_streams']}!={'lower','upper'}:raise ValueError('both endpoint streams required')
-        for view in record['endpoint_streams']:
-            if sha(view['path'])!=view['sha256']:raise ValueError('endpoint stream catalog checksum differs')
-            catalog=json.loads(Path(view['path']).read_text())
-            if catalog['pages']!=record['payloads'] or catalog['identity']!=record['identity']:raise ValueError('endpoint stream sources differ')
-            if view['direction']+'_flow_quantity' not in catalog['columns']:raise ValueError('endpoint quantity column absent')
-        contracts.append(dict(market=record['market'],date=record['date'],alternative=record['alternative'],**totals))
+        contracts.append(validate_contract_record(record,out/'contract-validation'))
         print(json.dumps(contracts[-1]),flush=True)
     archives=[dict(name=name,**archive_receipt(p,root,name+'.json.gz')) for name,p in sources.items()]
     for market in ('XSHE','XSHG'):

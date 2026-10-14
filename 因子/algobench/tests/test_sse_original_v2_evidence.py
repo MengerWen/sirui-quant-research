@@ -92,3 +92,35 @@ def test_zero_trade_window_uses_ashare_membership_of_a_reused_superset():
     r=m.zero_market_strata(order,set(),order.assign(seq=[2,4]),{})
     assert r['source_out_of_scope_window_orders']==1
     assert r['verified_zero_market']==r['zero_trade_observation_window']['orders']==1
+
+
+def test_query_phase_ledger_preserves_unknown_legacy_status(tmp_path):
+    m=module()
+    row=dict(market='XSHG',stage='snapshots',date='2024-01-02',table='snapshot',
+             query_count=1,bytes_read=100,read_rows=10,retained_rows=10,call_seconds=2.)
+    (tmp_path/'queries.jsonl').write_text('\n'.join(json.dumps(r) for r in [row,dict(row,status='complete'),dict(row,status='failed')]))
+    phases=m.query_phases(tmp_path)
+    assert {r['status'] for r in phases}=={'unrecorded','complete','failed'}
+    assert sum(r['query_count'] for r in phases)==3
+    assert sum(r['bytes_read'] for r in phases)==300
+
+
+def test_verified_contract_checkpoint_reuses_counts_and_checks_current_payload_bytes(tmp_path,monkeypatch):
+    m,f,identity=fixture()
+    f['date']='2026-01-05'
+    page=tmp_path/'orders.parquet';f.to_parquet(page,index=False)
+    payload=dict(path=str(page),sha256=m.sha(page))
+    views=[]
+    for direction in ['lower','upper']:
+        path=tmp_path/(direction+'.json')
+        path.write_text(json.dumps(dict(identity=identity,pages=[payload],columns=[direction+'_flow_quantity'])))
+        views.append(dict(direction=direction,path=str(path),sha256=m.sha(path)))
+    record=dict(market='XSHG',date='2026-01-05',alternative='sse_only',identity=identity,payloads=[payload],endpoint_streams=views)
+    expected=m.validate_contract_record(record,tmp_path/'validated')
+    assert expected['rows']==2
+    # 验证器与来源身份相同且当前文件哈希一致时，复用已核对的计数。
+    def no_decode(*args,**kwargs):raise AssertionError('validated payload must not decode again')
+    monkeypatch.setattr(m.pd,'read_parquet',no_decode)
+    assert m.validate_contract_record(record,tmp_path/'validated')==expected
+    page.write_bytes(b'corrupted')
+    with pytest.raises(ValueError,match='checksum differs'):m.validate_contract_record(record,tmp_path/'validated')
