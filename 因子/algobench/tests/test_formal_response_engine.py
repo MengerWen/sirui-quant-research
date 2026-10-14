@@ -18,6 +18,7 @@ from algobench.formal_primitives import sat, time_kernels
 from algobench.formal_response_engine import (
     ArrayLocalBestPairReducer,
     CancelColumnarLookup,
+    IntColumnarLookup,
     PairStockContext,
     ResponseBatchEvaluator,
     ResponseCandidateState,
@@ -49,6 +50,30 @@ from algobench.formal_response_engine import (
     upward_score_product_bound,
     update_best_response,
 )
+
+
+def test_integer_order_lookup_keeps_exact_large_keys_missing_and_shaped_queries():
+    from dataclasses import replace
+    keys = [2**63 - 1, 2**53 + 1, -(2**63), 9]
+    lookup = IntColumnarLookup.from_frame(pd.DataFrame({"order_id": keys, "score": [1., 2., 3., 4.]}),
+        key_column="order_id")
+    queries = np.asarray([[2**53 + 1, 2**53, 9], [-(2**63), 2**63 - 1, 9]], dtype=np.int64)
+    expected = np.asarray([[2, -1, 1], [0, 3, 1]], dtype=np.int64)
+    np.testing.assert_array_equal(lookup.positions(queries), expected)
+    np.testing.assert_array_equal(replace(lookup, key_index=None).positions(queries), expected)
+    assert lookup.positions(np.empty((0, 2), np.int64)).shape == (0, 2)
+    assert lookup.positions(np.asarray(9, np.int64)).shape == ()
+    assert lookup.position(2**53 + 1) == 2 and lookup.position(2**53) is None
+    assert not lookup.key_values.flags.writeable
+    assert lookup.retained_bytes() >= replace(lookup, key_index=None).retained_bytes()
+
+
+def test_integer_order_lookup_supports_empty_and_index_keyed_frames():
+    empty = IntColumnarLookup.from_frame(pd.DataFrame({"score": pd.Series(dtype=float)}))
+    np.testing.assert_array_equal(empty.positions(np.asarray([0, 2**63 - 1], np.int64)), [-1, -1])
+    assert empty.positions(np.asarray(0, np.int64)).item() == -1
+    indexed = IntColumnarLookup.from_frame(pd.DataFrame({"score": [1., 2.]}, index=[2**53 + 1, 7]))
+    np.testing.assert_array_equal(indexed.positions(np.asarray([7, 2**53 + 1, 2**53], np.int64)), [0, 1, -1])
 from algobench.formal_scorers import (
     _cancel_prestate_map,
     _lifecycle_by_order,

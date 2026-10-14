@@ -1831,6 +1831,7 @@ class IntColumnarLookup(Mapping[int, ColumnarRow]):
     key_values: np.ndarray
     columns: Mapping[str, np.ndarray]
     position_by_key: Mapping[int, int]
+    key_index: pd.Index | None = None
 
     @classmethod
     def from_frame(
@@ -1860,6 +1861,8 @@ class IntColumnarLookup(Mapping[int, ColumnarRow]):
                 for name in frame.columns
             }
         )
+        key_index = pd.Index(keys, copy=False)
+        key_index.get_indexer(keys[:1])
         return cls(
             key_values=keys,
             columns=columns,
@@ -1869,6 +1872,7 @@ class IntColumnarLookup(Mapping[int, ColumnarRow]):
                     for position, key in enumerate(keys)
                 }
             ),
+            key_index=key_index,
         )
 
     def position(self, key: int) -> int | None:
@@ -1881,6 +1885,8 @@ class IntColumnarLookup(Mapping[int, ColumnarRow]):
         flat_queries = queries.reshape(-1)
         if not len(flat_queries):
             return np.empty(queries.shape, dtype=np.int64)
+        if self.key_index is not None:
+            return self.key_index.get_indexer(flat_queries).reshape(queries.shape)
         run_start = np.empty(len(flat_queries), dtype=bool)
         run_start[0] = True
         if len(flat_queries) > 1:
@@ -1928,6 +1934,7 @@ class IntColumnarLookup(Mapping[int, ColumnarRow]):
             self.key_values.nbytes
             + sum(array.nbytes for array in self.columns.values())
             + len(self.position_by_key) * 32
+            + (self.key_index.memory_usage(deep=True) - self.key_values.nbytes if self.key_index is not None else 0)
         )
 
 
