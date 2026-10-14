@@ -61,11 +61,12 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row
             continue
         label = str(column)
         series = frame[column]
-        header = label.encode("utf-8") + b"\0" + str(series.dtype).encode("utf-8") + b"\0"
+        dtype = "object" if _arrow_int64_list(series) is not None else str(series.dtype)
+        header = label.encode("utf-8") + b"\0" + dtype.encode("utf-8") + b"\0"
         for values_digest, _, _, dtypes, _ in targets:
-            dtypes[label] = str(series.dtype)
+            dtypes[label] = dtype
             values_digest.update(header)
-        object_values = pd.api.types.is_object_dtype(series.dtype) or pd.api.types.is_string_dtype(series.dtype)
+        object_values = dtype == "object" or pd.api.types.is_string_dtype(series.dtype)
         block_rows = _OBJECT_HASH_BLOCK_ROWS if object_values else max(1, len(series))
         for start in range(0, len(series), block_rows):
             hashes = None if _column_hashes is None or column not in _column_hashes else _column_hashes[column][start:start+block_rows]
@@ -102,9 +103,27 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row
     } for name, (values_digest, null_digest, columns, dtypes, positions) in states.items()}
 
 
-def table_exactness_identities(table, projections: Mapping, *, column_hashes=None):
+def canonical_table_frame(table, *, arrow_int64_lists=False, use_threads=True):
+    """Keep int64 list buffers in Arrow while retaining the v1 pandas value contract."""
+    if not arrow_int64_lists:
+        return table.to_pandas(use_threads=use_threads)
+    import pyarrow as pa
+    def mapper(dtype):
+        return pd.ArrowDtype(dtype) if pa.types.is_list(dtype) and pa.types.is_int64(dtype.value_type) else None
+    return table.to_pandas(types_mapper=mapper, use_threads=use_threads)
+
+
+def _arrow_int64_list(series):
+    if not isinstance(series.dtype, pd.ArrowDtype):
+        return None
+    import pyarrow as pa
+    dtype = series.dtype.pyarrow_dtype
+    return series.array.__arrow_array__() if pa.types.is_list(dtype) and pa.types.is_int64(dtype.value_type) else None
+
+
+def table_exactness_identities(table, projections: Mapping, *, column_hashes=None, arrow_int64_lists=False):
     """Return the canonical pandas view and v1 identities of the same Arrow buffers."""
-    canonical = table.to_pandas()
+    canonical = canonical_table_frame(table, arrow_int64_lists=arrow_int64_lists)
     if column_hashes is not None:
         for name, values in column_hashes.items():
             if (name not in table.column_names or not isinstance(values, np.ndarray)
@@ -185,6 +204,9 @@ def dictionary_string_column_hashes(values, codes: np.ndarray) -> np.ndarray:
 
 
 def _hashable_series(series: pd.Series) -> pd.Series:
+    arrow = _arrow_int64_list(series)
+    if arrow is not None:
+        return _hashable_series(pd.Series(arrow.to_pandas(), index=series.index, name=series.name))
     if not (
         pd.api.types.is_object_dtype(series.dtype)
         or pd.api.types.is_string_dtype(series.dtype)
@@ -219,6 +241,16 @@ def _hashable_series(series: pd.Series) -> pd.Series:
 
 
 def _int64_array_column_hashes(series):
+    arrow = _arrow_int64_list(series)
+    if arrow is not None:
+        from .formal_numeric_cell_hash import int64_ragged_array_hashes
+        array = arrow.combine_chunks()
+        if array.null_count or array.values.null_count:
+            return None
+        offsets = array.offsets.to_numpy()
+        start, stop = int(offsets[0]), int(offsets[-1])
+        return int64_ragged_array_hashes(array.values.to_numpy()[start:stop], offsets - start,
+            np.arange(len(array), dtype=np.int64))
     if not len(series) or not isinstance(series.iloc[0], np.ndarray):
         return None
     from .formal_numeric_cell_hash import int64_ragged_array_hashes, prepare_numeric_cell_hash_kernel

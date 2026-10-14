@@ -207,7 +207,7 @@ def prepare_raw_bank_audit(kind, frame, *, date, code):
         code=constant_string_column_hashes(str(code).zfill(6), len(table)))
     canonical, identities = table_exactness_identities(table, dict(
         persisted=tuple(schema.names), evidence=evidence_columns),
-        column_hashes=column_hashes)
+        column_hashes=column_hashes, arrow_int64_lists=kind == "response_template_winners")
     return (PreparedRawBankAudit(kind, str(date), str(code).zfill(6), table,
             identities_sha256(identities["persisted"])),
         canonical.loc[:, evidence_columns], identities["evidence"])

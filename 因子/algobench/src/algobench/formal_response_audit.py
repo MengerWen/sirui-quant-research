@@ -286,6 +286,8 @@ def verify_response_winners(frame, summary, *, verify_identity=True):
     if np.any(replacement & invalid):
         raise ValueError("response winner violates an inner replacement gate")
     triggers = pa.array(frame.trigger_order_ids, type=pa.list_(pa.int64()))
+    if isinstance(triggers, pa.ChunkedArray):
+        triggers = triggers.combine_chunks()
     if triggers.null_count or triggers.values.null_count or _any_triggered(frame.old_order_id.to_numpy(dtype=np.int64),
             frame.response_order_id.to_numpy(dtype=np.int64), triggers.offsets.to_numpy(), triggers.values.to_numpy()):
         raise ValueError("response winner includes its own triggering order")

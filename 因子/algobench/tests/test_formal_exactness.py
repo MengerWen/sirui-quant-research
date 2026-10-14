@@ -11,6 +11,28 @@ from algobench.formal_exactness import (
 )
 
 
+@pytest.mark.parametrize("nullable", [False, True])
+@pytest.mark.parametrize("sliced", [False, True])
+def test_arrow_int64_lists_preserve_complete_v1_identities_for_chunks_and_slices(nullable, sliced):
+    import pyarrow as pa
+    from algobench.formal_exactness import canonical_table_frame, frame_exactness_identities
+    values = [[], [0], [2**63-1, -2**63], list(range(21)), [99, 2**54+1, 99], [-7]]
+    if nullable:
+        values[1] = None
+        values[4] = [99, None, 99]
+    arrays = [pa.array(values[:3], type=pa.list_(pa.int64())), pa.array(values[3:], type=pa.list_(pa.int64()))]
+    table = pa.table(dict(trigger_order_ids=pa.chunked_array(arrays), score=[0., -0., .5, .75, 1., None]))
+    if sliced:
+        table = table.slice(1, 4)
+    expected = table.to_pandas()
+    actual = canonical_table_frame(table, arrow_int64_lists=True)
+    assert isinstance(actual.trigger_order_ids.dtype, pd.ArrowDtype)
+    projections = dict(full=tuple(expected.columns), lists=("trigger_order_ids",))
+    positions = dict(lists=np.arange(0, len(actual), 2, dtype=np.int64))
+    assert frame_exactness_identities(actual, projections, row_positions=positions) == frame_exactness_identities(
+        expected, projections, row_positions=positions)
+
+
 @pytest.mark.parametrize("dtype", [np.int8, np.int64, np.uint64])
 @pytest.mark.parametrize("length", [0, 19, 32817])
 def test_owned_dictionary_hashes_preserve_unicode_empty_tokens_and_row_projections(dtype, length):

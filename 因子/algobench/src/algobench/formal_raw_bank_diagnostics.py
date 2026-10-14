@@ -15,6 +15,7 @@ def _verify_order_audit_component(job):
     from .formal_f63_scale_audit import verify_scale_audit
     from .formal_response_audit import verify_response_winners
     from .formal_raw_bank_startup import file_identity
+    from .formal_exactness import canonical_table_frame
 
     started = perf_counter()
     kind, name, path, digest, entries, stocks, day, publisher, staging_root, byte_limit, expected_size = job
@@ -31,7 +32,8 @@ def _verify_order_audit_component(job):
         if expected_size is not None and size != expected_size:
             raise ValueError("published bucket byte size differs from committed metadata")
         readback = perf_counter()
-        frame = pq.ParquetFile(source).read(use_threads=False).to_pandas(use_threads=False)
+        frame = canonical_table_frame(pq.ParquetFile(source).read(use_threads=False),
+            arrow_int64_lists=kind == "response_template_winners", use_threads=False)
         decoded = perf_counter()
         if len(frame) and set(frame["date"]) != {day}:
             raise ValueError("order audit date differs from the committed factor day")
