@@ -15,6 +15,7 @@ from algobench.formal_pair_reducers import (
     PairReducerSink,
     PairReductionPlan,
     PairScoreSignature,
+    PAIR_REDUCER_STREAM_COLUMNS,
     _bounded_merge_offsets_impl,
     _bounded_split_offsets_impl,
     _bounded_state_update_impl,
@@ -404,6 +405,47 @@ def test_local_group_and_burst_reducers_match_store_reference_across_batches(tmp
             "response_seconds",
         )
     )
+
+
+@pytest.mark.parametrize("sequence", ["seq_cancel_first", "seq_replace_first", "seq_both"])
+def test_columnar_reducers_read_required_fields_and_match_full_schema(tmp_path, monkeypatch, sequence):
+    lifecycle, prestate, store, _ = _store(tmp_path, replacements=5, include_groups=True)
+    params = replace(PARAMS, sequence=sequence)
+    plan = PairReductionPlan.from_parameter_specs(
+        [(name, params) for name in ("soft_repost", "split_reallocation", "merge_reallocation", "cancel_repost_burst")]
+    )
+    reference = PairReducerSink(plan)
+    for batch in store.iter_record_batches():
+        reference.consume(batch)
+    reference.finish(stats=store.stats)
+    allowed = set(PAIR_REDUCER_STREAM_COLUMNS) | {
+        "abs_delta_t_seconds", "abs_delta_event_count",
+        "abs_log_qty_ratio_cancelled", "abs_log_qty_ratio_residual",
+    }
+    original_array = PairCandidateBatchView.array
+    def required_array(view, column):
+        assert column in allowed
+        return original_array(view, column)
+    monkeypatch.setattr(PairCandidateBatchView, "array", required_array)
+    actual = PairReducerSink(plan, response_execution_mode="optimized")
+    actual.bind_context(_artifacts(lifecycle, prestate, store))
+    for batch in store.iter_record_batches():
+        assert set(PAIR_CANDIDATE_BASE_COLUMNS) <= set(batch.schema.names)
+        actual.consume(batch)
+    actual.finish(stats=store.stats)
+    assert actual.result is not None and reference.result is not None
+    for signature, frame in actual.result.local_best.items():
+        expected = reference.result.local_best[signature]
+        assert_frame_equal(frame.reset_index(drop=True), expected[list(frame.columns)].reset_index(drop=True),
+                           check_exact=True, check_dtype=False)
+    for name in ("split_groups", "merge_groups"):
+        groups, expected = getattr(actual.result, name), getattr(reference.result, name)
+        assert groups.keys() == expected.keys()
+        for spec, frames in groups.items():
+            assert frames.keys() == expected[spec].keys()
+            for key, frame in frames.items():
+                assert_frame_equal(frame, expected[spec][key], check_exact=True, check_dtype=False)
+    assert actual.result.burst_evidence == reference.result.burst_evidence
 
 
 def test_local_reducer_retained_bytes_do_not_grow_with_edges_for_fixed_anchor(tmp_path):

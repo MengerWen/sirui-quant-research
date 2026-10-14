@@ -2043,6 +2043,13 @@ class PairReducerSink:
         ] = {}
         base_cancel_anchor_positions: np.ndarray | None = None
         base_sequence_values: np.ndarray | None = None
+        frame_signatures = {
+            signature
+            for signature, reducer in self.locals.items()
+            if isinstance(reducer, LocalBestPairReducer)
+        }
+        frame_signatures.update(spec.signature for spec in self._transforms)
+        frame_sequences = {signature.sequence for signature in frame_signatures}
         if isinstance(self._pair_stock_context, PairStockContext):
             base_cancel_anchor_positions = _readonly_array(
                 self._pair_stock_context.cancel_prestate.positions(
@@ -2062,6 +2069,7 @@ class PairReducerSink:
                 projection = self._project_view_sequence(
                     view,
                     signature.sequence,
+                    retain_full_schema=signature.sequence in frame_sequences,
                 )
                 projected_by_sequence[signature.sequence] = projection
             arrays = self._score_view_signature_arrays(
@@ -2116,16 +2124,6 @@ class PairReducerSink:
             collector.consume(scored_arrays_by_signature[spec.signature])
         if self._bbo_inputs is not None:
             self._bbo_inputs.clear_batch()
-        frame_signatures: set[PairScoreSignature] = set()
-        frame_signatures.update(
-            signature
-            for signature, reducer in self.locals.items()
-            if isinstance(reducer, LocalBestPairReducer)
-        )
-        frame_signatures.update(
-            spec.signature
-            for spec in self._transforms
-        )
         scored_by_signature = {
             signature: _scored_pair_arrays_frame(
                 scored_arrays_by_signature[signature],
@@ -2917,6 +2915,8 @@ class PairReducerSink:
         self,
         view: PairCandidateBatchView,
         sequence_name: str,
+        *,
+        retain_full_schema: bool = True,
     ) -> Mapping[str, np.ndarray]:
         sequence = sequence_name.removeprefix("seq_")
         allowed = (
@@ -2938,7 +2938,7 @@ class PairReducerSink:
         select_all = bool(np.all(mask))
         base_columns = (
             PAIR_CANDIDATE_BASE_COLUMNS
-            if set(PAIR_CANDIDATE_BASE_COLUMNS).issubset(
+            if retain_full_schema and set(PAIR_CANDIDATE_BASE_COLUMNS).issubset(
                 view.column_names
             )
             else PAIR_REDUCER_STREAM_COLUMNS
