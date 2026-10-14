@@ -44,7 +44,7 @@ DAY = "2024-01-02"
 
 
 @pytest.mark.parametrize("publication_workers", [4, 8, 16])
-def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(short_tmp_path, publication_workers):
+def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(short_tmp_path, publication_workers, monkeypatch):
     from test_formal_f63_scale_audit import example as scale_example
     scale_frame, scale_audit = scale_example("U")
     from test_formal_response_audit import example as response_example
@@ -109,7 +109,19 @@ def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(
         directional_maxima={"all": audit}), f40_matching=[dict(matched_edge_count=1)], f63_scale_comparison=scale_audit,
         response_template_winners=response_audit)
     manifest = dict(date=DAY, factor_window_token="win_0930_0935", stock_proxy_bank_telemetry=[stock])
+    import pickle
+    import algobench.formal_raw_bank_diagnostics as diagnostics
+    original_verify = diagnostics._verify_order_audit_component
+    job_sizes = []
+    stock["f40_matching"][0]["candidate_description"] = "x" * 2_000_000
+    def measured_verify(job):
+        job_sizes.append(len(pickle.dumps(job)))
+        return original_verify(job)
+    monkeypatch.setattr(diagnostics, "_verify_order_audit_component", measured_verify)
     verified = verify_published_order_audits(root, manifest)
+    assert max(job_sizes) < 50_000
+    assert len(stock["f40_matching"][0]["candidate_description"]) == 2_000_000
+    monkeypatch.setattr(diagnostics, "_verify_order_audit_component", original_verify)
     assert verified["row_counts"] == dict(raw_consensus_orders=3, f40_matching_edges=1, f63_scale_comparison=2,
         response_template_winners=len(response_frame))
     parallel = verify_published_order_audits(root, manifest, workers=2)

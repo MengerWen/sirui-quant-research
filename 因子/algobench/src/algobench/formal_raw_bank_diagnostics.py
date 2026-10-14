@@ -105,8 +105,13 @@ def verify_published_order_audits(output_root, manifest, *, workers=1, object_pu
         bucket = int(name.split("__", 1)[1])
         selected = {code: entry for code, entry in entries[kind].items() if entry["bucket"] == bucket}
         evidence = {code: {fields[kind]: stocks[code][fields[kind]]} for code in selected if code in stocks}
+        if kind == "f40_matching_edges":
+            evidence = {code: {"f40_matching": [dict(matched_edge_count=rows[0]["matched_edge_count"])]
+                if len(rows) == 1 else rows} for code, stock in evidence.items()
+                for rows in (stock["f40_matching"],)}
+        row_counts = {code: dict(row_count=entry["row_count"]) for code, entry in selected.items()}
         jobs.append((kind, name, path, published_hashes[name] if published_hashes else None,
-                     selected, evidence, manifest["date"], object_publication, staging_root, maximum_component_bytes,
+                     row_counts, evidence, manifest["date"], object_publication, staging_root, maximum_component_bytes,
                      component_sizes[name] if object_publication else None))
     if workers == 1:
         results = list(map(_verify_order_audit_component, jobs))
