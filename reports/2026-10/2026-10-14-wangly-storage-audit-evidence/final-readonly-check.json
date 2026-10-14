@@ -1,0 +1,20 @@
+{
+  "utc": "2026-10-14T13:51:03.573145+00:00",
+  "audit_helpers": [],
+  "mc_pids": [],
+  "quota_s": {
+    "exit": 0,
+    "stdout": "Disk quotas for user wangly (uid 1007): \n     Filesystem   space   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2   3424M   9766M   9766M           41826       0       0        \n",
+    "stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n"
+  },
+  "server_head": {
+    "exit": 0,
+    "stdout": "b7e30afd0d44440bb4bfef33aeb76ffab6f935be\n",
+    "stderr": ""
+  },
+  "server_dirty": {
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+}

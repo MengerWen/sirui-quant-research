@@ -1,0 +1,4446 @@
+{
+  "account": "wangly",
+  "bucket": "wangly",
+  "scope_prefixes": [
+    "outputs/sirui/acceptance/",
+    "outputs/sirui/algobench/",
+    "outputs/sirui/cleanup-archives/",
+    "outputs/sirui/code-archives/",
+    "outputs/sirui/diagnostics/",
+    "outputs/sirui/doris-query-shapes-20261009T071158Z/",
+    "outputs/sirui/environment/",
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/",
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/",
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/",
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/",
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/",
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-b55d89e2d1b3-20260905T113108Z/",
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/",
+    "outputs/sirui/storage-cleanup/",
+    "outputs/sirui/published/acceptance/",
+    "outputs/sirui/published/c7-exact-depth-pattern/",
+    "outputs/sirui/published/calibration-storage-cleanup/",
+    "outputs/sirui/published/grouped-calibration-precheck/",
+    "outputs/sirui/published/grouped-kernel-calibration/",
+    "outputs/sirui/published/grouped-kernel-parameter-table/",
+    "outputs/sirui/published/label-soft-compression-c/",
+    "outputs/sirui/published/mechanical-cancel-prescreen/",
+    "outputs/sirui/published/old-factor-binding-regression/",
+    "outputs/sirui/published/old-factor-readiness-grouped-v1/",
+    "outputs/sirui/published/open5m-cancel-phase-2024-2026q2/",
+    "outputs/sirui/published/open5m-cancel-phase-directions/",
+    "outputs/sirui/published/open5m-depth-match/",
+    "outputs/sirui/published/open5m-order-qty-distribution-canary/",
+    "outputs/sirui/published/open5m-order-qty-distribution-preflight/",
+    "outputs/sirui/published/open5m-order-qty-distribution/",
+    "outputs/sirui/published/structural-calibration-grouped-v1/",
+    "outputs/sirui/published/szse-model328-factor-bank/",
+    "outputs/sirui/published/c33-cross-stock-prescreen/",
+    "scratch/sirui/c7-exact-depth-pattern/",
+    "scratch/sirui/grouped-kernel-calibration/",
+    "scratch/sirui/grouped-kernel-parameter-table/",
+    "scratch/sirui/guard-tmp/",
+    "scratch/sirui/locks/",
+    "scratch/sirui/mechanical-cancel-prescreen/",
+    "scratch/sirui/old-factor-binding-regression/",
+    "scratch/sirui/open5m-cancel-phase-2024-2026q2-e4f11f940374-20260905T122117Z/",
+    "scratch/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/",
+    "scratch/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/",
+    "scratch/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/",
+    "scratch/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/",
+    "scratch/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/",
+    "scratch/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/",
+    "scratch/sirui/open5m-cancel-phase-directions/",
+    "scratch/sirui/open5m-depth-match/",
+    "scratch/sirui/open5m-order-qty-distribution/",
+    "scratch/sirui/structural-calibration-grouped-v1/",
+    "scratch/sirui/szse-model328-factor-bank/"
+  ],
+  "scope_prefix_count": 53,
+  "complete_prefix_count": 43,
+  "incomplete_prefixes": [
+    "outputs/sirui/algobench/",
+    "outputs/sirui/published/c7-exact-depth-pattern/",
+    "outputs/sirui/published/grouped-calibration-precheck/",
+    "outputs/sirui/published/mechanical-cancel-prescreen/",
+    "outputs/sirui/published/open5m-cancel-phase-2024-2026q2/",
+    "outputs/sirui/published/open5m-cancel-phase-directions/",
+    "outputs/sirui/published/open5m-depth-match/",
+    "outputs/sirui/published/open5m-order-qty-distribution/",
+    "outputs/sirui/published/structural-calibration-grouped-v1/",
+    "outputs/sirui/published/szse-model328-factor-bank/"
+  ],
+  "results": [
+    {
+      "prefix": "outputs/sirui/acceptance/",
+      "logical_bytes": 33842,
+      "objects": 50,
+      "pages": 1,
+      "complete": true,
+      "error": null,
+      "seconds": 3.321,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "mechanical-cancel-history": {
+          "bytes": 33842,
+          "objects": 49
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/acceptance/mechanical-cancel-history/history-20240102-20260630-5c17a7db6b54-20260910T031937Z/attempts/r04/guard_manifest.json",
+          "bytes": 5822,
+          "etag": "\"f3e270ac90d6a702ddaa849db01238ec\"",
+          "mtime": "2026-09-10T17:10:42.026000+00:00"
+        },
+        {
+          "key": "outputs/sirui/acceptance/mechanical-cancel-history/history-20240102-20260630-5c17a7db6b54-20260910T031937Z/attempts/r03/guard_manifest.json",
+          "bytes": 5573,
+          "etag": "\"68d25c206f4668de29ad2feb94e6a329\"",
+          "mtime": "2026-09-10T16:56:38.024000+00:00"
+        },
+        {
+          "key": "outputs/sirui/acceptance/mechanical-cancel-history/history-20240102-20260630-5c17a7db6b54-20260910T031937Z/guard_manifest.json",
+          "bytes": 4718,
+          "etag": "\"3c946dd65b1865ece57c83abbb1c9980\"",
+          "mtime": "2026-09-10T16:39:35.782000+00:00"
+        },
+        {
+          "key": "outputs/sirui/acceptance/mechanical-cancel-history/history-20240102-20260630-5c17a7db6b54-20260910T031937Z/attempts/r02/guard_manifest.json",
+          "bytes": 4646,
+          "etag": "\"25cb79022d42548ac5404f24cdeb4675\"",
+          "mtime": "2026-09-10T16:43:19.479000+00:00"
+        },
+        {
+          "key": "outputs/sirui/acceptance/mechanical-cancel-history/history-20240102-20260630-5c17a7db6b54-20260910T031937Z/attempts/r04/launcher.sh",
+          "bytes": 1758,
+          "etag": "\"9ca768b02e5d41feb9c2eb3e59a8b3c4\"",
+          "mtime": "2026-09-10T17:02:42.293000+00:00"
+        },
+        {
+          "key": "outputs/sirui/acceptance/mechanical-cancel-history/history-20240102-20260630-5c17a7db6b54-20260910T031937Z/attempts/r02/launcher.sh",
+          "bytes": 1557,
+          "etag": "\"68ed15eec7f6d3546d02d94e49354c48\"",
+          "mtime": "2026-09-10T16:42:14.249000+00:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/algobench/",
+      "logical_bytes": 115812938,
+      "objects": 200,
+      "pages": 2,
+      "complete": false,
+      "error": "ReadTimeoutError",
+      "seconds": 78.622,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "anchors": {
+          "bytes": 115812938,
+          "objects": 199
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/algobench/anchors/raw/reference/daily_price/year=2025/month=12/daily_price__2025-12-01_2025-12-31__xshe_all.parquet",
+          "bytes": 1858823,
+          "etag": "\"fa3ed42a29fc732cb432112cc6e8cd6b\"",
+          "mtime": "2026-09-04T13:42:28.310000+00:00"
+        },
+        {
+          "key": "outputs/sirui/algobench/anchors/raw/reference/daily_price/year=2025/month=07/daily_price__2025-07-01_2025-07-31__xshe_all.parquet",
+          "bytes": 1826680,
+          "etag": "\"da16de3c08387bac4339052f2a7669b4\"",
+          "mtime": "2026-09-04T13:41:55.776000+00:00"
+        },
+        {
+          "key": "outputs/sirui/algobench/anchors/raw/reference/daily_price/year=2026/month=03/daily_price__2026-03-01_2026-03-31__xshe_all.parquet",
+          "bytes": 1816947,
+          "etag": "\"86cb952d91578a8e39006bb6ba0e16e9\"",
+          "mtime": "2026-09-04T13:42:46.926000+00:00"
+        },
+        {
+          "key": "outputs/sirui/algobench/anchors/raw/reference/daily_price/year=2025/month=09/daily_price__2025-09-01_2025-09-30__xshe_all.parquet",
+          "bytes": 1799171,
+          "etag": "\"3991f3793bed4036674f7ddf5abf166b\"",
+          "mtime": "2026-09-04T13:42:09.427000+00:00"
+        },
+        {
+          "key": "outputs/sirui/algobench/anchors/raw/reference/daily_price/year=2026/month=06/daily_price__2026-06-01_2026-06-30__xshe_all.parquet",
+          "bytes": 1763826,
+          "etag": "\"6727976fec53b63780909e17cdadf6c4\"",
+          "mtime": "2026-09-04T13:43:05.678000+00:00"
+        },
+        {
+          "key": "outputs/sirui/algobench/anchors/raw/reference/daily_price/year=2026/month=04/daily_price__2026-04-01_2026-04-30__xshe_all.parquet",
+          "bytes": 1743009,
+          "etag": "\"18c96a9bf08fc121b6a72d467786a675\"",
+          "mtime": "2026-09-04T13:42:53.673000+00:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/cleanup-archives/",
+      "logical_bytes": 635705545,
+      "objects": 72,
+      "pages": 1,
+      "complete": true,
+      "error": null,
+      "seconds": 4.178,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "calibration-hot-20261010T1335Z": {
+          "bytes": 177312110,
+          "objects": 6
+        },
+        "grouped-calibration-20261009T150304Z": {
+          "bytes": 172979039,
+          "objects": 6
+        },
+        "terminal-601d-20261012T0157Z": {
+          "bytes": 285414396,
+          "objects": 59
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/cleanup-archives/terminal-601d-20261012T0157Z/hot-files.tar.gz",
+          "bytes": 272056845,
+          "etag": "\"9454a8d2b65e92e8e24b9ff3017a1551-25\"",
+          "mtime": "2026-10-12T02:16:09.099000+00:00"
+        },
+        {
+          "key": "outputs/sirui/cleanup-archives/grouped-calibration-20261009T150304Z/trials.tar.gz",
+          "bytes": 172762686,
+          "etag": "\"141dc445edd76a94a734044d92603df4-16\"",
+          "mtime": "2026-10-09T15:03:32.966000+00:00"
+        },
+        {
+          "key": "outputs/sirui/cleanup-archives/calibration-hot-20261010T1335Z/hot-files.tar.gz",
+          "bytes": 171140805,
+          "etag": "\"8e456ffd02e4f392aca83947bb7d6b6e-16\"",
+          "mtime": "2026-10-10T13:41:36.471000+00:00"
+        },
+        {
+          "key": "outputs/sirui/cleanup-archives/terminal-601d-20261012T0157Z/plan.json.gz",
+          "bytes": 13082847,
+          "etag": "\"2bc3b73c3e7c2df3013c5b835c035f22-1\"",
+          "mtime": "2026-10-12T02:22:44.661000+00:00"
+        },
+        {
+          "key": "outputs/sirui/cleanup-archives/calibration-hot-20261010T1335Z/cleanup-receipt.json",
+          "bytes": 3086540,
+          "etag": "\"621c1ac86f1a3d2b014cb08421cbec04\"",
+          "mtime": "2026-10-10T13:43:15.238000+00:00"
+        },
+        {
+          "key": "outputs/sirui/cleanup-archives/calibration-hot-20261010T1335Z/manifest.json",
+          "bytes": 3084224,
+          "etag": "\"33af7ddfcae4bfde19960fec4e8141f7\"",
+          "mtime": "2026-10-10T13:41:50.969000+00:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/code-archives/",
+      "objects": 6,
+      "logical_bytes": 193881999,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 6.693,
+      "groups": {
+        "2026-10-08": {
+          "bytes": 193881999,
+          "objects": 6
+        }
+      },
+      "largest": [
+        {
+          "key": "2026-10-08/wangly-runtime-7cde26b8e664/source.tar.gz",
+          "bytes": 105271001,
+          "mtime": "2026-10-08T18:32:31.991+08:00"
+        },
+        {
+          "key": "2026-10-08/wangly-history/history.bundle",
+          "bytes": 87037023,
+          "mtime": "2026-10-08T18:32:24.764+08:00"
+        },
+        {
+          "key": "2026-10-08/wangly-runtime-7cde26b8e664/manifest.json",
+          "bytes": 1572271,
+          "mtime": "2026-10-08T18:32:33.244+08:00"
+        },
+        {
+          "key": "2026-10-08/wangly-history/manifest.json",
+          "bytes": 970,
+          "mtime": "2026-10-08T18:32:27.015+08:00"
+        },
+        {
+          "key": "2026-10-08/wangly-runtime-7cde26b8e664/RESTORE.md",
+          "bytes": 446,
+          "mtime": "2026-10-08T18:32:33.301+08:00"
+        },
+        {
+          "key": "2026-10-08/wangly-history/RESTORE.md",
+          "bytes": 288,
+          "mtime": "2026-10-08T18:32:27.055+08:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/diagnostics/",
+      "objects": 8,
+      "logical_bytes": 3615,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 6.285,
+      "groups": {
+        "2026-09-06-label-performance": {
+          "bytes": 3615,
+          "objects": 8
+        }
+      },
+      "largest": [
+        {
+          "key": "2026-09-06-label-performance/io-probe-1788673086900565469.json",
+          "bytes": 1256,
+          "mtime": "2026-09-06T13:38:06.904+08:00"
+        },
+        {
+          "key": "2026-09-06-label-performance/sized-probe-1788673143297421424.json",
+          "bytes": 1165,
+          "mtime": "2026-09-06T13:39:03.301+08:00"
+        },
+        {
+          "key": "2026-09-06-label-performance/consumer-probe-1788673266124688235.json",
+          "bytes": 805,
+          "mtime": "2026-09-06T13:41:06.129+08:00"
+        },
+        {
+          "key": "2026-09-06-label-performance/evaluator-contract-probe.json",
+          "bytes": 389,
+          "mtime": "2026-09-06T13:42:12.41+08:00"
+        },
+        {
+          "key": "2026-09-06-label-performance/.consumer-progress-1788673264707943071.jsonl.lock",
+          "bytes": 0,
+          "mtime": "2026-09-06T13:41:05.276+08:00"
+        },
+        {
+          "key": "2026-09-06-label-performance/.probe-1788673086484603814.jsonl.lock",
+          "bytes": 0,
+          "mtime": "2026-09-06T13:38:06.507+08:00"
+        },
+        {
+          "key": "2026-09-06-label-performance/.s3fs_large-1788673128379669665.jsonl.lock",
+          "bytes": 0,
+          "mtime": "2026-09-06T13:38:48.844+08:00"
+        },
+        {
+          "key": "2026-09-06-label-performance/.s3fs_small-1788673126846402046.jsonl.lock",
+          "bytes": 0,
+          "mtime": "2026-09-06T13:38:46.912+08:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/doris-query-shapes-20261009T071158Z/",
+      "logical_bytes": 240904,
+      "objects": 75,
+      "pages": 1,
+      "complete": true,
+      "error": null,
+      "seconds": 5.386,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "RESULT.json": {
+          "bytes": 9849,
+          "objects": 1
+        },
+        "SUMMARY.md": {
+          "bytes": 2262,
+          "objects": 1
+        },
+        "queries.jsonl": {
+          "bytes": 35897,
+          "objects": 1
+        },
+        "sql": {
+          "bytes": 192896,
+          "objects": 71
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/doris-query-shapes-20261009T071158Z/queries.jsonl",
+          "bytes": 35897,
+          "etag": "\"8814c98bc393ccfd1bf9cb222c8a4ead\"",
+          "mtime": "2026-10-09T07:15:31.615000+00:00"
+        },
+        {
+          "key": "outputs/sirui/doris-query-shapes-20261009T071158Z/sql/2025-04-02-legacy-cancel-shard0.sql",
+          "bytes": 28911,
+          "etag": "\"f303ca17013bc1cd710efb8194c804de\"",
+          "mtime": "2026-10-09T07:12:46.242000+00:00"
+        },
+        {
+          "key": "outputs/sirui/doris-query-shapes-20261009T071158Z/sql/2024-12-30-legacy-cancel-shard0.sql",
+          "bytes": 28761,
+          "etag": "\"4b0224601dd078addd4b13d30d413857\"",
+          "mtime": "2026-10-09T07:15:15.115000+00:00"
+        },
+        {
+          "key": "outputs/sirui/doris-query-shapes-20261009T071158Z/sql/2025-04-02-legacy-order-shard0.sql",
+          "bytes": 14624,
+          "etag": "\"e8208161ca17b745218c58ada1f51419\"",
+          "mtime": "2026-10-09T07:12:27.800000+00:00"
+        },
+        {
+          "key": "outputs/sirui/doris-query-shapes-20261009T071158Z/sql/2025-04-02-legacy-order-shard1.sql",
+          "bytes": 14614,
+          "etag": "\"39a1c7663468f7f977be6bd5ba66fb00\"",
+          "mtime": "2026-10-09T07:12:34.125000+00:00"
+        },
+        {
+          "key": "outputs/sirui/doris-query-shapes-20261009T071158Z/sql/2025-04-02-legacy-trade-shard0.sql",
+          "bytes": 14612,
+          "etag": "\"7d6f46670b14c82a8521e365e70dc6b8\"",
+          "mtime": "2026-10-09T07:12:37.788000+00:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/environment/",
+      "logical_bytes": 5001419,
+      "objects": 30,
+      "pages": 1,
+      "complete": true,
+      "error": null,
+      "seconds": 3.22,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "shared-py314": {
+          "bytes": 5001419,
+          "objects": 29
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/environment/shared-py314/9ae33fc3414192bb66a5c7336731d1ceeb2ec555/PIP_INSPECT.json",
+          "bytes": 1262409,
+          "etag": "\"8914b6b734f7fb7a972031aa56609c1b\"",
+          "mtime": "2026-09-06T08:36:23.021000+00:00"
+        },
+        {
+          "key": "outputs/sirui/environment/shared-py314/a96ac59535a0101b476bff66c9828e6a50d2e9e9/PIP_INSPECT.json",
+          "bytes": 1229503,
+          "etag": "\"f0db5d7b21e0ac82b0413ff31b7bec06\"",
+          "mtime": "2026-09-04T12:08:02.699000+00:00"
+        },
+        {
+          "key": "outputs/sirui/environment/shared-py314/567bbb037e5b83065419ce58936f11ef953f93fa/PIP_INSPECT.json",
+          "bytes": 1226238,
+          "etag": "\"3de5357a5142045948ce69761489e9da\"",
+          "mtime": "2026-09-04T12:30:10.936000+00:00"
+        },
+        {
+          "key": "outputs/sirui/environment/shared-py314/63f9b8749d0b7af9462a1c176ba5a8ed72e5a07d/PIP_INSPECT.json",
+          "bytes": 1226238,
+          "etag": "\"3de5357a5142045948ce69761489e9da\"",
+          "mtime": "2026-09-04T12:23:27.454000+00:00"
+        },
+        {
+          "key": "outputs/sirui/environment/shared-py314/9ae33fc3414192bb66a5c7336731d1ceeb2ec555/PIP_LIST.json",
+          "bytes": 5548,
+          "etag": "\"4cffa113c42cb5b1aa5667279f4b4edf\"",
+          "mtime": "2026-09-06T08:36:20.596000+00:00"
+        },
+        {
+          "key": "outputs/sirui/environment/shared-py314/a96ac59535a0101b476bff66c9828e6a50d2e9e9/PIP_LIST.json",
+          "bytes": 5507,
+          "etag": "\"c3eb0e33ef59f79263f0016214abf0be\"",
+          "mtime": "2026-09-04T12:08:00.328000+00:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/",
+      "objects": 21,
+      "logical_bytes": 917398,
+      "complete": true,
+      "pages": 1,
+      "error": null,
+      "seconds": 9.276,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "CANCEL_PHASE_BENCHMARK_RESULT.json": {
+          "bytes": 4107,
+          "objects": 1
+        },
+        "evidence": {
+          "bytes": 1354,
+          "objects": 2
+        },
+        "formal.log": {
+          "bytes": 186,
+          "objects": 1
+        },
+        "guard_manifest.json": {
+          "bytes": 5356,
+          "objects": 1
+        },
+        "guard_manifest.path": {
+          "bytes": 146,
+          "objects": 1
+        },
+        "hot_root.txt": {
+          "bytes": 32,
+          "objects": 1
+        },
+        "launcher.log": {
+          "bytes": 474,
+          "objects": 1
+        },
+        "launcher.pid": {
+          "bytes": 8,
+          "objects": 1
+        },
+        "launcher.sh": {
+          "bytes": 2080,
+          "objects": 1
+        },
+        "panel": {
+          "bytes": 903540,
+          "objects": 9
+        },
+        "progress.json": {
+          "bytes": 115,
+          "objects": 1
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/panel/days/2026-06-30/factors.parquet",
+          "bytes": 713308,
+          "mtime": "2026-09-05T12:01:46.261000+00:00",
+          "etag": "\"483dadc6f02e7371e722a54b56535e55\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/panel/days/2026-06-30/diagnostics.parquet",
+          "bytes": 131538,
+          "mtime": "2026-09-05T12:01:46.221000+00:00",
+          "etag": "\"0adf4c607922b9df51ae23f80422eccb\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/panel/days/2026-06-30/manifest.json",
+          "bytes": 54819,
+          "mtime": "2026-09-05T12:01:46.272000+00:00",
+          "etag": "\"99de8acd00ec8964b1738b26dc9f516c\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/guard_manifest.json",
+          "bytes": 5356,
+          "mtime": "2026-09-05T12:01:47.304000+00:00",
+          "etag": "\"1a9cf8655c987d73c0a596bb256279c1\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/CANCEL_PHASE_BENCHMARK_RESULT.json",
+          "bytes": 4107,
+          "mtime": "2026-09-05T12:12:28.121000+00:00",
+          "etag": "\"28ade37bd45dc7b7d53b949f6502797b\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/panel/run_manifest.json",
+          "bytes": 3168,
+          "mtime": "2026-09-05T12:01:46.447000+00:00",
+          "etag": "\"caff897bdd3f0722c3f3bce017b6b979\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/launcher.sh",
+          "bytes": 2080,
+          "mtime": "2026-09-05T12:01:02.820000+00:00",
+          "etag": "\"f822cf5211c4d2db43da1f4b4dac82ad\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/evidence/SHA256SUMS",
+          "bytes": 1354,
+          "mtime": "2026-09-05T12:12:28.238000+00:00",
+          "etag": "\"11ce370cc1888c473803a66abf43fca7\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/panel/days/2026-06-30/telemetry.json",
+          "bytes": 615,
+          "mtime": "2026-09-05T12:01:46.299000+00:00",
+          "etag": "\"b2dd23d0b7efc21abcc4c65c22f6c42f\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/launcher.log",
+          "bytes": 474,
+          "mtime": "2026-09-05T12:01:49.911000+00:00",
+          "etag": "\"129f5186569313b0c1c6d2aa223d84d7\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/formal.log",
+          "bytes": 186,
+          "mtime": "2026-09-05T12:01:47.046000+00:00",
+          "etag": "\"ee55170a6952e9443d7c1e1f83abfc37\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/guard_manifest.path",
+          "bytes": 146,
+          "mtime": "2026-09-05T12:01:47.216000+00:00",
+          "etag": "\"16a7849eb868535a7423e16cc93a403c\""
+        }
+      ],
+      "largest_leaf_names": [
+        {
+          "name": "factors.parquet",
+          "bytes": 713308,
+          "objects": 1
+        },
+        {
+          "name": "diagnostics.parquet",
+          "bytes": 131538,
+          "objects": 1
+        },
+        {
+          "name": "manifest.json",
+          "bytes": 54819,
+          "objects": 1
+        },
+        {
+          "name": "guard_manifest.json",
+          "bytes": 5356,
+          "objects": 1
+        },
+        {
+          "name": "CANCEL_PHASE_BENCHMARK_RESULT.json",
+          "bytes": 4107,
+          "objects": 1
+        },
+        {
+          "name": "run_manifest.json",
+          "bytes": 3168,
+          "objects": 1
+        },
+        {
+          "name": "launcher.sh",
+          "bytes": 2080,
+          "objects": 1
+        },
+        {
+          "name": "SHA256SUMS",
+          "bytes": 1354,
+          "objects": 1
+        },
+        {
+          "name": "telemetry.json",
+          "bytes": 615,
+          "objects": 1
+        },
+        {
+          "name": "launcher.log",
+          "bytes": 474,
+          "objects": 1
+        },
+        {
+          "name": "formal.log",
+          "bytes": 186,
+          "objects": 1
+        },
+        {
+          "name": "guard_manifest.path",
+          "bytes": 146,
+          "objects": 1
+        },
+        {
+          "name": "progress.json",
+          "bytes": 115,
+          "objects": 1
+        },
+        {
+          "name": "COMPLETE.json",
+          "bytes": 92,
+          "objects": 1
+        },
+        {
+          "name": "hot_root.txt",
+          "bytes": 32,
+          "objects": 1
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/",
+      "objects": 21,
+      "logical_bytes": 917504,
+      "complete": true,
+      "pages": 1,
+      "error": null,
+      "seconds": 9.263,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "CANCEL_PHASE_BENCHMARK_RESULT.json": {
+          "bytes": 4167,
+          "objects": 1
+        },
+        "evidence": {
+          "bytes": 1354,
+          "objects": 2
+        },
+        "formal.log": {
+          "bytes": 187,
+          "objects": 1
+        },
+        "guard_manifest.json": {
+          "bytes": 5334,
+          "objects": 1
+        },
+        "guard_manifest.path": {
+          "bytes": 146,
+          "objects": 1
+        },
+        "hot_root.txt": {
+          "bytes": 32,
+          "objects": 1
+        },
+        "launcher.log": {
+          "bytes": 465,
+          "objects": 1
+        },
+        "launcher.pid": {
+          "bytes": 8,
+          "objects": 1
+        },
+        "launcher.sh": {
+          "bytes": 2080,
+          "objects": 1
+        },
+        "panel": {
+          "bytes": 903616,
+          "objects": 9
+        },
+        "progress.json": {
+          "bytes": 115,
+          "objects": 1
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/panel/days/2026-06-30/factors.parquet",
+          "bytes": 713308,
+          "mtime": "2026-09-05T12:10:30.937000+00:00",
+          "etag": "\"483dadc6f02e7371e722a54b56535e55\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/panel/days/2026-06-30/diagnostics.parquet",
+          "bytes": 131538,
+          "mtime": "2026-09-05T12:10:30.896000+00:00",
+          "etag": "\"0adf4c607922b9df51ae23f80422eccb\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/panel/days/2026-06-30/manifest.json",
+          "bytes": 54819,
+          "mtime": "2026-09-05T12:10:30.953000+00:00",
+          "etag": "\"665bbfe0e1b947d76a6778c3845eac26\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/guard_manifest.json",
+          "bytes": 5334,
+          "mtime": "2026-09-05T12:10:31.888000+00:00",
+          "etag": "\"fc6f0b1367763dfa39f3e36fda43ac6f\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/CANCEL_PHASE_BENCHMARK_RESULT.json",
+          "bytes": 4167,
+          "mtime": "2026-09-05T12:12:28.453000+00:00",
+          "etag": "\"585d430e86d7befde8ce6a4d2e23af90\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/panel/run_manifest.json",
+          "bytes": 3167,
+          "mtime": "2026-09-05T12:10:31.074000+00:00",
+          "etag": "\"bfd56cee6788d9426abc5cae66460cda\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/launcher.sh",
+          "bytes": 2080,
+          "mtime": "2026-09-05T12:10:09.787000+00:00",
+          "etag": "\"942fa5ff326a68f8dc943403da69aad4\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/evidence/SHA256SUMS",
+          "bytes": 1354,
+          "mtime": "2026-09-05T12:12:28.662000+00:00",
+          "etag": "\"008d6f25272f0c74842d1225b3f8914e\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/panel/days/2026-06-30/telemetry.json",
+          "bytes": 692,
+          "mtime": "2026-09-05T12:10:30.964000+00:00",
+          "etag": "\"916ca323da5616f42bf43d3bacce3cb9\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/launcher.log",
+          "bytes": 465,
+          "mtime": "2026-09-05T12:10:34.781000+00:00",
+          "etag": "\"f2b70dfc1e7b760e155d00ee52cfbf97\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/formal.log",
+          "bytes": 187,
+          "mtime": "2026-09-05T12:10:31.667000+00:00",
+          "etag": "\"f2e619b521c7a4fd7564d0271358f64b\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/guard_manifest.path",
+          "bytes": 146,
+          "mtime": "2026-09-05T12:10:31.817000+00:00",
+          "etag": "\"4e5d00cbc731b63a40bc59755bc3a0c3\""
+        }
+      ],
+      "largest_leaf_names": [
+        {
+          "name": "factors.parquet",
+          "bytes": 713308,
+          "objects": 1
+        },
+        {
+          "name": "diagnostics.parquet",
+          "bytes": 131538,
+          "objects": 1
+        },
+        {
+          "name": "manifest.json",
+          "bytes": 54819,
+          "objects": 1
+        },
+        {
+          "name": "guard_manifest.json",
+          "bytes": 5334,
+          "objects": 1
+        },
+        {
+          "name": "CANCEL_PHASE_BENCHMARK_RESULT.json",
+          "bytes": 4167,
+          "objects": 1
+        },
+        {
+          "name": "run_manifest.json",
+          "bytes": 3167,
+          "objects": 1
+        },
+        {
+          "name": "launcher.sh",
+          "bytes": 2080,
+          "objects": 1
+        },
+        {
+          "name": "SHA256SUMS",
+          "bytes": 1354,
+          "objects": 1
+        },
+        {
+          "name": "telemetry.json",
+          "bytes": 692,
+          "objects": 1
+        },
+        {
+          "name": "launcher.log",
+          "bytes": 465,
+          "objects": 1
+        },
+        {
+          "name": "formal.log",
+          "bytes": 187,
+          "objects": 1
+        },
+        {
+          "name": "guard_manifest.path",
+          "bytes": 146,
+          "objects": 1
+        },
+        {
+          "name": "progress.json",
+          "bytes": 115,
+          "objects": 1
+        },
+        {
+          "name": "COMPLETE.json",
+          "bytes": 92,
+          "objects": 1
+        },
+        {
+          "name": "hot_root.txt",
+          "bytes": 32,
+          "objects": 1
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/",
+      "objects": 22,
+      "logical_bytes": 922370,
+      "complete": true,
+      "pages": 1,
+      "error": null,
+      "seconds": 8.396,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "CANCEL_PHASE_BENCHMARK_RESULT.json": {
+          "bytes": 4325,
+          "objects": 1
+        },
+        "benchmark_comparison.json": {
+          "bytes": 4620,
+          "objects": 1
+        },
+        "evidence": {
+          "bytes": 1446,
+          "objects": 2
+        },
+        "formal.log": {
+          "bytes": 186,
+          "objects": 1
+        },
+        "guard_manifest.json": {
+          "bytes": 5335,
+          "objects": 1
+        },
+        "guard_manifest.path": {
+          "bytes": 146,
+          "objects": 1
+        },
+        "hot_root.txt": {
+          "bytes": 32,
+          "objects": 1
+        },
+        "launcher.log": {
+          "bytes": 465,
+          "objects": 1
+        },
+        "launcher.pid": {
+          "bytes": 8,
+          "objects": 1
+        },
+        "launcher.sh": {
+          "bytes": 2080,
+          "objects": 1
+        },
+        "panel": {
+          "bytes": 903612,
+          "objects": 9
+        },
+        "progress.json": {
+          "bytes": 115,
+          "objects": 1
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/panel/days/2026-06-30/factors.parquet",
+          "bytes": 713308,
+          "mtime": "2026-09-05T12:11:38.154000+00:00",
+          "etag": "\"483dadc6f02e7371e722a54b56535e55\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/panel/days/2026-06-30/diagnostics.parquet",
+          "bytes": 131538,
+          "mtime": "2026-09-05T12:11:38.112000+00:00",
+          "etag": "\"0adf4c607922b9df51ae23f80422eccb\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/panel/days/2026-06-30/manifest.json",
+          "bytes": 54819,
+          "mtime": "2026-09-05T12:11:38.165000+00:00",
+          "etag": "\"96c81ea04e5d632035a82727d70582e1\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/guard_manifest.json",
+          "bytes": 5335,
+          "mtime": "2026-09-05T12:11:38.978000+00:00",
+          "etag": "\"91ba03ccce0ad7c99a425c762e40bd5d\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/benchmark_comparison.json",
+          "bytes": 4620,
+          "mtime": "2026-09-05T12:12:27.929000+00:00",
+          "etag": "\"e620cd03db0306b41b2689e378f0f427\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/CANCEL_PHASE_BENCHMARK_RESULT.json",
+          "bytes": 4325,
+          "mtime": "2026-09-05T12:12:28.862000+00:00",
+          "etag": "\"01bd957aed4e34285ede2255ad4c163c\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/panel/run_manifest.json",
+          "bytes": 3168,
+          "mtime": "2026-09-05T12:11:38.382000+00:00",
+          "etag": "\"1ef6795a965e35862cfd8847aba1b25b\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/launcher.sh",
+          "bytes": 2080,
+          "mtime": "2026-09-05T12:11:18.456000+00:00",
+          "etag": "\"168e68ad9e9d330717c520d255b7d50d\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/evidence/SHA256SUMS",
+          "bytes": 1446,
+          "mtime": "2026-09-05T12:12:28.967000+00:00",
+          "etag": "\"e49edcea76683859c6189f586a40da14\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/panel/days/2026-06-30/telemetry.json",
+          "bytes": 687,
+          "mtime": "2026-09-05T12:11:38.195000+00:00",
+          "etag": "\"8872c2a07f70fbf74eb82a2fa79a20b5\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/launcher.log",
+          "bytes": 465,
+          "mtime": "2026-09-05T12:11:41.619000+00:00",
+          "etag": "\"5f235235b699431e99cc4ec95f4fb5a0\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/formal.log",
+          "bytes": 186,
+          "mtime": "2026-09-05T12:11:38.784000+00:00",
+          "etag": "\"4304d3e088280fa94fe60af2560b6207\""
+        }
+      ],
+      "largest_leaf_names": [
+        {
+          "name": "factors.parquet",
+          "bytes": 713308,
+          "objects": 1
+        },
+        {
+          "name": "diagnostics.parquet",
+          "bytes": 131538,
+          "objects": 1
+        },
+        {
+          "name": "manifest.json",
+          "bytes": 54819,
+          "objects": 1
+        },
+        {
+          "name": "guard_manifest.json",
+          "bytes": 5335,
+          "objects": 1
+        },
+        {
+          "name": "benchmark_comparison.json",
+          "bytes": 4620,
+          "objects": 1
+        },
+        {
+          "name": "CANCEL_PHASE_BENCHMARK_RESULT.json",
+          "bytes": 4325,
+          "objects": 1
+        },
+        {
+          "name": "run_manifest.json",
+          "bytes": 3168,
+          "objects": 1
+        },
+        {
+          "name": "launcher.sh",
+          "bytes": 2080,
+          "objects": 1
+        },
+        {
+          "name": "SHA256SUMS",
+          "bytes": 1446,
+          "objects": 1
+        },
+        {
+          "name": "telemetry.json",
+          "bytes": 687,
+          "objects": 1
+        },
+        {
+          "name": "launcher.log",
+          "bytes": 465,
+          "objects": 1
+        },
+        {
+          "name": "formal.log",
+          "bytes": 186,
+          "objects": 1
+        },
+        {
+          "name": "guard_manifest.path",
+          "bytes": 146,
+          "objects": 1
+        },
+        {
+          "name": "progress.json",
+          "bytes": 115,
+          "objects": 1
+        },
+        {
+          "name": "COMPLETE.json",
+          "bytes": 92,
+          "objects": 1
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/",
+      "objects": 22,
+      "logical_bytes": 922912,
+      "complete": true,
+      "pages": 1,
+      "error": null,
+      "seconds": 9.399,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "CANCEL_PHASE_BENCHMARK_RESULT.json": {
+          "bytes": 4258,
+          "objects": 1
+        },
+        "benchmark_comparison.json": {
+          "bytes": 5998,
+          "objects": 1
+        },
+        "evidence": {
+          "bytes": 1446,
+          "objects": 2
+        },
+        "formal.log": {
+          "bytes": 187,
+          "objects": 1
+        },
+        "guard_manifest.json": {
+          "bytes": 5360,
+          "objects": 1
+        },
+        "guard_manifest.path": {
+          "bytes": 146,
+          "objects": 1
+        },
+        "hot_root.txt": {
+          "bytes": 32,
+          "objects": 1
+        },
+        "launcher.log": {
+          "bytes": 465,
+          "objects": 1
+        },
+        "launcher.pid": {
+          "bytes": 8,
+          "objects": 1
+        },
+        "launcher.sh": {
+          "bytes": 2092,
+          "objects": 1
+        },
+        "panel": {
+          "bytes": 902805,
+          "objects": 9
+        },
+        "progress.json": {
+          "bytes": 115,
+          "objects": 1
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/panel/days/2026-06-30/factors.parquet",
+          "bytes": 713308,
+          "mtime": "2026-09-05T11:43:36.662000+00:00",
+          "etag": "\"483dadc6f02e7371e722a54b56535e55\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/panel/days/2026-06-30/diagnostics.parquet",
+          "bytes": 130829,
+          "mtime": "2026-09-05T11:43:36.628000+00:00",
+          "etag": "\"a269aa5619ddd99d8d901934f52b89c5\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/panel/days/2026-06-30/manifest.json",
+          "bytes": 54819,
+          "mtime": "2026-09-05T11:43:36.688000+00:00",
+          "etag": "\"e7dd07705c1b350638802ce3238abf41\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/benchmark_comparison.json",
+          "bytes": 5998,
+          "mtime": "2026-09-05T11:45:13.546000+00:00",
+          "etag": "\"61abdfdcc748aefa337600d8c57aba58\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/guard_manifest.json",
+          "bytes": 5360,
+          "mtime": "2026-09-05T11:43:38.442000+00:00",
+          "etag": "\"b370b3bb28707a01b02b831f11805046\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/CANCEL_PHASE_BENCHMARK_RESULT.json",
+          "bytes": 4258,
+          "mtime": "2026-09-05T11:45:21.436000+00:00",
+          "etag": "\"87c6ed6464eecbb24b61ae9bfaa7a8b8\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/panel/run_manifest.json",
+          "bytes": 3142,
+          "mtime": "2026-09-05T11:43:37.042000+00:00",
+          "etag": "\"fc064fab80048045027ab6b559bbeae7\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/launcher.sh",
+          "bytes": 2092,
+          "mtime": "2026-09-05T11:42:44.685000+00:00",
+          "etag": "\"03c300a2e4338f62b85b7b42e3b6debd\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/evidence/SHA256SUMS",
+          "bytes": 1446,
+          "mtime": "2026-09-05T11:45:21.541000+00:00",
+          "etag": "\"81b133ba2e9ae0e0b08ef432d3e866d3\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/panel/days/2026-06-30/telemetry.json",
+          "bytes": 615,
+          "mtime": "2026-09-05T11:43:36.751000+00:00",
+          "etag": "\"3bdbeacf277912fb1cfcb602118b5ef3\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/launcher.log",
+          "bytes": 465,
+          "mtime": "2026-09-05T11:43:41.064000+00:00",
+          "etag": "\"31a2a02688b514898260d38c82ef421b\""
+        },
+        {
+          "key": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/formal.log",
+          "bytes": 187,
+          "mtime": "2026-09-05T11:43:37.831000+00:00",
+          "etag": "\"940a2e62a5220e9065cb79926d6579ca\""
+        }
+      ],
+      "largest_leaf_names": [
+        {
+          "name": "factors.parquet",
+          "bytes": 713308,
+          "objects": 1
+        },
+        {
+          "name": "diagnostics.parquet",
+          "bytes": 130829,
+          "objects": 1
+        },
+        {
+          "name": "manifest.json",
+          "bytes": 54819,
+          "objects": 1
+        },
+        {
+          "name": "benchmark_comparison.json",
+          "bytes": 5998,
+          "objects": 1
+        },
+        {
+          "name": "guard_manifest.json",
+          "bytes": 5360,
+          "objects": 1
+        },
+        {
+          "name": "CANCEL_PHASE_BENCHMARK_RESULT.json",
+          "bytes": 4258,
+          "objects": 1
+        },
+        {
+          "name": "run_manifest.json",
+          "bytes": 3142,
+          "objects": 1
+        },
+        {
+          "name": "launcher.sh",
+          "bytes": 2092,
+          "objects": 1
+        },
+        {
+          "name": "SHA256SUMS",
+          "bytes": 1446,
+          "objects": 1
+        },
+        {
+          "name": "telemetry.json",
+          "bytes": 615,
+          "objects": 1
+        },
+        {
+          "name": "launcher.log",
+          "bytes": 465,
+          "objects": 1
+        },
+        {
+          "name": "formal.log",
+          "bytes": 187,
+          "objects": 1
+        },
+        {
+          "name": "guard_manifest.path",
+          "bytes": 146,
+          "objects": 1
+        },
+        {
+          "name": "progress.json",
+          "bytes": 115,
+          "objects": 1
+        },
+        {
+          "name": "COMPLETE.json",
+          "bytes": 92,
+          "objects": 1
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/",
+      "objects": 16,
+      "logical_bytes": 917415,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 3.15,
+      "groups": {
+        "CANCEL_PHASE_BENCHMARK_RESULT.json": {
+          "bytes": 4112,
+          "objects": 1
+        },
+        "evidence": {
+          "bytes": 1354,
+          "objects": 1
+        },
+        "formal.log": {
+          "bytes": 186,
+          "objects": 1
+        },
+        "guard_manifest.json": {
+          "bytes": 5367,
+          "objects": 1
+        },
+        "guard_manifest.path": {
+          "bytes": 146,
+          "objects": 1
+        },
+        "hot_root.txt": {
+          "bytes": 32,
+          "objects": 1
+        },
+        "launcher.log": {
+          "bytes": 1278,
+          "objects": 1
+        },
+        "launcher.pid": {
+          "bytes": 8,
+          "objects": 1
+        },
+        "launcher.sh": {
+          "bytes": 2013,
+          "objects": 1
+        },
+        "panel": {
+          "bytes": 902804,
+          "objects": 6
+        },
+        "progress.json": {
+          "bytes": 115,
+          "objects": 1
+        }
+      },
+      "largest": [
+        {
+          "key": "panel/days/2026-06-30/factors.parquet",
+          "bytes": 713308,
+          "mtime": "2026-09-05T19:34:05.144+08:00"
+        },
+        {
+          "key": "panel/days/2026-06-30/diagnostics.parquet",
+          "bytes": 130829,
+          "mtime": "2026-09-05T19:34:05.088+08:00"
+        },
+        {
+          "key": "panel/days/2026-06-30/manifest.json",
+          "bytes": 54819,
+          "mtime": "2026-09-05T19:34:05.163+08:00"
+        },
+        {
+          "key": "guard_manifest.json",
+          "bytes": 5367,
+          "mtime": "2026-09-05T19:35:42.464+08:00"
+        },
+        {
+          "key": "CANCEL_PHASE_BENCHMARK_RESULT.json",
+          "bytes": 4112,
+          "mtime": "2026-09-05T19:45:16.395+08:00"
+        },
+        {
+          "key": "panel/run_manifest.json",
+          "bytes": 3142,
+          "mtime": "2026-09-05T19:34:05.411+08:00"
+        },
+        {
+          "key": "launcher.sh",
+          "bytes": 2013,
+          "mtime": "2026-09-05T19:33:00.142+08:00"
+        },
+        {
+          "key": "evidence/SHA256SUMS",
+          "bytes": 1354,
+          "mtime": "2026-09-05T19:45:16.502+08:00"
+        },
+        {
+          "key": "launcher.log",
+          "bytes": 1278,
+          "mtime": "2026-09-05T19:34:09.074+08:00"
+        },
+        {
+          "key": "panel/days/2026-06-30/telemetry.json",
+          "bytes": 614,
+          "mtime": "2026-09-05T19:34:05.188+08:00"
+        },
+        {
+          "key": "formal.log",
+          "bytes": 186,
+          "mtime": "2026-09-05T19:34:06.385+08:00"
+        },
+        {
+          "key": "guard_manifest.path",
+          "bytes": 146,
+          "mtime": "2026-09-05T19:35:42.338+08:00"
+        },
+        {
+          "key": "progress.json",
+          "bytes": 115,
+          "mtime": "2026-09-05T19:34:09.179+08:00"
+        },
+        {
+          "key": "panel/days/2026-06-30/COMPLETE.json",
+          "bytes": 92,
+          "mtime": "2026-09-05T19:34:05.077+08:00"
+        },
+        {
+          "key": "hot_root.txt",
+          "bytes": 32,
+          "mtime": "2026-09-05T19:33:00.492+08:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-b55d89e2d1b3-20260905T113108Z/",
+      "objects": 6,
+      "logical_bytes": 3694,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 0.554,
+      "groups": {
+        "CANCEL_PHASE_BENCHMARK_RESULT.json": {
+          "bytes": 381,
+          "objects": 1
+        },
+        "evidence": {
+          "bytes": 416,
+          "objects": 1
+        },
+        "hot_root.txt": {
+          "bytes": 32,
+          "objects": 1
+        },
+        "launcher.log": {
+          "bytes": 860,
+          "objects": 1
+        },
+        "launcher.pid": {
+          "bytes": 8,
+          "objects": 1
+        },
+        "launcher.sh": {
+          "bytes": 1997,
+          "objects": 1
+        }
+      },
+      "largest": [
+        {
+          "key": "launcher.sh",
+          "bytes": 1997,
+          "mtime": "2026-09-05T19:31:08.526+08:00"
+        },
+        {
+          "key": "launcher.log",
+          "bytes": 860,
+          "mtime": "2026-09-05T19:31:09.057+08:00"
+        },
+        {
+          "key": "evidence/SHA256SUMS",
+          "bytes": 416,
+          "mtime": "2026-09-05T19:45:13.718+08:00"
+        },
+        {
+          "key": "CANCEL_PHASE_BENCHMARK_RESULT.json",
+          "bytes": 381,
+          "mtime": "2026-09-05T19:45:13.663+08:00"
+        },
+        {
+          "key": "hot_root.txt",
+          "bytes": 32,
+          "mtime": "2026-09-05T19:31:08.888+08:00"
+        },
+        {
+          "key": "launcher.pid",
+          "bytes": 8,
+          "mtime": "2026-09-05T19:31:08.607+08:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/",
+      "objects": 16,
+      "logical_bytes": 916681,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 1.767,
+      "groups": {
+        "CANCEL_PHASE_BENCHMARK_RESULT.json": {
+          "bytes": 4106,
+          "objects": 1
+        },
+        "evidence": {
+          "bytes": 1354,
+          "objects": 1
+        },
+        "formal.log": {
+          "bytes": 187,
+          "objects": 1
+        },
+        "guard_manifest.json": {
+          "bytes": 5363,
+          "objects": 1
+        },
+        "guard_manifest.path": {
+          "bytes": 146,
+          "objects": 1
+        },
+        "hot_root.txt": {
+          "bytes": 32,
+          "objects": 1
+        },
+        "launcher.log": {
+          "bytes": 476,
+          "objects": 1
+        },
+        "launcher.pid": {
+          "bytes": 8,
+          "objects": 1
+        },
+        "launcher.sh": {
+          "bytes": 2092,
+          "objects": 1
+        },
+        "panel": {
+          "bytes": 902802,
+          "objects": 6
+        },
+        "progress.json": {
+          "bytes": 115,
+          "objects": 1
+        }
+      },
+      "largest": [
+        {
+          "key": "panel/days/2026-06-30/factors.parquet",
+          "bytes": 713308,
+          "mtime": "2026-09-05T19:38:36.73+08:00"
+        },
+        {
+          "key": "panel/days/2026-06-30/diagnostics.parquet",
+          "bytes": 130829,
+          "mtime": "2026-09-05T19:38:36.704+08:00"
+        },
+        {
+          "key": "panel/days/2026-06-30/manifest.json",
+          "bytes": 54819,
+          "mtime": "2026-09-05T19:38:36.745+08:00"
+        },
+        {
+          "key": "guard_manifest.json",
+          "bytes": 5363,
+          "mtime": "2026-09-05T19:38:38.117+08:00"
+        },
+        {
+          "key": "CANCEL_PHASE_BENCHMARK_RESULT.json",
+          "bytes": 4106,
+          "mtime": "2026-09-05T19:45:19.019+08:00"
+        },
+        {
+          "key": "panel/run_manifest.json",
+          "bytes": 3142,
+          "mtime": "2026-09-05T19:38:36.976+08:00"
+        },
+        {
+          "key": "launcher.sh",
+          "bytes": 2092,
+          "mtime": "2026-09-05T19:37:35.69+08:00"
+        },
+        {
+          "key": "evidence/SHA256SUMS",
+          "bytes": 1354,
+          "mtime": "2026-09-05T19:45:19.104+08:00"
+        },
+        {
+          "key": "panel/days/2026-06-30/telemetry.json",
+          "bytes": 612,
+          "mtime": "2026-09-05T19:38:36.76+08:00"
+        },
+        {
+          "key": "launcher.log",
+          "bytes": 476,
+          "mtime": "2026-09-05T19:38:40.262+08:00"
+        },
+        {
+          "key": "formal.log",
+          "bytes": 187,
+          "mtime": "2026-09-05T19:38:37.774+08:00"
+        },
+        {
+          "key": "guard_manifest.path",
+          "bytes": 146,
+          "mtime": "2026-09-05T19:38:38.009+08:00"
+        },
+        {
+          "key": "progress.json",
+          "bytes": 115,
+          "mtime": "2026-09-05T19:38:40.598+08:00"
+        },
+        {
+          "key": "panel/days/2026-06-30/COMPLETE.json",
+          "bytes": 92,
+          "mtime": "2026-09-05T19:38:36.692+08:00"
+        },
+        {
+          "key": "hot_root.txt",
+          "bytes": 32,
+          "mtime": "2026-09-05T19:37:35.946+08:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/storage-cleanup/",
+      "objects": 14,
+      "logical_bytes": 881453,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 1.029,
+      "groups": {
+        "cleanup-20260911-r01": {
+          "bytes": 881453,
+          "objects": 14
+        }
+      },
+      "largest": [
+        {
+          "key": "cleanup-20260911-r01/objects/objects-before.json",
+          "bytes": 229085,
+          "mtime": "2026-09-11T17:28:55.164+08:00"
+        },
+        {
+          "key": "cleanup-20260911-r01/objects/deletion-plan.json",
+          "bytes": 227224,
+          "mtime": "2026-09-11T17:28:53.045+08:00"
+        },
+        {
+          "key": "cleanup-20260911-r01/objects/delete-result.jsonl",
+          "bytes": 121412,
+          "mtime": "2026-09-11T17:29:16.663+08:00"
+        },
+        {
+          "key": "cleanup-20260911-r01/objects/dry-run.jsonl",
+          "bytes": 120904,
+          "mtime": "2026-09-11T17:28:56.049+08:00"
+        },
+        {
+          "key": "cleanup-20260911-r01/preflight.json",
+          "bytes": 59148,
+          "mtime": "2026-09-11T17:17:46.271+08:00"
+        },
+        {
+          "key": "cleanup-20260911-r01/objects/preflight.json",
+          "bytes": 51931,
+          "mtime": "2026-09-11T17:28:55.462+08:00"
+        },
+        {
+          "key": "cleanup-20260911-r01/deletion-plan.json",
+          "bytes": 29610,
+          "mtime": "2026-09-11T17:17:44.771+08:00"
+        },
+        {
+          "key": "cleanup-20260911-r01/deletion-receipts.json",
+          "bytes": 29251,
+          "mtime": "2026-09-11T17:17:52.073+08:00"
+        },
+        {
+          "key": "cleanup-20260911-r01/objects/objects-after.json",
+          "bytes": 9676,
+          "mtime": "2026-09-11T17:29:18.493+08:00"
+        },
+        {
+          "key": "cleanup-20260911-r01/objects/summary.json",
+          "bytes": 838,
+          "mtime": "2026-09-11T17:29:23.939+08:00"
+        },
+        {
+          "key": "cleanup-20260911-r01/objects/DETAIL_RETENTION.json",
+          "bytes": 730,
+          "mtime": "2026-09-11T17:33:59.503+08:00"
+        },
+        {
+          "key": "cleanup-20260911-r01/summary.json",
+          "bytes": 728,
+          "mtime": "2026-09-11T17:17:52.416+08:00"
+        },
+        {
+          "key": "cleanup-20260911-r01/objects/SHA256SUMS",
+          "bytes": 582,
+          "mtime": "2026-09-11T17:29:24.203+08:00"
+        },
+        {
+          "key": "cleanup-20260911-r01/SHA256SUMS",
+          "bytes": 334,
+          "mtime": "2026-09-11T17:17:53.741+08:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/published/acceptance/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 0.019,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "outputs/sirui/published/c7-exact-depth-pattern/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": false,
+      "timed_out": true,
+      "exit": -9,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 18.017,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "outputs/sirui/published/calibration-storage-cleanup/",
+      "objects": 60,
+      "logical_bytes": 2116522,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 5.544,
+      "groups": {
+        "cleanup-20261010T1335Z": {
+          "bytes": 2116522,
+          "objects": 60
+        }
+      },
+      "largest": [
+        {
+          "key": "cleanup-20261010T1335Z/s3-inventory-before.json",
+          "bytes": 537750,
+          "mtime": "2026-10-10T21:30:41.672+08:00"
+        },
+        {
+          "key": "cleanup-20261010T1335Z/hot-cleanup-receipt.json.gz",
+          "bytes": 435427,
+          "mtime": "2026-10-10T21:48:46.579+08:00"
+        },
+        {
+          "key": "cleanup-20261010T1335Z/hot-manifest.json.gz",
+          "bytes": 434819,
+          "mtime": "2026-10-10T21:48:46.057+08:00"
+        },
+        {
+          "key": "cleanup-20261010T1335Z/control-plan.json",
+          "bytes": 104424,
+          "mtime": "2026-10-10T21:51:50.28+08:00"
+        },
+        {
+          "key": "cleanup-20261010T1335Z/plan.json",
+          "bytes": 104424,
+          "mtime": "2026-10-10T21:30:41.275+08:00"
+        },
+        {
+          "key": "cleanup-20261010T1335Z/deletion-receipt.json",
+          "bytes": 104401,
+          "mtime": "2026-10-10T21:36:08.737+08:00"
+        },
+        {
+          "key": "cleanup-20261010T1335Z/small-deletion-receipt.json",
+          "bytes": 51879,
+          "mtime": "2026-10-10T21:45:07.691+08:00"
+        },
+        {
+          "key": "cleanup-20261010T1335Z/small-plan.json",
+          "bytes": 51863,
+          "mtime": "2026-10-10T21:44:05.664+08:00"
+        },
+        {
+          "key": "cleanup-20261010T1335Z/control-plan2.log",
+          "bytes": 28989,
+          "mtime": "2026-10-10T21:52:43.796+08:00"
+        },
+        {
+          "key": "cleanup-20261010T1335Z/plan2.log",
+          "bytes": 28989,
+          "mtime": "2026-10-10T21:48:44.599+08:00"
+        },
+        {
+          "key": "cleanup-20261010T1335Z/control-small-scientific-inventory.json",
+          "bytes": 23932,
+          "mtime": "2026-10-10T21:51:49.998+08:00"
+        },
+        {
+          "key": "cleanup-20261010T1335Z/final-verification.json",
+          "bytes": 23511,
+          "mtime": "2026-10-10T21:47:24.83+08:00"
+        },
+        {
+          "key": "cleanup-20261010T1335Z/apply2.log",
+          "bytes": 17258,
+          "mtime": "2026-10-10T21:48:43.735+08:00"
+        },
+        {
+          "key": "cleanup-20261010T1335Z/control-apply2.log",
+          "bytes": 17258,
+          "mtime": "2026-10-10T21:52:42.754+08:00"
+        },
+        {
+          "key": "cleanup-20261010T1335Z/control-small-plan.log",
+          "bytes": 10716,
+          "mtime": "2026-10-10T21:52:40.2+08:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/published/grouped-calibration-precheck/",
+      "logical_bytes": 1087341334,
+      "objects": 200,
+      "pages": 2,
+      "complete": false,
+      "error": "ReadTimeoutError",
+      "seconds": 63.542,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "szse-601d-01c7e85b-p8-20261008T174326Z": {
+          "bytes": 1087341334,
+          "objects": 199
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/analysis_checkpoints/predictions/predictions.parquet",
+          "bytes": 400052535,
+          "etag": "\"23e923b0b3a6fb63032d35f1939c6f24-1\"",
+          "mtime": "2026-10-09T11:33:20.717000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/analysis_checkpoints/predictions/selected_predictions.parquet",
+          "bytes": 187649729,
+          "etag": "\"680b08620bc13f67c44681442f3b069e-1\"",
+          "mtime": "2026-10-09T11:33:22.416000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/inputs/daily_bar/bars.tsv",
+          "bytes": 136062120,
+          "etag": "\"c8df30eb596e39db3da33bf594cd8557-1\"",
+          "mtime": "2026-10-08T17:43:44.592000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_parallel/tables/stock_errors.csv",
+          "bytes": 92992644,
+          "etag": "\"7fb29f088ff5ea6b5dae1629505ddbeb-8\"",
+          "mtime": "2026-10-08T17:49:22.526000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/stock_errors.csv",
+          "bytes": 92992644,
+          "etag": "\"7fb29f088ff5ea6b5dae1629505ddbeb-8\"",
+          "mtime": "2026-10-08T17:57:52.469000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/inputs/daily_bar/bars.parquet",
+          "bytes": 46002088,
+          "etag": "\"7c7f78b716363cb0eafce20ba95ced25-1\"",
+          "mtime": "2026-10-08T17:43:33.104000+00:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/published/grouped-kernel-calibration/",
+      "objects": 139,
+      "logical_bytes": 606378,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 10.006,
+      "groups": {
+        "szse-v1-166cb933-20261009T160445Z": {
+          "bytes": 191483,
+          "objects": 46
+        },
+        "szse-v1-5e1b5cf9-20261009T160920Z": {
+          "bytes": 326125,
+          "objects": 70
+        },
+        "szse-v1-7a8735d4-20261009T160123Z": {
+          "bytes": 88770,
+          "objects": 23
+        }
+      },
+      "largest": [
+        {
+          "key": "szse-v1-5e1b5cf9-20261009T160920Z/acceptance/support.csv",
+          "bytes": 17267,
+          "mtime": "2026-10-10T00:30:48.452+08:00"
+        },
+        {
+          "key": "szse-v1-5e1b5cf9-20261009T160920Z/timing_gate.json",
+          "bytes": 16851,
+          "mtime": "2026-10-10T00:13:59.589+08:00"
+        },
+        {
+          "key": "szse-v1-166cb933-20261009T160445Z/canary-61d/acceptance/support.csv",
+          "bytes": 16656,
+          "mtime": "2026-10-10T00:07:50.2+08:00"
+        },
+        {
+          "key": "szse-v1-5e1b5cf9-20261009T160920Z/canary-61d/acceptance/support.csv",
+          "bytes": 16656,
+          "mtime": "2026-10-10T00:11:44.453+08:00"
+        },
+        {
+          "key": "szse-v1-5e1b5cf9-20261009T160920Z/pack/cells.csv",
+          "bytes": 16327,
+          "mtime": "2026-10-10T00:30:47.737+08:00"
+        },
+        {
+          "key": "szse-v1-166cb933-20261009T160445Z/canary-61d/pack/cells.csv",
+          "bytes": 15714,
+          "mtime": "2026-10-10T00:07:49.393+08:00"
+        },
+        {
+          "key": "szse-v1-5e1b5cf9-20261009T160920Z/canary-61d/pack/cells.csv",
+          "bytes": 15714,
+          "mtime": "2026-10-10T00:11:43.705+08:00"
+        },
+        {
+          "key": "szse-v1-5e1b5cf9-20261009T160920Z/pack/cells.parquet",
+          "bytes": 15276,
+          "mtime": "2026-10-10T00:30:47.58+08:00"
+        },
+        {
+          "key": "szse-v1-5e1b5cf9-20261009T160920Z/pack/grouped_kernel_scales_szse_v1.json",
+          "bytes": 15270,
+          "mtime": "2026-10-10T00:30:48.814+08:00"
+        },
+        {
+          "key": "szse-v1-5e1b5cf9-20261009T160920Z/canary-61d/pack/grouped_kernel_scales_szse_v1.json",
+          "bytes": 15232,
+          "mtime": "2026-10-10T00:11:44.753+08:00"
+        },
+        {
+          "key": "szse-v1-5e1b5cf9-20261009T160920Z/canary-2d/pack/grouped_kernel_scales_szse_v1.json",
+          "bytes": 15137,
+          "mtime": "2026-10-10T00:10:27.389+08:00"
+        },
+        {
+          "key": "szse-v1-166cb933-20261009T160445Z/canary-61d/pack/cells.parquet",
+          "bytes": 15041,
+          "mtime": "2026-10-10T00:07:49.072+08:00"
+        },
+        {
+          "key": "szse-v1-5e1b5cf9-20261009T160920Z/canary-61d/pack/cells.parquet",
+          "bytes": 15041,
+          "mtime": "2026-10-10T00:11:43.498+08:00"
+        },
+        {
+          "key": "szse-v1-5e1b5cf9-20261009T160920Z/run_manifest.json",
+          "bytes": 14907,
+          "mtime": "2026-10-10T00:31:49.3+08:00"
+        },
+        {
+          "key": "szse-v1-166cb933-20261009T160445Z/canary-61d/pack/grouped_kernel_scales_szse_v1.json",
+          "bytes": 13709,
+          "mtime": "2026-10-10T00:07:50.747+08:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/published/grouped-kernel-parameter-table/",
+      "objects": 623,
+      "logical_bytes": 24141951,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 4.194,
+      "groups": {
+        "canary-2d-b1e88253-20261010T0144Z": {
+          "bytes": 93695,
+          "objects": 12
+        },
+        "full-601d-b1e88253-20261010T0145Z": {
+          "bytes": 24048256,
+          "objects": 611
+        }
+      },
+      "largest": [
+        {
+          "key": "full-601d-b1e88253-20261010T0145Z/table/manifest.json",
+          "bytes": 104218,
+          "mtime": "2026-10-10T09:46:21.437+08:00"
+        },
+        {
+          "key": "full-601d-b1e88253-20261010T0145Z/evidence/SHA256SUMS",
+          "bytes": 58447,
+          "mtime": "2026-10-10T09:46:58.5+08:00"
+        },
+        {
+          "key": "full-601d-b1e88253-20261010T0145Z/table/date=2026-06-03.parquet",
+          "bytes": 40712,
+          "mtime": "2026-10-10T09:46:15.587+08:00"
+        },
+        {
+          "key": "canary-2d-b1e88253-20261010T0144Z/table/date=2026-04-22.parquet",
+          "bytes": 40637,
+          "mtime": "2026-10-10T09:42:23.147+08:00"
+        },
+        {
+          "key": "full-601d-b1e88253-20261010T0145Z/table/date=2026-04-22.parquet",
+          "bytes": 40637,
+          "mtime": "2026-10-10T09:46:06.759+08:00"
+        },
+        {
+          "key": "full-601d-b1e88253-20261010T0145Z/table/date=2026-04-13.parquet",
+          "bytes": 40574,
+          "mtime": "2026-10-10T09:46:04.585+08:00"
+        },
+        {
+          "key": "full-601d-b1e88253-20261010T0145Z/table/date=2026-05-22.parquet",
+          "bytes": 40552,
+          "mtime": "2026-10-10T09:46:12.907+08:00"
+        },
+        {
+          "key": "full-601d-b1e88253-20261010T0145Z/table/date=2025-10-14.parquet",
+          "bytes": 40548,
+          "mtime": "2026-10-10T09:45:25.813+08:00"
+        },
+        {
+          "key": "full-601d-b1e88253-20261010T0145Z/table/date=2026-06-26.parquet",
+          "bytes": 40509,
+          "mtime": "2026-10-10T09:46:20.531+08:00"
+        },
+        {
+          "key": "full-601d-b1e88253-20261010T0145Z/table/date=2026-05-18.parquet",
+          "bytes": 40477,
+          "mtime": "2026-10-10T09:46:11.488+08:00"
+        },
+        {
+          "key": "full-601d-b1e88253-20261010T0145Z/table/date=2025-11-11.parquet",
+          "bytes": 40466,
+          "mtime": "2026-10-10T09:45:32.138+08:00"
+        },
+        {
+          "key": "full-601d-b1e88253-20261010T0145Z/table/date=2026-01-22.parquet",
+          "bytes": 40466,
+          "mtime": "2026-10-10T09:45:47.397+08:00"
+        },
+        {
+          "key": "full-601d-b1e88253-20261010T0145Z/table/date=2026-05-26.parquet",
+          "bytes": 40455,
+          "mtime": "2026-10-10T09:46:13.558+08:00"
+        },
+        {
+          "key": "full-601d-b1e88253-20261010T0145Z/table/date=2026-05-15.parquet",
+          "bytes": 40454,
+          "mtime": "2026-10-10T09:46:11.308+08:00"
+        },
+        {
+          "key": "full-601d-b1e88253-20261010T0145Z/table/date=2026-05-29.parquet",
+          "bytes": 40450,
+          "mtime": "2026-10-10T09:46:14.416+08:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/published/label-soft-compression-c/",
+      "logical_bytes": 298046832,
+      "objects": 616,
+      "pages": 7,
+      "complete": true,
+      "error": null,
+      "seconds": 79.606,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "label-soft-compression-c-20260918T061951Z-706cab7": {
+          "bytes": 298046832,
+          "objects": 615
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/published/label-soft-compression-c/label-soft-compression-c-20260918T061951Z-706cab7/label_panel.parquet",
+          "bytes": 95294976,
+          "etag": "\"1a2b67c9f2208fe82e5fd1f343715509-9\"",
+          "mtime": "2026-09-18T06:32:23.593000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/label-soft-compression-c/label-soft-compression-c-20260918T061951Z-706cab7/standardized_labels.parquet",
+          "bytes": 30529509,
+          "etag": "\"d38b0c3695c5a12a9c8b4891306f6b53-2\"",
+          "mtime": "2026-09-18T06:32:27.172000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/label-soft-compression-c/label-soft-compression-c-20260918T061951Z-706cab7/days/2026-01-13.parquet",
+          "bytes": 306656,
+          "etag": "\"351e125435002a777b1bca468246c146\"",
+          "mtime": "2026-09-18T06:27:31.892000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/label-soft-compression-c/label-soft-compression-c-20260918T061951Z-706cab7/days/2026-01-26.parquet",
+          "bytes": 304452,
+          "etag": "\"742df4c899e5aa405a191436567931df\"",
+          "mtime": "2026-09-18T06:27:38.538000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/label-soft-compression-c/label-soft-compression-c-20260918T061951Z-706cab7/days/2026-01-12.parquet",
+          "bytes": 303997,
+          "etag": "\"c9fa301ea4e531abe0abfedec5e92f1e\"",
+          "mtime": "2026-09-18T06:27:31.601000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/label-soft-compression-c/label-soft-compression-c-20260918T061951Z-706cab7/days/2026-05-11.parquet",
+          "bytes": 303445,
+          "etag": "\"aa53779ba8daa68f26018e6feba784ee\"",
+          "mtime": "2026-09-18T06:28:34.996000+00:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/published/mechanical-cancel-prescreen/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": false,
+      "timed_out": true,
+      "exit": -9,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 18.021,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "outputs/sirui/published/old-factor-binding-regression/",
+      "logical_bytes": 2191451425,
+      "objects": 416,
+      "pages": 5,
+      "complete": true,
+      "error": null,
+      "seconds": 73.139,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "regression-20260422-v2-20261010T0213Z": {
+          "bytes": 2191451425,
+          "objects": 415
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/published/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z/factor/panel_win0930_0935/shards/date=2026-04-22.telemetry.json.gz",
+          "bytes": 137619058,
+          "etag": "\"b33065d260c0251a1bc6ccf45e256247-1\"",
+          "mtime": "2026-10-10T02:27:55.473000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z/factor/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/manifest.json",
+          "bytes": 103890046,
+          "etag": "\"35abd87898278ad580c02d84243be63e-1\"",
+          "mtime": "2026-10-10T02:27:01.162000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z/factor/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/de25fa6438c8/response_template_winners/bucket=026.parquet",
+          "bytes": 46858750,
+          "etag": "\"a1b0a647d0c225a7b19c376d4a03c841-4\"",
+          "mtime": "2026-10-10T02:26:27.428000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z/factor/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/de25fa6438c8/response_template_winners/bucket=048.parquet",
+          "bytes": 35351472,
+          "etag": "\"644e5f2063c31e4aeb216d7c2cb5bb10-3\"",
+          "mtime": "2026-10-10T02:26:45.111000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z/factor/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/de25fa6438c8/response_template_winners/bucket=027.parquet",
+          "bytes": 33876406,
+          "etag": "\"9ee87f5b4c120872c04aad7e67631603-3\"",
+          "mtime": "2026-10-10T02:26:27.275000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z/factor/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/de25fa6438c8/response_template_winners/bucket=045.parquet",
+          "bytes": 30024159,
+          "etag": "\"baf72a9e23c020f81c9ed6ddc1125acd-2\"",
+          "mtime": "2026-10-10T02:26:42.225000+00:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/published/old-factor-readiness-grouped-v1/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 0.021,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "outputs/sirui/published/open5m-cancel-phase-2024-2026q2/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": false,
+      "timed_out": true,
+      "exit": -9,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 18.02,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "outputs/sirui/published/open5m-cancel-phase-directions/",
+      "logical_bytes": 40192088,
+      "objects": 200,
+      "pages": 2,
+      "complete": false,
+      "error": "ReadTimeoutError",
+      "seconds": 62.149,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "cancel-phase-bs-63e21702470e-20260909T033315Z": {
+          "bytes": 40192088,
+          "objects": 199
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/published/open5m-cancel-phase-directions/cancel-phase-bs-63e21702470e-20260909T033315Z/buy/evaluation/daily_ic.csv",
+          "bytes": 7292583,
+          "etag": "\"ac441864ca5092c50188a808444c198a\"",
+          "mtime": "2026-09-09T06:10:08.444000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/open5m-cancel-phase-directions/cancel-phase-bs-63e21702470e-20260909T033315Z/buy/evaluation/coverage.csv",
+          "bytes": 3001957,
+          "etag": "\"80bf0ca40d7b670ffd63b22113dffabe\"",
+          "mtime": "2026-09-09T06:10:08.644000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/open5m-cancel-phase-directions/cancel-phase-bs-63e21702470e-20260909T033315Z/buy/evaluation/decile_spread.csv",
+          "bytes": 2562412,
+          "etag": "\"429aaa4c7593bdfc5af9d18e4974720f\"",
+          "mtime": "2026-09-09T06:10:08.819000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/open5m-cancel-phase-directions/cancel-phase-bs-63e21702470e-20260909T033315Z/TRANSFER_MANIFEST.json",
+          "bytes": 898650,
+          "etag": "\"5a59524423387c7c073154e0f1dd7810\"",
+          "mtime": "2026-09-09T06:16:36.992000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/open5m-cancel-phase-directions/cancel-phase-bs-63e21702470e-20260909T033315Z/buy/evaluation/period_summary.csv",
+          "bytes": 768739,
+          "etag": "\"235e6545ed70ec507365b23610a35708\"",
+          "mtime": "2026-09-09T06:10:08.539000+00:00"
+        },
+        {
+          "key": "outputs/sirui/published/open5m-cancel-phase-directions/cancel-phase-bs-63e21702470e-20260909T033315Z/buy/panel/days/2024-02-19/factors.parquet",
+          "bytes": 699061,
+          "etag": "\"7dcc890c10f54195c4dc4a49a21ddf85\"",
+          "mtime": "2026-09-09T03:38:55.470000+00:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/published/open5m-depth-match/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": false,
+      "timed_out": true,
+      "exit": -9,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 18.007,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "outputs/sirui/published/open5m-order-qty-distribution-canary/",
+      "objects": 23,
+      "logical_bytes": 75470,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 2.495,
+      "groups": {
+        "open5m-order-qty-distribution-canary-20260401-20260904-ea60f4d53482-attempt2": {
+          "bytes": 12176,
+          "objects": 5
+        },
+        "open5m-order-qty-distribution-canary-20260401-20260904-ea60f4d53482-attempt3": {
+          "bytes": 39370,
+          "objects": 12
+        },
+        "open5m-order-qty-distribution-canary-20260401-20260904-ea60f4d53482": {
+          "bytes": 23924,
+          "objects": 6
+        }
+      },
+      "largest": [
+        {
+          "key": "open5m-order-qty-distribution-canary-20260401-20260904-ea60f4d53482/__pycache__/canary.cpython-314.pyc",
+          "bytes": 12988,
+          "mtime": "2026-09-04T21:31:40.572+08:00"
+        },
+        {
+          "key": "open5m-order-qty-distribution-canary-20260401-20260904-ea60f4d53482-attempt3/doris_counts.parquet",
+          "bytes": 11855,
+          "mtime": "2026-09-04T21:59:11.458+08:00"
+        },
+        {
+          "key": "open5m-order-qty-distribution-canary-20260401-20260904-ea60f4d53482-attempt3/raw_oracle_counts.parquet",
+          "bytes": 11855,
+          "mtime": "2026-09-04T21:59:11.498+08:00"
+        },
+        {
+          "key": "open5m-order-qty-distribution-canary-20260401-20260904-ea60f4d53482-attempt2/canary.py",
+          "bytes": 7570,
+          "mtime": "2026-09-04T21:33:20.688+08:00"
+        },
+        {
+          "key": "open5m-order-qty-distribution-canary-20260401-20260904-ea60f4d53482-attempt3/canary.py",
+          "bytes": 7570,
+          "mtime": "2026-09-04T21:59:06.935+08:00"
+        },
+        {
+          "key": "open5m-order-qty-distribution-canary-20260401-20260904-ea60f4d53482/canary.py",
+          "bytes": 7570,
+          "mtime": "2026-09-04T21:31:38.765+08:00"
+        },
+        {
+          "key": "open5m-order-qty-distribution-canary-20260401-20260904-ea60f4d53482-attempt3/doris_quality.parquet",
+          "bytes": 2426,
+          "mtime": "2026-09-04T21:59:11.528+08:00"
+        },
+        {
+          "key": "open5m-order-qty-distribution-canary-20260401-20260904-ea60f4d53482-attempt3/raw_oracle_quality.parquet",
+          "bytes": 2426,
+          "mtime": "2026-09-04T21:59:11.549+08:00"
+        },
+        {
+          "key": "open5m-order-qty-distribution-canary-20260401-20260904-ea60f4d53482-attempt2/launcher.log",
+          "bytes": 1932,
+          "mtime": "2026-09-04T21:33:26.166+08:00"
+        },
+        {
+          "key": "open5m-order-qty-distribution-canary-20260401-20260904-ea60f4d53482-attempt2/canary.log",
+          "bytes": 1759,
+          "mtime": "2026-09-04T21:33:25.619+08:00"
+        },
+        {
+          "key": "open5m-order-qty-distribution-canary-20260401-20260904-ea60f4d53482-attempt3/RESULT.json",
+          "bytes": 1328,
+          "mtime": "2026-09-04T21:59:11.592+08:00"
+        },
+        {
+          "key": "open5m-order-qty-distribution-canary-20260401-20260904-ea60f4d53482/launcher.log",
+          "bytes": 1304,
+          "mtime": "2026-09-04T21:32:33.07+08:00"
+        },
+        {
+          "key": "open5m-order-qty-distribution-canary-20260401-20260904-ea60f4d53482/canary.log",
+          "bytes": 1108,
+          "mtime": "2026-09-04T21:32:32.964+08:00"
+        },
+        {
+          "key": "open5m-order-qty-distribution-canary-20260401-20260904-ea60f4d53482/launcher.sh",
+          "bytes": 773,
+          "mtime": "2026-09-04T21:32:27.611+08:00"
+        },
+        {
+          "key": "open5m-order-qty-distribution-canary-20260401-20260904-ea60f4d53482-attempt2/launcher.sh",
+          "bytes": 757,
+          "mtime": "2026-09-04T21:33:21.927+08:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/published/open5m-order-qty-distribution-preflight/",
+      "objects": 6,
+      "logical_bytes": 42719,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 1.687,
+      "groups": {
+        "l1-reference-20260904-ea60f4d53482": {
+          "bytes": 42719,
+          "objects": 6
+        }
+      },
+      "largest": [
+        {
+          "key": "l1-reference-20260904-ea60f4d53482/launcher.log",
+          "bytes": 20346,
+          "mtime": "2026-09-04T21:57:53.318+08:00"
+        },
+        {
+          "key": "l1-reference-20260904-ea60f4d53482/l1-fetch.log",
+          "bytes": 20176,
+          "mtime": "2026-09-04T21:57:52.598+08:00"
+        },
+        {
+          "key": "l1-reference-20260904-ea60f4d53482/reference_validation.json",
+          "bytes": 1436,
+          "mtime": "2026-09-04T21:58:41.94+08:00"
+        },
+        {
+          "key": "l1-reference-20260904-ea60f4d53482/launcher.sh",
+          "bytes": 598,
+          "mtime": "2026-09-04T21:35:29.022+08:00"
+        },
+        {
+          "key": "l1-reference-20260904-ea60f4d53482/guard_manifest.json",
+          "bytes": 155,
+          "mtime": "2026-09-04T21:57:53.182+08:00"
+        },
+        {
+          "key": "l1-reference-20260904-ea60f4d53482/launcher.pid",
+          "bytes": 8,
+          "mtime": "2026-09-04T21:35:29.068+08:00"
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/published/open5m-order-qty-distribution/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": false,
+      "timed_out": true,
+      "exit": -9,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 18.02,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "outputs/sirui/published/structural-calibration-grouped-v1/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": false,
+      "timed_out": true,
+      "exit": -9,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 18.02,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "outputs/sirui/published/szse-model328-factor-bank/",
+      "objects": 1000,
+      "logical_bytes": 4683721271,
+      "complete": false,
+      "pages": 1,
+      "error": "ReadTimeoutError",
+      "seconds": 35.912,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "baseline-20260113-1cca10f9-r01": {
+          "bytes": 2425331107,
+          "objects": 462
+        },
+        "baseline-20260422-1cca10f9-r01": {
+          "bytes": 2255031621,
+          "objects": 505
+        },
+        "full-601d-20261012T1345Z": {
+          "bytes": 3358543,
+          "objects": 32
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260422-1cca10f9-r01/factor-bank/old256/runs/2026-04-22/baseline-20260422-1cca10f9-r01/panel_win0930_0935/shards/date=2026-04-22.telemetry.json.gz",
+          "bytes": 163797767,
+          "mtime": "2026-10-12T05:19:47.902000+00:00",
+          "etag": "\"722f645a64eff4eaf92288d44aa03e96-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=027.parquet",
+          "bytes": 113696782,
+          "mtime": "2026-10-12T05:45:01.868000+00:00",
+          "etag": "\"a34c2f1e1478b4a5d3fc58eca01f3909-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260422-1cca10f9-r01/factor-bank/old256/runs/2026-04-22/baseline-20260422-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/manifest.json",
+          "bytes": 103886343,
+          "mtime": "2026-10-12T05:19:12.566000+00:00",
+          "etag": "\"b4a988357283c01702666648cc96f76a-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=003.parquet",
+          "bytes": 64105789,
+          "mtime": "2026-10-12T05:44:44.089000+00:00",
+          "etag": "\"73c8a1f7c606011ebed7f1a16f729a99-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=020.parquet",
+          "bytes": 55643033,
+          "mtime": "2026-10-12T05:44:53.520000+00:00",
+          "etag": "\"796cb29a3566826e0bcd7d6441c92180-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=032.parquet",
+          "bytes": 52587746,
+          "mtime": "2026-10-12T05:45:03.117000+00:00",
+          "etag": "\"0ac98bb454f73770aaa1d7176ab2aea8-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260422-1cca10f9-r01/factor-bank/old256/runs/2026-04-22/baseline-20260422-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/7606df7bd02e/response_template_winners/bucket=026.parquet",
+          "bytes": 47059079,
+          "mtime": "2026-10-12T05:18:48.300000+00:00",
+          "etag": "\"4d3dcfd2f5433532db3405817896e85b-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=026.parquet",
+          "bytes": 43848974,
+          "mtime": "2026-10-12T05:44:55.817000+00:00",
+          "etag": "\"a2946893cdb48aa0cb2abfbc93a4c2de-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=014.parquet",
+          "bytes": 42590989,
+          "mtime": "2026-10-12T05:44:50.689000+00:00",
+          "etag": "\"3b3987db626125c0f2707f795c49e403-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=000.parquet",
+          "bytes": 37834031,
+          "mtime": "2026-10-12T05:44:41.398000+00:00",
+          "etag": "\"821fb626858bd652aaa763934c2b052f-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=007.parquet",
+          "bytes": 37766090,
+          "mtime": "2026-10-12T05:44:45.371000+00:00",
+          "etag": "\"975127a366da7b34bc37f37792ac4e68-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=013.parquet",
+          "bytes": 36915539,
+          "mtime": "2026-10-12T05:44:47.904000+00:00",
+          "etag": "\"aff6fddb81adc47458c52ec8febecc15-1\""
+        }
+      ],
+      "largest_leaf_names": [
+        {
+          "name": "bucket=027.parquet",
+          "bytes": 207716378,
+          "objects": 8
+        },
+        {
+          "name": "date=2026-04-22.telemetry.json.gz",
+          "bytes": 163797767,
+          "objects": 1
+        },
+        {
+          "name": "bucket=003.parquet",
+          "bytes": 146296810,
+          "objects": 8
+        },
+        {
+          "name": "bucket=026.parquet",
+          "bytes": 140444536,
+          "objects": 8
+        },
+        {
+          "name": "bucket=020.parquet",
+          "bytes": 118824676,
+          "objects": 8
+        },
+        {
+          "name": "bucket=032.parquet",
+          "bytes": 112939454,
+          "objects": 8
+        },
+        {
+          "name": "manifest.json",
+          "bytes": 103943232,
+          "objects": 6
+        },
+        {
+          "name": "bucket=014.parquet",
+          "bytes": 99329572,
+          "objects": 8
+        },
+        {
+          "name": "bucket=006.parquet",
+          "bytes": 94222828,
+          "objects": 8
+        },
+        {
+          "name": "bucket=009.parquet",
+          "bytes": 91817055,
+          "objects": 8
+        },
+        {
+          "name": "bucket=007.parquet",
+          "bytes": 89239691,
+          "objects": 8
+        },
+        {
+          "name": "bucket=031.parquet",
+          "bytes": 88580631,
+          "objects": 8
+        },
+        {
+          "name": "bucket=048.parquet",
+          "bytes": 87237114,
+          "objects": 7
+        },
+        {
+          "name": "bucket=000.parquet",
+          "bytes": 87162494,
+          "objects": 8
+        },
+        {
+          "name": "bucket=010.parquet",
+          "bytes": 84442086,
+          "objects": 8
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/published/c33-cross-stock-prescreen/",
+      "objects": 1,
+      "logical_bytes": 730,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 0.353,
+      "groups": {
+        "c33-20260909-r07-144519": {
+          "bytes": 730,
+          "objects": 1
+        }
+      },
+      "largest": [
+        {
+          "key": "c33-20260909-r07-144519/DETAIL_RETENTION.json",
+          "bytes": 730,
+          "mtime": "2026-09-11T17:33:59.214+08:00"
+        }
+      ]
+    },
+    {
+      "prefix": "scratch/sirui/c7-exact-depth-pattern/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 1.798,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "scratch/sirui/grouped-kernel-calibration/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 1.145,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "scratch/sirui/grouped-kernel-parameter-table/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 0.57,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "scratch/sirui/guard-tmp/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 0.02,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "scratch/sirui/locks/",
+      "objects": 1,
+      "logical_bytes": 0,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 0.206,
+      "groups": {
+        "heavy_task.lock": {
+          "bytes": 0,
+          "objects": 1
+        }
+      },
+      "largest": [
+        {
+          "key": "heavy_task.lock",
+          "bytes": 0,
+          "mtime": "2026-09-04T21:33:22.6+08:00"
+        }
+      ]
+    },
+    {
+      "prefix": "scratch/sirui/mechanical-cancel-prescreen/",
+      "logical_bytes": 0,
+      "objects": 621,
+      "pages": 7,
+      "complete": true,
+      "error": null,
+      "seconds": 55.781,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "day-20260630-085fc8b0-r10-20260909T193033Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "day-20260630-2409a8a0-r09-20260909T192450Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "day-20260630-2c7fb65a-r16-20260910T010554Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "day-20260630-42f41c4f-r06-20260909T184904Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "day-20260630-5af762f1-r08-20260909T190522Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "day-20260630-65ecd273-r11-20260909T193833Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "day-20260630-67b182d0-r04-20260909T183248Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "day-20260630-8e1b11eb-r07-20260909T185709Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "day-20260630-92c5df91-r12-20260909T194350Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "day-20260630-a3e1aa35-r05-20260909T183935Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "day-20260630-ade15bc9-r14-20260909T195449Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "day-20260630-ade15bc9-r15-20260909T195759Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "day-20260630-b0f69a12-r02-20260909T181209Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "day-20260630-b9acce81-r01-20260909T174746Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "day-20260630-cfa69099-r13-20260909T194841Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "day-20260630-eb2ec0fb-r03-20260909T182330Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "history-20240102-20260630-5c17a7db6b54-20260910T031937Z": {
+          "bytes": 0,
+          "objects": 484
+        },
+        "history-20240102-20260630-8e448a69d12c-20260910T012642Z": {
+          "bytes": 0,
+          "objects": 120
+        }
+      },
+      "largest": [
+        {
+          "key": "scratch/sirui/mechanical-cancel-prescreen/",
+          "bytes": 0,
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+          "mtime": "2026-09-09T17:47:46.604000+00:00"
+        },
+        {
+          "key": "scratch/sirui/mechanical-cancel-prescreen/day-20260630-085fc8b0-r10-20260909T193033Z/",
+          "bytes": 0,
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+          "mtime": "2026-09-09T19:30:33.840000+00:00"
+        },
+        {
+          "key": "scratch/sirui/mechanical-cancel-prescreen/day-20260630-2409a8a0-r09-20260909T192450Z/",
+          "bytes": 0,
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+          "mtime": "2026-09-09T19:24:50.703000+00:00"
+        },
+        {
+          "key": "scratch/sirui/mechanical-cancel-prescreen/day-20260630-2c7fb65a-r16-20260910T010554Z/",
+          "bytes": 0,
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+          "mtime": "2026-09-10T01:05:54.338000+00:00"
+        },
+        {
+          "key": "scratch/sirui/mechanical-cancel-prescreen/day-20260630-42f41c4f-r06-20260909T184904Z/",
+          "bytes": 0,
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+          "mtime": "2026-09-09T18:49:04.448000+00:00"
+        },
+        {
+          "key": "scratch/sirui/mechanical-cancel-prescreen/day-20260630-5af762f1-r08-20260909T190522Z/",
+          "bytes": 0,
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+          "mtime": "2026-09-09T19:05:22.876000+00:00"
+        }
+      ]
+    },
+    {
+      "prefix": "scratch/sirui/old-factor-binding-regression/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 0.257,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "scratch/sirui/open5m-cancel-phase-2024-2026q2-e4f11f940374-20260905T122117Z/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 0.021,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "scratch/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 0.02,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "scratch/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 0.019,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "scratch/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 0.02,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "scratch/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 0.018,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "scratch/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 0.019,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "scratch/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 0.021,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "scratch/sirui/open5m-cancel-phase-directions/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 0.223,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "scratch/sirui/open5m-depth-match/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 0.649,
+      "groups": {},
+      "largest": []
+    },
+    {
+      "prefix": "scratch/sirui/open5m-order-qty-distribution/",
+      "objects": 3,
+      "logical_bytes": 17784517,
+      "complete": true,
+      "timed_out": false,
+      "exit": 0,
+      "helper_reaped": true,
+      "errors": 0,
+      "seconds": 0.812,
+      "groups": {
+        "report-font": {
+          "bytes": 17774135,
+          "objects": 2
+        },
+        "validate_open5m_order_qty_run.py": {
+          "bytes": 10382,
+          "objects": 1
+        }
+      },
+      "largest": [
+        {
+          "key": "report-font/NotoSansSC-VF.ttf",
+          "bytes": 17773244,
+          "mtime": "2026-09-04T22:18:16.936+08:00"
+        },
+        {
+          "key": "validate_open5m_order_qty_run.py",
+          "bytes": 10382,
+          "mtime": "2026-09-04T22:20:50.057+08:00"
+        },
+        {
+          "key": "report-font/rerender.py",
+          "bytes": 891,
+          "mtime": "2026-09-04T22:18:17.658+08:00"
+        }
+      ]
+    },
+    {
+      "prefix": "scratch/sirui/structural-calibration-grouped-v1/",
+      "objects": 1,
+      "logical_bytes": 0,
+      "complete": true,
+      "pages": 1,
+      "error": null,
+      "seconds": 0.004,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        }
+      },
+      "largest": [
+        {
+          "key": "scratch/sirui/structural-calibration-grouped-v1/",
+          "bytes": 0,
+          "mtime": "2026-10-10T02:45:28.250000+00:00",
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\""
+        }
+      ],
+      "largest_leaf_names": [
+        {
+          "name": "",
+          "bytes": 0,
+          "objects": 1
+        }
+      ]
+    },
+    {
+      "prefix": "scratch/sirui/szse-model328-factor-bank/",
+      "objects": 15,
+      "logical_bytes": 43,
+      "complete": true,
+      "pages": 1,
+      "error": null,
+      "seconds": 1.682,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "full-601d-20261012T1345Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "full-601d-20261012T1420Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "model328-preflight-0da3fc24-20261012T0856Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "model328-preflight-1cca10f9-20261012T0502Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "model328-preflight-477d4469-20261012T0556Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "model328-preflight-6266e270-20261012T1034Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "model328-preflight-815945eb-20261012T1013Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "model328-preflight-8a188a19-20261012T0924Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "model328-preflight-ad583874-20261012T0952Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "model328-preflight-bb09717e-20261012T0824Z": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "perf-20251118-20261014T0235Z": {
+          "bytes": 43,
+          "objects": 4
+        }
+      },
+      "largest": [
+        {
+          "key": "scratch/sirui/szse-model328-factor-bank/perf-20251118-20261014T0235Z/object-namespace-probe-20261014T1210Z/deep/source.json",
+          "bytes": 43,
+          "mtime": "2026-10-14T12:13:23.732000+00:00",
+          "etag": "\"fdf2317bdee0ed2efb8c6015935bb2b4\""
+        },
+        {
+          "key": "scratch/sirui/szse-model328-factor-bank/",
+          "bytes": 0,
+          "mtime": "2026-10-12T05:01:07.318000+00:00",
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\""
+        },
+        {
+          "key": "scratch/sirui/szse-model328-factor-bank/full-601d-20261012T1345Z/",
+          "bytes": 0,
+          "mtime": "2026-10-12T13:42:30.483000+00:00",
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\""
+        },
+        {
+          "key": "scratch/sirui/szse-model328-factor-bank/full-601d-20261012T1420Z/",
+          "bytes": 0,
+          "mtime": "2026-10-12T14:20:06.022000+00:00",
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\""
+        },
+        {
+          "key": "scratch/sirui/szse-model328-factor-bank/model328-preflight-0da3fc24-20261012T0856Z/",
+          "bytes": 0,
+          "mtime": "2026-10-12T08:56:40.790000+00:00",
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\""
+        },
+        {
+          "key": "scratch/sirui/szse-model328-factor-bank/model328-preflight-1cca10f9-20261012T0502Z/",
+          "bytes": 0,
+          "mtime": "2026-10-12T05:01:07.442000+00:00",
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\""
+        },
+        {
+          "key": "scratch/sirui/szse-model328-factor-bank/model328-preflight-477d4469-20261012T0556Z/",
+          "bytes": 0,
+          "mtime": "2026-10-12T05:54:46.809000+00:00",
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\""
+        },
+        {
+          "key": "scratch/sirui/szse-model328-factor-bank/model328-preflight-6266e270-20261012T1034Z/",
+          "bytes": 0,
+          "mtime": "2026-10-12T10:34:38.535000+00:00",
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\""
+        },
+        {
+          "key": "scratch/sirui/szse-model328-factor-bank/model328-preflight-815945eb-20261012T1013Z/",
+          "bytes": 0,
+          "mtime": "2026-10-12T10:13:54.088000+00:00",
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\""
+        },
+        {
+          "key": "scratch/sirui/szse-model328-factor-bank/model328-preflight-8a188a19-20261012T0924Z/",
+          "bytes": 0,
+          "mtime": "2026-10-12T09:24:29.169000+00:00",
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\""
+        },
+        {
+          "key": "scratch/sirui/szse-model328-factor-bank/model328-preflight-ad583874-20261012T0952Z/",
+          "bytes": 0,
+          "mtime": "2026-10-12T09:52:07.629000+00:00",
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\""
+        },
+        {
+          "key": "scratch/sirui/szse-model328-factor-bank/model328-preflight-bb09717e-20261012T0824Z/",
+          "bytes": 0,
+          "mtime": "2026-10-12T08:25:37.694000+00:00",
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\""
+        }
+      ],
+      "largest_leaf_names": [
+        {
+          "name": "source.json",
+          "bytes": 43,
+          "objects": 1
+        },
+        {
+          "name": "",
+          "bytes": 0,
+          "objects": 14
+        }
+      ]
+    }
+  ],
+  "supplemental_task_results": [
+    {
+      "prefix": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/",
+      "objects": 462,
+      "logical_bytes": 2425331107,
+      "complete": true,
+      "pages": 1,
+      "error": null,
+      "seconds": 22.45,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "business.log": {
+          "bytes": 370984,
+          "objects": 1
+        },
+        "factor-bank": {
+          "bytes": 2424957842,
+          "objects": 458
+        },
+        "guard.path": {
+          "bytes": 143,
+          "objects": 1
+        },
+        "launcher.sh": {
+          "bytes": 2138,
+          "objects": 1
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=027.parquet",
+          "bytes": 113696782,
+          "mtime": "2026-10-12T05:45:01.868000+00:00",
+          "etag": "\"a34c2f1e1478b4a5d3fc58eca01f3909-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=003.parquet",
+          "bytes": 64105789,
+          "mtime": "2026-10-12T05:44:44.089000+00:00",
+          "etag": "\"73c8a1f7c606011ebed7f1a16f729a99-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=020.parquet",
+          "bytes": 55643033,
+          "mtime": "2026-10-12T05:44:53.520000+00:00",
+          "etag": "\"796cb29a3566826e0bcd7d6441c92180-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=032.parquet",
+          "bytes": 52587746,
+          "mtime": "2026-10-12T05:45:03.117000+00:00",
+          "etag": "\"0ac98bb454f73770aaa1d7176ab2aea8-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=026.parquet",
+          "bytes": 43848974,
+          "mtime": "2026-10-12T05:44:55.817000+00:00",
+          "etag": "\"a2946893cdb48aa0cb2abfbc93a4c2de-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=014.parquet",
+          "bytes": 42590989,
+          "mtime": "2026-10-12T05:44:50.689000+00:00",
+          "etag": "\"3b3987db626125c0f2707f795c49e403-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=000.parquet",
+          "bytes": 37834031,
+          "mtime": "2026-10-12T05:44:41.398000+00:00",
+          "etag": "\"821fb626858bd652aaa763934c2b052f-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=007.parquet",
+          "bytes": 37766090,
+          "mtime": "2026-10-12T05:44:45.371000+00:00",
+          "etag": "\"975127a366da7b34bc37f37792ac4e68-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=013.parquet",
+          "bytes": 36915539,
+          "mtime": "2026-10-12T05:44:47.904000+00:00",
+          "etag": "\"aff6fddb81adc47458c52ec8febecc15-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=016.parquet",
+          "bytes": 36542928,
+          "mtime": "2026-10-12T05:44:50.608000+00:00",
+          "etag": "\"63204d8f16e5594813d073683ff5deca-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=030.parquet",
+          "bytes": 33996701,
+          "mtime": "2026-10-12T05:44:57.757000+00:00",
+          "etag": "\"98591d6182082334ff0bd79617796592-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/factor-bank/old256/runs/2026-01-13/baseline-20260113-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/b79363d8b343/response_template_winners/bucket=034.parquet",
+          "bytes": 33516693,
+          "mtime": "2026-10-12T05:45:04.103000+00:00",
+          "etag": "\"3e1f9ca3649c356d4e5cdbf44e520bac-1\""
+        }
+      ],
+      "largest_leaf_names": [
+        {
+          "name": "bucket=027.parquet",
+          "bytes": 156540961,
+          "objects": 4
+        },
+        {
+          "name": "bucket=003.parquet",
+          "bytes": 98536602,
+          "objects": 4
+        },
+        {
+          "name": "bucket=020.parquet",
+          "bytes": 80735820,
+          "objects": 4
+        },
+        {
+          "name": "bucket=032.parquet",
+          "bytes": 78664106,
+          "objects": 4
+        },
+        {
+          "name": "bucket=026.parquet",
+          "bytes": 67949069,
+          "objects": 4
+        },
+        {
+          "name": "bucket=014.parquet",
+          "bytes": 64459557,
+          "objects": 4
+        },
+        {
+          "name": "bucket=007.parquet",
+          "bytes": 60088369,
+          "objects": 4
+        },
+        {
+          "name": "bucket=000.parquet",
+          "bytes": 59400848,
+          "objects": 4
+        },
+        {
+          "name": "bucket=013.parquet",
+          "bytes": 56144787,
+          "objects": 4
+        },
+        {
+          "name": "bucket=016.parquet",
+          "bytes": 55350428,
+          "objects": 4
+        },
+        {
+          "name": "bucket=010.parquet",
+          "bytes": 53753531,
+          "objects": 4
+        },
+        {
+          "name": "bucket=034.parquet",
+          "bytes": 53383431,
+          "objects": 4
+        },
+        {
+          "name": "bucket=030.parquet",
+          "bytes": 52818432,
+          "objects": 4
+        },
+        {
+          "name": "bucket=031.parquet",
+          "bytes": 51307330,
+          "objects": 4
+        },
+        {
+          "name": "bucket=017.parquet",
+          "bytes": 51096864,
+          "objects": 4
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260422-1cca10f9-r01/",
+      "objects": 505,
+      "logical_bytes": 2255031621,
+      "complete": true,
+      "pages": 1,
+      "error": null,
+      "seconds": 27.342,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "business.log": {
+          "bytes": 372987,
+          "objects": 1
+        },
+        "complete_process_sample.json": {
+          "bytes": 319515,
+          "objects": 1
+        },
+        "factor-bank": {
+          "bytes": 2254336298,
+          "objects": 498
+        },
+        "finalize-guard.path": {
+          "bytes": 143,
+          "objects": 1
+        },
+        "finalize.log": {
+          "bytes": 397,
+          "objects": 1
+        },
+        "guard.path": {
+          "bytes": 143,
+          "objects": 1
+        },
+        "launcher.sh": {
+          "bytes": 2138,
+          "objects": 1
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260422-1cca10f9-r01/factor-bank/old256/runs/2026-04-22/baseline-20260422-1cca10f9-r01/panel_win0930_0935/shards/date=2026-04-22.telemetry.json.gz",
+          "bytes": 163797767,
+          "mtime": "2026-10-12T05:19:47.902000+00:00",
+          "etag": "\"722f645a64eff4eaf92288d44aa03e96-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260422-1cca10f9-r01/factor-bank/old256/runs/2026-04-22/baseline-20260422-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/manifest.json",
+          "bytes": 103886343,
+          "mtime": "2026-10-12T05:19:12.566000+00:00",
+          "etag": "\"b4a988357283c01702666648cc96f76a-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260422-1cca10f9-r01/factor-bank/old256/runs/2026-04-22/baseline-20260422-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/7606df7bd02e/response_template_winners/bucket=026.parquet",
+          "bytes": 47059079,
+          "mtime": "2026-10-12T05:18:48.300000+00:00",
+          "etag": "\"4d3dcfd2f5433532db3405817896e85b-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260422-1cca10f9-r01/factor-bank/old256/runs/2026-04-22/baseline-20260422-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/7606df7bd02e/response_template_winners/bucket=048.parquet",
+          "bytes": 35473318,
+          "mtime": "2026-10-12T05:18:57.626000+00:00",
+          "etag": "\"48d7bbfe7ef32bf686e5c935369a2a84-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260422-1cca10f9-r01/factor-bank/old256/runs/2026-04-22/baseline-20260422-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/7606df7bd02e/response_template_winners/bucket=027.parquet",
+          "bytes": 33966934,
+          "mtime": "2026-10-12T05:18:49.577000+00:00",
+          "etag": "\"1cf641da28166cf948c8ab878e5338c9-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260422-1cca10f9-r01/factor-bank/old256/runs/2026-04-22/baseline-20260422-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/7606df7bd02e/response_template_winners/bucket=045.parquet",
+          "bytes": 30103631,
+          "mtime": "2026-10-12T05:18:55.423000+00:00",
+          "etag": "\"a3110e5a8ce12d97e5826e6fb72f4d93-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260422-1cca10f9-r01/factor-bank/old256/runs/2026-04-22/baseline-20260422-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/7606df7bd02e/response_template_winners/bucket=003.parquet",
+          "bytes": 28654691,
+          "mtime": "2026-10-12T05:18:32.564000+00:00",
+          "etag": "\"b8a2a16cc727cad55722699af7d1af7a-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260422-1cca10f9-r01/factor-bank/old256/runs/2026-04-22/baseline-20260422-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/7606df7bd02e/response_template_winners/bucket=006.parquet",
+          "bytes": 26509576,
+          "mtime": "2026-10-12T05:18:34.075000+00:00",
+          "etag": "\"09d393f0643f06d1d53dcfeef1a22bef-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260422-1cca10f9-r01/factor-bank/old256/runs/2026-04-22/baseline-20260422-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/7606df7bd02e/response_template_winners/bucket=009.parquet",
+          "bytes": 26031992,
+          "mtime": "2026-10-12T05:18:39.534000+00:00",
+          "etag": "\"335d2097a3886e4890a93fe309bbda0d-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260422-1cca10f9-r01/factor-bank/old256/runs/2026-04-22/baseline-20260422-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/7606df7bd02e/response_template_winners/bucket=036.parquet",
+          "bytes": 24263647,
+          "mtime": "2026-10-12T05:18:52.211000+00:00",
+          "etag": "\"3eaee38df981b4eccae1f2ea85960737-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260422-1cca10f9-r01/factor-bank/old256/runs/2026-04-22/baseline-20260422-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/7606df7bd02e/response_template_winners/bucket=020.parquet",
+          "bytes": 23645670,
+          "mtime": "2026-10-12T05:18:43.447000+00:00",
+          "etag": "\"e2c870d48e4d3a138cb17a465a324e52-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260422-1cca10f9-r01/factor-bank/old256/runs/2026-04-22/baseline-20260422-1cca10f9-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/7606df7bd02e/response_template_winners/bucket=001.parquet",
+          "bytes": 22450761,
+          "mtime": "2026-10-12T05:18:32.521000+00:00",
+          "etag": "\"a7cff22ffc753020a20f005739dd05ea-1\""
+        }
+      ],
+      "largest_leaf_names": [
+        {
+          "name": "date=2026-04-22.telemetry.json.gz",
+          "bytes": 163797767,
+          "objects": 1
+        },
+        {
+          "name": "manifest.json",
+          "bytes": 103943232,
+          "objects": 6
+        },
+        {
+          "name": "bucket=026.parquet",
+          "bytes": 72495467,
+          "objects": 4
+        },
+        {
+          "name": "bucket=048.parquet",
+          "bytes": 56261026,
+          "objects": 4
+        },
+        {
+          "name": "bucket=027.parquet",
+          "bytes": 51175417,
+          "objects": 4
+        },
+        {
+          "name": "bucket=045.parquet",
+          "bytes": 48557749,
+          "objects": 4
+        },
+        {
+          "name": "bucket=003.parquet",
+          "bytes": 47760208,
+          "objects": 4
+        },
+        {
+          "name": "bucket=006.parquet",
+          "bytes": 44614272,
+          "objects": 4
+        },
+        {
+          "name": "bucket=009.parquet",
+          "bytes": 43925724,
+          "objects": 4
+        },
+        {
+          "name": "bucket=036.parquet",
+          "bytes": 40238556,
+          "objects": 4
+        },
+        {
+          "name": "bucket=020.parquet",
+          "bytes": 38088856,
+          "objects": 4
+        },
+        {
+          "name": "bucket=001.parquet",
+          "bytes": 37618674,
+          "objects": 4
+        },
+        {
+          "name": "bucket=031.parquet",
+          "bytes": 37273301,
+          "objects": 4
+        },
+        {
+          "name": "bucket=004.parquet",
+          "bytes": 37244712,
+          "objects": 4
+        },
+        {
+          "name": "bucket=008.parquet",
+          "bytes": 35165524,
+          "objects": 4
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1345Z/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": false,
+      "pages": 0,
+      "error": "ReadTimeoutError",
+      "seconds": 50.017,
+      "groups": {},
+      "largest": [],
+      "largest_leaf_names": []
+    },
+    {
+      "prefix": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-0da3fc24-r01/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": false,
+      "pages": 0,
+      "error": "ReadTimeoutError",
+      "seconds": 50.021,
+      "groups": {},
+      "largest": [],
+      "largest_leaf_names": []
+    },
+    {
+      "prefix": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-6266e270-r01/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": false,
+      "pages": 0,
+      "error": "ReadTimeoutError",
+      "seconds": 50.025,
+      "groups": {},
+      "largest": [],
+      "largest_leaf_names": []
+    },
+    {
+      "prefix": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-815945eb-r01/",
+      "objects": 0,
+      "logical_bytes": 0,
+      "complete": false,
+      "pages": 0,
+      "error": "ReadTimeoutError",
+      "seconds": 50.011,
+      "groups": {},
+      "largest": [],
+      "largest_leaf_names": []
+    },
+    {
+      "prefix": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-8a188a19-r01/",
+      "objects": 504,
+      "logical_bytes": 2255747657,
+      "complete": true,
+      "pages": 1,
+      "error": null,
+      "seconds": 42.584,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "business.log": {
+          "bytes": 372967,
+          "objects": 1
+        },
+        "complete_process_sample.json": {
+          "bytes": 592476,
+          "objects": 1
+        },
+        "exact-equivalence-baseline.json": {
+          "bytes": 224,
+          "objects": 1
+        },
+        "factor-bank": {
+          "bytes": 2254779591,
+          "objects": 498
+        },
+        "guard.path": {
+          "bytes": 143,
+          "objects": 1
+        },
+        "launcher.sh": {
+          "bytes": 2256,
+          "objects": 1
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-8a188a19-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-8a188a19-r01/panel_win0930_0935/shards/date=2026-04-22.telemetry.json.gz",
+          "bytes": 163815631,
+          "mtime": "2026-10-12T09:46:15.558000+00:00",
+          "etag": "\"d49b2fb00e0fd4231f6a0a50024c6c4c-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-8a188a19-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-8a188a19-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/manifest.json",
+          "bytes": 103886068,
+          "mtime": "2026-10-12T09:45:47.438000+00:00",
+          "etag": "\"e525db292b0665e606b513ec36e4e07e-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-8a188a19-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-8a188a19-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/736326054808/response_template_winners/bucket=026.parquet",
+          "bytes": 47059079,
+          "mtime": "2026-10-12T09:45:38.730000+00:00",
+          "etag": "\"4d3dcfd2f5433532db3405817896e85b-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-8a188a19-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-8a188a19-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/736326054808/response_template_winners/bucket=048.parquet",
+          "bytes": 35473318,
+          "mtime": "2026-10-12T09:45:42.535000+00:00",
+          "etag": "\"48d7bbfe7ef32bf686e5c935369a2a84-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-8a188a19-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-8a188a19-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/736326054808/response_template_winners/bucket=027.parquet",
+          "bytes": 33966934,
+          "mtime": "2026-10-12T09:45:38.124000+00:00",
+          "etag": "\"1cf641da28166cf948c8ab878e5338c9-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-8a188a19-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-8a188a19-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/736326054808/response_template_winners/bucket=045.parquet",
+          "bytes": 30103631,
+          "mtime": "2026-10-12T09:45:41.681000+00:00",
+          "etag": "\"a3110e5a8ce12d97e5826e6fb72f4d93-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-8a188a19-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-8a188a19-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/736326054808/response_template_winners/bucket=003.parquet",
+          "bytes": 28654691,
+          "mtime": "2026-10-12T09:45:31.776000+00:00",
+          "etag": "\"b8a2a16cc727cad55722699af7d1af7a-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-8a188a19-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-8a188a19-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/736326054808/response_template_winners/bucket=006.parquet",
+          "bytes": 26509576,
+          "mtime": "2026-10-12T09:45:33.221000+00:00",
+          "etag": "\"09d393f0643f06d1d53dcfeef1a22bef-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-8a188a19-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-8a188a19-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/736326054808/response_template_winners/bucket=009.parquet",
+          "bytes": 26031992,
+          "mtime": "2026-10-12T09:45:36.265000+00:00",
+          "etag": "\"335d2097a3886e4890a93fe309bbda0d-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-8a188a19-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-8a188a19-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/736326054808/response_template_winners/bucket=036.parquet",
+          "bytes": 24263647,
+          "mtime": "2026-10-12T09:45:39.123000+00:00",
+          "etag": "\"3eaee38df981b4eccae1f2ea85960737-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-8a188a19-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-8a188a19-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/736326054808/response_template_winners/bucket=020.parquet",
+          "bytes": 23645670,
+          "mtime": "2026-10-12T09:45:34.499000+00:00",
+          "etag": "\"e2c870d48e4d3a138cb17a465a324e52-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-8a188a19-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-8a188a19-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/736326054808/response_template_winners/bucket=001.parquet",
+          "bytes": 22450761,
+          "mtime": "2026-10-12T09:45:29.369000+00:00",
+          "etag": "\"a7cff22ffc753020a20f005739dd05ea-1\""
+        }
+      ],
+      "largest_leaf_names": [
+        {
+          "name": "date=2026-04-22.telemetry.json.gz",
+          "bytes": 163815631,
+          "objects": 1
+        },
+        {
+          "name": "manifest.json",
+          "bytes": 103987576,
+          "objects": 6
+        },
+        {
+          "name": "bucket=026.parquet",
+          "bytes": 72495467,
+          "objects": 4
+        },
+        {
+          "name": "bucket=048.parquet",
+          "bytes": 56261026,
+          "objects": 4
+        },
+        {
+          "name": "bucket=027.parquet",
+          "bytes": 51175417,
+          "objects": 4
+        },
+        {
+          "name": "bucket=045.parquet",
+          "bytes": 48557749,
+          "objects": 4
+        },
+        {
+          "name": "bucket=003.parquet",
+          "bytes": 47760208,
+          "objects": 4
+        },
+        {
+          "name": "bucket=006.parquet",
+          "bytes": 44614272,
+          "objects": 4
+        },
+        {
+          "name": "bucket=009.parquet",
+          "bytes": 43925724,
+          "objects": 4
+        },
+        {
+          "name": "bucket=036.parquet",
+          "bytes": 40238556,
+          "objects": 4
+        },
+        {
+          "name": "bucket=020.parquet",
+          "bytes": 38088856,
+          "objects": 4
+        },
+        {
+          "name": "bucket=001.parquet",
+          "bytes": 37618674,
+          "objects": 4
+        },
+        {
+          "name": "bucket=031.parquet",
+          "bytes": 37273301,
+          "objects": 4
+        },
+        {
+          "name": "bucket=004.parquet",
+          "bytes": 37244712,
+          "objects": 4
+        },
+        {
+          "name": "bucket=008.parquet",
+          "bytes": 35165524,
+          "objects": 4
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-bb09717e-r01/",
+      "objects": 504,
+      "logical_bytes": 2255713949,
+      "complete": true,
+      "pages": 1,
+      "error": null,
+      "seconds": 43.69,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "business.log": {
+          "bytes": 372941,
+          "objects": 1
+        },
+        "complete_process_sample.json": {
+          "bytes": 590227,
+          "objects": 1
+        },
+        "exact-equivalence-baseline.json": {
+          "bytes": 224,
+          "objects": 1
+        },
+        "factor-bank": {
+          "bytes": 2254748164,
+          "objects": 498
+        },
+        "guard.path": {
+          "bytes": 143,
+          "objects": 1
+        },
+        "launcher.sh": {
+          "bytes": 2250,
+          "objects": 1
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-bb09717e-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-bb09717e-r01/panel_win0930_0935/shards/date=2026-04-22.telemetry.json.gz",
+          "bytes": 163790887,
+          "mtime": "2026-10-12T08:45:25.542000+00:00",
+          "etag": "\"f98d0c215814be60fbb37bcfd3dd314a-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-bb09717e-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-bb09717e-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/manifest.json",
+          "bytes": 103886410,
+          "mtime": "2026-10-12T08:44:55.826000+00:00",
+          "etag": "\"a4e6440bb0e790d4b4028b15fc514eb0-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-bb09717e-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-bb09717e-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/e391488fca49/response_template_winners/bucket=026.parquet",
+          "bytes": 47059079,
+          "mtime": "2026-10-12T08:44:34.924000+00:00",
+          "etag": "\"4d3dcfd2f5433532db3405817896e85b-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-bb09717e-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-bb09717e-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/e391488fca49/response_template_winners/bucket=048.parquet",
+          "bytes": 35473318,
+          "mtime": "2026-10-12T08:44:43.743000+00:00",
+          "etag": "\"48d7bbfe7ef32bf686e5c935369a2a84-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-bb09717e-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-bb09717e-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/e391488fca49/response_template_winners/bucket=027.parquet",
+          "bytes": 33966934,
+          "mtime": "2026-10-12T08:44:35.351000+00:00",
+          "etag": "\"1cf641da28166cf948c8ab878e5338c9-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-bb09717e-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-bb09717e-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/e391488fca49/response_template_winners/bucket=045.parquet",
+          "bytes": 30103631,
+          "mtime": "2026-10-12T08:44:42.258000+00:00",
+          "etag": "\"a3110e5a8ce12d97e5826e6fb72f4d93-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-bb09717e-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-bb09717e-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/e391488fca49/response_template_winners/bucket=003.parquet",
+          "bytes": 28654691,
+          "mtime": "2026-10-12T08:44:24.669000+00:00",
+          "etag": "\"b8a2a16cc727cad55722699af7d1af7a-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-bb09717e-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-bb09717e-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/e391488fca49/response_template_winners/bucket=006.parquet",
+          "bytes": 26509576,
+          "mtime": "2026-10-12T08:44:24.520000+00:00",
+          "etag": "\"09d393f0643f06d1d53dcfeef1a22bef-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-bb09717e-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-bb09717e-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/e391488fca49/response_template_winners/bucket=009.parquet",
+          "bytes": 26031992,
+          "mtime": "2026-10-12T08:44:26.747000+00:00",
+          "etag": "\"335d2097a3886e4890a93fe309bbda0d-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-bb09717e-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-bb09717e-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/e391488fca49/response_template_winners/bucket=036.parquet",
+          "bytes": 24263647,
+          "mtime": "2026-10-12T08:44:38.408000+00:00",
+          "etag": "\"3eaee38df981b4eccae1f2ea85960737-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-bb09717e-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-bb09717e-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/e391488fca49/response_template_winners/bucket=020.parquet",
+          "bytes": 23645670,
+          "mtime": "2026-10-12T08:44:30.762000+00:00",
+          "etag": "\"e2c870d48e4d3a138cb17a465a324e52-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-bb09717e-r01/factor-bank/old256/runs/2026-04-22/optimized-20260422-bb09717e-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/e391488fca49/response_template_winners/bucket=001.parquet",
+          "bytes": 22450761,
+          "mtime": "2026-10-12T08:44:22.606000+00:00",
+          "etag": "\"a7cff22ffc753020a20f005739dd05ea-1\""
+        }
+      ],
+      "largest_leaf_names": [
+        {
+          "name": "date=2026-04-22.telemetry.json.gz",
+          "bytes": 163790887,
+          "objects": 1
+        },
+        {
+          "name": "manifest.json",
+          "bytes": 103988019,
+          "objects": 6
+        },
+        {
+          "name": "bucket=026.parquet",
+          "bytes": 72495467,
+          "objects": 4
+        },
+        {
+          "name": "bucket=048.parquet",
+          "bytes": 56261026,
+          "objects": 4
+        },
+        {
+          "name": "bucket=027.parquet",
+          "bytes": 51175417,
+          "objects": 4
+        },
+        {
+          "name": "bucket=045.parquet",
+          "bytes": 48557749,
+          "objects": 4
+        },
+        {
+          "name": "bucket=003.parquet",
+          "bytes": 47760208,
+          "objects": 4
+        },
+        {
+          "name": "bucket=006.parquet",
+          "bytes": 44614272,
+          "objects": 4
+        },
+        {
+          "name": "bucket=009.parquet",
+          "bytes": 43925724,
+          "objects": 4
+        },
+        {
+          "name": "bucket=036.parquet",
+          "bytes": 40238556,
+          "objects": 4
+        },
+        {
+          "name": "bucket=020.parquet",
+          "bytes": 38088856,
+          "objects": 4
+        },
+        {
+          "name": "bucket=001.parquet",
+          "bytes": 37618674,
+          "objects": 4
+        },
+        {
+          "name": "bucket=031.parquet",
+          "bytes": 37273301,
+          "objects": 4
+        },
+        {
+          "name": "bucket=004.parquet",
+          "bytes": 37244712,
+          "objects": 4
+        },
+        {
+          "name": "bucket=008.parquet",
+          "bytes": 35165524,
+          "objects": 4
+        }
+      ]
+    },
+    {
+      "prefix": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/",
+      "objects": 1000,
+      "logical_bytes": 2548885018,
+      "complete": false,
+      "pages": 1,
+      "error": "ReadTimeoutError",
+      "seconds": 90.246,
+      "groups": {
+        "": {
+          "bytes": 0,
+          "objects": 1
+        },
+        "analysis-000651-profile-guard.path": {
+          "bytes": 149,
+          "objects": 1
+        },
+        "analysis-000651-profile.log": {
+          "bytes": 582,
+          "objects": 1
+        },
+        "analysis-301638-profile-guard.path": {
+          "bytes": 149,
+          "objects": 1
+        },
+        "analysis-301638-profile.log": {
+          "bytes": 590,
+          "objects": 1
+        },
+        "analysis-profile-000651": {
+          "bytes": 2480954,
+          "objects": 40
+        },
+        "analysis-profile-301638": {
+          "bytes": 41764335,
+          "objects": 46
+        },
+        "baseline-guard.path": {
+          "bytes": 148,
+          "objects": 1
+        },
+        "baseline-launcher.sh": {
+          "bytes": 2016,
+          "objects": 1
+        },
+        "baseline-sample-guard.path": {
+          "bytes": 141,
+          "objects": 1
+        },
+        "baseline-sample.log": {
+          "bytes": 401,
+          "objects": 1
+        },
+        "baseline.log": {
+          "bytes": 371010,
+          "objects": 1
+        },
+        "baseline": {
+          "bytes": 1906286077,
+          "objects": 455
+        },
+        "hugepage-science-compare-guard.path": {
+          "bytes": 150,
+          "objects": 1
+        },
+        "hugepage-science-compare.log": {
+          "bytes": 316,
+          "objects": 1
+        },
+        "object-read-diagnostic-guard.path": {
+          "bytes": 148,
+          "objects": 1
+        },
+        "object-read-diagnostic.log": {
+          "bytes": 922,
+          "objects": 1
+        },
+        "object-upload-diagnostic-guard.path": {
+          "bytes": 150,
+          "objects": 1
+        },
+        "object-upload-diagnostic-r06": {
+          "bytes": 5813712,
+          "objects": 9
+        },
+        "object-upload-diagnostic.log": {
+          "bytes": 1330,
+          "objects": 1
+        },
+        "optimized-profile-parent-r12-benchmark-guard.path": {
+          "bytes": 158,
+          "objects": 1
+        },
+        "optimized-profile-parent-r12-benchmark.log": {
+          "bytes": 371008,
+          "objects": 1
+        },
+        "optimized-profile-parent-r12": {
+          "bytes": 201220700,
+          "objects": 174
+        },
+        "optimized-r01-benchmark-guard.path": {
+          "bytes": 143,
+          "objects": 1
+        },
+        "optimized-r01-benchmark.log": {
+          "bytes": 372974,
+          "objects": 1
+        },
+        "optimized-r01-inputs": {
+          "bytes": 16710424,
+          "objects": 3
+        },
+        "optimized-r01-launcher.sh": {
+          "bytes": 5111,
+          "objects": 1
+        },
+        "optimized-r01-preflight-guard.path": {
+          "bytes": 143,
+          "objects": 1
+        },
+        "optimized-r01-preflight.log": {
+          "bytes": 438,
+          "objects": 1
+        },
+        "optimized-r01-profile-guard.path": {
+          "bytes": 141,
+          "objects": 1
+        },
+        "optimized-r01-profile.log": {
+          "bytes": 579,
+          "objects": 1
+        },
+        "optimized-r01-tests-guard.path": {
+          "bytes": 139,
+          "objects": 1
+        },
+        "optimized-r01-tests.log": {
+          "bytes": 451,
+          "objects": 1
+        },
+        "optimized-r01": {
+          "bytes": 327123519,
+          "objects": 148
+        },
+        "optimized-r02-benchmark-guard.path": {
+          "bytes": 143,
+          "objects": 1
+        },
+        "optimized-r02-benchmark.log": {
+          "bytes": 370995,
+          "objects": 1
+        },
+        "optimized-r02-inputs": {
+          "bytes": 16710424,
+          "objects": 3
+        },
+        "optimized-r02-launcher.log": {
+          "bytes": 373650,
+          "objects": 1
+        },
+        "optimized-r02-launcher.sh": {
+          "bytes": 5222,
+          "objects": 1
+        },
+        "optimized-r02-preflight-guard.path": {
+          "bytes": 143,
+          "objects": 1
+        },
+        "optimized-r02-preflight.log": {
+          "bytes": 438,
+          "objects": 1
+        },
+        "optimized-r02-profile-guard.path": {
+          "bytes": 141,
+          "objects": 1
+        },
+        "optimized-r02-profile.log": {
+          "bytes": 581,
+          "objects": 1
+        },
+        "optimized-r02-sample-guard.path": {
+          "bytes": 140,
+          "objects": 1
+        },
+        "optimized-r02-sample.log": {
+          "bytes": 404,
+          "objects": 1
+        },
+        "optimized-r02-tests-guard.path": {
+          "bytes": 139,
+          "objects": 1
+        },
+        "optimized-r02-tests.log": {
+          "bytes": 451,
+          "objects": 1
+        },
+        "optimized-r02": {
+          "bytes": 28892939,
+          "objects": 83
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/optimized-r01/old256/runs/2025-11-18/optimized-r01/panel_win0930_0935/shards/date=2025-11-18.telemetry.json.gz",
+          "bytes": 161431613,
+          "mtime": "2026-10-14T03:37:53.062000+00:00",
+          "etag": "\"b9487b37a7b73d5ff016695dbdeee22c-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/baseline/old256/runs/2025-11-18/baseline-r01/panel_win0930_0935/shards/date=2025-11-18.telemetry.json.gz",
+          "bytes": 161429254,
+          "mtime": "2026-10-14T02:41:58.268000+00:00",
+          "etag": "\"88be8b2df32e6d7a08a514fb9f96cf6a-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/optimized-profile-parent-r12/old256/runs/2025-11-18/optimized-profile-parent-r12/panel_win0930_0935/shards/date=2025-11-18.telemetry.json.gz",
+          "bytes": 125577000,
+          "mtime": "2026-10-14T12:31:07.596000+00:00",
+          "etag": "\"4c66972596b48f1e540ee4b87b4b1edf-8\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/baseline/old256/runs/2025-11-18/baseline-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/manifest.json",
+          "bytes": 103348351,
+          "mtime": "2026-10-14T02:41:17.731000+00:00",
+          "etag": "\"7ca186c97e05bc1bf7ff393e152b7c7e-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/optimized-r01/old256/runs/2025-11-18/optimized-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/manifest.json",
+          "bytes": 103164652,
+          "mtime": "2026-10-14T03:37:12.448000+00:00",
+          "etag": "\"99e1a5b6ee727293821441eb69b1ba3d-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/baseline/old256/runs/2025-11-18/baseline-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/37673f24e836/response_template_winners/bucket=013.parquet",
+          "bytes": 42498406,
+          "mtime": "2026-10-14T02:40:57.943000+00:00",
+          "etag": "\"e6ea1d291b21e8e07040d181d2e6a91b-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/baseline/old256/runs/2025-11-18/baseline-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/37673f24e836/response_template_winners/bucket=033.parquet",
+          "bytes": 31478865,
+          "mtime": "2026-10-14T02:41:01.315000+00:00",
+          "etag": "\"ba643f8a8d3e1c978ac823530116fe54-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/analysis-profile-301638/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/865ea08152a7/response_template_winners/bucket=013.parquet",
+          "bytes": 29604823,
+          "mtime": "2026-10-14T06:37:28.022000+00:00",
+          "etag": "\"f25875b28c6e99d21e136fe7a2747ac8-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/baseline/old256/runs/2025-11-18/baseline-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/37673f24e836/response_template_winners/bucket=045.parquet",
+          "bytes": 26441455,
+          "mtime": "2026-10-14T02:41:03.617000+00:00",
+          "etag": "\"c80101f71d7d4d856f9c42833b8ee023-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/baseline/old256/runs/2025-11-18/baseline-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/37673f24e836/response_template_winners/bucket=050.parquet",
+          "bytes": 22917797,
+          "mtime": "2026-10-14T02:41:07.778000+00:00",
+          "etag": "\"5060fcf9b28c89f8651b3fb77070d8a0-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/baseline/old256/runs/2025-11-18/baseline-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/37673f24e836/response_template_winners/bucket=046.parquet",
+          "bytes": 22472005,
+          "mtime": "2026-10-14T02:41:03.834000+00:00",
+          "etag": "\"0ae1eb8cb9ba4ae982c304bab7670ef7-1\""
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/baseline/old256/runs/2025-11-18/baseline-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/37673f24e836/response_template_winners/bucket=020.parquet",
+          "bytes": 22467589,
+          "mtime": "2026-10-14T02:40:57.914000+00:00",
+          "etag": "\"c395853a5b23a0b20ad5ad824a1a216f-1\""
+        }
+      ],
+      "largest_leaf_names": [
+        {
+          "name": "date=2025-11-18.telemetry.json.gz",
+          "bytes": 448629998,
+          "objects": 5
+        },
+        {
+          "name": "manifest.json",
+          "bytes": 210726269,
+          "objects": 26
+        },
+        {
+          "name": "bucket=013.parquet",
+          "bytes": 98144510,
+          "objects": 8
+        },
+        {
+          "name": "date=2025-11-18.parquet",
+          "bytes": 53000376,
+          "objects": 8
+        },
+        {
+          "name": "bucket=033.parquet",
+          "bytes": 52294250,
+          "objects": 4
+        },
+        {
+          "name": "bucket=045.parquet",
+          "bytes": 42382683,
+          "objects": 4
+        },
+        {
+          "name": "bucket=003.parquet",
+          "bytes": 38762252,
+          "objects": 4
+        },
+        {
+          "name": "bucket=020.parquet",
+          "bytes": 38698648,
+          "objects": 4
+        },
+        {
+          "name": "bucket=009.parquet",
+          "bytes": 36864778,
+          "objects": 4
+        },
+        {
+          "name": "bucket=050.parquet",
+          "bytes": 36569394,
+          "objects": 4
+        },
+        {
+          "name": "scheduler_2025-11-18_2025-11-18.progress.jsonl",
+          "bytes": 36494156,
+          "objects": 5
+        },
+        {
+          "name": "bucket=046.parquet",
+          "bytes": 36146691,
+          "objects": 4
+        },
+        {
+          "name": "factors.parquet",
+          "bytes": 35829168,
+          "objects": 16
+        },
+        {
+          "name": "telemetry.json",
+          "bytes": 34580084,
+          "objects": 16
+        },
+        {
+          "name": "input-preflight.json",
+          "bytes": 33258162,
+          "objects": 2
+        }
+      ]
+    }
+  ],
+  "measurement": "S3 logical bytes; prefixes with complete=false are lower bounds, not zero; object counts from boto3 can include zero-byte directory marker objects; supplemental child prefixes overlap parents and must not be added to them."
+}

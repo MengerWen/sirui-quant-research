@@ -1,0 +1,76 @@
+{
+  "status": "audit only; nothing deleted",
+  "scope": "wangly",
+  "system_disk": [
+    {
+      "path": "/home/wangly/.vscode-server/cli/servers/Stable-07f806f999227108933c2e30515b26eecc1fda74",
+      "allocated_bytes": 670715904,
+      "classification": "obsolete third VS Code server version; retain 1.141.1 and rollback 1.141.0",
+      "reference_check_passed": true,
+      "delete_authorized": false
+    }
+  ],
+  "tmpfs": [
+    {
+      "path": "/tmp/wangly-szse-model328-baseline-20260113-1cca10f9-r01",
+      "allocated_bytes": 8784441344,
+      "files": 11808,
+      "classification": "failed staging baseline; preserve forensic evidence and verify recoverability before removal",
+      "reference_check_passed": true,
+      "recovery_copy_verified": false,
+      "delete_authorized": false
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-full-601d-20261012T1345Z",
+      "allocated_bytes": 8781484032,
+      "files": 7035,
+      "classification": "failed production attempt; preserve qualification and forensic evidence and verify recoverability before removal",
+      "reference_check_passed": true,
+      "recovery_copy_verified": false,
+      "delete_authorized": false
+    }
+  ],
+  "s3": {
+    "utc": "2026-10-14T13:43:13.647959+00:00",
+    "runs": [
+      {
+        "run": "baseline-20260113-1cca10f9-r01",
+        "complete": true,
+        "objects": 462,
+        "logical_bytes": 2425331107,
+        "error": null
+      },
+      {
+        "run": "baseline-20260422-1cca10f9-r01",
+        "complete": true,
+        "objects": 505,
+        "logical_bytes": 2255031621,
+        "error": null
+      },
+      {
+        "run": "optimized-20260422-8a188a19-r01",
+        "complete": true,
+        "objects": 504,
+        "logical_bytes": 2255747657,
+        "error": null
+      },
+      {
+        "run": "optimized-20260422-bb09717e-r01",
+        "complete": true,
+        "objects": 504,
+        "logical_bytes": 2255713949,
+        "error": null
+      }
+    ],
+    "same_etag_size_groups": 265,
+    "potential_duplicate_copies": 527,
+    "potential_duplicate_logical_bytes": 3905419325,
+    "requires_full_sha256": true,
+    "classification": "size and ETag duplicate candidates only; complete SHA-256 and retained source/restore index checks required",
+    "baseline_data_to_retain": [
+      "baseline-20260113-1cca10f9-r01",
+      "baseline-20260422-1cca10f9-r01"
+    ],
+    "delete_authorized": false
+  }
+}

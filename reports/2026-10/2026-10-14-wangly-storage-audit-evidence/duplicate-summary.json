@@ -1,0 +1,37 @@
+{
+  "utc": "2026-10-14T13:43:13.647959+00:00",
+  "runs": [
+    {
+      "run": "baseline-20260113-1cca10f9-r01",
+      "complete": true,
+      "objects": 462,
+      "logical_bytes": 2425331107,
+      "error": null
+    },
+    {
+      "run": "baseline-20260422-1cca10f9-r01",
+      "complete": true,
+      "objects": 505,
+      "logical_bytes": 2255031621,
+      "error": null
+    },
+    {
+      "run": "optimized-20260422-8a188a19-r01",
+      "complete": true,
+      "objects": 504,
+      "logical_bytes": 2255747657,
+      "error": null
+    },
+    {
+      "run": "optimized-20260422-bb09717e-r01",
+      "complete": true,
+      "objects": 504,
+      "logical_bytes": 2255713949,
+      "error": null
+    }
+  ],
+  "same_etag_size_groups": 265,
+  "potential_duplicate_copies": 527,
+  "potential_duplicate_logical_bytes": 3905419325,
+  "requires_full_sha256": true
+}
