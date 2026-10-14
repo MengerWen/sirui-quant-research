@@ -68,6 +68,19 @@ def admitted_workers(requested,*,per_worker_bytes=64*1024**2,fixed_bytes=0):
     return admission(requested),admission.events
 
 
+def compatible_fitted_rules(previous,current):
+    if previous==current:return True
+    prior={k:v for k,v in previous.items() if k!='implementation_sha256'}
+    now={k:v for k,v in current.items() if k!='implementation_sha256'}
+    if prior!=now:return False
+    path=REPOSITORY/'docs/sse-original-order-v2/rule-implementation-compatibility.json'
+    receipt=json.loads(path.read_text(encoding='utf-8'))
+    if receipt['schema']!='sse-rule-implementation-compatibility-v1':return False
+    return any(entry['from_sha256']==previous.get('implementation_sha256') and
+               entry['to_sha256']==current.get('implementation_sha256') and entry['rule_contract']==now
+               for entry in receipt['equivalences'])
+
+
 def fit_models(markets=('XSHE','XSHG'),*,root=ROOT,replay=REPLAY_WORK,work=WORK,workers=16):
     root,work=Path(root),Path(work);work.mkdir(parents=True,exist_ok=True)
     all_records=records(replay);models={}
@@ -81,7 +94,7 @@ def fit_models(markets=('XSHE','XSHG'),*,root=ROOT,replay=REPLAY_WORK,work=WORK,
             source=bundle.source_identity['training_inputs']
             expected=[dict(date=r['date'],input_sha256=r['input_sha256'],selection_identity_sha256=r.get('selection_identity_sha256'),
                            payload_sha256=[p['sha256'] for p in r['payloads']]) for r in selected]
-            if source!=expected or bundle.rules!=rule_identity(REPOSITORY/'docs/sse-original-order-v2/rules-2023.json'):
+            if source!=expected or not compatible_fitted_rules(bundle.rules,rule_identity(REPOSITORY/'docs/sse-original-order-v2/rules-2023.json')):
                 raise ValueError('fitted model input or rule identity differs; preserve existing model')
             if sha(cached)!=prior['payload']['sha256'] or bundle.identity()!=prior['identity']:
                 raise ValueError('fitted model receipt differs')

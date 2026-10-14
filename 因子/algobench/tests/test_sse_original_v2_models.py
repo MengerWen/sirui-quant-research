@@ -17,6 +17,17 @@ def test_fitting_view_excludes_native_truth_labels():
     assert 'previous_activity_missing' in m.FIT_COLUMNS and 'lower_k' in m.FIT_COLUMNS
 
 
+def test_fitted_rule_reuse_requires_the_verified_pair_and_same_rule_contract():
+    import json
+    m=module();path=m.REPOSITORY/'docs/sse-original-order-v2/rule-implementation-compatibility.json'
+    entry=json.loads(path.read_text(encoding='utf-8'))['equivalences'][0]
+    previous=dict(entry['rule_contract'],implementation_sha256=entry['from_sha256'])
+    current=dict(entry['rule_contract'],implementation_sha256=entry['to_sha256'])
+    assert m.compatible_fitted_rules(previous,current)
+    assert not m.compatible_fitted_rules(previous,dict(current,implementation_sha256='unverified'))
+    assert not m.compatible_fitted_rules(previous,dict(current,catalog_sha256='different rules'))
+
+
 def test_estimate_checkpoint_preserves_source_keys_model_and_input_hash(tmp_path):
     import json
     import pytest

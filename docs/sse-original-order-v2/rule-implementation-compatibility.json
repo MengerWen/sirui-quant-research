@@ -1,0 +1,15 @@
+{
+  "schema": "sse-rule-implementation-compatibility-v1",
+  "equivalences": [
+    {
+      "from_sha256": "0e7f93c208bd3ae3117ce4fd4b79e7874aac1c7cecb84b8b77e4f69c9393cfb3",
+      "to_sha256": "f12bd0ef4feef658eb13623f36c74e54f045daefcd09597ced343501e11e449f",
+      "rule_contract": {
+        "version": "sse-original-order-rules-2023-v1",
+        "catalog_sha256": "a9be80c3c1fbe251c2fe9f6fc690b2aa99e13d4eecd8df91bc19838861c686ff",
+        "official_sse_text_sha256": "96a2dd0fac6240947616701fa6600c5006e29850a46dffd5ce6797282e5722e8"
+      },
+      "verification": "公共函数提取前后，价格与保护价格边界的表达式相同；回填表达式后的完整模块 AST 一致。模型沿用原身份，训练输入及保存哈希仍须完全一致。"
+    }
+  ]
+}
