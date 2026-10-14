@@ -27,6 +27,7 @@ from algobench.formal_quote_tick_cache import load_cached_quote_tick_validations
 from algobench.formal_reference import load_formal_universe
 from algobench.ml.artifacts import atomic_write_json
 from algobench.formal_f40_execution import F40Execution, f40_execution
+from algobench.formal_pair_batch_execution import PairBatchExecution, pair_batch_execution
 from algobench.formal_f40_cache import index_matching_cache, validate_matching_references
 from algobench.formal_raw_bank_startup import startup_record, raw_bank_scheduler_factory, raw_bank_settings_factory, object_publication_settings
 
@@ -103,7 +104,9 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
             business_revision=args.expected_revision,
             cache_root=str(cache.resolve()), reuse_roots=tuple(str(p.resolve()) for p in roots[1:]),
             reference_root=str((args.output_root / "f40_references").resolve()), cache_index_path=str(index))
-        with f40_execution(resources):
+        pair_resources = PairBatchExecution(workers=getattr(args, "pair_batch_workers", 1),
+            parallel_lock=str(Path(local) / "pair-batch.lock"))
+        with f40_execution(resources), pair_batch_execution(pair_resources):
             return run_formal_windows(cfg or load_config(args.config), evaluation_config=specs,
                 research_queries=True,
                 sse_clock_profiles_by_date=getattr(args, "sse_profiles", {}),
@@ -273,6 +276,7 @@ def run(args):
         "feature_manifest": effective.get("feature_manifest"),
         "date_schedule": effective.get("date_schedule"),
         "range_priority_codes": effective.get("range_priority_codes", []),
+        "pair_batch_workers": getattr(args, "pair_batch_workers", 1),
         "config_sha256": hashlib.sha256(args.config.read_bytes()).hexdigest(),
         "resolved_base_config": effective["base_config"],
         "scheduler_settings": effective["scheduler_settings"],
@@ -377,6 +381,7 @@ def main(argv=None, *, scheduler_factory=None, day_finalizer=None):
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--date")
     parser.add_argument("--range-priority-code", action="append", default=[], help="Read a measured complete stock range before remaining disjoint ranges")
+    parser.add_argument("--pair-batch-workers", type=int, choices=(1, 3), default=1, help="Reserved CPU slots for independent heavy pair batch outputs")
     parser.add_argument('--exchange',choices=('XSHE','XSHG'),default='XSHE')
     parser.add_argument('--clock-only',action='store_true',help='Generate causal XSHG clocks without parameter binding or scoring')
     parser.add_argument('--clock-bucket-seconds',type=float,default=1.)

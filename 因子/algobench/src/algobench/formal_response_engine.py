@@ -437,28 +437,28 @@ def _adaptive_refined_mask_impl(
 
 
 if njit is not None:
-    _ordered_prior_local_best_scores_numba = njit(cache=True)(
+    _ordered_prior_local_best_scores_numba = njit(cache=True, nogil=True)(
         _ordered_prior_local_best_scores_impl
     )
-    _time_weighted_range_winners_numba = njit(cache=True)(
+    _time_weighted_range_winners_numba = njit(cache=True, nogil=True)(
         _time_weighted_range_winners_impl
     )
-    _strongest_before_sorted_numba = njit(cache=True)(
+    _strongest_before_sorted_numba = njit(cache=True, nogil=True)(
         _strongest_before_sorted_impl
     )
-    _time_weighted_excluding_winners_numba = njit(cache=True)(
+    _time_weighted_excluding_winners_numba = njit(cache=True, nogil=True)(
         _time_weighted_excluding_winners_impl
     )
-    _response_group_scores_numba = njit(cache=True)(
+    _response_group_scores_numba = njit(cache=True, nogil=True)(
         _response_group_scores_impl
     )
-    _ordered_adaptive_pilot_mask_numba = njit(cache=True)(
+    _ordered_adaptive_pilot_mask_numba = njit(cache=True, nogil=True)(
         _ordered_adaptive_pilot_mask_impl
     )
-    _ordered_adaptive_pilot_mask_k_numba = njit(cache=True)(
+    _ordered_adaptive_pilot_mask_k_numba = njit(cache=True, nogil=True)(
         _ordered_adaptive_pilot_mask_k_impl
     )
-    _adaptive_refined_mask_numba = njit(cache=True)(
+    _adaptive_refined_mask_numba = njit(cache=True, nogil=True)(
         _adaptive_refined_mask_impl
     )
 else:  # pragma: no cover - optimized server runtime installs Numba.
@@ -2602,7 +2602,7 @@ def _response_time_kernel_hybrid_batch_impl(
 
 
 _response_time_kernel_hybrid_batch = (
-    njit(cache=True)(_response_time_kernel_hybrid_batch_impl)
+    njit(cache=True, nogil=True)(_response_time_kernel_hybrid_batch_impl)
     if njit is not None else _response_time_kernel_hybrid_batch_impl
 )
 

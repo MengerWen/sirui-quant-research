@@ -55,6 +55,7 @@ from .formal_engine import (
 )
 from .formal_exactness import frame_exactness_identity, identities_sha256
 from .formal_f40_execution import F40Execution, current_f40_execution, f40_execution
+from .formal_pair_batch_execution import PairBatchExecution, current_pair_batch_execution, pair_batch_execution
 from .formal_event_replay import EVENT_REPLAY_MODES
 from .formal_evaluation_specs import (
     EvaluationBinding,
@@ -1474,6 +1475,7 @@ class FormalPanelConsumer:
     frozen_gate_bundle_hash: str = ""
     frozen_calibration_replay_through_date: str = ""
     f40_resources: F40Execution = field(default_factory=current_f40_execution)
+    pair_batch_resources: PairBatchExecution = field(default_factory=current_pair_batch_execution)
     release_worker_memory: bool = False
     worker_reclaim_threshold_bytes: int = 0
     sse_clock_profiles_by_date: Mapping[str, Mapping[int, object]] = field(default_factory=dict)
@@ -1568,7 +1570,7 @@ class FormalPanelConsumer:
     def __call__(self, item):
         from dataclasses import replace
         # Serialized consumer state works with spawn and persistent forkserver workers.
-        with f40_execution(replace(self.f40_resources, stock=f"{item.date}/{item.code}")):
+        with f40_execution(replace(self.f40_resources, stock=f"{item.date}/{item.code}")), pair_batch_execution(self.pair_batch_resources):
             try:
                 return self._consume(item)
             finally:

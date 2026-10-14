@@ -49,14 +49,20 @@ def f40_execution(settings):
 
 
 @contextmanager
-def exclusive_file_lock(path):
+def exclusive_file_lock(path, *, blocking=True):
     """Keep locks on the task's local filesystem, for the lifetime of the holder."""
     with Path(path).open("a+b") as handle:
         if os.name == "posix":
             import fcntl
-            fcntl.flock(handle, fcntl.LOCK_EX)
             try:
-                yield
+                fcntl.flock(handle, fcntl.LOCK_EX | (0 if blocking else fcntl.LOCK_NB))
+            except BlockingIOError:
+                if blocking:
+                    raise
+                yield False
+                return
+            try:
+                yield True
             finally:
                 fcntl.flock(handle, fcntl.LOCK_UN)
         else:
@@ -72,9 +78,12 @@ def exclusive_file_lock(path):
                 except OSError as exc:
                     if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
                         raise
+                    if not blocking:
+                        yield False
+                        return
                     time.sleep(.05)
             try:
-                yield
+                yield True
             finally:
                 handle.seek(0)
                 msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)

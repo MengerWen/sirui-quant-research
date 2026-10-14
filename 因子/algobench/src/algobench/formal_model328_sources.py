@@ -50,6 +50,12 @@ def resource_settings(resources):
     for day, codes in priorities.items():
         validate_date(day)
         validate_codes(codes)
+    pair_workers = resources.get("pair_batch_workers", 1)
+    if type(pair_workers) is not int or pair_workers not in (1, 3):
+        raise ValueError("pair batch workers must be one or three")
+    if (settings.compute_workers + settings.parser_threads_per_stream + pair_workers - 1 > settings.quota.cpu_cores
+            or settings.streaming_compute_workers_after_extraction + pair_workers - 1 > settings.quota.cpu_cores):
+        raise ValueError("pair batch CPU allocation exceeds the sixteen-core source budget")
     if settings.extract_workers != 1 or settings.parser_threads_per_stream != 4 or settings.compute_workers > 12:
         raise ValueError("model328 mixed extraction/compute allocation exceeds 16 cores")
     threshold = resources.get("worker_reclaim_threshold_mib", 0)
@@ -175,6 +181,7 @@ class ModelSources:
         if self.resources.get("f40_candidate_spool", True):
             argv.append("--f40-candidate-spool")
         argv.extend(["--f40-candidate-memory-mib", str(self.resources.get("f40_candidate_memory_mib", 16))])
+        argv.extend(["--pair-batch-workers", str(self.resources.get("pair_batch_workers", 1))])
         for code in self.resources.get("measured_range_priority_codes_by_date", {}).get(day, ()):
             argv.extend(["--range-priority-code", code])
         for argument, key in (("extract-workers", "extract_workers"), ("compute-workers", "compute_workers"),

@@ -157,6 +157,18 @@ def test_cli_sets_compute_capacity_for_the_completed_extraction_phase(tmp_path, 
     assert settings.streaming_compute_workers_after_extraction == 16
 
 
+def test_extra_pair_workers_require_reserved_cpu_in_both_settings_entrypoints(tmp_path, monkeypatch):
+    from algobench.formal_raw_bank_startup import raw_bank_settings_factory, scheduler_arguments
+    monkeypatch.setenv("SIRUI_CPU_QUOTA", "16")
+    _, args = arguments(tmp_path, monkeypatch, ["--compute-workers", "12",
+        "--compute-workers-after-extraction", "16", "--compute-queue-depth", "24", "--pair-batch-workers", "3"])
+    cfg = load_config(BASE)
+    with pytest.raises(ValueError, match="unified parser/compute CPU budget"):
+        resolve_scheduler_settings(cfg, args)
+    with pytest.raises(ValueError, match="unified parser/compute CPU budget"):
+        raw_bank_settings_factory(args)(**scheduler_arguments(args))
+
+
 @pytest.mark.parametrize("variant", ["optimized", "reference"])
 def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, variant):
     import algobench.formal_panel as panel
@@ -170,7 +182,8 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
          "--compute-memory-budget-gib", "64", "--compute-memory-bytes-per-input-row", "45000",
          "--publication-workers", "8", "--release-worker-memory", "--worker-reclaim-threshold-mib", "1024",
          "--profile-stock", "002808", "--date", DAY1, "--f40-candidate-spool",
-         "--range-priority-code", "000001",
+         "--range-priority-code", "000001", "--pair-batch-workers", "3",
+         "--compute-workers-after-extraction", "4",
          "--streaming-dispatch-after-extraction",
          "--feature-manifest", str(ROOT / "因子/algobench/configs/szse_model328_feature_manifest_v1.json"),
          "--local-spool-root", str(tmp_path / "bulk")])
@@ -199,6 +212,8 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
 
     def bounded(cfg_arg, **kwargs):
         from algobench.formal_f40_execution import current_f40_execution
+        from algobench.formal_pair_batch_execution import current_pair_batch_execution
+        seen["pair_resources"] = current_pair_batch_execution()
         seen["candidate_spool_root"] = current_f40_execution().candidate_spool_root
         seen["matching_lock"] = current_f40_execution().matching_lock
         assert kwargs["retain_full_day_manifests"] is False
@@ -245,6 +260,8 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
     assert spool.name == "f40-candidates"
     assert spool.parent.parent == args.local_spool_root
     assert Path(seen["matching_lock"]).parent.parent == args.local_temp_root
+    assert seen["pair_resources"].workers == 3
+    assert Path(seen["pair_resources"].parallel_lock).parent.parent == args.local_temp_root
     assert not spool.parent.exists()
 
 

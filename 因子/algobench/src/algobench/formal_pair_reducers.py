@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, fields, is_dataclass, replace
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import math
 import time
@@ -19,6 +20,7 @@ except ImportError:  # pragma: no cover - no-Numba developer environments.
     njit = None
 
 from .formal_exactness import frame_exactness_identity, frame_exactness_identities, identities_sha256
+from .formal_pair_batch_execution import current_pair_batch_execution, parallel_batch_slot
 from .formal_pairing import (
     PAIR_CANDIDATE_BASE_COLUMNS,
     PAIR_CANDIDATE_DERIVED_COLUMNS,
@@ -2200,9 +2202,6 @@ class PairReducerSink:
                 registered_logic=collector.params.registered_logic,
                 completed_response_seconds=collector.elapsed,
                 traversal_diagnostics=dict(collector.traversal_diagnostics))
-            collector.consume(scored_arrays_by_signature[spec.signature])
-        if self._bbo_inputs is not None:
-            self._bbo_inputs.clear_batch()
         scored_by_signature = {
             signature: _scored_pair_arrays_frame(
                 scored_arrays_by_signature[signature],
@@ -2222,14 +2221,7 @@ class PairReducerSink:
             signature: scored_arrays_by_signature[signature]
             for signature in array_response_signatures
         }
-        response_batches = (
-            self._response_evaluator.evaluate(
-                view,
-                response_scored_arrays,
-            )
-            if self._response_evaluator is not None
-            else {}
-        )
+        response_batches = self._consume_response_sources(view, scored_arrays_by_signature, response_scored_arrays)
         if (
             response_outputs
             and self._response_evaluator is not None
@@ -2501,6 +2493,50 @@ class PairReducerSink:
             self._phase_seconds["pair_score_reduce"] += (
                 time.perf_counter() - reduce_started
             )
+
+    def _consume_response_sources(self, view, scored_arrays, response_arrays):
+        settings = current_pair_batch_execution()
+        collectors = [(collector, scored_arrays[spec.signature]) for spec, collector in self._bbo_collectors.items()]
+        compatible = (settings.workers == 3 and self.response_execution_mode == "optimized"
+            and len(collectors) == 2 and self._response_evaluator is not None
+            and collectors[0][0] is not collectors[1][0]
+            and collectors[0][1] is collectors[1][1] and self._bbo_inputs is not None
+            and all(collector.inputs is self._bbo_inputs and not collector._owns_inputs and not collector.support_only
+                and not collector.record_action_diagnostics
+                and getattr(collector._accumulator, "prefer_direct_ranges", False) for collector, _ in collectors)
+            and (collectors[0][0].params.c_price, collectors[0][0].params.c_quantity_reduction)
+                == (collectors[1][0].params.c_price, collectors[1][0].params.c_quantity_reduction))
+        try:
+            if compatible:
+                with parallel_batch_slot(settings, view.num_rows) as acquired:
+                    if acquired:
+                        prepared = self._bbo_inputs.prepare_pairs(collectors[0][1], collectors[0][0].params)
+                        if prepared is not None:
+                            self._bbo_inputs.prepare_support(prepared)
+                            for arrays in {id(value): value for value in response_arrays.values()}.values():
+                                for name in ("cancel_order_id", "cancel_seq", "cancel_ts", "replacement_order_id",
+                                    "replacement_submit_seq", "replacement_submit_ts", "directed_price_change_ticks",
+                                    "cancel_remaining_before", "replacement_submit_qty", "edge_score", "abs_delta_t_seconds", "side"):
+                                    if name in arrays.columns:
+                                        arrays.array(name)
+                            with ThreadPoolExecutor(max_workers=2, thread_name_prefix="pair-batch") as pool:
+                                futures = [pool.submit(collector.consume, arrays) for collector, arrays in collectors]
+                                response_error = None
+                                try:
+                                    response = self._response_evaluator.evaluate(view, response_arrays)
+                                except Exception as error:
+                                    response_error = error
+                                for future in futures:
+                                    future.result()
+                                if response_error is not None:
+                                    raise response_error
+                            return response
+            for collector, arrays in collectors:
+                collector.consume(arrays)
+            return self._response_evaluator.evaluate(view, response_arrays) if self._response_evaluator is not None else {}
+        finally:
+            if self._bbo_inputs is not None:
+                self._bbo_inputs.clear_batch()
 
     def finish(self, *, stats: PairCandidateBuildStats) -> object:
         local = {

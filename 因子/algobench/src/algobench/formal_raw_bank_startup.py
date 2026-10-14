@@ -40,8 +40,18 @@ def streaming_memory_arguments(args):
 
 def raw_bank_settings_factory(args):
     from functools import partial
+    return partial(_raw_bank_settings_from_env, pair_batch_workers=getattr(args, "pair_batch_workers", 1),
+        **raw_bank_settings_overrides(args))
+
+
+def _raw_bank_settings_from_env(*, pair_batch_workers=1, **options):
     from snapshot.scheduler import SchedulerSettings
-    return partial(SchedulerSettings.from_env, **raw_bank_settings_overrides(args))
+    settings = SchedulerSettings.from_env(**options)
+    extra = pair_batch_workers - 1
+    if extra and (settings.compute_workers + settings.parser_threads_per_stream + extra > settings.quota.cpu_cores
+            or settings.streaming_compute_workers_after_extraction + extra > settings.quota.cpu_cores):
+        raise ValueError("pair batch execution exceeds the unified parser/compute CPU budget")
+    return settings
 
 
 def raw_bank_settings_overrides(args):
@@ -91,8 +101,8 @@ def python_runtime_identity(manifest=None):
 
 def resolve_scheduler_settings(cfg, args):
     ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
-    from snapshot.scheduler import SchedulerSettings
-    return SchedulerSettings.from_env(**scheduler_arguments(args))
+    return _raw_bank_settings_from_env(pair_batch_workers=getattr(args, "pair_batch_workers", 1),
+        **scheduler_arguments(args))
 
 
 def raw_bank_scheduler_factory():
@@ -194,6 +204,9 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
             "dates": dates, "list_sha256": list_identity(dates), "accepted_l1_equal": True},
         "selected_dates": {"dates": selected, "list_sha256": list_identity(selected)},
         "range_priority_codes": list(getattr(args, "range_priority_code", ())),
+        "pair_batch_execution": {"workers": getattr(args, "pair_batch_workers", 1),
+            "reserved_extra_cores": getattr(args, "pair_batch_workers", 1) - 1,
+            "minimum_rows": 250_000, "parallel_stock_limit": 1, "numeric_threads_per_task": 1},
         "day_manifest_retention": "verified_disk_reference",
         "day_manifest_compression": "gzip" if getattr(args, "compress_day_manifests", False) else None,
         "day_bucket_publication": {"workers": settings.derived_publication_workers,

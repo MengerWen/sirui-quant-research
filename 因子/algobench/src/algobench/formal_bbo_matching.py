@@ -136,7 +136,7 @@ def _product_ranges_impl(values, offsets, groups, kernels, penalty):
     return positive, rejected, starts, stops
 
 
-_product_ranges = njit(cache=True)(_product_ranges_impl) if njit else _product_ranges_impl
+_product_ranges = njit(cache=True, nogil=True)(_product_ranges_impl) if njit else _product_ranges_impl
 
 
 def _product_counts(values, offsets, groups, kernels, penalty):
