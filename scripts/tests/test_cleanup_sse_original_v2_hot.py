@@ -13,6 +13,26 @@ spec.loader.exec_module(cleanup)
 
 
 class SourceContract(unittest.TestCase):
+    def test_object_keys_are_limited_to_registered_order_identity_results(self):
+        source=cleanup.ROOT/'order-ids/2026-06-30/summary.json'
+        self.assertEqual(cleanup.order_object_key(source),
+                         'quota/wenjie/outputs/sirui/sse-original-v2-20261013/order-ids/2026-06-30/summary.json')
+        for path in (cleanup.ROOT/'models/model.json',cleanup.ROOT/'order-ids/../models/model.json',
+                     Path('/home/other/hdd-store/outputs/sirui/run/order-ids/receipt.json')):
+            with self.assertRaises(ValueError):cleanup.order_object_key(path)
+
+    def test_failed_object_readback_preserves_every_local_copy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);paths=[root/'first.parquet',root/'second.parquet']
+            for p in paths:p.write_bytes(b'original local evidence')
+            record=dict(terminal={},targets=[dict(path=str(p)) for p in paths])
+            with patch.object(cleanup,'idle'),patch.object(cleanup,'proof',return_value={}),\
+                 patch.object(cleanup,'verify_row'),patch.object(cleanup,'verify_order_batch',
+                        side_effect=ValueError('restored first-stage evidence checksum differs')):
+                with self.assertRaisesRegex(ValueError,'checksum differs'):
+                    cleanup.prune_order_copies(record)
+            self.assertTrue(all(p.read_bytes()==b'original local evidence' for p in paths))
+
     def test_archived_metadata_pruning_preserves_terminal_proof_and_formal_receipts(self):
         def row(path,root):return dict(path=str(path),root=str(root))
         self.assertFalse(cleanup.metadata_target(row(cleanup.PERFORMANCE/'final-resume-status.json',cleanup.PERFORMANCE)))

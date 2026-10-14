@@ -9,10 +9,11 @@ import hashlib
 import io
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import stat
 import subprocess
 import tarfile
+import time
 
 from cleanup_calibration_storage import checked_stat, digest, no_references, verify_row, write_json
 
@@ -22,6 +23,7 @@ PERFORMANCE = Path('/tmp/wenjie-sse-v2-performance-20261014')
 OUT = Path('/tmp/wenjie-sse-v2-cleanup-20261014')
 REPO = Path('/home/wenjie/src/sirui-quant-research')
 HOT = (BASE, PERFORMANCE)
+ORDER_OUT = Path('/tmp/wenjie-sse-v2-source-audit-20261014')
 DIAGNOSTIC_SUFFIXES = {'.json', '.jsonl', '.log', '.pointer', '.txt', '.py', '.pstats'}
 
 
@@ -331,8 +333,173 @@ def prune_metadata():
     print(json.dumps(public),flush=True)
 
 
+def order_object_key(path):
+    p=PurePosixPath(Path(path).as_posix())
+    scope=PurePosixPath(ROOT.as_posix())/'order-ids'
+    if not p.is_absolute() or '..' in p.parts or not p.is_relative_to(scope):
+        raise ValueError('object outside registered order identity scope')
+    relative=p.relative_to(scope).parts
+    names={'channel-gaps.parquet','channel-summary.json','channel_security-gaps.parquet',
+           'channel_security-summary.json','first-appearance.parquet','security-gaps.parquet',
+           'security-summary.json','summary.json'}
+    if relative!=('receipt.json',) and not (len(relative)==2 and
+            relative[0] in ('2024-01-02','2026-06-30') and relative[1] in names):
+        raise ValueError('object outside registered order identity scope')
+    return 'quota/wenjie/'+p.relative_to('/home/wenjie/hdd-store').as_posix()
+
+
+def registered_order_sources():
+    evidence=REPO/'reports/2026-10/2026-10-14-sse-v2-cleanup-evidence/server-summary.json'
+    rows=json.loads(evidence.read_text())['preserved_unreadable_sources']
+    registry={r['path']:r for r in source_index()}
+    if len(rows)!=16 or len({r['path'] for r in rows})!=16:
+        raise ValueError('preserved source inventory changed')
+    sources=[]
+    for row in rows:
+        order_object_key(row['path'])
+        source={k:row[k] for k in ('path','bytes','sha256')}
+        if registry.get(source['path'])!=source:
+            raise ValueError('registered order evidence changed')
+        sources.append(source)
+    return sources
+
+
+def order_object_stat(source):
+    result=subprocess.run(['mc','stat','--json',order_object_key(source['path'])],
+                          capture_output=True,text=True,check=True,timeout=30)
+    rows=[json.loads(line) for line in result.stdout.splitlines() if line.strip()]
+    if len(rows)!=1 or rows[0].get('status')!='success' or rows[0].get('type')!='file' \
+            or rows[0].get('size')!=source['bytes'] or not rows[0].get('etag'):
+        raise ValueError('object stat does not match registered evidence')
+    return {k:rows[0][k] for k in ('size','etag','lastModified','type','metadata')}
+
+
+def verify_order_batch(rows):
+    from sse_original_v2_cancel_ids import verified_first_stage
+    started=time.monotonic()
+    if (ORDER_OUT/'absent-cache').exists():
+        raise ValueError('object verification requires a fresh cache identity')
+    def verify(row):
+        source=row['retained_source'];before=order_object_stat(source)
+        if 'source_stat' in row and row['source_stat']!=before:
+            raise ValueError('retained object identity changed')
+        restore=ORDER_OUT/'verified'/Path(source['path']).relative_to(ROOT)
+        path,method=verified_first_stage(source['path'],source,ORDER_OUT/'absent-cache',restore)
+        after=order_object_stat(source)
+        if before!=after:
+            raise ValueError('retained object changed during readback')
+        return dict(path=source['path'],bytes=source['bytes'],sha256=source['sha256'],
+                    method=method,read_path=str(path),source_stat=after)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        checked=list(pool.map(verify,rows))
+    return dict(files=checked,seconds=time.monotonic()-started,
+                bytes=sum(r['bytes'] for r in checked))
+
+
+def plan_order_copies():
+    idle();terminal=proof()
+    if ORDER_OUT.exists():
+        raise ValueError('order audit requires a fresh temporary directory')
+    targets=[]
+    for source in registered_order_sources():
+        p=BASE/Path(source['path']).relative_to(ROOT)
+        row=dict(path=str(p),root=str(BASE),retained_source=source,
+                 sha256=source['sha256'],**checked_stat(p,BASE))
+        if p.lstat().st_nlink!=1 or row['bytes']!=source['bytes']:
+            raise ValueError('local order evidence identity changed')
+        verify_row(row);targets.append(row)
+    ORDER_OUT.mkdir()
+    checked=verify_order_batch(targets)
+    for row,source in zip(targets,checked['files'],strict=True):
+        row['source_stat']=source['source_stat']
+    record=dict(schema='sse-v2-order-evidence-duplicate-cleanup-v1',terminal=terminal,
+                created_utc=datetime.now(timezone.utc).isoformat(),targets=targets,
+                plan_readback=checked,cleanup_revision=subprocess.check_output(
+                    ['git','-C',str(REPO),'rev-parse','HEAD'],text=True).strip())
+    write_json(ORDER_OUT/'plan.json',record)
+    from sse_original_v2_inputs import save_payload
+    publication=save_payload(ORDER_OUT/'plan.json',ROOT/'evidence/hot-cleanup-20261014'/
+                              ('order-plan-'+digest(ORDER_OUT/'plan.json')+'.json'),ROOT)
+    write_json(ORDER_OUT/'plan-publication.json',publication)
+    print(json.dumps(dict(files=len(targets),logical_bytes=sum(r['bytes'] for r in targets),
+                          allocated_bytes=sum(r['allocated_bytes'] for r in targets),
+                          readback_seconds=checked['seconds'],plan=publication)),flush=True)
+
+
+def prune_order_copies(record):
+    idle()
+    if proof()!=record['terminal']:
+        raise ValueError('terminal proof changed')
+    pool_map(verify_row,record['targets'])
+    before=verify_order_batch(record['targets'])
+    idle()
+    removed=[]
+    result=dict(schema=record['schema'],complete=False,removed=removed,
+                cleanup_revision=record['cleanup_revision'],predelete_readback=before,
+                started_utc=datetime.now(timezone.utc).isoformat())
+    try:
+        for row in record['targets']:
+            p=Path(row['path'])
+            source=Path(row['retained_source']['path'])
+            if p!=BASE/source.relative_to(ROOT) or row['root']!=str(BASE):
+                raise ValueError('local target does not match retained order source')
+            order_object_key(source);verify_row(row)
+            if p.lstat().st_nlink!=1:
+                raise ValueError('local target has multiple links')
+            p.unlink()
+            removed.append({k:row[k] for k in ('path','bytes','sha256','allocated_bytes','retained_source')})
+        result['postdelete_readback']=verify_order_batch(record['targets'])
+        idle()
+        if proof()!=record['terminal'] or any(Path(r['path']).exists() for r in removed):
+            raise ValueError('terminal proof or deletion state changed')
+        result['complete']=True
+    finally:
+        result.update(removed_files=len(removed),removed_logical_bytes=sum(r['bytes'] for r in removed),
+                      removed_allocated_bytes=sum(r['allocated_bytes'] for r in removed),
+                      finished_utc=datetime.now(timezone.utc).isoformat())
+        write_json(ORDER_OUT/'receipt.json',result)
+    return result
+
+
+def apply_order_copies():
+    publication=json.loads((ORDER_OUT/'plan-publication.json').read_text())
+    if digest(ORDER_OUT/'plan.json')!=publication['sha256'] or digest(publication['path'])!=publication['sha256']:
+        raise ValueError('published order plan changed')
+    record=json.loads((ORDER_OUT/'plan.json').read_text())
+    registered={r['path']:r for r in registered_order_sources()}
+    if len(record['targets'])!=16 or len({r['path'] for r in record['targets']})!=16 \
+            or any(registered.get(r['retained_source']['path'])!=r['retained_source'] for r in record['targets']):
+        raise ValueError('order plan differs from registered source inventory')
+    result=prune_order_copies(record)
+    restored=[]
+    for source in registered.values():
+        p=ORDER_OUT/'verified'/Path(source['path']).relative_to(ROOT)
+        if p.exists():
+            row=dict(path=str(p),root=str(ORDER_OUT),sha256=source['sha256'],**checked_stat(p,ORDER_OUT))
+            verify_row(row)
+            if row['bytes']!=source['bytes'] or p.lstat().st_nlink!=1:
+                raise ValueError('verification copy changed')
+            p.unlink();restored.append(str(p))
+    result['verification_copies_removed']=restored
+    result['plan']=publication
+    write_json(ORDER_OUT/'receipt.json',result)
+    from sse_original_v2_inputs import save_payload
+    receipt=save_payload(ORDER_OUT/'receipt.json',ROOT/'evidence/hot-cleanup-20261014'/
+                          ('order-receipt-'+digest(ORDER_OUT/'receipt.json')+'.json'),ROOT)
+    summary={k:v for k,v in result.items() if k not in ('removed','verification_copies_removed')}
+    summary.update(receipt=receipt,verification_copies_removed=len(restored),
+                   registered_payload_bytes=sum(r['bytes'] for r in json.loads((ROOT/'storage.json').read_text())['files']))
+    write_json(ORDER_OUT/'summary.json',summary)
+    for root in HOT:
+        pointer=root/'HOT-CACHE-CLEANUP-20261014.json'
+        value=json.loads(pointer.read_text());value['order_identity_duplicate_cleanup']=summary
+        write_json(pointer,value)
+    print(json.dumps(summary),flush=True)
+
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('operation',choices=['plan','apply','metadata'])
+    parser.add_argument('operation',choices=['plan','apply','metadata','order-id-plan','order-id-apply'])
     args=parser.parse_args()
-    {'plan':plan,'apply':apply,'metadata':prune_metadata}[args.operation]()
+    {'plan':plan,'apply':apply,'metadata':prune_metadata,
+     'order-id-plan':plan_order_copies,'order-id-apply':apply_order_copies}[args.operation]()
