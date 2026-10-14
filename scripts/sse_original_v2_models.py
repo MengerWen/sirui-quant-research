@@ -283,14 +283,15 @@ def estimate_page_path(local,target,registered):
 
 
 def verify_estimate_page(path,source,identity,registered,*,input_sha256=None,extra_columns=()):
+    receipt=Path(path).with_suffix('.receipt.json')
+    value=json.loads(receipt.read_text()) if receipt.exists() else None
+    if registered is None and value is not None:registered=dict(sha256=value['payload_sha256'])
     if registered is None or sha(path)!=registered['sha256']:
         raise ValueError('existing order page has no matching registered checksum; preserve page')
     markers=dict(version=identity['version'],model_parameter_sha256=identity['model_parameter_sha256'],
                  rule_text_sha256=identity['rules']['official_sse_text_sha256'],seed=identity['seed'])
     if 'catalog_sha256' in identity['rules']:markers['rule_catalog_sha256']=identity['rules']['catalog_sha256']
-    receipt=Path(path).with_suffix('.receipt.json')
-    if receipt.exists():
-        value=json.loads(receipt.read_text())
+    if value is not None:
         if value['input_sha256']!=input_sha256 or value['identity']!=identity or value['payload_sha256']!=registered['sha256']:
             raise ValueError('existing order page source receipt differs')
     columns=[c for c in pq.ParquetFile(path).schema_arrow.names if c in set(SCORING_COLUMNS)|set(ORDER_KEYS)|set(markers)|set(extra_columns)]
@@ -318,9 +319,11 @@ def verified_complete_estimate(prior,record,identity,out):
 
 def publish_estimate_page(estimated,local,target,root,input_sha256,identity):
     started=active_monotonic()
-    write_order_page(estimated[output_columns(estimated)],local)
+    temporary=Path(local).with_suffix(Path(local).suffix+'.partial')
+    write_order_page(estimated[output_columns(estimated)],temporary)
+    write(Path(local).with_suffix('.receipt.json'),dict(input_sha256=input_sha256,identity=identity,payload_sha256=sha(temporary)))
+    temporary.replace(local)
     payload=save_payload(local,target,root)
-    write(Path(local).with_suffix('.receipt.json'),dict(input_sha256=input_sha256,identity=identity,payload_sha256=payload['sha256']))
     return payload,active_monotonic()-started
 
 
@@ -371,7 +374,7 @@ def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPL
                         extra=['sample_limit_conditional_L'] if alternative=='szse_tail_reference' else []
                         estimated=verify_estimate_page(saved,frame,identity,registered.get(str(target)),input_sha256=item['sha256'],extra_columns=extra)
                         finish_publication()
-                        if not target.exists():save_payload(local,target,root)
+                        if str(target) not in registered or not target.exists():registered[str(target)]=save_payload(saved,target,root)
                         pages.append(registered[str(target)])
                         timings.append(dict(page=page,reused=True,verification_seconds=active_monotonic()-page_started))
                         summary['resume']['reused_pages']+=1

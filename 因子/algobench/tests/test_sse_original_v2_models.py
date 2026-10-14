@@ -38,6 +38,8 @@ def test_estimate_checkpoint_preserves_source_keys_model_and_input_hash(tmp_path
     m.write(path.with_suffix('.receipt.json'),dict(input_sha256='input',identity=identity,payload_sha256=registered['sha256']))
     restored=m.verify_estimate_page(path,source,identity,registered,input_sha256='input')
     assert restored.quantity_point.tolist()==[200]
+    recovered=m.verify_estimate_page(path,source,identity,None,input_sha256='input')
+    pd.testing.assert_frame_equal(restored,recovered,check_exact=True)
     with pytest.raises(ValueError,match='source receipt differs'):
         m.verify_estimate_page(path,source,identity,registered,input_sha256='other')
     with pytest.raises(AssertionError):
