@@ -23,6 +23,22 @@ def test_fixed_counter_draws_are_independent_of_batching_and_identity_scope():
     assert u.shape==(3,20) and ((u>=0)&(u<1)).all()
 
 
+def test_parallel_estimates_preserve_order_fields_and_all_seeded_scenarios():
+    n=1024;f=pd.DataFrame({name:np.zeros(n) for name in FEATURES})
+    f=f.assign(market='XSHG',date='2024-01-02',code='600000',channel_no=1,order_id=np.arange(n),
+        active=True,side='B',board='main',seconds=10,episode_complete=True,exhausted=True,
+        executed=100,residual_qty=0,proof_qty=-1,types=3,lower_k=0,upper_k=9,opposite_best=1000,
+        log_price_tick=np.log(1000),seconds_0_30=1,levels=1,limit_lower=1000,limit_upper=1009,
+        qty_lower=100,qty_upper=1000000,worst_price=1000,source_status='complete')
+    f['opposite_quantities']=[[100] for _ in range(n)]
+    hidden=HiddenRemainder('XSHG',('2024-01-02',),np.zeros(9),np.ones(9),np.zeros(10),
+        {'main|2|0|1':{'stop':1,'continue':1}}, {'main|all':{'values':[100,200],'cdf':[.5,1.]}},{})
+    model=OriginalV2(hazard('XSHG'),hidden,{'official_sse_text_sha256':'text'},{},10)
+    expected=model.estimate(f)
+    for workers in (4,16):
+        pd.testing.assert_frame_equal(expected,model.estimate(f,workers=workers,batch_rows=128),check_exact=True)
+
+
 def test_reference_changes_only_survival_above_cut_and_tiny_hazards_resolve_ticks():
     a=hazard('XSHG');b=hazard('XSHE',.2);h=TailReferenceHazard(a,b,3)
     x=np.zeros((5,len(FEATURES)));k=np.array([0,1,3,4,5])

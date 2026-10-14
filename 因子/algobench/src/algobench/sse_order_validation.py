@@ -3,7 +3,21 @@ from __future__ import annotations
 from dataclasses import dataclass
 import numpy as np
 from scipy.stats import rankdata
-from .sse_order_research import FEATURES,decode_types
+from .sse_order_research import FEATURES,TYPES,decode_types
+
+SCORING_COLUMNS=tuple(sorted(set(FEATURES)|{
+    'date','board','side','seconds','active','true_type','true_qty','true_price','v1_computable',
+    'v1_qty','v1_price','estimate_unavailable','quantity_point','limit_point_conditional_L',
+    'limit_q10_conditional_L','limit_q90_conditional_L','lower_k','upper_k','opposite_best',
+    'executed','residual_qty','proof_qty','hidden_remainder_probability','types'}))
+
+
+def scoring_frame(frame):
+    """评分只保留数值及分层字段，原始证据与抽样数组仍保存在订单页。"""
+    result=frame.loc[:,SCORING_COLUMNS].copy()
+    for name in ('date','board','side','true_type'):
+        result[name]=result[name].astype('category')
+    return result
 
 
 @dataclass(frozen=True)
@@ -128,16 +142,19 @@ def score_estimates(frame,model):
         if selected.any():calibration.append(dict(bin=bin_index,orders=int(selected.sum()),mean_probability=float(p[selected].mean()),observed_rate=float(y[selected].mean())))
     # Vendor truth distinguishes L/M/U, but not individual M subtypes. Score
     # the entire feasible probability set rather than a selected uniform prior.
-    brier_lower=[];brier_upper=[];type_identified=type_hits=0
-    for r in f.loc[verified].itertuples(index=False):
-        classes=set('L' if t=='L' else 'U' if t=='own_best' else 'M' for t in decode_types(r.types))
-        if len(classes)==1:
-            predicted=next(iter(classes));value=0. if predicted==r.true_type else 2.
-            brier_lower.append(value);brier_upper.append(value);type_identified+=1;type_hits+=int(predicted==r.true_type)
-        else:
-            hidden_min=float(r.hidden_remainder_probability) if np.isfinite(r.hidden_remainder_probability) else 0.
-            brier_lower.append(2*hidden_min**2 if r.true_type!='M' else 0.)
-            brier_upper.append(2*(1-hidden_min)**2 if r.true_type=='M' else 2.)
+    masks=f.types.loc[verified].to_numpy(np.int64)
+    classes=((masks&1)>0).astype(np.int8)+((masks&(1<<TYPES.index('own_best')))>0).astype(np.int8)
+    market_mask=((1<<len(TYPES))-1)^1^(1<<TYPES.index('own_best'))
+    classes+=((masks&market_mask)>0)
+    identified=classes==1
+    truth=f.true_type.loc[verified].to_numpy()
+    predicted=np.where((masks&1)>0,'L',np.where((masks&(1<<TYPES.index('own_best')))>0,'U','M'))
+    matched=predicted==truth
+    hidden_min=f.hidden_remainder_probability.loc[verified].to_numpy(float)
+    hidden_min=np.where(np.isfinite(hidden_min),hidden_min,0.)
+    brier_lower=np.where(identified,np.where(matched,0.,2.),np.where(truth!='M',2*hidden_min**2,0.))
+    brier_upper=np.where(identified,np.where(matched,0.,2.),np.where(truth=='M',2*(1-hidden_min)**2,2.))
+    type_identified=int(identified.sum());type_hits=int((identified&matched).sum())
     return dict(orders=len(f),observed_truth_orders=int(f.true_type.ne('').sum()),
                 v1_computable_truth_orders=int((f.true_type.ne('')&f.v1_computable).sum()),
                 v2_unavailable_truth_orders=int((f.true_type.ne('')&f.estimate_unavailable).sum()),
@@ -153,7 +170,7 @@ def score_estimates(frame,model):
                 v1_log_score='-inf' if v1_error.ne(0).any() else 0.,v1_zero_probability_truth=int(v1_error.ne(0).sum()),
                 type_orders=int(verified.sum()),type_probability_identified=type_identified,type_identified_hits=type_hits,
                 v1_type_brier_sum=float(2*f.loc[verified,'true_type'].ne('L').sum()),
-                v2_type_brier_lower_sum=float(sum(brier_lower)),v2_type_brier_upper_sum=float(sum(brier_upper)),
+                v2_type_brier_lower_sum=float(brier_lower.sum()),v2_type_brier_upper_sum=float(brier_upper.sum()),
                 hidden_ambiguous_orders=int(ambiguous.sum()),hidden_scored_orders=int(available.sum()),
                 hidden_true_positive=int(y.sum()),hidden_auc=auc(y,p),hidden_brier=float(np.mean((p-y)**2)) if len(y) else None,
                 v1_hidden_auc=.5 if len(y) and 0<y.sum()<len(y) else None,

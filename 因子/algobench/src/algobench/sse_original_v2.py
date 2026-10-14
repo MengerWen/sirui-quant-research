@@ -1,10 +1,11 @@
 """Explicit research-v2 identities, conditional estimates and seeded scenarios."""
 from __future__ import annotations
 from dataclasses import dataclass,field
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import numpy as np
-from .sse_censored_tick_model import TickHazard,exposure,validate_intervals
+from .sse_censored_tick_model import TickHazard,PreparedTickHazard,exposure,validate_intervals
 from .sse_hidden_remainder_model import HiddenRemainder,groups
 from .sse_order_research import FEATURES,TYPES,decode_types
 
@@ -56,25 +57,15 @@ class TailReferenceHazard:
         return a+np.log(-np.expm1(delta))
 
     def conditional_quantile(self,u,lower,upper,x):
-        lower,upper=validate_intervals(lower,upper);u=np.broadcast_to(np.asarray(u,float),lower.shape)
-        continued=(-np.logaddexp(0,self.own.eta(x)),-np.logaddexp(0,self.reference.eta(x)))
-        delta=self.relative(lower,upper+1,x,continued)
-        target=np.log1p(np.minimum(u,1-1e-15)*np.expm1(delta))
-        left,right=lower.copy(),upper.copy()
-        while np.any(left<right):
-            middle=(left+right)//2;relative=self.relative(lower,middle+1,x,continued)
-            reached=relative<=target+8*np.finfo(float).eps*np.maximum(np.abs(relative),np.abs(target))
-            right=np.where(reached,middle,right);left=np.where(reached,left,middle+1)
-        return np.where(u==0,lower,np.where(u==1,upper,left))
+        return self.prepare(lower,upper,x).quantile(u)
+
+    def prepare(self,lower,upper,x):
+        lower,upper=validate_intervals(lower,upper)
+        return PreparedTickHazard(lower,upper,self.own.knots,-np.logaddexp(0,self.own.eta(x)),
+                                  self.reference.knots,-np.logaddexp(0,self.reference.eta(x)),self.cuts(len(lower)))
 
     def conditional_mode(self,lower,upper,x):
-        lower,upper=validate_intervals(lower,upper);cut=self.cuts(len(lower))
-        candidates=[lower,cut]+[np.full(len(lower),k,np.int64) for k in sorted(set(self.own.knots)|set(self.reference.knots))]
-        best=lower.copy();score=self.interval_log_probability(best,best,x)
-        for candidate in candidates:
-            candidate=np.minimum(np.maximum(candidate,lower),upper);value=self.interval_log_probability(candidate,candidate,x)
-            better=value>score;best=np.where(better,candidate,best);score=np.maximum(score,value)
-        return best
+        return self.prepare(lower,upper,x).mode()
 
 
 @dataclass
@@ -122,7 +113,14 @@ class OriginalV2:
                     tail_cuts=self.tail_cuts if reference is not None else None,
                     cache_namespace='original-order-v2-research')
 
-    def estimate(self,frame,*,seed=SEED,reference=None):
+    def estimate(self,frame,*,seed=SEED,reference=None,workers=1,batch_rows=32768):
+        if not 1<=workers<=16 or batch_rows<1:raise ValueError('invalid estimation resource budget')
+        if workers>1 and len(frame)>batch_rows:
+            import pandas as pd
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                parts=pool.map(lambda start:self.estimate(frame.iloc[start:start+batch_rows],seed=seed,reference=reference),
+                               range(0,len(frame),batch_rows))
+                return pd.concat(parts,ignore_index=True)
         if set(frame.market.unique())!={self.limit.market}:raise ValueError('foreign exchange estimates')
         frame=frame.reset_index(drop=True)
         result=frame.copy();n=len(frame)
@@ -134,19 +132,18 @@ class OriginalV2:
         known=frame.proof_qty.ge(0).to_numpy()
         result['hidden_remainder_probability']=probability
         result['hidden_probability_identified']=np.isfinite(probability)
-        result['type_probability_identified']=frame.types.map(lambda m:int(m).bit_count()==1)
-        result['type_point']=frame.types.map(lambda m:decode_types(m)[0] if int(m).bit_count()==1 else '')
-        lower_prob=[];upper_prob=[]
-        for mask,p in zip(frame.types,probability):
-            feasible=decode_types(mask);lo=np.zeros(len(TYPES));hi=np.zeros(len(TYPES))
-            for kind in feasible:hi[TYPES.index(kind)]=1
-            if len(feasible)==1:lo[TYPES.index(feasible[0])]=1
-            elif self.limit.market=='XSHG' and 'five_ioc' in feasible and np.isfinite(p):
-                lo[1]=p
-                for kind in feasible:
-                    if kind!='five_ioc':hi[TYPES.index(kind)]=1-p
-            lower_prob.append(lo.tolist());upper_prob.append(hi.tolist())
-        result['type_probability_lower']=lower_prob;result['type_probability_upper']=upper_prob
+        masks=frame.types.to_numpy(np.int64)
+        allowed=((masks[:,None]>>np.arange(len(TYPES)))&1).astype(bool)
+        identified=allowed.sum(1)==1
+        result['type_probability_identified']=identified
+        result['type_point']=np.where(identified,np.asarray(TYPES,object)[allowed.argmax(1)],'')
+        lower_prob=np.zeros(allowed.shape);upper_prob=allowed.astype(float)
+        lower_prob[identified]=upper_prob[identified]
+        mixture=(~identified)&allowed[:,1]&np.isfinite(probability) if self.limit.market=='XSHG' else np.zeros(n,bool)
+        lower_prob[mixture,1]=probability[mixture]
+        upper_prob[mixture]=np.where(allowed[mixture],1-probability[mixture,None],0.)
+        upper_prob[mixture,1]=1.
+        result['type_probability_lower']=lower_prob.tolist();result['type_probability_upper']=upper_prob.tolist()
         eligible=frame.active.to_numpy() & frame.lower_k.ge(0).to_numpy() & frame.upper_k.ge(frame.lower_k).to_numpy()
         price=np.full((n,M),-1,np.int64);point=np.full(n,-1,np.int64);q10=point.copy();q50=point.copy();q90=point.copy()
         if eligible.any():
@@ -154,11 +151,12 @@ class OriginalV2:
             hazard=self.limit if reference is None else TailReferenceHazard(self.limit,reference.limit,self.cuts(f))
             lower,upper=f.lower_k.to_numpy(),f.upper_k.to_numpy()
             sign=np.where(f.side.eq('B'),1,-1)
-            k=np.column_stack([hazard.conditional_quantile(u[eligible,j],lower,upper,x) for j in range(M)])
+            prepared=hazard.prepare(lower,upper,x)
+            k=np.column_stack([prepared.quantile(u[eligible,j]) for j in range(M)])
             price[eligible]=f.opposite_best.to_numpy()[:,None]+sign[:,None]*k
-            point[eligible]=f.opposite_best.to_numpy()+sign*hazard.conditional_mode(lower,upper,x)
+            point[eligible]=f.opposite_best.to_numpy()+sign*prepared.mode()
             for quantile,out in ((.5,q50),(.1,q10),(.9,q90)):
-                out[eligible]=f.opposite_best.to_numpy()+sign*hazard.conditional_quantile(quantile,lower,upper,x)
+                out[eligible]=f.opposite_best.to_numpy()+sign*prepared.quantile(quantile)
         fixed=frame.limit_lower.ge(0)&frame.limit_lower.eq(frame.limit_upper)
         price[fixed]=frame.loc[fixed,'limit_lower'].to_numpy()[:,None]
         point[fixed]=frame.loc[fixed,'limit_lower'];q10[fixed]=point[fixed];q50[fixed]=point[fixed];q90[fixed]=point[fixed]
@@ -201,8 +199,7 @@ class OriginalV2:
         result['sample_quantity']=[r.tolist() for r in quantities]
         hidden_value=hidden.astype(np.int8);hidden_value[quantity_unavailable]=-1
         result['sample_hidden_remainder']=[r.tolist() for r in hidden_value]
-        result['sample_type_feasible']=[[int(mask)&((1<<1)|(1<<5)) if h else int(mask) for h in draws]
-                                       for mask,draws in zip(frame.types,hidden)]
+        result['sample_type_feasible']=np.where(hidden,masks[:,None]&((1<<1)|(1<<5)),masks[:,None]).tolist()
         result['matching_witness_protection']=np.where(frame.active,frame.worst_price,-1)
         # Flows contain attribute endpoints and their type constraints. They
         # cannot be interpreted as bounds of an arbitrary nonmonotone statistic.

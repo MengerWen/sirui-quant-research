@@ -25,6 +25,24 @@ def test_auc_ties_and_positive_negative_ordering():
     assert auc([1,1],[.1,.2]) is None
 
 
+def test_type_brier_bounds_cover_coarse_vendor_classes_and_nonfinite_probability():
+    import numpy as np
+    import pandas as pd
+    from types import SimpleNamespace
+    from algobench.sse_order_validation import score_estimates
+    masks=[1,2|4,16,1|2,2|16,1|16]
+    truth=['L','M','U','L','M','L'];probability=[0.,0.,0.,.2,.3,np.inf]
+    f=pd.DataFrame(dict(types=masks,true_type=truth,hidden_remainder_probability=probability,
+        estimate_unavailable=False,v1_computable=True,limit_point_conditional_L=1000,true_price=1000,
+        quantity_point=100,true_qty=100,v1_qty=100,v1_price=1000,executed=100,residual_qty=0,
+        proof_qty=100,active=False,lower_k=0,upper_k=0,side='B',opposite_best=1000,
+        limit_q10_conditional_L=1000,limit_q90_conditional_L=1000))
+    result=score_estimates(f,SimpleNamespace())
+    assert result['type_probability_identified']==3 and result['type_identified_hits']==3
+    assert np.isclose(result['v2_type_brier_lower_sum'],.08)
+    assert np.isclose(result['v2_type_brier_upper_sum'],4.98)
+
+
 def test_forward_draws_keep_unidentified_types_as_observable_bounds():
     from types import SimpleNamespace
     from algobench.sse_order_validation import forward_scenarios

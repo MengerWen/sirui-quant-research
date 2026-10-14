@@ -25,7 +25,10 @@ def groups(frame,level):
     price=np.rint(np.exp(frame.log_price_tick.to_numpy()))/100
     price_bin=np.searchsorted([5,10,20,50],price,side='right')
     time_bin=np.searchsorted([30,60,120],frame.seconds.to_numpy(),side='right')
-    return [f'{b}|{p}|{t}|{int(l)}' for b,p,t,l in zip(frame.board,price_bin,time_bin,level)]
+    index=pd.MultiIndex.from_arrays([frame.board.astype(str),price_bin,time_bin,np.asarray(level,np.int64)])
+    codes,unique=index.factorize(sort=False)
+    keys=np.asarray([f'{b}|{p}|{t}|{int(l)}' for b,p,t,l in unique],object)
+    return keys[codes].tolist()
 
 
 def reached_levels(frame):
@@ -74,29 +77,34 @@ class HiddenRemainder:
         if virtual.empty:return probability
         stop=virtual.loc[virtual.stop].copy()
         if stop.empty:return probability
-        original=pd.Series(np.arange(len(frame)),index=frame.index)
-        positions=frame.reset_index().set_index(['date','code','channel_no','order_id'])['index']
+        identifiers=['date','code','channel_no','order_id']
+        identities=pd.MultiIndex.from_frame(frame[identifiers])
+        positions=identities.get_indexer(pd.MultiIndex.from_frame(stop[identifiers]))
+        if (positions<0).any():raise ValueError('hidden-remainder order identity missing')
         rate=self.rate(stop,stop.exhausted_level.to_numpy())
-        for j,r in enumerate(stop.itertuples(index=False)):
-            index=positions.loc[(r.date,r.code,r.channel_no,r.order_id)]
-            pos=original.loc[index]
-            if exact[pos]:continue
-            if r.rare:probability[pos]=1
-            elif r.group in self.density:
-                counts=self.density[r.group]
-                if counts['stop']>0 and np.isfinite(rate[j]):
-                    probability[pos]=min(1.,rate[j]/max(1-rate[j],1e-12)*counts['continue']/counts['stop'])
+        unknown=~exact[positions]
+        rare=stop.rare.to_numpy(bool)
+        probability[positions[unknown&rare]]=1.
+        codes,unique=pd.factorize(stop.group,sort=False)
+        counts=[self.density.get(key,{}) for key in unique]
+        stopped=np.asarray([v.get('stop',0) for v in counts],float)[codes]
+        continued=np.asarray([v.get('continue',0) for v in counts],float)[codes]
+        selected=unknown&~rare&(stopped>0)&np.isfinite(rate)
+        p=rate[selected]/np.maximum(1-rate[selected],1e-12)*continued[selected]/stopped[selected]
+        probability[positions[selected]]=np.minimum(1.,p)
         return probability
 
     def excess_quantile(self,frame,u):
         answer=np.full(len(frame),np.nan)
         keys=groups(frame,frame.levels.to_numpy())
         u=np.broadcast_to(np.asarray(u,float),(len(frame),))
-        for index,key in enumerate(keys):
-            item=self.excess.get(key) or self.excess.get(str(frame.board.iloc[index])+'|all')
+        indices=pd.Series(np.arange(len(frame))).groupby(keys,sort=False).indices
+        boards=frame.board.to_numpy()
+        for key,rows in indices.items():
+            item=self.excess.get(key) or self.excess.get(str(boards[rows[0]])+'|all')
             if item:
-                j=int(np.searchsorted(item['cdf'],min(u[index],1-1e-15),side='left'))
-                answer[index]=item['values'][min(j,len(item['values'])-1)]
+                j=np.searchsorted(item['cdf'],np.minimum(u[rows],1-1e-15),side='left')
+                answer[rows]=np.asarray(item['values'])[np.minimum(j,len(item['values'])-1)]
         return answer
 
     def to_dict(self):

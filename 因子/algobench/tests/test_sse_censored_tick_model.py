@@ -84,3 +84,23 @@ def test_full_rule_interval_does_not_identify_a_stopping_hazard():
 def test_conditional_mode_checks_hazard_band_boundaries():
     model=geometric();model.knots=(0,3);model.intercept=np.log(np.array([.01,.9])/(1-np.array([.01,.9])))
     assert model.conditional_mode(np.array([0,4]),np.array([8,8]),np.empty((2,0))).tolist()==[3,4]
+
+
+def test_parallel_likelihood_preserves_optimizer_and_model_identity():
+    rng=np.random.default_rng(21);truth=rng.geometric(.3,4096)-1
+    kwargs=dict(feature_names=(),market='XSHE',fitting_dates=('2024-01-02',),knots=(0,1,3),batch_rows=256)
+    models=[fit_tick_hazard(np.empty((len(truth),0)),truth,truth,workers=w,**kwargs) for w in (1,4)]
+    assert models[0].to_dict()==models[1].to_dict()
+
+
+def test_prepared_quantiles_reuse_eta_and_match_discrete_mass(monkeypatch):
+    model=geometric();calls=[];original=model.eta
+    monkeypatch.setattr(model,'eta',lambda x:(calls.append(len(x)),original(x))[1])
+    lo,hi=np.array([0,2,5]),np.array([8,9,5]);prepared=model.prepare(lo,hi,np.empty((3,0)))
+    for u in (.1,.5,.9):
+        expected=[]
+        for a,b in zip(lo,hi):
+            mass=np.array([.25*.75**k for k in range(a,b+1)])
+            expected.append(a+np.searchsorted(np.cumsum(mass)/mass.sum(),u))
+        assert prepared.quantile(u).tolist()==expected
+    assert calls==[3]
