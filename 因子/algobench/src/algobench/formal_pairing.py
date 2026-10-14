@@ -2705,9 +2705,9 @@ def _evaluate_candidate_gates_vectorized(
     )
     qty_reference = np.where(
         choose_cancelled,
-        "cancelled",
-        "residual",
-    ).astype(object)
+        np.asarray("cancelled", dtype=object),
+        np.asarray("residual", dtype=object),
+    )
     qty_reference[~np.isfinite(qty_distance)] = ""
     qty_log_distance = np.full(qty_distance.shape, np.inf, dtype=np.float64)
     quantity_observable = (
@@ -3395,7 +3395,7 @@ def _candidate_record_batch(
         directed[~valid_prices] = np.nan
     if "side" in requested:
         side = np.where(orders.side_code[old] == 1, "B", "S")
-    sequence_mode = np.where(cancel_first, "cancel_first", "replace_first")
+    sequence_mode = np.where(cancel_first, np.asarray("cancel_first", dtype=object), np.asarray("replace_first", dtype=object))
     if "replacement_best_opponent_tick_pre" in requested:
         replacement_best_opponent = np.where(
             orders.side_code[replacement] == 1,

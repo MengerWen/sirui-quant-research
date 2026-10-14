@@ -435,6 +435,31 @@ def test_engine_stream_projection_preserves_complete_exactness_fingerprint():
     assert projected.stats.accepted_pair_count == reference.stats.accepted_pair_count > 0
 
 
+def test_array_stream_reuses_fixed_label_objects_and_preserves_unicode_row_hashes():
+    import numpy as np
+    lifecycle, prestate = _inputs(200)
+    cancel = lifecycle.iloc[0].cancel_events[0]
+    cancel.update(qty=60., remaining_after=40.)
+    lifecycle.loc[lifecycle.order_id.ne(1), "submit_qty"] = np.where(
+        lifecycle.loc[lifecycle.order_id.ne(1), "order_id"].to_numpy() % 2, 70., 90.)
+    observed = []
+    class Sink(_RecordingSink):
+        def consume_view(self, view):
+            mode, quantity = view.array("sequence_mode"), view.array("qty_reference_selected")
+            assert mode.dtype == quantity.dtype == np.dtype(object)
+            assert mode.nbytes == view.num_rows * np.dtype(object).itemsize
+            assert len({id(value) for value in mode}) <= 2
+            assert len({id(value) for value in quantity}) <= 3
+            reference = pd.DataFrame({name: view.array(name) for name in view.column_names})
+            reference["sequence_mode"] = np.asarray(mode, dtype="U13")
+            reference["qty_reference_selected"] = np.asarray(quantity, dtype="U9").astype(object)
+            expected = pd.util.hash_pandas_object(reference, index=False).to_numpy(dtype="uint64").astype("<u8").tobytes()
+            assert view.pandas_row_hash_bytes(view.column_names) == expected
+            observed.append(view.num_rows)
+    result = produce_pair_candidate_stream(lifecycle, prestate, sinks=(Sink(),))
+    assert result.stats.accepted_pair_count == sum(observed) > 0
+
+
 def test_v5_fingerprint_binds_policy_and_quote_metadata_identity(tmp_path):
     lifecycle, prestate = _inputs(replacements=1)
     store = build_pair_candidate_store(
