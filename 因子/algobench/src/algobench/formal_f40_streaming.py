@@ -16,7 +16,6 @@ from .formal_structural_calibration import njit
 from .formal_sparse_assignment import rectangular_sparse_assignment
 
 _CANDIDATE_REPLAY_MIN_ORDERS = 20_000
-_CANDIDATE_MEMORY_BYTES = 16 * 1024 * 1024
 _OBSERVATION_MIN_EDGES = 1_000_000
 
 
@@ -314,15 +313,16 @@ def _solve_component(graph, penalty, allow_dense, column_offset=0, column_count=
 
 def match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, builder):
     from .formal_f40_execution import current_f40_execution
-    spool = current_f40_execution().candidate_spool_root
+    execution = current_f40_execution()
+    spool = execution.candidate_spool_root
     if spool and len(orders) >= _CANDIDATE_REPLAY_MIN_ORDERS:
         root = Path(spool)
         root.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="f40-candidates-", dir=root) as local:
             return _match_streamed_f40(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
                 builder=_CandidateReplay(builder, Path(local)/"candidates.arrow"))
-    replay = (_CandidateMemoryReplay(builder, _CANDIDATE_MEMORY_BYTES)
-        if _CANDIDATE_MEMORY_BYTES > 0 else builder)
+    replay = (_CandidateMemoryReplay(builder, execution.candidate_memory_bytes)
+        if execution.candidate_memory_bytes > 0 else builder)
     return _match_streamed_f40(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick, builder=replay)
 
 

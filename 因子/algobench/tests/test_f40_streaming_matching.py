@@ -271,17 +271,17 @@ def test_indexed_candidate_replay_rejects_inconsistent_source_sequence(tmp_path)
         replay(episodes, orders, params, minimum_weight=params.lambda40, candidate_sink=lambda batch: None)
 
 
-@pytest.mark.parametrize("budget", [1, 16 * 1024 * 1024])
+@pytest.mark.parametrize("budget", [1, 16 * 1024 * 1024, 1024**3])
 @pytest.mark.parametrize("tied,active", [(False, 300), (True, 300), (True, 10), (False, 0)])
-def test_memory_candidate_replay_preserves_full_matching_and_fallback(budget, tied, active, monkeypatch):
-    import algobench.formal_f40_streaming as streaming
+def test_memory_candidate_replay_preserves_full_matching_and_fallback(budget, tied, active):
+    from algobench.formal_f40_execution import F40Execution, f40_execution
     episodes, orders, params = graph_case(300, tied=tied)
     episodes.loc[active:, "consumed_qty"] = 0.
     orders.loc[active:, "submit_qty"] = 0.
-    monkeypatch.setattr(streaming, "_CANDIDATE_MEMORY_BYTES", 0)
-    expected, expected_counts = stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
-    monkeypatch.setattr(streaming, "_CANDIDATE_MEMORY_BYTES", budget)
-    actual, counts = stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
+    with f40_execution(F40Execution(candidate_memory_bytes=0)):
+        expected, expected_counts = stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
+    with f40_execution(F40Execution(candidate_memory_bytes=budget)):
+        actual, counts = stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
     pd.testing.assert_frame_equal(actual, expected, check_exact=True)
     assert counts == expected_counts
 

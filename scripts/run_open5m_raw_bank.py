@@ -87,6 +87,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
         atomic_write_json(index, entries)
         resources = F40Execution(matching_lock=str(Path(local) / "matching.lock"),
             candidate_spool_root=str(candidate_root) if candidate_root else None,
+            candidate_memory_bytes=getattr(args, "f40_candidate_memory_mib", 16) * 1024**2,
             business_revision=args.expected_revision,
             cache_root=str(cache.resolve()), reuse_roots=tuple(str(p.resolve()) for p in roots[1:]),
             reference_root=str((args.output_root / "f40_references").resolve()), cache_index_path=str(index))
@@ -397,8 +398,12 @@ def main(argv=None, *, scheduler_factory=None, day_finalizer=None):
         help="Read-only compatible f40_matches directory; may be repeated")
     parser.add_argument("--f40-candidate-spool", action="store_true",
         help="Replay exact large-graph candidates from run-owned local disk instead of recomputing them")
+    parser.add_argument("--f40-candidate-memory-mib", type=int, default=16,
+        help="单股票精确候选的只读内存复用上限，0 至 1024 MiB；超限按原规则重新生成")
     args = parser.parse_args(argv)
     args._scheduler_factory, args._day_finalizer = scheduler_factory, day_finalizer
+    if not 0 <= args.f40_candidate_memory_mib <= 1024:
+        parser.error("--f40-candidate-memory-mib must be between zero and 1024")
     if args.worker_reclaim_threshold_mib and not args.release_worker_memory:
         parser.error("--worker-reclaim-threshold-mib requires --release-worker-memory")
     try:

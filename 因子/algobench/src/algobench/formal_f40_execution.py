@@ -14,6 +14,7 @@ class F40Execution:
     matching_lock: str | None = None
     matching_component_workers: int = 1
     candidate_spool_root: str | None = None
+    candidate_memory_bytes: int = 16 * 1024**2
     cache_root: str | None = None
     reuse_roots: tuple[str, ...] = ()
     stock: str = ""
@@ -33,6 +34,8 @@ def current_f40_execution():
     )
     if settings.matching_component_workers < 1:
         raise ValueError("F40 component workers must be positive")
+    if type(settings.candidate_memory_bytes) is not int or not 0 <= settings.candidate_memory_bytes <= 1024**3:
+        raise ValueError("F40 candidate memory budget must be an integer within one GiB")
     return settings
 
 

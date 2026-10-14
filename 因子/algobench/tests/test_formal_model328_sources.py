@@ -175,6 +175,7 @@ def test_old_source_passes_resource_budgets_to_existing_execution_and_audit(tmp_
         assert args.publication_workers == 16
         assert args.derived_bucket_count == instance.resources["derived_bucket_count"]
         assert args.f40_candidate_spool is spool
+        assert args.f40_candidate_memory_mib == instance.resources["f40_candidate_memory_mib"]
         if stage == "runner":
             raise CapturedRunner
     import build_open5m_raw_bank_acceptance
@@ -191,6 +192,13 @@ def test_old_source_passes_resource_budgets_to_existing_execution_and_audit(tmp_
 def test_resource_config_requires_boolean_f40_candidate_spool(value):
     config = resources(); config["f40_candidate_spool"] = value
     with pytest.raises(ValueError, match="candidate spool"):
+        module.resource_settings(config)
+
+
+@pytest.mark.parametrize("value", [-1, 1025, True, None, 1.5, "1024"])
+def test_resource_config_bounds_f40_candidate_memory(value):
+    config = resources(); config["f40_candidate_memory_mib"] = value
+    with pytest.raises(ValueError, match="candidate memory"):
         module.resource_settings(config)
 
 
