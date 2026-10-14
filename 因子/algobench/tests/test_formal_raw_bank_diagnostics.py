@@ -10,6 +10,25 @@ from algobench.formal_raw_consensus_audit import maximum_audit
 from algobench.formal_f40_stages import candidate_degree_summary
 
 
+def test_stock_audit_slices_preserve_order_across_interleaved_arrow_chunks():
+    import pyarrow as pa
+    from algobench.formal_raw_bank_diagnostics import _stock_audit_tables
+    first = pa.table(dict(code=["000002", "000002", "000001"],
+        order_id=[2**54+1, -2**63, 4], W=[.5, .25, .75]))
+    second = pa.table(dict(code=["000001", "000002", "000001"],
+        order_id=[2**63-1, 9, 5], W=[.125, .375, .625]))
+    table = pa.concat_tables([first, second])
+    stocks = dict(_stock_audit_tables(table))
+    assert list(stocks) == ["000002", "000001"]
+    assert stocks["000002"].to_pydict() == dict(code=["000002"]*3,
+        order_id=[2**54+1, -2**63, 9], W=[.5, .25, .375])
+    assert stocks["000001"].to_pydict() == dict(code=["000001"]*3,
+        order_id=[4, 2**63-1, 5], W=[.75, .125, .625])
+    assert list(_stock_audit_tables(table.slice(0, 0))) == []
+    with pytest.raises(ValueError, match="null code"):
+        list(_stock_audit_tables(pa.table(dict(code=[None], order_id=[1]))))
+
+
 def example():
     audit = maximum_audit(np.arange(3), ["a", "b"],
         dict(a=[.5, 0, np.nan], b=[.5, .2, np.nan]),

@@ -9,6 +9,24 @@ import numpy as np
 import pandas as pd
 
 
+def _stock_audit_tables(table):
+    """Slice contiguous stock runs; preserve row order when a stock has multiple runs."""
+    import pyarrow as pa
+    codes = table["code"].combine_chunks().dictionary_encode()
+    if codes.null_count:
+        raise ValueError("order audit stock coverage contains a null code")
+    if not len(codes):
+        return
+    indices = codes.indices.to_numpy()
+    boundaries = np.r_[0, np.flatnonzero(indices[1:] != indices[:-1]) + 1, len(indices)]
+    ranges = {}
+    names = codes.dictionary.to_pylist()
+    for start, stop in zip(boundaries[:-1], boundaries[1:]):
+        ranges.setdefault(names[indices[start]], []).append(table.slice(int(start), int(stop-start)))
+    for code, pieces in ranges.items():
+        yield code, pieces[0] if len(pieces) == 1 else pa.concat_tables(pieces)
+
+
 def _verify_order_audit_component(job):
     import pyarrow.parquet as pq
     from .formal_raw_consensus_audit import verify_order_audit
@@ -32,13 +50,17 @@ def _verify_order_audit_component(job):
         if expected_size is not None and size != expected_size:
             raise ValueError("published bucket byte size differs from committed metadata")
         readback = perf_counter()
-        frame = canonical_table_frame(pq.ParquetFile(source).read(use_threads=False),
-            arrow_int64_lists=kind == "response_template_winners", use_threads=False)
+        table = pq.ParquetFile(source).read(use_threads=False)
         decoded = perf_counter()
-        if len(frame) and set(frame["date"]) != {day}:
+        if len(table) and set(table["date"].unique().to_pylist()) != {day}:
             raise ValueError("order audit date differs from the committed factor day")
         seen, total = set(), 0
-        for code, rows in frame.groupby("code", sort=False):
+        frame_decode_seconds = 0.
+        for code, stock_table in _stock_audit_tables(table):
+            frame_started = perf_counter()
+            rows = canonical_table_frame(stock_table,
+                arrow_int64_lists=kind == "response_template_winners", use_threads=False)
+            frame_decode_seconds += perf_counter()-frame_started
             if code in seen or code not in entries or len(rows) != entries[code]["row_count"]:
                 raise ValueError("order audit stock coverage differs from committed entries")
             seen.add(code)
@@ -57,8 +79,8 @@ def _verify_order_audit_component(job):
                   or not np.isfinite(rows["W"]).all() or (rows["W"] <= 0).any()):
                 raise ValueError("persisted F40 edges differ from the accepted one-to-one matching")
         return dict(kind=kind, name=name, seen=sorted(seen), rows=total, bytes=size,
-            readback_seconds=readback-started, decode_seconds=decoded-readback,
-            verify_seconds=perf_counter()-decoded)
+            readback_seconds=readback-started, decode_seconds=decoded-readback+frame_decode_seconds,
+            verify_seconds=perf_counter()-decoded-frame_decode_seconds)
     finally:
         if staged is not None:
             staged.unlink(missing_ok=True)

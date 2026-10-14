@@ -32,6 +32,7 @@
 | `formal_day_buckets.merge_day_fragments` → `read_day_bucket_table` | 2025-11-18 日桶 manifest 为 103,164,652 字节；同一股票的四类派生片段共享完整 metadata，读取入口返回原 metadata | 按规范 JSON 的 SHA-256 对 entry metadata 无损去重，读取单个 entry 时校验引用并还原全部字段，保持旧 manifest 兼容 |
 | `formal_bbo_range_index._active_rows` → `query_row_upper_bound` | 301638 profile 中 137,400,422 个候选未达到按 bin 行数累加的密度门槛；实际 compact 查询按 bin 的行根并集遍历，部分 bin 有交集 | 提取公共 `_collect_bin_rows`，准入按同一并集计数，用事件序号标记复用有界行根缓冲；沿用既有密度阈值、精确查询、float64 比较和来源优先级 |
 | `formal_response_audit._response_winner_summary`、`verify_response_winners` | 全日 31,113,453 行；by-factor-side 仅读取 12 个数值列，规格分组仅读取四个标识列，替换资格统计只读取两个距离列 | 在原分组、摘要和资格检查前投影实际使用的列，减少大触发列表及无关字段的复制；完整身份和触发资格仍在原验证入口核对 |
+| `formal_raw_bank_diagnostics._verify_order_audit_component` → `canonical_table_frame` | 响应桶 pandas 展开实测 11.59–34.48 秒；已提交桶按股票片段顺序拼接，单桶约 350 个股票 | 先用 Arrow 的股票字典和行段 slice 划分，再逐股票复用同一 pandas 验收；分块和交错行段保持各股票的原始行序，不展开整个桶的 Python 对象 |
 
 ## 实施步骤
 
