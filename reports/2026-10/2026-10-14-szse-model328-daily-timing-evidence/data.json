@@ -1,0 +1,7901 @@
+{
+  "schema": "szse-model328-daily-timing-review-v1",
+  "snapshot_utc": "2026-10-14T01:56:12.308263+00:00",
+  "run_id": "full-601d-20261012T1420Z",
+  "business_revision": "023b2bb288030c18ffa63586d3e14539e5a927f7",
+  "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+  "paused_verified": true,
+  "timing_basis": "first source work through verified durable daily COMMIT, excluding scheduled freeze; daily completion records do not cover whole-job startup, failed work, inter-date gaps or final acceptance",
+  "summary": {
+    "all": {
+      "n": 271,
+      "sum_h": 32.48248803940472,
+      "mean_s": 431.50168613231364,
+      "p50_s": 346.40646168682724,
+      "p90_s": 581.7960059531033,
+      "min_s": 247.03135818243027,
+      "max_s": 8009.125605869107,
+      "gt300": 217,
+      "gt600": 25,
+      "gt1800": 2
+    },
+    "ordinary": {
+      "n": 266,
+      "sum_h": 29.43624156474317,
+      "mean_s": 398.385224184494,
+      "p50_s": 344.3315258654766,
+      "p90_s": 569.5209589395672,
+      "min_s": 247.03135818243027,
+      "max_s": 1963.3008828163147,
+      "gt300": 212,
+      "gt600": 21,
+      "gt1800": 1
+    },
+    "pressure": {
+      "n": 5,
+      "sum_h": 3.046246474661554,
+      "mean_s": 2193.2974617563186,
+      "p50_s": 780.5781788490713,
+      "p90_s": 5157.450219879859,
+      "min_s": 517.2228916864842,
+      "max_s": 8009.125605869107,
+      "gt300": 5,
+      "gt600": 4,
+      "gt1800": 1
+    },
+    "monthly": [
+      {
+        "month": "2024-01",
+        "n": 22,
+        "sum_h": 1.9520111623688394,
+        "mean_s": 319.4200083876283,
+        "p50_s": 319.16346811130643,
+        "p90_s": 345.2199430742301,
+        "min_s": 287.5472690006718,
+        "max_s": 353.58116253558546,
+        "gt300": 19,
+        "gt600": 0,
+        "gt1800": 0
+      },
+      {
+        "month": "2024-02",
+        "n": 15,
+        "sum_h": 1.431122270439648,
+        "mean_s": 343.4693449055155,
+        "p50_s": 317.8408548096195,
+        "p90_s": 401.789527708292,
+        "min_s": 299.97410619072616,
+        "max_s": 470.7592318896204,
+        "gt300": 14,
+        "gt600": 0,
+        "gt1800": 0
+      },
+      {
+        "month": "2024-03",
+        "n": 21,
+        "sum_h": 1.818473663081208,
+        "mean_s": 311.7383422424928,
+        "p50_s": 310.8005573740229,
+        "p90_s": 330.4982938487083,
+        "min_s": 288.4013079442084,
+        "max_s": 352.170298486948,
+        "gt300": 14,
+        "gt600": 0,
+        "gt1800": 0
+      },
+      {
+        "month": "2024-04",
+        "n": 19,
+        "sum_h": 1.6791410334646288,
+        "mean_s": 318.1530379196139,
+        "p50_s": 318.41292922385037,
+        "p90_s": 343.91796440817416,
+        "min_s": 278.99170283973217,
+        "max_s": 350.38800674304366,
+        "gt300": 14,
+        "gt600": 0,
+        "gt1800": 0
+      },
+      {
+        "month": "2024-05",
+        "n": 20,
+        "sum_h": 2.016376141094758,
+        "mean_s": 362.94770539705644,
+        "p50_s": 352.5878372071311,
+        "p90_s": 435.35437685037033,
+        "min_s": 263.0276388544589,
+        "max_s": 469.9176278412342,
+        "gt300": 17,
+        "gt600": 0,
+        "gt1800": 0
+      },
+      {
+        "month": "2024-06",
+        "n": 19,
+        "sum_h": 1.6062769399404837,
+        "mean_s": 304.34720967293373,
+        "p50_s": 299.10289888922125,
+        "p90_s": 313.48218576684593,
+        "min_s": 270.24523853417486,
+        "max_s": 447.64539600908756,
+        "gt300": 9,
+        "gt600": 0,
+        "gt1800": 0
+      },
+      {
+        "month": "2024-07",
+        "n": 23,
+        "sum_h": 1.8058368371323579,
+        "mean_s": 282.6527223337604,
+        "p50_s": 279.171518615447,
+        "p90_s": 302.7017633214593,
+        "min_s": 247.03135818243027,
+        "max_s": 337.08358710538596,
+        "gt300": 3,
+        "gt600": 0,
+        "gt1800": 0
+      },
+      {
+        "month": "2024-08",
+        "n": 22,
+        "sum_h": 2.0950380566056506,
+        "mean_s": 342.82440926274285,
+        "p50_s": 331.7220134404488,
+        "p90_s": 389.8256510475651,
+        "min_s": 275.25125599093735,
+        "max_s": 410.5801058812067,
+        "gt300": 18,
+        "gt600": 0,
+        "gt1800": 0
+      },
+      {
+        "month": "2024-09",
+        "n": 19,
+        "sum_h": 2.503446806550233,
+        "mean_s": 474.3372896621494,
+        "p50_s": 424.5817661155015,
+        "p90_s": 620.8811734981834,
+        "min_s": 296.3886224590242,
+        "max_s": 676.0170986345038,
+        "gt300": 18,
+        "gt600": 3,
+        "gt1800": 0
+      },
+      {
+        "month": "2024-10",
+        "n": 18,
+        "sum_h": 4.230443284756815,
+        "mean_s": 846.0886569513629,
+        "p50_s": 709.2415017327294,
+        "p90_s": 1370.1064626659268,
+        "min_s": 505.7089114515111,
+        "max_s": 1963.3008828163147,
+        "gt300": 18,
+        "gt600": 13,
+        "gt1800": 1
+      },
+      {
+        "month": "2024-11",
+        "n": 21,
+        "sum_h": 2.9751079174777906,
+        "mean_s": 510.0185001390498,
+        "p50_s": 481.7202834645286,
+        "p90_s": 649.4028328154236,
+        "min_s": 352.50805858615786,
+        "max_s": 902.4782728198916,
+        "gt300": 21,
+        "gt600": 4,
+        "gt1800": 0
+      },
+      {
+        "month": "2024-12",
+        "n": 22,
+        "sum_h": 4.701848773282901,
+        "mean_s": 769.3934356281111,
+        "p50_s": 422.1378327300772,
+        "p90_s": 552.8250900677406,
+        "min_s": 310.49315592087805,
+        "max_s": 8009.125605869107,
+        "gt300": 22,
+        "gt600": 1,
+        "gt1800": 1
+      },
+      {
+        "month": "2025-01",
+        "n": 18,
+        "sum_h": 1.9810539814599584,
+        "mean_s": 396.21079629199164,
+        "p50_s": 370.4845097102225,
+        "p90_s": 461.9910803326406,
+        "min_s": 315.83839616458863,
+        "max_s": 673.2201470555738,
+        "gt300": 18,
+        "gt600": 1,
+        "gt1800": 0
+      },
+      {
+        "month": "2025-02",
+        "n": 8,
+        "sum_h": 0.8648218098293162,
+        "mean_s": 389.1698144231923,
+        "p50_s": 393.9915578905493,
+        "p90_s": 417.5791728795506,
+        "min_s": 350.55477252509445,
+        "max_s": 421.38883809000254,
+        "gt300": 8,
+        "gt600": 0,
+        "gt1800": 0
+      },
+      {
+        "month": "2026-01",
+        "n": 4,
+        "sum_h": 0.8214893619201353,
+        "mean_s": 739.3404257281218,
+        "p50_s": 780.1008351650089,
+        "p90_s": 850.129452281911,
+        "min_s": 517.2228916864842,
+        "max_s": 879.9371408959851,
+        "gt300": 4,
+        "gt600": 3,
+        "gt1800": 0
+      }
+    ]
+  },
+  "accepted_timings": [
+    {
+      "date": "2024-01-02",
+      "business_wall_seconds": 353.58116253558546,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T17:39:37.143835+00:00",
+      "receipt_sha256": "dd5162438cf3c1f9638c5bfebed2be98fd710baaf57ee443dab6e9ac95999444"
+    },
+    {
+      "date": "2024-01-03",
+      "business_wall_seconds": 322.74367398861796,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T17:45:06.583826+00:00",
+      "receipt_sha256": "dccfc7fcbba28a6e13062297e068e39045e67f32e4d98cf4c8c0e44959d16ca9"
+    },
+    {
+      "date": "2024-01-04",
+      "business_wall_seconds": 319.5158233111724,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T17:50:31.900074+00:00",
+      "receipt_sha256": "bdcdf748dc3c4f2fa0e69041b74756443f2da4bcc8ea94ba5cd1b7aab1fa41f1"
+    },
+    {
+      "date": "2024-01-05",
+      "business_wall_seconds": 311.6386048896238,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T17:55:53.375692+00:00",
+      "receipt_sha256": "31272942307a229c8398e3406c1d3b22b67d78ee0e0389acc1933de07d0c5399"
+    },
+    {
+      "date": "2024-01-08",
+      "business_wall_seconds": 331.67885831091553,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T18:01:32.177441+00:00",
+      "receipt_sha256": "145f81340fb5870d3a2bbb11f98ebcd6df57917118c8c1a7d9fb39d3f12d971d"
+    },
+    {
+      "date": "2024-01-09",
+      "business_wall_seconds": 332.01465042028576,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T18:07:10.579219+00:00",
+      "receipt_sha256": "db72250ae076b0f1193a64a27d5e1d10ebfb77124bfefb79bf70352a5a884377"
+    },
+    {
+      "date": "2024-01-10",
+      "business_wall_seconds": 352.4885338936001,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T18:13:13.116189+00:00",
+      "receipt_sha256": "dff9361017d61c6298ff99a6fdf76b3cf8f50d1bc555f28c4200ced6ac1210a5"
+    },
+    {
+      "date": "2024-01-11",
+      "business_wall_seconds": 323.896997962147,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T18:18:44.575825+00:00",
+      "receipt_sha256": "b03e43f29b616efff704786176a8c183d47c3ec6870c4c32b067efe62ddea1f3"
+    },
+    {
+      "date": "2024-01-12",
+      "business_wall_seconds": 346.40646168682724,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T18:24:38.045424+00:00",
+      "receipt_sha256": "34b46562f7fb9cd166007730f9fa79ab787f01fc0fd7888f57da00076074916f"
+    },
+    {
+      "date": "2024-01-15",
+      "business_wall_seconds": 318.81111291144043,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T18:30:06.562387+00:00",
+      "receipt_sha256": "fc94cb094d29d64feb9c6d8886ea2c1135cd8753677ffcf0cf30c84d49aeb670"
+    },
+    {
+      "date": "2024-01-16",
+      "business_wall_seconds": 294.4689666638151,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T18:35:08.973294+00:00",
+      "receipt_sha256": "34d691fe84f9e7b14bef54c6df5b390c36a6b114ee6ca50c7e460c742bfb5ed2"
+    },
+    {
+      "date": "2024-01-17",
+      "business_wall_seconds": 287.5472690006718,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T18:40:02.816369+00:00",
+      "receipt_sha256": "85d98f2998eeb8401ba8f17a107893016d5a1b87f8b53af439415f2b1557af83"
+    },
+    {
+      "date": "2024-01-18",
+      "business_wall_seconds": 322.1892891936004,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T18:45:32.513648+00:00",
+      "receipt_sha256": "d47472fcfc0484d9aa68f65dd689d903046ea9dba02d3bdb0dbfb5cea70b8c3a"
+    },
+    {
+      "date": "2024-01-19",
+      "business_wall_seconds": 315.1660853223875,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T18:50:55.474234+00:00",
+      "receipt_sha256": "6dfd7801a5a8b16ada242f6db8f1bb0dcaa704c01ab8362e155716371dace629"
+    },
+    {
+      "date": "2024-01-22",
+      "business_wall_seconds": 305.87301613762975,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T18:56:07.981447+00:00",
+      "receipt_sha256": "3298733947d00db2700c0c4dffb1b405748f664722f712b475cc73bb244d0a92"
+    },
+    {
+      "date": "2024-01-23",
+      "business_wall_seconds": 311.0002234969288,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T19:12:43.395781+00:00",
+      "receipt_sha256": "b0b892d1ed73aa0786dc63e8e57670b7ca991dea32158b2c19a0ed321e990be1"
+    },
+    {
+      "date": "2024-01-24",
+      "business_wall_seconds": 324.5982408905402,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T19:18:15.675564+00:00",
+      "receipt_sha256": "e3e9fc1e70034337dc0be47ab4830265ef043bf1f628d94c13dafc44addba330"
+    },
+    {
+      "date": "2024-01-25",
+      "business_wall_seconds": 290.34629809856415,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T19:23:11.607012+00:00",
+      "receipt_sha256": "ba81e97fb258bdc7426e6109d8fba883cb2c3e902e5ac76eb43374f68fb195be"
+    },
+    {
+      "date": "2024-01-26",
+      "business_wall_seconds": 305.1758516402915,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T19:28:22.733059+00:00",
+      "receipt_sha256": "b53ee8e5cdff12267af22611dd55cbab4a3c69f6180e478b22ba96f20ba82a2d"
+    },
+    {
+      "date": "2024-01-29",
+      "business_wall_seconds": 317.016619598493,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T19:33:48.702631+00:00",
+      "receipt_sha256": "0567c6b242c1fcf2a8e16f747e8d3c9304ff4df313dbcebe17c459d1ae4daf86"
+    },
+    {
+      "date": "2024-01-30",
+      "business_wall_seconds": 334.54127556085587,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T19:39:29.268240+00:00",
+      "receipt_sha256": "8df99046cd39e08615df008aba9ce4ea516e3d6fb205e63bf47cd6587cef94a5"
+    },
+    {
+      "date": "2024-01-31",
+      "business_wall_seconds": 306.54116901382804,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T19:44:42.818723+00:00",
+      "receipt_sha256": "68e352263a8aa747e734337dd194004240d95e69081fad299b613cd847999518"
+    },
+    {
+      "date": "2024-02-01",
+      "business_wall_seconds": 311.73735157679766,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T19:50:01.269693+00:00",
+      "receipt_sha256": "a5c71ec0f97b68bb88838ff527c00a984acae71e09b08abebf924d27ac45745e"
+    },
+    {
+      "date": "2024-02-02",
+      "business_wall_seconds": 299.97410619072616,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T19:55:06.922216+00:00",
+      "receipt_sha256": "23dbc8a0cf04db959bd4c6fd5ba048edc006c336fda3fff405044fbdfdb1112d"
+    },
+    {
+      "date": "2024-02-05",
+      "business_wall_seconds": 326.78681395668536,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T20:00:39.945300+00:00",
+      "receipt_sha256": "2ac360c2218ab52f57fe063d9ac7f0e1c9e3bb609fd14b0f90844960bf8331b5"
+    },
+    {
+      "date": "2024-02-06",
+      "business_wall_seconds": 338.8308400353417,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T20:06:26.613079+00:00",
+      "receipt_sha256": "44e7d13f59436a874555f9f940c6ee7f53f9daa5f2144f7d94c8cbf384c97d5b"
+    },
+    {
+      "date": "2024-02-07",
+      "business_wall_seconds": 359.02729806955904,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T20:12:31.563192+00:00",
+      "receipt_sha256": "37b7ef165481abcee07ca23c1f8bce9dd681a468e0e23d5e1277373c2221e336"
+    },
+    {
+      "date": "2024-02-08",
+      "business_wall_seconds": 376.19366651028395,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T20:18:54.526409+00:00",
+      "receipt_sha256": "1a0c2aa60c02c23472263a4a6b4201b474d1345e044d9e334f38ac1aceef54cc"
+    },
+    {
+      "date": "2024-02-19",
+      "business_wall_seconds": 470.7592318896204,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T20:26:52.697831+00:00",
+      "receipt_sha256": "2e69a36cfc62563ce788d398633c4ba74b8a815d3ce9056deb1571b177a40fa4"
+    },
+    {
+      "date": "2024-02-20",
+      "business_wall_seconds": 418.8534351736307,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T20:33:57.567348+00:00",
+      "receipt_sha256": "2f9c18082d932a28514425a1cef5f19033cb10789583c2b35d7eb5370fa21229"
+    },
+    {
+      "date": "2024-02-21",
+      "business_wall_seconds": 306.9837694130838,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T20:39:12.791843+00:00",
+      "receipt_sha256": "c7b2333b892256d1a6ed3bb881b93afc8e23d55cad7f4481da078882ab288ad8"
+    },
+    {
+      "date": "2024-02-22",
+      "business_wall_seconds": 317.8408548096195,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T20:44:36.229943+00:00",
+      "receipt_sha256": "0c28fb0a959e89fb17ac3e59497c6ce0ace8d08fe4a078661ca6e696bab20114"
+    },
+    {
+      "date": "2024-02-23",
+      "business_wall_seconds": 317.1314527587965,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T20:49:58.795007+00:00",
+      "receipt_sha256": "1f55800409d651eee41b6f11e25438d0c8aa38100021d4c62589fe07a2e368d6"
+    },
+    {
+      "date": "2024-02-26",
+      "business_wall_seconds": 314.0558690344915,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T20:55:21.018785+00:00",
+      "receipt_sha256": "5b37186471ef46586ee284e51fbc39dddac03789ffbd2c55d3a253e7ca3b28da"
+    },
+    {
+      "date": "2024-02-27",
+      "business_wall_seconds": 312.06639886740595,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T21:00:38.273265+00:00",
+      "receipt_sha256": "8a1368525d1e1044cbd17a367e69913e23a20329edf9b74264e812c9e9894106"
+    },
+    {
+      "date": "2024-02-28",
+      "business_wall_seconds": 316.87876992020756,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T21:06:00.779792+00:00",
+      "receipt_sha256": "5da5c369544261dd859b3c2dac1ad3ae63bdd018de45646d6f89d0d46f7eda7e"
+    },
+    {
+      "date": "2024-02-29",
+      "business_wall_seconds": 364.9203153764829,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T21:12:13.275337+00:00",
+      "receipt_sha256": "487964c0385ea9751b00ef6ea5f2cb1715c7e5bd11b82859760ed734352561ca"
+    },
+    {
+      "date": "2024-03-01",
+      "business_wall_seconds": 352.170298486948,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T21:18:11.277411+00:00",
+      "receipt_sha256": "1f17c908c93c8de7decbada5b184b24344b83e535a174425a7fa3a61407e3467"
+    },
+    {
+      "date": "2024-03-04",
+      "business_wall_seconds": 330.4982938487083,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T21:23:47.859093+00:00",
+      "receipt_sha256": "666a259df65bc4c1f8bf16d2a00061a86ad467745a2ba6e6a9534eb0b8390e1d"
+    },
+    {
+      "date": "2024-03-05",
+      "business_wall_seconds": 326.54966552741826,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T21:29:22.131202+00:00",
+      "receipt_sha256": "5a6c0a37ca7cc5c4df300fd2f1f17d5d56a6203fdb2a71ae17ed364716eaf8dc"
+    },
+    {
+      "date": "2024-03-06",
+      "business_wall_seconds": 309.8291375990957,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T21:34:38.140830+00:00",
+      "receipt_sha256": "049ae649600614849731e877fdacba9947178b412f3bbafb7a1d42d5b15efd45"
+    },
+    {
+      "date": "2024-03-07",
+      "business_wall_seconds": 318.0442425105721,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T21:40:01.701947+00:00",
+      "receipt_sha256": "5f81213a07375fe76a3a7167fab3cff0b1c3d6bd85cd0b72cfa5a698aabb063b"
+    },
+    {
+      "date": "2024-03-08",
+      "business_wall_seconds": 317.34514026809484,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T21:45:30.692544+00:00",
+      "receipt_sha256": "4d8b09ba9d3b7dfa33a5f739fe1800df5252ec026bad57d621e92f12c7389be7"
+    },
+    {
+      "date": "2024-03-11",
+      "business_wall_seconds": 300.39781777281314,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T21:50:36.594667+00:00",
+      "receipt_sha256": "88104ed69b8aac094822ffdfbc6195924890abf34aacf3fd729d70e948247bb6"
+    },
+    {
+      "date": "2024-03-12",
+      "business_wall_seconds": 290.67986293602735,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T21:55:33.276801+00:00",
+      "receipt_sha256": "d7eb0682beab0e39c29e8596dc3b8a306b1d7c6ee37def6529d1941d33316567"
+    },
+    {
+      "date": "2024-03-13",
+      "business_wall_seconds": 298.3532434888184,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T22:00:38.796908+00:00",
+      "receipt_sha256": "3fa2f3b56cb4cbab9ddf7600775a2f4e437e2403fa733a30073539832c6b35f7"
+    },
+    {
+      "date": "2024-03-14",
+      "business_wall_seconds": 308.56626852601767,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T22:05:53.113816+00:00",
+      "receipt_sha256": "daf31d3f6dc54dd11bf98089766dab659fffb32ad892d72dd72c9bf66413db4e"
+    },
+    {
+      "date": "2024-03-15",
+      "business_wall_seconds": 297.67915394809097,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T22:10:56.209980+00:00",
+      "receipt_sha256": "2d1d5d2c9825fa79d31ecfa69693101de051d420115e39755aee62f86583dc66"
+    },
+    {
+      "date": "2024-03-18",
+      "business_wall_seconds": 310.8005573740229,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T22:16:15.476988+00:00",
+      "receipt_sha256": "9dde75508bc6703cc6f87e88e9ba86e0531a015a64fde74966965a055cd5db63"
+    },
+    {
+      "date": "2024-03-19",
+      "business_wall_seconds": 325.32096117548645,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T22:21:46.240845+00:00",
+      "receipt_sha256": "bea858524e427346e2d2eeae409b88c214f2280a5053e0f6b6d77a9183346032"
+    },
+    {
+      "date": "2024-03-20",
+      "business_wall_seconds": 299.0635947128758,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T22:26:50.932721+00:00",
+      "receipt_sha256": "7d9c0ed503015d6196a4ad0afadb2d371affcf44cd2db42b6a096b6ee0adaec8"
+    },
+    {
+      "date": "2024-03-21",
+      "business_wall_seconds": 317.7567071216181,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T22:32:17.526823+00:00",
+      "receipt_sha256": "5c599d3f57c8ae9afbbd2bb002ba6a01c862635800672a6e0d9beb527ae838ea"
+    },
+    {
+      "date": "2024-03-22",
+      "business_wall_seconds": 331.0358795877546,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T22:37:54.516287+00:00",
+      "receipt_sha256": "12f2d02768ee7f7b66ab521bca8900231b7c381e900353751ba10b76301874e7"
+    },
+    {
+      "date": "2024-03-25",
+      "business_wall_seconds": 317.83233421482146,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T22:43:18.098991+00:00",
+      "receipt_sha256": "6f55000697cafb54a48d69e411ab7e599b53a561c9eb5aa3f0862f58b9bd0814"
+    },
+    {
+      "date": "2024-03-26",
+      "business_wall_seconds": 295.3611324513331,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T22:48:22.799710+00:00",
+      "receipt_sha256": "88d0ece4db1bccccbeea83f9305176c7d36b1dd79b31e2c511e6f704f6bf3755"
+    },
+    {
+      "date": "2024-03-27",
+      "business_wall_seconds": 288.4013079442084,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T22:53:16.859325+00:00",
+      "receipt_sha256": "b833e05354ab9aa19b92f15f2ee192721766171ed4749892edb0c39e733f2898"
+    },
+    {
+      "date": "2024-03-28",
+      "business_wall_seconds": 299.8489973442629,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T22:58:22.297016+00:00",
+      "receipt_sha256": "803f388784639d3429025ef69b7de2acd745b4817be45e289e395c0bf4426a9e"
+    },
+    {
+      "date": "2024-03-29",
+      "business_wall_seconds": 310.97059025336057,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T23:03:41.292774+00:00",
+      "receipt_sha256": "ce6b2c1de0b4b78c160366e105e7a945535322cb7a3b78d3ab4ff2b9902cc916"
+    },
+    {
+      "date": "2024-04-01",
+      "business_wall_seconds": 318.41292922385037,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T23:09:05.403301+00:00",
+      "receipt_sha256": "9eca20d7b892bec98305d29073bfbda8eb2f59b2b044228994b9e784a1fa8edf"
+    },
+    {
+      "date": "2024-04-03",
+      "business_wall_seconds": 312.14571583271027,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T23:19:46.139831+00:00",
+      "receipt_sha256": "9dcb66b8809fe85fde300e6db10f0a5a7fc16fd4ff2f35e707f80a8bd9efa1a3"
+    },
+    {
+      "date": "2024-04-08",
+      "business_wall_seconds": 294.7550880247727,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T23:24:46.614591+00:00",
+      "receipt_sha256": "6bfbb2e57b336b8bb6d14ec1c3277ebeb8846921736134011e20533500e0ce20"
+    },
+    {
+      "date": "2024-04-09",
+      "business_wall_seconds": 295.873800477013,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T23:29:48.151834+00:00",
+      "receipt_sha256": "f50371d1aedf3a22ef9b6b8d6f9c17b7e5849536cfe216f49ce3eafeb766b806"
+    },
+    {
+      "date": "2024-04-10",
+      "business_wall_seconds": 295.15923556219786,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T23:34:51.901553+00:00",
+      "receipt_sha256": "9928c76977fe4cd77f6e03eb64031de0d1019b956b6e49cd4ccb0312c39ae85d"
+    },
+    {
+      "date": "2024-04-11",
+      "business_wall_seconds": 302.5054719801992,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T23:40:00.443938+00:00",
+      "receipt_sha256": "a35ab19977f5e6da409a1f0c0305bb0e407d5e95cd0e532c4f90d112354d0fb7"
+    },
+    {
+      "date": "2024-04-12",
+      "business_wall_seconds": 287.7978588650003,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T23:44:54.387160+00:00",
+      "receipt_sha256": "3366814de050f9670bb9500f9ebe6751999380381d77ea6a29c5c392583e258a"
+    },
+    {
+      "date": "2024-04-15",
+      "business_wall_seconds": 328.70895378291607,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T23:50:31.603878+00:00",
+      "receipt_sha256": "03a7042ba90e8a908d54a74d7cd08bbc32cf7a8503e4aeb84b8f11fb65949430"
+    },
+    {
+      "date": "2024-04-16",
+      "business_wall_seconds": 343.1057136654854,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-12T23:56:20.436080+00:00",
+      "receipt_sha256": "547228fc31100afd76918919d2669bbb0d94d5b0fb396310cb694e9a4be52c62"
+    },
+    {
+      "date": "2024-04-17",
+      "business_wall_seconds": 347.16696737892926,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T00:02:13.612648+00:00",
+      "receipt_sha256": "3e91770b3ca9029ec58bde8a87c3084f47795c0bee70cd090be4b01f486264fa"
+    },
+    {
+      "date": "2024-04-18",
+      "business_wall_seconds": 342.54640371445566,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T00:08:04.804928+00:00",
+      "receipt_sha256": "7384fb1d34cdc86de3d75c96b82184017c17b5c9c89056706d44dec8854d61c5"
+    },
+    {
+      "date": "2024-04-19",
+      "business_wall_seconds": 320.8711121538654,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T00:13:31.745177+00:00",
+      "receipt_sha256": "3dd0c3b7efab1dc70f612911d37a29419f073c9f4dbeac2b3407567c44a63876"
+    },
+    {
+      "date": "2024-04-22",
+      "business_wall_seconds": 310.2885958040133,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T00:18:47.568054+00:00",
+      "receipt_sha256": "254ce1c9d1264f421e420e9edfaadd89248a8e438eeaa9d417a70fb71a239572"
+    },
+    {
+      "date": "2024-04-23",
+      "business_wall_seconds": 312.8919279826805,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T00:24:08.236359+00:00",
+      "receipt_sha256": "9ea02df8d4079e6b28815c5ddd59b3fc6a63b65c4d8f4a1193e49a084abbf365"
+    },
+    {
+      "date": "2024-04-24",
+      "business_wall_seconds": 278.99170283973217,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T00:28:53.072897+00:00",
+      "receipt_sha256": "1713488fee1f04dc5eec15b2cb9fe25bfac5bbe3d01c7a433ee5a440952fa260"
+    },
+    {
+      "date": "2024-04-25",
+      "business_wall_seconds": 331.9597667660564,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T00:34:30.164197+00:00",
+      "receipt_sha256": "d16c85b394bb644cb90a2b1ebd58aa9b9a0cd79249248ed0f598a51dc3068d3f"
+    },
+    {
+      "date": "2024-04-26",
+      "business_wall_seconds": 339.8589799152687,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T00:40:18.903884+00:00",
+      "receipt_sha256": "0f5b08f4cc7e7e9e1681af279c4ef7b3dc7160bd998879e5a3c0baad1efc28d3"
+    },
+    {
+      "date": "2024-04-29",
+      "business_wall_seconds": 331.47948976047337,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T00:45:56.105851+00:00",
+      "receipt_sha256": "a5ac7fa7da93c697e53ba51935b60469d9596e1b4162362e535f7d72b2a5ec74"
+    },
+    {
+      "date": "2024-04-30",
+      "business_wall_seconds": 350.38800674304366,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T01:36:52.574383+00:00",
+      "receipt_sha256": "c56864109739366a9f32505fbef98f744790c36334c9535118ab5da1f9a233ad"
+    },
+    {
+      "date": "2024-05-06",
+      "business_wall_seconds": 360.09147200826555,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T01:43:03.707195+00:00",
+      "receipt_sha256": "20d6d8e6a314bb9f5ae498b08402f16130116907835e524a88ae5feff83a0b2a"
+    },
+    {
+      "date": "2024-05-07",
+      "business_wall_seconds": 327.1854420946911,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T01:48:36.903603+00:00",
+      "receipt_sha256": "8dc994ef381fbee2dbab977014f04445e28feae9e6411c8eba83045ea9269ae6"
+    },
+    {
+      "date": "2024-05-08",
+      "business_wall_seconds": 323.9687038725242,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T01:54:06.717243+00:00",
+      "receipt_sha256": "b14777e17efff09c0e69dec83053dc0ea5c53d12c0ae0ecfabbba94e4b52d71d"
+    },
+    {
+      "date": "2024-05-09",
+      "business_wall_seconds": 314.2974873445928,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T01:59:27.298433+00:00",
+      "receipt_sha256": "416c808f9b55d85bf111c3c6aa48850346e3877c28e79d4beda14e6802a8a309"
+    },
+    {
+      "date": "2024-05-10",
+      "business_wall_seconds": 314.69282367359847,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T02:04:47.450799+00:00",
+      "receipt_sha256": "3133343ebc05e8bbff725cefbbe841cf4753a5230ddb6a6da56b3f6d138af1e3"
+    },
+    {
+      "date": "2024-05-13",
+      "business_wall_seconds": 357.7767596086487,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T02:10:51.379232+00:00",
+      "receipt_sha256": "0772717e210da4faf68aa42d1ce0b39b54e2aa63bfd8ffafc32a0dafa619679d"
+    },
+    {
+      "date": "2024-05-14",
+      "business_wall_seconds": 347.39891480561346,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T02:16:49.623142+00:00",
+      "receipt_sha256": "22df4c6179fd0a5d79a9a91513fc8cafb3fbbbf5084d914cb60459940b237a6a"
+    },
+    {
+      "date": "2024-05-15",
+      "business_wall_seconds": 292.4034887580201,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T02:21:47.621436+00:00",
+      "receipt_sha256": "c9fae04ec55b1b7a55d0ddbe8855af2cce6abf2924fda4d688e39e9a740365ab"
+    },
+    {
+      "date": "2024-05-16",
+      "business_wall_seconds": 292.73572338558733,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T02:26:46.249270+00:00",
+      "receipt_sha256": "7069c68fe71603069fb27508a768fbec40e8f372a60b1e7942d36d5d1e204291"
+    },
+    {
+      "date": "2024-05-17",
+      "business_wall_seconds": 346.08402634970844,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T02:32:38.985590+00:00",
+      "receipt_sha256": "1c45f7efa1e0894ee66595eecc621bd811cbaafbeddbaff6bdc78494366f787f"
+    },
+    {
+      "date": "2024-05-20",
+      "business_wall_seconds": 469.9176278412342,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T02:40:34.903244+00:00",
+      "receipt_sha256": "250ac3c0e4facd8af6c6a6f197ac8ea0532f93ed11373f6424557e66f3a65223"
+    },
+    {
+      "date": "2024-05-21",
+      "business_wall_seconds": 263.0276388544589,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T02:45:03.543274+00:00",
+      "receipt_sha256": "70b8ffdc3d44a85a64cb2194fa83158d7856610fb05224010749d2c6d64e9aad"
+    },
+    {
+      "date": "2024-05-22",
+      "business_wall_seconds": 334.0833649467677,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T02:50:44.354298+00:00",
+      "receipt_sha256": "670320ac60ecb00c92629b1642162e41f43fd8bcc78a198aff13e502096c9df0"
+    },
+    {
+      "date": "2024-05-23",
+      "business_wall_seconds": 401.8750469535589,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T02:57:31.731440+00:00",
+      "receipt_sha256": "8f18aea53adc1b707c68dece5214196efdb77c45f54940ae0a3afe497852e834"
+    },
+    {
+      "date": "2024-05-24",
+      "business_wall_seconds": 429.3064148603007,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T03:04:47.349516+00:00",
+      "receipt_sha256": "5f074246cd5bf52df028fa383d64949f73062ba12ed5edc8c0a7b7fecbda3f90"
+    },
+    {
+      "date": "2024-05-27",
+      "business_wall_seconds": 435.0246077599004,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T03:12:14.859013+00:00",
+      "receipt_sha256": "9c256a6a9c1c0fa1b7496f989e5592693f945b2e3630b754371722ca14ef36c1"
+    },
+    {
+      "date": "2024-05-28",
+      "business_wall_seconds": 391.28351224493235,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T03:18:51.759612+00:00",
+      "receipt_sha256": "e8d02c13dcd1841416d866e8c9c07272dd606b082497a113919cd432847a311c"
+    },
+    {
+      "date": "2024-05-29",
+      "business_wall_seconds": 438.32229866459966,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T03:26:15.770162+00:00",
+      "receipt_sha256": "4c79f62870825b9ea81cdbe2fe0845acff73687f9b395207f6883172270e9870"
+    },
+    {
+      "date": "2024-05-30",
+      "business_wall_seconds": 413.8963329801336,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T03:33:18.754343+00:00",
+      "receipt_sha256": "fe5edad205f6439c07836101c3d2a51c433cb775cff725c92d7e2d236a2f025e"
+    },
+    {
+      "date": "2024-05-31",
+      "business_wall_seconds": 405.58242093399167,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T03:40:13.457253+00:00",
+      "receipt_sha256": "e48c13e671c97ca04c104af33106ad72e3cd129a13bf2f4324b5d5884c93c6e4"
+    },
+    {
+      "date": "2024-06-03",
+      "business_wall_seconds": 313.0580459451303,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T03:45:32.538733+00:00",
+      "receipt_sha256": "ac2e336153539df0d16705bc0fa1b69c05d30fcab29ce0845b7072d022463592"
+    },
+    {
+      "date": "2024-06-04",
+      "business_wall_seconds": 301.543057307601,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T03:50:41.616904+00:00",
+      "receipt_sha256": "c9a63dcb6135b48a21cf166ada20332a57048d578e3b8189a6ec31b1aea3c2e8"
+    },
+    {
+      "date": "2024-06-05",
+      "business_wall_seconds": 311.75755078624934,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T03:55:59.157548+00:00",
+      "receipt_sha256": "1fe1afef132852f9bf45e918210806c8cc08a06dc89c2bea8f094629985cb11a"
+    },
+    {
+      "date": "2024-06-06",
+      "business_wall_seconds": 299.10289888922125,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T04:01:04.126860+00:00",
+      "receipt_sha256": "92ea0071c13fe78ee09e2a9da650034bb631c817eb0612414181f22cac33b456"
+    },
+    {
+      "date": "2024-06-07",
+      "business_wall_seconds": 311.660021038726,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T04:06:24.561817+00:00",
+      "receipt_sha256": "6bce36b83c89819f3b49814b0cae2eaabb7848a54520556fe1d975a262d8c64e"
+    },
+    {
+      "date": "2024-06-11",
+      "business_wall_seconds": 315.17874505370855,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T04:11:47.136891+00:00",
+      "receipt_sha256": "0382ae6fa6d89d4c335e2f8255728181542c0c090a7e8e8836c70bbee71df695"
+    },
+    {
+      "date": "2024-06-12",
+      "business_wall_seconds": 294.3874554987997,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T04:16:46.934580+00:00",
+      "receipt_sha256": "a2333f076e58cab2e8e3c3cdd7a659bcba7741b302a62737ea418721bee11c91"
+    },
+    {
+      "date": "2024-06-13",
+      "business_wall_seconds": 287.0492808120325,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T04:21:41.209424+00:00",
+      "receipt_sha256": "0828cb40bb8fb2364bf74f97ef774c0d695cc992ca1750fbc7a4c028afbb2b4b"
+    },
+    {
+      "date": "2024-06-14",
+      "business_wall_seconds": 283.1358877122402,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T04:26:29.994964+00:00",
+      "receipt_sha256": "53a370d8d94c90fdc226dba4e9b680270c8f42ffbfc48a84dd7ed306122224dd"
+    },
+    {
+      "date": "2024-06-17",
+      "business_wall_seconds": 282.69772355258465,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T04:31:18.122665+00:00",
+      "receipt_sha256": "5178883b85fd057a00c672f31440db680328360072610481958c177e3841ef21"
+    },
+    {
+      "date": "2024-06-18",
+      "business_wall_seconds": 288.5333831747994,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T04:36:12.670663+00:00",
+      "receipt_sha256": "8bc0ce1003caa806bf8b11c7790347dc4118d88557cc8279b1c3030a121a1ae3"
+    },
+    {
+      "date": "2024-06-19",
+      "business_wall_seconds": 292.0330654485151,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T04:41:13.101503+00:00",
+      "receipt_sha256": "1e6e37fabcff5aa2ab75d7ce79ca62faf29e637e6ae119576800a6c551324e58"
+    },
+    {
+      "date": "2024-06-20",
+      "business_wall_seconds": 301.0742456680164,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T04:46:20.076908+00:00",
+      "receipt_sha256": "51dc1832a1ee6101673bd760e6c01255b09de13f3f066fcc4c8e288f1c33eea8"
+    },
+    {
+      "date": "2024-06-21",
+      "business_wall_seconds": 311.65786509308964,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T04:51:37.166624+00:00",
+      "receipt_sha256": "13510835410598adb4676c633dcb0734857f951a318feee3fe0775668dd2ed02"
+    },
+    {
+      "date": "2024-06-24",
+      "business_wall_seconds": 300.8254370847717,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T04:56:47.974040+00:00",
+      "receipt_sha256": "d07e1e8c47c3dc15d724720877851cf32802e28e855241dd24024eecce1c30b4"
+    },
+    {
+      "date": "2024-06-25",
+      "business_wall_seconds": 278.2930278284475,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T05:01:32.475329+00:00",
+      "receipt_sha256": "a5db0a168ba14da3b66aa23a1992083d622e4c0eced603345b86ea16579bca9d"
+    },
+    {
+      "date": "2024-06-26",
+      "business_wall_seconds": 270.24523853417486,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T05:06:08.154694+00:00",
+      "receipt_sha256": "9d3f57f7e6450dbee74de74aacefca0dab246bd8d55b2211338504af8ab96d22"
+    },
+    {
+      "date": "2024-06-27",
+      "business_wall_seconds": 447.64539600908756,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T05:13:41.298874+00:00",
+      "receipt_sha256": "1dfac04da52d1a886802c2fcc79ea150a8d393ac6fa081938649a4e2bff1e100"
+    },
+    {
+      "date": "2024-06-28",
+      "business_wall_seconds": 292.71865834854543,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T05:18:44.298853+00:00",
+      "receipt_sha256": "9686365246141971d2ca6b8f60a96da08731b58f577fc4835717442abebc1a69"
+    },
+    {
+      "date": "2024-07-01",
+      "business_wall_seconds": 275.9609581856057,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T05:23:25.797435+00:00",
+      "receipt_sha256": "7fe5140a56a4f0a88a4f965c55f1268677ec1d372d6cfef53ff58013bb670237"
+    },
+    {
+      "date": "2024-07-02",
+      "business_wall_seconds": 263.18363415356725,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T05:27:54.511052+00:00",
+      "receipt_sha256": "88c06f8ebb88c95595bc2fea0a51923e6098d9fb20240b816d4fdc5da116cf1f"
+    },
+    {
+      "date": "2024-07-03",
+      "business_wall_seconds": 287.1645011426881,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T05:32:47.019098+00:00",
+      "receipt_sha256": "17bb8144f0b942b66ae530702e5643fc486d0fd6a1a0658d84a360ea1a55bfbd"
+    },
+    {
+      "date": "2024-07-04",
+      "business_wall_seconds": 266.4346874607727,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T05:37:22.690368+00:00",
+      "receipt_sha256": "0578eed5b52924ae2409669cf254d42baaf1c870a83743f76e66a6638a81702f"
+    },
+    {
+      "date": "2024-07-05",
+      "business_wall_seconds": 265.9315324835479,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T05:41:54.493447+00:00",
+      "receipt_sha256": "0bbf3a3d3ee639e28fa8e1b8272dd29ca20ba13ed87a3d19061c3cad38a3db1b"
+    },
+    {
+      "date": "2024-07-08",
+      "business_wall_seconds": 286.8642533728853,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T05:46:46.513406+00:00",
+      "receipt_sha256": "399bf6433692dc9156b3216a35673812e0c6f7f1568929a2da09944cfb5df2ae"
+    },
+    {
+      "date": "2024-07-09",
+      "business_wall_seconds": 297.350124463439,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T05:51:49.212948+00:00",
+      "receipt_sha256": "6156b8b5e6069e56f6ebe087a4a255a7ebae5477623499f55c4a8765e578e91c"
+    },
+    {
+      "date": "2024-07-10",
+      "business_wall_seconds": 325.4661740679294,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T05:57:25.428017+00:00",
+      "receipt_sha256": "b3931d1e4115a73ad060e543257255e42fa4cb372245521b6acb994f9c19bdad"
+    },
+    {
+      "date": "2024-07-11",
+      "business_wall_seconds": 337.08358710538596,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T06:03:09.095705+00:00",
+      "receipt_sha256": "6f2bef03b5a92c44ed83c1c68272116f529f519f4448682efb8ca9d88e7f2e0c"
+    },
+    {
+      "date": "2024-07-12",
+      "business_wall_seconds": 304.03967303596437,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T06:08:18.767797+00:00",
+      "receipt_sha256": "ce821a562b2c04f6fb366c7b2f32a0cbf1622b6e8f79b78566d0556cd2cba7f6"
+    },
+    {
+      "date": "2024-07-15",
+      "business_wall_seconds": 289.27506945841014,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T06:13:16.464601+00:00",
+      "receipt_sha256": "e6561b88bd20d4dea19e9a201b6c2ebcd505167bb60e06d8957b1f2146d1e039"
+    },
+    {
+      "date": "2024-07-16",
+      "business_wall_seconds": 269.9267105013132,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T06:17:52.084586+00:00",
+      "receipt_sha256": "f96cda53d7e76fcca8e1dcc078977d70055cd6a05ea62d35da152c2336705748"
+    },
+    {
+      "date": "2024-07-17",
+      "business_wall_seconds": 271.00637383852154,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T06:22:28.871840+00:00",
+      "receipt_sha256": "a6fdf9355ac6c7ca60079115db4013053ab1463cbf900d991e56c7475cc40370"
+    },
+    {
+      "date": "2024-07-18",
+      "business_wall_seconds": 291.1621962422505,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T06:27:25.603379+00:00",
+      "receipt_sha256": "b1d53c273d85a6c855d632904b7cf26f863f83c83b9f4073376477fcc487e98c"
+    },
+    {
+      "date": "2024-07-19",
+      "business_wall_seconds": 275.2759990794584,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T06:32:10.104727+00:00",
+      "receipt_sha256": "6804553c943e57599d0d997ce06325579813c1527597db93ef88e5a0ecd97e34"
+    },
+    {
+      "date": "2024-07-22",
+      "business_wall_seconds": 279.171518615447,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T06:36:55.277895+00:00",
+      "receipt_sha256": "c0873bb2d0cd46a39acc64bb8f9a831a063163834858b6cf8a573a9ca9465c57"
+    },
+    {
+      "date": "2024-07-23",
+      "business_wall_seconds": 280.8804826531559,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T06:41:41.507433+00:00",
+      "receipt_sha256": "81607ef87013888305b8a7089c4e1900dbe229c3c3582a5492988696af78d40c"
+    },
+    {
+      "date": "2024-07-24",
+      "business_wall_seconds": 275.59311799891293,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T06:46:23.483305+00:00",
+      "receipt_sha256": "2d0abd83c85f7d292a1516d82b59269247a93ea4cfb5f86792285dcf06e9d9f3"
+    },
+    {
+      "date": "2024-07-25",
+      "business_wall_seconds": 280.29467138741165,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T06:51:12.311016+00:00",
+      "receipt_sha256": "6681a4ed02097f1485de4d473565630d221d4863678a868644df63ee70c1f001"
+    },
+    {
+      "date": "2024-07-26",
+      "business_wall_seconds": 272.8809211747721,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T06:55:50.873440+00:00",
+      "receipt_sha256": "ca33b5be2bb03cc53111b5527ce3fcfbd3a02f550863251b4636c0f9498015c4"
+    },
+    {
+      "date": "2024-07-29",
+      "business_wall_seconds": 277.485158406198,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T07:00:34.408659+00:00",
+      "receipt_sha256": "4010b89cfcaea66af98a2e48de33da5389d2b937559ad786e4e18e32c94f1664"
+    },
+    {
+      "date": "2024-07-30",
+      "business_wall_seconds": 281.54991066642106,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T07:05:21.222857+00:00",
+      "receipt_sha256": "2996b140f30fb65803d1982bfe502e8785de128e80cd6bfce1a9d7e402877445"
+    },
+    {
+      "date": "2024-07-31",
+      "business_wall_seconds": 247.03135818243027,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T07:09:37.975326+00:00",
+      "receipt_sha256": "a2cd07355578a9c671a8685e62a6a455e099c9f81d7946b757ddd2358cba4bfa"
+    },
+    {
+      "date": "2024-08-01",
+      "business_wall_seconds": 306.1532715437934,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T07:14:49.931493+00:00",
+      "receipt_sha256": "6bc184532db971de895e95f7749bfe3cf0d2e8b8463694dd27821c080a094d79"
+    },
+    {
+      "date": "2024-08-02",
+      "business_wall_seconds": 275.25125599093735,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T07:19:30.947388+00:00",
+      "receipt_sha256": "e42266029abf725c7642ee43a61e396d8ac90f03b8638552fd18af76590b9d6a"
+    },
+    {
+      "date": "2024-08-05",
+      "business_wall_seconds": 291.807055872865,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T07:24:28.063914+00:00",
+      "receipt_sha256": "75ae088f8c364eb72b3d3ebde86c9176bceb573a5d0db78950c072114a40a068"
+    },
+    {
+      "date": "2024-08-06",
+      "business_wall_seconds": 322.16041810717434,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T07:29:59.900378+00:00",
+      "receipt_sha256": "7210fe8420d757c1bafd81ba8ede2618c163e835ce375dc00f1088e0f9543d21"
+    },
+    {
+      "date": "2024-08-07",
+      "business_wall_seconds": 334.3004269162193,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T07:35:40.872712+00:00",
+      "receipt_sha256": "98131183f95d147dd01696009778650f924e7710e9a63cee701688802ee3dabd"
+    },
+    {
+      "date": "2024-08-08",
+      "business_wall_seconds": 328.4008927978575,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T07:41:14.997855+00:00",
+      "receipt_sha256": "7eb423275edc77892c8541ebfbc814b4d126733f4a9e96034c3cc967013be273"
+    },
+    {
+      "date": "2024-08-09",
+      "business_wall_seconds": 360.71275651920587,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T07:47:26.425515+00:00",
+      "receipt_sha256": "4c20085f94cf8b3f9a87cab0cc3a89ad5292364212d3167e6d8e41bd38de075d"
+    },
+    {
+      "date": "2024-08-12",
+      "business_wall_seconds": 374.87140671815723,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T07:53:49.231964+00:00",
+      "receipt_sha256": "d4bbc298b000f98dd6a567794ea32a7ccd1ded31b7408dbe7de2f685f47f9667"
+    },
+    {
+      "date": "2024-08-13",
+      "business_wall_seconds": 390.80330982338637,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T08:00:26.110244+00:00",
+      "receipt_sha256": "36fbca7f2e98252c669f7da5b80dc5503d2937e67a4bc6dc787fc92740712565"
+    },
+    {
+      "date": "2024-08-14",
+      "business_wall_seconds": 378.92460611555725,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T08:06:52.966187+00:00",
+      "receipt_sha256": "b4ebd2b5262fa7ff26ae2fe741f2234d0c9a80f7fd0cee9b8250bcfddf018b1f"
+    },
+    {
+      "date": "2024-08-15",
+      "business_wall_seconds": 410.5801058812067,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T08:13:51.288027+00:00",
+      "receipt_sha256": "944f4d09e74b231a0986744143e1322200c18cba7d1cad532c1aab44aa1b2193"
+    },
+    {
+      "date": "2024-08-16",
+      "business_wall_seconds": 366.58441177848727,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T08:20:04.896237+00:00",
+      "receipt_sha256": "b58c22bba49e75aa4b8eea378edfc37b71cf1b80b5d16c9052a85d7182f1a5c1"
+    },
+    {
+      "date": "2024-08-19",
+      "business_wall_seconds": 372.1791728939861,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T08:26:27.700802+00:00",
+      "receipt_sha256": "e75eafdad7d58d12ffebf6fc6067c26bbd99c65c72212b26e9a89bcae8b95bc2"
+    },
+    {
+      "date": "2024-08-20",
+      "business_wall_seconds": 329.1435999646783,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T08:32:02.633355+00:00",
+      "receipt_sha256": "aeced82c108051e44707708d4b0bfc0ebceac42f748794c14c1dae553afef9fe"
+    },
+    {
+      "date": "2024-08-21",
+      "business_wall_seconds": 406.7243210123852,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T08:38:55.902051+00:00",
+      "receipt_sha256": "99bc34b940713db8165fb3de6df7aefba662327a18c3e73ee908a5e850a583a7"
+    },
+    {
+      "date": "2024-08-22",
+      "business_wall_seconds": 324.29226604569703,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T08:44:33.410256+00:00",
+      "receipt_sha256": "714b26e15d712f3a0b211095b20aa30ef38fb1775385a602c0f5a243d488aa94"
+    },
+    {
+      "date": "2024-08-23",
+      "business_wall_seconds": 325.0817563291639,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T08:50:04.112562+00:00",
+      "receipt_sha256": "6caae60557f877a8c0fcd785c63548cdfdfd28ec6967a1ef00c5a3c3af7504c5"
+    },
+    {
+      "date": "2024-08-26",
+      "business_wall_seconds": 378.76446617301553,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T08:56:29.265632+00:00",
+      "receipt_sha256": "96c958aae8d4d76352850a130c9088d44863ab9c17264ad1c7d300b963a1ed34"
+    },
+    {
+      "date": "2024-08-27",
+      "business_wall_seconds": 302.86985819693655,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T09:01:40.882492+00:00",
+      "receipt_sha256": "c3749f61ae92e338a620bdb1fcc0bb78c1124d0a3e658f3755315a6e28468002"
+    },
+    {
+      "date": "2024-08-28",
+      "business_wall_seconds": 288.71623332519084,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T09:06:35.388869+00:00",
+      "receipt_sha256": "79de2b9ce21da94cf032eb33ef888477c596a867d0dc911aad9bc8d3b46cef1a"
+    },
+    {
+      "date": "2024-08-29",
+      "business_wall_seconds": 292.7886897092685,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T09:11:34.137862+00:00",
+      "receipt_sha256": "940e5a19e3246435f1be7073147c03eff64505e8748def6ce677ce06f707c629"
+    },
+    {
+      "date": "2024-08-30",
+      "business_wall_seconds": 381.0267220651731,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T09:18:03.851953+00:00",
+      "receipt_sha256": "c157762548e1702f6cfdb3cbc2e5b753801a725e29238e7538a12b1b0c6247ce"
+    },
+    {
+      "date": "2024-09-02",
+      "business_wall_seconds": 382.6880606552586,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T09:24:32.307392+00:00",
+      "receipt_sha256": "522bab0f14a929a4ada0a78cb3baa08bf61a9388be85173a7e4240270dd1b789"
+    },
+    {
+      "date": "2024-09-03",
+      "business_wall_seconds": 392.66992089990526,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T09:31:13.046903+00:00",
+      "receipt_sha256": "d88d2a31164f1055b30a0be01a55547ea78606b2cce9b08a4c1fe86c88501e7c"
+    },
+    {
+      "date": "2024-09-04",
+      "business_wall_seconds": 585.2958785053343,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T09:41:15.072982+00:00",
+      "receipt_sha256": "106d8181262b04fc1cb2acac918d6705da0018d27fbaea462d39456b39641529"
+    },
+    {
+      "date": "2024-09-05",
+      "business_wall_seconds": 296.3886224590242,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T09:46:17.948606+00:00",
+      "receipt_sha256": "6d4c61d3bbfb0f07bbd152bbfc3290ed43c215590e54e4d028d8e3c53120468f"
+    },
+    {
+      "date": "2024-09-06",
+      "business_wall_seconds": 393.081592367962,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T09:52:59.575278+00:00",
+      "receipt_sha256": "2e3926a620e75b3d4ff130d6a30f6d3a0af51ba3abb83af33b4f2af69fd84099"
+    },
+    {
+      "date": "2024-09-09",
+      "business_wall_seconds": 386.5624575316906,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T09:59:35.512867+00:00",
+      "receipt_sha256": "7eca422ed5d3ce892c1acb4331c8c070f3a46d7efc17ec1c5746a2b0ff57c3f7"
+    },
+    {
+      "date": "2024-09-10",
+      "business_wall_seconds": 368.9452640712261,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T10:05:50.294714+00:00",
+      "receipt_sha256": "cff552ecd4af80423e10c8809ea9a63bda4a0129ad8a33152d6e4544d5cac9df"
+    },
+    {
+      "date": "2024-09-11",
+      "business_wall_seconds": 418.06732288375497,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T10:12:58.212944+00:00",
+      "receipt_sha256": "1717dcd3b18d65fb1fe3687366de54646da83a24692215c3b8998fec115329f5"
+    },
+    {
+      "date": "2024-09-12",
+      "business_wall_seconds": 540.5583918308839,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T10:22:07.466797+00:00",
+      "receipt_sha256": "4fe56d48213f5b5e644429df18f273e3a9b84ac83980d7967f678092a9a4d6a9"
+    },
+    {
+      "date": "2024-09-13",
+      "business_wall_seconds": 676.0170986345038,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T10:33:48.721837+00:00",
+      "receipt_sha256": "778ad6b39bc8de2637fd7cd026c017c9f7aad7eb83ccac0e669ed09d11f5ef22"
+    },
+    {
+      "date": "2024-09-18",
+      "business_wall_seconds": 655.2561633475125,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T10:45:01.403193+00:00",
+      "receipt_sha256": "7b8b5d73166c88afe8dfbeeda948b5eea0c2748312e37dc3610eebc7d3e0a8e5"
+    },
+    {
+      "date": "2024-09-19",
+      "business_wall_seconds": 612.2874260358512,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T10:55:31.136403+00:00",
+      "receipt_sha256": "c3ab8c98e5540576e56aede371a53203a5a9b65c21e6c20547fc38b969873816"
+    },
+    {
+      "date": "2024-09-20",
+      "business_wall_seconds": 391.07417370099574,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T11:02:10.519599+00:00",
+      "receipt_sha256": "27a24ec0201936f51066d30d7dbc29c9f427b5c9acf6409a89cd859b4c43103d"
+    },
+    {
+      "date": "2024-09-23",
+      "business_wall_seconds": 424.5817661155015,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T11:09:23.774986+00:00",
+      "receipt_sha256": "9f97117f43ad03909b1be6ed71678482bcbce550affac596d3ed18c1437a6574"
+    },
+    {
+      "date": "2024-09-24",
+      "business_wall_seconds": 478.09590409789234,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T11:17:34.531259+00:00",
+      "receipt_sha256": "b7379bab0cf62f76b55ac89103b789e258e1e2fba8662586eec8e874e5563412"
+    },
+    {
+      "date": "2024-09-25",
+      "business_wall_seconds": 424.53336985688657,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T11:24:54.729764+00:00",
+      "receipt_sha256": "542e0768991775c5f1f29996889d52e06fda2e5892156729d922f3441b95b007"
+    },
+    {
+      "date": "2024-09-26",
+      "business_wall_seconds": 471.0518675958738,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T11:32:51.999969+00:00",
+      "receipt_sha256": "4fafa9dc6fdf82c0af1df73b5036f7db679173c1ea2d43fdf6cb4ebebf0b9875"
+    },
+    {
+      "date": "2024-09-27",
+      "business_wall_seconds": 569.361272200942,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T11:42:47.162791+00:00",
+      "receipt_sha256": "95a4f832a703cae1ee7ea2e0ee11a2eee9283519b66dc7a1f61225589974d289"
+    },
+    {
+      "date": "2024-09-30",
+      "business_wall_seconds": 545.891950789839,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T11:51:59.335340+00:00",
+      "receipt_sha256": "b8af724d8dba24e464b5da6764236416f7f8d2423ebe04d6b6d7500dd01e13dd"
+    },
+    {
+      "date": "2024-10-08",
+      "business_wall_seconds": 576.9280364848673,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T12:01:48.854239+00:00",
+      "receipt_sha256": "06988cc9c6c8dd505cedc0788414064fc72dfb24002499e13495bde6debc9452"
+    },
+    {
+      "date": "2024-10-09",
+      "business_wall_seconds": 889.5302945151925,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T12:16:47.305743+00:00",
+      "receipt_sha256": "4879d7fbd2fb98c2511d1f5469a1a8897ec41c212e7dc8892ed33cc4cfa7f1e3"
+    },
+    {
+      "date": "2024-10-10",
+      "business_wall_seconds": 1963.3008828163147,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T12:50:10.120351+00:00",
+      "receipt_sha256": "3807f619b9d2e4dccdbeb2f13c110c5d98806bcc8823c15f7853ce072fc3a148"
+    },
+    {
+      "date": "2024-10-11",
+      "business_wall_seconds": 505.7089114515111,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T12:59:03.601017+00:00",
+      "receipt_sha256": "627fd67c5d56a7044df1b3b33edb029cff16b2b772a6d49377855df7e411575c"
+    },
+    {
+      "date": "2024-10-14",
+      "business_wall_seconds": 638.9963047355413,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T13:09:54.558482+00:00",
+      "receipt_sha256": "0f2d2ac5ea3419fda66d962827fddab5868f056075c67dd17e684ffac3098c06"
+    },
+    {
+      "date": "2024-10-15",
+      "business_wall_seconds": 600.6314005693421,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T13:20:11.205211+00:00",
+      "receipt_sha256": "94a9d8123e59ab99f2879a46a0ef49fc73c0152984a1ec9d0a363cc99c152df4"
+    },
+    {
+      "date": "2024-10-16",
+      "business_wall_seconds": 597.0748957665637,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T13:30:17.481330+00:00",
+      "receipt_sha256": "a1b596a2748155f351754971e1b24fed35e4e0495ce054ac9f6e9837e5c27311"
+    },
+    {
+      "date": "2024-10-17",
+      "business_wall_seconds": 521.0019329739735,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T13:39:31.420008+00:00",
+      "receipt_sha256": "1410d88b56939681890c24ba07804dc4f3058ad3d55c19ce59bd03687578576c"
+    },
+    {
+      "date": "2024-10-18",
+      "business_wall_seconds": 648.3733315551654,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T13:50:31.622427+00:00",
+      "receipt_sha256": "6efe0ac36d5661251255f3dd3b7467de71808e48a4b7c6bb1f0e0c3443604eaa"
+    },
+    {
+      "date": "2024-10-21",
+      "business_wall_seconds": 656.3984801471233,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T14:01:50.079155+00:00",
+      "receipt_sha256": "49fde33de70e39dee9be9e7684da3e0d85ab199e2e02442be844914dfcf21238"
+    },
+    {
+      "date": "2024-10-22",
+      "business_wall_seconds": 929.6346493400633,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T14:17:32.897609+00:00",
+      "receipt_sha256": "726e0fd045984d0cef6ff416164547279af710e25c50bede06dd2eaf77848409"
+    },
+    {
+      "date": "2024-10-23",
+      "business_wall_seconds": 571.4712186325341,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T14:27:30.021937+00:00",
+      "receipt_sha256": "426f9234e2bf2c63b0f07331b96642b80848efbaefc71e65e4139978d2556136"
+    },
+    {
+      "date": "2024-10-24",
+      "business_wall_seconds": 762.0845233183354,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T14:40:29.275693+00:00",
+      "receipt_sha256": "8e25cfd592ac97feb2242d346134bed8e4e017246065d014a619a0cf7864c200"
+    },
+    {
+      "date": "2024-10-25",
+      "business_wall_seconds": 819.9749014694244,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T14:54:28.676759+00:00",
+      "receipt_sha256": "1d9ca980b507c29c85ff7e3d842508de54a9051657db9e296f86276998d667e0"
+    },
+    {
+      "date": "2024-10-28",
+      "business_wall_seconds": 932.301143749617,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T15:10:26.523655+00:00",
+      "receipt_sha256": "e091c0ff679bd09eabc0254b79e165c841867cd4b525af4f502b5d3043b2001a"
+    },
+    {
+      "date": "2024-10-29",
+      "business_wall_seconds": 1358.4688012795523,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T15:33:30.106088+00:00",
+      "receipt_sha256": "9799fcbf97f2f49c4b773b8b618ddb00554f06e35ee514a3b33d9f5a7d780bd9"
+    },
+    {
+      "date": "2024-10-30",
+      "business_wall_seconds": 1397.2610059008002,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T16:01:16.262701+00:00",
+      "receipt_sha256": "efb9e72e750ba78604bfa9266aee4d1771d921925dcfd61fc04682c11bb82b39"
+    },
+    {
+      "date": "2024-10-31",
+      "business_wall_seconds": 860.4551104186103,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T16:16:26.862301+00:00",
+      "receipt_sha256": "2528db2f52dd0155948786877a2289912706eb7789804529dd1bd97d27f6deb6"
+    },
+    {
+      "date": "2024-11-01",
+      "business_wall_seconds": 902.4782728198916,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T16:32:32.152094+00:00",
+      "receipt_sha256": "c5ace3df31336af3ebf4fc668d53c29be58a5651218786af4db3d90890fbf315"
+    },
+    {
+      "date": "2024-11-04",
+      "business_wall_seconds": 524.7334609832615,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T16:42:00.038460+00:00",
+      "receipt_sha256": "2bc260415aa0b31f4bb25a4b879ec19119f92ef19de34654276646e6dc02b4bb"
+    },
+    {
+      "date": "2024-11-05",
+      "business_wall_seconds": 531.0153188612312,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T16:51:03.856047+00:00",
+      "receipt_sha256": "59a3f81826a389281f30020911a02905f3406a796aa12ed6d7b607afe6db07a5"
+    },
+    {
+      "date": "2024-11-06",
+      "business_wall_seconds": 636.7010010443628,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T17:02:04.648484+00:00",
+      "receipt_sha256": "b19334a40f9d4cbfa1f94f0ddb1a628132b6ac67a44cc6db3d60e5c9c84c926a"
+    },
+    {
+      "date": "2024-11-07",
+      "business_wall_seconds": 649.4028328154236,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T17:13:17.185269+00:00",
+      "receipt_sha256": "0d12a80c67c27dc52bef374415c08559d1e26a68de4fb40bd5ec67c318608529"
+    },
+    {
+      "date": "2024-11-08",
+      "business_wall_seconds": 668.6458618771285,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T17:24:43.468666+00:00",
+      "receipt_sha256": "495a1355f26606ed181ff055b25ad52e8c474e920507d1d60ca8b12ba171751b"
+    },
+    {
+      "date": "2024-11-11",
+      "business_wall_seconds": 509.6979619478807,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T17:33:27.254380+00:00",
+      "receipt_sha256": "e37f03a7279b09eb366eaae9637a9967854775d5fafd59c99e6b97ca0b73d20e"
+    },
+    {
+      "date": "2024-11-12",
+      "business_wall_seconds": 481.7202834645286,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T17:41:55.256991+00:00",
+      "receipt_sha256": "a5423caf6c6147e4b4a74e1602262a506e5b31477f5f3f99f7828ff29f5cc58c"
+    },
+    {
+      "date": "2024-11-13",
+      "business_wall_seconds": 418.19376888964325,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T17:49:03.362108+00:00",
+      "receipt_sha256": "c27cdf63610df95130f90bab344878415e18bea5a6289cec3d1ba1156cb569de"
+    },
+    {
+      "date": "2024-11-14",
+      "business_wall_seconds": 432.93111850041896,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T17:56:30.194866+00:00",
+      "receipt_sha256": "0df15c532f94bddee19ebe2b8951b276e3adf6384736aa82c18195e18d35e0d8"
+    },
+    {
+      "date": "2024-11-15",
+      "business_wall_seconds": 474.51690772920847,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T18:04:32.194754+00:00",
+      "receipt_sha256": "c6e9a0e4b1619ad4de12987dbadcde58e718971f58b4a205065c5852d81a41cf"
+    },
+    {
+      "date": "2024-11-18",
+      "business_wall_seconds": 477.437616542913,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T18:12:46.386816+00:00",
+      "receipt_sha256": "a72fdd2e1fb57c165b0fb6fc822bdc0b8ed411d07d92fd11e5d6cf24d3dca22d"
+    },
+    {
+      "date": "2024-11-19",
+      "business_wall_seconds": 484.68723357096314,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T18:21:04.306541+00:00",
+      "receipt_sha256": "3b30d8a27e1d4cb19b25847c69a306cea70a7340800b78f026baa121cd7d4d59"
+    },
+    {
+      "date": "2024-11-20",
+      "business_wall_seconds": 423.4079931518063,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T18:28:20.623239+00:00",
+      "receipt_sha256": "6315a95f320e1c36ba01d99b2e0ce7cce38a13466551c69ce13867d0fbb19da0"
+    },
+    {
+      "date": "2024-11-21",
+      "business_wall_seconds": 510.5374146839604,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T18:37:05.276254+00:00",
+      "receipt_sha256": "5058e1c0042fdab58e6e137dd4edd2a23b43776db2e4d3710ad9c275a552563e"
+    },
+    {
+      "date": "2024-11-22",
+      "business_wall_seconds": 569.6806456781924,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T18:46:46.538524+00:00",
+      "receipt_sha256": "05daa8438c843bc2139b8a6058d491323fd27a91a1ca8200752d904e3a4c62c4"
+    },
+    {
+      "date": "2024-11-25",
+      "business_wall_seconds": 473.1488854633644,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T18:54:56.699482+00:00",
+      "receipt_sha256": "55c20a89bc2faf45878b24d6a6e494a0278d566c64272f2b47fe313bbfe26280"
+    },
+    {
+      "date": "2024-11-26",
+      "business_wall_seconds": 408.43112345132977,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T19:02:07.910796+00:00",
+      "receipt_sha256": "f8ee6ac25a7544383425bb6254cc15b77b5fdddd54495810c10cfdf7cf859450"
+    },
+    {
+      "date": "2024-11-27",
+      "business_wall_seconds": 388.8225406827405,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T19:08:47.889218+00:00",
+      "receipt_sha256": "632ec9482627a7d09684689108832bf98875174782ea15681052107a42d252d0"
+    },
+    {
+      "date": "2024-11-28",
+      "business_wall_seconds": 391.69020217563957,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T19:15:25.334592+00:00",
+      "receipt_sha256": "7a65ac0af96e30ff31000d2cce812e76db5262eff89df01d249a56dd47d4ead5"
+    },
+    {
+      "date": "2024-11-29",
+      "business_wall_seconds": 352.50805858615786,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T19:21:25.683152+00:00",
+      "receipt_sha256": "02cca7a6d61d2b063c2a6d9b33af334398f8b62420e40129ffdd37a2f0e8e174"
+    },
+    {
+      "date": "2024-12-02",
+      "business_wall_seconds": 430.78654091246426,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T19:28:50.049103+00:00",
+      "receipt_sha256": "4ff06ae934c6a6c7f8081992505bec9854490108a4dfac9e0f02fb5052b86568"
+    },
+    {
+      "date": "2024-12-03",
+      "business_wall_seconds": 451.8369966596365,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T19:36:40.954839+00:00",
+      "receipt_sha256": "a6649946bac5a8d953f48ac8dca34e0a2d2646de5aed39c974f49f9bbae03990"
+    },
+    {
+      "date": "2024-12-04",
+      "business_wall_seconds": 468.5205283649266,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T19:44:45.108533+00:00",
+      "receipt_sha256": "9f03fae2cc30c416ed5ec7f7cf04bafc79995f76606444df8f23e3c04a2e8771"
+    },
+    {
+      "date": "2024-12-05",
+      "business_wall_seconds": 440.5279894126579,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T19:52:17.955776+00:00",
+      "receipt_sha256": "7f0625c0517e70cb48803a8fc553880503fbdbd34f10d07da8674ade53e6cbce"
+    },
+    {
+      "date": "2024-12-06",
+      "business_wall_seconds": 471.8006589524448,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T20:00:25.736820+00:00",
+      "receipt_sha256": "f222c24dd9ea5b5fbe96c6ee33ae78ddb4f46357dbd256a3a463965bc3f99e7c"
+    },
+    {
+      "date": "2024-12-09",
+      "business_wall_seconds": 413.48912454769015,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T20:07:32.557913+00:00",
+      "receipt_sha256": "34caeb66b56667ede9c255bd1201bf0c16d2659b03c69dc79e658835b279e869"
+    },
+    {
+      "date": "2024-12-10",
+      "business_wall_seconds": 581.7960059531033,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T20:17:31.903158+00:00",
+      "receipt_sha256": "d76076a0152e1914051b0cd07585986e02acaa90aeb0a4c5c943a6328ec3b75e"
+    },
+    {
+      "date": "2024-12-11",
+      "business_wall_seconds": 434.99995032604784,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T20:24:58.923368+00:00",
+      "receipt_sha256": "4d92e35bce123e9208ba69c3bf3ae36d1a200ec8db968e70cac9a7bdddf560fe"
+    },
+    {
+      "date": "2024-12-12",
+      "business_wall_seconds": 546.1620754078031,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T20:34:16.044445+00:00",
+      "receipt_sha256": "aeb9d69f7f2e4c79a99ba19244ac94cb1cbc86609872d4c3748aa53b260d62e8"
+    },
+    {
+      "date": "2024-12-13",
+      "business_wall_seconds": 498.5212193056941,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T20:42:43.273813+00:00",
+      "receipt_sha256": "6e55ef2af415088e15979a9441ce2b6692ad8a34547ff7c1c4f4a883a893657f"
+    },
+    {
+      "date": "2024-12-16",
+      "business_wall_seconds": 406.5815805355087,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T20:49:40.910541+00:00",
+      "receipt_sha256": "b51583d1169ec850d964554c478b9201eba5533462cb30a171b4e3f512d3634c"
+    },
+    {
+      "date": "2024-12-17",
+      "business_wall_seconds": 369.20161478221416,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T20:55:55.628468+00:00",
+      "receipt_sha256": "9a4a3c2aeb765bc97ec407ec2a9761b3fe1a1c1dee01fe8c276ea69e3d6e5d3b"
+    },
+    {
+      "date": "2024-12-18",
+      "business_wall_seconds": 396.86503640934825,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T21:02:38.260649+00:00",
+      "receipt_sha256": "f4cffdb6d53a96082286da627b0c047ab9340477f9aa3a5ed8eb0c02fba01dfa"
+    },
+    {
+      "date": "2024-12-19",
+      "business_wall_seconds": 553.5654250299558,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T21:12:03.123933+00:00",
+      "receipt_sha256": "608fea81189c44d2d367ad274881399a472ac8a3964ce19809ca8bab265e65fc"
+    },
+    {
+      "date": "2024-12-20",
+      "business_wall_seconds": 310.49315592087805,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T21:17:20.194896+00:00",
+      "receipt_sha256": "1e7e9cf203398ee9e517ad8ee4946411745387a6bb4e6fae70392c88c2012815"
+    },
+    {
+      "date": "2024-12-23",
+      "business_wall_seconds": 362.79194057453424,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T21:23:28.371449+00:00",
+      "receipt_sha256": "94884e62df60584c2fb948b8fecca62deb91e40c12ffd7825dbdc8ce52165777"
+    },
+    {
+      "date": "2024-12-24",
+      "business_wall_seconds": 376.9057519827038,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T21:29:52.620214+00:00",
+      "receipt_sha256": "32ff06ab37758dc239499d3554834d4f34746cb3b9389d719fa5be0cb4f49644"
+    },
+    {
+      "date": "2024-12-25",
+      "business_wall_seconds": 386.90629084501415,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T21:36:26.090076+00:00",
+      "receipt_sha256": "23a84d0a87df565c51b7fe54bd21d4396568eaf5c7d209b2b4778e0b1d24daec"
+    },
+    {
+      "date": "2024-12-26",
+      "business_wall_seconds": 319.83870968874544,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T21:41:51.959048+00:00",
+      "receipt_sha256": "8b990bc4380e21b0294f1102c747c396a9c73796b5f615223eced5f1aafabd54"
+    },
+    {
+      "date": "2024-12-27",
+      "business_wall_seconds": 359.850579158403,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T21:47:59.216579+00:00",
+      "receipt_sha256": "b90b137594f35cffb4f2fde060316822044367d19751ab13367a7f82be701926"
+    },
+    {
+      "date": "2024-12-30",
+      "business_wall_seconds": 8009.125605869107,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "pressure",
+      "marker_mtime_utc": "2026-10-12T16:57:10.327720+00:00",
+      "receipt_sha256": "7f549e51f0615a781a6219c9bf295df299572a28ac4fe4b578c40530aa226a93"
+    },
+    {
+      "date": "2024-12-31",
+      "business_wall_seconds": 336.0888031795621,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T21:53:41.419518+00:00",
+      "receipt_sha256": "b1a7b276e926dd142862d0ed0624d7d5d699f35b75108d036f7858c162e16024"
+    },
+    {
+      "date": "2025-01-02",
+      "business_wall_seconds": 365.931590215303,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T21:59:52.858390+00:00",
+      "receipt_sha256": "587745c9ea324f49e56dcb1116364aeb94ef67fe72c83b737f97f943b612dd4f"
+    },
+    {
+      "date": "2025-01-03",
+      "business_wall_seconds": 379.6145364847034,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T22:06:22.515867+00:00",
+      "receipt_sha256": "303fe13272c49fcd9bcb32ddecdebc943beb40a4cd1a5b97f224d9f8472592aa"
+    },
+    {
+      "date": "2025-01-06",
+      "business_wall_seconds": 387.11783009395003,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T22:12:55.477191+00:00",
+      "receipt_sha256": "175e9a7a3ae493696cd697c9e77ee5d5dc27a026b4c12008b3c3b83ebefb4306"
+    },
+    {
+      "date": "2025-01-07",
+      "business_wall_seconds": 315.83839616458863,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T22:18:16.911138+00:00",
+      "receipt_sha256": "20641634a2cabfdc5220cf0f51a56f8623ea16bdaafafe606165bef10c9cec38"
+    },
+    {
+      "date": "2025-01-08",
+      "business_wall_seconds": 324.87214008904994,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T22:23:50.193161+00:00",
+      "receipt_sha256": "3817518eb8e79cbfea7adf67c6f11b1777029cc1700551e9109a5e8d00eeb9fa"
+    },
+    {
+      "date": "2025-01-09",
+      "business_wall_seconds": 345.5573380654678,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T22:29:41.406330+00:00",
+      "receipt_sha256": "1fab25f3a5a944bede1d096c1b5904cc23a17427fdbbc59110d2b52353b7c537"
+    },
+    {
+      "date": "2025-01-10",
+      "business_wall_seconds": 348.10850363317877,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T22:35:35.420444+00:00",
+      "receipt_sha256": "aad5630d6ffd1eaac7b7774e37857d127601a4b8e077c134cdad5f911e56b384"
+    },
+    {
+      "date": "2025-01-13",
+      "business_wall_seconds": 356.42581486329436,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T22:41:40.708257+00:00",
+      "receipt_sha256": "856dcf9f4c349f880e0547dee2a5b3ab595d544d8afeb340d95a9351269d86b6"
+    },
+    {
+      "date": "2025-01-14",
+      "business_wall_seconds": 405.188249357976,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T22:48:31.659824+00:00",
+      "receipt_sha256": "5e5a74cc5bcbb80a3fb14e0b3398aa90e66ea084863f3c69626c2aa4fd49b194"
+    },
+    {
+      "date": "2025-01-15",
+      "business_wall_seconds": 673.2201470555738,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T22:59:50.531963+00:00",
+      "receipt_sha256": "0bd440fd1aeb921fe02dd74159b34fac1c1947e2cf3d72b6026c7eee1dbb4904"
+    },
+    {
+      "date": "2025-01-16",
+      "business_wall_seconds": 395.7099719243124,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T23:06:37.281020+00:00",
+      "receipt_sha256": "8293461b223ce9faf02478396771899d867510aa561baca5cefbd1f22dfc747f"
+    },
+    {
+      "date": "2025-01-17",
+      "business_wall_seconds": 375.03742920514196,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T23:12:58.526449+00:00",
+      "receipt_sha256": "edd52c9854f3e802aafcea5cdd4c8997aaab4a05b30a8cbf0e55b99c0c36a121"
+    },
+    {
+      "date": "2025-01-20",
+      "business_wall_seconds": 506.6454345546663,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T23:21:30.895809+00:00",
+      "receipt_sha256": "ce587fd671b3c150a8d3d34df0f970e3e7517dde6f9f7c78ec092d03544a95af"
+    },
+    {
+      "date": "2025-01-21",
+      "business_wall_seconds": 360.52405663300306,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T23:27:40.304716+00:00",
+      "receipt_sha256": "07c0e44bfea49b1d9df8e2d0481c808265bd7b1aa50aa7be758e152c3a31b2c0"
+    },
+    {
+      "date": "2025-01-22",
+      "business_wall_seconds": 364.5439814934507,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T23:33:51.189945+00:00",
+      "receipt_sha256": "f439b482da6984ec2866ee3eb365e15817c570eacf7f43cfdd4b5f82b455342f"
+    },
+    {
+      "date": "2025-01-23",
+      "business_wall_seconds": 429.0209109298885,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T23:41:08.604411+00:00",
+      "receipt_sha256": "be2d197314ce0e12ee6766d37e05714ff7a8c8e12947ff30008ea367a42d402f"
+    },
+    {
+      "date": "2025-01-24",
+      "business_wall_seconds": 442.8534999517724,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T23:48:40.216874+00:00",
+      "receipt_sha256": "5fe603854196b2fa19ab80393bd2a1c1c65835d61183eaef8d56cfc3b4ede759"
+    },
+    {
+      "date": "2025-01-27",
+      "business_wall_seconds": 355.5845025405288,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-13T23:54:41.549395+00:00",
+      "receipt_sha256": "65d99b33ec0059c3fd9db128036bd04631738e76cbff650d1ea1464ea3641d46"
+    },
+    {
+      "date": "2025-02-05",
+      "business_wall_seconds": 362.59700870048255,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-14T00:00:49.670700+00:00",
+      "receipt_sha256": "0bfe3aaaf2eede94d81beb6baccc4b6b8e67f2b0d1c39179b7f31c8a10a62f24"
+    },
+    {
+      "date": "2025-02-06",
+      "business_wall_seconds": 350.55477252509445,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-14T00:06:48.798257+00:00",
+      "receipt_sha256": "39d7d283e8e7a382c1b5df5d86f21b26284938f9e913283baade1bf8711ba7f1"
+    },
+    {
+      "date": "2025-02-07",
+      "business_wall_seconds": 371.72758007701486,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-14T00:13:06.170827+00:00",
+      "receipt_sha256": "39a2d2ffdc44d92dfd3610ad64ecf8fbb1fe629a984553c3775432eb8246cc1d"
+    },
+    {
+      "date": "2025-02-10",
+      "business_wall_seconds": 415.94645921792835,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-14T00:20:07.818628+00:00",
+      "receipt_sha256": "f17f8915790886ebadfe31db54107bf49b341b07d2db790e6fe3b2b2ca46fb38"
+    },
+    {
+      "date": "2025-02-11",
+      "business_wall_seconds": 421.38883809000254,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-14T00:27:19.000923+00:00",
+      "receipt_sha256": "0d6378dc7c1e79b21c81998398eb81024b45bc7e3182e98aa3ca5f621714cebf"
+    },
+    {
+      "date": "2025-02-12",
+      "business_wall_seconds": 395.1260962570086,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-14T00:34:00.291036+00:00",
+      "receipt_sha256": "e514e3f4070d9063d2bf8a9d3442bc316caff239c046977465d20d3873dbb9f3"
+    },
+    {
+      "date": "2025-02-13",
+      "business_wall_seconds": 403.160740993917,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-14T00:40:49.025018+00:00",
+      "receipt_sha256": "830a7c2b7009da146671a2abd8e5b9ecacae88ba34458cf5f1e7a8f131ba8e58"
+    },
+    {
+      "date": "2025-02-14",
+      "business_wall_seconds": 392.85701952409,
+      "attempt": "production-r02",
+      "complete_business_timing": true,
+      "date_class": "ordinary",
+      "marker_mtime_utc": "2026-10-14T00:47:31.271255+00:00",
+      "receipt_sha256": "80e7d2e85dbbfe835e36b412f4352e72854d4e0e4074cd201b4a2f23fb7c72ad"
+    },
+    {
+      "date": "2026-01-07",
+      "business_wall_seconds": 517.2228916864842,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "pressure",
+      "marker_mtime_utc": "2026-10-12T17:05:49.030005+00:00",
+      "receipt_sha256": "ef74b555c481bbae7f7b6d6070cd925641ee5abb0aa58a351a40bede0c078f8f"
+    },
+    {
+      "date": "2026-01-08",
+      "business_wall_seconds": 879.9371408959851,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "pressure",
+      "marker_mtime_utc": "2026-10-12T17:20:31.185216+00:00",
+      "receipt_sha256": "6c43664f59132903e5cdfc36f82051f079c7ea635d822b94d96f897e8a1d4092"
+    },
+    {
+      "date": "2026-01-13",
+      "business_wall_seconds": 780.5781788490713,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "pressure",
+      "marker_mtime_utc": "2026-10-12T14:43:39.419837+00:00",
+      "receipt_sha256": "a274ad93994e34629ab0bfe6512000c1ad7f747d139f17148821afa48f39caaf"
+    },
+    {
+      "date": "2026-01-14",
+      "business_wall_seconds": 779.6234914809465,
+      "attempt": "production-r01",
+      "complete_business_timing": true,
+      "date_class": "pressure",
+      "marker_mtime_utc": "2026-10-12T17:33:32.440602+00:00",
+      "receipt_sha256": "5346cc309eba06445a61a6e789d0f9149a0404752ef018ddc453b70b1e9a4698"
+    }
+  ],
+  "remaining_inventory_summary": {
+    "remaining": 330,
+    "remaining_first": [
+      "2024-04-02",
+      15747954
+    ],
+    "remaining_last": [
+      "2026-06-30",
+      26830210
+    ],
+    "pack_by_month": [
+      {
+        "m": "2024-04",
+        "n": 1,
+        "mean_pack_mib": 15.01841926574707,
+        "max_pack_mib": 15.01841926574707
+      },
+      {
+        "m": "2025-02",
+        "n": 10,
+        "mean_pack_mib": 20.023550033569336,
+        "max_pack_mib": 23.55460548400879
+      },
+      {
+        "m": "2025-03",
+        "n": 21,
+        "mean_pack_mib": 17.438530059087846,
+        "max_pack_mib": 20.00211524963379
+      },
+      {
+        "m": "2025-04",
+        "n": 21,
+        "mean_pack_mib": 17.25758952186221,
+        "max_pack_mib": 24.19840431213379
+      },
+      {
+        "m": "2025-05",
+        "n": 19,
+        "mean_pack_mib": 16.268170306557103,
+        "max_pack_mib": 21.251550674438477
+      },
+      {
+        "m": "2025-06",
+        "n": 20,
+        "mean_pack_mib": 16.629692840576173,
+        "max_pack_mib": 18.42881202697754
+      },
+      {
+        "m": "2025-07",
+        "n": 23,
+        "mean_pack_mib": 17.504672091940176,
+        "max_pack_mib": 20.532052993774414
+      },
+      {
+        "m": "2025-08",
+        "n": 21,
+        "mean_pack_mib": 20.86794617062523,
+        "max_pack_mib": 25.63370704650879
+      },
+      {
+        "m": "2025-09",
+        "n": 22,
+        "mean_pack_mib": 21.10979548367587,
+        "max_pack_mib": 23.8413028717041
+      },
+      {
+        "m": "2025-10",
+        "n": 17,
+        "mean_pack_mib": 20.602835374719955,
+        "max_pack_mib": 27.473413467407227
+      },
+      {
+        "m": "2025-11",
+        "n": 20,
+        "mean_pack_mib": 19.83326530456543,
+        "max_pack_mib": 21.85930824279785
+      },
+      {
+        "m": "2025-12",
+        "n": 23,
+        "mean_pack_mib": 19.55951052126677,
+        "max_pack_mib": 22.21562385559082
+      },
+      {
+        "m": "2026-01",
+        "n": 16,
+        "mean_pack_mib": 25.058574199676514,
+        "max_pack_mib": 29.692659378051758
+      },
+      {
+        "m": "2026-02",
+        "n": 14,
+        "mean_pack_mib": 21.81948607308524,
+        "max_pack_mib": 26.029748916625977
+      },
+      {
+        "m": "2026-03",
+        "n": 22,
+        "mean_pack_mib": 22.445880716497246,
+        "max_pack_mib": 27.490251541137695
+      },
+      {
+        "m": "2026-04",
+        "n": 21,
+        "mean_pack_mib": 22.305483954293386,
+        "max_pack_mib": 24.99381446838379
+      },
+      {
+        "m": "2026-05",
+        "n": 18,
+        "mean_pack_mib": 24.577441957261826,
+        "max_pack_mib": 27.516633987426758
+      },
+      {
+        "m": "2026-06",
+        "n": 21,
+        "mean_pack_mib": 24.74112238202776,
+        "max_pack_mib": 27.422266006469727
+      }
+    ],
+    "completed_pack_median": 13.852983474731445,
+    "remaining_pack_median": 20.152029037475586,
+    "remaining_pack_p90": 24.711790084838867,
+    "completed_pack_p90": 20.491846084594727,
+    "pack_time_corr_all": 0.2698245880723485,
+    "pack_time_corr_ordinary": 0.6180593493391355,
+    "beforeSept": {
+      "n": 161,
+      "mean": 322.0831923904302
+    },
+    "sinceSept": {
+      "n": 105,
+      "mean": 515.3816729353919,
+      "p50": 434.99995032604784,
+      "p90": 674.8983180029318
+    },
+    "latest": {
+      "n": 26,
+      "mean": 394.04434033236106,
+      "median": 377.3259828449227,
+      "p90": 435.93720544083044
+    },
+    "top_remaining_packs": [
+      [
+        "2026-01-12",
+        31135010
+      ],
+      [
+        "2026-01-15",
+        30392562
+      ],
+      [
+        "2026-01-26",
+        29302546
+      ],
+      [
+        "2026-05-11",
+        28853282
+      ],
+      [
+        "2026-03-09",
+        28825618
+      ],
+      [
+        "2025-10-13",
+        28807962
+      ],
+      [
+        "2026-06-23",
+        28754330
+      ],
+      [
+        "2026-05-06",
+        28633066
+      ],
+      [
+        "2026-06-08",
+        28551650
+      ],
+      [
+        "2026-06-25",
+        28445794
+      ]
+    ]
+  },
+  "size_binned_reference": [
+    {
+      "low_mib": 0,
+      "high_mib": 15,
+      "done": 157,
+      "ordinary": 157,
+      "remaining": 11,
+      "median_minutes": 5.252768088706459,
+      "p90_minutes": 6.926078815693036,
+      "max_minutes": 11.266951643908396
+    },
+    {
+      "low_mib": 15,
+      "high_mib": 18,
+      "done": 54,
+      "ordinary": 53,
+      "remaining": 79,
+      "median_minutes": 5.951688120599526,
+      "p90_minutes": 8.33429957099259,
+      "max_minutes": 133.4854267644851
+    },
+    {
+      "low_mib": 18,
+      "high_mib": 21,
+      "done": 35,
+      "ordinary": 35,
+      "remaining": 102,
+      "median_minutes": 7.342133156877632,
+      "p90_minutes": 9.986813310803846,
+      "max_minutes": 13.66624835782374
+    },
+    {
+      "low_mib": 21,
+      "high_mib": 24,
+      "done": 13,
+      "ordinary": 12,
+      "remaining": 91,
+      "median_minutes": 10.939974669118723,
+      "p90_minutes": 21.220587829559424,
+      "max_minutes": 23.287683431680005
+    },
+    {
+      "low_mib": 24,
+      "high_mib": null,
+      "done": 12,
+      "ordinary": 9,
+      "remaining": 47,
+      "median_minutes": 10.983739122437933,
+      "p90_minutes": 15.019724583157029,
+      "max_minutes": 32.72168138027191
+    }
+  ],
+  "forecast_periods": [
+    {
+      "label": "2024-04-02 局部修复",
+      "days": 1,
+      "median_reference_minutes": 5.951688120599526,
+      "p90_reference_minutes": 8.33429957099259,
+      "median_scenario_hours": 0.0991948020099921,
+      "p90_scenario_hours": 0.1389049928498765
+    },
+    {
+      "label": "2025-02-17 至 2025-07",
+      "days": 114,
+      "median_reference_minutes": 6.508049707313213,
+      "p90_reference_minutes": 9.312177496346651,
+      "median_scenario_hours": 12.365294443895104,
+      "p90_scenario_hours": 17.693137243058636
+    },
+    {
+      "label": "2025-08 至 2025-12",
+      "days": 103,
+      "median_reference_minutes": 8.436548589132064,
+      "p90_reference_minutes": 13.402135133326235,
+      "median_scenario_hours": 14.482741744676709,
+      "p90_scenario_hours": 23.00699864554337
+    },
+    {
+      "label": "2026-01 至 2026-06",
+      "days": 112,
+      "median_reference_minutes": 10.462508631376139,
+      "p90_reference_minutes": 17.320621301734025,
+      "median_scenario_hours": 19.530016111902125,
+      "p90_scenario_hours": 32.331826429903515
+    }
+  ],
+  "inventory_manifest": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z/calibration/daily_supports/manifest.json",
+    "sha256": "e7e318b74c6a5bc58250e7c47e3d11c626b66fb8d714ad28845f8aa1dffcf3c6"
+  },
+  "daily_pack_sizes": [
+    [
+      "2024-01-02",
+      14104538
+    ],
+    [
+      "2024-01-03",
+      13308442
+    ],
+    [
+      "2024-01-04",
+      12459346
+    ],
+    [
+      "2024-01-05",
+      12568002
+    ],
+    [
+      "2024-01-08",
+      13737306
+    ],
+    [
+      "2024-01-09",
+      13042930
+    ],
+    [
+      "2024-01-10",
+      13317770
+    ],
+    [
+      "2024-01-11",
+      13390970
+    ],
+    [
+      "2024-01-12",
+      13855186
+    ],
+    [
+      "2024-01-15",
+      13938122
+    ],
+    [
+      "2024-01-16",
+      12062538
+    ],
+    [
+      "2024-01-17",
+      12152730
+    ],
+    [
+      "2024-01-18",
+      13944626
+    ],
+    [
+      "2024-01-19",
+      14476586
+    ],
+    [
+      "2024-01-22",
+      13342218
+    ],
+    [
+      "2024-01-23",
+      14379898
+    ],
+    [
+      "2024-01-24",
+      13319394
+    ],
+    [
+      "2024-01-25",
+      12976602
+    ],
+    [
+      "2024-01-26",
+      14025850
+    ],
+    [
+      "2024-01-29",
+      14743490
+    ],
+    [
+      "2024-01-30",
+      13805682
+    ],
+    [
+      "2024-01-31",
+      14512970
+    ],
+    [
+      "2024-02-01",
+      14649442
+    ],
+    [
+      "2024-02-02",
+      13016922
+    ],
+    [
+      "2024-02-05",
+      15245922
+    ],
+    [
+      "2024-02-06",
+      17229170
+    ],
+    [
+      "2024-02-07",
+      18036634
+    ],
+    [
+      "2024-02-08",
+      18162210
+    ],
+    [
+      "2024-02-19",
+      19466042
+    ],
+    [
+      "2024-02-20",
+      14093730
+    ],
+    [
+      "2024-02-21",
+      12281194
+    ],
+    [
+      "2024-02-22",
+      14133282
+    ],
+    [
+      "2024-02-23",
+      14642274
+    ],
+    [
+      "2024-02-26",
+      16048098
+    ],
+    [
+      "2024-02-27",
+      13903746
+    ],
+    [
+      "2024-02-28",
+      16423986
+    ],
+    [
+      "2024-02-29",
+      16948770
+    ],
+    [
+      "2024-03-01",
+      15814250
+    ],
+    [
+      "2024-03-04",
+      15053994
+    ],
+    [
+      "2024-03-05",
+      13649658
+    ],
+    [
+      "2024-03-06",
+      12653882
+    ],
+    [
+      "2024-03-07",
+      13610978
+    ],
+    [
+      "2024-03-08",
+      13182714
+    ],
+    [
+      "2024-03-11",
+      14681946
+    ],
+    [
+      "2024-03-12",
+      16076114
+    ],
+    [
+      "2024-03-13",
+      15215082
+    ],
+    [
+      "2024-03-14",
+      15987266
+    ],
+    [
+      "2024-03-15",
+      13788954
+    ],
+    [
+      "2024-03-18",
+      16310546
+    ],
+    [
+      "2024-03-19",
+      16722450
+    ],
+    [
+      "2024-03-20",
+      14342754
+    ],
+    [
+      "2024-03-21",
+      16657482
+    ],
+    [
+      "2024-03-22",
+      15006818
+    ],
+    [
+      "2024-03-25",
+      16767162
+    ],
+    [
+      "2024-03-26",
+      13986922
+    ],
+    [
+      "2024-03-27",
+      13358354
+    ],
+    [
+      "2024-03-28",
+      14270434
+    ],
+    [
+      "2024-03-29",
+      14067890
+    ],
+    [
+      "2024-04-01",
+      15708786
+    ],
+    [
+      "2024-04-02",
+      15747954
+    ],
+    [
+      "2024-04-03",
+      15292778
+    ],
+    [
+      "2024-04-08",
+      16135530
+    ],
+    [
+      "2024-04-09",
+      14365882
+    ],
+    [
+      "2024-04-10",
+      14094554
+    ],
+    [
+      "2024-04-11",
+      14448050
+    ],
+    [
+      "2024-04-12",
+      13368810
+    ],
+    [
+      "2024-04-15",
+      15903634
+    ],
+    [
+      "2024-04-16",
+      16313754
+    ],
+    [
+      "2024-04-17",
+      17191130
+    ],
+    [
+      "2024-04-18",
+      15346826
+    ],
+    [
+      "2024-04-19",
+      14525906
+    ],
+    [
+      "2024-04-22",
+      17023090
+    ],
+    [
+      "2024-04-23",
+      14335914
+    ],
+    [
+      "2024-04-24",
+      14202482
+    ],
+    [
+      "2024-04-25",
+      14948914
+    ],
+    [
+      "2024-04-26",
+      16285682
+    ],
+    [
+      "2024-04-29",
+      17452058
+    ],
+    [
+      "2024-04-30",
+      17182986
+    ],
+    [
+      "2024-05-06",
+      18427234
+    ],
+    [
+      "2024-05-07",
+      15609338
+    ],
+    [
+      "2024-05-08",
+      15662010
+    ],
+    [
+      "2024-05-09",
+      14368466
+    ],
+    [
+      "2024-05-10",
+      14640186
+    ],
+    [
+      "2024-05-13",
+      16097098
+    ],
+    [
+      "2024-05-14",
+      15302658
+    ],
+    [
+      "2024-05-15",
+      13476402
+    ],
+    [
+      "2024-05-16",
+      13875850
+    ],
+    [
+      "2024-05-17",
+      13409642
+    ],
+    [
+      "2024-05-20",
+      15660442
+    ],
+    [
+      "2024-05-21",
+      14348746
+    ],
+    [
+      "2024-05-22",
+      13201970
+    ],
+    [
+      "2024-05-23",
+      14976666
+    ],
+    [
+      "2024-05-24",
+      14213970
+    ],
+    [
+      "2024-05-27",
+      14440970
+    ],
+    [
+      "2024-05-28",
+      13200346
+    ],
+    [
+      "2024-05-29",
+      14043282
+    ],
+    [
+      "2024-05-30",
+      13161866
+    ],
+    [
+      "2024-05-31",
+      13045762
+    ],
+    [
+      "2024-06-03",
+      14219890
+    ],
+    [
+      "2024-06-04",
+      13468274
+    ],
+    [
+      "2024-06-05",
+      13519274
+    ],
+    [
+      "2024-06-06",
+      12892746
+    ],
+    [
+      "2024-06-07",
+      13825450
+    ],
+    [
+      "2024-06-11",
+      13486250
+    ],
+    [
+      "2024-06-12",
+      12495650
+    ],
+    [
+      "2024-06-13",
+      12309626
+    ],
+    [
+      "2024-06-14",
+      12461842
+    ],
+    [
+      "2024-06-17",
+      12884098
+    ],
+    [
+      "2024-06-18",
+      12726706
+    ],
+    [
+      "2024-06-19",
+      12373802
+    ],
+    [
+      "2024-06-20",
+      11873258
+    ],
+    [
+      "2024-06-21",
+      13060914
+    ],
+    [
+      "2024-06-24",
+      12564746
+    ],
+    [
+      "2024-06-25",
+      12155226
+    ],
+    [
+      "2024-06-26",
+      11395802
+    ],
+    [
+      "2024-06-27",
+      12095818
+    ],
+    [
+      "2024-06-28",
+      11879266
+    ],
+    [
+      "2024-07-01",
+      11654130
+    ],
+    [
+      "2024-07-02",
+      11797842
+    ],
+    [
+      "2024-07-03",
+      12001138
+    ],
+    [
+      "2024-07-04",
+      11204154
+    ],
+    [
+      "2024-07-05",
+      11176738
+    ],
+    [
+      "2024-07-08",
+      11197642
+    ],
+    [
+      "2024-07-09",
+      11299874
+    ],
+    [
+      "2024-07-10",
+      12864674
+    ],
+    [
+      "2024-07-11",
+      14116746
+    ],
+    [
+      "2024-07-12",
+      12823738
+    ],
+    [
+      "2024-07-15",
+      12753658
+    ],
+    [
+      "2024-07-16",
+      10927538
+    ],
+    [
+      "2024-07-17",
+      11405354
+    ],
+    [
+      "2024-07-18",
+      12743250
+    ],
+    [
+      "2024-07-19",
+      11054578
+    ],
+    [
+      "2024-07-22",
+      11824882
+    ],
+    [
+      "2024-07-23",
+      10848634
+    ],
+    [
+      "2024-07-24",
+      11869210
+    ],
+    [
+      "2024-07-25",
+      11617906
+    ],
+    [
+      "2024-07-26",
+      11462442
+    ],
+    [
+      "2024-07-29",
+      11697754
+    ],
+    [
+      "2024-07-30",
+      11804338
+    ],
+    [
+      "2024-07-31",
+      11607298
+    ],
+    [
+      "2024-08-01",
+      14464290
+    ],
+    [
+      "2024-08-02",
+      13392058
+    ],
+    [
+      "2024-08-05",
+      13851914
+    ],
+    [
+      "2024-08-06",
+      13956122
+    ],
+    [
+      "2024-08-07",
+      12384738
+    ],
+    [
+      "2024-08-08",
+      12300194
+    ],
+    [
+      "2024-08-09",
+      12643410
+    ],
+    [
+      "2024-08-12",
+      12498586
+    ],
+    [
+      "2024-08-13",
+      11081514
+    ],
+    [
+      "2024-08-14",
+      11219002
+    ],
+    [
+      "2024-08-15",
+      11830530
+    ],
+    [
+      "2024-08-16",
+      12422258
+    ],
+    [
+      "2024-08-19",
+      13553434
+    ],
+    [
+      "2024-08-20",
+      12467274
+    ],
+    [
+      "2024-08-21",
+      12045218
+    ],
+    [
+      "2024-08-22",
+      11576434
+    ],
+    [
+      "2024-08-23",
+      12141610
+    ],
+    [
+      "2024-08-26",
+      13000914
+    ],
+    [
+      "2024-08-27",
+      12202426
+    ],
+    [
+      "2024-08-28",
+      11782138
+    ],
+    [
+      "2024-08-29",
+      12081954
+    ],
+    [
+      "2024-08-30",
+      13322970
+    ],
+    [
+      "2024-09-02",
+      13757274
+    ],
+    [
+      "2024-09-03",
+      11808090
+    ],
+    [
+      "2024-09-04",
+      12553834
+    ],
+    [
+      "2024-09-05",
+      11790210
+    ],
+    [
+      "2024-09-06",
+      10827642
+    ],
+    [
+      "2024-09-09",
+      13763570
+    ],
+    [
+      "2024-09-10",
+      11423554
+    ],
+    [
+      "2024-09-11",
+      11434082
+    ],
+    [
+      "2024-09-12",
+      11472546
+    ],
+    [
+      "2024-09-13",
+      11401362
+    ],
+    [
+      "2024-09-18",
+      11514394
+    ],
+    [
+      "2024-09-19",
+      11776322
+    ],
+    [
+      "2024-09-20",
+      11999610
+    ],
+    [
+      "2024-09-23",
+      11992962
+    ],
+    [
+      "2024-09-24",
+      13729106
+    ],
+    [
+      "2024-09-25",
+      17544570
+    ],
+    [
+      "2024-09-26",
+      14293890
+    ],
+    [
+      "2024-09-27",
+      21337850
+    ],
+    [
+      "2024-09-30",
+      27090410
+    ],
+    [
+      "2024-10-08",
+      31342874
+    ],
+    [
+      "2024-10-09",
+      29185050
+    ],
+    [
+      "2024-10-10",
+      26949786
+    ],
+    [
+      "2024-10-11",
+      19430882
+    ],
+    [
+      "2024-10-14",
+      19984266
+    ],
+    [
+      "2024-10-15",
+      20024122
+    ],
+    [
+      "2024-10-16",
+      19641786
+    ],
+    [
+      "2024-10-17",
+      18686498
+    ],
+    [
+      "2024-10-18",
+      18113282
+    ],
+    [
+      "2024-10-21",
+      23405890
+    ],
+    [
+      "2024-10-22",
+      22149442
+    ],
+    [
+      "2024-10-23",
+      20821362
+    ],
+    [
+      "2024-10-24",
+      20489434
+    ],
+    [
+      "2024-10-25",
+      19864426
+    ],
+    [
+      "2024-10-28",
+      22918826
+    ],
+    [
+      "2024-10-29",
+      24365602
+    ],
+    [
+      "2024-10-30",
+      22399490
+    ],
+    [
+      "2024-10-31",
+      24250762
+    ],
+    [
+      "2024-11-01",
+      25958386
+    ],
+    [
+      "2024-11-04",
+      24411522
+    ],
+    [
+      "2024-11-05",
+      20800986
+    ],
+    [
+      "2024-11-06",
+      25056778
+    ],
+    [
+      "2024-11-07",
+      26712738
+    ],
+    [
+      "2024-11-08",
+      29079962
+    ],
+    [
+      "2024-11-11",
+      24946426
+    ],
+    [
+      "2024-11-12",
+      25577498
+    ],
+    [
+      "2024-11-13",
+      21114906
+    ],
+    [
+      "2024-11-14",
+      19415274
+    ],
+    [
+      "2024-11-15",
+      17569442
+    ],
+    [
+      "2024-11-18",
+      20284290
+    ],
+    [
+      "2024-11-19",
+      18473786
+    ],
+    [
+      "2024-11-20",
+      18918642
+    ],
+    [
+      "2024-11-21",
+      20012330
+    ],
+    [
+      "2024-11-22",
+      18695010
+    ],
+    [
+      "2024-11-25",
+      20433794
+    ],
+    [
+      "2024-11-26",
+      19049466
+    ],
+    [
+      "2024-11-27",
+      18991330
+    ],
+    [
+      "2024-11-28",
+      20029362
+    ],
+    [
+      "2024-11-29",
+      18515202
+    ],
+    [
+      "2024-12-02",
+      21307218
+    ],
+    [
+      "2024-12-03",
+      21426250
+    ],
+    [
+      "2024-12-04",
+      21258642
+    ],
+    [
+      "2024-12-05",
+      19835722
+    ],
+    [
+      "2024-12-06",
+      21644098
+    ],
+    [
+      "2024-12-09",
+      22250946
+    ],
+    [
+      "2024-12-10",
+      29652058
+    ],
+    [
+      "2024-12-11",
+      21487258
+    ],
+    [
+      "2024-12-12",
+      22188338
+    ],
+    [
+      "2024-12-13",
+      22498418
+    ],
+    [
+      "2024-12-16",
+      21878666
+    ],
+    [
+      "2024-12-17",
+      20260274
+    ],
+    [
+      "2024-12-18",
+      18041186
+    ],
+    [
+      "2024-12-19",
+      19523618
+    ],
+    [
+      "2024-12-20",
+      17250362
+    ],
+    [
+      "2024-12-23",
+      19670426
+    ],
+    [
+      "2024-12-24",
+      17310138
+    ],
+    [
+      "2024-12-25",
+      16513114
+    ],
+    [
+      "2024-12-26",
+      15860226
+    ],
+    [
+      "2024-12-27",
+      16934738
+    ],
+    [
+      "2024-12-30",
+      18778450
+    ],
+    [
+      "2024-12-31",
+      15391354
+    ],
+    [
+      "2025-01-02",
+      16710762
+    ],
+    [
+      "2025-01-03",
+      17014426
+    ],
+    [
+      "2025-01-06",
+      19645274
+    ],
+    [
+      "2025-01-07",
+      15551130
+    ],
+    [
+      "2025-01-08",
+      15776242
+    ],
+    [
+      "2025-01-09",
+      16155562
+    ],
+    [
+      "2025-01-10",
+      16112386
+    ],
+    [
+      "2025-01-13",
+      17500586
+    ],
+    [
+      "2025-01-14",
+      14408506
+    ],
+    [
+      "2025-01-15",
+      18384418
+    ],
+    [
+      "2025-01-16",
+      17137914
+    ],
+    [
+      "2025-01-17",
+      16185034
+    ],
+    [
+      "2025-01-20",
+      18529754
+    ],
+    [
+      "2025-01-21",
+      16201618
+    ],
+    [
+      "2025-01-22",
+      15920650
+    ],
+    [
+      "2025-01-23",
+      17441450
+    ],
+    [
+      "2025-01-24",
+      15421266
+    ],
+    [
+      "2025-01-27",
+      17942498
+    ],
+    [
+      "2025-02-05",
+      18941594
+    ],
+    [
+      "2025-02-06",
+      16567850
+    ],
+    [
+      "2025-02-07",
+      18243538
+    ],
+    [
+      "2025-02-10",
+      19516442
+    ],
+    [
+      "2025-02-11",
+      19387906
+    ],
+    [
+      "2025-02-12",
+      18328498
+    ],
+    [
+      "2025-02-13",
+      19595282
+    ],
+    [
+      "2025-02-14",
+      19761634
+    ],
+    [
+      "2025-02-17",
+      23349322
+    ],
+    [
+      "2025-02-18",
+      20193154
+    ],
+    [
+      "2025-02-19",
+      18144434
+    ],
+    [
+      "2025-02-20",
+      20869930
+    ],
+    [
+      "2025-02-21",
+      21199642
+    ],
+    [
+      "2025-02-24",
+      24698794
+    ],
+    [
+      "2025-02-25",
+      21570442
+    ],
+    [
+      "2025-02-26",
+      20262314
+    ],
+    [
+      "2025-02-27",
+      20327146
+    ],
+    [
+      "2025-02-28",
+      19346962
+    ],
+    [
+      "2025-03-03",
+      19870538
+    ],
+    [
+      "2025-03-04",
+      17535418
+    ],
+    [
+      "2025-03-05",
+      17528570
+    ],
+    [
+      "2025-03-06",
+      19515242
+    ],
+    [
+      "2025-03-07",
+      20429930
+    ],
+    [
+      "2025-03-10",
+      20973738
+    ],
+    [
+      "2025-03-11",
+      19207218
+    ],
+    [
+      "2025-03-12",
+      19039730
+    ],
+    [
+      "2025-03-13",
+      17984826
+    ],
+    [
+      "2025-03-14",
+      17691634
+    ],
+    [
+      "2025-03-17",
+      20480130
+    ],
+    [
+      "2025-03-18",
+      17974682
+    ],
+    [
+      "2025-03-19",
+      17827570
+    ],
+    [
+      "2025-03-20",
+      17213554
+    ],
+    [
+      "2025-03-21",
+      19384418
+    ],
+    [
+      "2025-03-24",
+      17719234
+    ],
+    [
+      "2025-03-25",
+      17102810
+    ],
+    [
+      "2025-03-26",
+      16241010
+    ],
+    [
+      "2025-03-27",
+      16943746
+    ],
+    [
+      "2025-03-28",
+      15824762
+    ],
+    [
+      "2025-03-31",
+      17509346
+    ],
+    [
+      "2025-04-01",
+      15497970
+    ],
+    [
+      "2025-04-02",
+      14287378
+    ],
+    [
+      "2025-04-03",
+      16531802
+    ],
+    [
+      "2025-04-07",
+      25373866
+    ],
+    [
+      "2025-04-08",
+      24647890
+    ],
+    [
+      "2025-04-09",
+      23942642
+    ],
+    [
+      "2025-04-10",
+      23876210
+    ],
+    [
+      "2025-04-11",
+      17550170
+    ],
+    [
+      "2025-04-14",
+      19327554
+    ],
+    [
+      "2025-04-15",
+      15605306
+    ],
+    [
+      "2025-04-16",
+      15411970
+    ],
+    [
+      "2025-04-17",
+      14447970
+    ],
+    [
+      "2025-04-18",
+      14325586
+    ],
+    [
+      "2025-04-21",
+      15369946
+    ],
+    [
+      "2025-04-22",
+      17723506
+    ],
+    [
+      "2025-04-23",
+      18613418
+    ],
+    [
+      "2025-04-24",
+      17667370
+    ],
+    [
+      "2025-04-25",
+      17222122
+    ],
+    [
+      "2025-04-28",
+      18911810
+    ],
+    [
+      "2025-04-29",
+      17214330
+    ],
+    [
+      "2025-04-30",
+      16464962
+    ],
+    [
+      "2025-05-06",
+      18613818
+    ],
+    [
+      "2025-05-07",
+      22283866
+    ],
+    [
+      "2025-05-08",
+      16647866
+    ],
+    [
+      "2025-05-09",
+      16973090
+    ],
+    [
+      "2025-05-12",
+      18638242
+    ],
+    [
+      "2025-05-13",
+      20021562
+    ],
+    [
+      "2025-05-14",
+      16217002
+    ],
+    [
+      "2025-05-15",
+      16467370
+    ],
+    [
+      "2025-05-16",
+      16481498
+    ],
+    [
+      "2025-05-19",
+      17035674
+    ],
+    [
+      "2025-05-20",
+      16550034
+    ],
+    [
+      "2025-05-21",
+      16860890
+    ],
+    [
+      "2025-05-22",
+      16341306
+    ],
+    [
+      "2025-05-23",
+      15477426
+    ],
+    [
+      "2025-05-26",
+      15552186
+    ],
+    [
+      "2025-05-27",
+      14226794
+    ],
+    [
+      "2025-05-28",
+      15338250
+    ],
+    [
+      "2025-05-29",
+      16154842
+    ],
+    [
+      "2025-05-30",
+      18228130
+    ],
+    [
+      "2025-06-03",
+      17955522
+    ],
+    [
+      "2025-06-04",
+      16118218
+    ],
+    [
+      "2025-06-05",
+      16348274
+    ],
+    [
+      "2025-06-06",
+      16954938
+    ],
+    [
+      "2025-06-09",
+      16841106
+    ],
+    [
+      "2025-06-10",
+      16868946
+    ],
+    [
+      "2025-06-11",
+      16720778
+    ],
+    [
+      "2025-06-12",
+      16549818
+    ],
+    [
+      "2025-06-13",
+      18114266
+    ],
+    [
+      "2025-06-16",
+      18575690
+    ],
+    [
+      "2025-06-17",
+      17131562
+    ],
+    [
+      "2025-06-18",
+      16534978
+    ],
+    [
+      "2025-06-19",
+      16451066
+    ],
+    [
+      "2025-06-20",
+      16674914
+    ],
+    [
+      "2025-06-23",
+      17398482
+    ],
+    [
+      "2025-06-24",
+      18071586
+    ],
+    [
+      "2025-06-25",
+      18310586
+    ],
+    [
+      "2025-06-26",
+      19324010
+    ],
+    [
+      "2025-06-27",
+      19013810
+    ],
+    [
+      "2025-06-30",
+      18791386
+    ],
+    [
+      "2025-07-01",
+      18271218
+    ],
+    [
+      "2025-07-02",
+      18798082
+    ],
+    [
+      "2025-07-03",
+      17697858
+    ],
+    [
+      "2025-07-04",
+      17034098
+    ],
+    [
+      "2025-07-07",
+      17060186
+    ],
+    [
+      "2025-07-08",
+      16495106
+    ],
+    [
+      "2025-07-09",
+      18589834
+    ],
+    [
+      "2025-07-10",
+      17978794
+    ],
+    [
+      "2025-07-11",
+      18021698
+    ],
+    [
+      "2025-07-14",
+      19107898
+    ],
+    [
+      "2025-07-15",
+      18416578
+    ],
+    [
+      "2025-07-16",
+      17683778
+    ],
+    [
+      "2025-07-17",
+      16912338
+    ],
+    [
+      "2025-07-18",
+      17917306
+    ],
+    [
+      "2025-07-21",
+      19454186
+    ],
+    [
+      "2025-07-22",
+      19066554
+    ],
+    [
+      "2025-07-23",
+      21529418
+    ],
+    [
+      "2025-07-24",
+      18745954
+    ],
+    [
+      "2025-07-25",
+      19082170
+    ],
+    [
+      "2025-07-28",
+      19878314
+    ],
+    [
+      "2025-07-29",
+      18015506
+    ],
+    [
+      "2025-07-30",
+      18128778
+    ],
+    [
+      "2025-07-31",
+      18278866
+    ],
+    [
+      "2025-08-01",
+      17953738
+    ],
+    [
+      "2025-08-04",
+      19073218
+    ],
+    [
+      "2025-08-05",
+      18388602
+    ],
+    [
+      "2025-08-06",
+      18503570
+    ],
+    [
+      "2025-08-07",
+      20432722
+    ],
+    [
+      "2025-08-08",
+      19655786
+    ],
+    [
+      "2025-08-11",
+      20065114
+    ],
+    [
+      "2025-08-12",
+      20085650
+    ],
+    [
+      "2025-08-13",
+      20078010
+    ],
+    [
+      "2025-08-14",
+      21544634
+    ],
+    [
+      "2025-08-15",
+      20325882
+    ],
+    [
+      "2025-08-18",
+      24647306
+    ],
+    [
+      "2025-08-19",
+      24387346
+    ],
+    [
+      "2025-08-20",
+      24030514
+    ],
+    [
+      "2025-08-21",
+      23673026
+    ],
+    [
+      "2025-08-22",
+      20673722
+    ],
+    [
+      "2025-08-25",
+      26878890
+    ],
+    [
+      "2025-08-26",
+      25103146
+    ],
+    [
+      "2025-08-27",
+      24296026
+    ],
+    [
+      "2025-08-28",
+      24110698
+    ],
+    [
+      "2025-08-29",
+      25606578
+    ],
+    [
+      "2025-09-01",
+      24999418
+    ],
+    [
+      "2025-09-02",
+      24077426
+    ],
+    [
+      "2025-09-03",
+      20338946
+    ],
+    [
+      "2025-09-04",
+      22136098
+    ],
+    [
+      "2025-09-05",
+      20650170
+    ],
+    [
+      "2025-09-08",
+      24468202
+    ],
+    [
+      "2025-09-09",
+      20950442
+    ],
+    [
+      "2025-09-10",
+      19787890
+    ],
+    [
+      "2025-09-11",
+      21388282
+    ],
+    [
+      "2025-09-12",
+      23403354
+    ],
+    [
+      "2025-09-15",
+      23863386
+    ],
+    [
+      "2025-09-16",
+      22142642
+    ],
+    [
+      "2025-09-17",
+      22969162
+    ],
+    [
+      "2025-09-18",
+      22398330
+    ],
+    [
+      "2025-09-19",
+      22700666
+    ],
+    [
+      "2025-09-22",
+      22570498
+    ],
+    [
+      "2025-09-23",
+      22835106
+    ],
+    [
+      "2025-09-24",
+      21113738
+    ],
+    [
+      "2025-09-25",
+      21923530
+    ],
+    [
+      "2025-09-26",
+      20666762
+    ],
+    [
+      "2025-09-29",
+      21154986
+    ],
+    [
+      "2025-09-30",
+      20435914
+    ],
+    [
+      "2025-10-09",
+      23761506
+    ],
+    [
+      "2025-10-10",
+      23363746
+    ],
+    [
+      "2025-10-13",
+      28807962
+    ],
+    [
+      "2025-10-14",
+      23436098
+    ],
+    [
+      "2025-10-15",
+      19934842
+    ],
+    [
+      "2025-10-16",
+      19898034
+    ],
+    [
+      "2025-10-17",
+      18212546
+    ],
+    [
+      "2025-10-20",
+      20618706
+    ],
+    [
+      "2025-10-21",
+      17908730
+    ],
+    [
+      "2025-10-22",
+      19693066
+    ],
+    [
+      "2025-10-23",
+      18939402
+    ],
+    [
+      "2025-10-24",
+      21196498
+    ],
+    [
+      "2025-10-27",
+      23538738
+    ],
+    [
+      "2025-10-28",
+      21148130
+    ],
+    [
+      "2025-10-29",
+      21694138
+    ],
+    [
+      "2025-10-30",
+      22512466
+    ],
+    [
+      "2025-10-31",
+      22597250
+    ],
+    [
+      "2025-11-03",
+      22496418
+    ],
+    [
+      "2025-11-04",
+      19595546
+    ],
+    [
+      "2025-11-05",
+      21102698
+    ],
+    [
+      "2025-11-06",
+      20994698
+    ],
+    [
+      "2025-11-07",
+      20808434
+    ],
+    [
+      "2025-11-10",
+      21536218
+    ],
+    [
+      "2025-11-11",
+      20232810
+    ],
+    [
+      "2025-11-12",
+      20530714
+    ],
+    [
+      "2025-11-13",
+      19679226
+    ],
+    [
+      "2025-11-14",
+      22921146
+    ],
+    [
+      "2025-11-17",
+      22687826
+    ],
+    [
+      "2025-11-18",
+      21240722
+    ],
+    [
+      "2025-11-19",
+      20090802
+    ],
+    [
+      "2025-11-20",
+      19580810
+    ],
+    [
+      "2025-11-21",
+      22518330
+    ],
+    [
+      "2025-11-24",
+      21351818
+    ],
+    [
+      "2025-11-25",
+      20776946
+    ],
+    [
+      "2025-11-26",
+      20444666
+    ],
+    [
+      "2025-11-27",
+      19396218
+    ],
+    [
+      "2025-11-28",
+      17947674
+    ],
+    [
+      "2025-12-01",
+      21377226
+    ],
+    [
+      "2025-12-02",
+      20688938
+    ],
+    [
+      "2025-12-03",
+      19571122
+    ],
+    [
+      "2025-12-04",
+      19022914
+    ],
+    [
+      "2025-12-05",
+      18430138
+    ],
+    [
+      "2025-12-08",
+      21473226
+    ],
+    [
+      "2025-12-09",
+      21278530
+    ],
+    [
+      "2025-12-10",
+      20062226
+    ],
+    [
+      "2025-12-11",
+      20520434
+    ],
+    [
+      "2025-12-12",
+      19417618
+    ],
+    [
+      "2025-12-15",
+      20999026
+    ],
+    [
+      "2025-12-16",
+      19759898
+    ],
+    [
+      "2025-12-17",
+      19361290
+    ],
+    [
+      "2025-12-18",
+      18891610
+    ],
+    [
+      "2025-12-19",
+      19213538
+    ],
+    [
+      "2025-12-22",
+      21332082
+    ],
+    [
+      "2025-12-23",
+      21810650
+    ],
+    [
+      "2025-12-24",
+      19551266
+    ],
+    [
+      "2025-12-25",
+      20064346
+    ],
+    [
+      "2025-12-26",
+      21385482
+    ],
+    [
+      "2025-12-29",
+      23294770
+    ],
+    [
+      "2025-12-30",
+      22331266
+    ],
+    [
+      "2025-12-31",
+      21883970
+    ],
+    [
+      "2026-01-05",
+      25871922
+    ],
+    [
+      "2026-01-06",
+      25010130
+    ],
+    [
+      "2026-01-07",
+      27303122
+    ],
+    [
+      "2026-01-08",
+      25097954
+    ],
+    [
+      "2026-01-09",
+      26924410
+    ],
+    [
+      "2026-01-12",
+      31135010
+    ],
+    [
+      "2026-01-13",
+      34627090
+    ],
+    [
+      "2026-01-14",
+      28776674
+    ],
+    [
+      "2026-01-15",
+      30392562
+    ],
+    [
+      "2026-01-16",
+      26839474
+    ],
+    [
+      "2026-01-19",
+      26577450
+    ],
+    [
+      "2026-01-20",
+      23679490
+    ],
+    [
+      "2026-01-21",
+      23361186
+    ],
+    [
+      "2026-01-22",
+      23658362
+    ],
+    [
+      "2026-01-23",
+      25042938
+    ],
+    [
+      "2026-01-26",
+      29302546
+    ],
+    [
+      "2026-01-27",
+      25387946
+    ],
+    [
+      "2026-01-28",
+      24527066
+    ],
+    [
+      "2026-01-29",
+      26794234
+    ],
+    [
+      "2026-01-30",
+      25908386
+    ],
+    [
+      "2026-02-02",
+      27294170
+    ],
+    [
+      "2026-02-03",
+      23807730
+    ],
+    [
+      "2026-02-04",
+      23451034
+    ],
+    [
+      "2026-02-05",
+      22657090
+    ],
+    [
+      "2026-02-06",
+      23191266
+    ],
+    [
+      "2026-02-09",
+      23959978
+    ],
+    [
+      "2026-02-10",
+      21743066
+    ],
+    [
+      "2026-02-11",
+      20771506
+    ],
+    [
+      "2026-02-12",
+      20217234
+    ],
+    [
+      "2026-02-13",
+      20756506
+    ],
+    [
+      "2026-02-24",
+      25730058
+    ],
+    [
+      "2026-02-25",
+      21161954
+    ],
+    [
+      "2026-02-26",
+      22378442
+    ],
+    [
+      "2026-02-27",
+      23191418
+    ],
+    [
+      "2026-03-02",
+      28162522
+    ],
+    [
+      "2026-03-03",
+      24795322
+    ],
+    [
+      "2026-03-04",
+      26095306
+    ],
+    [
+      "2026-03-05",
+      24641586
+    ],
+    [
+      "2026-03-06",
+      22871570
+    ],
+    [
+      "2026-03-09",
+      28825618
+    ],
+    [
+      "2026-03-10",
+      25881714
+    ],
+    [
+      "2026-03-11",
+      23086498
+    ],
+    [
+      "2026-03-12",
+      22310186
+    ],
+    [
+      "2026-03-13",
+      22652810
+    ],
+    [
+      "2026-03-16",
+      23931562
+    ],
+    [
+      "2026-03-17",
+      22311282
+    ],
+    [
+      "2026-03-18",
+      21113674
+    ],
+    [
+      "2026-03-19",
+      21216946
+    ],
+    [
+      "2026-03-20",
+      21087930
+    ],
+    [
+      "2026-03-23",
+      26535962
+    ],
+    [
+      "2026-03-24",
+      22279290
+    ],
+    [
+      "2026-03-25",
+      22876994
+    ],
+    [
+      "2026-03-26",
+      21428674
+    ],
+    [
+      "2026-03-27",
+      21317042
+    ],
+    [
+      "2026-03-30",
+      22551090
+    ],
+    [
+      "2026-03-31",
+      21823082
+    ],
+    [
+      "2026-04-01",
+      23793546
+    ],
+    [
+      "2026-04-02",
+      20751818
+    ],
+    [
+      "2026-04-03",
+      18833338
+    ],
+    [
+      "2026-04-07",
+      19361762
+    ],
+    [
+      "2026-04-08",
+      25946426
+    ],
+    [
+      "2026-04-09",
+      23757226
+    ],
+    [
+      "2026-04-10",
+      21938970
+    ],
+    [
+      "2026-04-13",
+      22818514
+    ],
+    [
+      "2026-04-14",
+      22925186
+    ],
+    [
+      "2026-04-15",
+      23895322
+    ],
+    [
+      "2026-04-16",
+      23240450
+    ],
+    [
+      "2026-04-17",
+      22731546
+    ],
+    [
+      "2026-04-20",
+      24094146
+    ],
+    [
+      "2026-04-21",
+      24637058
+    ],
+    [
+      "2026-04-22",
+      22871082
+    ],
+    [
+      "2026-04-23",
+      24559922
+    ],
+    [
+      "2026-04-24",
+      24579114
+    ],
+    [
+      "2026-04-27",
+      26207914
+    ],
+    [
+      "2026-04-28",
+      25034362
+    ],
+    [
+      "2026-04-29",
+      24361098
+    ],
+    [
+      "2026-04-30",
+      24830098
+    ],
+    [
+      "2026-05-06",
+      28633066
+    ],
+    [
+      "2026-05-07",
+      25734402
+    ],
+    [
+      "2026-05-08",
+      26238594
+    ],
+    [
+      "2026-05-11",
+      28853282
+    ],
+    [
+      "2026-05-12",
+      25407074
+    ],
+    [
+      "2026-05-13",
+      24803138
+    ],
+    [
+      "2026-05-14",
+      27298442
+    ],
+    [
+      "2026-05-15",
+      24737378
+    ],
+    [
+      "2026-05-18",
+      25984474
+    ],
+    [
+      "2026-05-19",
+      23713626
+    ],
+    [
+      "2026-05-20",
+      23930354
+    ],
+    [
+      "2026-05-21",
+      25669738
+    ],
+    [
+      "2026-05-22",
+      25722834
+    ],
+    [
+      "2026-05-25",
+      26524578
+    ],
+    [
+      "2026-05-26",
+      26151690
+    ],
+    [
+      "2026-05-27",
+      25080986
+    ],
+    [
+      "2026-05-28",
+      24427754
+    ],
+    [
+      "2026-05-29",
+      24972274
+    ],
+    [
+      "2026-06-01",
+      26387538
+    ],
+    [
+      "2026-06-02",
+      23941186
+    ],
+    [
+      "2026-06-03",
+      24325330
+    ],
+    [
+      "2026-06-04",
+      23739202
+    ],
+    [
+      "2026-06-05",
+      25229034
+    ],
+    [
+      "2026-06-08",
+      28551650
+    ],
+    [
+      "2026-06-09",
+      23993138
+    ],
+    [
+      "2026-06-10",
+      24146130
+    ],
+    [
+      "2026-06-11",
+      23310218
+    ],
+    [
+      "2026-06-12",
+      25099338
+    ],
+    [
+      "2026-06-15",
+      26828586
+    ],
+    [
+      "2026-06-16",
+      25611226
+    ],
+    [
+      "2026-06-17",
+      25074890
+    ],
+    [
+      "2026-06-18",
+      26105226
+    ],
+    [
+      "2026-06-22",
+      28236858
+    ],
+    [
+      "2026-06-23",
+      28754330
+    ],
+    [
+      "2026-06-24",
+      25230602
+    ],
+    [
+      "2026-06-25",
+      28445794
+    ],
+    [
+      "2026-06-26",
+      27960602
+    ],
+    [
+      "2026-06-29",
+      27000802
+    ],
+    [
+      "2026-06-30",
+      26830210
+    ]
+  ],
+  "daily_stock_days": [
+    [
+      "2024-01-02",
+      2839
+    ],
+    [
+      "2024-01-03",
+      2839
+    ],
+    [
+      "2024-01-04",
+      2839
+    ],
+    [
+      "2024-01-05",
+      2839
+    ],
+    [
+      "2024-01-08",
+      2839
+    ],
+    [
+      "2024-01-09",
+      2839
+    ],
+    [
+      "2024-01-10",
+      2839
+    ],
+    [
+      "2024-01-11",
+      2840
+    ],
+    [
+      "2024-01-12",
+      2840
+    ],
+    [
+      "2024-01-15",
+      2840
+    ],
+    [
+      "2024-01-16",
+      2841
+    ],
+    [
+      "2024-01-17",
+      2841
+    ],
+    [
+      "2024-01-18",
+      2841
+    ],
+    [
+      "2024-01-19",
+      2842
+    ],
+    [
+      "2024-01-22",
+      2842
+    ],
+    [
+      "2024-01-23",
+      2842
+    ],
+    [
+      "2024-01-24",
+      2843
+    ],
+    [
+      "2024-01-25",
+      2843
+    ],
+    [
+      "2024-01-26",
+      2842
+    ],
+    [
+      "2024-01-29",
+      2842
+    ],
+    [
+      "2024-01-30",
+      2842
+    ],
+    [
+      "2024-01-31",
+      2842
+    ],
+    [
+      "2024-02-01",
+      2842
+    ],
+    [
+      "2024-02-02",
+      2843
+    ],
+    [
+      "2024-02-05",
+      2843
+    ],
+    [
+      "2024-02-06",
+      2843
+    ],
+    [
+      "2024-02-07",
+      2843
+    ],
+    [
+      "2024-02-08",
+      2843
+    ],
+    [
+      "2024-02-19",
+      2843
+    ],
+    [
+      "2024-02-20",
+      2843
+    ],
+    [
+      "2024-02-21",
+      2843
+    ],
+    [
+      "2024-02-22",
+      2843
+    ],
+    [
+      "2024-02-23",
+      2843
+    ],
+    [
+      "2024-02-26",
+      2843
+    ],
+    [
+      "2024-02-27",
+      2843
+    ],
+    [
+      "2024-02-28",
+      2844
+    ],
+    [
+      "2024-02-29",
+      2844
+    ],
+    [
+      "2024-03-01",
+      2844
+    ],
+    [
+      "2024-03-04",
+      2844
+    ],
+    [
+      "2024-03-05",
+      2843
+    ],
+    [
+      "2024-03-06",
+      2843
+    ],
+    [
+      "2024-03-07",
+      2843
+    ],
+    [
+      "2024-03-08",
+      2843
+    ],
+    [
+      "2024-03-11",
+      2843
+    ],
+    [
+      "2024-03-12",
+      2843
+    ],
+    [
+      "2024-03-13",
+      2844
+    ],
+    [
+      "2024-03-14",
+      2844
+    ],
+    [
+      "2024-03-15",
+      2844
+    ],
+    [
+      "2024-03-18",
+      2844
+    ],
+    [
+      "2024-03-19",
+      2843
+    ],
+    [
+      "2024-03-20",
+      2844
+    ],
+    [
+      "2024-03-21",
+      2844
+    ],
+    [
+      "2024-03-22",
+      2844
+    ],
+    [
+      "2024-03-25",
+      2844
+    ],
+    [
+      "2024-03-26",
+      2844
+    ],
+    [
+      "2024-03-27",
+      2844
+    ],
+    [
+      "2024-03-28",
+      2846
+    ],
+    [
+      "2024-03-29",
+      2846
+    ],
+    [
+      "2024-04-01",
+      2846
+    ],
+    [
+      "2024-04-02",
+      2847
+    ],
+    [
+      "2024-04-03",
+      2847
+    ],
+    [
+      "2024-04-08",
+      2848
+    ],
+    [
+      "2024-04-09",
+      2848
+    ],
+    [
+      "2024-04-10",
+      2848
+    ],
+    [
+      "2024-04-11",
+      2848
+    ],
+    [
+      "2024-04-12",
+      2848
+    ],
+    [
+      "2024-04-15",
+      2849
+    ],
+    [
+      "2024-04-16",
+      2849
+    ],
+    [
+      "2024-04-17",
+      2849
+    ],
+    [
+      "2024-04-18",
+      2849
+    ],
+    [
+      "2024-04-19",
+      2848
+    ],
+    [
+      "2024-04-22",
+      2848
+    ],
+    [
+      "2024-04-23",
+      2848
+    ],
+    [
+      "2024-04-24",
+      2848
+    ],
+    [
+      "2024-04-25",
+      2848
+    ],
+    [
+      "2024-04-26",
+      2848
+    ],
+    [
+      "2024-04-29",
+      2847
+    ],
+    [
+      "2024-04-30",
+      2847
+    ],
+    [
+      "2024-05-06",
+      2847
+    ],
+    [
+      "2024-05-07",
+      2847
+    ],
+    [
+      "2024-05-08",
+      2847
+    ],
+    [
+      "2024-05-09",
+      2847
+    ],
+    [
+      "2024-05-10",
+      2847
+    ],
+    [
+      "2024-05-13",
+      2848
+    ],
+    [
+      "2024-05-14",
+      2848
+    ],
+    [
+      "2024-05-15",
+      2848
+    ],
+    [
+      "2024-05-16",
+      2848
+    ],
+    [
+      "2024-05-17",
+      2848
+    ],
+    [
+      "2024-05-20",
+      2848
+    ],
+    [
+      "2024-05-21",
+      2848
+    ],
+    [
+      "2024-05-22",
+      2848
+    ],
+    [
+      "2024-05-23",
+      2848
+    ],
+    [
+      "2024-05-24",
+      2848
+    ],
+    [
+      "2024-05-27",
+      2848
+    ],
+    [
+      "2024-05-28",
+      2848
+    ],
+    [
+      "2024-05-29",
+      2848
+    ],
+    [
+      "2024-05-30",
+      2848
+    ],
+    [
+      "2024-05-31",
+      2848
+    ],
+    [
+      "2024-06-03",
+      2848
+    ],
+    [
+      "2024-06-04",
+      2848
+    ],
+    [
+      "2024-06-05",
+      2849
+    ],
+    [
+      "2024-06-06",
+      2847
+    ],
+    [
+      "2024-06-07",
+      2848
+    ],
+    [
+      "2024-06-11",
+      2848
+    ],
+    [
+      "2024-06-12",
+      2848
+    ],
+    [
+      "2024-06-13",
+      2848
+    ],
+    [
+      "2024-06-14",
+      2848
+    ],
+    [
+      "2024-06-17",
+      2848
+    ],
+    [
+      "2024-06-18",
+      2848
+    ],
+    [
+      "2024-06-19",
+      2848
+    ],
+    [
+      "2024-06-20",
+      2849
+    ],
+    [
+      "2024-06-21",
+      2849
+    ],
+    [
+      "2024-06-24",
+      2849
+    ],
+    [
+      "2024-06-25",
+      2849
+    ],
+    [
+      "2024-06-26",
+      2850
+    ],
+    [
+      "2024-06-27",
+      2850
+    ],
+    [
+      "2024-06-28",
+      2850
+    ],
+    [
+      "2024-07-01",
+      2848
+    ],
+    [
+      "2024-07-02",
+      2848
+    ],
+    [
+      "2024-07-03",
+      2848
+    ],
+    [
+      "2024-07-04",
+      2848
+    ],
+    [
+      "2024-07-05",
+      2848
+    ],
+    [
+      "2024-07-08",
+      2847
+    ],
+    [
+      "2024-07-09",
+      2847
+    ],
+    [
+      "2024-07-10",
+      2848
+    ],
+    [
+      "2024-07-11",
+      2848
+    ],
+    [
+      "2024-07-12",
+      2847
+    ],
+    [
+      "2024-07-15",
+      2847
+    ],
+    [
+      "2024-07-16",
+      2847
+    ],
+    [
+      "2024-07-17",
+      2847
+    ],
+    [
+      "2024-07-18",
+      2847
+    ],
+    [
+      "2024-07-19",
+      2846
+    ],
+    [
+      "2024-07-22",
+      2847
+    ],
+    [
+      "2024-07-23",
+      2846
+    ],
+    [
+      "2024-07-24",
+      2846
+    ],
+    [
+      "2024-07-25",
+      2845
+    ],
+    [
+      "2024-07-26",
+      2845
+    ],
+    [
+      "2024-07-29",
+      2845
+    ],
+    [
+      "2024-07-30",
+      2844
+    ],
+    [
+      "2024-07-31",
+      2844
+    ],
+    [
+      "2024-08-01",
+      2845
+    ],
+    [
+      "2024-08-02",
+      2845
+    ],
+    [
+      "2024-08-05",
+      2845
+    ],
+    [
+      "2024-08-06",
+      2844
+    ],
+    [
+      "2024-08-07",
+      2844
+    ],
+    [
+      "2024-08-08",
+      2844
+    ],
+    [
+      "2024-08-09",
+      2844
+    ],
+    [
+      "2024-08-12",
+      2844
+    ],
+    [
+      "2024-08-13",
+      2841
+    ],
+    [
+      "2024-08-14",
+      2841
+    ],
+    [
+      "2024-08-15",
+      2841
+    ],
+    [
+      "2024-08-16",
+      2840
+    ],
+    [
+      "2024-08-19",
+      2839
+    ],
+    [
+      "2024-08-20",
+      2837
+    ],
+    [
+      "2024-08-21",
+      2838
+    ],
+    [
+      "2024-08-22",
+      2838
+    ],
+    [
+      "2024-08-23",
+      2838
+    ],
+    [
+      "2024-08-26",
+      2837
+    ],
+    [
+      "2024-08-27",
+      2836
+    ],
+    [
+      "2024-08-28",
+      2836
+    ],
+    [
+      "2024-08-29",
+      2836
+    ],
+    [
+      "2024-08-30",
+      2836
+    ],
+    [
+      "2024-09-02",
+      2835
+    ],
+    [
+      "2024-09-03",
+      2835
+    ],
+    [
+      "2024-09-04",
+      2836
+    ],
+    [
+      "2024-09-05",
+      2836
+    ],
+    [
+      "2024-09-06",
+      2835
+    ],
+    [
+      "2024-09-09",
+      2835
+    ],
+    [
+      "2024-09-10",
+      2835
+    ],
+    [
+      "2024-09-11",
+      2836
+    ],
+    [
+      "2024-09-12",
+      2836
+    ],
+    [
+      "2024-09-13",
+      2836
+    ],
+    [
+      "2024-09-18",
+      2836
+    ],
+    [
+      "2024-09-19",
+      2835
+    ],
+    [
+      "2024-09-20",
+      2835
+    ],
+    [
+      "2024-09-23",
+      2834
+    ],
+    [
+      "2024-09-24",
+      2834
+    ],
+    [
+      "2024-09-25",
+      2834
+    ],
+    [
+      "2024-09-26",
+      2835
+    ],
+    [
+      "2024-09-27",
+      2835
+    ],
+    [
+      "2024-09-30",
+      2835
+    ],
+    [
+      "2024-10-08",
+      2835
+    ],
+    [
+      "2024-10-09",
+      2835
+    ],
+    [
+      "2024-10-10",
+      2835
+    ],
+    [
+      "2024-10-11",
+      2836
+    ],
+    [
+      "2024-10-14",
+      2835
+    ],
+    [
+      "2024-10-15",
+      2835
+    ],
+    [
+      "2024-10-16",
+      2836
+    ],
+    [
+      "2024-10-17",
+      2837
+    ],
+    [
+      "2024-10-18",
+      2837
+    ],
+    [
+      "2024-10-21",
+      2837
+    ],
+    [
+      "2024-10-22",
+      2837
+    ],
+    [
+      "2024-10-23",
+      2837
+    ],
+    [
+      "2024-10-24",
+      2839
+    ],
+    [
+      "2024-10-25",
+      2840
+    ],
+    [
+      "2024-10-28",
+      2840
+    ],
+    [
+      "2024-10-29",
+      2840
+    ],
+    [
+      "2024-10-30",
+      2840
+    ],
+    [
+      "2024-10-31",
+      2841
+    ],
+    [
+      "2024-11-01",
+      2841
+    ],
+    [
+      "2024-11-04",
+      2841
+    ],
+    [
+      "2024-11-05",
+      2841
+    ],
+    [
+      "2024-11-06",
+      2841
+    ],
+    [
+      "2024-11-07",
+      2842
+    ],
+    [
+      "2024-11-08",
+      2842
+    ],
+    [
+      "2024-11-11",
+      2842
+    ],
+    [
+      "2024-11-12",
+      2842
+    ],
+    [
+      "2024-11-13",
+      2842
+    ],
+    [
+      "2024-11-14",
+      2842
+    ],
+    [
+      "2024-11-15",
+      2842
+    ],
+    [
+      "2024-11-18",
+      2842
+    ],
+    [
+      "2024-11-19",
+      2842
+    ],
+    [
+      "2024-11-20",
+      2842
+    ],
+    [
+      "2024-11-21",
+      2842
+    ],
+    [
+      "2024-11-22",
+      2843
+    ],
+    [
+      "2024-11-25",
+      2843
+    ],
+    [
+      "2024-11-26",
+      2843
+    ],
+    [
+      "2024-11-27",
+      2843
+    ],
+    [
+      "2024-11-28",
+      2843
+    ],
+    [
+      "2024-11-29",
+      2843
+    ],
+    [
+      "2024-12-02",
+      2843
+    ],
+    [
+      "2024-12-03",
+      2843
+    ],
+    [
+      "2024-12-04",
+      2844
+    ],
+    [
+      "2024-12-05",
+      2844
+    ],
+    [
+      "2024-12-06",
+      2844
+    ],
+    [
+      "2024-12-09",
+      2844
+    ],
+    [
+      "2024-12-10",
+      2844
+    ],
+    [
+      "2024-12-11",
+      2845
+    ],
+    [
+      "2024-12-12",
+      2845
+    ],
+    [
+      "2024-12-13",
+      2845
+    ],
+    [
+      "2024-12-16",
+      2845
+    ],
+    [
+      "2024-12-17",
+      2845
+    ],
+    [
+      "2024-12-18",
+      2845
+    ],
+    [
+      "2024-12-19",
+      2845
+    ],
+    [
+      "2024-12-20",
+      2847
+    ],
+    [
+      "2024-12-23",
+      2847
+    ],
+    [
+      "2024-12-24",
+      2847
+    ],
+    [
+      "2024-12-25",
+      2847
+    ],
+    [
+      "2024-12-26",
+      2847
+    ],
+    [
+      "2024-12-27",
+      2847
+    ],
+    [
+      "2024-12-30",
+      2848
+    ],
+    [
+      "2024-12-31",
+      2848
+    ],
+    [
+      "2025-01-02",
+      2848
+    ],
+    [
+      "2025-01-03",
+      2849
+    ],
+    [
+      "2025-01-06",
+      2849
+    ],
+    [
+      "2025-01-07",
+      2849
+    ],
+    [
+      "2025-01-08",
+      2849
+    ],
+    [
+      "2025-01-09",
+      2849
+    ],
+    [
+      "2025-01-10",
+      2850
+    ],
+    [
+      "2025-01-13",
+      2850
+    ],
+    [
+      "2025-01-14",
+      2850
+    ],
+    [
+      "2025-01-15",
+      2851
+    ],
+    [
+      "2025-01-16",
+      2851
+    ],
+    [
+      "2025-01-17",
+      2851
+    ],
+    [
+      "2025-01-20",
+      2851
+    ],
+    [
+      "2025-01-21",
+      2851
+    ],
+    [
+      "2025-01-22",
+      2852
+    ],
+    [
+      "2025-01-23",
+      2853
+    ],
+    [
+      "2025-01-24",
+      2853
+    ],
+    [
+      "2025-01-27",
+      2854
+    ],
+    [
+      "2025-02-05",
+      2854
+    ],
+    [
+      "2025-02-06",
+      2854
+    ],
+    [
+      "2025-02-07",
+      2854
+    ],
+    [
+      "2025-02-10",
+      2854
+    ],
+    [
+      "2025-02-11",
+      2854
+    ],
+    [
+      "2025-02-12",
+      2854
+    ],
+    [
+      "2025-02-13",
+      2854
+    ],
+    [
+      "2025-02-14",
+      2854
+    ],
+    [
+      "2025-02-17",
+      2854
+    ],
+    [
+      "2025-02-18",
+      2853
+    ],
+    [
+      "2025-02-19",
+      2853
+    ],
+    [
+      "2025-02-20",
+      2853
+    ],
+    [
+      "2025-02-21",
+      2853
+    ],
+    [
+      "2025-02-24",
+      2853
+    ],
+    [
+      "2025-02-25",
+      2853
+    ],
+    [
+      "2025-02-26",
+      2853
+    ],
+    [
+      "2025-02-27",
+      2853
+    ],
+    [
+      "2025-02-28",
+      2853
+    ],
+    [
+      "2025-03-03",
+      2854
+    ],
+    [
+      "2025-03-04",
+      2855
+    ],
+    [
+      "2025-03-05",
+      2855
+    ],
+    [
+      "2025-03-06",
+      2855
+    ],
+    [
+      "2025-03-07",
+      2855
+    ],
+    [
+      "2025-03-10",
+      2855
+    ],
+    [
+      "2025-03-11",
+      2856
+    ],
+    [
+      "2025-03-12",
+      2856
+    ],
+    [
+      "2025-03-13",
+      2856
+    ],
+    [
+      "2025-03-14",
+      2856
+    ],
+    [
+      "2025-03-17",
+      2856
+    ],
+    [
+      "2025-03-18",
+      2857
+    ],
+    [
+      "2025-03-19",
+      2858
+    ],
+    [
+      "2025-03-20",
+      2858
+    ],
+    [
+      "2025-03-21",
+      2859
+    ],
+    [
+      "2025-03-24",
+      2860
+    ],
+    [
+      "2025-03-25",
+      2860
+    ],
+    [
+      "2025-03-26",
+      2860
+    ],
+    [
+      "2025-03-27",
+      2862
+    ],
+    [
+      "2025-03-28",
+      2862
+    ],
+    [
+      "2025-03-31",
+      2862
+    ],
+    [
+      "2025-04-01",
+      2862
+    ],
+    [
+      "2025-04-02",
+      2863
+    ],
+    [
+      "2025-04-03",
+      2863
+    ],
+    [
+      "2025-04-07",
+      2863
+    ],
+    [
+      "2025-04-08",
+      2863
+    ],
+    [
+      "2025-04-09",
+      2863
+    ],
+    [
+      "2025-04-10",
+      2863
+    ],
+    [
+      "2025-04-11",
+      2864
+    ],
+    [
+      "2025-04-14",
+      2864
+    ],
+    [
+      "2025-04-15",
+      2865
+    ],
+    [
+      "2025-04-16",
+      2865
+    ],
+    [
+      "2025-04-17",
+      2866
+    ],
+    [
+      "2025-04-18",
+      2866
+    ],
+    [
+      "2025-04-21",
+      2866
+    ],
+    [
+      "2025-04-22",
+      2866
+    ],
+    [
+      "2025-04-23",
+      2866
+    ],
+    [
+      "2025-04-24",
+      2867
+    ],
+    [
+      "2025-04-25",
+      2868
+    ],
+    [
+      "2025-04-28",
+      2868
+    ],
+    [
+      "2025-04-29",
+      2868
+    ],
+    [
+      "2025-04-30",
+      2868
+    ],
+    [
+      "2025-05-06",
+      2866
+    ],
+    [
+      "2025-05-07",
+      2866
+    ],
+    [
+      "2025-05-08",
+      2866
+    ],
+    [
+      "2025-05-09",
+      2866
+    ],
+    [
+      "2025-05-12",
+      2866
+    ],
+    [
+      "2025-05-13",
+      2866
+    ],
+    [
+      "2025-05-14",
+      2866
+    ],
+    [
+      "2025-05-15",
+      2866
+    ],
+    [
+      "2025-05-16",
+      2867
+    ],
+    [
+      "2025-05-19",
+      2868
+    ],
+    [
+      "2025-05-20",
+      2868
+    ],
+    [
+      "2025-05-21",
+      2868
+    ],
+    [
+      "2025-05-22",
+      2868
+    ],
+    [
+      "2025-05-23",
+      2867
+    ],
+    [
+      "2025-05-26",
+      2867
+    ],
+    [
+      "2025-05-27",
+      2867
+    ],
+    [
+      "2025-05-28",
+      2867
+    ],
+    [
+      "2025-05-29",
+      2868
+    ],
+    [
+      "2025-05-30",
+      2867
+    ],
+    [
+      "2025-06-03",
+      2867
+    ],
+    [
+      "2025-06-04",
+      2867
+    ],
+    [
+      "2025-06-05",
+      2868
+    ],
+    [
+      "2025-06-06",
+      2868
+    ],
+    [
+      "2025-06-09",
+      2868
+    ],
+    [
+      "2025-06-10",
+      2868
+    ],
+    [
+      "2025-06-11",
+      2868
+    ],
+    [
+      "2025-06-12",
+      2868
+    ],
+    [
+      "2025-06-13",
+      2868
+    ],
+    [
+      "2025-06-16",
+      2868
+    ],
+    [
+      "2025-06-17",
+      2868
+    ],
+    [
+      "2025-06-18",
+      2868
+    ],
+    [
+      "2025-06-19",
+      2868
+    ],
+    [
+      "2025-06-20",
+      2869
+    ],
+    [
+      "2025-06-23",
+      2869
+    ],
+    [
+      "2025-06-24",
+      2869
+    ],
+    [
+      "2025-06-25",
+      2869
+    ],
+    [
+      "2025-06-26",
+      2869
+    ],
+    [
+      "2025-06-27",
+      2869
+    ],
+    [
+      "2025-06-30",
+      2868
+    ],
+    [
+      "2025-07-01",
+      2869
+    ],
+    [
+      "2025-07-02",
+      2869
+    ],
+    [
+      "2025-07-03",
+      2869
+    ],
+    [
+      "2025-07-04",
+      2869
+    ],
+    [
+      "2025-07-07",
+      2868
+    ],
+    [
+      "2025-07-08",
+      2868
+    ],
+    [
+      "2025-07-09",
+      2868
+    ],
+    [
+      "2025-07-10",
+      2869
+    ],
+    [
+      "2025-07-11",
+      2869
+    ],
+    [
+      "2025-07-14",
+      2868
+    ],
+    [
+      "2025-07-15",
+      2868
+    ],
+    [
+      "2025-07-16",
+      2868
+    ],
+    [
+      "2025-07-17",
+      2867
+    ],
+    [
+      "2025-07-18",
+      2867
+    ],
+    [
+      "2025-07-21",
+      2867
+    ],
+    [
+      "2025-07-22",
+      2866
+    ],
+    [
+      "2025-07-23",
+      2867
+    ],
+    [
+      "2025-07-24",
+      2867
+    ],
+    [
+      "2025-07-25",
+      2867
+    ],
+    [
+      "2025-07-28",
+      2867
+    ],
+    [
+      "2025-07-29",
+      2867
+    ],
+    [
+      "2025-07-30",
+      2868
+    ],
+    [
+      "2025-07-31",
+      2868
+    ],
+    [
+      "2025-08-01",
+      2868
+    ],
+    [
+      "2025-08-04",
+      2868
+    ],
+    [
+      "2025-08-05",
+      2868
+    ],
+    [
+      "2025-08-06",
+      2869
+    ],
+    [
+      "2025-08-07",
+      2869
+    ],
+    [
+      "2025-08-08",
+      2869
+    ],
+    [
+      "2025-08-11",
+      2869
+    ],
+    [
+      "2025-08-12",
+      2870
+    ],
+    [
+      "2025-08-13",
+      2870
+    ],
+    [
+      "2025-08-14",
+      2870
+    ],
+    [
+      "2025-08-15",
+      2870
+    ],
+    [
+      "2025-08-18",
+      2870
+    ],
+    [
+      "2025-08-19",
+      2870
+    ],
+    [
+      "2025-08-20",
+      2870
+    ],
+    [
+      "2025-08-21",
+      2870
+    ],
+    [
+      "2025-08-22",
+      2870
+    ],
+    [
+      "2025-08-25",
+      2870
+    ],
+    [
+      "2025-08-26",
+      2870
+    ],
+    [
+      "2025-08-27",
+      2870
+    ],
+    [
+      "2025-08-28",
+      2870
+    ],
+    [
+      "2025-08-29",
+      2870
+    ],
+    [
+      "2025-09-01",
+      2870
+    ],
+    [
+      "2025-09-02",
+      2870
+    ],
+    [
+      "2025-09-03",
+      2870
+    ],
+    [
+      "2025-09-04",
+      2870
+    ],
+    [
+      "2025-09-05",
+      2870
+    ],
+    [
+      "2025-09-08",
+      2870
+    ],
+    [
+      "2025-09-09",
+      2870
+    ],
+    [
+      "2025-09-10",
+      2871
+    ],
+    [
+      "2025-09-11",
+      2871
+    ],
+    [
+      "2025-09-12",
+      2871
+    ],
+    [
+      "2025-09-15",
+      2871
+    ],
+    [
+      "2025-09-16",
+      2871
+    ],
+    [
+      "2025-09-17",
+      2871
+    ],
+    [
+      "2025-09-18",
+      2871
+    ],
+    [
+      "2025-09-19",
+      2871
+    ],
+    [
+      "2025-09-22",
+      2871
+    ],
+    [
+      "2025-09-23",
+      2871
+    ],
+    [
+      "2025-09-24",
+      2871
+    ],
+    [
+      "2025-09-25",
+      2873
+    ],
+    [
+      "2025-09-26",
+      2874
+    ],
+    [
+      "2025-09-29",
+      2874
+    ],
+    [
+      "2025-09-30",
+      2876
+    ],
+    [
+      "2025-10-09",
+      2875
+    ],
+    [
+      "2025-10-10",
+      2875
+    ],
+    [
+      "2025-10-13",
+      2875
+    ],
+    [
+      "2025-10-14",
+      2875
+    ],
+    [
+      "2025-10-15",
+      2874
+    ],
+    [
+      "2025-10-16",
+      2874
+    ],
+    [
+      "2025-10-17",
+      2874
+    ],
+    [
+      "2025-10-20",
+      2874
+    ],
+    [
+      "2025-10-21",
+      2874
+    ],
+    [
+      "2025-10-22",
+      2875
+    ],
+    [
+      "2025-10-23",
+      2875
+    ],
+    [
+      "2025-10-24",
+      2875
+    ],
+    [
+      "2025-10-27",
+      2875
+    ],
+    [
+      "2025-10-28",
+      2875
+    ],
+    [
+      "2025-10-29",
+      2875
+    ],
+    [
+      "2025-10-30",
+      2875
+    ],
+    [
+      "2025-10-31",
+      2875
+    ],
+    [
+      "2025-11-03",
+      2875
+    ],
+    [
+      "2025-11-04",
+      2875
+    ],
+    [
+      "2025-11-05",
+      2875
+    ],
+    [
+      "2025-11-06",
+      2875
+    ],
+    [
+      "2025-11-07",
+      2875
+    ],
+    [
+      "2025-11-10",
+      2875
+    ],
+    [
+      "2025-11-11",
+      2875
+    ],
+    [
+      "2025-11-12",
+      2874
+    ],
+    [
+      "2025-11-13",
+      2874
+    ],
+    [
+      "2025-11-14",
+      2874
+    ],
+    [
+      "2025-11-17",
+      2874
+    ],
+    [
+      "2025-11-18",
+      2875
+    ],
+    [
+      "2025-11-19",
+      2875
+    ],
+    [
+      "2025-11-20",
+      2875
+    ],
+    [
+      "2025-11-21",
+      2875
+    ],
+    [
+      "2025-11-24",
+      2875
+    ],
+    [
+      "2025-11-25",
+      2876
+    ],
+    [
+      "2025-11-26",
+      2876
+    ],
+    [
+      "2025-11-27",
+      2876
+    ],
+    [
+      "2025-11-28",
+      2876
+    ],
+    [
+      "2025-12-01",
+      2876
+    ],
+    [
+      "2025-12-02",
+      2876
+    ],
+    [
+      "2025-12-03",
+      2877
+    ],
+    [
+      "2025-12-04",
+      2877
+    ],
+    [
+      "2025-12-05",
+      2877
+    ],
+    [
+      "2025-12-08",
+      2877
+    ],
+    [
+      "2025-12-09",
+      2877
+    ],
+    [
+      "2025-12-10",
+      2877
+    ],
+    [
+      "2025-12-11",
+      2877
+    ],
+    [
+      "2025-12-12",
+      2877
+    ],
+    [
+      "2025-12-15",
+      2877
+    ],
+    [
+      "2025-12-16",
+      2877
+    ],
+    [
+      "2025-12-17",
+      2877
+    ],
+    [
+      "2025-12-18",
+      2878
+    ],
+    [
+      "2025-12-19",
+      2878
+    ],
+    [
+      "2025-12-22",
+      2878
+    ],
+    [
+      "2025-12-23",
+      2880
+    ],
+    [
+      "2025-12-24",
+      2880
+    ],
+    [
+      "2025-12-25",
+      2880
+    ],
+    [
+      "2025-12-26",
+      2880
+    ],
+    [
+      "2025-12-29",
+      2880
+    ],
+    [
+      "2025-12-30",
+      2882
+    ],
+    [
+      "2025-12-31",
+      2883
+    ],
+    [
+      "2026-01-05",
+      2883
+    ],
+    [
+      "2026-01-06",
+      2883
+    ],
+    [
+      "2026-01-07",
+      2883
+    ],
+    [
+      "2026-01-08",
+      2883
+    ],
+    [
+      "2026-01-09",
+      2883
+    ],
+    [
+      "2026-01-12",
+      2883
+    ],
+    [
+      "2026-01-13",
+      2883
+    ],
+    [
+      "2026-01-14",
+      2883
+    ],
+    [
+      "2026-01-15",
+      2883
+    ],
+    [
+      "2026-01-16",
+      2883
+    ],
+    [
+      "2026-01-19",
+      2883
+    ],
+    [
+      "2026-01-20",
+      2883
+    ],
+    [
+      "2026-01-21",
+      2883
+    ],
+    [
+      "2026-01-22",
+      2883
+    ],
+    [
+      "2026-01-23",
+      2882
+    ],
+    [
+      "2026-01-26",
+      2882
+    ],
+    [
+      "2026-01-27",
+      2882
+    ],
+    [
+      "2026-01-28",
+      2882
+    ],
+    [
+      "2026-01-29",
+      2882
+    ],
+    [
+      "2026-01-30",
+      2882
+    ],
+    [
+      "2026-02-02",
+      2882
+    ],
+    [
+      "2026-02-03",
+      2883
+    ],
+    [
+      "2026-02-04",
+      2883
+    ],
+    [
+      "2026-02-05",
+      2883
+    ],
+    [
+      "2026-02-06",
+      2883
+    ],
+    [
+      "2026-02-09",
+      2883
+    ],
+    [
+      "2026-02-10",
+      2883
+    ],
+    [
+      "2026-02-11",
+      2883
+    ],
+    [
+      "2026-02-12",
+      2883
+    ],
+    [
+      "2026-02-13",
+      2883
+    ],
+    [
+      "2026-02-24",
+      2883
+    ],
+    [
+      "2026-02-25",
+      2883
+    ],
+    [
+      "2026-02-26",
+      2883
+    ],
+    [
+      "2026-02-27",
+      2883
+    ],
+    [
+      "2026-03-02",
+      2883
+    ],
+    [
+      "2026-03-03",
+      2883
+    ],
+    [
+      "2026-03-04",
+      2883
+    ],
+    [
+      "2026-03-05",
+      2883
+    ],
+    [
+      "2026-03-06",
+      2884
+    ],
+    [
+      "2026-03-09",
+      2884
+    ],
+    [
+      "2026-03-10",
+      2884
+    ],
+    [
+      "2026-03-11",
+      2884
+    ],
+    [
+      "2026-03-12",
+      2884
+    ],
+    [
+      "2026-03-13",
+      2884
+    ],
+    [
+      "2026-03-16",
+      2884
+    ],
+    [
+      "2026-03-17",
+      2884
+    ],
+    [
+      "2026-03-18",
+      2884
+    ],
+    [
+      "2026-03-19",
+      2884
+    ],
+    [
+      "2026-03-20",
+      2884
+    ],
+    [
+      "2026-03-23",
+      2884
+    ],
+    [
+      "2026-03-24",
+      2884
+    ],
+    [
+      "2026-03-25",
+      2885
+    ],
+    [
+      "2026-03-26",
+      2885
+    ],
+    [
+      "2026-03-27",
+      2885
+    ],
+    [
+      "2026-03-30",
+      2884
+    ],
+    [
+      "2026-03-31",
+      2885
+    ],
+    [
+      "2026-04-01",
+      2886
+    ],
+    [
+      "2026-04-02",
+      2886
+    ],
+    [
+      "2026-04-03",
+      2886
+    ],
+    [
+      "2026-04-07",
+      2886
+    ],
+    [
+      "2026-04-08",
+      2886
+    ],
+    [
+      "2026-04-09",
+      2886
+    ],
+    [
+      "2026-04-10",
+      2887
+    ],
+    [
+      "2026-04-13",
+      2887
+    ],
+    [
+      "2026-04-14",
+      2886
+    ],
+    [
+      "2026-04-15",
+      2886
+    ],
+    [
+      "2026-04-16",
+      2887
+    ],
+    [
+      "2026-04-17",
+      2888
+    ],
+    [
+      "2026-04-20",
+      2888
+    ],
+    [
+      "2026-04-21",
+      2889
+    ],
+    [
+      "2026-04-22",
+      2889
+    ],
+    [
+      "2026-04-23",
+      2888
+    ],
+    [
+      "2026-04-24",
+      2888
+    ],
+    [
+      "2026-04-27",
+      2888
+    ],
+    [
+      "2026-04-28",
+      2888
+    ],
+    [
+      "2026-04-29",
+      2888
+    ],
+    [
+      "2026-04-30",
+      2889
+    ],
+    [
+      "2026-05-06",
+      2889
+    ],
+    [
+      "2026-05-07",
+      2889
+    ],
+    [
+      "2026-05-08",
+      2889
+    ],
+    [
+      "2026-05-11",
+      2890
+    ],
+    [
+      "2026-05-12",
+      2890
+    ],
+    [
+      "2026-05-13",
+      2890
+    ],
+    [
+      "2026-05-14",
+      2890
+    ],
+    [
+      "2026-05-15",
+      2891
+    ],
+    [
+      "2026-05-18",
+      2892
+    ],
+    [
+      "2026-05-19",
+      2892
+    ],
+    [
+      "2026-05-20",
+      2892
+    ],
+    [
+      "2026-05-21",
+      2892
+    ],
+    [
+      "2026-05-22",
+      2893
+    ],
+    [
+      "2026-05-25",
+      2893
+    ],
+    [
+      "2026-05-26",
+      2893
+    ],
+    [
+      "2026-05-27",
+      2893
+    ],
+    [
+      "2026-05-28",
+      2893
+    ],
+    [
+      "2026-05-29",
+      2893
+    ],
+    [
+      "2026-06-01",
+      2893
+    ],
+    [
+      "2026-06-02",
+      2893
+    ],
+    [
+      "2026-06-03",
+      2893
+    ],
+    [
+      "2026-06-04",
+      2892
+    ],
+    [
+      "2026-06-05",
+      2892
+    ],
+    [
+      "2026-06-08",
+      2892
+    ],
+    [
+      "2026-06-09",
+      2893
+    ],
+    [
+      "2026-06-10",
+      2893
+    ],
+    [
+      "2026-06-11",
+      2893
+    ],
+    [
+      "2026-06-12",
+      2893
+    ],
+    [
+      "2026-06-15",
+      2893
+    ],
+    [
+      "2026-06-16",
+      2893
+    ],
+    [
+      "2026-06-17",
+      2893
+    ],
+    [
+      "2026-06-18",
+      2893
+    ],
+    [
+      "2026-06-22",
+      2893
+    ],
+    [
+      "2026-06-23",
+      2893
+    ],
+    [
+      "2026-06-24",
+      2893
+    ],
+    [
+      "2026-06-25",
+      2893
+    ],
+    [
+      "2026-06-26",
+      2894
+    ],
+    [
+      "2026-06-29",
+      2894
+    ],
+    [
+      "2026-06-30",
+      2894
+    ]
+  ],
+  "old_runner_phase_samples": [
+    {
+      "date": "2024-01-02",
+      "attempt": "production-r01",
+      "wall_seconds": 285.08204918075353,
+      "runner_phase_seconds": {
+        "compute_panel": 271.1637957924977,
+        "post_compute_validation": 10.455340531654656,
+        "startup_validation": 3.462896056473255
+      },
+      "rows": 2839,
+      "telemetry_path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/days/2024-01-02/production-r01/telemetry.json"
+    },
+    {
+      "date": "2024-07-01",
+      "attempt": "production-r02",
+      "wall_seconds": 235.16320592351258,
+      "runner_phase_seconds": {
+        "compute_panel": 222.2745385589078,
+        "post_compute_validation": 10.119722214527428,
+        "startup_validation": 2.7689291099086404
+      },
+      "rows": 2848,
+      "telemetry_path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/days/2024-07-01/production-r02/telemetry.json"
+    },
+    {
+      "date": "2024-09-27",
+      "attempt": "production-r02",
+      "wall_seconds": 402.21086035389453,
+      "runner_phase_seconds": {
+        "compute_panel": 384.2387898294255,
+        "post_compute_validation": 10.68131245020777,
+        "startup_validation": 7.29073819424957
+      },
+      "rows": 2835,
+      "telemetry_path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/days/2024-09-27/production-r02/telemetry.json"
+    },
+    {
+      "date": "2024-10-10",
+      "attempt": "production-r02",
+      "wall_seconds": 1805.459884791635,
+      "runner_phase_seconds": {
+        "compute_panel": 1777.7714473977685,
+        "post_compute_validation": 18.81105183251202,
+        "startup_validation": 8.877370311878622
+      },
+      "rows": 2835,
+      "telemetry_path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/days/2024-10-10/production-r02/telemetry.json"
+    },
+    {
+      "date": "2024-10-29",
+      "attempt": "production-r02",
+      "wall_seconds": 582.8790388219059,
+      "runner_phase_seconds": {
+        "compute_panel": 539.5625443020836,
+        "post_compute_validation": 39.223684169352055,
+        "startup_validation": 4.092793570831418
+      },
+      "rows": 2840,
+      "telemetry_path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/days/2024-10-29/production-r02/telemetry.json"
+    },
+    {
+      "date": "2024-10-30",
+      "attempt": "production-r02",
+      "wall_seconds": 1090.9643077161163,
+      "runner_phase_seconds": {
+        "compute_panel": 999.4007386062294,
+        "post_compute_validation": 55.799063933081925,
+        "startup_validation": 35.764487135224044
+      },
+      "rows": 2840,
+      "telemetry_path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/days/2024-10-30/production-r02/telemetry.json"
+    },
+    {
+      "date": "2024-11-01",
+      "attempt": "production-r02",
+      "wall_seconds": 781.9447621759027,
+      "runner_phase_seconds": {
+        "compute_panel": 732.0038965186104,
+        "post_compute_validation": 16.568773831240833,
+        "startup_validation": 33.3720788853243
+      },
+      "rows": 2841,
+      "telemetry_path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/days/2024-11-01/production-r02/telemetry.json"
+    },
+    {
+      "date": "2024-12-30",
+      "attempt": "production-r01",
+      "wall_seconds": 7927.466807776131,
+      "runner_phase_seconds": {
+        "compute_panel": 7913.310978418216,
+        "post_compute_validation": 11.408701249398291,
+        "startup_validation": 2.7470980174839497
+      },
+      "rows": 2848,
+      "telemetry_path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/days/2024-12-30/production-r01/telemetry.json"
+    },
+    {
+      "date": "2025-02-14",
+      "attempt": "production-r02",
+      "wall_seconds": 324.26537976879627,
+      "runner_phase_seconds": {
+        "compute_panel": 310.6903536375612,
+        "post_compute_validation": 10.180805657058954,
+        "startup_validation": 3.394200773909688
+      },
+      "rows": 2854,
+      "telemetry_path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/days/2025-02-14/production-r02/telemetry.json"
+    },
+    {
+      "date": "2025-02-17",
+      "attempt": "production-r02",
+      "wall_seconds": 3200.694010957144,
+      "runner_phase_seconds": {
+        "compute_panel": 3181.893852769397,
+        "post_compute_validation": 15.90166159439832,
+        "startup_validation": 2.898475402034819
+      },
+      "rows": 2854,
+      "telemetry_path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/days/2025-02-17/production-r02/telemetry.json"
+    }
+  ],
+  "limitations": [
+    "Daily timings were read from the retained hot receipt mirror and matched to run identity and COMMIT receipt hashes; not all 271 durable objects were freshly fetched in this review.",
+    "Daily support-pack bytes are a workload proxy, not raw L2 rows or a linear compute-cost model.",
+    "Size-bin medians and p90 values are descriptive historical references; summing them gives planning scenarios, not a confidence interval or a completion-time commitment.",
+    "Forecast assumes the current code and same run settings; optimization benefits, outages, freezes, repairs and final acceptance are not included.",
+    "Interrupted 2025-02-17 has no complete daily timing; its raw old-runner clock includes the 2699.984896183014-second freeze interval."
+  ]
+}

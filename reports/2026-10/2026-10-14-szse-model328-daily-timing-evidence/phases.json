@@ -1,0 +1,553 @@
+{
+  "schema": "szse-model328-timing-phase-review-v1",
+  "snapshot_utc": "2026-10-14T02:01:26.751429+00:00",
+  "business_revision": "023b2bb288030c18ffa63586d3e14539e5a927f7",
+  "samples": [
+    {
+      "date": "2024-01-02",
+      "attempt": "production-r01",
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/runs/2024-01-02/production-r01/panel_win0930_0935/shards/date=2024-01-02.telemetry.json.gz",
+      "file_sha256": "6cf4368dc92e856f19a66928b73a31dbe2aa070a15f7b77736f9f494e6d3984f",
+      "compressed_bytes": 156829505,
+      "timing_seconds": {
+        "daily_compute": 159.45538756158203,
+        "daily_extraction": 42.56314868107438,
+        "day_bucket_merge_commit": 54.65740781556815,
+        "day_callback": 65.65498848166317,
+        "day_cleanup": 0.017890961840748787,
+        "day_commit": 65.65498848166317,
+        "day_manifest_finalize": 9.03328733984381,
+        "day_preflight": 1.4740401050075889,
+        "day_result_validation": 56.598527326248586,
+        "day_universe_prepare": 0.5685342159122229,
+        "factor_sum": 2104.322905727662,
+        "shard_write": 8.846099568530917
+      },
+      "table_rows": {
+        "cancel": 1385768,
+        "order": 8004259,
+        "trade": 4279425
+      },
+      "l2_query_count": 44,
+      "available_stock_count": 2834,
+      "top_slow_stocks": [
+        {
+          "code": "002962",
+          "worker_total": 18.096898959949613,
+          "shared_artifact_build_total": 6.421385549008846,
+          "scorer_total": 9.509465062059462,
+          "aggregation_total": 1.493325486779213,
+          "order_rows": 66051,
+          "cancel_rows": 10702,
+          "trade_rows": 47847,
+          "raw_pair_count": 11055823,
+          "accepted_pair_count": 655429,
+          "pair_dispatch_total": 1.9237308111041784,
+          "pair_score_derive": 1.4569526026025414
+        },
+        {
+          "code": "002241",
+          "worker_total": 13.47464125789702,
+          "shared_artifact_build_total": 4.208446813747287,
+          "scorer_total": 7.58526723459363,
+          "aggregation_total": 1.15108513366431,
+          "order_rows": 58485,
+          "cancel_rows": 7496,
+          "trade_rows": 38842,
+          "raw_pair_count": 7306294,
+          "accepted_pair_count": 319290,
+          "pair_dispatch_total": 1.007141183130443,
+          "pair_score_derive": 0.7724164491519332
+        },
+        {
+          "code": "002682",
+          "worker_total": 13.085056182928383,
+          "shared_artifact_build_total": 5.646711292676628,
+          "scorer_total": 5.198981628753245,
+          "aggregation_total": 1.5831376807764173,
+          "order_rows": 58132,
+          "cancel_rows": 11204,
+          "trade_rows": 37233,
+          "raw_pair_count": 10315706,
+          "accepted_pair_count": 365454,
+          "pair_dispatch_total": 1.9213291304185987,
+          "pair_score_derive": 1.545202074572444
+        }
+      ]
+    },
+    {
+      "date": "2024-07-01",
+      "attempt": "production-r02",
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/runs/2024-07-01/production-r02/panel_win0930_0935/shards/date=2024-07-01.telemetry.json.gz",
+      "file_sha256": "73fd30757edcfb1a427af6673b6a1679b202a4876da3fcd6b99c9210b3b67e20",
+      "compressed_bytes": 153056168,
+      "timing_seconds": {
+        "daily_compute": 133.19020775239915,
+        "daily_extraction": 30.06997519172728,
+        "day_bucket_merge_commit": 37.85279377363622,
+        "day_callback": 47.045961185358465,
+        "day_cleanup": 0.013533305376768112,
+        "day_commit": 47.045961185358465,
+        "day_manifest_finalize": 6.1499188877642155,
+        "day_preflight": 1.4832725711166859,
+        "day_result_validation": 40.88084714021534,
+        "day_universe_prepare": 0.8835482485592365,
+        "factor_sum": 1805.334149086848,
+        "shard_write": 5.984563619829714
+      },
+      "table_rows": {
+        "cancel": 1089964,
+        "order": 6323208,
+        "trade": 3268258
+      },
+      "l2_query_count": 36,
+      "available_stock_count": 2827,
+      "top_slow_stocks": [
+        {
+          "code": "002600",
+          "worker_total": 11.444620925933123,
+          "shared_artifact_build_total": 3.912372070364654,
+          "scorer_total": 5.69977480173111,
+          "aggregation_total": 1.2717040665447712,
+          "order_rows": 60256,
+          "cancel_rows": 7241,
+          "trade_rows": 41791,
+          "raw_pair_count": 5663669,
+          "accepted_pair_count": 155782,
+          "pair_dispatch_total": 0.548777892254293,
+          "pair_score_derive": 0.3845148105174303
+        },
+        {
+          "code": "002130",
+          "worker_total": 9.33403251785785,
+          "shared_artifact_build_total": 4.021820342168212,
+          "scorer_total": 3.688967254012823,
+          "aggregation_total": 1.0716571947559714,
+          "order_rows": 44120,
+          "cancel_rows": 6241,
+          "trade_rows": 29100,
+          "raw_pair_count": 5004985,
+          "accepted_pair_count": 181700,
+          "pair_dispatch_total": 1.021763768978417,
+          "pair_score_derive": 0.822100774385035
+        },
+        {
+          "code": "000831",
+          "worker_total": 8.26847397070378,
+          "shared_artifact_build_total": 3.708495918661356,
+          "scorer_total": 3.1398571571335196,
+          "aggregation_total": 0.9252442615106702,
+          "order_rows": 37450,
+          "cancel_rows": 7134,
+          "trade_rows": 24028,
+          "raw_pair_count": 4209188,
+          "accepted_pair_count": 230621,
+          "pair_dispatch_total": 1.3037926768884063,
+          "pair_score_derive": 1.0851087849587202
+        }
+      ]
+    },
+    {
+      "date": "2024-10-10",
+      "attempt": "production-r02",
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/runs/2024-10-10/production-r02/panel_win0930_0935/shards/date=2024-10-10.telemetry.json.gz",
+      "file_sha256": "c52bf500076f5dce4e2add6963981d1006df5a7e81b3a403387526a5fc116b97",
+      "compressed_bytes": 164710022,
+      "timing_seconds": {
+        "daily_compute": 1605.3091510087252,
+        "daily_extraction": 64.6761476797983,
+        "day_bucket_merge_commit": 87.87228970229626,
+        "day_callback": 110.09818639792502,
+        "day_cleanup": 0.0166385630145669,
+        "day_commit": 110.09818639792502,
+        "day_manifest_finalize": 19.758532571606338,
+        "day_preflight": 1.4906233977526426,
+        "day_result_validation": 90.32160605676472,
+        "day_universe_prepare": 1.0893269320949912,
+        "factor_sum": 5854.044629527256,
+        "shard_write": 19.574890460819006
+      },
+      "table_rows": {
+        "cancel": 3567025,
+        "order": 15920788,
+        "trade": 8856398
+      },
+      "l2_query_count": 83,
+      "available_stock_count": 2828,
+      "top_slow_stocks": [
+        {
+          "code": "300059",
+          "worker_total": 1563.7255407106131,
+          "shared_artifact_build_total": 1357.6685439245775,
+          "scorer_total": 169.52577430568635,
+          "aggregation_total": 28.19281101692468,
+          "order_rows": 539856,
+          "cancel_rows": 180158,
+          "trade_rows": 272716,
+          "raw_pair_count": 1533212146,
+          "accepted_pair_count": 62053282,
+          "pair_dispatch_total": 1196.1911588311195,
+          "pair_score_derive": 1136.4926886791363
+        },
+        {
+          "code": "300339",
+          "worker_total": 148.43894294835627,
+          "shared_artifact_build_total": 94.06702457368374,
+          "scorer_total": 40.38123903889209,
+          "aggregation_total": 10.726107054390013,
+          "order_rows": 199853,
+          "cancel_rows": 67948,
+          "trade_rows": 110091,
+          "raw_pair_count": 184888246,
+          "accepted_pair_count": 9916384,
+          "pair_dispatch_total": 68.52260806318372,
+          "pair_score_derive": 54.6410315297544
+        },
+        {
+          "code": "000158",
+          "worker_total": 133.87439955677837,
+          "shared_artifact_build_total": 69.94462304469198,
+          "scorer_total": 51.4324988424778,
+          "aggregation_total": 9.335613951086998,
+          "order_rows": 214242,
+          "cancel_rows": 53688,
+          "trade_rows": 137973,
+          "raw_pair_count": 148940319,
+          "accepted_pair_count": 7198499,
+          "pair_dispatch_total": 43.38682518154383,
+          "pair_score_derive": 35.26114161871374
+        }
+      ]
+    },
+    {
+      "date": "2024-10-29",
+      "attempt": "production-r02",
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/runs/2024-10-29/production-r02/panel_win0930_0935/shards/date=2024-10-29.telemetry.json.gz",
+      "file_sha256": "87421da98b004ac7760deef26981a3a650db354aaa61446d15c774000df84a15",
+      "compressed_bytes": 160747271,
+      "timing_seconds": {
+        "daily_compute": 342.8509280141443,
+        "daily_extraction": 75.4958264073357,
+        "day_bucket_merge_commit": 71.73449660371989,
+        "day_callback": 92.65265179239213,
+        "day_cleanup": 0.013871882110834122,
+        "day_commit": 92.65265179239213,
+        "day_manifest_finalize": 18.675608966499567,
+        "day_preflight": 1.57344005163759,
+        "day_result_validation": 73.96048484463245,
+        "day_universe_prepare": 0.7337661236524582,
+        "factor_sum": 4643.982357697561,
+        "shard_write": 18.492153963074088
+      },
+      "table_rows": {
+        "cancel": 2623809,
+        "order": 15627509,
+        "trade": 8551158
+      },
+      "l2_query_count": 78,
+      "available_stock_count": 2834,
+      "top_slow_stocks": [
+        {
+          "code": "000158",
+          "worker_total": 329.7559926752001,
+          "shared_artifact_build_total": 249.29534367844462,
+          "scorer_total": 61.3427848899737,
+          "aggregation_total": 13.623770323581994,
+          "order_rows": 257439,
+          "cancel_rows": 65656,
+          "trade_rows": 141391,
+          "raw_pair_count": 202842186,
+          "accepted_pair_count": 16611532,
+          "pair_dispatch_total": 204.23999714944512,
+          "pair_score_derive": 184.5358936963603
+        },
+        {
+          "code": "001696",
+          "worker_total": 189.3149094255641,
+          "shared_artifact_build_total": 145.05456962250173,
+          "scorer_total": 35.417881201952696,
+          "aggregation_total": 6.244994860142469,
+          "order_rows": 161903,
+          "cancel_rows": 41104,
+          "trade_rows": 88261,
+          "raw_pair_count": 121156310,
+          "accepted_pair_count": 9133124,
+          "pair_dispatch_total": 114.25350015051663,
+          "pair_score_derive": 101.55151746049523
+        },
+        {
+          "code": "002693",
+          "worker_total": 156.36228464636952,
+          "shared_artifact_build_total": 121.07563593890518,
+          "scorer_total": 25.35172334406525,
+          "aggregation_total": 6.749947763979435,
+          "order_rows": 184091,
+          "cancel_rows": 79117,
+          "trade_rows": 68127,
+          "raw_pair_count": 86767734,
+          "accepted_pair_count": 9645530,
+          "pair_dispatch_total": 94.5789597062394,
+          "pair_score_derive": 77.93645395431668
+        }
+      ]
+    },
+    {
+      "date": "2024-12-30",
+      "attempt": "production-r01",
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/runs/2024-12-30/production-r01/panel_win0930_0935/shards/date=2024-12-30.telemetry.json.gz",
+      "file_sha256": "bbdce2812786038de5cff943b7ef5c3d44eac52a833f9f4207193645332e7273",
+      "compressed_bytes": 159528768,
+      "timing_seconds": {
+        "daily_compute": 7824.454320718534,
+        "daily_extraction": 33.5869219629094,
+        "day_bucket_merge_commit": 42.00708714034408,
+        "day_callback": 50.73360554408282,
+        "day_cleanup": 0.014022833667695522,
+        "day_commit": 50.73360554408282,
+        "day_manifest_finalize": 6.726747299544513,
+        "day_preflight": 1.5729895392432809,
+        "day_result_validation": 43.991965557448566,
+        "day_universe_prepare": 0.5596068166196346,
+        "factor_sum": 10309.296608312055,
+        "shard_write": 6.564672214910388
+      },
+      "table_rows": {
+        "cancel": 1985590,
+        "order": 11735155,
+        "trade": 6384940
+      },
+      "l2_query_count": 65,
+      "available_stock_count": 2837,
+      "top_slow_stocks": [
+        {
+          "code": "001391",
+          "worker_total": 7802.676236816682,
+          "shared_artifact_build_total": 7413.761539811268,
+          "scorer_total": 362.50192937254906,
+          "aggregation_total": 16.057151725515723,
+          "order_rows": 683615,
+          "cancel_rows": 237188,
+          "trade_rows": 332076,
+          "raw_pair_count": 2387654560,
+          "accepted_pair_count": 692866228,
+          "pair_dispatch_total": 7071.6503236358985,
+          "pair_score_derive": 6610.011687586084
+        },
+        {
+          "code": "000759",
+          "worker_total": 18.40269089769572,
+          "shared_artifact_build_total": 7.133191332221031,
+          "scorer_total": 8.80990709643811,
+          "aggregation_total": 1.6719464445486665,
+          "order_rows": 71486,
+          "cancel_rows": 14722,
+          "trade_rows": 47317,
+          "raw_pair_count": 16680045,
+          "accepted_pair_count": 790491,
+          "pair_dispatch_total": 2.430846396833658,
+          "pair_score_derive": 1.8060784619301558
+        },
+        {
+          "code": "002449",
+          "worker_total": 11.852841031737626,
+          "shared_artifact_build_total": 4.718533491715789,
+          "scorer_total": 4.960554604418576,
+          "aggregation_total": 1.443839373998344,
+          "order_rows": 58180,
+          "cancel_rows": 9641,
+          "trade_rows": 41358,
+          "raw_pair_count": 9875348,
+          "accepted_pair_count": 309557,
+          "pair_dispatch_total": 1.1040433337911963,
+          "pair_score_derive": 0.8077403595671058
+        }
+      ]
+    },
+    {
+      "date": "2025-02-14",
+      "attempt": "production-r02",
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/runs/2025-02-14/production-r02/panel_win0930_0935/shards/date=2025-02-14.telemetry.json.gz",
+      "file_sha256": "9843cab64faa685848dfee8955d90ce2c36ba380ee2a473d0d6e964cf17c5ed2",
+      "compressed_bytes": 158445418,
+      "timing_seconds": {
+        "daily_compute": 225.4249719735235,
+        "daily_extraction": 35.77247106004506,
+        "day_bucket_merge_commit": 42.02751321066171,
+        "day_callback": 49.892200630158186,
+        "day_cleanup": 0.018698656000196934,
+        "day_commit": 49.892200630158186,
+        "day_manifest_finalize": 5.880547900684178,
+        "day_preflight": 1.513449054211378,
+        "day_result_validation": 43.989804703742266,
+        "day_universe_prepare": 0.6450614416971803,
+        "factor_sum": 3125.4841320393607,
+        "shard_write": 5.693291927687824
+      },
+      "table_rows": {
+        "cancel": 1964977,
+        "order": 12527307,
+        "trade": 6786894
+      },
+      "l2_query_count": 66,
+      "available_stock_count": 2849,
+      "top_slow_stocks": [
+        {
+          "code": "300251",
+          "worker_total": 130.9458650276065,
+          "shared_artifact_build_total": 85.15123276785016,
+          "scorer_total": 36.76516549941152,
+          "aggregation_total": 5.669650706462562,
+          "order_rows": 209100,
+          "cancel_rows": 73377,
+          "trade_rows": 97354,
+          "raw_pair_count": 192260902,
+          "accepted_pair_count": 13415640,
+          "pair_dispatch_total": 54.48108744621277,
+          "pair_score_derive": 42.968664364889264
+        },
+        {
+          "code": "002261",
+          "worker_total": 101.43129773903638,
+          "shared_artifact_build_total": 60.84184139594436,
+          "scorer_total": 34.033169792965055,
+          "aggregation_total": 4.334223126992583,
+          "order_rows": 186053,
+          "cancel_rows": 41219,
+          "trade_rows": 109696,
+          "raw_pair_count": 116136774,
+          "accepted_pair_count": 7245851,
+          "pair_dispatch_total": 43.66299559734762,
+          "pair_score_derive": 36.972271484322846
+        },
+        {
+          "code": "002031",
+          "worker_total": 70.87292354274541,
+          "shared_artifact_build_total": 23.561544055119157,
+          "scorer_total": 42.924836170859635,
+          "aggregation_total": 2.975064916536212,
+          "order_rows": 143052,
+          "cancel_rows": 18190,
+          "trade_rows": 107184,
+          "raw_pair_count": 47152970,
+          "accepted_pair_count": 1973344,
+          "pair_dispatch_total": 10.94167364295572,
+          "pair_score_derive": 9.381731567904353
+        }
+      ]
+    },
+    {
+      "date": "2025-02-17",
+      "attempt": "production-r02",
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/runs/2025-02-17/production-r02/panel_win0930_0935/shards/date=2025-02-17.telemetry.json.gz",
+      "file_sha256": "9b8441b06b5ae8c6ca249d23381f4fea939f19eff7399f0f87a82a92dc8c2d6e",
+      "compressed_bytes": 159882222,
+      "timing_seconds": {
+        "daily_compute": 3092.396139186807,
+        "daily_extraction": 2873.2716134898365,
+        "day_bucket_merge_commit": 46.53682121820748,
+        "day_callback": 55.481567066162825,
+        "day_cleanup": 0.013063871301710606,
+        "day_commit": 55.481567066162825,
+        "day_manifest_finalize": 7.180587491951883,
+        "day_preflight": 1.4516034815460443,
+        "day_result_validation": 48.2869027974084,
+        "day_universe_prepare": 0.4745024321600795,
+        "factor_sum": 3886.4587686797604,
+        "shard_write": 7.018996534869075
+      },
+      "table_rows": {
+        "cancel": 2397232,
+        "order": 14757963,
+        "trade": 8287419
+      },
+      "l2_query_count": 78,
+      "available_stock_count": 2852,
+      "top_slow_stocks": [
+        {
+          "code": "300251",
+          "worker_total": 199.01007946487516,
+          "shared_artifact_build_total": 137.23396614007652,
+          "scorer_total": 51.520393882878125,
+          "aggregation_total": 6.462465899065137,
+          "order_rows": 245843,
+          "cancel_rows": 74865,
+          "trade_rows": 146415,
+          "raw_pair_count": 253935498,
+          "accepted_pair_count": 17528582,
+          "pair_dispatch_total": 96.93060594238341,
+          "pair_score_derive": 82.65355585329235
+        },
+        {
+          "code": "002261",
+          "worker_total": 192.33202431816608,
+          "shared_artifact_build_total": 110.69476678222418,
+          "scorer_total": 74.58930878620595,
+          "aggregation_total": 4.765547858551145,
+          "order_rows": 222441,
+          "cancel_rows": 32646,
+          "trade_rows": 159560,
+          "raw_pair_count": 93869103,
+          "accepted_pair_count": 6702371,
+          "pair_dispatch_total": 75.94975811056793,
+          "pair_score_derive": 71.43355233129114
+        },
+        {
+          "code": "002031",
+          "worker_total": 106.68797922320664,
+          "shared_artifact_build_total": 68.99658009130508,
+          "scorer_total": 29.11202095542103,
+          "aggregation_total": 5.948716010898352,
+          "order_rows": 185841,
+          "cancel_rows": 54006,
+          "trade_rows": 95301,
+          "raw_pair_count": 134539427,
+          "accepted_pair_count": 5830622,
+          "pair_dispatch_total": 47.013327322900295,
+          "pair_score_derive": 35.623467669822276
+        }
+      ]
+    }
+  ],
+  "additional_order_audit_wall_times": [
+    {
+      "date": "2024-10-29",
+      "order_audits": [
+        {
+          "verification_wall_seconds": 120.65263829100877,
+          "component_count": 256
+        }
+      ]
+    },
+    {
+      "date": "2024-10-30",
+      "order_audits": [
+        {
+          "verification_wall_seconds": 51.9076320566237,
+          "component_count": 256
+        }
+      ]
+    },
+    {
+      "date": "2025-02-14",
+      "order_audits": [
+        {
+          "verification_wall_seconds": 15.001854481175542,
+          "component_count": 256
+        }
+      ]
+    }
+  ],
+  "partial_day_freeze": {
+    "date": "2025-02-17",
+    "freeze_seconds": 2699.984896183014,
+    "old_runner_raw_seconds": 3200.694010957144,
+    "old_runner_active_estimate_seconds": 500.7091147741303,
+    "complete_daily_seconds": null
+  },
+  "interpretation": [
+    "Scheduler daily_compute and daily_extraction may overlap, and both include an overlapping freeze; they must not be added as disjoint phases.",
+    "pair_score_derive is a measured subphase of pair dispatch and shared preparation; it must not be added again to those parent totals.",
+    "The post-old-runner residual includes further acceptance, artifact and receipt publication, auxiliary sources, merge and other controller work; it is not wholly attributable to upload.",
+    "The 2025-02-17 old-runner timing includes the full scheduled freeze; it is not a completed daily result."
+  ]
+}
