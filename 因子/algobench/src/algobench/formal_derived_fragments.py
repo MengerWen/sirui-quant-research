@@ -579,6 +579,7 @@ def write_derived_fragment(
     try:
         persisted = table.replace_schema_metadata(schema_metadata)
         if suffix == ".arrow":
+            persisted = _audit_string_dictionaries(persisted).unify_dictionaries()
             # 日桶才做 Parquet 编码；中间文件保留完整 Arrow 列和空值位图。
             options = ipc.IpcWriteOptions(compression=pa.Codec("zstd", compression_level=1), use_threads=False)
             with pa.OSFile(str(temporary), "wb") as stream:
@@ -592,15 +593,30 @@ def write_derived_fragment(
     return descriptor
 
 
-def read_derived_fragment(path: str | Path) -> pa.Table:
+def _audit_string_dictionaries(table):
+    for position, field in enumerate(table.schema):
+        if pa.types.is_string(field.type) or pa.types.is_large_string(field.type):
+            encoded = table.column(position).dictionary_encode()
+            table = table.set_column(position, pa.field(field.name, encoded.type,
+                nullable=field.nullable, metadata=field.metadata), encoded)
+    return table
+
+
+def read_derived_fragment(path: str | Path, *, dictionary_strings=False) -> pa.Table:
     """Read complete owned IPC fragments and compatible Parquet fragments."""
     source = Path(path)
     if source.suffix == ".arrow":
         with pa.OSFile(str(source), "rb") as stream:
-            return ipc.open_file(stream, options=ipc.IpcReadOptions(use_threads=False)).read_all()
-    if source.suffix == ".parquet":
-        return pq.ParquetFile(source).read(use_threads=False)
-    raise ValueError(f"unsupported derived fragment format: {source.suffix!r}")
+            table = ipc.open_file(stream, options=ipc.IpcReadOptions(use_threads=False)).read_all()
+    elif source.suffix == ".parquet":
+        table = pq.ParquetFile(source).read(use_threads=False)
+    else:
+        raise ValueError(f"unsupported derived fragment format: {source.suffix!r}")
+    if dictionary_strings:
+        return _audit_string_dictionaries(table)
+    fields = [pa.field(field.name, field.type.value_type if pa.types.is_dictionary(field.type) else field.type,
+                       nullable=field.nullable, metadata=field.metadata) for field in table.schema]
+    return table.cast(pa.schema(fields, metadata=table.schema.metadata))
 
 
 def remove_owned_fragment(

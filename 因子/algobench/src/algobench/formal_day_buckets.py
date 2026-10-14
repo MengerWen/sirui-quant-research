@@ -257,7 +257,7 @@ def merge_day_fragments(
             fail_after_components
         ):
             raise RuntimeError("synthetic day bucket write failure")
-        tables = [read_derived_fragment(value.path) for value in values]
+        tables = [read_derived_fragment(value.path, dictionary_strings=kind in RAW_BANK_AUDIT_SCHEMAS) for value in values]
         expected_rows = sum(value.row_count for value in values)
         table = (
             pa.concat_tables(tables, promote_options="default")
@@ -291,7 +291,7 @@ def merge_day_fragments(
             )
         staged = staged_root / relative
         staged.parent.mkdir(parents=True, exist_ok=True)
-        pq.write_table(table, staged, compression="zstd")
+        pq.write_table(table, staged, compression="zstd", store_schema=kind not in RAW_BANK_AUDIT_SCHEMAS)
         encoded_bytes = staged.stat().st_size
         encoded = perf_counter()
         timings = dict(fragment_read_concat_seconds=read_finished-started,

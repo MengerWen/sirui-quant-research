@@ -41,6 +41,10 @@
 
 老库收尾复用 `resolve_day_manifest` 的清单 SHA 校验和 `ObjectPublication.stage_verified` 的有界持久回读。日面板 SHA 从已验证的日清单取得，同一清单同时用于面板检查与因子状态检查；本地模式沿用原 Parquet 读取。2025-11-18 完整实测的收尾检查为 9.47 秒，当前对象发布后仍经过挂载读取，需消除新对象阴性缓存造成的失败，并避免重复展开同一日清单。
 
+派生审计暂存复用 `write_derived_fragment`、`read_derived_fragment` 和 `merge_day_fragments`。日桶读入拼接累计约 250 CPU 墙钟秒，最长单桶 23.35 秒；原 IPC 在 zstd 解压后展开每行重复的股票、日期和规格字符串。对已有原始审计 schema 中的股票、日期和规格等字符串列采用 Arrow 字典编码，公共默认读取还原原逻辑 schema，日桶发布消费字典缓冲并保持 Parquet 的原逻辑字符串类型。完整列、行序、空值、科学指纹、持久回读与独立审计均保留；收益以完整日复测判定。
+
+日遥测编码复用 `formal_exactness.EXACTNESS_IDENTITY_SCHEMA_VERSION` 和 `identities_sha256` 的规范 JSON 哈希，以及日桶 metadata 的 SHA 引用、校验和旧格式兼容规则。实际日遥测中 88,908 个科学身份仅有 19 种结构头，重复头共 98,581,605 字节；每股还重复完整的冻结特征依赖清单。新增公共日清单编码模块只在持久边界汇集这两类内容，读入口校验引用并还原独立的原字典，全部科学 SHA、列序、dtype 和未知值保持。原日桶 entry 池未覆盖该遥测树，不能直接复用其 entry 专用接口。
+
 响应审计按当前股票实际出现的 factor/side 归约。持久组件的字典可包含其他股票的规格，摘要保留正计数组，验证仅处理非空组，确保不同 pandas 分组后端下仍只核验当前股票的正分数证据及空表。
 
 审计字符串复用 Arrow 字典缓冲和 `formal_exactness._hashable_series` 已有的唯一 token 哈希。4939318 行的独立响应组件 profile 中值指纹累计 11.37 秒，字符串类型检查产生 39517952 次 Python 调用；原生读取及转换仅约 1.76 秒。派生证据准备和持久回读均保留字符串列的原生缓冲，v1 dtype 和缺失 token 遵循部署 pandas 的原读取，空值、字典顺序、Unicode、分块与原始列序精确保持。Parquet 持久 schema 和全部公式验证不变。

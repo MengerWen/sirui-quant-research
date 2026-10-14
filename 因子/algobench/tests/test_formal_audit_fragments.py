@@ -51,6 +51,29 @@ def fragment(root, kind, table, run_id="audit"):
 
 
 @pytest.mark.parametrize("kind", list(RAW_BANK_AUDIT_SCHEMAS))
+def test_daily_audit_keeps_logical_strings_across_distinct_ipc_dictionaries_and_legacy(tmp_path, kind):
+    table = audit_table(kind)
+    first = pa.concat_tables([table, table.slice(0, 0), table.take(pa.array([4, 3, 2, 1, 0]))])
+    source = fragment(tmp_path / "hot", kind, first, "dictionary")
+    native = read_derived_fragment(source.path, dictionary_strings=True)
+    strings = [field.name for field in first.schema if pa.types.is_string(field.type)]
+    assert strings and all(pa.types.is_dictionary(native[name].type) for name in strings)
+    assert native.num_rows == first.num_rows
+    second = audit_table(kind, "000002")
+    legacy_source = write_derived_fragment(tmp_path / "hot", run_id="legacy", kind=kind, date=DAY,
+        code="000002", table=second, schema_version=f"{kind}_v1", logical_fingerprint="legacy")
+    legacy_path = Path(legacy_source.path).with_suffix(".parquet")
+    pq.write_table(second, legacy_path)
+    merge_day_fragments([source, replace(legacy_source, path=str(legacy_path))], output_root=tmp_path / "out",
+        scratch_root=tmp_path / "hot", date=DAY, bucket_count=1)
+    for code, expected in (("000001", first), ("000002", second)):
+        recovered, _ = read_day_bucket_table(tmp_path / "out", kind=kind, date=DAY, code=code)
+        assert recovered.schema.remove_metadata().equals(expected.schema.remove_metadata())
+        assert recovered.equals(expected, check_metadata=False)
+        assert frame_exactness_identity(recovered.to_pandas()) == frame_exactness_identity(expected.to_pandas())
+
+
+@pytest.mark.parametrize("kind", list(RAW_BANK_AUDIT_SCHEMAS))
 @pytest.mark.parametrize("empty", [False, True])
 def test_complete_audit_ipc_and_parquet_fragments_publish_identical_values(tmp_path, kind, empty):
     table = audit_table(kind)
