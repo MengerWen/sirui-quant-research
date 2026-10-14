@@ -126,5 +126,33 @@ class CleanupBoundaries(unittest.TestCase):
                 m.verify_archive(archive, {"sha256/data": {"bytes": 4, "sha256": hashlib.sha256(b"wrong").hexdigest()}})
 
 
+
+    @unittest.skipUnless(os.name == "posix" and shutil.which("zstd"), "Linux zstd archive")
+    def test_validation_publication_failure_preserves_verified_hot_files(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            root, evidence, work = base / "hot", base / "evidence", base / "work"
+            (root / "factor-bank").mkdir(parents=True)
+            (root / "factor-bank/hot-staging-violation.json").write_text(
+                json.dumps({"reason": "hot_staging_byte_limit"}))
+            (root / "unique.arrow").write_bytes(b"unique research")
+            evidence.mkdir()
+            class Publications:
+                def upload(self, local, key):
+                    if key.endswith("hot-validation.json"):
+                        raise RuntimeError("quota for validation record")
+                    return dict(key=key, bytes=Path(local).stat().st_size, sha256=m.digest(local))
+                def hash(self, value, destination=None):
+                    if destination:
+                        shutil.copyfile(work / "hot-files.tar.zst", destination)
+                    return value
+            with patch.object(m, "HOT", (root,)), patch.object(m, "EVIDENCE", evidence), \
+                    patch.object(m, "WORK", work), patch.object(m, "no_references"), \
+                    patch.object(m, "retained_hot_parquets"):
+                with self.assertRaises(RuntimeError):
+                    m.archive_hot(Publications())
+            self.assertEqual((root / "unique.arrow").read_bytes(), b"unique research")
+            self.assertTrue((evidence / "hot-validation.json").exists())
+
 if __name__ == "__main__":
     unittest.main()

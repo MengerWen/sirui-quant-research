@@ -434,6 +434,11 @@ def archive_hot(objects):
         result = dict(started_utc=utc(), publication=publication, checked_members=checked_members,
                       removed=[], complete=False, allocated_bytes=0)
         save(EVIDENCE / "hot-receipt.json", result)
+        validation = dict(archive=archived, manifest=publication['hot-manifest.json'],
+                          restore=publication[restore.name], checked_members=checked_members,
+                          manifest_sha256=digest(EVIDENCE / 'hot-manifest.json'))
+        save(EVIDENCE / 'hot-validation.json', validation)
+        objects.upload(EVIDENCE / 'hot-validation.json', ARCHIVE_PREFIX + 'hot-validation.json')
         for root, record in zip(roots, records, strict=True):
             verify_tree(root, record)
             shutil.rmtree(root)
