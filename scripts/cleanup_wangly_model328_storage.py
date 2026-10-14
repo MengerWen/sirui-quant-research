@@ -34,6 +34,7 @@ IDE = Path("/home/wangly/.vscode-server/cli/servers/Stable-07f806f999227108933c2
 KEEP_IDE = (IDE.parent / "Stable-7baac39ec3ca969dab74ac12c097f6a486e46593",
             IDE.parent / "Stable-2a59476c9bfcb90b3ddc372c36762471b7dfad1c")
 METADATA = REPO / "reports/2026-10/2026-10-14-wangly-storage-audit-evidence/duplicate-metadata.json.gz"
+WORKERS = 2
 
 
 def utc():
@@ -113,7 +114,7 @@ def verify_tree(root, record):
     root_guard(root)
     if tree_snapshot(root) != plain_snapshot(record):
         raise ValueError("tree changed after inventory")
-    with ThreadPoolExecutor(max_workers=16) as pool:
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         list(pool.map(verify_row, record["files"]))
     no_references([root])
 
@@ -227,7 +228,7 @@ def dedup_plan(objects):
             raise ValueError("same-etag objects have different full content")
         return dict(source=source, targets=targets)
     verified = []
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         for group in pool.map(verify, groups):
             verified.append(group)
             if len(verified) % 25 == 0:
@@ -252,7 +253,7 @@ def dedup_apply(objects, record):
             object_key(row["key"], target=True)
             if objects.hash(row)["sha256"] != source["sha256"]:
                 raise ValueError("target and retained source differ")
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         list(pool.map(verify, record["groups"]))
     restore = [dict(key=r["key"], bytes=r["bytes"], sha256=r["sha256"],
                     retained_key=g["source"]["key"], retained_sha256=g["source"]["sha256"])
@@ -292,7 +293,7 @@ def remove_ide():
         raise ValueError("current or rollback IDE missing")
     no_references([IDE])
     record = tree_snapshot(IDE)
-    with ThreadPoolExecutor(max_workers=16) as pool:
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         hashes = list(pool.map(lambda r: digest(r["path"]), record["files"]))
     for row, sha in zip(record["files"], hashes, strict=True):
         row["sha256"] = sha
@@ -333,7 +334,7 @@ def retained_hot_parquets(objects, records):
         if source["sha256"] != row["sha256"]:
             return
         row["retained_source"] = source
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         list(pool.map(verify, rows))
 
 
@@ -378,7 +379,7 @@ def archive_hot(objects):
         if failure.get("reason") != "hot_staging_byte_limit":
             raise ValueError("failed-run evidence changed")
     rows = [row for record in records for row in record["files"]]
-    with ThreadPoolExecutor(max_workers=16) as pool:
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         for row, sha in zip(rows, pool.map(lambda r: digest(r["path"]), rows), strict=True):
             row["sha256"] = sha
     progress("hot_hashed", files=len(rows), bytes=sum(r["bytes"] for r in rows))
@@ -398,7 +399,7 @@ def archive_hot(objects):
         raise ValueError("recovery archive needs fresh task files")
     WORK.mkdir(mode=0o700, parents=True, exist_ok=True)
     with archive.open("xb") as output:
-        process = subprocess.Popen(["zstd", "-T8", "-1", "-q", "-c"], stdin=subprocess.PIPE,
+        process = subprocess.Popen(["zstd", "-T2", "-1", "-q", "-c"], stdin=subprocess.PIPE,
                                    stdout=output, stderr=subprocess.DEVNULL)
         try:
             with tarfile.open(fileobj=process.stdin, mode="w|") as bundle:
@@ -428,7 +429,7 @@ def archive_hot(objects):
         for root, record in zip(roots, records, strict=True):
             verify_tree(root, record)
         unique = {r["retained_source"]["key"]: r["retained_source"] for r in rows if "retained_source" in r}
-        with ThreadPoolExecutor(max_workers=4) as pool:
+        with ThreadPoolExecutor(max_workers=WORKERS) as pool:
             list(pool.map(objects.hash, unique.values()))
         result = dict(started_utc=utc(), publication=publication, checked_members=checked_members,
                       removed=[], complete=False, allocated_bytes=0)
