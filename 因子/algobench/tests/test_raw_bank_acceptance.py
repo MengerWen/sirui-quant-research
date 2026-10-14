@@ -43,6 +43,61 @@ def test_acceptance_binds_diagnostics_path_hash_and_launch_compression(tmp_path,
         factor_diagnostics_identity(tmp_path, date, record, compression=compression)
 
 
+@pytest.mark.parametrize("corrupt", [False, True])
+def test_object_diagnostics_verify_gzip_identity_without_mount_visibility(tmp_path, corrupt):
+    import gzip, hashlib, json
+    from build_open5m_raw_bank_acceptance import factor_diagnostics_identity
+    from algobench.paths import formal_panel_telemetry_path
+    date = "2025-11-18"
+    root = tmp_path / "mount/output"
+    manifest = dict(date=date, factor_window_token="win_0930_0935", status="success")
+    path = formal_panel_telemetry_path(root, date, window_token=manifest["factor_window_token"]).with_suffix(".json.gz")
+    payload = gzip.compress(json.dumps(manifest).encode(), mtime=0)
+    digest = hashlib.sha256(payload).hexdigest()
+    record = dict(date=date, manifest_reference=dict(path=str(path), sha256=digest, compression="gzip"))
+    class Publisher:
+        def stage_verified(self, remote, local, *, expected_sha256, maximum_bytes):
+            assert Path(remote) == path and expected_sha256 == digest
+            assert maximum_bytes == 512 * 1024**2
+            local.write_bytes(payload + b"corrupt" if corrupt else payload)
+    assert not path.exists()
+    if corrupt:
+        with pytest.raises(ValueError, match="hash differs"):
+            factor_diagnostics_identity(root, date, record, compression="gzip", object_publication=Publisher(), staging_root=tmp_path / "hot")
+    else:
+        actual, identity = factor_diagnostics_identity(root, date, record, compression="gzip", object_publication=Publisher(), staging_root=tmp_path / "hot")
+        assert actual == manifest
+        assert identity == dict(date=date, path=str(path), file_sha256=digest, compression="gzip")
+    assert not path.exists()
+
+
+def test_old_acceptance_reads_authoritative_control_records_before_contract_checks(tmp_path):
+    from build_open5m_raw_bank_acceptance import build
+    root = tmp_path / "unseen/output"
+    calls = []
+    class Publisher:
+        def read_json(self, path):
+            calls.append(Path(path).name)
+            return {"feature_manifest": "result" if Path(path).name == "result.json" else "config"}
+    with pytest.raises(ValueError, match="feature manifest differs"):
+        build(root, object_publication=Publisher(), audit_staging_root=tmp_path / "hot")
+    assert calls == ["result.json", "effective_config.json"]
+    assert not root.exists()
+
+
+def test_raw_run_resume_uses_authoritative_object_identity(tmp_path):
+    from run_open5m_raw_bank import bind_run_identity
+    identity = dict(runtime_content_sha256="fixed", dates=["2025-11-18"])
+    class Publisher:
+        def read_json(self, path, *, optional):
+            assert optional and Path(path).name == "run_identity.json"
+            return identity
+    publication = dict(object_publication=Publisher(), staging_root=tmp_path / "hot")
+    bind_run_identity(tmp_path / "unseen", identity, resume=True, publication=publication)
+    with pytest.raises(ValueError, match="identity differs"):
+        bind_run_identity(tmp_path / "unseen", {**identity, "runtime_content_sha256":"other"}, resume=True, publication=publication)
+
+
 def sample():
     return (dict(passed=True, business_revision="rev", full_factor_bank_benchmark=True,
                  runner_body_300s_pass=True),

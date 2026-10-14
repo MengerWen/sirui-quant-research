@@ -3,8 +3,10 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
@@ -81,8 +83,8 @@ def panel_invariants(frame, stock_telemetry=None):
     return rows
 
 
-def factor_diagnostics_identity(root, date, record, *, compression=None):
-    manifest = resolve_day_manifest(record)
+def factor_diagnostics_identity(root, date, record, *, compression=None, object_publication=None, staging_root=None):
+    manifest = resolve_day_manifest(record, object_publication=object_publication, staging_root=staging_root)
     path = formal_panel_telemetry_path(root, date, window_token=manifest["factor_window_token"])
     if compression == "gzip":
         path = path.with_suffix(path.suffix + ".gz")
@@ -90,24 +92,29 @@ def factor_diagnostics_identity(root, date, record, *, compression=None):
         raise ValueError("unsupported committed factor diagnostics compression")
     reference = record.get("manifest_reference")
     if reference is not None:
-        if reference.get("compression") != compression or Path(reference["path"]).resolve() != path.resolve():
+        locate = lambda value: Path(os.path.abspath(value)) if object_publication else Path(value).resolve()
+        if reference.get("compression") != compression or locate(reference["path"]) != locate(path):
             raise ValueError("committed factor diagnostics path or compression differs from the launch identity")
-        identity = dict(date=date, path=str(path.resolve()), file_sha256=reference["sha256"])
+        identity = dict(date=date, path=str(locate(path)), file_sha256=reference["sha256"])
         if compression is not None:
             identity["compression"] = compression
     else:
         if compression is not None:
             raise ValueError("compressed factor diagnostics require a bound file reference")
-        if identities_sha256(json.loads(path.read_text())) != identities_sha256(manifest):
+        value = object_publication.read_json(path) if object_publication else json.loads(path.read_text())
+        if identities_sha256(value) != identities_sha256(manifest):
             raise ValueError("committed factor diagnostics differ from the result manifest")
-        identity = dict(date=date, **file_identity(path))
+        identity = dict(date=date, **(dict(path=str(Path(os.path.abspath(path))), file_sha256=object_publication.readback_sha256(path))
+                                    if object_publication else file_identity(path)))
     return manifest, identity
 
 
 def build(root, *, active_scope_resources=None, audit_workers=1, object_publication=None, audit_staging_root=None):
-    root = Path(root).resolve()
-    result = json.loads((root / "result.json").read_text())
-    config = json.loads((root / "effective_config.json").read_text())
+    root = Path(os.path.abspath(root)) if object_publication else Path(root).resolve()
+    read_json = object_publication.read_json if object_publication else lambda path: json.loads(Path(path).read_text())
+    identity_file = (lambda path: dict(path=os.path.abspath(path), file_sha256=object_publication.readback_sha256(path))) if object_publication else file_identity
+    result = read_json(root / "result.json")
+    config = read_json(root / "effective_config.json")
     if result.get("feature_manifest") != config.get("feature_manifest"):
         raise ValueError("result feature manifest differs from resolved launch identity")
     feature = config.get("feature_manifest")
@@ -166,9 +173,18 @@ def build(root, *, active_scope_resources=None, audit_workers=1, object_publicat
     accounting, stages, label_files, invariants, manifest_files, order_audits = [], [], [], [], [], []
     for record in files:
         path = Path(record["path"])
-        if file_identity(path)["file_sha256"] != record["sha256"]:
-            raise ValueError(f"factor shard hash mismatch: {path}")
-        frame = pq.read_table(path).to_pandas()
+        if object_publication:
+            if audit_staging_root is None:
+                raise ValueError("object factor acceptance requires owned local readback staging")
+            Path(audit_staging_root).mkdir(parents=True, exist_ok=True)
+            with TemporaryDirectory(prefix="factor-shard-readback-", dir=audit_staging_root) as temporary:
+                local = Path(temporary) / path.name
+                object_publication.stage_verified(path, local, expected_sha256=record["sha256"], maximum_bytes=64 * 1024**2)
+                frame = pq.read_table(local).to_pandas()
+        else:
+            if file_identity(path)["file_sha256"] != record["sha256"]:
+                raise ValueError(f"factor shard hash mismatch: {path}")
+            frame = pq.read_table(path).to_pandas()
         if feature:
             if any(name in frame.columns for name in load_feature_manifest(feature["path"])["excluded_old_columns"]):
                 raise ValueError("factor shard includes excluded model outputs")
@@ -176,7 +192,8 @@ def build(root, *, active_scope_resources=None, audit_workers=1, object_publicat
         if len(days) != 1 or days[0] not in manifests:
             raise ValueError("invalid shard date identity")
         manifest, manifest_identity = factor_diagnostics_identity(root, days[0], manifests[days[0]],
-            compression=config.get("day_manifest_compression"))
+            compression=config.get("day_manifest_compression"), object_publication=object_publication,
+            staging_root=audit_staging_root)
         manifest_files.append(manifest_identity)
         codes = sorted(frame["code"].astype(str).str.zfill(6))
         if codes != manifest["expected_codes"] or frame.duplicated(["date", "code"]).any():
@@ -228,10 +245,10 @@ def build(root, *, active_scope_resources=None, audit_workers=1, object_publicat
             label_files.append(dict(date=days[0], **label_file,
                 manifest=file_identity(label_manifest_path), valid_label_counts=label_manifest["valid_label_counts"]))
     complete = Path(result["complete_manifest_path"])
-    if not complete.is_file():
+    complete_data = object_publication.read_json(complete, optional=True) if object_publication else read_json(complete) if complete.is_file() else None
+    if complete_data is None:
         raise ValueError("complete multiwindow manifest is absent")
-    acceptance["complete_manifest"] = file_identity(complete)
-    complete_data = json.loads(complete.read_text())
+    acceptance["complete_manifest"] = identity_file(complete)
     if result.get("labels_built"):
         family = config["window_config"]["label_family_id"]
         label_state = complete_data["labels"][family]
@@ -250,7 +267,7 @@ def build(root, *, active_scope_resources=None, audit_workers=1, object_publicat
         with publication_staging(root / (name + ".parquet"), object_publication=object_publication,
                                  staging_root=audit_staging_root) as local:
             pd.DataFrame(values).to_parquet(local, index=False)
-    acceptance["panel_invariants"] = file_identity(root / "panel_invariants.parquet")
+    acceptance["panel_invariants"] = identity_file(root / "panel_invariants.parquet")
     atomic_write_json(root / "FACTOR_BANK_RESULT.json", acceptance,
                       object_publication=object_publication, staging_root=audit_staging_root)
     return acceptance

@@ -3415,13 +3415,24 @@ def run_formal_panel(
     )
 
 
-def resolve_day_manifest(record: Mapping[str, object]) -> Mapping[str, object]:
+def resolve_day_manifest(record: Mapping[str, object], *, object_publication=None, staging_root=None) -> Mapping[str, object]:
     """Read a committed day manifest and verify its bound content identity."""
     if "manifest_reference" not in record:
         return record
     reference = record["manifest_reference"]
     path = Path(reference["path"])
-    payload = path.read_bytes()
+    if object_publication is None:
+        payload = path.read_bytes()
+    else:
+        from tempfile import TemporaryDirectory
+        if staging_root is None:
+            raise ValueError("object day manifest requires owned local readback staging")
+        Path(staging_root).mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(prefix="day-manifest-readback-", dir=staging_root) as temporary:
+            local = Path(temporary) / path.name
+            object_publication.stage_verified(path, local, expected_sha256=reference["sha256"],
+                                              maximum_bytes=512 * 1024**2)
+            payload = local.read_bytes()
     if hashlib.sha256(payload).hexdigest() != reference["sha256"]:
         raise ValueError("committed day manifest hash differs from its reference")
     if reference.get("compression") == "gzip":

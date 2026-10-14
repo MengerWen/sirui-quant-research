@@ -59,10 +59,12 @@ def write_control_json(args, path, payload):
 
 def bind_run_identity(root, identity, *, resume, publication=None):
     path = root / "run_identity.json"
-    if path.exists():
+    publisher = (publication or {}).get("object_publication")
+    current = publisher.read_json(path, optional=True) if publisher else json.loads(path.read_text()) if path.exists() else None
+    if current is not None:
         if not resume:
             raise ValueError("existing factor run requires --resume")
-        if json.loads(path.read_text(encoding="utf-8")) != identity:
+        if current != identity:
             raise ValueError("factor resume input, parameter or registry identity differs")
     elif resume:
         raise ValueError("factor resume requires an existing run identity")

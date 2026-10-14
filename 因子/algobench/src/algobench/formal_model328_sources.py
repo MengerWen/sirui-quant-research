@@ -26,6 +26,16 @@ sys.path.insert(0, str(ROOT / "scripts"))
 DIRECTORIES = dict(old="old256", cancel_buy="cancel-buy24", cancel_sell="cancel-sell24", depth="depth24")
 
 
+def source_panel_frame(store, artifact, *, columns=None):
+    if store.publisher:
+        with TemporaryDirectory(prefix="source-panel-", dir=store.hot_root) as temporary:
+            local = Path(temporary) / "factors.parquet"
+            store.publisher.stage_verified(artifact["path"], local,
+                expected_sha256=artifact["sha256"], maximum_bytes=64 * 1024**2)
+            return pd.read_parquet(local, columns=columns)
+    return pd.read_parquet(artifact["path"], columns=columns)
+
+
 def resource_settings(resources):
     from snapshot.scheduler import ResourceQuota, SchedulerSettings
     if (resources.get("schema_version") != "szse-model328-resources-v1" or resources.get("cpu_cores") != 16 or
@@ -245,14 +255,14 @@ class ModelSources:
         if not acceptance["passed"] or len(acceptance["factor_files"]) != 1:
             raise SourceFailure("old256 source failed complete scientific acceptance")
         columns = list(source_columns(self.manifest, "old"))
-        panel = pd.read_parquet(acceptance["factor_files"][0]["path"], columns=["date", "code", *columns]).sort_values("code").reset_index(drop=True)
+        panel = source_panel_frame(store, acceptance["factor_files"][0], columns=["date", "code", *columns]).sort_values("code").reset_index(drop=True)
         validate_source_keys(panel, day, self.codes(day), columns)
         # The complete acceptance binds order audits, state/context projections and all raw-bank manifests.
-        acceptance_hash = sha256_file(root / "FACTOR_BANK_RESULT.json")
+        acceptance_hash = store.publisher.readback_sha256(root / "FACTOR_BANK_RESULT.json") if store.publisher else sha256_file(root / "FACTOR_BANK_RESULT.json")
         audit = pd.DataFrame([dict(date=day, code=code, acceptance_path=str(root / "FACTOR_BANK_RESULT.json"),
                                   acceptance_sha256=acceptance_hash) for code in panel.code])
         return publish_source(store, day, "old", attempt, panel, audit, acceptance,
-                              json.loads((root / "result.json").read_text()), self.resources)
+                              store.publisher.read_json(root / "result.json") if store.publisher else json.loads((root / "result.json").read_text()), self.resources)
 
     def submit_shared_sources(self, pool, day, attempt, store, resources):
         pending = getattr(self, "pending_auxiliary", {})
@@ -319,14 +329,7 @@ class ModelSources:
             receipt = store.load(day, source)
             if receipt is None: raise SourceFailure("328-column merge requires all four accepted sources")
             artifact = next(item for item in receipt["artifacts"] if item["role"] == "panel")
-            if store.publisher:
-                with TemporaryDirectory(prefix="source-panel-", dir=store.hot_root) as temporary:
-                    local = Path(temporary) / "factors.parquet"
-                    store.publisher.stage_verified(artifact["path"], local,
-                        expected_sha256=artifact["sha256"], maximum_bytes=64 * 1024**2)
-                    frame = pd.read_parquet(local)
-            else:
-                frame = pd.read_parquet(artifact["path"])
+            frame = source_panel_frame(store, artifact)
             columns = list(source_columns(self.manifest, source))
             validate_source_keys(frame, day, codes, columns)
             mapping = {item["original_column"]: item["model_column"] for item in self.manifest["features"] if item["source"] == source}
