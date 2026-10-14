@@ -78,6 +78,50 @@ def test_component_paths_are_relative_and_cannot_escape_root(tmp_path: Path, new
         generation.component_path("../escape.parquet", new_object=new_object)
 
 
+@pytest.mark.parametrize("fault", [None, "inventory", "hash", "size"])
+def test_object_generation_commits_verified_bytes_without_generation_mount_metadata(tmp_path, monkeypatch, fault):
+    import hashlib
+    from algobench.prescreen_runtime import ObjectPublication, publish_file
+    mount, staging = tmp_path / "mount", tmp_path / "staging"
+    publisher = ObjectPublication(str(mount), "company/bucket")
+    objects = {}
+    monkeypatch.setattr(ObjectPublication, "upload", lambda self, source, target:
+        objects.__setitem__(self.target(target), source.read_bytes()))
+    monkeypatch.setattr(ObjectPublication, "readback_sha256", lambda self, target:
+        hashlib.sha256(objects[self.target(target)]).hexdigest())
+    monkeypatch.setattr(ObjectPublication, "read_json", lambda self, target:
+        json.loads(objects[self.target(target)]))
+    for name in ("resolve", "mkdir", "stat", "is_file"):
+        original = getattr(Path, name)
+        def local_only(path, *args, _original=original, **kwargs):
+            if path == mount or mount in path.parents:
+                raise AssertionError("object generations must use the verified object namespace")
+            return _original(path, *args, **kwargs)
+        monkeypatch.setattr(Path, name, local_only)
+    generation = begin_artifact_generation(mount / "day", object_publication=publisher, staging_root=staging)
+    target = generation.component_path("kind/bucket.parquet", new_object=True)
+    source = tmp_path / "component.parquet"
+    source.write_bytes(b"verified component")
+    digest = publish_file(source, target, object_publication=publisher)
+    component = ArtifactComponent("kind", "kind/bucket.parquet", 3, source.stat().st_size)
+    verified = {"kind": dict(sha256=digest, byte_size=component.byte_size)}
+    if fault == "inventory": verified = {}
+    if fault == "hash": verified["kind"]["sha256"] = "0" * 64
+    if fault == "size": verified["kind"]["byte_size"] += 1
+    arguments = dict(artifact_schema_version="object_artifact_v1", components=[component],
+        metadata=dict(component_file_sha256={"kind": digest}), verified_components=verified)
+    if fault:
+        with pytest.raises(ValueError):
+            generation.commit(**arguments)
+        assert publisher.target(mount / "day/manifest.json") not in objects
+    else:
+        manifest = generation.commit(**arguments)
+        assert resolve_artifact_components(mount / "day", expected_artifact_schema="object_artifact_v1",
+            object_publication=publisher) == {"kind": target}
+        assert publisher.read_json(manifest)["components"][0]["byte_size"] == component.byte_size
+        assert not list(staging.rglob("*.json"))
+
+
 def test_manifest_schema_mismatch_fails_closed(tmp_path: Path) -> None:
     generation = begin_artifact_generation(tmp_path)
     generation.commit(

@@ -17,7 +17,7 @@ def _verify_order_audit_component(job):
     from .formal_raw_bank_startup import file_identity
 
     started = perf_counter()
-    kind, name, path, digest, entries, stocks, day, publisher, staging_root, byte_limit = job
+    kind, name, path, digest, entries, stocks, day, publisher, staging_root, byte_limit, expected_size = job
     staged = Path(staging_root) / (name + ".parquet") if staging_root else None
     try:
         if staged is not None:
@@ -28,6 +28,8 @@ def _verify_order_audit_component(job):
                 raise ValueError("published bucket content differs from its readback hash")
             source = path
             size = Path(path).stat().st_size
+        if expected_size is not None and size != expected_size:
+            raise ValueError("published bucket byte size differs from committed metadata")
         readback = perf_counter()
         frame = pq.ParquetFile(source).read(use_threads=False).to_pandas(use_threads=False)
         decoded = perf_counter()
@@ -81,10 +83,13 @@ def verify_published_order_audits(output_root, manifest, *, workers=1, object_pu
         staging_root.mkdir(parents=True, exist_ok=False)
     started = perf_counter()
     root = formal_day_bucket_root(output_root, manifest["date"], window_token=manifest["factor_window_token"])
-    bucket_manifest = json.loads((root / "manifest.json").read_text())
+    bucket_manifest = (object_publication.read_json(root / "manifest.json") if object_publication else
+        json.loads((root / "manifest.json").read_text()))
     entries = bucket_manifest["metadata"]["entries"]
-    components = resolve_artifact_components(root, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION)
+    components = resolve_artifact_components(root, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION,
+        object_publication=object_publication)
     published_hashes = bucket_manifest["metadata"].get("component_file_sha256")
+    component_sizes = {row["name"]: row["byte_size"] for row in bucket_manifest["components"]}
     if published_hashes is not None and set(published_hashes) != set(components):
         raise ValueError("published bucket hash inventory differs from components")
     if staging_root and published_hashes is None:
@@ -101,7 +106,8 @@ def verify_published_order_audits(output_root, manifest, *, workers=1, object_pu
         selected = {code: entry for code, entry in entries[kind].items() if entry["bucket"] == bucket}
         evidence = {code: {fields[kind]: stocks[code][fields[kind]]} for code in selected if code in stocks}
         jobs.append((kind, name, path, published_hashes[name] if published_hashes else None,
-                     selected, evidence, manifest["date"], object_publication, staging_root, maximum_component_bytes))
+                     selected, evidence, manifest["date"], object_publication, staging_root, maximum_component_bytes,
+                     component_sizes[name] if object_publication else None))
     if workers == 1:
         results = list(map(_verify_order_audit_component, jobs))
     else:
@@ -132,7 +138,10 @@ def verify_published_order_audits(output_root, manifest, *, workers=1, object_pu
                 if expected:
                     raise ValueError("an available stock has an empty required order audit")
         totals[kind] = total
-    return dict(date=manifest["date"], row_counts=totals, manifest=file_identity(root / "manifest.json"),
+    manifest_identity = (dict(path=str(root / "manifest.json"),
+        file_sha256=object_publication.readback_sha256(root / "manifest.json")) if object_publication else
+        file_identity(root / "manifest.json"))
+    return dict(date=manifest["date"], row_counts=totals, manifest=manifest_identity,
                 verification_workers=workers, verification_wall_seconds=perf_counter()-started,
                 component_timings={row["name"]: {key: value for key, value in row.items() if key not in {"seen", "kind", "name"}}
                                    for row in results})

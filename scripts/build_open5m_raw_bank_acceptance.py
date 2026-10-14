@@ -183,7 +183,8 @@ def build(root, *, active_scope_resources=None, audit_workers=1, object_publicat
             raise ValueError("factor stock-day universe is incomplete")
         if not manifest.get("raw_bank_audit_required") or not day_bucket_committed(root,
             date=days[0], codes=codes, required_kinds=tuple(RAW_BANK_AUDIT_SCHEMAS),
-            bucket_count=manifest["derived_bucket_count"], window_token=manifest["factor_window_token"]):
+            bucket_count=manifest["derived_bucket_count"], window_token=manifest["factor_window_token"],
+            object_publication=object_publication):
             raise ValueError("raw-bank order attribution or complete F40 matching edges are missing")
         order_audits.append(verify_published_order_audits(root, manifest, workers=audit_workers,
             object_publication=object_publication,

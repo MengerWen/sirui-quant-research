@@ -417,10 +417,12 @@ def test_direct_day_publication_does_not_cache_absent_object_leaves(short_tmp_pa
         return original_resolve(path, *args, **kwargs)
     def upload(self, source, target):
         self.target(target)
+        target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
     monkeypatch.setattr(Path, "resolve", checked_resolve)
     monkeypatch.setattr(ObjectPublication, "upload", upload)
     monkeypatch.setattr(ObjectPublication, "readback_sha256", lambda self, path: sha256(path))
+    monkeypatch.setattr(ObjectPublication, "read_json", lambda self, path: json.loads(Path(path).read_text()))
     commit = merge_day_fragments(fragments, output_root=output, scratch_root=scratch,
         date=DAY, object_publication=publisher, publication_workers=4)
     assert commit.manifest_path.exists()

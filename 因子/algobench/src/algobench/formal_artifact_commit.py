@@ -6,6 +6,7 @@ from dataclasses import asdict, dataclass
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 from typing import Mapping, Sequence
 from uuid import uuid4
@@ -29,9 +30,9 @@ def _relative_path(value: str, *, label: str) -> Path:
     return path
 
 
-def _under(root: Path, relative: Path, *, label: str) -> Path:
-    resolved_root = root.resolve()
-    resolved = (root / relative).resolve()
+def _under(root: Path, relative: Path, *, label: str, namespace: bool = False) -> Path:
+    resolved_root = Path(os.path.abspath(root)) if namespace else root.resolve()
+    resolved = Path(os.path.abspath(root / relative)) if namespace else (root / relative).resolve()
     try:
         resolved.relative_to(resolved_root)
     except ValueError as exc:
@@ -77,9 +78,13 @@ class ArtifactGeneration:
     artifact_root: Path
     generation_id: str
     generation_root: Path
+    object_publication: object = None
+    staging_root: Path | None = None
 
     def component_path(self, name: str, *, new_object: bool = False) -> Path:
         relative = _relative_path(name, label="component path")
+        if self.object_publication is not None:
+            return _under(self.generation_root, relative, label="component path", namespace=True)
         if new_object:
             parent = _under(self.generation_root, relative.parent, label="component parent")
             parent.mkdir(parents=True, exist_ok=True)
@@ -96,11 +101,16 @@ class ArtifactGeneration:
         artifact_schema_version: str,
         components: Sequence[ArtifactComponent],
         metadata: Mapping[str, object],
+        verified_components: Mapping[str, Mapping[str, object]] | None = None,
     ) -> Path:
         if not str(artifact_schema_version).strip():
             raise ValueError("artifact_schema_version must be non-empty")
         if not isinstance(metadata, Mapping):
             raise TypeError("metadata must be a mapping")
+        direct = self.object_publication is not None
+        if direct and (verified_components is None or
+                       set(verified_components) != {component.name for component in components}):
+            raise ValueError("object commit requires complete verified component identities")
         names: set[str] = set()
         paths: set[str] = set()
         component_rows: list[dict[str, object]] = []
@@ -122,10 +132,21 @@ class ArtifactGeneration:
                     label="component relative_path",
                 ),
                 label="component relative_path",
+                namespace=direct,
             )
-            if not path.is_file():
-                raise FileNotFoundError(path)
-            actual_size = int(path.stat().st_size)
+            if direct:
+                verified = verified_components[component.name]
+                digest = verified.get("sha256")
+                if (not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest) or
+                        metadata.get("component_file_sha256", {}).get(component.name) != digest):
+                    raise ValueError("object component readback hash differs from manifest")
+                actual_size = verified.get("byte_size")
+                if type(actual_size) is not int or actual_size < 0:
+                    raise ValueError("verified component byte size is invalid")
+            else:
+                if not path.is_file():
+                    raise FileNotFoundError(path)
+                actual_size = int(path.stat().st_size)
             if actual_size != component.byte_size:
                 raise ValueError(
                     f"component byte size mismatch for {component.name}: "
@@ -139,6 +160,12 @@ class ArtifactGeneration:
             "components": component_rows,
             "metadata": dict(metadata),
         }
+        if direct:
+            from .prescreen_runtime import publish_file
+            local = _atomic_write_json(self.staging_root / "manifest.json", payload)
+            manifest = self.artifact_root / "manifest.json"
+            publish_file(local, manifest, object_publication=self.object_publication, remove_source=True)
+            return manifest
         manifest = _atomic_write_json(self.artifact_root / "manifest.json", payload)
         try:
             (self.generation_root / _COMMITTED_MARKER).write_text(
@@ -152,7 +179,19 @@ class ArtifactGeneration:
         return manifest
 
 
-def begin_artifact_generation(root: str | Path) -> ArtifactGeneration:
+def begin_artifact_generation(root: str | Path, *, object_publication=None,
+                              staging_root: str | Path | None = None) -> ArtifactGeneration:
+    if object_publication is not None:
+        if staging_root is None:
+            raise ValueError("object generation requires local manifest staging")
+        artifact_root = Path(os.path.abspath(Path(root).expanduser()))
+        object_publication.target(artifact_root / "manifest.json")
+        local = Path(staging_root).expanduser().resolve()
+        if local == artifact_root or artifact_root in local.parents or local in artifact_root.parents:
+            raise ValueError("object generation staging must be disjoint from durable objects")
+        generation_id = uuid4().hex[:12]
+        return ArtifactGeneration(artifact_root, generation_id,
+            artifact_root / "generations" / generation_id, object_publication, local / generation_id)
     artifact_root = Path(root).expanduser().resolve()
     generations = artifact_root / "generations"
     generations.mkdir(parents=True, exist_ok=True)
@@ -166,8 +205,13 @@ def begin_artifact_generation(root: str | Path) -> ArtifactGeneration:
     )
 
 
-def _read_manifest(root: Path) -> dict[str, object]:
+def _read_manifest(root: Path, *, object_publication=None) -> dict[str, object]:
     manifest_path = root / "manifest.json"
+    if object_publication is not None:
+        payload = object_publication.read_json(manifest_path)
+        if not isinstance(payload, dict):
+            raise ValueError("artifact commit manifest must be an object")
+        return payload
     if not manifest_path.is_file():
         raise FileNotFoundError(f"no committed manifest at {manifest_path}")
     try:
@@ -184,12 +228,14 @@ def resolve_artifact_components(
     *,
     expected_artifact_schema: str | None = None,
     legacy_components: Mapping[str, str] | None = None,
+    object_publication=None,
 ) -> Mapping[str, Path]:
-    source = Path(root).expanduser().resolve()
-    if source.is_file():
+    direct = object_publication is not None
+    source = Path(os.path.abspath(Path(root).expanduser())) if direct else Path(root).expanduser().resolve()
+    if not direct and source.is_file():
         return {"data": source}
     manifest_path = source / "manifest.json"
-    if not manifest_path.is_file() and legacy_components is not None:
+    if not direct and not manifest_path.is_file() and legacy_components is not None:
         resolved: dict[str, Path] = {}
         for name, relative_text in legacy_components.items():
             if not name:
@@ -204,7 +250,7 @@ def resolve_artifact_components(
             resolved[str(name)] = path
         return resolved
 
-    payload = _read_manifest(source)
+    payload = _read_manifest(source, object_publication=object_publication)
     if payload.get("commit_schema_version") != COMMIT_SCHEMA_VERSION:
         raise ValueError("unsupported artifact commit schema")
     artifact_schema = payload.get("artifact_schema_version")
@@ -231,6 +277,7 @@ def resolve_artifact_components(
         source / "generations",
         generation_relative,
         label="generation_id",
+        namespace=direct,
     )
     rows = payload.get("components")
     if not isinstance(rows, list):
@@ -249,18 +296,24 @@ def resolve_artifact_components(
             relative_text,
             label=f"component {name}",
         )
-        path = _under(generation_root, relative, label=f"component {name}")
-        if not path.is_file():
+        path = _under(generation_root, relative, label=f"component {name}", namespace=direct)
+        if not direct and not path.is_file():
             raise FileNotFoundError(path)
         byte_size = row.get("byte_size")
         if (
             isinstance(byte_size, bool)
             or not isinstance(byte_size, int)
             or byte_size < 0
-            or int(path.stat().st_size) != byte_size
+            or (not direct and int(path.stat().st_size) != byte_size)
         ):
             raise ValueError(f"component byte size mismatch for {name}")
         resolved_components[name] = path
+    if direct:
+        hashes = payload.get("metadata", {}).get("component_file_sha256", {})
+        if (set(hashes) != set(resolved_components) or
+                any(not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value)
+                    for value in hashes.values())):
+            raise ValueError("object manifest requires complete component content hashes")
     return resolved_components
 
 

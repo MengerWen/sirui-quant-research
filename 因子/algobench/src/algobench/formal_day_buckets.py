@@ -192,7 +192,8 @@ def merge_day_fragments(
         day,
         window_token=window_token,
     )
-    generation = begin_artifact_generation(root)
+    generation = begin_artifact_generation(root, object_publication=object_publication,
+        staging_root=scratch / "day-bucket-publication" if object_publication else None)
     components: list[ArtifactComponent] = []
     selected_kinds = tuple(sorted({fragment.kind for fragment in ordered}))
     entries: dict[str, dict[str, object]] = {
@@ -325,6 +326,8 @@ def merge_day_fragments(
                     for component, digest, _ in published},
                 "entries": entries,
             },
+            verified_components={component.name: dict(byte_size=component.byte_size, sha256=digest)
+                for component, digest, _ in published} if object_publication else None,
         )
     except BaseException:
         # Preserve the exact owned generation and all fragments for diagnosis.
@@ -409,6 +412,7 @@ def day_bucket_committed(
     required_kinds: Sequence[str],
     bucket_count: int,
     window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
+    object_publication=None,
 ) -> bool:
     try:
         root = formal_day_bucket_root(
@@ -416,9 +420,8 @@ def day_bucket_committed(
             date,
             window_token=window_token,
         )
-        manifest = json.loads(
-            (root / "manifest.json").read_text(encoding="utf-8")
-        )
+        manifest = (object_publication.read_json(root / "manifest.json") if object_publication else
+            json.loads((root / "manifest.json").read_text(encoding="utf-8")))
         metadata = manifest["metadata"]
         if (
             manifest.get("artifact_schema_version")
@@ -434,7 +437,7 @@ def day_bucket_committed(
             if set(entries.get(kind, {})) != expected:
                 return False
         resolve_artifact_components(
-            root, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION
+            root, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION, object_publication=object_publication
         )
     except (FileNotFoundError, KeyError, OSError, TypeError, ValueError):
         return False
