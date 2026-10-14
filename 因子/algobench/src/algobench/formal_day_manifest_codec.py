@@ -35,14 +35,12 @@ def pack_day_manifest(value):
             result = {}
             for name, item in node.items():
                 if name == "feature_scope" and isinstance(item, dict):
-                    key = item.get("feature_manifest_sha256")
-                    cached = scope_cache.get(key)
-                    if cached is not None and cached[0] == item:
-                        digest = cached[1]
-                    else:
+                    key = id(item)
+                    digest = scope_cache.get(key)
+                    if digest is None:
                         digest = identities_sha256(item)
                         scopes.setdefault(digest, item)
-                        scope_cache[key] = (item, digest)
+                        scope_cache[key] = digest
                     result[name] = {SCOPE_REF: digest}
                 else:
                     result[name] = pack(item)

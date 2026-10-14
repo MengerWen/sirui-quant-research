@@ -77,3 +77,12 @@ def test_changed_feature_scope_is_bound_separately_to_its_full_content():
     assert identities_sha256(restore_day_manifest(packed)) == identities_sha256(value)
     with pytest.raises(ValueError, match="already contains"):
         pack_day_manifest(packed)
+
+
+def test_feature_scope_pool_preserves_signed_zero_in_equal_python_dicts():
+    value = example()
+    value["stock_proxy_bank_telemetry"][0]["feature_scope"]["scale"] = 0.
+    value["stock_proxy_bank_telemetry"][1]["feature_scope"]["scale"] = -0.
+    packed = pack_day_manifest(value)
+    assert len(packed[POOL_KEY]["feature_scopes"]) == 2
+    assert identities_sha256(restore_day_manifest(packed)) == identities_sha256(value)
