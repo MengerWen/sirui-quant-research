@@ -12,6 +12,19 @@
         "book_sha256": "eb797dda5c7b96e94606c20e4de33a87eb1d3dc08c1fa8a32c50c2299142ec37"
       },
       "verification": "forward_stock and empty_stat AST plus FIELDS exactly equal; matcher, native events and book source bytes unchanged; real-stock end-to-end exactness is recorded in the performance evidence"
+    },
+    {
+      "reference_revision": "57e5a2207761828a976e5f8b6b50259b41c7f5d9",
+      "runner_sha256": "ecae241302bd973d624efdba8f8df44ca9217aa889b7157ed0de99f8cb9e8d68",
+      "reader_sha256": "6954029cea2d2473a435b883101b9aa2080ab2ff2e853ab7b1b42b22eb97464c",
+      "contract": {
+        "kernel_sha256": "ff65dfdc8d5a08c127d54eb5f53259920d4a707d35fa31f3b1cb976a356d7a38",
+        "matcher_sha256": "9b059ee0a356912d6277c33e1f8e93fe26de51c46324b269441a4627b992dd77",
+        "events_sha256": "c74d6b4763ed56424f7d058d3e248422a538af07df3707ed01b519605a52992d",
+        "book_sha256": "eb797dda5c7b96e94606c20e4de33a87eb1d3dc08c1fa8a32c50c2299142ec37"
+      },
+      "verification": "forward_stock and empty_stat AST plus FIELDS unchanged; prepared matching prefix sums and price bisects preserve the complete legacy Match contract for all feasible types; native event and book bytes unchanged",
+      "legacy_matcher_sha256": "a670f5bf915edc0db6a99379569b51e5c9634dc0711368e0c7cf6ef804e803b8"
     }
   ]
 }

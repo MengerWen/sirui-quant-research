@@ -19,6 +19,7 @@
 |snapshot.scheduler.DailyScheduler|真实查询计划、消费者、字节预算及就绪回收；当前入口会生成 pandas RawDaySlice|复用预算和就绪回收方式；本任务的已保存 Arrow 页使用独立有界描述符队列，避免新增取数或重建查询计划|
 |sse_original_v2_forward.forward_stock、forward_scenarios、SSEOrderBook|已有整数统计、20 抽样及未识别类型边界；股票内因果序列|函数主体保持一致；身份同时绑定这些函数和事件规范化/盘口依赖|
 |sse_original_v2_replay.stage_inputs、models.estimate_page_path|源哈希、完整本地副本与持久页回退|复用后只解码每个输入页一次，生成共享只读 Arrow 缓存|
+|sse_order_validation.match_order、Match|七种类型的撮合、保护限价、成交/挂余/撤余与逐档消耗；既有规则及撮合测试|保留完整参考实现及 Match 契约。为同一盘口的多次抽样增加精确前缀量和价格索引，原函数每次抽样均扫描/复制所有档位，无法共享已验证状态；随机盘口、5 档边界、空盘和超过 int64 的累计量差分验收|
 
 在独立临时目录以真实已完成股票比较固定参考版本与新版本，覆盖 1/4/8/16 进程，计入哈希、读页、索引、IPC、计算、汇总、压缩、发布回读及收尾；所有整数统计、分母、未知状态和异常位置精确相同。CPU 用 scope 累计 CPU 秒除有效墙钟测量，不能用工作进程个数替代。闭合股票在读入原始表之前跳过；完整日期保留原汇总和明细哈希。不得新增 SQL 或重新拟合。
 

@@ -2,6 +2,8 @@
 from __future__ import annotations
 from dataclasses import dataclass
 from collections import Counter
+from bisect import bisect_left,bisect_right
+from itertools import accumulate
 import numpy as np
 from scipy.stats import rankdata
 from .sse_order_research import FEATURES,TYPES,decode_types
@@ -69,6 +71,55 @@ def match_order(side,kind,quantity,prices,depth,*,limit=None,protection=None,own
     return Match(executed,residual,int(rest_price) if residual else None,remaining-residual,tuple(consumed),exhausted)
 
 
+class PreparedMatchingDepth:
+    """Validate a pre-arrival book once and match repeated draws by exact prefix sums."""
+    def __init__(self,side,prices,depth):
+        if side not in ('B','S'):raise ValueError('invalid original order')
+        self.sign=1 if side=='B' else -1
+        if len(prices)!=len(depth) or any(q<=0 for q in depth):raise ValueError('invalid pre-arrival depth')
+        self.prices=tuple(int(p) for p in prices)
+        self.depth=tuple(int(q) for q in depth)
+        self.signed=tuple(self.sign*p for p in self.prices)
+        if any(a>=b for a,b in zip(self.signed,self.signed[1:])):raise ValueError('opposite levels out of price priority')
+        # Python integers preserve exact quantity arithmetic beyond int64 totals.
+        self.cumulative=tuple(accumulate(self.depth))
+
+    def match(self,kind,quantity,*,limit=None,protection=None,own_best=None):
+        if quantity<=0:raise ValueError('invalid original order')
+        sign=self.sign;prices=self.prices
+        if kind=='own_best':
+            if own_best is not None and protection is not None and sign*(own_best-protection)>0:
+                return Match(0,0,None,quantity,(),0)
+            return Match(0,quantity if own_best is not None else 0,own_best,quantity if own_best is None else 0,(),0)
+        if kind=='opposite_best':
+            if not prices:return Match(0,0,None,quantity,(),0)
+            limit=prices[0]
+            if protection is not None and sign*(limit-protection)>0:return Match(0,0,None,quantity,(),0)
+        if kind not in ('L','five_ioc','five_to_limit','opposite_best','all_ioc','fill_or_kill'):raise ValueError('unknown matching type')
+        if kind=='L' and limit is None:raise ValueError('limit order requires a price')
+        boundary=limit if kind in ('L','opposite_best') else protection
+        maximum=5 if kind in ('five_ioc','five_to_limit') else len(prices)
+        levels=min(maximum,len(prices),bisect_right(self.signed,sign*boundary) if boundary is not None else len(prices))
+        executed=min(quantity,self.cumulative[levels-1] if levels else 0)
+        remaining=quantity-executed
+        if kind=='fill_or_kill' and remaining:return Match(0,0,None,quantity,(),0)
+        consumed=[]
+        if executed:
+            stop=bisect_left(self.cumulative,executed,0,levels)+1
+            prior=0
+            for j in range(stop):
+                amount=min(executed-prior,self.depth[j])
+                consumed.append((prices[j],int(amount)));prior+=amount
+        exhausted=bisect_right(self.cumulative,executed,0,levels)
+        rest_price=None
+        if remaining and kind in ('L','opposite_best'):rest_price=limit
+        if remaining and kind=='five_to_limit':
+            rest_price=consumed[-1][0] if consumed else own_best
+            if rest_price is not None and protection is not None and sign*(rest_price-protection)>0:rest_price=None
+        residual=remaining if rest_price is not None else 0
+        return Match(executed,residual,int(rest_price) if residual else None,remaining-residual,tuple(consumed),exhausted)
+
+
 def auc(y,p):
     y=np.asarray(y,bool);p=np.asarray(p,float)
     positive=int(y.sum());negative=len(y)-positive
@@ -124,7 +175,7 @@ def forward_scenarios(record,prices,depth,actual_consumed):
     """
     actual=(int(record.executed),int(record.residual_qty),
             int(record.residual_price) if record.residual_qty else None,tuple(actual_consumed))
-    outcomes=[];cache={};outcome_cache={}
+    outcomes=[];cache={};outcome_cache={};prepared=None
     protection=max(record.worst_price,record.residual_price) if record.side=='B' else min(
         v for v in (record.worst_price,record.residual_price) if v>=0) if max(record.worst_price,record.residual_price)>=0 else None
     if protection is not None and protection<0:protection=None
@@ -138,7 +189,8 @@ def forward_scenarios(record,prices,depth,actual_consumed):
             if kind=='L' and int(p)<0:continue
             key=(kind,int(q),int(p),protection)
             if key not in cache:
-                cache[key]=match_order(record.side,kind,int(q),prices,depth,limit=int(p) if kind=='L' else None,
+                if prepared is None:prepared=PreparedMatchingDepth(record.side,prices,depth)
+                cache[key]=prepared.match(kind,int(q),limit=int(p) if kind=='L' else None,
                     protection=protection,own_best=int(record.own_best) if record.own_best>=0 else None)
             candidates.append(cache[key])
         exact=[(m.executed,m.residual,m.residual_price,m.consumed)==actual for m in candidates]

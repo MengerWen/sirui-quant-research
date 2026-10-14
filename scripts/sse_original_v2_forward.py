@@ -206,7 +206,7 @@ def forward_identities(entry,models):
             if previous['contract']!=contract:continue
             compatible.add(hashlib.sha256(json.dumps(dict(input=entry,estimates=models,
                 runner=previous['runner_sha256'],local_reader=previous['reader_sha256'],
-                matcher=previous['contract']['matcher_sha256']),sort_keys=True).encode()).hexdigest())
+                matcher=previous.get('legacy_matcher_sha256',previous['contract']['matcher_sha256'])),sort_keys=True).encode()).hexdigest())
     return identity,compatible
 
 

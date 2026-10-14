@@ -10,6 +10,7 @@ from pathlib import Path
 import pstats
 import subprocess
 import types
+from functools import lru_cache
 from time import perf_counter
 from sse_stage1_common import sha,write
 from sse_original_v2_inputs import ROOT,save_payload
@@ -17,6 +18,28 @@ import sse_original_v2_forward as current
 
 REFERENCE='57e5a2207761828a976e5f8b6b50259b41c7f5d9'
 BASE=Path('/tmp/wenjie-sse-original-v2-20261013')
+
+
+@lru_cache(maxsize=1)
+def reference_runner():
+    repo=Path(current.__file__).parents[1]
+    validation=types.ModuleType('_sse_forward_validation_reference')
+    source=subprocess.check_output(['git','show',REFERENCE+':因子/algobench/src/algobench/sse_order_validation.py'],cwd=repo)
+    validation.__package__='algobench'
+    import sys
+    sys.modules[validation.__name__]=validation
+    exec(compile(source,str(repo/'因子/algobench/src/algobench/sse_order_validation.py'),'exec'),validation.__dict__)
+    runner=types.ModuleType('_sse_forward_benchmark_reference')
+    runner.__file__=current.__file__
+    source=subprocess.check_output(['git','show',REFERENCE+':scripts/sse_original_v2_forward.py'],cwd=repo)
+    exec(compile(source,runner.__file__,'exec'),runner.__dict__)
+    runner.forward_scenarios=validation.forward_scenarios
+    runner.scientific_stock=runner.forward_stock
+    return runner
+
+
+def reference_stock(payload):
+    return reference_runner().scientific_stock(payload)
 
 
 def scope_cpu():
@@ -42,12 +65,8 @@ def run(day,workers,backend,stocks,output,*,profile=False):
     selected=[names[j*(len(names)-1)//(stocks-1)] for j in range(stocks)] if stocks>1 else names[:1]
     runner=current
     if backend=='reference':
-        runner=types.ModuleType('_sse_forward_benchmark_reference')
-        runner.__file__=current.__file__
-        source=subprocess.check_output(['git','show',REFERENCE+':scripts/sse_original_v2_forward.py'],cwd=Path(current.__file__).parents[1])
-        exec(compile(source,runner.__file__,'exec'),runner.__dict__)
-        # The scientific kernel is AST-identical and importable by spawned workers.
-        runner.forward_stock=current.forward_stock
+        runner=reference_runner()
+        runner.forward_stock=reference_stock
     original_stage=current.stage_inputs
     if backend=='reference':
         source=subprocess.check_output(['git','show',REFERENCE+':scripts/sse_original_v2_replay.py'],cwd=Path(current.__file__).parents[1])
