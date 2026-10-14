@@ -656,6 +656,9 @@ class ScoredPairArrays:
     def num_rows(self) -> int:
         if not self.columns:
             return 0
+        count = getattr(self.columns, "row_count", None)
+        if count is not None:
+            return int(count)
         return int(len(next(iter(self.columns.values()))))
 
     def array(self, column: str) -> np.ndarray:
@@ -666,9 +669,18 @@ class ScoredPairArrays:
                 f"scored pair arrays missing column: {column}"
             ) from exc
 
+    def column_dtype(self, column):
+        getter = getattr(self.columns, "column_dtype", None)
+        return getter(column) if getter is not None else self.array(column).dtype
+
+    def take_rows(self, column, positions):
+        getter = getattr(self.columns, "take_rows", None)
+        return getter(column, positions) if getter is not None else self.array(column)[positions]
+
     def retained_bytes(self) -> int:
+        getter = getattr(self.columns, "retained_bytes", None)
         return int(
-            sum(value.nbytes for value in self.columns.values())
+            (getter() if getter is not None else sum(value.nbytes for value in self.columns.values()))
             + (
                 0
                 if self.cancel_anchor_position is None
@@ -794,8 +806,8 @@ class ArrayLocalBestPairReducer:
         if not self._winner_columns:
             anchor_count = len(self._score)
             self._winner_columns = {
-                name: np.empty(anchor_count, dtype=values.dtype)
-                for name, values in source.columns.items()
+                name: np.empty(anchor_count, dtype=source.column_dtype(name))
+                for name in source.columns
             }
         elif set(self._winner_columns) != set(source.columns):
             raise ValueError(
@@ -919,10 +931,8 @@ class ArrayLocalBestPairReducer:
             winner_edges
         ]
         self._populated[winner_anchors] = True
-        for name, values in source.columns.items():
-            self._winner_columns[name][winner_anchors] = values[
-                winner_edges
-            ]
+        for name in source.columns:
+            self._winner_columns[name][winner_anchors] = source.take_rows(name, winner_edges)
 
     def finish(self, *, stats: object) -> pd.DataFrame:
         del stats
@@ -1031,8 +1041,8 @@ class ResponseArrayLocalBestReducer:
         if not self._winner_columns:
             anchor_count = len(self._score)
             self._winner_columns = {
-                name: np.empty(anchor_count, dtype=values.dtype)
-                for name, values in source.columns.items()
+                name: np.empty(anchor_count, dtype=source.column_dtype(name))
+                for name in source.columns
             }
         elif set(self._winner_columns) != set(source.columns):
             raise ValueError(
@@ -1182,10 +1192,8 @@ class ResponseArrayLocalBestReducer:
         self._response_source_code[winner_anchors] = (
             response.response_source_code[winner_edges]
         )
-        for name, values in source.columns.items():
-            self._winner_columns[name][winner_anchors] = values[
-                winner_source_edges
-            ]
+        for name in source.columns:
+            self._winner_columns[name][winner_anchors] = source.take_rows(name, winner_source_edges)
 
     def finish(self, *, stats: object) -> pd.DataFrame:
         del stats

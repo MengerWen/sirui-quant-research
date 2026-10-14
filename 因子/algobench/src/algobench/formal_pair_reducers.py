@@ -45,10 +45,7 @@ from .formal_response_engine import (
 )
 
 
-# The reducer consumes accepted in-memory candidates and never replays the
-# calibration/audit-only columns embedded in the persisted v5 schema.  Keeping
-# this explicit projection cuts the hot pair batch roughly in half while the
-# gate counters and frozen-policy metadata remain part of stream telemetry.
+# 评分与变换扫描这些公共流字段；完整候选 schema 还为赢家科学证据保留其他字段。
 PAIR_REDUCER_STREAM_COLUMNS = (
     "channel_no",
     "cancel_order_id",
@@ -92,6 +89,90 @@ def _stream_scored_columns(signature: "PairScoreSignature") -> tuple[str, ...]:
             )
         )
     )
+
+
+class _ProjectedPairColumns(Mapping[str, np.ndarray]):
+    """完整候选 schema 的只读投影；未参与评分的字段只收集赢家行。"""
+
+    def __init__(self, view, columns, positions):
+        self.view, self._keys, self.positions = view, tuple(columns), positions
+        self._cache = {}
+        self.row_count = view.num_rows if positions is None else len(positions)
+
+    def __iter__(self):
+        return iter(self._keys)
+
+    def __len__(self):
+        return len(self._keys)
+
+    def __getitem__(self, name):
+        if name not in self._keys:
+            raise KeyError(name)
+        if name not in self._cache:
+            values = self.view.array(name)
+            self._cache[name] = _readonly_array(values if self.positions is None else values[self.positions])
+        return self._cache[name]
+
+    def column_dtype(self, name):
+        if name not in self._keys:
+            raise KeyError(name)
+        return self.view.array(name).dtype
+
+    def take_rows(self, name, positions):
+        if name not in self._keys:
+            raise KeyError(name)
+        if name in self._cache:
+            return self._cache[name][positions]
+        original = positions if self.positions is None else self.positions[positions]
+        return self.view.array(name)[original]
+
+    def retained_bytes(self):
+        return sum(value.nbytes for value in self._cache.values()) + (0 if self.positions is None else self.positions.nbytes)
+
+
+class _ScoredPairColumns(Mapping[str, np.ndarray]):
+    """只读评分覆盖层，复用基础投影的字段类型和赢家收集。"""
+
+    def __init__(self, source, values=None, excluded=()):
+        self.source, self._values, self.excluded = source, MappingProxyType(dict(values or {})), frozenset(excluded)
+        self._keys = tuple(name for name in source if name not in self.excluded)
+        self._keys += tuple(name for name in self._values if name not in source and name not in self.excluded)
+
+    def __iter__(self):
+        return iter(self._keys)
+
+    def __len__(self):
+        return len(self._keys)
+
+    @property
+    def row_count(self):
+        count = getattr(self.source, "row_count", None)
+        return count if count is not None else (len(self[self._keys[0]]) if self._keys else 0)
+
+    def __getitem__(self, name):
+        if name not in self._keys:
+            raise KeyError(name)
+        return self._values[name] if name in self._values else self.source[name]
+
+    def column_dtype(self, name):
+        if name not in self._keys:
+            raise KeyError(name)
+        if name in self._values:
+            return self._values[name].dtype
+        getter = getattr(self.source, "column_dtype", None)
+        return getter(name) if getter is not None else self.source[name].dtype
+
+    def take_rows(self, name, positions):
+        if name not in self._keys:
+            raise KeyError(name)
+        if name in self._values:
+            return self._values[name][positions]
+        getter = getattr(self.source, "take_rows", None)
+        return getter(name, positions) if getter is not None else self.source[name][positions]
+
+    def retained_bytes(self):
+        getter = getattr(self.source, "retained_bytes", None)
+        return (getter() if getter is not None else sum(value.nbytes for value in self.source.values())) + sum(value.nbytes for value in self._values.values())
 
 
 GROUP_PAIR_LOGICS = frozenset(
@@ -2049,7 +2130,6 @@ class PairReducerSink:
             if isinstance(reducer, LocalBestPairReducer)
         }
         frame_signatures.update(spec.signature for spec in self._transforms)
-        frame_sequences = {signature.sequence for signature in frame_signatures}
         if isinstance(self._pair_stock_context, PairStockContext):
             base_cancel_anchor_positions = _readonly_array(
                 self._pair_stock_context.cancel_prestate.positions(
@@ -2069,7 +2149,6 @@ class PairReducerSink:
                 projection = self._project_view_sequence(
                     view,
                     signature.sequence,
-                    retain_full_schema=signature.sequence in frame_sequences,
                 )
                 projected_by_sequence[signature.sequence] = projection
             arrays = self._score_view_signature_arrays(
@@ -2288,12 +2367,7 @@ class PairReducerSink:
                     ):
                         reducer.consume_arrays(
                             ScoredPairArrays(
-                                columns=MappingProxyType(
-                                    {
-                                        **transform_input.columns,
-                                        "edge_score": transformed_scores,
-                                    }
-                                ),
+                                columns=_ScoredPairColumns(transform_input.columns, {"edge_score": transformed_scores}),
                                 cancel_anchor_position=(
                                     transform_input.cancel_anchor_position
                                 ),
@@ -2735,12 +2809,11 @@ class PairReducerSink:
             if projected_columns is None
             else projected_columns
         )
-        columns = dict(projection)
+        columns = _ScoredPairColumns(projection, excluded={
+            name for name in ("abs_log_qty_ratio_cancelled", "abs_log_qty_ratio_residual") if name != quantity_column
+        })
         # Each score signature retains its selected quantity distance, matching
         # the materialized scorer schema. The shared projection keeps both.
-        for name in ("abs_log_qty_ratio_cancelled", "abs_log_qty_ratio_residual"):
-            if name != quantity_column:
-                columns.pop(name, None)
         wall_distance = np.asarray(
             columns["abs_delta_t_seconds"], dtype=np.float64
         )
@@ -2897,26 +2970,22 @@ class PairReducerSink:
                     price_similarity[valid],
                     signature.w_p,
                 )
-        columns.update(
-            {
+        columns = _ScoredPairColumns(columns, {
                 "time_similarity": _readonly_array(time_similarity),
                 "quantity_similarity": _readonly_array(
                     quantity_similarity
                 ),
                 "price_similarity": _readonly_array(price_similarity),
                 "edge_score": _readonly_array(edge_score),
-            }
-        )
+            })
         return ScoredPairArrays(
-            columns=MappingProxyType(columns)
+            columns=columns
         )
 
     def _project_view_sequence(
         self,
         view: PairCandidateBatchView,
         sequence_name: str,
-        *,
-        retain_full_schema: bool = True,
     ) -> Mapping[str, np.ndarray]:
         sequence = sequence_name.removeprefix("seq_")
         allowed = (
@@ -2938,7 +3007,7 @@ class PairReducerSink:
         select_all = bool(np.all(mask))
         base_columns = (
             PAIR_CANDIDATE_BASE_COLUMNS
-            if retain_full_schema and set(PAIR_CANDIDATE_BASE_COLUMNS).issubset(
+            if set(PAIR_CANDIDATE_BASE_COLUMNS).issubset(
                 view.column_names
             )
             else PAIR_REDUCER_STREAM_COLUMNS
@@ -2955,16 +3024,7 @@ class PairReducerSink:
                 )
             )
         )
-        return MappingProxyType(
-            {
-                column: (
-                    _readonly_array(view.array(column))
-                    if select_all
-                    else _readonly_array(view.array(column)[mask])
-                )
-                for column in requested
-            }
-        )
+        return _ProjectedPairColumns(view, requested, None if select_all else np.flatnonzero(mask))
 
 
 def _scored_pair_arrays_frame(

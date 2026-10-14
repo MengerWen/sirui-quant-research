@@ -15,7 +15,6 @@ from algobench.formal_pair_reducers import (
     PairReducerSink,
     PairReductionPlan,
     PairScoreSignature,
-    PAIR_REDUCER_STREAM_COLUMNS,
     _bounded_merge_offsets_impl,
     _bounded_split_offsets_impl,
     _bounded_state_update_impl,
@@ -408,7 +407,7 @@ def test_local_group_and_burst_reducers_match_store_reference_across_batches(tmp
 
 
 @pytest.mark.parametrize("sequence", ["seq_cancel_first", "seq_replace_first", "seq_both"])
-def test_columnar_reducers_read_required_fields_and_match_full_schema(tmp_path, monkeypatch, sequence):
+def test_lazy_sequence_projection_keeps_full_winner_schema(tmp_path, monkeypatch, sequence):
     lifecycle, prestate, store, _ = _store(tmp_path, replacements=5, include_groups=True)
     params = replace(PARAMS, sequence=sequence)
     plan = PairReductionPlan.from_parameter_specs(
@@ -418,15 +417,13 @@ def test_columnar_reducers_read_required_fields_and_match_full_schema(tmp_path, 
     for batch in store.iter_record_batches():
         reference.consume(batch)
     reference.finish(stats=store.stats)
-    allowed = set(PAIR_REDUCER_STREAM_COLUMNS) | {
-        "abs_delta_t_seconds", "abs_delta_event_count",
-        "abs_log_qty_ratio_cancelled", "abs_log_qty_ratio_residual",
-    }
-    original_array = PairCandidateBatchView.array
-    def required_array(view, column):
-        assert column in allowed
-        return original_array(view, column)
-    monkeypatch.setattr(PairCandidateBatchView, "array", required_array)
+    projections = []
+    original_project = PairReducerSink._project_view_sequence
+    def project(sink, view, sequence):
+        result = original_project(sink, view, sequence)
+        projections.append(result)
+        return result
+    monkeypatch.setattr(PairReducerSink, "_project_view_sequence", project)
     actual = PairReducerSink(plan, response_execution_mode="optimized")
     actual.bind_context(_artifacts(lifecycle, prestate, store))
     for batch in store.iter_record_batches():
@@ -436,7 +433,7 @@ def test_columnar_reducers_read_required_fields_and_match_full_schema(tmp_path, 
     assert actual.result is not None and reference.result is not None
     for signature, frame in actual.result.local_best.items():
         expected = reference.result.local_best[signature]
-        assert_frame_equal(frame.reset_index(drop=True), expected[list(frame.columns)].reset_index(drop=True),
+        assert_frame_equal(frame.reset_index(drop=True), expected.reset_index(drop=True),
                            check_exact=True, check_dtype=False)
     for name in ("split_groups", "merge_groups"):
         groups, expected = getattr(actual.result, name), getattr(reference.result, name)
@@ -446,6 +443,40 @@ def test_columnar_reducers_read_required_fields_and_match_full_schema(tmp_path, 
             for key, frame in frames.items():
                 assert_frame_equal(frame, expected[spec][key], check_exact=True, check_dtype=False)
     assert actual.result.burst_evidence == reference.result.burst_evidence
+    assert projections and all("candidate_gate_config_hash" not in projection._cache for projection in projections)
+
+
+@pytest.mark.parametrize("sequence", ["seq_cancel_first", "seq_replace_first", "seq_both"])
+def test_response_winner_gathers_keep_full_values_and_exactness(tmp_path, sequence):
+    from algobench.formal_response_engine import ResponseArrayLocalBestReducer, ResponseScoreBatch, ScoredPairArrays
+    from algobench.formal_exactness import frame_exactness_identity
+    lifecycle, prestate, store, _ = _store(tmp_path, replacements=5, include_groups=True)
+    signature = PairScoreSignature.from_parameters(replace(PARAMS, sequence=sequence))
+    sink = PairReducerSink(PairReductionPlan(signatures=(signature,)), response_execution_mode="optimized")
+    sink.bind_context(_artifacts(lifecycle, prestate, store))
+    actual, expected = ResponseArrayLocalBestReducer(), ResponseArrayLocalBestReducer()
+    for reducer in (actual, expected):
+        reducer.bind_context(sink.pair_stock_context)
+    for batch in store.iter_record_batches():
+        view = PairCandidateBatchView.create(batch, metadata={})
+        projection = sink._project_view_sequence(view, sequence)
+        lazy = sink._score_view_signature_arrays(view, signature, projected_columns=projection)
+        reference = sink._score_view_signature_arrays(PairCandidateBatchView.create(batch, metadata={}), signature)
+        reference = ScoredPairArrays(dict(reference.columns))
+        response = ResponseScoreBatch(
+            cancel_order_id=lazy.array("cancel_order_id"),
+            replacement_order_id=lazy.array("replacement_order_id"),
+            edge_score=lazy.array("edge_score") * .5,
+            response_action_ts_ns=lazy.array("replacement_submit_ts").astype("datetime64[ns]").astype(np.int64),
+            response_source_code=np.zeros(lazy.num_rows, dtype=np.int32),
+            selected_mask=np.ones(lazy.num_rows, dtype=bool), source_labels=("own_bbo_aggressive",),
+        )
+        actual.consume_response(lazy, response)
+        expected.consume_response(reference, response)
+        assert "candidate_gate_config_hash" not in projection._cache
+    observed, reference = actual.finish(stats=None), expected.finish(stats=None)
+    assert_frame_equal(observed, reference, check_exact=True)
+    assert frame_exactness_identity(observed) == frame_exactness_identity(reference)
 
 
 def test_local_reducer_retained_bytes_do_not_grow_with_edges_for_fixed_anchor(tmp_path):
