@@ -63,6 +63,11 @@ def measure(function):
                        rss_start_bytes=initial,rss_peak_bytes=peak[0],rss_extra_bytes=max(0,peak[0]-initial))
 
 
+def comparison_array(series):
+    array=pa.array(series)
+    return array.combine_chunks() if isinstance(array,pa.ChunkedArray) else array
+
+
 def assert_frames(expected,actual):
     if list(expected.columns)!=list(actual.columns):raise AssertionError('output columns differ')
     float_columns=list(expected.select_dtypes(include=['floating']).columns)
@@ -72,15 +77,15 @@ def assert_frames(expected,actual):
     exact=[c for c in expected if c not in float_columns+lists+sequence_columns]
     pd.testing.assert_frame_equal(expected[exact],actual[exact],check_exact=True)
     for name in sequence_columns:
-        first=pa.array(expected[name]);second=pa.array(actual[name])
+        first=comparison_array(expected[name]);second=comparison_array(actual[name])
         if pa.types.is_fixed_size_list(first.type):first=first.cast(pa.list_(first.type.value_type))
         if pa.types.is_fixed_size_list(second.type):second=second.cast(pa.list_(second.type.value_type))
         second=second.cast(first.type)
         if not first.equals(second):raise AssertionError(f'discrete list values differ: {name}')
     for name in float_columns+lists:
         if name in lists:
-            first=pa.array(expected[name]).flatten().to_numpy(zero_copy_only=False)
-            second=pa.array(actual[name]).flatten().to_numpy(zero_copy_only=False)
+            first=comparison_array(expected[name]).flatten().to_numpy(zero_copy_only=False)
+            second=comparison_array(actual[name]).flatten().to_numpy(zero_copy_only=False)
         else:
             first=expected[name].to_numpy();second=actual[name].to_numpy()
         np.testing.assert_allclose(first,second,rtol=1e-12,atol=1e-12,equal_nan=True)

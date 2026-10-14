@@ -31,3 +31,13 @@ def test_columnar_draws_use_portable_parquet_list_metadata(tmp_path):
     expected=pd.DataFrame(dict(order_id=[1,2],samples=[list(range(20)),list(range(20,40))]))
     path=tmp_path/'orders.parquet';write_order_page(current,path)
     module.assert_frames(expected,pd.read_parquet(path))
+
+
+def test_comparison_accepts_chunked_columnar_samples_and_probabilities():
+    import pyarrow as pa
+    module=benchmark()
+    expected=pd.DataFrame(dict(samples=[[1,2],[3,4]],type_probability_lower=[[.1,.2],[.3,.4]]))
+    actual=pd.DataFrame({name:pd.Series(pa.chunked_array([pa.array([values[0]]),pa.array([values[1]])]),
+                                      dtype=pd.ArrowDtype(pa.list_(pa.float64() if 'probability' in name else pa.int64())))
+                         for name,values in expected.to_dict('list').items()})
+    module.assert_frames(expected,actual)
