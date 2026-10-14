@@ -82,12 +82,14 @@ class ReceiptStore:
 
     def write_json(self, relative, document):
         relative = Path(relative)
-        target = (self.root / relative).resolve()
+        target = (Path(os.path.abspath(self.root / relative)) if self.publisher else
+            (self.root / relative).resolve())
         if self.root not in target.parents:
             raise ValueError("receipt target escapes run root")
         local = self.hot_root / relative
         atomic_write_json(local, document)
-        return publish_file(local, target, object_publication=self.publisher)
+        return publish_file(local, target, object_publication=self.publisher,
+            prepare_parent=not bool(self.publisher))
 
     def _base(self, day, source):
         if day not in self.identity["canonical_dates"] or source not in (*SOURCES, "model328"):

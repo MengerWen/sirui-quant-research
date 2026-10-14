@@ -232,6 +232,32 @@ def test_receipt_readback_uses_object_records_without_a_mount_cache(tmp_path, mo
     assert store.load(DAY, "old") is None
 
 
+def test_object_control_publication_verifies_bytes_without_resolving_or_creating_mount_paths(tmp_path, monkeypatch):
+    import hashlib
+    _, store = fixture(tmp_path, monkeypatch)
+    objects = {}
+    class Publisher:
+        def upload(self, source, target): objects[Path(target)] = Path(source).read_bytes()
+        def readback_sha256(self, target): return hashlib.sha256(objects[Path(target)]).hexdigest()
+        def read_json(self, target, optional=False): return json.loads(objects[Path(target)])
+    store.publisher = Publisher()
+    original_resolve, original_mkdir = Path.resolve, Path.mkdir
+    def check(path):
+        if path == store.root or store.root in path.parents:
+            raise AssertionError("control publication accessed the mounted namespace")
+    def resolve(path, *args, **kwargs): check(path); return original_resolve(path, *args, **kwargs)
+    def mkdir(path, *args, **kwargs): check(path); return original_mkdir(path, *args, **kwargs)
+    monkeypatch.setattr(Path, "resolve", resolve)
+    monkeypatch.setattr(Path, "mkdir", mkdir)
+    document = dict(status="accepted", run_identity_sha256=store.identity_hash, rows=2875)
+    relative = Path("day_receipts") / DAY / "old" / "receipt.json"
+    digest = store.write_json(relative, document)
+    assert store.read_json(relative) == document
+    assert digest == store._hash(store.root / relative)
+    with pytest.raises(ValueError, match="escapes"):
+        store.write_json("../outside.json", document)
+
+
 @pytest.mark.parametrize("accepted", [(), ("cancel_buy", "depth")])
 def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, monkeypatch, accepted):
     from snapshot.scheduler import SchedulerRun, TaskRecord, DateRecord
