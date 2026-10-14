@@ -194,12 +194,17 @@ class BboRangeIndex:
             group_codes, bin_offsets, row_codes[selected])
 
     def query_row_upper_bound(self, groups, events):
-        """Count only row roots in active action bins, allowing duplicates as an upper bound."""
+        """Bound active rows per event by both bin populations and the root universe."""
+        if not len(groups):
+            return 0
         bins = self.group_codes[groups] // self.bin_width
         order = np.lexsort((bins, events))
         distinct = np.ones(len(order), dtype=bool)
         distinct[1:] = (events[order[1:]] != events[order[:-1]]) | (bins[order[1:]] != bins[order[:-1]])
-        return int(np.diff(self.bin_offsets)[bins[order[distinct]]].sum())
+        selected = order[distinct]
+        boundaries = np.r_[0, np.flatnonzero(events[selected][1:] != events[selected][:-1]) + 1]
+        populations = np.add.reduceat(np.diff(self.bin_offsets)[bins[selected]], boundaries)
+        return int(np.minimum(populations, len(self.nodes[0])).sum())
 
     def query(self, kernels, bases, penalty, *, maxima=None, compact=False):
         kernels, bases = kernels[self.group_order], bases[self.group_order]

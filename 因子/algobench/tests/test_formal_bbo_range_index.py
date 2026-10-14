@@ -93,3 +93,18 @@ def test_active_action_bins_visit_only_rows_that_can_have_eligible_sources():
     assert np.all(scores == 1.)
     assert visits < 128
     assert index.query_row_upper_bound(np.arange(64, 80), np.zeros(16, dtype=np.int64)) == 32
+
+
+def test_overlapping_action_bins_bound_each_event_by_the_shared_root_universe():
+    groups, row_count = 128, 7
+    offsets = np.arange(groups + 1, dtype=np.int64) * row_count
+    rows = np.tile(np.arange(row_count, dtype=np.int64), groups)
+    index = BboRangeIndex.build(np.ones(len(rows)), offsets,
+        np.arange(len(rows), dtype=np.int64), rows, np.arange(groups, dtype=np.int64))
+    action_groups = np.tile(np.arange(groups, dtype=np.int64), 2)
+    events = np.repeat([9, 3], groups)
+    assert index.query_row_upper_bound(action_groups, events) == 2 * row_count
+    assert index.query_row_upper_bound(action_groups[:groups], events[:groups]) == row_count
+    assert index.query_row_upper_bound(action_groups[:0], events[:0]) == 0
+    winners, _, _, _, _ = index.query(np.ones(groups), offsets[:-1], 0., compact=True)
+    assert len(winners) == row_count
