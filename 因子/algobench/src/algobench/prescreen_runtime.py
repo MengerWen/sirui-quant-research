@@ -46,8 +46,9 @@ class ObjectPublication:
             raise ValueError("object publication requires an absolute mount and alias/bucket prefix")
 
     def target(self, path):
-        path = Path(path)
-        relative = (path.parent.resolve() / path.name).relative_to(Path(self.mount_root).resolve())
+        # 这里的路径标识对象键；命名空间校验不读取挂载缓存中的目录或符号链接。
+        path = Path(os.path.abspath(path))
+        relative = path.relative_to(Path(os.path.abspath(self.mount_root)))
         if not relative.parts:
             raise ValueError("object publication requires a file below the mount")
         return self.prefix + "/" + relative.as_posix()
@@ -132,13 +133,13 @@ class ObjectPublication:
 def publish_file(source: Path, target: Path, *, expected_sha256=None, remove_source=False, prepare_parent=True, timings=None, object_publication=None) -> str:
     """复制已关闭的派生文件；校验目标成功后才可释放本地暂存。"""
     source, target = Path(source), Path(target)
-    resolved_target = target.resolve() if object_publication is None else target.parent.resolve() / target.name
+    resolved_target = target.resolve() if object_publication is None else Path(os.path.abspath(target))
     if source.resolve() == resolved_target:
         raise ValueError('publication source and target must differ')
     started = perf_counter()
     digest = expected_sha256 if expected_sha256 is not None else sha256(source)
     hashed = perf_counter()
-    if prepare_parent:
+    if prepare_parent and object_publication is None:
         target.parent.mkdir(parents=True, exist_ok=True)
     if object_publication is None:
         shutil.copyfile(source, target)
