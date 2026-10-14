@@ -49,6 +49,17 @@ def test_complete_day_reuse_checks_input_recipe_and_saved_bytes(tmp_path):
         m.verified_complete_estimate(prior,dict(payloads=sources),identity,tmp_path)
 
 
+def test_estimate_reuses_persistent_page_when_local_cache_is_absent(tmp_path):
+    import pytest
+    m=module();local=tmp_path/'local.parquet';target=tmp_path/'persistent.parquet'
+    target.write_bytes(b'closed result');registered={'path':str(target),'sha256':m.sha(target)}
+    assert m.estimate_page_path(local,target,registered)==target
+    target.unlink()
+    with pytest.raises(FileNotFoundError,match='preserve progress'):
+        m.estimate_page_path(local,target,registered)
+    assert m.estimate_page_path(local,target,None) is None
+
+
 def test_visible_excess_hypothesis_is_checked_against_hidden_truth():
     m=module()
     f=pd.DataFrame(dict(true_type=['M','M'],true_qty=[300,300],active=[True,True],residual_qty=[0,0],

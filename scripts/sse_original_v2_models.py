@@ -231,6 +231,15 @@ def paired_tail_delta(estimated,own):
 ORDER_KEYS=['market','date','code','channel_no','order_id']
 
 
+def estimate_page_path(local,target,registered):
+    local,target=Path(local),Path(target)
+    if local.exists():return local
+    if target.exists():return target
+    if registered is not None:
+        raise FileNotFoundError('registered estimate page is unavailable; preserve progress')
+    return None
+
+
 def verify_estimate_page(path,source,identity,registered,*,input_sha256=None,extra_columns=()):
     if registered is None or sha(path)!=registered['sha256']:
         raise ValueError('existing order page has no matching registered checksum; preserve page')
@@ -311,12 +320,13 @@ def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPL
                 for page,item in enumerate(record['payloads']):
                     page_started=active_monotonic();source=source_order_page(record,item);local=out/f'orders-{page:04}.parquet'
                     target=root/'v2'/market/day/alternative/local.name
-                    if local.exists():
+                    saved=estimate_page_path(local,target,registered.get(str(target)))
+                    if saved is not None:
                         names=pq.ParquetFile(source).schema_arrow.names
                         columns=[c for c in names if c in set(SCORING_COLUMNS)|set(ORDER_KEYS)|{'stock_complete','episode_complete'}]
                         frame=pd.read_parquet(source,columns=columns)
                         extra=['sample_limit_conditional_L'] if alternative=='szse_tail_reference' else []
-                        estimated=verify_estimate_page(local,frame,identity,registered.get(str(target)),input_sha256=item['sha256'],extra_columns=extra)
+                        estimated=verify_estimate_page(saved,frame,identity,registered.get(str(target)),input_sha256=item['sha256'],extra_columns=extra)
                         finish_publication()
                         if not target.exists():save_payload(local,target,root)
                         pages.append(registered[str(target)])
@@ -339,7 +349,9 @@ def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPL
                         columns=['market','date','code','channel_no','order_id','sample_limit_conditional_L',
                                  'limit_point_conditional_L','limit_q10_conditional_L','limit_q90_conditional_L']
                         own_info=next(r for r in summary['days'] if r['market']==market and r['date']==day and r['alternative']=='sse_only')
-                        if sha(own_path)!=own_info['payloads'][page]['sha256']:raise ValueError('paired own tail checksum differs')
+                        own_item=own_info['payloads'][page]
+                        own_path=estimate_page_path(own_path,own_item['path'],own_item)
+                        if sha(own_path)!=own_item['sha256']:raise ValueError('paired own tail checksum differs')
                         paired.extend(paired_tail_delta(estimated,pd.read_parquet(own_path,columns=columns)))
                     if market=='XSHE' and day in HOLDOUT_DATES:
                         estimates.append(scoring_frame(estimated))
@@ -354,13 +366,14 @@ def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPL
             info['endpoint_streams']=write_flow_views(out,root/'v2'/market/day/alternative,root,pages,info['identity'])
             if estimates:
                 frame=pd.concat(estimates,ignore_index=True)
+                estimates.clear()
                 info['scores']=[dict(stratum=s,metrics=score_estimates(f,model)) for s,f in score_strata(frame)] if market=='XSHE' else []
                 info['quantity_hypothesis']=quantity_hypothesis(frame,model) if market=='XSHE' else None
+                del frame
             info['scoring_seconds']=active_monotonic()-score_started
             info['seconds']=active_monotonic()-started
             info['clock']='guard active clock; includes inference, persistence and held-out scoring'
             write(out/'summary.json',info);summary['days'].append(info);write(summary_path,summary)
-            if estimates:del frame
             del estimates
             __import__('gc').collect()
     return summary

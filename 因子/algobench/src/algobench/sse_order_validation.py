@@ -116,7 +116,7 @@ def forward_scenarios(record,prices,depth,actual_consumed):
 
 
 def score_estimates(frame,model):
-    f=frame.reset_index(drop=True)
+    f=frame
     verified=f.true_type.ne('')&~f.estimate_unavailable&f.v1_computable
     limit=verified&f.true_type.eq('L')&f.limit_point_conditional_L.ge(0)
     p_error=(f.limit_point_conditional_L-f.true_price).loc[limit]

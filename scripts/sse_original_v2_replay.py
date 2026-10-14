@@ -108,7 +108,7 @@ def stock_group(manifests,codes):
 
 
 def strata(frame):
-    f=frame.copy()
+    f=frame.copy(deep=False)
     price=np.maximum(f.opposite_best.to_numpy(),f.v1_price.to_numpy())/100
     f['price_bin']=pd.cut(price,[-np.inf,5,10,20,50,np.inf],labels=['<5','5-10','10-20','20-50','>=50'],right=False).astype(str)
     f.loc[price<=0,'price_bin']='unknown'
