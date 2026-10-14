@@ -197,9 +197,9 @@ def forward_scenarios(record,prices,depth,actual_consumed):
         if not candidates:outcomes.append(dict(available=False));continue
         statistics=[]
         for m in candidates:
-            statistics.append(np.r_[m.residual>0,record.active and m.residual>0 and m.residual_price==record.worst_price,
+            statistics.append([m.residual>0,record.active and m.residual>0 and m.residual_price==record.worst_price,
                 record.active and m.residual>0 and m.residual_price!=record.worst_price,m.exhausted_levels,
-                [v[1] for v in m.consumed[:10]]+[0]*max(0,10-len(m.consumed))])
+                *[v[1] for v in m.consumed[:10]],*([0]*max(0,10-len(m.consumed)))])
         matrix=np.asarray(statistics,np.int64)
         outcome=dict(available=True,exact_any=any(exact),exact_all=all(exact),
             statistics_lower=matrix.min(0).tolist(),statistics_upper=matrix.max(0).tolist(),

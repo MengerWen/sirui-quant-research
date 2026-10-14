@@ -29,6 +29,21 @@
       },
       "verification": "forward_stock and empty_stat AST plus FIELDS unchanged; prepared matching prefix sums and price bisects preserve the complete legacy Match contract for all feasible types; native event and book bytes unchanged",
       "legacy_matcher_sha256": "a670f5bf915edc0db6a99379569b51e5c9634dc0711368e0c7cf6ef804e803b8"
+    },
+    {
+      "reference_revision": "57e5a2207761828a976e5f8b6b50259b41c7f5d9",
+      "runner_sha256": "ecae241302bd973d624efdba8f8df44ca9217aa889b7157ed0de99f8cb9e8d68",
+      "reader_sha256": "6954029cea2d2473a435b883101b9aa2080ab2ff2e853ab7b1b42b22eb97464c",
+      "contract": {
+        "kernel_sha256": "77b16cf004509de568eb9e39e433e9828149c9b1e60aec0a9e120abe9d393bc6",
+        "matcher_sha256": "740de164b3c778944c9f972ac9709989ca40f5f40b6ba90c0c7f721c22fbd590",
+        "events_sha256": "c74d6b4763ed56424f7d058d3e248422a538af07df3707ed01b519605a52992d",
+        "book_sha256": "eb797dda5c7b96e94606c20e4de33a87eb1d3dc08c1fa8a32c50c2299142ec37",
+        "base_book_sha256": "788fad8b8f09dc86a3d1cbdb939db6a0d039bfcda0834736d6e0b79bc3e583f0",
+        "types_sha256": "198b74e6a82b566a69a564cc7db8150961e8a6e98a6a6612253a98399b52501a"
+      },
+      "verification": "exact matching prefix sums; stock-local same-side depth shared until the next source event; identical record fields share outcomes across alternatives; int64 statistics aggregated under the same groups; native source sequence and unknown/failure denominators retained",
+      "legacy_matcher_sha256": "a670f5bf915edc0db6a99379569b51e5c9634dc0711368e0c7cf6ef804e803b8"
     }
   ]
 }

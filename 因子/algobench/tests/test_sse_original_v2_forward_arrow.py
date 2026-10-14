@@ -83,3 +83,51 @@ def test_native_and_arrow_list_records_have_exact_forward_statistics(tmp_path):
         result=m.forward_stock(('2024-01-02','600001',tables,{'sse_only':frame},'identity',str(out)))
         results.append({k:v for k,v in result.items() if k!='seconds'})
     assert results[0]==results[1]
+
+
+def test_identical_alternatives_share_matching_and_preserve_each_denominator(tmp_path,monkeypatch):
+    from algobench.sse_truth_mask import ORDER_COLUMNS,TRADE_COLUMNS,CANCEL_COLUMNS
+    m=module('sse_original_v2_forward')
+    order=pd.DataFrame([(1,1,'600001',100,2.5,'2024-01-02 09:20:00','S',1,'L'),
+        (2,1,'600001',100,2.49,'2024-01-02 09:30:01','B',2,'L')],columns=[c for c in ORDER_COLUMNS if c!='received_time'])
+    tables=(order,pd.DataFrame(columns=[c for c in TRADE_COLUMNS if c!='received_time']),pd.DataFrame(columns=[c for c in CANCEL_COLUMNS if c!='received_time']))
+    row=dict(order_id=2,side='B',seconds=1.,board='main',active=False,executed=0,residual_qty=100,residual_price=249,worst_price=-1,
+        levels=0,exhausted=False,own_best=-1,episode_complete=True,estimate_unavailable=False,quantity_estimate_unavailable=False,
+        stock_complete=True,sample_quantity=[100]*20,sample_limit_conditional_L=[249]*20,sample_type_feasible=[1]*20)
+    calls=[];original=m.forward_scenarios
+    def counted(*args):calls.append(True);return original(*args)
+    monkeypatch.setattr(m,'forward_scenarios',counted)
+    result=m.forward_stock(('2024-01-02','600001',tables,{'sse_only':pd.DataFrame([row]),'szse_tail_reference':pd.DataFrame([row])},'identity',str(tmp_path)))
+    assert len(calls)==1
+    assert result['stats']['sse_only|all']==result['stats']['szse_tail_reference|all']
+    assert result['expected_orders']=={'sse_only':1,'szse_tail_reference':1}
+
+
+def test_forward_details_are_atomic_and_byte_stable_across_result_order(tmp_path):
+    m=module('sse_original_v2_forward');path=tmp_path/'details.jsonl.gz'
+    rows=[{'code':'600002','stats':{'n':2}},{'code':'600001','stats':{'n':1}}]
+    m.write_forward_details(path,rows);digest=m.sha(path)
+    m.write_forward_details(path,rows[::-1]);assert m.sha(path)==digest
+    assert not path.with_suffix('.gz.partial').exists()
+
+
+def test_complete_forward_day_is_verified_and_reused_before_decoding(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    import sse_original_v2_forward_arrow as backend
+    m=module('sse_original_v2_forward');day='2026-01-05'
+    root=tmp_path/'root';root.mkdir();work=tmp_path/'work';out=work/day;out.mkdir(parents=True);models=tmp_path/'models';models.mkdir()
+    (root/'inputs.json').write_text(json.dumps({'days':[dict(date=day,market='XSHG')]}))
+    (models/'estimates.json').write_text(json.dumps({'days':[dict(date=day,market='XSHG',alternative=a) for a in ('sse_only','szse_tail_reference')]}))
+    detail=out/'details.jsonl.gz';detail.write_bytes(b'closed details');durable=root/'details.jsonl.gz';durable.write_bytes(detail.read_bytes())
+    saved=dict(path=str(durable),sha256=m.sha(detail));record=dict(date=day,stocks=1,private_details=saved,stats={'all':{'orders':1}})
+    summary=dict(days=[record]);m.write(work/'summary.json',summary);digest=m.sha(work/'summary.json')
+    m.write(out/'600001.json',dict(date=day,code='600001',input_sha256='verified'))
+    monkeypatch.setattr(m,'os',SimpleNamespace(name='posix',environ={'USER':'wenjie'}))
+    monkeypatch.setattr(m,'stage_inputs',lambda *args:({},['600001']))
+    monkeypatch.setattr(m,'forward_identities',lambda *args:('current',{'current','verified'}))
+    def no_decode(*args,**kwargs):raise AssertionError('complete day must not decode or compute')
+    monkeypatch.setattr(backend,'prepare_inputs',no_decode)
+    assert m.run_forward([day],root=root,work=work,model_work=models)['days']==[record]
+    assert m.sha(work/'summary.json')==digest
+    durable.write_bytes(b'corrupted')
+    with pytest.raises(ValueError,match='detail checksum differs'):m.run_forward([day],root=root,work=work,model_work=models)

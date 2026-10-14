@@ -4,12 +4,12 @@ import argparse
 import ast
 from collections import Counter
 import gzip
+import io
 import json
 import os
 import hashlib
 import inspect
 from pathlib import Path
-import time
 import numpy as np
 import pandas as pd
 import pyarrow as pa
@@ -19,7 +19,6 @@ from sse_original_v2_inputs import ROOT,HOLDOUT_DATES,save_payload
 from sse_original_v2_replay import stage_inputs
 from algobench.paths import ensure_reuse_paths
 from algobench.sse_order_validation import forward_scenarios
-from algobench.sse_order_research import TYPES
 
 WORK=Path('/tmp/wenjie-sse-original-v2-20261013/forward')
 MODEL_WORK=Path('/tmp/wenjie-sse-original-v2-20261013/models')
@@ -60,24 +59,31 @@ def forward_stock(payload):
     for row in events.itertuples(index=False):
         oid=int(row.order_id) if row.etype=='order' else int(row.bid_id if row.side=='B' else row.ask_id) if row.etype=='trade' and row.side in ('B','S') else None
         if oid is not None and oid not in book.observed_orders:
+            cached_depth={};scenario_cache={}
             for alternative,lookup in records.items():
                 r=lookup.get(oid)
                 if r is None:continue
                 if r.estimate_unavailable or r.quantity_estimate_unavailable or not r.stock_complete or not r.episode_complete:
                     unavailable[alternative]+=1;continue
-                prices,depth=book.depth('S' if r.side=='B' else 'B')
-                prices=[p//100 for p in prices]
-                outcomes=forward_scenarios(r,prices,depth,consumption.get(oid,()))
+                if r.side not in cached_depth:
+                    prices,depth=book.depth('S' if r.side=='B' else 'B')
+                    cached_depth[r.side]=([p//100 for p in prices],depth)
+                prices,depth=cached_depth[r.side]
+                key=(r.side,r.active,r.executed,r.residual_qty,r.residual_price,r.worst_price,r.own_best,
+                     tuple(r.sample_quantity),tuple(r.sample_limit_conditional_L),tuple(r.sample_type_feasible))
+                if key not in scenario_cache:scenario_cache[key]=forward_scenarios(r,prices,depth,consumption.get(oid,()))
+                outcomes=scenario_cache[key]
                 repetitions=Counter(id(o) for o in outcomes)
                 distinct={id(o):o for o in outcomes}
                 time_bin=int(np.searchsorted([30,60,120],r.seconds,side='right'))
+                exhausted=max(int(r.levels)-1,0)+int(r.exhausted) if r.active else 0
+                amounts=[v[1] for v in consumption.get(oid,())[:10]]
+                actual=np.array([r.residual_qty>0,r.active and r.residual_qty>0 and r.residual_price==r.worst_price,
+                    r.active and r.residual_qty>0 and r.residual_price!=r.worst_price,exhausted,
+                    *amounts,*([0]*max(0,10-len(amounts)))],np.int64)
                 for group in ('all',f'{r.board}|{time_bin}|'+('active' if r.active else 'resting')):
                     s=stats.setdefault(alternative+'|'+group,empty_stat());s['orders']+=1
                     s['scenario_slots']+=len(outcomes)
-                    exhausted=max(int(r.levels)-1,0)+int(r.exhausted) if r.active else 0
-                    amounts=[v[1] for v in consumption.get(oid,())[:10]]
-                    actual=np.r_[r.residual_qty>0,r.active and r.residual_qty>0 and r.residual_price==r.worst_price,
-                        r.active and r.residual_qty>0 and r.residual_price!=r.worst_price,exhausted,amounts+[0]*max(0,10-len(amounts))]
                     s['actual']+=actual*len(outcomes);s['actual_exhausted'][str(exhausted)]+=len(outcomes)
                     for key,o in distinct.items():
                         if not o['available']:continue
@@ -99,7 +105,7 @@ def forward_stock(payload):
     write(receipt,result);return result
 
 
-def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=16,model_work=MODEL_WORK,filtered_local_pages=True):
+def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=16,model_work=MODEL_WORK):
     if os.name!='posix' or os.environ.get('USER')!='wenjie':raise RuntimeError('forward validation requires wenjie')
     root,work,model_work=Path(root),Path(work),Path(model_work);work.mkdir(parents=True,exist_ok=True)
     pa.set_cpu_count(1)
@@ -136,7 +142,7 @@ def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=16,model_work=
         reused=len(results)
         remaining=[c for c in codes if c not in closed]
         stocks,schemas,preparation=prepare_inputs(manifests,models,model_work,out/'shared-arrow',FIELDS,
-                                                workers=workers,selected_codes=remaining)
+                                                workers=min(workers,8),selected_codes=remaining)
         new,computation=run_stocks(day,remaining,stocks,schemas,identity,out,workers=workers)
         results.extend(new)
         results.sort(key=lambda r:r['code'])
@@ -160,8 +166,7 @@ def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=16,model_work=
                     native_failure_stocks=sum(r['native_failure'] is not None for r in results))
         record['compute_workers']=compute_workers;record['resource_admission']=resource_events
         detail=out/'details.jsonl.gz'
-        with gzip.open(detail,'wt',encoding='utf-8') as stream:
-            for r in results:stream.write(json.dumps(r)+'\n')
+        write_forward_details(detail,results)
         record['private_details']=save_payload(detail,root/'forward'/day/detail.name,root)
         record['seconds']=active_monotonic()-started
         record['clock']='guard active clock; includes matching and persistence'
@@ -171,6 +176,15 @@ def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=16,model_work=
         summary['days'].sort(key=lambda r:r['date']);write(work/'summary.json',summary)
         print(json.dumps(dict(date=day,stocks=len(results),seconds=record['seconds'])),flush=True)
     return summary
+
+
+def write_forward_details(path,results):
+    path=Path(path);temporary=path.with_suffix(path.suffix+'.partial')
+    with temporary.open('wb') as raw:
+        with gzip.GzipFile(filename='',mode='wb',fileobj=raw,mtime=0) as zipped:
+            with io.TextIOWrapper(zipped,encoding='utf-8',newline='\n') as stream:
+                for result in sorted(results,key=lambda r:r['code']):stream.write(json.dumps(result,sort_keys=True)+'\n')
+    temporary.replace(path)
 
 
 def scientific_contract():
@@ -215,5 +229,5 @@ def forward_identities(entry,models):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--dates',nargs='+',choices=HOLDOUT_DATES,default=list(HOLDOUT_DATES))
-    p.add_argument('--workers',type=int,default=16);p.add_argument('--filtered-local-pages',action=argparse.BooleanOptionalAction,default=True)
-    a=p.parse_args();run_forward(a.dates,workers=a.workers,filtered_local_pages=a.filtered_local_pages)
+    p.add_argument('--workers',type=int,default=16)
+    a=p.parse_args();run_forward(a.dates,workers=a.workers)
