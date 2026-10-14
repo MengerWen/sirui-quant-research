@@ -242,14 +242,16 @@ def _response_winner_summary(frame, theta_wall_seconds, theta_events, identity):
         tie_order=["score_desc", "event_seq_desc", "action_seq_asc", "action_order_id_asc"],
         identity=identity)
     from .formal_raw_consensus_audit import value_summary
+    summary_columns = ("wall_seconds", "event_distance", "pair_quality", "profile_strength", "score",
+        "channel_chase", "channel_active", "channel_active_priority", "channel_retreat", "channel_shrink",
+        "channel_queue", "channel_target_repair")
+    numeric = frame[["factor_id", "side_code", *summary_columns]]
     summary["by_factor_side"] = [dict(factor_id=factor, side_code=int(side), order_count=len(rows),
-        **{name: value_summary(rows[name]) for name in ("wall_seconds", "event_distance", "pair_quality",
-            "profile_strength", "score", "channel_chase", "channel_active", "channel_active_priority",
-            "channel_retreat", "channel_shrink", "channel_queue", "channel_target_repair")})
-        for (factor, side), rows in frame.groupby(["factor_id", "side_code"], sort=True)]
-    replacement = frame.loc[frame.action_kind.eq("replace")]
-    summary["quantity_gate_unverifiable"] = int((~np.isfinite(replacement[[
-        "residual_log_quantity_distance", "symmetric_quantity_distance"]].to_numpy()).all(axis=1)).sum())
+        **{name: value_summary(rows[name]) for name in summary_columns})
+        for (factor, side), rows in numeric.groupby(["factor_id", "side_code"], sort=True)]
+    replacement = frame.loc[frame.action_kind.eq("replace"), [
+        "residual_log_quantity_distance", "symmetric_quantity_distance"]]
+    summary["quantity_gate_unverifiable"] = int((~np.isfinite(replacement.to_numpy()).all(axis=1)).sum())
     verify_response_winners(frame, summary, verify_identity=False)
     return summary
 
@@ -265,7 +267,8 @@ def verify_response_winners(frame, summary, *, verify_identity=True):
     if frame.empty:
         return
     valid_specs = {spec.factor_id: spec for spec in RESPONSE_TEMPLATE_SPECS}
-    for factor_id, rows in frame.groupby("factor_id", sort=False):
+    specifications = frame[["factor_id", "specification_id", "event_predicate_id", "response_registry_hash"]]
+    for factor_id, rows in specifications.groupby("factor_id", sort=False):
         spec = valid_specs[factor_id]
         if (len(rows) != summary["nonzero_order_count"][factor_id]
             or not rows.specification_id.eq(spec.specification_id).all()
