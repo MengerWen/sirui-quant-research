@@ -143,9 +143,9 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                     root=args.quote_tick_validation_root, window_token=window.output_token))
 
 
-def validate_factor_statuses(manifests):
+def validate_factor_statuses(manifests, *, object_publication=None, staging_root=None):
     for record in manifests:
-        manifest = resolve_day_manifest(record)
+        manifest = resolve_day_manifest(record, object_publication=object_publication, staging_root=staging_root)
         counts = manifest.get("factor_status_counts", {})
         missing = int(manifest.get("no_evidence_stock_count", 0))
         if not counts or manifest.get("pending_calibration_count", 0):
@@ -153,6 +153,21 @@ def validate_factor_statuses(manifests):
         for factor, statuses in counts.items():
             if statuses.get("skipped", 0) != missing or any(count for status, count in statuses.items() if status not in {"computed", "skipped"}):
                 raise ValueError(f"unexpected factor scorer status: {factor}: {statuses}")
+
+
+def read_factor_panel(path, manifest, *, object_publication=None, staging_root=None):
+    """按日清单绑定的内容身份回读面板。"""
+    path = Path(path)
+    if object_publication is None:
+        return pq.read_table(path).to_pandas(), hashlib.sha256(path.read_bytes()).hexdigest()
+    if staging_root is None:
+        raise ValueError("object factor panel requires owned local readback staging")
+    Path(staging_root).mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="factor-panel-readback-", dir=staging_root) as temporary:
+        local = Path(temporary) / "factors.parquet"
+        digest = manifest["panel_parquet_sha256"]
+        object_publication.stage_verified(path, local, expected_sha256=digest, maximum_bytes=64 * 1024**2)
+        return pq.read_table(local).to_pandas(), digest
 
 
 def run(args):
@@ -309,8 +324,12 @@ def run(args):
             if label_run.failed_dates or sorted((*label_run.processed_dates, *label_run.skipped_dates)) != dates:
                 raise ValueError("intraday labels have missing or failed dates")
         files = []
-        for path in run_result.shard_paths:
-            frame = pq.read_table(path).to_pandas()
+        if len(run_result.shard_paths) != len(run_result.manifests):
+            raise ValueError("factor panels and day manifests have different coverage")
+        publication = publication_options(args)
+        for path, record in zip(run_result.shard_paths, run_result.manifests):
+            manifest = resolve_day_manifest(record, **publication)
+            frame, digest = read_factor_panel(path, manifest, **publication)
             if not set(registry.factor_ids).issubset(frame.columns) or frame.duplicated(["date", "code"]).any():
                 raise ValueError("factor panel columns or stock-day identities are invalid")
             values = frame[list(registry.factor_ids)].to_numpy(dtype=float)
@@ -319,8 +338,8 @@ def run(args):
             if not set(frame["date"].astype(str)).issubset(set(dates)):
                 raise ValueError("factor panel contains an out-of-scope date")
             files.append({"path": str(path), "rows": len(frame), "columns": len(registry.factor_ids),
-                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "finite_values": int(np.isfinite(values).sum())})
-        validate_factor_statuses(run_result.manifests)
+                "sha256": digest, "finite_values": int(np.isfinite(values).sum())})
+            validate_factor_statuses((manifest,))
         result["f40_matching_references_checked"] = validate_matching_references(args.output_root / "f40_references")
         result["runner_phase_seconds"]["post_compute_validation"] = time.perf_counter()-phase_started
         result.update(passed=True, output_files=files, processed_dates=list(run_result.processed_dates),

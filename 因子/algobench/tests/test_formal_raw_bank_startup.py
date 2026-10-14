@@ -14,6 +14,43 @@ BASE = ROOT / "因子/algobench/configs/formal_scoring_open5m_raw_bank_v1.yaml"
 WINDOWS = ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
 
 
+@pytest.mark.parametrize("object_mode", [False, True])
+def test_final_factor_panel_reads_its_bound_object_when_mount_is_absent(tmp_path, object_mode):
+    import hashlib
+    import pandas as pd
+    runner = importlib.import_module("run_open5m_raw_bank")
+    frame = pd.DataFrame({"date": ["2025-11-18"], "code": ["000001"], "factor": [.25]})
+    source = tmp_path / "source.parquet"
+    frame.to_parquet(source, index=False)
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    target, hot = tmp_path / "invisible/panel.parquet", tmp_path / "hot"
+    calls = []
+    class Publisher:
+        def stage_verified(self, path, local, *, expected_sha256, maximum_bytes):
+            calls.append(path)
+            assert path == target and expected_sha256 == digest
+            assert maximum_bytes == 64 * 1024**2
+            local.write_bytes(source.read_bytes())
+    actual, identity = runner.read_factor_panel(target if object_mode else source,
+        {"panel_parquet_sha256": digest}, object_publication=Publisher() if object_mode else None,
+        staging_root=hot)
+    pd.testing.assert_frame_equal(actual, frame)
+    assert identity == digest and not target.exists()
+    assert calls == ([target] if object_mode else [])
+    assert not hot.exists() or not list(hot.iterdir())
+
+
+def test_factor_status_validation_forwards_committed_manifest_reader(tmp_path, monkeypatch):
+    runner = importlib.import_module("run_open5m_raw_bank")
+    record, publisher = {"manifest_reference": "committed"}, object()
+    def resolve(value, **options):
+        assert value is record
+        assert options == dict(object_publication=publisher, staging_root=tmp_path)
+        return dict(factor_status_counts={"factor": {"computed": 2, "skipped": 1}}, no_evidence_stock_count=1)
+    monkeypatch.setattr(runner, "resolve_day_manifest", resolve)
+    runner.validate_factor_statuses((record,), object_publication=publisher, staging_root=tmp_path)
+
+
 def test_binding_regression_keeps_full_calendar_and_requires_its_explicit_day():
     from algobench.formal_raw_bank_startup import frozen_formal_calendar
     day = "2026-04-22"
