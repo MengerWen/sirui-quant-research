@@ -1,0 +1,32 @@
+{
+  "revision": "a57993552fb99ad20090e6304b35ae1c6c739a6b",
+  "files": 11500,
+  "directories": 2875,
+  "result": {
+    "original": {
+      "seconds": [
+        0.09051590599119663,
+        0.08259416650980711,
+        0.08090614341199398,
+        0.08053538389503956,
+        0.08372855465859175
+      ],
+      "median": 0.08259416650980711,
+      "bytes": 736000
+    },
+    "directory_fd": {
+      "seconds": [
+        0.029528815299272537,
+        0.025528124533593655,
+        0.023790881037712097,
+        0.025460832752287388,
+        0.02403441723436117
+      ],
+      "median": 0.025460832752287388,
+      "bytes": 736000
+    }
+  },
+  "temporary_directory": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/staging-linux-micro-8wwlmu5t",
+  "diagnostic_only": true,
+  "temporary_directory_removed": true
+}
