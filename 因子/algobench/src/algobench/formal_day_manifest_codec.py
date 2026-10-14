@@ -43,10 +43,10 @@ def pack_day_manifest(value):
                         scope_cache[key] = digest
                     result[name] = {SCOPE_REF: digest}
                 else:
-                    result[name] = pack(item)
+                    result[name] = pack(item) if isinstance(item, (dict, list)) else item
             return result
         if isinstance(node, list) and node and isinstance(node[0], (dict, list)):
-            return [pack(item) for item in node]
+            return [pack(item) if isinstance(item, (dict, list)) else item for item in node]
         return node
 
     packed = pack(value)
@@ -55,7 +55,8 @@ def pack_day_manifest(value):
     return packed
 
 
-def restore_day_manifest(value):
+def restore_day_manifest(value, *, in_place=False):
+    """Restore complete content; owned parsed objects may reuse their containers."""
     if not isinstance(value, dict):
         return value
     pool = value.get(POOL_KEY)
@@ -84,6 +85,10 @@ def restore_day_manifest(value):
                 if digest not in headers or any(name in node for name in HEADER_KEYS):
                     raise ValueError("day manifest exactness schema reference differs")
                 header = headers[digest]
+                if in_place:
+                    del node[HEADER_REF]
+                    node.update(schema_version=header["schema_version"], columns=list(header["columns"]), dtypes=dict(header["dtypes"]))
+                    return node
                 return {**{name: item for name, item in node.items() if name != HEADER_REF},
                     "schema_version": header["schema_version"], "columns": list(header["columns"]),
                     "dtypes": dict(header["dtypes"])}
@@ -92,9 +97,22 @@ def restore_day_manifest(value):
                 if set(node) != {SCOPE_REF} or digest not in scope_bytes:
                     raise ValueError("day manifest feature scope reference differs")
                 return json.loads(scope_bytes[digest])
-            return {name: restore(item) for name, item in node.items()}
+            if in_place:
+                for name, item in node.items():
+                    if isinstance(item, (dict, list)):
+                        node[name] = restore(item)
+                return node
+            return {name: restore(item) if isinstance(item, (dict, list)) else item for name, item in node.items()}
         if isinstance(node, list) and node and isinstance(node[0], (dict, list)):
-            return [restore(item) for item in node]
+            if in_place:
+                for position, item in enumerate(node):
+                    if isinstance(item, (dict, list)):
+                        node[position] = restore(item)
+                return node
+            return [restore(item) if isinstance(item, (dict, list)) else item for item in node]
         return node
 
+    if in_place:
+        del value[POOL_KEY]
+        return restore(value)
     return restore({name: item for name, item in value.items() if name != POOL_KEY})

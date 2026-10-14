@@ -41,6 +41,25 @@ def test_pooled_manifest_preserves_all_scientific_content_and_independent_public
     assert identities_sha256(value) == before
 
 
+@pytest.mark.parametrize("in_place", [False, True])
+def test_owned_restore_preserves_full_content_and_independent_header_scope_instances(in_place):
+    value = example()
+    packed = json.loads(json.dumps(pack_day_manifest(value)))
+    encoded_sha = identities_sha256(packed)
+    restored = restore_day_manifest(packed, in_place=in_place)
+    assert identities_sha256(restored) == identities_sha256(value)
+    assert (restored is packed) is in_place
+    if not in_place:
+        assert identities_sha256(packed) == encoded_sha
+    first = restored["stock_day_exactness_evidence"][0]["input_tables"]["order"]
+    second = restored["stock_day_exactness_evidence"][1]["response_winners"]["winner"]
+    first["columns"].clear()
+    first["dtypes"].clear()
+    assert second["columns"] and second["dtypes"]
+    restored["stock_proxy_bank_telemetry"][0]["feature_scope"]["output_dependencies"].clear()
+    assert restored["stock_proxy_bank_telemetry"][1]["feature_scope"]["output_dependencies"]
+
+
 @pytest.mark.parametrize("compressed", [False, True])
 def test_committed_public_readers_restore_pooled_and_legacy_content(tmp_path, compressed):
     value = example()
@@ -56,7 +75,8 @@ def test_committed_public_readers_restore_pooled_and_legacy_content(tmp_path, co
 
 
 @pytest.mark.parametrize("fault", ["version", "header_hash", "scope_hash", "header_ref", "scope_ref", "missing_pool"])
-def test_pooled_manifest_rejects_changed_or_missing_content_references(fault):
+@pytest.mark.parametrize("in_place", [False, True])
+def test_pooled_manifest_rejects_changed_or_missing_content_references(fault, in_place):
     packed = json.loads(json.dumps(pack_day_manifest(example())))
     pool = packed[POOL_KEY]
     if fault == "version": pool["schema_version"] = "unknown"
@@ -66,7 +86,7 @@ def test_pooled_manifest_rejects_changed_or_missing_content_references(fault):
     elif fault == "scope_ref": packed["stock_proxy_bank_telemetry"][0]["feature_scope"][SCOPE_REF] = "0"*64
     else: del pool["exactness_headers"]
     with pytest.raises(ValueError, match="day manifest"):
-        restore_day_manifest(packed)
+        restore_day_manifest(packed, in_place=in_place)
 
 
 def test_changed_feature_scope_is_bound_separately_to_its_full_content():

@@ -3442,7 +3442,7 @@ def resolve_day_manifest(record: Mapping[str, object], *, object_publication=Non
     elif reference.get("compression") is not None:
         raise ValueError("unsupported day manifest compression")
     from .formal_day_manifest_codec import restore_day_manifest
-    manifest = restore_day_manifest(json.loads(payload))
+    manifest = restore_day_manifest(json.loads(payload), in_place=True)
     if manifest["date"] != record["date"]:
         raise ValueError("committed day manifest date differs from its reference")
     return manifest
@@ -6329,7 +6329,7 @@ def _atomic_write_json(payload: Mapping[str, object], path: Path, *, object_publ
 def _read_json(path: Path) -> dict[str, object]:
     payload = path.read_bytes()
     from .formal_day_manifest_codec import restore_day_manifest
-    value = restore_day_manifest(json.loads(gzip.decompress(payload) if path.suffix == ".gz" else payload))
+    value = restore_day_manifest(json.loads(gzip.decompress(payload) if path.suffix == ".gz" else payload), in_place=True)
     if not isinstance(value, dict):
         raise ValueError(f"JSON object required: {path}")
     return value
