@@ -256,6 +256,147 @@ def test_hot_staging_limit_observes_worker_files_and_terminates_only_owned_scope
     assert (tmp_path / "hot-staging-violation.json").is_file()
 
 
+def test_staging_bytes_counts_nested_files_and_each_hardlink_path(tmp_path):
+    import os
+    from algobench.formal_factor_resources import staging_bytes
+    child = tmp_path / "worker" / "generation"
+    child.mkdir(parents=True)
+    source = child / "closed"
+    source.write_bytes(b"12345")
+    (tmp_path / "empty").mkdir()
+    (child / "empty-file").write_bytes(b"")
+    os.link(source, tmp_path / "second-path")
+    assert staging_bytes(tmp_path) == 10
+    assert staging_bytes(tmp_path / "absent") == 0
+    assert staging_bytes(source) == 0
+
+
+@pytest.mark.parametrize("kind", ["root", "file", "directory", "dangling"])
+def test_staging_bytes_rejects_every_symlink_without_counting_its_target(tmp_path, kind):
+    from algobench.formal_factor_resources import SourceFailure, staging_bytes
+    target = tmp_path / "outside"
+    target.mkdir()
+    (target / "data").write_bytes(b"outside")
+    root = tmp_path / "staging"
+    root.mkdir()
+    link = tmp_path / "root-link" if kind == "root" else root / "link"
+    destination = root if kind == "root" else target / "data" if kind == "file" else target
+    if kind == "dangling": destination = tmp_path / "absent"
+    try:
+        link.symlink_to(destination, target_is_directory=kind in ("root", "directory"))
+    except OSError as error:
+        pytest.skip(f"symlink creation unavailable: {error}")
+    with pytest.raises(SourceFailure, match="symlink") as error:
+        staging_bytes(link if kind == "root" else root)
+    assert error.value.failure_kind == "guard"
+    assert (target / "data").read_bytes() == b"outside"
+
+
+def test_staging_bytes_tolerates_verified_file_release_after_enumeration(tmp_path, monkeypatch):
+    import algobench.formal_factor_resources as resources
+    (tmp_path / "retained").write_bytes(b"123")
+    released = tmp_path / "released"
+    released.write_bytes(b"12345")
+    original = resources.os.scandir
+    def scan(directory):
+        iterator = original(directory)
+        entries = list(iterator)
+        for entry in entries:
+            if entry.name == "released": released.unlink()
+        class Scan:
+            def __init__(self): self.entries = iter(entries)
+            def __iter__(self): return self
+            def __next__(self): return next(self.entries)
+            def close(self): iterator.close()
+            def __enter__(self): return self
+            def __exit__(self, *args): self.close()
+        return Scan()
+    monkeypatch.setattr(resources.os, "scandir", scan)
+    assert resources.staging_bytes(tmp_path) == 3
+    assert not released.exists()
+
+
+def test_staging_bytes_propagates_inaccessible_capacity_observation(tmp_path, monkeypatch):
+    import algobench.formal_factor_resources as resources
+    def denied(directory):
+        raise PermissionError("staging is inaccessible")
+    monkeypatch.setattr(resources.os, "scandir", denied)
+    with pytest.raises(PermissionError, match="inaccessible"):
+        resources.staging_bytes(tmp_path)
+
+
+@pytest.mark.parametrize("dangling", [False, True])
+def test_staging_directory_replacement_is_rejected_when_opened(tmp_path, monkeypatch, dangling):
+    import os
+    import algobench.formal_factor_resources as resources
+    if not resources._DIRECTORY_FDS_SUPPORTED:
+        pytest.skip("directory descriptors are unavailable")
+    root = tmp_path / "staging"
+    child = root / "changed"
+    child.mkdir(parents=True)
+    (child / "original").write_bytes(b"123")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "protected").write_bytes(b"outside")
+    original_open = os.open
+    before = len(os.listdir("/proc/self/fd"))
+    def replace_before_open(path, flags, *, dir_fd=None):
+        if path == "changed" and dir_fd is not None:
+            child.rename(tmp_path / "retained-original")
+            child.symlink_to(tmp_path / "missing" if dangling else outside, target_is_directory=True)
+        return original_open(path, flags, dir_fd=dir_fd)
+    monkeypatch.setattr(resources.os, "open", replace_before_open)
+    with pytest.raises(resources.SourceFailure, match="symlink") as error:
+        resources.staging_bytes(root)
+    assert error.value.failure_kind == "guard"
+    assert len(os.listdir("/proc/self/fd")) == before
+    assert (outside / "protected").read_bytes() == b"outside"
+
+
+def test_staging_closes_directory_descriptor_when_scandir_fails(tmp_path, monkeypatch):
+    import os
+    import algobench.formal_factor_resources as resources
+    if not resources._DIRECTORY_FDS_SUPPORTED:
+        pytest.skip("directory descriptors are unavailable")
+    before = len(os.listdir("/proc/self/fd"))
+    def denied(directory):
+        raise PermissionError("cannot open staging iterator")
+    monkeypatch.setattr(resources.os, "scandir", denied)
+    with pytest.raises(PermissionError):
+        resources.staging_bytes(tmp_path)
+    assert len(os.listdir("/proc/self/fd")) == before
+
+
+def test_staging_closes_all_ancestors_after_iterator_cleanup_error(tmp_path, monkeypatch):
+    import os
+    import algobench.formal_factor_resources as resources
+    if not resources._DIRECTORY_FDS_SUPPORTED:
+        pytest.skip("directory descriptors are unavailable")
+    (tmp_path / "child").mkdir()
+    original = os.scandir
+    closed, created = [], []
+    before = len(os.listdir("/proc/self/fd"))
+    def scan(fd):
+        iterator = original(fd)
+        child = bool(created)
+        created.append(fd)
+        class Scan:
+            def __iter__(self): return self
+            def __next__(self):
+                if child: raise PermissionError("capacity observation failed")
+                return next(iterator)
+            def close(self):
+                iterator.close()
+                closed.append(child)
+                if child: raise RuntimeError("iterator cleanup failed")
+        return Scan()
+    monkeypatch.setattr(resources.os, "scandir", scan)
+    with pytest.raises(RuntimeError, match="cleanup failed"):
+        resources.staging_bytes(tmp_path)
+    assert closed == [True, False]
+    assert len(os.listdir("/proc/self/fd")) == before
+
+
 def test_historical_load_receipts_bind_canonical_content_and_preserve_file_bytes(tmp_path):
     from algobench.formal_model328_manifest import content_hash
     path = Path(__file__).resolve().parents[3] / "scripts/build_szse_model328_benchmark_dates.py"

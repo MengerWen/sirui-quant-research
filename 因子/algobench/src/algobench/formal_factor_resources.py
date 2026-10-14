@@ -1,9 +1,16 @@
 """Live scope resource evidence for factor-source acceptance."""
 from pathlib import Path
+from contextlib import ExitStack
 import os
 import threading
 import time
 import json
+import stat
+import errno
+
+_DIRECTORY_FDS_SUPPORTED = (os.scandir in os.supports_fd
+    and os.open in os.supports_dir_fd and hasattr(os, "O_NOFOLLOW")
+    and hasattr(os, "O_DIRECTORY"))
 
 
 class SourceFailure(RuntimeError):
@@ -39,15 +46,96 @@ def observe_scope_resources():
 
 
 def staging_bytes(root):
+    if _DIRECTORY_FDS_SUPPORTED:
+        return _staging_bytes_by_directory_fd(root)
     total = 0
-    for directory, children, files in os.walk(root, followlinks=False):
-        for name in (*children, *files):
-            path = Path(directory) / name
+    pending = [os.fspath(root)]
+    while pending:
+        directory = pending.pop()
+        try:
+            mode = os.stat(directory, follow_symlinks=False).st_mode
+            if stat.S_ISLNK(mode):
+                raise SourceFailure("hot staging contains a symlink", "guard")
+            if not stat.S_ISDIR(mode):
+                continue
+            with os.scandir(directory) as entries:
+                for entry in entries:
+                    try:
+                        metadata = os.stat(entry.path, follow_symlinks=False)
+                    except FileNotFoundError:
+                        continue
+                    if stat.S_ISLNK(metadata.st_mode):
+                        raise SourceFailure("hot staging contains a symlink", "guard")
+                    if stat.S_ISDIR(metadata.st_mode):
+                        pending.append(entry.path)
+                    elif stat.S_ISREG(metadata.st_mode):
+                        total += metadata.st_size
+        except (FileNotFoundError, NotADirectoryError):
+            pass  # Verified publication can release a file during observation.
+    return total
+
+
+def _open_staging_directory(path, *, dir_fd=None):
+    try:
+        return os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=dir_fd)
+    except OSError as error:
+        if error.errno == errno.ELOOP:
+            raise SourceFailure("hot staging contains a symlink", "guard") from error
+        if not isinstance(error, (FileNotFoundError, NotADirectoryError)):
+            raise
+        try:
+            metadata = os.stat(path, dir_fd=dir_fd, follow_symlinks=False)
+        except (FileNotFoundError, NotADirectoryError):
+            return None
+        if stat.S_ISLNK(metadata.st_mode):
+            raise SourceFailure("hot staging contains a symlink", "guard") from error
+        return None
+
+
+def _staging_bytes_by_directory_fd(root):
+    total, stack = 0, []
+    def enter(fd):
+        lifetime = ExitStack()
+        lifetime.callback(os.close, fd)
+        try:
+            iterator = os.scandir(fd)
+            lifetime.callback(iterator.close)
+        except BaseException:
+            lifetime.close()
+            raise
+        stack.append((fd, iterator, lifetime))
+    def close_top():
+        _, _, lifetime = stack.pop()
+        lifetime.close()
+    fd = _open_staging_directory(root)
+    if fd is None:
+        return 0
+    try:
+        enter(fd)
+        while stack:
+            parent_fd, iterator, _ = stack[-1]
             try:
-                if path.is_symlink(): raise SourceFailure("hot staging contains a symlink", "guard")
-                if path.is_file(): total += path.stat().st_size
+                entry = next(iterator)
+            except StopIteration:
+                close_top()
+                continue
+            try:
+                metadata = entry.stat(follow_symlinks=False)
             except FileNotFoundError:
-                pass  # Verified publication can release a file during observation.
+                continue
+            if stat.S_ISLNK(metadata.st_mode):
+                raise SourceFailure("hot staging contains a symlink", "guard")
+            if stat.S_ISDIR(metadata.st_mode):
+                child_fd = _open_staging_directory(entry.name, dir_fd=parent_fd)
+                if child_fd is not None:
+                    enter(child_fd)
+            elif stat.S_ISREG(metadata.st_mode):
+                total += metadata.st_size
+    finally:
+        with ExitStack() as cleanup:
+            for _, _, lifetime in stack:
+                cleanup.callback(lifetime.close)
+            stack.clear()
     return total
 
 
