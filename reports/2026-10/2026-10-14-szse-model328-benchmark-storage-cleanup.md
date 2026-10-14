@@ -12,4 +12,4 @@
 
 后续每次完整基准验收后，保留基线、最佳结果、当前运行及必要诊断证据，及时清理已被替代的大表和已验证持久副本对应的本地回读文件。
 
-另清理 14 个已完成回读校验的 tmpfs 暂存文件，共释放 2,184,265,728 字节实际分配空间。对应持久压缩清单的完整 SHA-256 已核对。两份未压缩清单因字节格式与持久副本不同，暂留并等待完整逻辑内容核验；不得仅凭名称删除。详见 [暂存清理证据](2026-10-14-szse-model328-four-minute-performance-evidence/cleanup-hot-files-result.json)。
+另清理 16 个已验证持久副本的临时文件，共删除 4,279,418,880 字节实际分配空间，其中 322,867,200 字节是本轮完整回读时创建并释放的验证暂存。原有临时文件减少 3,956,551,680 字节。两份未压缩清单已按完整逻辑 SHA-256 核对，与保留的持久副本一致，均已删除。详见 [暂存清理证据](2026-10-14-szse-model328-four-minute-performance-evidence/cleanup-hot-files-result.json) 和 [完整逻辑核验](2026-10-14-szse-model328-four-minute-performance-evidence/cleanup-expanded-manifests-result.json)。
