@@ -30,8 +30,7 @@
 | `formal_bbo_matching.BboEdgeAccumulator.append_indexed_event_ranges`、`formal_bbo_range_index.BboRangeIndex` → `formal_bbo_interval.BboIntervalAccumulator` | 301638 单股 profile：BBO 消费 36.64 秒，区间候选遍历 9.43 秒；已有索引按原始 float64 乘积、动作优先级和源序号选择每条完整图边的获胜来源，已有随机、下溢和同分测试；区间存储尚无索引消费接口 | 复用原精确索引和哈希累加器接入区间存储；混合批次按源序号合并重复图键，保持完整候选计数、原始整数身份和匹配图一致 |
 | `formal_raw_bank_diagnostics.verify_published_order_audits` → `_verify_order_audit_component` | 单日遥测展开为 1,047,575,964 字节；进程工作项只使用 entry.row_count，F40 验证只使用匹配列表长度和 matched_edge_count，却携带完整候选度数及边距描述 | 投影进程实际读取的字段，完整遥测及所有验证条件保留；避免传递无用途的大对象 |
 | `formal_day_buckets.merge_day_fragments` → `read_day_bucket_table` | 2025-11-18 日桶 manifest 为 103,164,652 字节；同一股票的四类派生片段共享完整 metadata，读取入口返回原 metadata | 按规范 JSON 的 SHA-256 对 entry metadata 无损去重，读取单个 entry 时校验引用并还原全部字段，保持旧 manifest 兼容 |
-| `formal_bbo_range_index.BboRangeIndex.query_row_upper_bound` → BBO 索引准入 | 301638 复测索引准入为零、单调性拒绝为零；137,400,422 个候选被密度门槛挡住。既有上界按动作 bin 累加，共用行根重复计数，而实际查询会去重 | 将每个事件的上界收紧为 bin 行数之和与全体行根数的较小值；沿用既有密度阈值、精确索引查询、float64 比较和来源优先级 |
-| `formal_bbo_range_index._active_rows` → `query_row_upper_bound` | 全体行根上限仍不能去除部分激活动作 bin 的交集；重股票 profile 中索引消费次数仍为零。实际 compact 查询已按 bin 的行根并集遍历 | 提取公共 `_collect_bin_rows`，准入按同一并集计数，用事件序号标记复用有界行根缓冲；科学查询仍复用同一遍历、候选门和来源优先级 |
+| `formal_bbo_range_index._active_rows` → `query_row_upper_bound` | 301638 profile 中 137,400,422 个候选未达到按 bin 行数累加的密度门槛；实际 compact 查询按 bin 的行根并集遍历，部分 bin 有交集 | 提取公共 `_collect_bin_rows`，准入按同一并集计数，用事件序号标记复用有界行根缓冲；沿用既有密度阈值、精确查询、float64 比较和来源优先级 |
 
 ## 实施步骤
 

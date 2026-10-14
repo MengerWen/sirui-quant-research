@@ -597,7 +597,7 @@ def read_derived_fragment(path: str | Path) -> pa.Table:
     source = Path(path)
     if source.suffix == ".arrow":
         with pa.OSFile(str(source), "rb") as stream:
-            return ipc.open_file(stream).read_all()
+            return ipc.open_file(stream, options=ipc.IpcReadOptions(use_threads=False)).read_all()
     if source.suffix == ".parquet":
         return pq.ParquetFile(source).read(use_threads=False)
     raise ValueError(f"unsupported derived fragment format: {source.suffix!r}")
