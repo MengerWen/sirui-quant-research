@@ -1,6 +1,7 @@
 """Independent matching and proper order-level scoring for research outputs."""
 from __future__ import annotations
 from dataclasses import dataclass
+from collections import Counter
 import numpy as np
 from scipy.stats import rankdata
 from .sse_order_research import FEATURES,TYPES,decode_types
@@ -73,6 +74,46 @@ def auc(y,p):
     positive=int(y.sum());negative=len(y)-positive
     if not positive or not negative:return None
     return float((rankdata(p)[y].sum()-positive*(positive+1)/2)/(positive*negative))
+
+
+class EstimateScoreAccumulator:
+    """逐页复用订单评分；AUC 保留原始数值，直方图与分母精确合并。"""
+    nonadditive={'hidden_auc','hidden_brier','v1_hidden_auc','v1_hidden_brier','hidden_calibration','v1_log_score'}
+
+    def __init__(self):
+        self.totals={};self.histograms={};self.calibration={};self.probabilities=[];self.truth=[]
+        self.brier_sum=0.;self.zero_log_score=True
+
+    def add(self,frame,model):
+        metrics=score_estimates(frame,model)
+        for name,value in metrics.items():
+            if name in self.nonadditive:continue
+            if isinstance(value,dict):self.histograms.setdefault(name,Counter()).update(value)
+            else:self.totals[name]=self.totals.get(name,0)+value
+        self.zero_log_score &= metrics['v1_log_score']!='-inf'
+        if metrics['hidden_brier'] is not None:self.brier_sum+=metrics['hidden_brier']*metrics['hidden_scored_orders']
+        for row in metrics['hidden_calibration']:
+            total=self.calibration.setdefault(row['bin'],[0,0.,0])
+            total[0]+=row['orders'];total[1]+=row['mean_probability']*row['orders']
+            total[2]+=round(row['observed_rate']*row['orders'])
+        selected=(frame.true_type.ne('')&~frame.estimate_unavailable&frame.v1_computable&frame.active&
+                  frame.residual_qty.eq(0)&frame.proof_qty.lt(0)&np.isfinite(frame.hidden_remainder_probability))
+        if selected.any():
+            self.probabilities.append(frame.hidden_remainder_probability.loc[selected].to_numpy(float))
+            self.truth.append((frame.true_qty>frame.executed+frame.residual_qty).loc[selected].to_numpy(bool))
+
+    def finish(self):
+        result=dict(self.totals)
+        result.update({name:{str(k):int(counts[k]) for k in sorted(counts,key=int)} for name,counts in self.histograms.items()})
+        p=np.concatenate(self.probabilities) if self.probabilities else np.empty(0)
+        y=np.concatenate(self.truth) if self.truth else np.empty(0,bool)
+        count=len(y);positive=int(y.sum())
+        result.update(hidden_auc=auc(y,p),hidden_brier=self.brier_sum/count if count else None,
+                      v1_hidden_auc=.5 if 0<positive<count else None,v1_hidden_brier=positive/count if count else None,
+                      v1_log_score=0. if self.zero_log_score else '-inf',
+                      hidden_calibration=[dict(bin=k,orders=v[0],mean_probability=v[1]/v[0],observed_rate=v[2]/v[0])
+                                          for k,v in sorted(self.calibration.items())])
+        return result
 
 
 def forward_scenarios(record,prices,depth,actual_consumed):

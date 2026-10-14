@@ -21,7 +21,7 @@ from algobench.sse_original_order_rules import rule_identity
 from algobench.sse_censored_tick_model import fit_tick_hazard
 from algobench.sse_hidden_remainder_model import fit_hidden_remainder,groups
 from algobench.sse_original_v2 import OriginalV2,SEED,write_order_page
-from algobench.sse_order_validation import score_estimates,scoring_frame,SCORING_COLUMNS
+from algobench.sse_order_validation import score_estimates,scoring_frame,SCORING_COLUMNS,EstimateScoreAccumulator
 from algobench.runtime_resources import resource_snapshot,StageAdmission,GIB
 
 WORK=Path('/tmp/wenjie-sse-original-v2-20261013/models')
@@ -218,6 +218,35 @@ def score_strata(frame):
         if len(part):yield {'side':side},part
 
 
+class EstimateScorecard:
+    def __init__(self,model):
+        self.model=model;self.groups={};self.hypothesis=[];self.seconds=0.
+
+    def add(self,estimated):
+        started=active_monotonic();frame=scoring_frame(estimated)
+        for stratum,part in score_strata(frame):
+            self.groups.setdefault(tuple(stratum.items()),EstimateScoreAccumulator()).add(part,self.model)
+        selected=frame.true_type.ne('')&frame.active&frame.residual_qty.eq(0)&frame.true_qty.gt(frame.executed)&frame.side.eq('B')
+        if 'stock_complete' in frame:selected&=frame.stock_complete&frame.episode_complete&frame.v1_computable
+        if selected.any():self.hypothesis.append(frame.loc[selected].copy())
+        self.seconds+=active_monotonic()-started
+
+    def finish(self):
+        started=active_monotonic()
+        families=[('date',),('board',),('price_bin',),('time_bin',),('date','board','price_bin','time_bin')]
+        scopes=['active','resting','pure_t','active_residual']
+        def order(key):
+            value=dict(key);columns=tuple(value)
+            if columns==('scope',):rank=0 if value['scope']=='all' else 6+scopes.index(value['scope'])
+            elif columns==('side',):rank=10
+            else:rank=1+families.index(columns)
+            return (rank,*[str(v) for v in value.values()])
+        scores=[dict(stratum=dict(key),metrics=self.groups[key].finish()) for key in sorted(self.groups,key=order)]
+        hypothesis=quantity_hypothesis(pd.concat(self.hypothesis,ignore_index=True),self.model) if self.hypothesis else dict(hidden_truth_orders=0,strata=[])
+        self.seconds+=active_monotonic()-started
+        return scores,hypothesis
+
+
 def paired_tail_delta(estimated,own):
     keys=['market','date','code','channel_no','order_id']
     if not estimated[keys].equals(own[keys]):raise ValueError('paired tail identities differ')
@@ -323,7 +352,8 @@ def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPL
                 summary['resume']['reused_days']+=1
                 summary['resume']['reused_pages']+=len(prior['payloads']);write(summary_path,summary)
                 print(json.dumps(dict(market=market,date=day,alternative=alternative,reused_complete_day=True)),flush=True);continue
-            pages=[];estimates=[];paired=[];timings=[];pending=None
+            pages=[];paired=[];timings=[];pending=None
+            scorecard=EstimateScorecard(model) if market=='XSHE' and day in HOLDOUT_DATES else None
             with ThreadPoolExecutor(max_workers=1) as publisher:
                 def finish_publication():
                     nonlocal pending
@@ -366,8 +396,7 @@ def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPL
                         own_path=estimate_page_path(own_path,own_item['path'],own_item)
                         if sha(own_path)!=own_item['sha256']:raise ValueError('paired own tail checksum differs')
                         paired.extend(paired_tail_delta(estimated,pd.read_parquet(own_path,columns=columns)))
-                    if market=='XSHE' and day in HOLDOUT_DATES:
-                        estimates.append(scoring_frame(estimated))
+                    if scorecard is not None:scorecard.add(estimated)
                     print(json.dumps(dict(market=market,date=day,alternative=alternative,page=page,rows=len(estimated))),flush=True)
                     del frame,estimated
                 finish_publication()
@@ -377,17 +406,14 @@ def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPL
                       stored_view='proofs, feasible sets, estimates, scenarios and identities; fitting features and validation truth stay in the source order payloads',paired_tail_delta_pages=paired)
             info['page_timings']=timings;score_started=active_monotonic()
             info['endpoint_streams']=write_flow_views(out,root/'v2'/market/day/alternative,root,pages,info['identity'])
-            if estimates:
-                frame=pd.concat(estimates,ignore_index=True)
-                estimates.clear()
-                info['scores']=[dict(stratum=s,metrics=score_estimates(f,model)) for s,f in score_strata(frame)] if market=='XSHE' else []
-                info['quantity_hypothesis']=quantity_hypothesis(frame,model) if market=='XSHE' else None
-                del frame
-            info['scoring_seconds']=active_monotonic()-score_started
+            page_scoring_seconds=scorecard.seconds if scorecard is not None else 0.
+            if scorecard is not None:
+                info['scores'],info['quantity_hypothesis']=scorecard.finish()
+            info['scoring_seconds']=active_monotonic()-score_started+page_scoring_seconds
             info['seconds']=active_monotonic()-started
             info['clock']='guard active clock; includes inference, persistence and held-out scoring'
             write(out/'summary.json',info);summary['days'].append(info);write(summary_path,summary)
-            del estimates
+            del scorecard
             __import__('gc').collect()
     return summary
 

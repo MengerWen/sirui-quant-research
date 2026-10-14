@@ -81,6 +81,36 @@ def test_visible_excess_hypothesis_is_checked_against_hidden_truth():
     assert r['hidden_truth_orders']==2 and r['strata'][0]['ks_distance']==0
 
 
+def test_page_scoring_preserves_all_strata_global_auc_ties_and_denominators():
+    m=module();n=8
+    f=pd.DataFrame({name:np.zeros(n) for name in m.SCORING_COLUMNS})
+    f=f.assign(date='2026-01-05',board=['growth','main']*4,side='S',seconds=[10,40,70,130]*2,
+        true_type=['M','M','L','M']*2,true_qty=[100]*4+[300]*4,true_price=1000,
+        v1_computable=True,estimate_unavailable=False,active=True,lower_k=-1,upper_k=-1,
+        types=3,quantity_point=100,v1_qty=100,v1_price=1000,executed=100,residual_qty=0,
+        proof_qty=-1,hidden_remainder_probability=[.1,.2,.2,np.nan,.1,.2,.9,.9],
+        limit_point_conditional_L=1000,limit_q10_conditional_L=1000,limit_q90_conditional_L=1000,
+        opposite_best=[400,600,1500,2500]*2)
+    original=f.copy(deep=True);model=SimpleNamespace()
+    expected=[dict(stratum=s,metrics=m.score_estimates(part,model)) for s,part in m.score_strata(f)]
+    scorecard=m.EstimateScorecard(model)
+    scorecard.add(f.iloc[:4]);scorecard.add(f.iloc[4:]);actual,hypothesis=scorecard.finish()
+    assert [x['stratum'] for x in actual]==[x['stratum'] for x in expected]
+    for before,after in zip(expected,actual):
+        for key,value in before['metrics'].items():
+            other=after['metrics'][key]
+            if isinstance(value,float):assert np.isclose(value,other,rtol=1e-12,atol=1e-12)
+            elif key=='hidden_calibration':
+                assert len(value)==len(other)
+                for a,b in zip(value,other):
+                    assert a['bin']==b['bin'] and a['orders']==b['orders']
+                    assert np.isclose(a['mean_probability'],b['mean_probability'])
+                    assert np.isclose(a['observed_rate'],b['observed_rate'])
+            else:assert value==other
+    assert hypothesis==dict(hidden_truth_orders=0,strata=[])
+    pd.testing.assert_frame_equal(f,original,check_exact=True)
+
+
 def test_fitting_admission_discards_passive_and_incomplete_rows_per_page(monkeypatch):
     m=module();f=pd.DataFrame(dict(active=[True,False,True,True],stock_complete=[True,True,False,True],
                                  episode_complete=[True,True,True,False],order_id=[1,2,3,4]))
