@@ -1,0 +1,173 @@
+{
+  "market": "XSHG",
+  "seconds": 1509.0510093560442,
+  "identity": {
+    "version": "sse-original-order-v2-research-1",
+    "rules": {
+      "version": "sse-original-order-rules-2023-v1",
+      "catalog_sha256": "a9be80c3c1fbe251c2fe9f6fc690b2aa99e13d4eecd8df91bc19838861c686ff",
+      "implementation_sha256": "0e7f93c208bd3ae3117ce4fd4b79e7874aac1c7cecb84b8b77e4f69c9393cfb3",
+      "official_sse_text_sha256": "96a2dd0fac6240947616701fa6600c5006e29850a46dffd5ce6797282e5722e8"
+    },
+    "model_parameter_sha256": "fa3a7555e6a8287ffd9bc1f78e91f2f9e308ccc88b2d5729c921a8c6eb6c2835",
+    "own_parameter_sha256": "fa3a7555e6a8287ffd9bc1f78e91f2f9e308ccc88b2d5729c921a8c6eb6c2835",
+    "fitting_dates": [
+      "2024-01-02",
+      "2024-04-01",
+      "2024-07-01",
+      "2024-10-08",
+      "2025-01-02",
+      "2025-04-01",
+      "2025-07-01",
+      "2025-10-09"
+    ],
+    "market": "XSHG",
+    "seed": 20261013,
+    "m": 20,
+    "tail_reference_sha256": null,
+    "tail_cut": null,
+    "tail_cuts": null,
+    "cache_namespace": "original-order-v2-research"
+  },
+  "payload": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013/models/XSHG/bundle.json",
+    "bytes": 8179196,
+    "sha256": "e26d237c3a1db3056d4634b1d155c227e570f115b1eea53a743d3bc1646348b5"
+  },
+  "limit_optimizer": {
+    "success": true,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "iterations": 119,
+    "loss": 0.0787303739419507,
+    "rows": 15209827,
+    "exact_rows": 1081389,
+    "gradient_max": 4.3404641038095595e-06,
+    "bounds": [
+      -20,
+      20
+    ],
+    "standardized_feature_bounds": [
+      -8,
+      8
+    ],
+    "hazard_logit_bounds": [
+      -40,
+      40
+    ],
+    "conditional_entry_support": true,
+    "exact_stops_by_band": [
+      812859,
+      129327,
+      46412,
+      38707,
+      31029,
+      14126,
+      6699,
+      1642,
+      444,
+      108,
+      29,
+      7,
+      0
+    ]
+  },
+  "hidden_optimizer": {
+    "success": true,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "iterations": 13,
+    "loss": 0.14202789692053194,
+    "identified": true,
+    "fit_status": "fitted",
+    "rare_rows": 102072,
+    "rare_stops": 3450,
+    "visible_excess_rows": 1295471,
+    "gradient_max": 1.9434646977852145e-07,
+    "coefficient_bounds": [
+      -20,
+      20
+    ],
+    "feature_bounds": [
+      -8,
+      8
+    ]
+  },
+  "tail_cut": 1592,
+  "tail_cuts": {
+    "main|0|0|1": 11,
+    "main|0|1|1": 11,
+    "main|0|2|1": 9,
+    "main|0|3|1": 11,
+    "main|1|0|1": 17,
+    "main|1|1|1": 19,
+    "main|1|2|1": 13,
+    "main|1|3|1": 16,
+    "main|2|0|1": 36,
+    "main|2|1|1": 32,
+    "main|2|2|1": 34,
+    "main|2|3|1": 37,
+    "main|3|0|1": 84,
+    "main|3|1|1": 59,
+    "main|3|2|1": 86,
+    "main|3|3|1": 67,
+    "main|4|0|1": 1501,
+    "main|4|1|1": 1261,
+    "main|4|2|1": 1592,
+    "main|4|3|1": 971,
+    "star|0|0|1": 4,
+    "star|0|1|1": 7,
+    "star|0|2|1": 4,
+    "star|0|3|1": 5,
+    "star|1|0|1": 19,
+    "star|1|1|1": 12,
+    "star|1|2|1": 12,
+    "star|1|3|1": 13,
+    "star|2|0|1": 36,
+    "star|2|1|1": 38,
+    "star|2|2|1": 32,
+    "star|2|3|1": 41,
+    "star|3|0|1": 96,
+    "star|3|1|1": 87,
+    "star|3|2|1": 70,
+    "star|3|3|1": 86,
+    "star|4|0|1": 901,
+    "star|4|1|1": 405,
+    "star|4|2|1": 473,
+    "star|4|3|1": 474
+  },
+  "by_date": {
+    "2024-01-02": {
+      "rows": 1420389,
+      "limit_rows": 1420245
+    },
+    "2024-04-01": {
+      "rows": 1647493,
+      "limit_rows": 1647026
+    },
+    "2024-07-01": {
+      "rows": 1121478,
+      "limit_rows": 1120973
+    },
+    "2024-10-08": {
+      "rows": 2926856,
+      "limit_rows": 2926600
+    },
+    "2025-01-02": {
+      "rows": 1821604,
+      "limit_rows": 1820812
+    },
+    "2025-04-01": {
+      "rows": 1660429,
+      "limit_rows": 1659594
+    },
+    "2025-07-01": {
+      "rows": 1742672,
+      "limit_rows": 1742171
+    },
+    "2025-10-09": {
+      "rows": 2872769,
+      "limit_rows": 2872406
+    }
+  },
+  "parameter_fitting_seconds": 1503.7645368212834,
+  "clock": "guard active clock; excludes confirmed trading freezes"
+}

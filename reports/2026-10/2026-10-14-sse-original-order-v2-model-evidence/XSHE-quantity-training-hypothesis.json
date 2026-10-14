@@ -1,0 +1,519 @@
+{
+  "hidden_truth_orders": 347,
+  "strata": [
+    {
+      "group": "chinext|0|0|5",
+      "orders": 1,
+      "actual_mean": 900.0,
+      "actual_median": 900.0,
+      "model_mean": 62738.16183816184,
+      "model_median": 37520.0,
+      "ks_distance": 1.0
+    },
+    {
+      "group": "chinext|1|0|5",
+      "orders": 7,
+      "actual_mean": 11285.714285714286,
+      "actual_median": 8100.0,
+      "model_mean": 36294.98901098901,
+      "model_median": 18200.0,
+      "ks_distance": 0.43356643356643354
+    },
+    {
+      "group": "chinext|1|1|5",
+      "orders": 1,
+      "actual_mean": 32900.0,
+      "actual_median": 32900.0,
+      "model_mean": 60471.83016983017,
+      "model_median": 31000.0,
+      "ks_distance": 0.5004995004995005
+    },
+    {
+      "group": "chinext|1|3|5",
+      "orders": 4,
+      "actual_mean": 21575.0,
+      "actual_median": 11050.0,
+      "model_mean": 54413.418581418584,
+      "model_median": 27200.0,
+      "ks_distance": 0.40734265734265734
+    },
+    {
+      "group": "chinext|2|0|1",
+      "orders": 1,
+      "actual_mean": 99400.0,
+      "actual_median": 99400.0,
+      "model_mean": 5049.98001998002,
+      "model_median": 1200.0,
+      "ks_distance": 0.995004995004995
+    },
+    {
+      "group": "chinext|2|0|5",
+      "orders": 19,
+      "actual_mean": 6268.421052631579,
+      "actual_median": 3900.0,
+      "model_mean": 27008.146853146853,
+      "model_median": 8400.0,
+      "ks_distance": 0.3702613176297386
+    },
+    {
+      "group": "chinext|2|1|5",
+      "orders": 4,
+      "actual_mean": 2225.0,
+      "actual_median": 1850.0,
+      "model_mean": 26325.76823176823,
+      "model_median": 9200.0,
+      "ks_distance": 0.5944055944055944
+    },
+    {
+      "group": "chinext|2|2|5",
+      "orders": 7,
+      "actual_mean": 4114.285714285715,
+      "actual_median": 3800.0,
+      "model_mean": 22378.771228771227,
+      "model_median": 10600.0,
+      "ks_distance": 0.5514485514485514
+    },
+    {
+      "group": "chinext|2|3|1",
+      "orders": 1,
+      "actual_mean": 100.0,
+      "actual_median": 100.0,
+      "model_mean": 4575.312687312688,
+      "model_median": 1200.0,
+      "ks_distance": 0.9070929070929071
+    },
+    {
+      "group": "chinext|2|3|5",
+      "orders": 5,
+      "actual_mean": 5180.0,
+      "actual_median": 2300.0,
+      "model_mean": 26943.53846153846,
+      "model_median": 11466.0,
+      "ks_distance": 0.5862137862137863
+    },
+    {
+      "group": "chinext|3|0|5",
+      "orders": 39,
+      "actual_mean": 10915.461538461539,
+      "actual_median": 3500.0,
+      "model_mean": 16422.21978021978,
+      "model_median": 4900.0,
+      "ks_distance": 0.16550116550116545
+    },
+    {
+      "group": "chinext|3|1|1",
+      "orders": 1,
+      "actual_mean": 30600.0,
+      "actual_median": 30600.0,
+      "model_mean": 2568.1098901098903,
+      "model_median": 700.0,
+      "ks_distance": 0.989010989010989
+    },
+    {
+      "group": "chinext|3|1|5",
+      "orders": 3,
+      "actual_mean": 19020.0,
+      "actual_median": 11960.0,
+      "model_mean": 13694.507492507493,
+      "model_median": 5000.0,
+      "ks_distance": 0.38195138195138195
+    },
+    {
+      "group": "chinext|3|2|5",
+      "orders": 16,
+      "actual_mean": 7300.0,
+      "actual_median": 3600.0,
+      "model_mean": 12311.718281718282,
+      "model_median": 4200.0,
+      "ks_distance": 0.1581543456543456
+    },
+    {
+      "group": "chinext|3|3|5",
+      "orders": 29,
+      "actual_mean": 6439.827586206897,
+      "actual_median": 2300.0,
+      "model_mean": 14242.741258741258,
+      "model_median": 5100.0,
+      "ks_distance": 0.18857005063901622
+    },
+    {
+      "group": "chinext|4|0|1",
+      "orders": 1,
+      "actual_mean": 3600.0,
+      "actual_median": 3600.0,
+      "model_mean": 2091.03996003996,
+      "model_median": 500.0,
+      "ks_distance": 0.8841158841158842
+    },
+    {
+      "group": "chinext|4|0|5",
+      "orders": 16,
+      "actual_mean": 12032.125,
+      "actual_median": 4850.0,
+      "model_mean": 9519.307692307691,
+      "model_median": 3100.0,
+      "ks_distance": 0.21259990009990015
+    },
+    {
+      "group": "chinext|4|1|5",
+      "orders": 3,
+      "actual_mean": 13333.333333333334,
+      "actual_median": 9100.0,
+      "model_mean": 5959.7442557442555,
+      "model_median": 2700.0,
+      "ks_distance": 0.47985347985347987
+    },
+    {
+      "group": "chinext|4|2|5",
+      "orders": 10,
+      "actual_mean": 6586.0,
+      "actual_median": 3980.0,
+      "model_mean": 6784.470529470529,
+      "model_median": 2300.0,
+      "ks_distance": 0.23526473526473524
+    },
+    {
+      "group": "chinext|4|3|5",
+      "orders": 20,
+      "actual_mean": 2469.15,
+      "actual_median": 2050.0,
+      "model_mean": 6922.251748251748,
+      "model_median": 2600.0,
+      "ks_distance": 0.2816183816183816
+    },
+    {
+      "group": "main|0|1|1",
+      "orders": 3,
+      "actual_mean": 126933.33333333333,
+      "actual_median": 15700.0,
+      "model_mean": 19531.62037962038,
+      "model_median": 3700.0,
+      "ks_distance": 0.45887445887445893
+    },
+    {
+      "group": "main|0|1|2",
+      "orders": 2,
+      "actual_mean": 193154.5,
+      "actual_median": 193154.5,
+      "model_mean": 51980.48051948052,
+      "model_median": 12000.0,
+      "ks_distance": 0.9200799200799201
+    },
+    {
+      "group": "main|0|2|1",
+      "orders": 1,
+      "actual_mean": 6300.0,
+      "actual_median": 6300.0,
+      "model_mean": 16620.340659340658,
+      "model_median": 3700.0,
+      "ks_distance": 0.6103896103896104
+    },
+    {
+      "group": "main|0|2|2",
+      "orders": 1,
+      "actual_mean": 2600.0,
+      "actual_median": 2600.0,
+      "model_mean": 39945.88811188811,
+      "model_median": 11000.0,
+      "ks_distance": 0.7922077922077921
+    },
+    {
+      "group": "main|0|3|5",
+      "orders": 1,
+      "actual_mean": 2300.0,
+      "actual_median": 2300.0,
+      "model_mean": 69885.09090909091,
+      "model_median": 34300.0,
+      "ks_distance": 1.0
+    },
+    {
+      "group": "main|1|0|5",
+      "orders": 2,
+      "actual_mean": 2300.0,
+      "actual_median": 2300.0,
+      "model_mean": 82987.41258741259,
+      "model_median": 25700.0,
+      "ks_distance": 0.8141858141858141
+    },
+    {
+      "group": "main|1|1|1",
+      "orders": 1,
+      "actual_mean": 5634.0,
+      "actual_median": 5634.0,
+      "model_mean": 8405.670329670329,
+      "model_median": 1900.0,
+      "ks_distance": 0.7342657342657343
+    },
+    {
+      "group": "main|1|1|5",
+      "orders": 2,
+      "actual_mean": 76050.0,
+      "actual_median": 76050.0,
+      "model_mean": 81373.44755244756,
+      "model_median": 25360.0,
+      "ks_distance": 0.6723276723276723
+    },
+    {
+      "group": "main|1|2|1",
+      "orders": 1,
+      "actual_mean": 57700.0,
+      "actual_median": 57700.0,
+      "model_mean": 8081.6533466533465,
+      "model_median": 1900.0,
+      "ks_distance": 0.975024975024975
+    },
+    {
+      "group": "main|1|2|2",
+      "orders": 2,
+      "actual_mean": 43550.0,
+      "actual_median": 43550.0,
+      "model_mean": 20298.62037962038,
+      "model_median": 5400.0,
+      "ks_distance": 0.8851148851148851
+    },
+    {
+      "group": "main|1|2|5",
+      "orders": 3,
+      "actual_mean": 9213.333333333334,
+      "actual_median": 6440.0,
+      "model_mean": 37846.781218781216,
+      "model_median": 18200.0,
+      "ks_distance": 0.4765234765234765
+    },
+    {
+      "group": "main|1|3|5",
+      "orders": 1,
+      "actual_mean": 10500.0,
+      "actual_median": 10500.0,
+      "model_mean": 61088.42757242757,
+      "model_median": 23800.0,
+      "ks_distance": 0.6633366633366633
+    },
+    {
+      "group": "main|2|0|5",
+      "orders": 21,
+      "actual_mean": 18033.333333333332,
+      "actual_median": 5300.0,
+      "model_mean": 60679.37862137862,
+      "model_median": 14000.0,
+      "ks_distance": 0.22777222777222775
+    },
+    {
+      "group": "main|2|1|5",
+      "orders": 5,
+      "actual_mean": 20500.0,
+      "actual_median": 5500.0,
+      "model_mean": 42566.87112887113,
+      "model_median": 13417.0,
+      "ks_distance": 0.32827172827172835
+    },
+    {
+      "group": "main|2|2|5",
+      "orders": 5,
+      "actual_mean": 62780.0,
+      "actual_median": 48800.0,
+      "model_mean": 42509.969030969034,
+      "model_median": 14000.0,
+      "ks_distance": 0.5302697302697303
+    },
+    {
+      "group": "main|2|3|1",
+      "orders": 7,
+      "actual_mean": 12154.285714285714,
+      "actual_median": 6300.0,
+      "model_mean": 5105.623376623376,
+      "model_median": 1200.0,
+      "ks_distance": 0.5734265734265733
+    },
+    {
+      "group": "main|2|3|2",
+      "orders": 3,
+      "actual_mean": 15647.0,
+      "actual_median": 5241.0,
+      "model_mean": 12974.362637362638,
+      "model_median": 3100.0,
+      "ks_distance": 0.5844155844155844
+    },
+    {
+      "group": "main|2|3|3",
+      "orders": 3,
+      "actual_mean": 4333.333333333333,
+      "actual_median": 4300.0,
+      "model_mean": 23920.64135864136,
+      "model_median": 6100.0,
+      "ks_distance": 0.5234765234765235
+    },
+    {
+      "group": "main|2|3|5",
+      "orders": 10,
+      "actual_mean": 37850.0,
+      "actual_median": 7600.0,
+      "model_mean": 52124.03996003996,
+      "model_median": 15300.0,
+      "ks_distance": 0.28551448551448555
+    },
+    {
+      "group": "main|3|0|1",
+      "orders": 2,
+      "actual_mean": 3650.0,
+      "actual_median": 3650.0,
+      "model_mean": 3852.255744255744,
+      "model_median": 800.0,
+      "ks_distance": 0.6473526473526473
+    },
+    {
+      "group": "main|3|0|3",
+      "orders": 1,
+      "actual_mean": 1200.0,
+      "actual_median": 1200.0,
+      "model_mean": 14475.395604395604,
+      "model_median": 2800.0,
+      "ks_distance": 0.6983016983016983
+    },
+    {
+      "group": "main|3|0|5",
+      "orders": 20,
+      "actual_mean": 31710.0,
+      "actual_median": 6950.0,
+      "model_mean": 28706.06193806194,
+      "model_median": 6200.0,
+      "ks_distance": 0.1562937062937063
+    },
+    {
+      "group": "main|3|1|1",
+      "orders": 1,
+      "actual_mean": 100.0,
+      "actual_median": 100.0,
+      "model_mean": 3274.4675324675327,
+      "model_median": 800.0,
+      "ks_distance": 0.8641358641358641
+    },
+    {
+      "group": "main|3|1|2",
+      "orders": 2,
+      "actual_mean": 1850.0,
+      "actual_median": 1850.0,
+      "model_mean": 7227.02997002997,
+      "model_median": 1700.0,
+      "ks_distance": 0.4995004995004995
+    },
+    {
+      "group": "main|3|1|3",
+      "orders": 2,
+      "actual_mean": 2097.0,
+      "actual_median": 2097.0,
+      "model_mean": 12419.749250749252,
+      "model_median": 2700.0,
+      "ks_distance": 0.4705294705294706
+    },
+    {
+      "group": "main|3|1|4",
+      "orders": 1,
+      "actual_mean": 3898.0,
+      "actual_median": 3898.0,
+      "model_mean": 18757.803196803197,
+      "model_median": 4500.0,
+      "ks_distance": 0.5524475524475525
+    },
+    {
+      "group": "main|3|1|5",
+      "orders": 4,
+      "actual_mean": 5825.0,
+      "actual_median": 4800.0,
+      "model_mean": 22359.32967032967,
+      "model_median": 7100.0,
+      "ks_distance": 0.35064935064935066
+    },
+    {
+      "group": "main|3|2|1",
+      "orders": 4,
+      "actual_mean": 2325.0,
+      "actual_median": 2500.0,
+      "model_mean": 3095.68031968032,
+      "model_median": 700.0,
+      "ks_distance": 0.6633366633366633
+    },
+    {
+      "group": "main|3|2|5",
+      "orders": 4,
+      "actual_mean": 11250.0,
+      "actual_median": 5850.0,
+      "model_mean": 20299.359640359642,
+      "model_median": 6100.0,
+      "ks_distance": 0.3336663336663337
+    },
+    {
+      "group": "main|3|3|1",
+      "orders": 1,
+      "actual_mean": 2500.0,
+      "actual_median": 2500.0,
+      "model_mean": 3060.941058941059,
+      "model_median": 700.0,
+      "ks_distance": 0.7662337662337663
+    },
+    {
+      "group": "main|3|3|5",
+      "orders": 17,
+      "actual_mean": 23794.117647058825,
+      "actual_median": 2800.0,
+      "model_mean": 20997.23876123876,
+      "model_median": 7000.0,
+      "ks_distance": 0.2845389904213434
+    },
+    {
+      "group": "main|4|0|5",
+      "orders": 3,
+      "actual_mean": 1766.6666666666667,
+      "actual_median": 400.0,
+      "model_mean": 17001.34965034965,
+      "model_median": 3200.0,
+      "ks_distance": 0.5637695637695638
+    },
+    {
+      "group": "main|4|1|1",
+      "orders": 2,
+      "actual_mean": 2820.0,
+      "actual_median": 2820.0,
+      "model_mean": 1872.4565434565434,
+      "model_median": 500.0,
+      "ks_distance": 0.8301698301698301
+    },
+    {
+      "group": "main|4|1|2",
+      "orders": 1,
+      "actual_mean": 3310.0,
+      "actual_median": 3310.0,
+      "model_mean": 3409.03996003996,
+      "model_median": 900.0,
+      "ks_distance": 0.7722277722277723
+    },
+    {
+      "group": "main|4|1|5",
+      "orders": 2,
+      "actual_mean": 400.0,
+      "actual_median": 400.0,
+      "model_mean": 7537.457542457542,
+      "model_median": 2500.0,
+      "ks_distance": 0.8191808191808192
+    },
+    {
+      "group": "main|4|2|5",
+      "orders": 1,
+      "actual_mean": 2700.0,
+      "actual_median": 2700.0,
+      "model_mean": 6955.081918081918,
+      "model_median": 2500.0,
+      "ks_distance": 0.5174825174825175
+    },
+    {
+      "group": "main|4|3|5",
+      "orders": 17,
+      "actual_mean": 4852.941176470588,
+      "actual_median": 2300.0,
+      "model_mean": 7837.89010989011,
+      "model_median": 2200.0,
+      "ks_distance": 0.10659928306987132
+    }
+  ],
+  "interpretation": "tests transport of visible hang/continue excess to hidden IOC excess; no SZSE parameters are used by SSE"
+}
