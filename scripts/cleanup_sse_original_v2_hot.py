@@ -283,8 +283,56 @@ def apply():
     print(json.dumps(public,ensure_ascii=False),flush=True)
 
 
+def metadata_target(row):
+    p,root=Path(row['path']),Path(row['root'])
+    if not p.is_relative_to(root):
+        return False
+    if root==BASE:
+        return p.parent.name=='shared-arrow' and p.suffix=='.json'
+    if root==PERFORMANCE:
+        return not (p.parent==root and (p.name=='final-resume-status.json' or p.suffix=='.pointer'))
+    return False
+
+
+def prune_metadata():
+    record=json.loads((OUT/'plan.json').read_text())
+    summary=json.loads((OUT/'summary.json').read_text())
+    if not summary['complete'] or digest(OUT/'plan.json')!=summary['plan']['sha256']:
+        raise ValueError('primary cleanup is incomplete or its plan changed')
+    idle()
+    if digest(record['archive']['path'])!=record['archive']['sha256']:
+        raise ValueError('recovery archive changed')
+    rows=[r for r in record['diagnostics'] if metadata_target(r)]
+    pool_map(verify_row,rows)
+    removed=[]
+    result=dict(complete=False,archive=record['archive'],removed=removed)
+    try:
+        for n,row in enumerate(rows):
+            if n%128==0:
+                idle()
+            verify_row(row)
+            Path(row['path']).unlink()
+            removed.append(dict(path=row['path'],bytes=row['bytes'],allocated_bytes=row['allocated_bytes']))
+        result['complete']=all(not Path(r['path']).exists() for r in rows)
+        if proof()!=record['terminal']:
+            raise ValueError('retained terminal proof changed')
+    finally:
+        result.update(removed_files=len(removed),removed_logical_bytes=sum(r['bytes'] for r in removed),
+                      removed_allocated_bytes=sum(r['allocated_bytes'] for r in removed))
+        write_json(OUT/'metadata-receipt.json',result)
+    import sys
+    sys.path.insert(0,str(BASE/'site'))
+    from sse_original_v2_inputs import save_payload
+    receipt=save_payload(OUT/'metadata-receipt.json',ROOT/'evidence/hot-cleanup-20261014'/
+                         ('metadata-'+digest(OUT/'metadata-receipt.json')+'.json'),ROOT)
+    public={k:v for k,v in result.items() if k!='removed'}
+    public['receipt']=receipt
+    write_json(OUT/'metadata-summary.json',public)
+    print(json.dumps(public),flush=True)
+
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('operation',choices=['plan','apply'])
+    parser.add_argument('operation',choices=['plan','apply','metadata'])
     args=parser.parse_args()
-    plan() if args.operation=='plan' else apply()
+    {'plan':plan,'apply':apply,'metadata':prune_metadata}[args.operation]()

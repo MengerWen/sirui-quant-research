@@ -13,6 +13,15 @@ spec.loader.exec_module(cleanup)
 
 
 class SourceContract(unittest.TestCase):
+    def test_archived_metadata_pruning_preserves_terminal_proof_and_formal_receipts(self):
+        def row(path,root):return dict(path=str(path),root=str(root))
+        self.assertFalse(cleanup.metadata_target(row(cleanup.PERFORMANCE/'final-resume-status.json',cleanup.PERFORMANCE)))
+        self.assertFalse(cleanup.metadata_target(row(cleanup.PERFORMANCE/'final-evidence.pointer',cleanup.PERFORMANCE)))
+        self.assertFalse(cleanup.metadata_target(row(cleanup.BASE/'evidence/aggregate.json',cleanup.BASE)))
+        self.assertTrue(cleanup.metadata_target(row(cleanup.BASE/'forward/2026-06-30/shared-arrow/cache.json',cleanup.BASE)))
+        self.assertTrue(cleanup.metadata_target(row(cleanup.PERFORMANCE/'benchmark/stock.json',cleanup.PERFORMANCE)))
+        self.assertFalse(cleanup.metadata_target(row(Path('/tmp/other-run/result.json'),cleanup.PERFORMANCE)))
+
     def test_unreadable_persistent_source_is_excluded_from_deletion(self):
         source=dict(path='/home/wenjie/hdd-store/outputs/sirui/run/result',bytes=10,sha256='same')
         with patch.object(cleanup,'checked_stat',side_effect=PermissionError('unreadable')):
