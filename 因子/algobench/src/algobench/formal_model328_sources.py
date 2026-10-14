@@ -43,6 +43,9 @@ def resource_settings(resources):
         raise ValueError("model328 order audit workers must be between one and twelve within the CPU quota")
     if type(resources.get("f40_candidate_spool", True)) is not bool:
         raise ValueError("model328 F40 candidate spool setting must be boolean")
+    buckets = resources.get("derived_bucket_count", 64)
+    if type(buckets) is not int or not 1 <= buckets <= 64:
+        raise ValueError("model328 derived bucket count must be between one and sixty-four")
     return settings
 
 
@@ -143,7 +146,8 @@ class ModelSources:
                 "--local-temp-root", str(hot / "temp"), "--local-spool-root", str(hot / "spool"),
                 "--local-derived-scratch",
                 "--compute-memory-budget-gib", str(scheduler["streaming_memory_budget_bytes"] // 1024**3),
-                "--compute-memory-bytes-per-input-row", str(scheduler["streaming_memory_bytes_per_input_row"])]
+                "--compute-memory-bytes-per-input-row", str(scheduler["streaming_memory_bytes_per_input_row"]),
+                "--derived-bucket-count", str(self.resources.get("derived_bucket_count", 64))]
         if self.resources.get("f40_candidate_spool", True):
             argv.append("--f40-candidate-spool")
         for argument, key in (("extract-workers", "extract_workers"), ("compute-workers", "compute_workers"),

@@ -119,6 +119,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 profile_code=profile_stock or "", profile_date=args.date if profile_stock else "",
                 profile_output=args.output_root / "stock_profile.pstats" if profile_stock else None,
                 derived_scratch_root=derived_root, build_labels=args.build_labels,
+                derived_bucket_count=getattr(args, "derived_bucket_count", 64),
                 retain_full_day_manifests=False,
                 object_publication=object_publication_settings(args),
                 compress_day_manifests=getattr(args, "compress_day_manifests", False),
@@ -273,6 +274,7 @@ def run(args):
             "publication_workers": effective["scheduler_settings"]["derived_publication_workers"],
             "streaming_dispatch_after_extraction": getattr(args, "streaming_dispatch_after_extraction", False),
             "compute_workers_after_extraction": effective["scheduler_settings"]["streaming_compute_workers_after_extraction"],
+            "derived_bucket_count": getattr(args, "derived_bucket_count", 64),
             "release_worker_memory": getattr(args, "release_worker_memory", False),
             "worker_reclaim_threshold_mib": getattr(args, "worker_reclaim_threshold_mib", 0)},
         "f40_reuse_roots": [str(p.resolve()) for p in args.f40_reuse_root],
@@ -373,6 +375,8 @@ def main(argv=None, *, scheduler_factory=None, day_finalizer=None):
         help="Prioritize stocks by complete input row counts after the three projected streams finish")
     parser.add_argument("--publication-workers", type=positive_int,
         help="Daily bucket publication threads, bounded by the CPU quota; default min(4, compute workers)")
+    parser.add_argument("--derived-bucket-count", type=positive_int, default=64,
+        help="派生制品的日内存储桶数；不改变股票覆盖、数值和订单审计")
     parser.add_argument("--object-publication-prefix", help="Verified company mc alias/bucket mapped to the mounted result filesystem")
     parser.add_argument("--object-publication-mount", type=Path, help="Filesystem mount corresponding to the object publication prefix")
     parser.add_argument("--compress-day-manifests", action="store_true", help="Losslessly gzip complete day telemetry; references bind compressed file bytes")

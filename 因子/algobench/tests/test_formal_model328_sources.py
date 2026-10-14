@@ -91,6 +91,17 @@ def test_fixed_resource_config_sets_bounded_admission():
     with pytest.raises(ValueError, match="allocation"): module.resource_settings(config)
 
 
+@pytest.mark.parametrize("count", [0, 1, 8, 64, 65, True])
+def test_derived_bucket_layout_stays_within_declared_physical_bounds(count):
+    config = resources()
+    config["derived_bucket_count"] = count
+    if type(count) is not int or not 1 <= count <= 64:
+        with pytest.raises(ValueError, match="bucket count"):
+            module.resource_settings(config)
+    else:
+        module.resource_settings(config)
+
+
 @pytest.mark.parametrize("stage", ["runner", "audit"])
 @pytest.mark.parametrize("spool", [False, True])
 def test_old_source_passes_resource_budgets_to_existing_execution_and_audit(tmp_path, monkeypatch, stage, spool):
@@ -111,6 +122,7 @@ def test_old_source_passes_resource_budgets_to_existing_execution_and_audit(tmp_
         assert args.release_worker_memory is True
         assert args.worker_reclaim_threshold_mib == 1536
         assert args.publication_workers == 16
+        assert args.derived_bucket_count == instance.resources["derived_bucket_count"]
         assert args.f40_candidate_spool is spool
         if stage == "runner":
             raise CapturedRunner
