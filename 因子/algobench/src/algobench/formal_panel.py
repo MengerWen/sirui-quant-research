@@ -3439,7 +3439,8 @@ def resolve_day_manifest(record: Mapping[str, object], *, object_publication=Non
         payload = gzip.decompress(payload)
     elif reference.get("compression") is not None:
         raise ValueError("unsupported day manifest compression")
-    manifest = json.loads(payload)
+    from .formal_day_manifest_codec import restore_day_manifest
+    manifest = restore_day_manifest(json.loads(payload))
     if manifest["date"] != record["date"]:
         raise ValueError("committed day manifest date differs from its reference")
     return manifest
@@ -6307,6 +6308,8 @@ def _atomic_write_parquet(frame: pd.DataFrame, path: Path, *, object_publication
 
 def _atomic_write_json(payload: Mapping[str, object], path: Path, *, object_publication=None, staging_root=None) -> str:
     from .prescreen_runtime import publication_staging
+    from .formal_day_manifest_codec import pack_day_manifest
+    payload = pack_day_manifest(payload)
     data = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
     if path.suffix == ".gz":
         data = gzip.compress(data, compresslevel=1, mtime=0)
@@ -6321,7 +6324,8 @@ def _atomic_write_json(payload: Mapping[str, object], path: Path, *, object_publ
 
 def _read_json(path: Path) -> dict[str, object]:
     payload = path.read_bytes()
-    value = json.loads(gzip.decompress(payload) if path.suffix == ".gz" else payload)
+    from .formal_day_manifest_codec import restore_day_manifest
+    value = restore_day_manifest(json.loads(gzip.decompress(payload) if path.suffix == ".gz" else payload))
     if not isinstance(value, dict):
         raise ValueError(f"JSON object required: {path}")
     return value
