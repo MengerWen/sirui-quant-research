@@ -385,15 +385,15 @@ def overlap_comparison(root=ROOT,replay=REPLAY_WORK,work=WORK):
             grid=np.unique(np.r_[np.arange(min(cut-1,100)+1),np.linspace(0,cut-1,101).astype(int)])
             cdf={}
             for market,model in models.items():
-                values=[]
-                for k in grid:
-                    total=0.
-                    for start in range(0,len(x),65536):
-                        chunk=x[start:start+65536];lower=np.zeros(len(chunk),np.int64);upper=np.full(len(chunk),cut-1,np.int64)
-                        mass=np.exp(model.limit.interval_log_probability(lower,np.full(len(chunk),k,np.int64),chunk)-model.limit.interval_log_probability(lower,upper,chunk))
-                        total+=mass.sum()
-                    values.append(total/len(x))
-                cdf[market]=values
+                totals=np.zeros(len(grid))
+                for start in range(0,len(x),65536):
+                    chunk=x[start:start+65536];lower=np.zeros(len(chunk),np.int64);upper=np.full(len(chunk),cut-1,np.int64)
+                    prepared=model.limit.prepare(lower,upper,chunk)
+                    normalization=prepared.interval_log_probability(lower,upper)
+                    for index,k in enumerate(grid):
+                        mass=np.exp(prepared.interval_log_probability(lower,np.full(len(chunk),k,np.int64))-normalization)
+                        totals[index]+=mass.sum()
+                cdf[market]=(totals/len(x)).tolist()
             result.append(dict(date=record['date'],group=key,orders=len(part),cut=cut,ticks=grid.tolist(),
                                sse_cdf=cdf['XSHG'],szse_cdf_on_same_covariates=cdf['XSHE'],
                                cdf_grid_max_difference=float(np.max(np.abs(np.array(cdf['XSHG'])-cdf['XSHE'])))))
