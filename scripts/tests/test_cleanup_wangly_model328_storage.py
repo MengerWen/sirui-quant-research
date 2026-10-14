@@ -154,5 +154,39 @@ class CleanupBoundaries(unittest.TestCase):
             self.assertEqual((root / "unique.arrow").read_bytes(), b"unique research")
             self.assertTrue((evidence / "hot-validation.json").exists())
 
+
+    @unittest.skipUnless(os.name == "posix", "Linux exact local-copy deletion")
+    def test_verified_hot_copy_is_removed_while_unique_data_is_preserved(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            root, evidence = base / "hot", base / "evidence"
+            (root / "factor-bank").mkdir(parents=True)
+            (root / "factor-bank/hot-staging-violation.json").write_text(
+                json.dumps({"reason": "hot_staging_byte_limit"}))
+            copied = root / "derived/day-bucket-publication/gen/component/bucket=000.parquet"
+            copied.parent.mkdir(parents=True)
+            copied.write_bytes(b"copy")
+            unique = root / "unique.arrow"
+            unique.write_bytes(b"unique")
+            evidence.mkdir()
+            key = m.PREFIX + m.BASELINES[0] + "/derived_day_buckets/generations/gen/component/bucket=000.parquet"
+            class VerifiedSource:
+                def __init__(self):
+                    self.s3 = self
+                def list_objects_v2(self, **kwargs):
+                    return {"IsTruncated": False, "Contents": [{"Key": key, "Size": 4, "ETag": '"same"'}]}
+                def head(self, key):
+                    return {"uid": "1007"}
+                def hash(self, row):
+                    return dict(row, sha256=hashlib.sha256(b"copy").hexdigest(), stat=self.head(key))
+            with patch.object(m, "HOT", (root,)), patch.object(m, "EVIDENCE", evidence), \
+                    patch.object(m, "no_references"):
+                result = m.prune_hot_copies(VerifiedSource())
+            self.assertTrue(result["complete"])
+            self.assertEqual(len(result["removed"]), 1)
+            self.assertFalse(copied.exists())
+            self.assertEqual(unique.read_bytes(), b"unique")
+            self.assertTrue((evidence / "RESTORE-HOT-COPIES.json").exists())
+
 if __name__ == "__main__":
     unittest.main()

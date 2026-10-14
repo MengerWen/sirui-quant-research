@@ -455,6 +455,50 @@ def archive_hot(objects):
         verified.unlink(missing_ok=True)
 
 
+
+def prune_hot_copies(objects):
+    roots = [r for r in HOT if r.exists()]
+    no_references(roots)
+    records = [tree_snapshot(root) for root in roots]
+    for root in roots:
+        failure = json.loads((root / "factor-bank/hot-staging-violation.json").read_text())
+        if failure.get("reason") != "hot_staging_byte_limit":
+            raise ValueError("failed-run evidence changed")
+    candidates = [row for record in records for row in record["files"]
+                  if "/derived/day-bucket-publication/" in row["path"] and row["path"].endswith(".parquet")]
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        for row, sha in zip(candidates, pool.map(lambda r: digest(r["path"]), candidates), strict=True):
+            row["sha256"] = sha
+    retained_hot_parquets(objects, records)
+    targets = [row for row in candidates if "retained_source" in row]
+    plan = dict(created_utc=utc(), targets=targets,
+                instruction="Restore each original path from retained_source after full SHA-256 verification.")
+    save(EVIDENCE / "RESTORE-HOT-COPIES.json", plan)
+    if json.loads((EVIDENCE / "RESTORE-HOT-COPIES.json").read_text()) != plan:
+        raise ValueError("hot-copy restore mapping readback failed")
+    unique = {r["retained_source"]["key"]: r["retained_source"] for r in targets}
+    no_references(roots)
+    result = dict(started_utc=utc(), removed=[], complete=False)
+    try:
+        for row in targets:
+            root_guard(Path(row["root"]))
+            no_references([row["root"]])
+            verify_row(row)
+            source = row["retained_source"]
+            if objects.head(source["key"]) != source["stat"]:
+                raise ValueError("retained hot source changed")
+            Path(row["path"]).unlink()
+            result["removed"].append(dict(path=row["path"], bytes=row["bytes"],
+                                           allocated_bytes=row["allocated_bytes"], sha256=row["sha256"]))
+        with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+            list(pool.map(objects.hash, unique.values()))
+        result["complete"] = True
+    finally:
+        result["removed_bytes"] = sum(r["bytes"] for r in result["removed"])
+        result["allocated_bytes"] = sum(r["allocated_bytes"] for r in result["removed"])
+        save(EVIDENCE / "hot-copies-receipt.json", result)
+    return result
+
 def execute(mode):
     if os.name != "posix" or os.getuid() != 1007:
         raise ValueError("cleanup is restricted to wangly UID 1007")
@@ -473,6 +517,8 @@ def execute(mode):
             result = dedup_apply(Objects(), json.loads((EVIDENCE / "dedup-plan.json").read_text()))
         elif mode == "hot":
             result = archive_hot(Objects())
+        elif mode == "hot-copies":
+            result = prune_hot_copies(Objects())
         elif mode == "publish-evidence":
             obj = Objects()
             result = {}
@@ -505,5 +551,5 @@ def execute(mode):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("ide", "dedup-plan", "dedup-apply", "hot", "publish-evidence"))
+    parser.add_argument("mode", choices=("ide", "dedup-plan", "dedup-apply", "hot", "hot-copies", "publish-evidence"))
     execute(parser.parse_args().mode)
