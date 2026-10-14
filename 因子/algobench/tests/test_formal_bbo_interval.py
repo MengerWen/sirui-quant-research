@@ -58,16 +58,22 @@ def test_interval_layout_only_controls_storage_and_obeys_memory_bound():
 
 
 @pytest.mark.parametrize("own", [True, False])
-def test_collector_interval_storage_preserves_exhaustive_matching_and_counts(own):
+def test_collector_interval_storage_preserves_exhaustive_matching_and_counts(own, monkeypatch):
     from dataclasses import replace
     from test_formal_bbo_matching import _fixture, _pairs, _ts, PARAMS, ExhaustiveBboCollector
     from algobench.formal_bbo_matching import BboResponseCollector
+    import algobench.formal_bbo_matching as matching
     artifacts = _fixture(side="B" if own else "S", old_price=99 if own else 105)
     artifacts.lifecycle["submit_ts"] = artifacts.lifecycle["submit_ts"].astype("datetime64[ns]")
     artifacts.lifecycle.loc[artifacts.lifecycle.order_id == 2, "submit_ts"] = _ts(2.01)
     params = replace(PARAMS, registered_logic="best_quote_response_own_bbo" if own else "best_quote_response_opposite_bbo")
     actual, expected = BboResponseCollector(artifacts, params), ExhaustiveBboCollector(artifacts, params)
     assert isinstance(actual._accumulator, BboIntervalAccumulator)
+    monkeypatch.setattr(matching, "_INDEXED_MIN_CANDIDATES", 0)
+    monkeypatch.setattr(matching, "_INDEXED_MIN_DENSITY", 0)
+    def forbid_index(*args, **kwargs):
+        raise AssertionError("direct interval traversal prepares only its existing cell layout")
+    monkeypatch.setattr(matching.BboResponseInputs, "range_index", forbid_index)
     for replacement in (2, 3, 2):
         batch = _pairs(replacement_order_id=[replacement], side=["B" if own else "S"],
             directed_price_change_ticks=[1. if own else -1.])
@@ -83,6 +89,7 @@ def test_collector_interval_storage_preserves_exhaustive_matching_and_counts(own
     assert storage["direct_edges"] > 0 and storage["fallback_edges"] > 0
     assert storage["direct_candidates"] + storage["fallback_candidates"] == (
         a.telemetry["positive_response_candidates"] - a.telemetry["penalty_rejected_candidates"])
+    assert a.telemetry["traversal_diagnostics"]["indexed_candidates"] == 0
 
 
 def test_flat_interval_append_preserves_float_bits_without_arithmetic():
@@ -106,6 +113,7 @@ def test_indexed_and_interval_batches_share_exact_graph_winners_and_source_count
     params = replace(PARAMS, registered_logic="best_quote_response_own_bbo" if own else "best_quote_response_opposite_bbo")
     actual, expected = matching.BboResponseCollector(artifacts, params), ExhaustiveBboCollector(artifacts, params)
     assert isinstance(actual._accumulator, BboIntervalAccumulator)
+    monkeypatch.setattr(actual._accumulator, "prefer_direct_ranges", False)
     monkeypatch.setattr(matching, "_INDEXED_MIN_DENSITY", 0)
     for indexed, score in ((True, .8), (False, .9), (True, .9)):
         monkeypatch.setattr(matching, "_INDEXED_MIN_CANDIDATES", 0 if indexed else 10**9)

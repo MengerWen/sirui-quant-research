@@ -76,6 +76,7 @@ class _DirectEdgeStorage(BboEdgeAccumulator):
 
 class BboIntervalAccumulator:
     supports_range_index = True
+    prefer_direct_ranges = True
     indexed_candidates_evaluated = 0
     indexed_nodes_visited = 0
 

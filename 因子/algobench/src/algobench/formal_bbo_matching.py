@@ -1148,7 +1148,9 @@ class BboResponseCollector:
                 events, kernels = event[use], weighted[use]
                 candidate_count = int(positive_count) - int(rejected_count)
                 indexed = False
-                if candidate_count >= _INDEXED_MIN_CANDIDATES and getattr(self._accumulator, "supports_range_index", True):
+                use_range_index = (getattr(self._accumulator, "supports_range_index", True)
+                    and not getattr(self._accumulator, "prefer_direct_ranges", False))
+                if candidate_count >= _INDEXED_MIN_CANDIDATES and use_range_index:
                     monotone = _ranges_have_monotone_kernels(starts, stops, events, kernels,
                         edge[use], self.inputs.group_priority(prepared)[1])
                     if monotone:
@@ -1169,7 +1171,7 @@ class BboResponseCollector:
                     self.traversal_diagnostics["event_candidates"] += candidate_count
                     self._accumulator.append_event_ranges(starts, stops, events, kernels, values, sources, prepared,
                         amplitude_encoding=self.inputs.amplitude_encoding(prepared, kind)
-                            if getattr(self._accumulator, "supports_range_index", True) else None)
+                            if use_range_index else None)
                 else:
                     self.traversal_diagnostics["direct_candidates"] += candidate_count
                     self._accumulator.append_ranges(starts, stops, events, kernels, values, sources, prepared)
