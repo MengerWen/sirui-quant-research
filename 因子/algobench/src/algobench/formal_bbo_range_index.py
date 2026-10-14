@@ -135,9 +135,21 @@ def _query_nodes(roots, lower, upper, left, right, first_group, last_group, maxi
 
 
 @_compile
+def _collect_bin_rows(bins, bin_offsets, bin_rows, present, rows, stamp):
+    count = 0
+    for bucket in bins:
+        for pos in range(bin_offsets[bucket], bin_offsets[bucket + 1]):
+            row = bin_rows[pos]
+            if present[row] != stamp:
+                present[row] = stamp
+                rows[count] = row
+                count += 1
+    return rows[:count]
+
+
+@_compile
 def _active_rows(kernels, bin_offsets, bin_rows, row_count, bin_width):
-    present = np.zeros(row_count, dtype=np.bool_)
-    rows = np.empty(row_count, dtype=np.int64)
+    bins = np.empty(len(bin_offsets) - 1, dtype=np.int64)
     count = 0
     for bucket in range(len(bin_offsets) - 1):
         active = False
@@ -146,13 +158,21 @@ def _active_rows(kernels, bin_offsets, bin_rows, row_count, bin_width):
                 active = True
                 break
         if active:
-            for pos in range(bin_offsets[bucket], bin_offsets[bucket + 1]):
-                row = bin_rows[pos]
-                if not present[row]:
-                    present[row] = True
-                    rows[count] = row
-                    count += 1
-    return rows[:count]
+            bins[count] = bucket
+            count += 1
+    return _collect_bin_rows(bins[:count], bin_offsets, bin_rows,
+        np.zeros(row_count, dtype=np.int64), np.empty(row_count, dtype=np.int64), 1)
+
+
+@_compile
+def _active_event_row_count(bins, boundaries, bin_offsets, bin_rows, row_count):
+    present = np.zeros(row_count, dtype=np.int64)
+    rows = np.empty(row_count, dtype=np.int64)
+    total = 0
+    for event in range(len(boundaries) - 1):
+        selected = bins[boundaries[event]:boundaries[event + 1]]
+        total += len(_collect_bin_rows(selected, bin_offsets, bin_rows, present, rows, event + 1))
+    return total
 
 
 @dataclass(frozen=True)
@@ -194,7 +214,7 @@ class BboRangeIndex:
             group_codes, bin_offsets, row_codes[selected])
 
     def query_row_upper_bound(self, groups, events):
-        """Bound active rows per event by both bin populations and the root universe."""
+        """Count the same per-event active-bin row union used by compact queries."""
         if not len(groups):
             return 0
         bins = self.group_codes[groups] // self.bin_width
@@ -202,9 +222,9 @@ class BboRangeIndex:
         distinct = np.ones(len(order), dtype=bool)
         distinct[1:] = (events[order[1:]] != events[order[:-1]]) | (bins[order[1:]] != bins[order[:-1]])
         selected = order[distinct]
-        boundaries = np.r_[0, np.flatnonzero(events[selected][1:] != events[selected][:-1]) + 1]
-        populations = np.add.reduceat(np.diff(self.bin_offsets)[bins[selected]], boundaries)
-        return int(np.minimum(populations, len(self.nodes[0])).sum())
+        boundaries = np.r_[0, np.flatnonzero(events[selected][1:] != events[selected][:-1]) + 1, len(selected)]
+        return int(_active_event_row_count(bins[selected], boundaries,
+            self.bin_offsets, self.bin_rows, len(self.nodes[0])))
 
     def query(self, kernels, bases, penalty, *, maxima=None, compact=False):
         kernels, bases = kernels[self.group_order], bases[self.group_order]

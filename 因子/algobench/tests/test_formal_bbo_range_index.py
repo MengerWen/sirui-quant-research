@@ -108,3 +108,17 @@ def test_overlapping_action_bins_bound_each_event_by_the_shared_root_universe():
     assert index.query_row_upper_bound(action_groups[:0], events[:0]) == 0
     winners, _, _, _, _ = index.query(np.ones(groups), offsets[:-1], 0., compact=True)
     assert len(winners) == row_count
+
+
+def test_partially_active_overlapping_bins_count_the_exact_compact_row_union():
+    groups, row_count = 128, 64
+    offsets = np.arange(groups + 1, dtype=np.int64) * 7
+    rows = np.tile(np.arange(7, dtype=np.int64), groups)
+    rows[-7:] = np.arange(row_count - 7, row_count)
+    index = BboRangeIndex.build(np.ones(len(rows)), offsets,
+        np.arange(len(rows), dtype=np.int64), rows, np.arange(groups, dtype=np.int64))
+    active = np.arange(32, dtype=np.int64)
+    assert index.query_row_upper_bound(active, np.zeros(len(active), dtype=np.int64)) == 7
+    kernels = np.zeros(groups); kernels[active] = 1.
+    winners, _, _, _, _ = index.query(kernels, offsets[:-1], 0., compact=True)
+    assert len(winners) == 7
