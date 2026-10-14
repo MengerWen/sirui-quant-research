@@ -10,10 +10,12 @@ from pathlib import Path
 import time
 import numpy as np
 import pandas as pd
+import pyarrow as pa
 from sse_stage1_common import sha,write
 from sirui_trading_window import active_monotonic
 from sse_original_v2_inputs import ROOT,HOLDOUT_DATES,save_payload
 from sse_original_v2_replay import stage_inputs,stock_group
+from sse_original_v2_models import admitted_workers
 from algobench.paths import ensure_reuse_paths
 from algobench.sse_order_validation import forward_scenarios
 from algobench.sse_order_research import TYPES
@@ -96,9 +98,10 @@ def forward_stock(payload):
     write(receipt,result);return result
 
 
-def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=8,model_work=MODEL_WORK,filtered_local_pages=False):
+def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=16,model_work=MODEL_WORK,filtered_local_pages=True):
     if os.name!='posix' or os.environ.get('USER')!='wenjie':raise RuntimeError('forward validation requires wenjie')
     root,work,model_work=Path(root),Path(work),Path(model_work);work.mkdir(parents=True,exist_ok=True)
+    pa.set_cpu_count(1)
     reader=stock_group
     if filtered_local_pages:
         from sse_original_v2_pages import stock_group as reader
@@ -114,7 +117,8 @@ def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=8,model_work=M
             runner=sha(Path(__file__)),local_reader=sha(Path(reader.__code__.co_filename)),matcher=sha(Path(forward_scenarios.__code__.co_filename))),sort_keys=True).encode()).hexdigest()
         files={m['alternative']:sorted((model_work/'XSHG'/day/m['alternative']).glob('orders-*.parquet')) for m in models}
         results=[]
-        with ProcessPoolExecutor(max_workers=workers) as pool:
+        compute_workers,resource_events=admitted_workers(max(1,workers-1),per_worker_bytes=1<<30,fixed_bytes=2<<30)
+        with ProcessPoolExecutor(max_workers=compute_workers) as pool:
             for start in range(0,len(codes),32):
                 for tables,_ in reader(manifests,codes[start:start+32]):
                     grouped=[{str(c):f for c,f in t.groupby('code',sort=False)} for t in tables]
@@ -127,10 +131,11 @@ def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=8,model_work=M
                     pending=deque();admitted=0
                     for code in present:
                         parts=tuple(g.get(code,t.iloc[:0].copy()) for g,t in zip(grouped,tables))
-                        size=2*sum(int(f.memory_usage(index=True,deep=True).sum()) for f in parts)
-                        while pending and (len(pending)>=2*workers or admitted+size>(1<<30)):
-                            future,n=pending.popleft();results.append(future.result());admitted-=n
                         selected={a:g.get(code,pd.DataFrame(columns=FIELDS)) for a,g in estimates.items()}
+                        size=2*(sum(int(f.memory_usage(index=True,deep=True).sum()) for f in parts)+
+                                sum(int(f.memory_usage(index=True,deep=True).sum()) for f in selected.values()))
+                        while pending and (len(pending)>=2*compute_workers or admitted+size>(1<<30)):
+                            future,n=pending.popleft();results.append(future.result());admitted-=n
                         pending.append((pool.submit(forward_stock,(day,code,parts,selected,identity,str(out))),size));admitted+=size
                     while pending:future,_=pending.popleft();results.append(future.result())
                     if len(results)%100<32:print(json.dumps(dict(date=day,stocks=len(results))),flush=True)
@@ -149,6 +154,7 @@ def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=8,model_work=M
                     unavailable_orders={a:sum(r['unavailable'].get(a,0) for r in results) for a in files},
                     unencountered_orders={a:sum(r['unencountered_orders'].get(a,0) for r in results) for a in files},
                     native_failure_stocks=sum(r['native_failure'] is not None for r in results))
+        record['compute_workers']=compute_workers;record['resource_admission']=resource_events
         detail=out/'details.jsonl.gz'
         with gzip.open(detail,'wt',encoding='utf-8') as stream:
             for r in results:stream.write(json.dumps(r)+'\n')
@@ -162,5 +168,5 @@ def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=8,model_work=M
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--dates',nargs='+',choices=HOLDOUT_DATES,default=list(HOLDOUT_DATES))
-    p.add_argument('--workers',type=int,default=8);p.add_argument('--filtered-local-pages',action='store_true')
+    p.add_argument('--workers',type=int,default=16);p.add_argument('--filtered-local-pages',action=argparse.BooleanOptionalAction,default=True)
     a=p.parse_args();run_forward(a.dates,workers=a.workers,filtered_local_pages=a.filtered_local_pages)
