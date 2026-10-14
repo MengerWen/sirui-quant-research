@@ -59,7 +59,7 @@ def _pack_entry_metadata(entries):
     return packed, pool
 
 
-def _restore_entry_metadata(metadata, entry):
+def restore_day_bucket_entry(metadata, entry):
     encoding = metadata.get("entry_metadata_encoding")
     if encoding is None:
         return entry
@@ -426,7 +426,7 @@ def read_day_bucket_table(
     entry = kind_entries[token]
     if not isinstance(entry, dict):
         raise ValueError("formal day bucket entry is invalid")
-    entry = _restore_entry_metadata(metadata, entry)
+    entry = restore_day_bucket_entry(metadata, entry)
     bucket = int(entry["bucket"])
     components = resolve_artifact_components(
         root, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION

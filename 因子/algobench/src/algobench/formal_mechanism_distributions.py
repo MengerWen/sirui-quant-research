@@ -10,7 +10,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 
 from .formal_artifact_commit import resolve_artifact_components
-from .formal_day_buckets import DAY_BUCKET_SCHEMA_VERSION
+from .formal_day_buckets import DAY_BUCKET_SCHEMA_VERSION, restore_day_bucket_entry
 from .formal_raw_bank_evaluation import shape_bins
 from .formal_raw_bank_startup import file_identity
 from .ml.artifacts import atomic_write_json
@@ -197,8 +197,10 @@ def evaluate_order_distributions(accepted, root, local_temp_root, *, publish_out
                 raise ValueError("distribution resume artifact differs")
         else:
             entries = manifest["metadata"]["entries"]
+            restored = [restore_day_bucket_entry(manifest["metadata"], entry)
+                for entry in entries["raw_consensus_orders"].values()]
             group_orders = {tuple(entry["metadata"]["consensus_groups"])
-                for entry in entries["raw_consensus_orders"].values() if entry["metadata"].get("consensus_groups")}
+                for entry in restored if entry["metadata"].get("consensus_groups")}
             if len(group_orders) > 1 or (not group_orders and source["row_counts"]["raw_consensus_orders"]):
                 raise ValueError("distribution consensus group mapping is inconsistent")
             groups = next(iter(group_orders), ())
