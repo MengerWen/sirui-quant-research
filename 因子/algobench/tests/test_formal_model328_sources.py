@@ -111,6 +111,42 @@ def test_auxiliary_publication_overlaps_old_acceptance_with_bounded_file_workers
         assert instance.shared_source_receipt(DAY, "first", "depth", store)["source"] == "depth"
 
 
+@pytest.mark.parametrize("failed_auxiliary", [None, "depth"])
+def test_old_fatal_acceptance_keeps_complete_independent_auxiliary_commits(tmp_path, monkeypatch, failed_auxiliary):
+    instance, store = fixture(tmp_path, monkeypatch)
+    payloads = {}
+    for source in ("cancel_buy", "cancel_sell", "depth"):
+        columns = list(source_columns(store.manifest, source))
+        panel = pd.DataFrame([dict(date=DAY, code=code, **dict.fromkeys(columns, .25)) for code in instance.codes(DAY)])
+        payloads[source] = (panel, panel[["date", "code"]], dict(rows=2, columns=len(columns)), {})
+    barrier = threading.Barrier(4)
+    original = module.publish_source
+    def publish(store, day, source, *args):
+        barrier.wait(timeout=10)
+        if source == failed_auxiliary:
+            raise SourceFailure("auxiliary publication failed", "date_local")
+        return original(store, day, source, *args)
+    original_error = SourceFailure("old independent scientific acceptance failed", "global_contract")
+    def fail_old(*args):
+        barrier.wait(timeout=10)
+        raise original_error
+    monkeypatch.setattr(module, "publish_source", publish)
+    monkeypatch.setattr(instance, "publish_accepted_old", fail_old)
+    with pytest.raises(SourceFailure) as captured:
+        instance.publish_shared_day(DAY, "first", store, payloads, tmp_path / "old", tmp_path / "old-hot")
+    assert captured.value is original_error
+    reopened = ReceiptStore(store.root, tmp_path / "reopened-hot", store.identity, store.manifest)
+    assert reopened.load(DAY, "old") is None
+    for source in payloads:
+        if source == failed_auxiliary:
+            assert reopened.load(DAY, source) is None
+            state = reopened.read_json(reopened._base(DAY, source) / "state.json")
+            assert state["status"] == "failed" and state["failure_kind"] == "date_local"
+        else:
+            assert reopened.load(DAY, source)["source"] == source
+    assert not instance.auxiliary_publications
+
+
 def test_all_four_source_panels_merge_in_frozen_328_order_and_keep_nan(tmp_path, monkeypatch):
     instance, store = fixture(tmp_path, monkeypatch)
     expected = []

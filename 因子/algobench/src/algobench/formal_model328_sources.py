@@ -250,9 +250,26 @@ class ModelSources:
         sources = min(3, scheduler["derived_publication_workers"], available)
         file_workers = max(1, min(4, scheduler["derived_publication_workers"] // sources, available // sources))
         publication_resources = {**self.resources, "scheduler": {**scheduler, "derived_publication_workers": file_workers}}
-        with ThreadPoolExecutor(max_workers=sources) as pool:
-            self.submit_shared_sources(pool, day, attempt, store, publication_resources)
-            return self.publish_accepted_old(day, attempt, store, root, hot)
+        try:
+            with ThreadPoolExecutor(max_workers=sources) as pool:
+                self.submit_shared_sources(pool, day, attempt, store, publication_resources)
+                return self.publish_accepted_old(day, attempt, store, root, hot)
+        except Exception as old_error:
+            publications = getattr(self, "auxiliary_publications", {})
+            for key in tuple(publications):
+                if key[:2] != (day, attempt):
+                    continue
+                future = publications.pop(key)
+                try:
+                    store.accept(future.result())
+                except Exception as error:
+                    try:
+                        store.state(day, key[2], "failed", attempt=attempt,
+                            failure_kind=getattr(error, "failure_kind", "global_contract"),
+                            error_type=type(error).__name__, error=str(error))
+                    except Exception as state_error:
+                        old_error.add_note(f"auxiliary source {key[2]} recovery state failed: {type(state_error).__name__}")
+            raise
 
     def publish_accepted_old(self, day, attempt, store, root, hot):
         from build_open5m_raw_bank_acceptance import build as accept_old
