@@ -1,0 +1,22 @@
+import importlib.util
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+
+def benchmark():
+    path=Path(__file__).resolve().parents[3]/'scripts/benchmark_sse_original_v2.py'
+    spec=importlib.util.spec_from_file_location('sse_performance_benchmark',path)
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);return module
+
+
+def test_draw_comparison_preserves_values_across_parquet_lists_and_arrays(tmp_path):
+    module=benchmark()
+    expected=pd.DataFrame(dict(order_id=[1,2],sample_quantity=[[100,200],[300,400]],
+                              type_probability_lower=[[0.,.2],[.1,0.]]))
+    path=tmp_path/'orders.parquet';expected.to_parquet(path,index=False)
+    actual=pd.read_parquet(path);module.assert_frames(expected,actual)
+    actual.at[0,'sample_quantity']=[101,200]
+    with pytest.raises(AssertionError,match='discrete list values differ'):
+        module.assert_frames(expected,actual)

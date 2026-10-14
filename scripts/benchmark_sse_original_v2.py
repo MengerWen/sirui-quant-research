@@ -20,6 +20,7 @@ for name in ('OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','NUMEXPR
 import numpy as np
 import pandas as pd
 import psutil
+import pyarrow as pa
 import pyarrow.parquet as pq
 
 REPO=Path(__file__).resolve().parents[1]
@@ -66,8 +67,13 @@ def assert_frames(expected,actual):
     if list(expected.columns)!=list(actual.columns):raise AssertionError('output columns differ')
     float_columns=list(expected.select_dtypes(include=['floating']).columns)
     lists=[c for c in ('type_probability_lower','type_probability_upper') if c in expected]
-    exact=[c for c in expected if c not in float_columns+lists]
+    sequence_columns=[c for c in expected if c not in lists and len(expected) and
+                      isinstance(expected[c].iloc[0],(list,tuple,np.ndarray))]
+    exact=[c for c in expected if c not in float_columns+lists+sequence_columns]
     pd.testing.assert_frame_equal(expected[exact],actual[exact],check_exact=True)
+    for name in sequence_columns:
+        first=pa.array(expected[name].tolist());second=pa.array(actual[name].tolist(),type=first.type)
+        if not first.equals(second):raise AssertionError(f'discrete list values differ: {name}')
     for name in float_columns+lists:
         first=np.asarray(expected[name].tolist(),float);second=np.asarray(actual[name].tolist(),float)
         np.testing.assert_allclose(first,second,rtol=1e-12,atol=1e-12,equal_nan=True)
