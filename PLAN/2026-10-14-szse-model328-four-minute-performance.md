@@ -33,6 +33,7 @@
 | `formal_bbo_range_index._active_rows` → `query_row_upper_bound` | 301638 profile 中 137,400,422 个候选未达到按 bin 行数累加的密度门槛；实际 compact 查询按 bin 的行根并集遍历，部分 bin 有交集 | 提取公共 `_collect_bin_rows`，准入按同一并集计数，用事件序号标记复用有界行根缓冲；沿用既有密度阈值、精确查询、float64 比较和来源优先级 |
 | `formal_response_audit._response_winner_summary`、`verify_response_winners` | 全日 31,113,453 行；by-factor-side 仅读取 12 个数值列，规格分组仅读取四个标识列，替换资格统计只读取两个距离列 | 在原分组、摘要和资格检查前投影实际使用的列，减少大触发列表及无关字段的复制；完整身份和触发资格仍在原验证入口核对 |
 | `formal_raw_bank_diagnostics._verify_order_audit_component` → `canonical_table_frame` | 响应桶 pandas 展开实测 11.59–34.48 秒；已提交桶按股票片段顺序拼接，单桶约 350 个股票 | 先用 Arrow 的股票字典和行段 slice 划分，再逐股票复用同一 pandas 验收；分块和交错行段保持各股票的原始行序，不展开整个桶的 Python 对象 |
+| `formal_day_buckets.merge_day_fragments` → 既有 16 任务发布池 | 32 个任务按类型排队；响应桶单任务 50–51 秒，读取拼接 27–31 秒，在较小的 F40/f63 桶之后启动 | 复用 scratch 峰值核对时已读取的实际字节数，让大桶先开始；最终组件清单仍按名称排序，桶内原始行序与 Parquet 内容保持 |
 
 ## 实施步骤
 

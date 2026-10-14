@@ -219,7 +219,8 @@ def merge_day_fragments(
         if not path.is_file():
             raise FileNotFoundError(path)
 
-    scratch_fragment_bytes = sum(int(Path(fragment.path).stat().st_size) for fragment in ordered)
+    fragment_bytes = {fragment.path: int(Path(fragment.path).stat().st_size) for fragment in ordered}
+    scratch_fragment_bytes = sum(fragment_bytes.values())
     if scratch_hard_limit_bytes is not None and scratch_fragment_bytes > int(scratch_hard_limit_bytes):
         raise ValueError("derived scratch peak exceeds configured hot scratch hard limit")
     root = formal_day_bucket_root(
@@ -328,10 +329,11 @@ def merge_day_fragments(
         return component, digest, staged
 
     try:
-        jobs = list(enumerate(sorted(grouped.items()), start=1))
+        jobs = list(enumerate(sorted(grouped.items(), key=lambda item:
+            (-sum(fragment_bytes[value.path] for value in item[1]), item[0])), start=1))
         with ThreadPoolExecutor(max_workers=workers) as pool:
             published = list(pool.map(publish_component, jobs))
-        components = [component for component, _, _ in published]
+        components = sorted((component for component, _, _ in published), key=lambda item: item.name)
         total_rows = sum(component.row_count for component in components)
         packed_entries, metadata_pool = _pack_entry_metadata(entries)
         manifest = generation.commit(
