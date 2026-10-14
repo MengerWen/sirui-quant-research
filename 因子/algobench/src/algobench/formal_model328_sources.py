@@ -16,7 +16,7 @@ from .config import load_config
 from .formal_reference import load_formal_universe
 from .formal_model328_manifest import content_hash, source_columns
 from .formal_factor_resources import observe_scope_resources, SourceFailure, HotStagingMonitor, staging_bytes
-from .formal_factor_run_schedule import business_clock
+from .formal_factor_run_schedule import business_clock, FATAL_FAILURES
 from .ml.artifacts import atomic_write_json, sha256_file
 from .paths import ensure_reuse_paths
 from .prescreen_runtime import publish_file
@@ -259,23 +259,34 @@ class ModelSources:
         publication_resources = {**self.resources, "scheduler": {**scheduler, "derived_publication_workers": file_workers}}
         try:
             with ThreadPoolExecutor(max_workers=sources) as pool:
-                self.submit_shared_sources(pool, day, attempt, store, publication_resources)
-                return self.publish_accepted_old(day, attempt, store, root, hot)
+                self.submit_shared_sources(pool, day, attempt, store, publication_resources, accept_receipts=True)
+                old_receipt = self.publish_accepted_old(day, attempt, store, root, hot)
+            for key, future in self.auxiliary_publications.items():
+                if key[:2] == (day, attempt):
+                    error = future.exception()
+                    if error is not None and getattr(error, "failure_kind", "global_contract") in FATAL_FAILURES:
+                        raise error
+            return old_receipt
         except Exception as old_error:
             publications = getattr(self, "auxiliary_publications", {})
+            auxiliary_fatal = None
             for key in tuple(publications):
                 if key[:2] != (day, attempt):
                     continue
                 future = publications.pop(key)
                 try:
-                    store.accept(future.result())
+                    future.result()
                 except Exception as error:
+                    if auxiliary_fatal is None and getattr(error, "failure_kind", "global_contract") in FATAL_FAILURES:
+                        auxiliary_fatal = error
                     try:
                         store.state(day, key[2], "failed", attempt=attempt,
                             failure_kind=getattr(error, "failure_kind", "global_contract"),
                             error_type=type(error).__name__, error=str(error))
                     except Exception as state_error:
                         old_error.add_note(f"auxiliary source {key[2]} recovery state failed: {type(state_error).__name__}")
+            if auxiliary_fatal is not None and getattr(old_error, "failure_kind", "date_local") not in FATAL_FAILURES:
+                raise auxiliary_fatal
             raise
 
     def publish_accepted_old(self, day, attempt, store, root, hot):
@@ -297,7 +308,7 @@ class ModelSources:
         return publish_source(store, day, "old", attempt, panel, audit, acceptance,
                               store.publisher.read_json(root / "result.json") if store.publisher else json.loads((root / "result.json").read_text()), self.resources)
 
-    def submit_shared_sources(self, pool, day, attempt, store, resources):
+    def submit_shared_sources(self, pool, day, attempt, store, resources, *, accept_receipts=False):
         pending = getattr(self, "pending_auxiliary", {})
         if not hasattr(self, "auxiliary_publications"):
             self.auxiliary_publications = {}
@@ -307,9 +318,15 @@ class ModelSources:
             payload = pending.pop(candidate)
             if store.load(day, candidate[2]) is not None:
                 continue
-            self.auxiliary_publications[candidate] = pool.submit(
-                publish_source, store, day, candidate[2], attempt, *payload, resources
-            )
+            def publish(source=candidate[2], payload=payload):
+                receipt = publish_source(store, day, source, attempt, *payload, resources)
+                if accept_receipts:
+                    try:
+                        store.accept(receipt)
+                    except Exception as error:
+                        raise SourceFailure(f"shared source {source} durable acceptance failed", "global_contract") from error
+                return receipt
+            self.auxiliary_publications[candidate] = pool.submit(publish)
 
     def shared_source_receipt(self, day, attempt, source, store):
         key = day, attempt, source

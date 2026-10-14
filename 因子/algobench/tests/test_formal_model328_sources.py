@@ -98,9 +98,12 @@ def test_auxiliary_publication_overlaps_old_acceptance_with_bounded_file_workers
         return dict(source="old")
     monkeypatch.setattr(module, "publish_source", publish)
     monkeypatch.setattr(instance, "publish_accepted_old", accept_old)
+    accepted = []
+    monkeypatch.setattr(store, "accept", lambda receipt: accepted.append(receipt["source"]))
     result = instance.publish_shared_day(DAY, "first", store, auxiliary, tmp_path / "old", tmp_path / "old-hot")
     assert result == dict(source="old")
     assert workers == [1, 1, 1]
+    assert sorted(accepted) == sorted(source for source in auxiliary if source != failed)
     assert sum(workers) + instance.resources["order_audit_workers"] + 1 <= instance.resources["cpu_cores"]
     assert instance.shared_source_receipt(DAY, "first", "cancel_buy", store)["source"] == "cancel_buy"
     assert instance.shared_source_receipt(DAY, "first", "cancel_sell", store)["source"] == "cancel_sell"
@@ -132,6 +135,13 @@ def test_old_fatal_acceptance_keeps_complete_independent_auxiliary_commits(tmp_p
         raise original_error
     monkeypatch.setattr(module, "publish_source", publish)
     monkeypatch.setattr(instance, "publish_accepted_old", fail_old)
+    original_accept, counts = store.accept, {}
+    def accept_once(receipt):
+        source = receipt["source"]
+        counts[source] = counts.get(source, 0) + 1
+        assert counts[source] == 1
+        return original_accept(receipt)
+    monkeypatch.setattr(store, "accept", accept_once)
     with pytest.raises(SourceFailure) as captured:
         instance.publish_shared_day(DAY, "first", store, payloads, tmp_path / "old", tmp_path / "old-hot")
     assert captured.value is original_error
@@ -145,6 +155,54 @@ def test_old_fatal_acceptance_keeps_complete_independent_auxiliary_commits(tmp_p
         else:
             assert reopened.load(DAY, source)["source"] == source
     assert not instance.auxiliary_publications
+    assert counts == {source:1 for source in payloads if source != failed_auxiliary}
+
+
+def test_shared_source_durable_acceptance_failure_keeps_global_classification(tmp_path, monkeypatch):
+    instance, store = fixture(tmp_path, monkeypatch)
+    payloads = {source: (object(), object(), {}, {}) for source in ("cancel_buy", "cancel_sell", "depth")}
+    monkeypatch.setattr(module, "publish_source", lambda store, day, source, *args: dict(source=source))
+    monkeypatch.setattr(instance, "publish_accepted_old", lambda *args: dict(source="old"))
+    accepted = []
+    def accept(receipt):
+        if receipt["source"] == "depth":raise ValueError("durable artifact bytes differ")
+        accepted.append(receipt["source"])
+    monkeypatch.setattr(store, "accept", accept)
+    with pytest.raises(SourceFailure) as captured:
+        instance.publish_shared_day(DAY, "fresh", store, payloads, tmp_path / "old", tmp_path / "old-hot")
+    assert captured.value.failure_kind == "global_contract"
+    assert sorted(accepted) == ["cancel_buy", "cancel_sell"]
+
+
+@pytest.mark.parametrize("old_failure", [None, "date_local", "global_contract"])
+def test_shared_commit_followed_by_attempt_state_failure_stops_the_complete_day(tmp_path, monkeypatch, old_failure):
+    instance, store = fixture(tmp_path, monkeypatch)
+    payloads = {}
+    for source in ("cancel_buy", "cancel_sell", "depth"):
+        columns = list(source_columns(store.manifest, source))
+        panel = pd.DataFrame([dict(date=DAY, code=code, **dict.fromkeys(columns, .25)) for code in instance.codes(DAY)])
+        payloads[source] = (panel, panel[["date", "code"]], dict(rows=2, columns=len(columns)), {})
+    original_write = store.write_json
+    def write(relative, document):
+        if Path(relative).name == "depth.json" and document.get("status") == "accepted":
+            raise OSError("attempt state publication failed after COMMIT")
+        return original_write(relative, document)
+    monkeypatch.setattr(store, "write_json", write)
+    old_error = SourceFailure("old source failed", old_failure) if old_failure else None
+    def old(*args):
+        if old_error is not None:raise old_error
+        return dict(source="old")
+    monkeypatch.setattr(instance, "publish_accepted_old", old)
+    with pytest.raises(SourceFailure) as captured:
+        instance.publish_shared_day(DAY, "fresh", store, payloads, tmp_path / "old", tmp_path / "old-hot")
+    assert captured.value.failure_kind == "global_contract"
+    if old_failure == "global_contract":assert captured.value is old_error
+    else:assert isinstance(captured.value.__cause__, OSError)
+    reopened = ReceiptStore(store.root, tmp_path / "reopened-hot", store.identity, store.manifest)
+    assert all(reopened.load(DAY, source)["source"] == source for source in payloads)
+    assert reopened.load(DAY, "old") is None
+    state = reopened.read_json(reopened._base(DAY, "depth") / "state.json")
+    assert state["status"] == "failed" and state["failure_kind"] == "global_contract"
 
 
 def test_all_four_source_panels_merge_in_frozen_328_order_and_keep_nan(tmp_path, monkeypatch):
@@ -424,7 +482,10 @@ def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, m
     monkeypatch.setattr(runner, "main", old_main)
     monkeypatch.setattr(acceptance, "build", lambda *a, **k: dict(passed=True, factor_files=[dict(path=str(root / "panel.parquet"))]))
     monkeypatch.setattr(module, "publish_source", lambda *a: {"source": a[2], "panel": a[4], "measured": a[7]})
+    sealed = []
+    monkeypatch.setattr(store, "accept", lambda receipt: sealed.append(receipt["source"]))
     instance.old(DAY, "first", store)
+    assert sorted(sealed) == sorted(set(("cancel_buy", "cancel_sell", "depth")) - set(accepted))
     directions = tuple(side for side in ("buy", "sell") if "cancel_" + side not in accepted)
     assert registrations["cancel_directions"].directions == directions
     assert ("depth24" in registrations) == ("depth" not in accepted)

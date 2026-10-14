@@ -12,6 +12,32 @@ from algobench.formal_factor_run_schedule import gate_execution_contract, valida
 from test_szse_model328_factor_recompute import setup, controller, DATES
 
 
+@pytest.mark.parametrize("existing_attempt", [None, "fresh", "previous"])
+def test_complete_benchmark_source_accepts_only_its_current_attempt(existing_attempt):
+    import run_szse_model328_factor_benchmark as runner
+    calls = []
+    class Store:
+        def load(self, day, source):
+            calls.append("full_contract_load")
+            return None if existing_attempt is None else dict(attempt=existing_attempt)
+        def state(self, day, source, status, **kwargs):calls.append(status)
+        def accept(self, receipt):calls.append("complete_accept")
+    def adapter(*args):
+        calls.append("source_work")
+        return {}
+    store = Store()
+    if existing_attempt == "previous":
+        with pytest.raises(ValueError, match="fresh attempt"):
+            runner.complete_current_source(store, {"depth":adapter}, "2025-11-18", "depth", "fresh")
+        assert calls == ["full_contract_load"]
+    elif existing_attempt == "fresh":
+        assert runner.complete_current_source(store, {"depth":adapter}, "2025-11-18", "depth", "fresh") == "shared_source_committed"
+        assert calls == ["full_contract_load"]
+    else:
+        assert runner.complete_current_source(store, {"depth":adapter}, "2025-11-18", "depth", "fresh") == "adapter_completed"
+        assert calls == ["full_contract_load", "running", "source_work", "computed", "complete_accept"]
+
+
 def guard(seconds=300.):
     return dict(git_revision="science", mode="systemd", exit_code=0, sentinel_exit_code=0,
         guard_error=None, killed_by_guard=False, termination_reason=None, memory_max="100G", memory_swap_max="0",

@@ -33,6 +33,19 @@ def cache_identity():
     return result
 
 
+def complete_current_source(store, adapters, day, source, attempt):
+    receipt = store.load(day, source)
+    if receipt is not None:
+        if receipt.get("attempt") != attempt:
+            raise ValueError("complete-process benchmark source differs from its fresh attempt")
+        return "shared_source_committed"
+    store.state(day, source, "running", attempt=attempt)
+    receipt = adapters[source](day, attempt, store)
+    store.state(day, source, "computed", attempt=attempt)
+    store.accept(receipt)
+    return "adapter_completed"
+
+
 def run(args):
     observe_scope_resources()
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -59,11 +72,9 @@ def run(args):
     phases = []
     for source in SOURCES:
         phase = business_clock()
-        store.state(args.date, source, "running", attempt=args.attempt)
-        receipt = adapters[source](args.date, args.attempt, store)
-        store.state(args.date, source, "computed", attempt=args.attempt)
-        store.accept(receipt)
+        publication_mode = complete_current_source(store, adapters, args.date, source, args.attempt)
         phases.append(dict(source=source, wall_seconds=business_clock()-phase,
+                           publication_mode=publication_mode,
                            boundary="source call, source acceptance and verified durable receipt"))
         store.write_json("benchmark_progress.json", dict(date=args.date, completed_sources=[x["source"] for x in phases]))
         print(json.dumps(phases[-1]), flush=True)
