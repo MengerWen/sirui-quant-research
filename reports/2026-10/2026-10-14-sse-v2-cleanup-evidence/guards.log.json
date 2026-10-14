@@ -1,0 +1,21 @@
+{
+  "started_at": "2026-10-14T08:36:02.557019+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "scripts/tests/test_cleanup_calibration_storage.py",
+    "scripts/tests/test_cleanup_completed_calibration_hot.py",
+    "-q"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 180.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 86172,
+  "exit_code": 0,
+  "wall_seconds": 2.2190000000009604
+}

@@ -1,0 +1,47 @@
+{
+  "complete": true,
+  "removed_files": 8,
+  "removed_bytes": 3454,
+  "removed": [
+    {
+      "name": "alias-guards.log",
+      "bytes": 197,
+      "sha256": "2ce6c221649faabaae01398bbd23391fe26b73923d688843a76f88b12406d590"
+    },
+    {
+      "name": "alias-guards.log.json",
+      "bytes": 638,
+      "sha256": "42729de3fe08ebf7a43285861e85325410cb7050f85621befb8fd2c8789714e0"
+    },
+    {
+      "name": "availability-guards.log",
+      "bytes": 197,
+      "sha256": "6e9e860437dffd6c09caf5f808c21021e5bd59bf841e94b1351ed7f57db7afad"
+    },
+    {
+      "name": "availability-guards.log.json",
+      "bytes": 650,
+      "sha256": "cca7e123aeb6c47ce6c8b9bb3f0be79f878be2643ec2035243e039c0736128b3"
+    },
+    {
+      "name": "guards.log",
+      "bytes": 209,
+      "sha256": "f5e6bd776b871643311b1958ec03fcecc3251904433333446a74ad04cb52f16a"
+    },
+    {
+      "name": "guards.log.json",
+      "bytes": 715,
+      "sha256": "e69a8ce13902aad709e0dfc402f38ef8ef0e683dbace03c5b020881f883686a6"
+    },
+    {
+      "name": "source-guards.log",
+      "bytes": 197,
+      "sha256": "23dc65421a4e29c5f9a8f596015670e0898d636dfbf91f7aa281c2dc4aac1de3"
+    },
+    {
+      "name": "source-guards.log.json",
+      "bytes": 651,
+      "sha256": "886d4ad0c6b9dff85a0b1c406560cae3ffa2ba87ca9769fef079f67d81bf1d74"
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "complete": true,
+  "removed_files": 15,
+  "removed_bytes": 528287,
+  "recovery": {
+    "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-14-sse-v2-cleanup-evidence\\local-recovery.zip",
+    "bytes": 168236,
+    "sha256": "e9e1d5d7a17c8cfd10b0b6a0cda360704b49f7d7956ec7ea2d9747a85c65d8e0"
+  },
+  "removed": [
+    {
+      "relative": "__pycache__/build-report.cpython-312.pyc",
+      "bytes": 25353,
+      "sha256": "32dd6d497d58585da44298bf225d99a647b7cc80ba6ea397657e3738cd1a8897",
+      "archive": false
+    },
+    {
+      "relative": "__pycache__/export-final.cpython-312.pyc",
+      "bytes": 7848,
+      "sha256": "386ae68f71e4b39e94f6e7f25fd102e1dc7fe6bc4e145f8a017659f30fabaf67",
+      "archive": false
+    },
+    {
+      "relative": "analysis-inputs.json",
+      "bytes": 454826,
+      "sha256": "8c964a18dda2a3b222925fc956b842c8bbcd95f49549b7e27874cd9971f3c754",
+      "archive": true
+    },
+    {
+      "relative": "build-report.py",
+      "bytes": 18086,
+      "sha256": "10391a56ce40b3089e96ae48256818b6262231fba986ff77683236c65859110b",
+      "archive": true
+    },
+    {
+      "relative": "cost-green.log",
+      "bytes": 1748,
+      "sha256": "0ada484774dfb2cd1e0b8fd6a99fd6546ce7d4501e4c12bfd65df9e1cb33fe34",
+      "archive": true
+    },
+    {
+      "relative": "cost-green.log.json",
+      "bytes": 736,
+      "sha256": "e1d74d7939cde264ad2aacb58750b5c84217eea14f47ca06c5460265f2d45985",
+      "archive": true
+    },
+    {
+      "relative": "cost-red.log",
+      "bytes": 2322,
+      "sha256": "95a6d98c0cde38c3dfa09a08d131446814cd41acfbfc01f4e4e2723d59288a10",
+      "archive": false
+    },
+    {
+      "relative": "cost-red.log.json",
+      "bytes": 670,
+      "sha256": "cc68d326f6c3c8b1e39f35bac7d8bc20609af168fea223368e72a21f189dd9a8",
+      "archive": false
+    },
+    {
+      "relative": "export-final.py",
+      "bytes": 4486,
+      "sha256": "261d15a03bf6505329f61415895640c01a6ea47e835953747a2c7436b769d678",
+      "archive": true
+    },
+    {
+      "relative": "ledger-green-final.log",
+      "bytes": 2030,
+      "sha256": "831f8dde3b379ca6def505711a0a248530271dc1dcce543b01a93118781289e8",
+      "archive": true
+    },
+    {
+      "relative": "ledger-green-final.log.json",
+      "bytes": 737,
+      "sha256": "98b2c782c82b1ccb5b67432c80f2b5e18fe055c0e9b2638791884571b12906f6",
+      "archive": true
+    },
+    {
+      "relative": "ledger-green.log",
+      "bytes": 4972,
+      "sha256": "7665d26fc39d55fbe7908bd8571a1c5ea88d2f400d93889bf647ed3aa87b1e4f",
+      "archive": true
+    },
+    {
+      "relative": "ledger-green.log.json",
+      "bytes": 722,
+      "sha256": "32b9812cf5a63fb14ca2fe9857862f1cb97215c528fc0898a718fcd62b353aa5",
+      "archive": true
+    },
+    {
+      "relative": "ledger-red.log",
+      "bytes": 2873,
+      "sha256": "59fd942b4ee499dae5152daead1c06c9dd45d781615b756f0fdbb2ef84752320",
+      "archive": false
+    },
+    {
+      "relative": "ledger-red.log.json",
+      "bytes": 878,
+      "sha256": "711fa749f82566dbbe71886c368ad98c018061af25fff77979b63bd7807accd3",
+      "archive": false
+    }
+  ]
+}
