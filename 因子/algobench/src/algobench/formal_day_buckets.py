@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
@@ -36,6 +37,40 @@ from .prescreen_runtime import publish_file
 
 DEFAULT_DERIVED_BUCKET_COUNT = 64
 DAY_BUCKET_SCHEMA_VERSION = "formal_derived_day_buckets_v1"
+ENTRY_METADATA_ENCODING = "sha256-deduplicated-v1"
+
+
+def _metadata_digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False,
+        separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def _pack_entry_metadata(entries):
+    pool = {}
+    packed = {}
+    for kind, rows in entries.items():
+        packed[kind] = {}
+        for code, row in rows.items():
+            value = row["metadata"]
+            digest = _metadata_digest(value)
+            pool.setdefault(digest, value)
+            packed[kind][code] = {key: item for key, item in row.items() if key != "metadata"}
+            packed[kind][code]["metadata_ref"] = digest
+    return packed, pool
+
+
+def _restore_entry_metadata(metadata, entry):
+    encoding = metadata.get("entry_metadata_encoding")
+    if encoding is None:
+        return entry
+    if encoding != ENTRY_METADATA_ENCODING:
+        raise ValueError("unsupported day bucket entry metadata encoding")
+    digest = entry.get("metadata_ref")
+    value = metadata.get("entry_metadata_pool", {}).get(digest)
+    if not isinstance(value, dict) or _metadata_digest(value) != digest:
+        raise ValueError("day bucket entry metadata reference/hash differs")
+    return {**{key: item for key, item in entry.items() if key != "metadata_ref"},
+        "metadata": deepcopy(value)}
 
 
 @dataclass(frozen=True)
@@ -298,6 +333,7 @@ def merge_day_fragments(
             published = list(pool.map(publish_component, jobs))
         components = [component for component, _, _ in published]
         total_rows = sum(component.row_count for component in components)
+        packed_entries, metadata_pool = _pack_entry_metadata(entries)
         manifest = generation.commit(
             artifact_schema_version=DAY_BUCKET_SCHEMA_VERSION,
             components=components,
@@ -324,7 +360,9 @@ def merge_day_fragments(
                 "publication_component_timings": publication_timings,
                 "component_file_sha256": {component.name: digest
                     for component, digest, _ in published},
-                "entries": entries,
+                "entries": packed_entries,
+                "entry_metadata_encoding": ENTRY_METADATA_ENCODING,
+                "entry_metadata_pool": metadata_pool,
             },
             verified_components={component.name: dict(byte_size=component.byte_size, sha256=digest)
                 for component, digest, _ in published} if object_publication else None,
@@ -388,6 +426,7 @@ def read_day_bucket_table(
     entry = kind_entries[token]
     if not isinstance(entry, dict):
         raise ValueError("formal day bucket entry is invalid")
+    entry = _restore_entry_metadata(metadata, entry)
     bucket = int(entry["bucket"])
     components = resolve_artifact_components(
         root, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION

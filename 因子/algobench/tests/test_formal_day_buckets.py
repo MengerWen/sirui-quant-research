@@ -103,6 +103,9 @@ def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(
     for output in (root, second_root):
         saved = json.loads((formal_day_bucket_root(output, DAY, window_token="win_0930_0935") / "manifest.json").read_text())
         assert saved["metadata"]["component_file_sha256"] == identities[0]
+        assert list(saved["metadata"]["entry_metadata_pool"].values()) == [metadata]
+        assert all("metadata" not in entry and "metadata_ref" in entry
+            for entries in saved["metadata"]["entries"].values() for entry in entries.values())
     assert not list((scratch / "day-bucket-publication").rglob("*.parquet"))
     from algobench.formal_raw_bank_diagnostics import verify_published_order_audits
     stock = dict(code="000001", mechanism_audit=dict(order_audit_group_order=["all"],
@@ -132,6 +135,24 @@ def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(
     stock["f40_matching"][0]["matched_edge_count"] = 2
     with pytest.raises(ValueError, match="one-to-one matching"):
         verify_published_order_audits(root, manifest, workers=2)
+    manifest_path = formal_day_bucket_root(root, DAY, window_token="win_0930_0935") / "manifest.json"
+    saved = json.loads(manifest_path.read_text())
+    metadata_pool = saved["metadata"]["entry_metadata_pool"]
+    next(iter(metadata_pool.values()))["return_labels_read"] = True
+    manifest_path.write_text(json.dumps(saved), encoding="utf-8")
+    with pytest.raises(ValueError, match="metadata reference/hash"):
+        read_day_bucket_table(root, kind="raw_consensus_orders", date=DAY,
+            code="000001", window_token="win_0930_0935")
+    for entries in saved["metadata"]["entries"].values():
+        for entry in entries.values():
+            entry.pop("metadata_ref")
+            entry["metadata"] = metadata
+    saved["metadata"].pop("entry_metadata_encoding")
+    saved["metadata"].pop("entry_metadata_pool")
+    manifest_path.write_text(json.dumps(saved), encoding="utf-8")
+    legacy, legacy_entry = read_day_bucket_table(root, kind="raw_consensus_orders", date=DAY,
+        code="000001", window_token="win_0930_0935")
+    assert legacy.num_rows == 3 and legacy_entry["metadata"] == metadata
 
 
 @pytest.fixture
