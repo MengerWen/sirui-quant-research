@@ -87,7 +87,8 @@ def save_payload(local, target, root=ROOT):
             if sha(target)!=prior['sha256']:raise ValueError('registered persistent payload checksum differs')
             return prior
     # Keep 20 MiB for the complete catalog, query receipts and guard records.
-    if sum(e['bytes'] for e in value['files'])+size+20_000_000>30_000_000_000:
+    additional=size if prior is None else 0
+    if sum(e['bytes'] for e in value['files'])+additional+20_000_000>30_000_000_000:
         raise RuntimeError('AUTHORIZED_PERSISTENT_STORAGE_BUDGET_EXHAUSTED')
     target.parent.mkdir(parents=True,exist_ok=True)
     item=prior or dict(path=str(target),bytes=size,sha256=sha(local))

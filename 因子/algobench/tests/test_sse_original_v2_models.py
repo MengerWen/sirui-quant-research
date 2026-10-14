@@ -17,6 +17,38 @@ def test_fitting_view_excludes_native_truth_labels():
     assert 'previous_activity_missing' in m.FIT_COLUMNS and 'lower_k' in m.FIT_COLUMNS
 
 
+def test_estimate_checkpoint_preserves_source_keys_model_and_input_hash(tmp_path):
+    import json
+    import pytest
+    m=module();source=pd.DataFrame(dict(market=['XSHG'],date=['2024-01-02'],code=['600000'],channel_no=[1],order_id=[7]))
+    identity=dict(version='v2',model_parameter_sha256='model',seed=20261013,rules={'official_sse_text_sha256':'rules'})
+    saved=source.assign(version='v2',model_parameter_sha256='model',seed=20261013,rule_text_sha256='rules',quantity_point=200)
+    path=tmp_path/'orders.parquet';saved.to_parquet(path,index=False);registered=dict(sha256=m.sha(path))
+    m.write(path.with_suffix('.receipt.json'),dict(input_sha256='input',identity=identity,payload_sha256=registered['sha256']))
+    restored=m.verify_estimate_page(path,source,identity,registered,input_sha256='input')
+    assert restored.quantity_point.tolist()==[200]
+    with pytest.raises(ValueError,match='source receipt differs'):
+        m.verify_estimate_page(path,source,identity,registered,input_sha256='other')
+    with pytest.raises(AssertionError):
+        m.verify_estimate_page(path,source.assign(order_id=8),identity,registered,input_sha256='input')
+    path.write_bytes(b'changed')
+    with pytest.raises(ValueError,match='registered checksum'):
+        m.verify_estimate_page(path,source,identity,registered,input_sha256='input')
+
+
+def test_complete_day_reuse_checks_input_recipe_and_saved_bytes(tmp_path):
+    import pytest
+    m=module();path=tmp_path/'orders.parquet';path.write_bytes(b'closed result')
+    payload=dict(path=str(path),sha256=m.sha(path));identity={'version':'v2'};sources=[{'sha256':'input'}]
+    prior=dict(identity=identity,source_order_payloads=sources,payloads=[payload])
+    assert m.verified_complete_estimate(prior,dict(payloads=sources),identity,tmp_path) is prior
+    with pytest.raises(ValueError,match='identity differs'):
+        m.verified_complete_estimate(prior,dict(payloads=[{'sha256':'other'}]),identity,tmp_path)
+    path.write_bytes(b'corrupted')
+    with pytest.raises(ValueError,match='checksum differs'):
+        m.verified_complete_estimate(prior,dict(payloads=sources),identity,tmp_path)
+
+
 def test_visible_excess_hypothesis_is_checked_against_hidden_truth():
     m=module()
     f=pd.DataFrame(dict(true_type=['M','M'],true_qty=[300,300],active=[True,True],residual_qty=[0,0],

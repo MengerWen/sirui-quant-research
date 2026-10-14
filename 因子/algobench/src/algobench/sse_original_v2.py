@@ -113,17 +113,23 @@ class OriginalV2:
                     tail_cuts=self.tail_cuts if reference is not None else None,
                     cache_namespace='original-order-v2-research')
 
-    def estimate(self,frame,*,seed=SEED,reference=None,workers=1,batch_rows=32768):
+    def estimate(self,frame,*,seed=SEED,reference=None,workers=1,batch_rows=32768,columnar=False):
         if not 1<=workers<=16 or batch_rows<1:raise ValueError('invalid estimation resource budget')
         if workers>1 and len(frame)>batch_rows:
             import pandas as pd
             with ThreadPoolExecutor(max_workers=workers) as pool:
-                parts=pool.map(lambda start:self.estimate(frame.iloc[start:start+batch_rows],seed=seed,reference=reference),
+                parts=pool.map(lambda start:self.estimate(frame.iloc[start:start+batch_rows],seed=seed,reference=reference,columnar=columnar),
                                range(0,len(frame),batch_rows))
                 return pd.concat(parts,ignore_index=True)
         if set(frame.market.unique())!={self.limit.market}:raise ValueError('foreign exchange estimates')
         frame=frame.reset_index(drop=True)
         result=frame.copy();n=len(frame)
+        def lists(values):
+            if not columnar:return values.tolist()
+            import pandas as pd
+            import pyarrow as pa
+            array=pa.FixedSizeListArray.from_arrays(pa.array(values.reshape(-1)),values.shape[1])
+            return pd.Series(array,dtype=pd.ArrowDtype(array.type))
         u=keyed_uniform(frame,seed,M)
         hidden_u=keyed_uniform(frame,seed+2,M)
         result['observed_exact_stop_ceiling']=self.cuts(frame)
@@ -143,7 +149,7 @@ class OriginalV2:
         lower_prob[mixture,1]=probability[mixture]
         upper_prob[mixture]=np.where(allowed[mixture],1-probability[mixture,None],0.)
         upper_prob[mixture,1]=1.
-        result['type_probability_lower']=lower_prob.tolist();result['type_probability_upper']=upper_prob.tolist()
+        result['type_probability_lower']=lists(lower_prob);result['type_probability_upper']=lists(upper_prob)
         eligible=frame.active.to_numpy() & frame.lower_k.ge(0).to_numpy() & frame.upper_k.ge(frame.lower_k).to_numpy()
         price=np.full((n,M),-1,np.int64);point=np.full(n,-1,np.int64);q10=point.copy();q50=point.copy();q90=point.copy()
         if eligible.any():
@@ -188,7 +194,7 @@ class OriginalV2:
         result['limit_point_conditional_L']=point
         result['limit_q50_conditional_L']=q50
         result['limit_q10_conditional_L']=np.minimum(q10,q90);result['limit_q90_conditional_L']=np.maximum(q10,q90)
-        result['sample_limit_conditional_L']=[r.tolist() for r in price]
+        result['sample_limit_conditional_L']=lists(price)
         result['estimate_unavailable']=unavailable
         result['limit_estimate_unavailable']=point<0
         result['quantity_estimate_unavailable']=quantity_unavailable
@@ -196,10 +202,10 @@ class OriginalV2:
         result['quantity_point']=np.round(quantities.mean(1)).astype(np.int64)
         result['quantity_q10']=np.quantile(quantities,.1,axis=1,method='inverted_cdf').astype(np.int64)
         result['quantity_q90']=np.quantile(quantities,.9,axis=1,method='inverted_cdf').astype(np.int64)
-        result['sample_quantity']=[r.tolist() for r in quantities]
+        result['sample_quantity']=lists(quantities)
         hidden_value=hidden.astype(np.int8);hidden_value[quantity_unavailable]=-1
-        result['sample_hidden_remainder']=[r.tolist() for r in hidden_value]
-        result['sample_type_feasible']=np.where(hidden,masks[:,None]&((1<<1)|(1<<5)),masks[:,None]).tolist()
+        result['sample_hidden_remainder']=lists(hidden_value)
+        result['sample_type_feasible']=lists(np.where(hidden,masks[:,None]&((1<<1)|(1<<5)),masks[:,None]))
         result['matching_witness_protection']=np.where(frame.active,frame.worst_price,-1)
         # Flows contain attribute endpoints and their type constraints. They
         # cannot be interpreted as bounds of an arbitrary nonmonotone statistic.

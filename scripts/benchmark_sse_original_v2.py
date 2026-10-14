@@ -141,7 +141,7 @@ def run(args):
     result['reference_page_seconds']=sum(t['seconds'] for t in (read_timing,timing,score_timing,reference_publication))
     for workers in args.workers:
         for repeat in range(args.repeats):
-            estimated,timing=measure(lambda:current.estimate(frame,reference=tail,workers=workers,batch_rows=args.batch_rows))
+            estimated,timing=measure(lambda:current.estimate(frame,reference=tail,workers=workers,batch_rows=args.batch_rows,columnar=True))
             assert_frames(expected,estimated)
             actual,scoring=measure(lambda:score_estimates(estimated,current));assert_scores(scores,actual)
             target=Path(args.output).with_name(f'page-{workers}-{repeat}.parquet')

@@ -37,6 +37,11 @@ def test_parallel_estimates_preserve_order_fields_and_all_seeded_scenarios():
     expected=model.estimate(f)
     for workers in (4,16):
         pd.testing.assert_frame_equal(expected,model.estimate(f,workers=workers,batch_rows=128),check_exact=True)
+    columnar=model.estimate(f,workers=4,batch_rows=128,columnar=True)
+    for name in ('sample_quantity','sample_limit_conditional_L','sample_hidden_remainder','sample_type_feasible'):
+        assert np.array_equal(np.asarray(expected[name].tolist()),np.asarray(columnar[name].tolist()))
+    for name in ('type_probability_lower','type_probability_upper'):
+        assert np.array_equal(np.asarray(expected[name].tolist()),np.asarray(columnar[name].tolist()))
 
 
 def test_reference_changes_only_survival_above_cut_and_tiny_hazards_resolve_ticks():

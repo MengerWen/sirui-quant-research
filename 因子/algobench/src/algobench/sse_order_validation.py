@@ -14,7 +14,8 @@ SCORING_COLUMNS=tuple(sorted(set(FEATURES)|{
 
 def scoring_frame(frame):
     """评分只保留数值及分层字段，原始证据与抽样数组仍保存在订单页。"""
-    result=frame.loc[:,SCORING_COLUMNS].copy()
+    columns=[*SCORING_COLUMNS,*[c for c in ('stock_complete','episode_complete') if c in frame]]
+    result=frame.loc[:,columns].copy()
     for name in ('date','board','side','true_type'):
         result[name]=result[name].astype('category')
     return result

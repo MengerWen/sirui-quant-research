@@ -1,12 +1,15 @@
 """Independent exchange fits, time-held-out scores and v2 research payloads."""
 from __future__ import annotations
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import json
 import os
 from pathlib import Path
 import time
 import numpy as np
 import pandas as pd
+import pyarrow as pa
 import pyarrow.parquet as pq
 from scipy.stats import ks_2samp
 from sse_stage1_common import write,sha,ROOT as REPOSITORY
@@ -18,7 +21,8 @@ from algobench.sse_original_order_rules import rule_identity
 from algobench.sse_censored_tick_model import fit_tick_hazard
 from algobench.sse_hidden_remainder_model import fit_hidden_remainder,groups
 from algobench.sse_original_v2 import OriginalV2,SEED
-from algobench.sse_order_validation import score_estimates
+from algobench.sse_order_validation import score_estimates,scoring_frame,SCORING_COLUMNS
+from algobench.runtime_resources import resource_snapshot,StageAdmission,GIB
 
 WORK=Path('/tmp/wenjie-sse-original-v2-20261013/models')
 FIT_COLUMNS=sorted(set(FEATURES)|{'market','date','code','channel_no','order_id','board','seconds','active','side',
@@ -56,13 +60,32 @@ def read_training(selected):
     return pd.concat(pieces,ignore_index=True)
 
 
-def fit_models(markets=('XSHE','XSHG'),*,root=ROOT,replay=REPLAY_WORK,work=WORK):
+def admitted_workers(requested,*,per_worker_bytes=64*1024**2,fixed_bytes=0):
+    if not 1<=requested<=16:raise ValueError('CPU budget must be between one and sixteen')
+    if os.name!='posix':return requested,[]
+    admission=StageAdmission(lambda:resource_snapshot(task_cpu_limit=16),task_limit_bytes=80*GIB,
+                             reserve_bytes=8*GIB,per_worker_bytes=per_worker_bytes,fixed_bytes=fixed_bytes)
+    return admission(requested),admission.events
+
+
+def fit_models(markets=('XSHE','XSHG'),*,root=ROOT,replay=REPLAY_WORK,work=WORK,workers=16):
     root,work=Path(root),Path(work);work.mkdir(parents=True,exist_ok=True)
     all_records=records(replay);models={}
     for market in markets:
         selected=[r for r in all_records if r['market']==market and r['date'] in FIT_DATES]
         if {r['date'] for r in selected}!=set(FIT_DATES):raise ValueError('eight fitting dates required')
         if any(r['rule_errors'] or r['counterexamples'] for r in all_records if r['market']==market):raise ValueError('repair rule counterexamples before model fitting')
+        cached=work/f'{market}.json';receipt=work/f'{market}-fit.json'
+        if cached.exists() and receipt.exists():
+            prior=json.loads(receipt.read_text());bundle=OriginalV2.from_dict(json.loads(cached.read_text()))
+            source=bundle.source_identity['training_inputs']
+            expected=[dict(date=r['date'],input_sha256=r['input_sha256'],selection_identity_sha256=r.get('selection_identity_sha256'),
+                           payload_sha256=[p['sha256'] for p in r['payloads']]) for r in selected]
+            if source!=expected or bundle.rules!=rule_identity(REPOSITORY/'docs/sse-original-order-v2/rules-2023.json'):
+                raise ValueError('fitted model input or rule identity differs; preserve existing model')
+            if sha(cached)!=prior['payload']['sha256'] or bundle.identity()!=prior['identity']:
+                raise ValueError('fitted model receipt differs')
+            models[market]=bundle;print(json.dumps(dict(market=market,reused_fitted_model=True)),flush=True);continue
         started=active_monotonic()
         training=read_training(selected)
         hidden=fit_hidden_remainder(training,market=market,fitting_dates=FIT_DATES,max_iterations=400)
@@ -71,10 +94,11 @@ def fit_models(markets=('XSHE','XSHG'),*,root=ROOT,replay=REPLAY_WORK,work=WORK)
         mixture_weight=1-np.nan_to_num(probability,nan=0.)
         eligible &= mixture_weight>1e-8
         f=training.loc[eligible]
+        parallel,resource_events=admitted_workers(workers)
         model=fit_tick_hazard(f[list(FEATURES)].to_numpy(float),f.lower_k.to_numpy(),f.upper_k.to_numpy(),
                              feature_names=FEATURES,market=market,fitting_dates=FIT_DATES,
                              weight=mixture_weight[eligible.to_numpy()],max_iterations=400,
-                             support_lower=f.support_lower.to_numpy(),support_upper=f.support_upper.to_numpy())
+                             support_lower=f.support_lower.to_numpy(),support_upper=f.support_upper.to_numpy(),workers=parallel)
         if not model.optimizer['success'] or not hidden.optimizer['success']:
             write(work/f'{market}-optimizer-failure.json',dict(limit=model.optimizer,hidden=hidden.optimizer))
             raise RuntimeError('original-order likelihood optimizer needs repair before estimates')
@@ -95,6 +119,7 @@ def fit_models(markets=('XSHE','XSHG'),*,root=ROOT,replay=REPLAY_WORK,work=WORK)
         report=dict(market=market,seconds=active_monotonic()-started,identity=bundle.identity(),payload=payload,
                     limit_optimizer=model.optimizer,hidden_optimizer=hidden.optimizer,tail_cut=cut,tail_cuts=cuts,
                     by_date={d:dict(rows=int(training.date.eq(d).sum()),limit_rows=int(f.date.eq(d).sum())) for d in FIT_DATES})
+        report['resource_admission']=resource_events;report['workers']=parallel
         write(work/f'{market}-fit.json',report);models[market]=bundle
         if market=='XSHE':
             test_columns=['true_type','true_qty','active','residual_qty','executed','side','board','log_price_tick','seconds','levels','stock_complete','episode_complete','v1_computable']
@@ -203,11 +228,65 @@ def paired_tail_delta(estimated,own):
     return result
 
 
-def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPLAY_WORK,work=WORK):
+ORDER_KEYS=['market','date','code','channel_no','order_id']
+
+
+def verify_estimate_page(path,source,identity,registered,*,input_sha256=None,extra_columns=()):
+    if registered is None or sha(path)!=registered['sha256']:
+        raise ValueError('existing order page has no matching registered checksum; preserve page')
+    markers=dict(version=identity['version'],model_parameter_sha256=identity['model_parameter_sha256'],
+                 rule_text_sha256=identity['rules']['official_sse_text_sha256'],seed=identity['seed'])
+    if 'catalog_sha256' in identity['rules']:markers['rule_catalog_sha256']=identity['rules']['catalog_sha256']
+    receipt=Path(path).with_suffix('.receipt.json')
+    if receipt.exists():
+        value=json.loads(receipt.read_text())
+        if value['input_sha256']!=input_sha256 or value['identity']!=identity or value['payload_sha256']!=registered['sha256']:
+            raise ValueError('existing order page source receipt differs')
+    columns=[c for c in pq.ParquetFile(path).schema_arrow.names if c in set(SCORING_COLUMNS)|set(ORDER_KEYS)|set(markers)|set(extra_columns)]
+    cached=pd.read_parquet(path,columns=columns)
+    pd.testing.assert_frame_equal(source[ORDER_KEYS].reset_index(drop=True),cached[ORDER_KEYS].reset_index(drop=True),check_exact=True)
+    shared=[c for c in source if c in cached and c not in markers]
+    pd.testing.assert_frame_equal(source[shared].reset_index(drop=True),cached[shared].reset_index(drop=True),check_exact=True)
+    for name,value in markers.items():
+        if name not in cached or not cached[name].eq(value).all():raise ValueError('existing order page model identity differs')
+    result=source.copy()
+    for name in cached:
+        if name not in ORDER_KEYS:result[name]=cached[name].to_numpy()
+    return result
+
+
+def verified_complete_estimate(prior,record,identity,out):
+    if prior.get('identity')!=identity or prior.get('source_order_payloads')!=record['payloads']:
+        raise ValueError('completed day identity differs; preserve result')
+    for item in prior['payloads']:
+        local=Path(out)/Path(item['path']).name
+        path=local if local.exists() else Path(item['path'])
+        if sha(path)!=item['sha256']:raise ValueError('completed day checksum differs')
+    return prior
+
+
+def publish_estimate_page(estimated,local,target,root,input_sha256,identity):
+    started=active_monotonic()
+    estimated[output_columns(estimated)].to_parquet(local,index=False,compression='zstd')
+    payload=save_payload(local,target,root)
+    write(Path(local).with_suffix('.receipt.json'),dict(input_sha256=input_sha256,identity=identity,payload_sha256=payload['sha256']))
+    return payload,active_monotonic()-started
+
+
+def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPLAY_WORK,work=WORK,workers=16,batch_rows=32768):
     root,work=Path(root),Path(work);all_records=records(replay)
     models={m:load_model(m,root) for m in markets}
     if 'XSHG' in markets and 'XSHE' not in models:models['XSHE']=load_model('XSHE',root)
-    summary=dict(schema='original-order-v2-estimates',days=[])
+    summary_path=work/'estimates.json'
+    old=json.loads(summary_path.read_text()) if summary_path.exists() else dict(days=[])
+    completed={(r['market'],r['date'],r['alternative']):r for r in old['days']}
+    if summary_path.exists():
+        backup=work/('estimates-'+sha(summary_path)[:16]+'.json')
+        if not backup.exists():backup.write_bytes(summary_path.read_bytes())
+    registry=Path(root)/'storage.json'
+    registered={p['path']:p for p in json.loads(registry.read_text()).get('files',[])} if registry.exists() else {}
+    summary=dict(schema='original-order-v2-estimates',days=list(old['days']),resume=dict(reused_days=0,reused_pages=0,computed_pages=0))
+    pa.set_cpu_count(1)
     for record in all_records:
         market,day=record['market'],record['date']
         if market not in markets or day not in dates:continue
@@ -216,35 +295,72 @@ def estimate_outputs(markets=('XSHE','XSHG'),dates=DATES,*,root=ROOT,replay=REPL
         for alternative in alternatives:
             started=active_monotonic();reference=models['XSHE'] if alternative=='szse_tail_reference' else None
             out=work/market/day/alternative;out.mkdir(parents=True,exist_ok=True)
-            pages=[];estimates=[];paired=[]
-            for page,item in enumerate(record['payloads']):
-                frame=pd.read_parquet(source_order_page(record,item));estimated=model.estimate(frame,reference=reference)
-                local=out/f'orders-{page:04}.parquet';estimated[output_columns(estimated)].to_parquet(local,index=False,compression='zstd')
-                pages.append(save_payload(local,root/'v2'/market/day/alternative/local.name,root))
-                if alternative=='szse_tail_reference':
-                    own_path=work/market/day/'sse_only'/local.name
-                    columns=['market','date','code','channel_no','order_id','sample_limit_conditional_L',
-                             'limit_point_conditional_L','limit_q10_conditional_L','limit_q90_conditional_L']
-                    own_info=next(r for r in summary['days'] if r['market']==market and r['date']==day and r['alternative']=='sse_only')
-                    if sha(own_path)!=own_info['payloads'][page]['sha256']:raise ValueError('paired own tail checksum differs')
-                    paired.extend(paired_tail_delta(estimated,pd.read_parquet(own_path,columns=columns)))
-                if market=='XSHE' and day in HOLDOUT_DATES:
-                    # Raw sample arrays are unnecessary for score aggregation.
-                    columns=[c for c in estimated if not c.startswith('sample_') and c not in ('opposite_prices','opposite_quantities')]
-                    estimates.append(estimated[columns])
-                print(json.dumps(dict(market=market,date=day,alternative=alternative,page=page,rows=len(estimated))),flush=True)
+            identity=model.identity(reference=reference);key=(market,day,alternative)
+            if key in completed:
+                prior=verified_complete_estimate(completed[key],record,identity,out)
+                summary['resume']['reused_days']+=1
+                summary['resume']['reused_pages']+=len(prior['payloads']);write(summary_path,summary)
+                print(json.dumps(dict(market=market,date=day,alternative=alternative,reused_complete_day=True)),flush=True);continue
+            pages=[];estimates=[];paired=[];timings=[];pending=None
+            with ThreadPoolExecutor(max_workers=1) as publisher:
+                def finish_publication():
+                    nonlocal pending
+                    if pending is not None:
+                        payload,elapsed=pending.result();pages.append(payload);registered[payload['path']]=payload
+                        timings[-1]['publication_seconds']=elapsed;pending=None
+                for page,item in enumerate(record['payloads']):
+                    page_started=active_monotonic();source=source_order_page(record,item);local=out/f'orders-{page:04}.parquet'
+                    target=root/'v2'/market/day/alternative/local.name
+                    if local.exists():
+                        names=pq.ParquetFile(source).schema_arrow.names
+                        columns=[c for c in names if c in set(SCORING_COLUMNS)|set(ORDER_KEYS)|{'stock_complete','episode_complete'}]
+                        frame=pd.read_parquet(source,columns=columns)
+                        extra=['sample_limit_conditional_L'] if alternative=='szse_tail_reference' else []
+                        estimated=verify_estimate_page(local,frame,identity,registered.get(str(target)),input_sha256=item['sha256'],extra_columns=extra)
+                        finish_publication()
+                        if not target.exists():save_payload(local,target,root)
+                        pages.append(registered[str(target)])
+                        timings.append(dict(page=page,reused=True,verification_seconds=active_monotonic()-page_started))
+                        summary['resume']['reused_pages']+=1
+                    else:
+                        frame=pd.read_parquet(source);read_seconds=active_monotonic()-page_started
+                        input_bytes=int(frame.memory_usage(index=True,deep=True).sum())
+                        count=min(workers-1,16) if workers>1 else 1
+                        count,events=admitted_workers(count,per_worker_bytes=max(64*1024**2,4*input_bytes*batch_rows//max(1,len(frame))),
+                                                     fixed_bytes=2*input_bytes+len(frame)*2048)
+                        inference_started=active_monotonic();estimated=model.estimate(frame,reference=reference,workers=count,batch_rows=batch_rows,columnar=True)
+                        inference_seconds=active_monotonic()-inference_started;wait_started=active_monotonic()
+                        finish_publication();timings.append(dict(page=page,reused=False,read_seconds=read_seconds,
+                            inference_seconds=inference_seconds,publication_wait_seconds=active_monotonic()-wait_started,workers=count,resource_admission=events))
+                        pending=publisher.submit(publish_estimate_page,estimated,local,target,root,item['sha256'],identity)
+                        summary['resume']['computed_pages']+=1
+                    if alternative=='szse_tail_reference':
+                        own_path=work/market/day/'sse_only'/local.name
+                        columns=['market','date','code','channel_no','order_id','sample_limit_conditional_L',
+                                 'limit_point_conditional_L','limit_q10_conditional_L','limit_q90_conditional_L']
+                        own_info=next(r for r in summary['days'] if r['market']==market and r['date']==day and r['alternative']=='sse_only')
+                        if sha(own_path)!=own_info['payloads'][page]['sha256']:raise ValueError('paired own tail checksum differs')
+                        paired.extend(paired_tail_delta(estimated,pd.read_parquet(own_path,columns=columns)))
+                    if market=='XSHE' and day in HOLDOUT_DATES:
+                        estimates.append(scoring_frame(estimated))
+                    print(json.dumps(dict(market=market,date=day,alternative=alternative,page=page,rows=len(estimated))),flush=True)
+                    del frame,estimated
+                finish_publication()
             info=dict(market=market,date=day,alternative=alternative,identity=model.identity(reference=reference),
                       payloads=pages,seconds=active_monotonic()-started,source_stock_days=record['stock_days'],
                       complete_stock_days=record['complete_stock_days'],source_order_payloads=record['payloads'],
                       stored_view='proofs, feasible sets, estimates, scenarios and identities; fitting features and validation truth stay in the source order payloads',paired_tail_delta_pages=paired)
+            info['page_timings']=timings;score_started=active_monotonic()
             info['endpoint_streams']=write_flow_views(out,root/'v2'/market/day/alternative,root,pages,info['identity'])
             if estimates:
                 frame=pd.concat(estimates,ignore_index=True)
                 info['scores']=[dict(stratum=s,metrics=score_estimates(f,model)) for s,f in score_strata(frame)] if market=='XSHE' else []
                 info['quantity_hypothesis']=quantity_hypothesis(frame,model) if market=='XSHE' else None
+            info['scoring_seconds']=active_monotonic()-score_started
             info['seconds']=active_monotonic()-started
             info['clock']='guard active clock; includes inference, persistence and held-out scoring'
-            write(out/'summary.json',info);summary['days'].append(info);write(work/'estimates.json',summary)
+            write(out/'summary.json',info);summary['days'].append(info);write(summary_path,summary)
+            if estimates:del frame
             del estimates
             __import__('gc').collect()
     return summary
@@ -291,8 +407,9 @@ if __name__=='__main__':
     p.add_argument('--dates',nargs='+',choices=DATES,default=list(DATES))
     p.add_argument('--root',type=Path,default=ROOT);p.add_argument('--replay',type=Path,default=REPLAY_WORK)
     p.add_argument('--work',type=Path,default=WORK)
+    p.add_argument('--workers',type=int,default=16);p.add_argument('--batch-rows',type=int,default=32768)
     a=p.parse_args()
     if os.name!='posix' or os.environ.get('USER')!='wenjie':raise RuntimeError('business models require wenjie')
-    if a.stage=='fit':fit_models(a.markets,root=a.root,replay=a.replay,work=a.work)
-    elif a.stage=='estimate':estimate_outputs(a.markets,a.dates,root=a.root,replay=a.replay,work=a.work)
+    if a.stage=='fit':fit_models(a.markets,root=a.root,replay=a.replay,work=a.work,workers=a.workers)
+    elif a.stage=='estimate':estimate_outputs(a.markets,a.dates,root=a.root,replay=a.replay,work=a.work,workers=a.workers,batch_rows=a.batch_rows)
     else:overlap_comparison(a.root,a.replay,a.work)
