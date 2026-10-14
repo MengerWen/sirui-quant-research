@@ -8,7 +8,9 @@ import shutil
 import stat
 import re
 from dataclasses import dataclass
+from contextlib import contextmanager
 from time import perf_counter
+from uuid import uuid4
 
 
 def sha256(path: Path) -> str:
@@ -128,6 +130,30 @@ class ObjectPublication:
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if result.returncode:
             raise RuntimeError(f"object publication upload failed: {target}")
+
+
+@contextmanager
+def publication_staging(target, *, object_publication=None, staging_root=None):
+    """为既有文件编码器提供本地暂存；完整持久回读后才释放。"""
+    target = Path(target)
+    if object_publication is None:
+        yield target
+        return
+    if staging_root is None:
+        raise ValueError("object file encoding requires an owned local staging root")
+    object_publication.target(target)
+    local_root = Path(staging_root).resolve()
+    mount = Path(os.path.abspath(object_publication.mount_root))
+    if local_root == mount or mount in local_root.parents:
+        raise ValueError("object file staging must be outside the publication mount")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    owned = local_root / ("object-file-" + uuid4().hex)
+    owned.mkdir(parents=True, exist_ok=False)
+    local = owned / target.name
+    yield local
+    publish_file(local, target, object_publication=object_publication,
+                 remove_source=True, prepare_parent=False)
+    owned.rmdir()
 
 
 def publish_file(source: Path, target: Path, *, expected_sha256=None, remove_source=False, prepare_parent=True, timings=None, object_publication=None) -> str:

@@ -245,11 +245,14 @@ def build(root, *, active_scope_resources=None, audit_workers=1, object_publicat
     acceptance["purpose_comparisons"] = purpose_comparisons
     acceptance["context_comparisons"] = context_comparisons
     acceptance["passed"] = acceptance["business_correctness_passed"]
-    pd.DataFrame(accounting).to_parquet(root / "universe_accounting.parquet", index=False)
-    pd.DataFrame(stages).to_parquet(root / "stage_metrics.parquet", index=False)
-    pd.DataFrame(invariants).to_parquet(root / "panel_invariants.parquet", index=False)
+    from algobench.prescreen_runtime import publication_staging
+    for name, values in (("universe_accounting", accounting), ("stage_metrics", stages), ("panel_invariants", invariants)):
+        with publication_staging(root / (name + ".parquet"), object_publication=object_publication,
+                                 staging_root=audit_staging_root) as local:
+            pd.DataFrame(values).to_parquet(local, index=False)
     acceptance["panel_invariants"] = file_identity(root / "panel_invariants.parquet")
-    atomic_write_json(root / "FACTOR_BANK_RESULT.json", acceptance)
+    atomic_write_json(root / "FACTOR_BANK_RESULT.json", acceptance,
+                      object_publication=object_publication, staging_root=audit_staging_root)
     return acceptance
 
 

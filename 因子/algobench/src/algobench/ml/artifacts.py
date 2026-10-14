@@ -52,9 +52,11 @@ def atomic_write_bytes(path: Path, content: bytes) -> None:
             temporary.unlink()
 
 
-def atomic_write_json(path: Path, payload: Mapping[str, Any]) -> str:
+def atomic_write_json(path: Path, payload: Mapping[str, Any], *, object_publication=None, staging_root=None) -> str:
+    from ..prescreen_runtime import publication_staging
     content = canonical_json_bytes(payload) + b"\n"
-    atomic_write_bytes(path, content)
+    with publication_staging(path, object_publication=object_publication, staging_root=staging_root) as local:
+        atomic_write_bytes(local, content)
     return hashlib.sha256(content).hexdigest()
 
 

@@ -35,6 +35,62 @@ def test_object_upload_passes_closed_file_and_account_attributes(tmp_path, monke
     assert source.read_bytes() == b"immutable object"
 
 
+@pytest.mark.parametrize("writer", ["canonical_json", "panel_json", "panel_gzip", "panel_parquet"])
+@pytest.mark.parametrize("corrupt", [False, True])
+def test_existing_encoders_stage_identical_bytes_and_keep_failed_evidence(tmp_path, monkeypatch, writer, corrupt):
+    import os
+    import pandas as pd
+    from algobench.ml.artifacts import atomic_write_json
+    from algobench.formal_panel import _atomic_write_json, _atomic_write_parquet
+    suffix = ".parquet" if writer == "panel_parquet" else ".json.gz" if writer == "panel_gzip" else ".json"
+    expected = tmp_path / ("expected" + suffix)
+    payload = {"large": 2**63+1, "missing": None, "text": "深市", "date": "2025-11-18"}
+    frame = pd.DataFrame({"id": [2**63+1, 7], "score": [float("nan"), .25]})
+    def encode(path, **kwargs):
+        if writer == "canonical_json": return atomic_write_json(path, payload, **kwargs)
+        if writer == "panel_parquet": return _atomic_write_parquet(frame, path, **kwargs)
+        return _atomic_write_json(payload, path, **kwargs)
+    encode(expected)
+    data = expected.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    mount, hot = tmp_path / "mount", tmp_path / "hot"
+    target = mount / "result" / ("evidence" + suffix)
+    uploaded, calls = [], []
+    class Publisher(ObjectPublication):
+        def upload(self, source, target):
+            calls.append("upload")
+            uploaded.append(Path(source))
+            assert source.read_bytes() == data
+        def readback_sha256(self, target):
+            calls.append("readback")
+            return "0"*64 if corrupt else digest
+    publisher = Publisher(str(mount), "company/bucket")
+    original_replace = os.replace
+    def local_replace(source, destination):
+        assert not Path(destination).is_relative_to(mount)
+        return original_replace(source, destination)
+    monkeypatch.setattr(os, "replace", local_replace)
+    if corrupt:
+        with pytest.raises(ValueError, match="readback mismatch"):
+            encode(target, object_publication=publisher, staging_root=hot)
+        assert uploaded[0].read_bytes() == data
+    else:
+        assert encode(target, object_publication=publisher, staging_root=hot) == digest
+        assert not uploaded[0].exists()
+        assert not list(hot.iterdir())
+    assert calls == ["upload", "readback"]
+
+
+def test_object_encoding_requires_local_owned_staging(tmp_path):
+    from algobench.ml.artifacts import atomic_write_json
+    publisher = ObjectPublication(str(tmp_path / "mount"), "company/bucket")
+    target = tmp_path / "mount/file.json"
+    with pytest.raises(ValueError, match="owned local staging"):
+        atomic_write_json(target, {}, object_publication=publisher)
+    with pytest.raises(ValueError, match="outside"):
+        atomic_write_json(target, {}, object_publication=publisher, staging_root=tmp_path / "mount/hot")
+
+
 @pytest.mark.parametrize("fault", [None, "hash", "limit", "readback"])
 def test_bounded_object_stage_keeps_only_complete_verified_bytes(tmp_path, monkeypatch, fault):
     data = bytes(range(256)) * 5000

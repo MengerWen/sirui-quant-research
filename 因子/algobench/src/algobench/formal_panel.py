@@ -4333,7 +4333,8 @@ def run_formal_windows(
                     "consumer_order": list(consumer_order),
                     "window_consumer_index": consumer_order.index(consumer_name),
                 }
-                manifest_sha256 = _atomic_write_json(manifest, context["telemetry"])
+                manifest_sha256 = _atomic_write_json(manifest, context["telemetry"],
+                    object_publication=object_publication, staging_root=derived_scratch_root)
                 processed[window_id].append(day)
                 shard_paths[window_id].append(context["shard"])
                 manifests[window_id].append(_day_manifest_record(
@@ -4561,7 +4562,8 @@ def run_formal_windows(
             },
             "created_at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat(),
         }
-        _atomic_write_json(complete_payload, complete_manifest_path)
+        _atomic_write_json(complete_payload, complete_manifest_path,
+            object_publication=object_publication, staging_root=derived_scratch_root)
 
     return FormalMultiWindowRun(
         dates=requested_dates,
@@ -4998,8 +5000,8 @@ def _finalize_formal_day(
     )
     day_manifest_finalize_started = time.perf_counter()
     write_started = time.perf_counter()
-    _atomic_write_parquet(panel, context["shard"])
-    panel_sha256 = _sha256_file(context["shard"])
+    panel_sha256 = _atomic_write_parquet(panel, context["shard"],
+        object_publication=object_publication, staging_root=derived_scratch_root) or _sha256_file(context["shard"])
     factor_block_manifest = _write_count_proxy_factor_blocks(
         root=root,
         day=day,
@@ -5010,8 +5012,8 @@ def _finalize_formal_day(
         stock_telemetry=stock_proxy_bank_telemetry,
     )
     availability = _availability_frame(day, available_codes)
-    _atomic_write_parquet(availability, context["availability"])
-    availability_sha256 = _sha256_file(context["availability"])
+    availability_sha256 = _atomic_write_parquet(availability, context["availability"],
+        object_publication=object_publication, staging_root=derived_scratch_root) or _sha256_file(context["availability"])
     availability_manifest = {
         "schema_version": FORMAL_L2_AVAILABILITY_SCHEMA_VERSION,
         "status": "success",
@@ -5052,7 +5054,8 @@ def _finalize_formal_day(
         "created_at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat(),
     }
     _atomic_write_json(
-        availability_manifest, context["availability_manifest"]
+        availability_manifest, context["availability_manifest"],
+        object_publication=object_publication, staging_root=derived_scratch_root,
     )
     write_seconds = time.perf_counter() - write_started
     output_rows = int(len(panel))
@@ -6278,22 +6281,30 @@ def _query_intervals_payload(
     }
 
 
-def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f"{path.name}.tmp")
-    frame.to_parquet(temporary, index=False)
-    os.replace(temporary, path)
+def _atomic_write_parquet(frame: pd.DataFrame, path: Path, *, object_publication=None, staging_root=None):
+    from .prescreen_runtime import publication_staging
+    digest = None
+    with publication_staging(path, object_publication=object_publication, staging_root=staging_root) as local:
+        local.parent.mkdir(parents=True, exist_ok=True)
+        temporary = local.with_name(f"{local.name}.tmp")
+        frame.to_parquet(temporary, index=False)
+        os.replace(temporary, local)
+        if object_publication is not None:
+            digest = _sha256_file(local)
+    return digest
 
 
-def _atomic_write_json(payload: Mapping[str, object], path: Path) -> str:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f"{path.name}.tmp")
+def _atomic_write_json(payload: Mapping[str, object], path: Path, *, object_publication=None, staging_root=None) -> str:
+    from .prescreen_runtime import publication_staging
     data = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
     if path.suffix == ".gz":
         data = gzip.compress(data, compresslevel=1, mtime=0)
     digest = hashlib.sha256(data).hexdigest()
-    temporary.write_bytes(data)
-    os.replace(temporary, path)
+    with publication_staging(path, object_publication=object_publication, staging_root=staging_root) as local:
+        local.parent.mkdir(parents=True, exist_ok=True)
+        temporary = local.with_name(f"{local.name}.tmp")
+        temporary.write_bytes(data)
+        os.replace(temporary, local)
     return digest
 
 

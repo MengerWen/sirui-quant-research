@@ -47,7 +47,17 @@ def positive_int(value):
     return number
 
 
-def bind_run_identity(root, identity, *, resume):
+def publication_options(args):
+    from algobench.formal_raw_bank_startup import object_publication_settings
+    return dict(object_publication=object_publication_settings(args),
+                staging_root=getattr(args, "local_spool_root", None) or getattr(args, "local_temp_root", None))
+
+
+def write_control_json(args, path, payload):
+    return atomic_write_json(path, payload, **publication_options(args))
+
+
+def bind_run_identity(root, identity, *, resume, publication=None):
     path = root / "run_identity.json"
     if path.exists():
         if not resume:
@@ -59,7 +69,7 @@ def bind_run_identity(root, identity, *, resume):
     else:
         if any((root / name).exists() for name in ("result.json", "progress.json", "f40_matches", "f40_references")):
             raise ValueError("existing factor output has no compatible run identity")
-        atomic_write_json(path, identity)
+        atomic_write_json(path, identity, **(publication or {}))
 
 
 def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, effective_config=None):
@@ -80,7 +90,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
         derived_root = Path(spool) / "derived" if getattr(args, "local_derived_scratch", False) else args.scratch_root
         candidate_root = Path(spool) / "f40-candidates" if getattr(args, "f40_candidate_spool", False) else None
         if effective_config is not None:
-            atomic_write_json(args.output_root / "effective_config.json", {
+            write_control_json(args, args.output_root / "effective_config.json", {
                 **effective_config, "effective_derived_scratch_root": str(derived_root.resolve()),
                 "effective_f40_candidate_spool_root": str(candidate_root.resolve()) if candidate_root else None})
         index = Path(local) / "matching-index.json"
@@ -234,7 +244,7 @@ def run(args):
     effective = startup_record(cfg, args, runtime, registry, registry_path, specs, specs_path)
     args.output_root.mkdir(parents=True, exist_ok=True)
     if args.preflight_only:
-        atomic_write_json(args.output_root / "startup_preflight.json", effective)
+        write_control_json(args, args.output_root / "startup_preflight.json", effective)
         return 0
     bind_run_identity(args.output_root, {"schema_version": "open5m-raw-bank-resume-v2",
         "business_revision": revision,
@@ -256,8 +266,8 @@ def run(args):
         "day_manifest_compression": "gzip" if getattr(args, "compress_day_manifests", False) else None,
         "execution_variant": variant,
         "diagnostic_stock": args.diagnostic_stock, "profile_stock": getattr(args, "profile_stock", None),
-        "labels_built": args.build_labels}, resume=args.resume)
-    atomic_write_json(args.output_root / "effective_config.json", effective)
+        "labels_built": args.build_labels}, resume=args.resume, publication=publication_options(args))
+    write_control_json(args, args.output_root / "effective_config.json", effective)
     validate_matching_references(args.output_root / "f40_references")
     result = {"schema_version": "open5m-raw-bank-run-v1", "business_revision": revision,
         "feature_manifest": effective.get("feature_manifest"),
@@ -281,7 +291,7 @@ def run(args):
         "f40_reuse_roots": [str(p.resolve()) for p in args.f40_reuse_root],
         "f40_matching_cache": str((args.output_root / "f40_matches").resolve())}
     args.output_root.mkdir(parents=True, exist_ok=True)
-    atomic_write_json(args.output_root / "progress.json", {"phase": "raw_bank_start", "dates": dates})
+    write_control_json(args, args.output_root / "progress.json", {"phase": "raw_bank_start", "dates": dates})
     phase_started = time.perf_counter()
     result["runner_phase_seconds"] = {"startup_validation": phase_started-started}
     try:
@@ -326,8 +336,8 @@ def run(args):
             and not args.build_labels and not args.resume and not args.f40_reuse_root and result["passed"] and result["wall_seconds"] <= 300.)
         result["single_day_300s_pass"] = None
         result["timing_scope"] = "runner body; process startup/import and guard resource evidence require post-exit acceptance"
-        atomic_write_json(args.output_root / "result.json", result)
-        atomic_write_json(args.output_root / "progress.json", {"phase": "complete" if result["passed"] else "failed", "wall_seconds": result["wall_seconds"]})
+        write_control_json(args, args.output_root / "result.json", result)
+        write_control_json(args, args.output_root / "progress.json", {"phase": "complete" if result["passed"] else "failed", "wall_seconds": result["wall_seconds"]})
     return 0
 
 
