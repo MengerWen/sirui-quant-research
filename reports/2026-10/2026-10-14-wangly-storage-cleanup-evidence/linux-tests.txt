@@ -1,0 +1,30 @@
+From github.com:MengerWen/sirui-quant-research
+ * branch              main       -> FETCH_HEAD
+   14e7bb20..6be3ec3d  main       -> origin/main
+Updating 14e7bb20..6be3ec3d
+Fast-forward
+ .../2026-10-14-wangly-storage-cleanup-design.md    |  2 +
+ scripts/cleanup_wangly_model328_storage.py         | 48 +++++++++++++++++++++-
+ .../tests/test_cleanup_wangly_model328_storage.py  | 34 +++++++++++++++
+ 3 files changed, 83 insertions(+), 1 deletion(-)
+test_archive_member_hash_failure_is_rejected (test_cleanup_wangly_model328_storage.CleanupBoundaries.test_archive_member_hash_failure_is_rejected) ... {"stage": "hot_hashed", "utc": "2026-10-14T14:17:34.521778+00:00", "files": 2, "bytes": 51}
+{"stage": "hot_archive_built", "utc": "2026-10-14T14:17:34.523221+00:00", "bytes": 339, "members": 2, "retained_source_files": 0}
+ok
+test_baselines_and_production_are_protected (test_cleanup_wangly_model328_storage.CleanupBoundaries.test_baselines_and_production_are_protected) ... ok
+test_bucket_and_path_traversal_rejected (test_cleanup_wangly_model328_storage.CleanupBoundaries.test_bucket_and_path_traversal_rejected) ... ok
+test_failed_publication_preserves_all_hot_files (test_cleanup_wangly_model328_storage.CleanupBoundaries.test_failed_publication_preserves_all_hot_files) ... ok
+test_full_content_difference_does_not_publish_plan (test_cleanup_wangly_model328_storage.CleanupBoundaries.test_full_content_difference_does_not_publish_plan) ... ok
+test_modified_plan_cannot_enter_delete_phase (test_cleanup_wangly_model328_storage.CleanupBoundaries.test_modified_plan_cannot_enter_delete_phase) ... ok
+test_only_registered_derived_parquet_is_selected (test_cleanup_wangly_model328_storage.CleanupBoundaries.test_only_registered_derived_parquet_is_selected) ... ok
+test_repeated_target_is_rejected (test_cleanup_wangly_model328_storage.CleanupBoundaries.test_repeated_target_is_rejected) ... ok
+test_size_or_etag_disagreement_is_rejected (test_cleanup_wangly_model328_storage.CleanupBoundaries.test_size_or_etag_disagreement_is_rejected) ... ok
+test_tree_link_is_recorded_without_reading_its_target (test_cleanup_wangly_model328_storage.CleanupBoundaries.test_tree_link_is_recorded_without_reading_its_target) ... ok
+test_validation_publication_failure_preserves_verified_hot_files (test_cleanup_wangly_model328_storage.CleanupBoundaries.test_validation_publication_failure_preserves_verified_hot_files) ... ok
+test_verified_hot_copy_is_removed_while_unique_data_is_preserved (test_cleanup_wangly_model328_storage.CleanupBoundaries.test_verified_hot_copy_is_removed_while_unique_data_is_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.015s
+
+OK
+{"stage": "hot_hashed", "utc": "2026-10-14T14:17:34.525108+00:00", "files": 2, "bytes": 51}
+{"stage": "hot_archive_built", "utc": "2026-10-14T14:17:34.526266+00:00", "bytes": 328, "members": 2, "retained_source_files": 0}

@@ -1,0 +1,113 @@
+{
+  "utc": "2026-10-14T14:20:20.360006+00:00",
+  "s3_deleted_objects": 504,
+  "s3_removed_logical_bytes": 3825407878,
+  "s3_retained_full_hashed_sources": 252,
+  "s3_deleted_targets_rechecked_absent": true,
+  "s3_new_archive_objects": 0,
+  "protected_identity_count": 5,
+  "protected_unchanged": true,
+  "ide": {
+    "path": "/home/wangly/.vscode-server/cli/servers/Stable-07f806f999227108933c2e30515b26eecc1fda74",
+    "removed": true,
+    "allocated_bytes": 670715904,
+    "preserved": [
+      "/home/wangly/.vscode-server/cli/servers/Stable-7baac39ec3ca969dab74ac12c097f6a486e46593",
+      "/home/wangly/.vscode-server/cli/servers/Stable-2a59476c9bfcb90b3ddc372c36762471b7dfad1c"
+    ]
+  },
+  "hot_removed_files": 228,
+  "hot_removed_logical_bytes": 2380987390,
+  "hot_removed_allocated_bytes": 2381451264,
+  "remaining_hot": [
+    {
+      "path": "/tmp/wangly-szse-model328-baseline-20260113-1cca10f9-r01",
+      "allocated_bytes": 6402990080,
+      "failure_evidence_exists": true
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-full-601d-20261012T1345Z",
+      "allocated_bytes": 8781484032,
+      "failure_evidence_exists": true
+    }
+  ],
+  "resources": {
+    "dedup-plan-resources": {
+      "utc": "2026-10-14T14:12:56.610333+00:00",
+      "wall_seconds": 230.83662374969572,
+      "cpu_seconds": 8.269578000000001,
+      "cpu_self_seconds": 8.269578000000001,
+      "cpu_children_seconds": 0,
+      "effective_cores": 0.035824375983626394,
+      "peak_rss_kib": 89784,
+      "child_peak_rss_kib": 0
+    },
+    "ide-resources": {
+      "utc": "2026-10-14T14:09:05.720435+00:00",
+      "wall_seconds": 2.0349726751446724,
+      "cpu_seconds": 1.7996100000000002,
+      "cpu_self_seconds": 1.7996100000000002,
+      "cpu_children_seconds": 0,
+      "effective_cores": 0.8843411127729567,
+      "peak_rss_kib": 68068,
+      "child_peak_rss_kib": 0
+    },
+    "hot-copies-resources": {
+      "utc": "2026-10-14T14:18:15.007743+00:00",
+      "wall_seconds": 40.42568268068135,
+      "cpu_seconds": 13.753435000000001,
+      "cpu_self_seconds": 13.753435000000001,
+      "cpu_children_seconds": 0,
+      "effective_cores": 0.3402152811774902,
+      "peak_rss_kib": 114856,
+      "child_peak_rss_kib": 0
+    },
+    "publish-evidence-resources": {
+      "utc": "2026-10-14T14:15:23.707797+00:00",
+      "wall_seconds": 0.18201079685240984,
+      "cpu_seconds": 0.14455,
+      "cpu_self_seconds": 0.14455,
+      "cpu_children_seconds": 0,
+      "effective_cores": 0.7941836555839801,
+      "peak_rss_kib": 65040,
+      "child_peak_rss_kib": 0
+    },
+    "dedup-apply-resources": {
+      "utc": "2026-10-14T14:14:11.053498+00:00",
+      "wall_seconds": 57.72028229851276,
+      "cpu_seconds": 16.112251999999998,
+      "cpu_self_seconds": 16.112251999999998,
+      "cpu_children_seconds": 0,
+      "effective_cores": 0.27914367980170385,
+      "peak_rss_kib": 89912,
+      "child_peak_rss_kib": 0
+    }
+  },
+  "s3_publication_error": {
+    "type": "ClientError",
+    "code": "XMinioAdminBucketQuotaExceeded",
+    "reason": null
+  },
+  "transfer": {
+    "bytes": 368098,
+    "sha256": "e0f59140918bf39686169b6d8b643599d5e2e99cae94782777ecd091092e7948",
+    "members": 16
+  },
+  "control": {
+    "utc": "2026-10-14T14:21:51.502169+00:00",
+    "temporary_worktree_removed": true,
+    "temporary_worktree": "/home/wangly/src/sirui-cleanup-20261014",
+    "main_head": "5e674b891724c06424f13dca6d67b12fa8613d7a",
+    "main_branch": "main",
+    "quota_s": {
+      "exit": 0,
+      "stdout": "Disk quotas for user wangly (uid 1007): \n     Filesystem   space   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2   2783M   9766M   9766M           36486       0       0        \n",
+      "stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n"
+    },
+    "execution_revisions": {
+      "ide_dedup": "1eac4f199765aba3c120e9c81b655aba33bf22e8",
+      "publication_check": "14e7bb207d45a3080c1e195c06bfbf7b817c8b02",
+      "hot_copies": "6be3ec3ded19d2fc956792319233edb211cbab96"
+    }
+  }
+}
