@@ -39,6 +39,8 @@
 
 ## 实施步骤
 
+冻结参数读取复用 `formal_preregister_loader` 已有的内容缓存和 C 安全 YAML 解析器，注册表与参数各得到独立可变副本。普通股票首次 worker profile 中冻结参数解析约 5.09 秒；保持原 YAML 类型、整数身份、浮点位型和文件更新行为，避免每个 worker 再执行纯 Python 解析。
+
 完整日比较通过来源验收回执绑定的 SHA-256 读取日桶清单，以每个 kind/code 的行数、schema、完整逻辑指纹及稳定元数据比较科学内容。分桶数量、组件分组与对象目录可见性不承担科学身份；组件的持久内容和完整回读仍由独立订单验收核对。
 
 响应证据复用 `canonical_table_frame`、`frame_exactness_identities` 和已安装 pandas 约定下验证过的 `int64_ragged_array_hashes`。单日 31,113,453 行的触发订单列表保留 Arrow 缓冲，完整值指纹仍按 v1 的 int64 ndarray 和 object 列编码；空值、分块和切片均需与旧读取完全一致。响应验收继续复用 `verify_response_winners` 的公式、触发订单、生命周期、冻结规格及完整内容身份检查。日桶 IPC 的解码线程设为每个发布任务一条，与最多 16 个发布任务的资源合同一致。

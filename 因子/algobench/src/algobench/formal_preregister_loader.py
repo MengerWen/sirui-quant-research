@@ -40,6 +40,11 @@ def _parsed_yaml(content: str):
     return yaml.load(content, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
 
 
+def load_yaml_document(path: str | Path):
+    """Read a fresh document through the shared content-bound safe parser."""
+    return deepcopy(_parsed_yaml(Path(path).read_text(encoding="utf-8")))
+
+
 @dataclass(frozen=True)
 class FrozenConsensusCalibrationBinding:
     bundle_path: str
@@ -913,10 +918,10 @@ def _annotated_source_factor_id(alias: str, base_factor_id: str) -> str:
 def _load(path: Path, *, seen: frozenset[Path]) -> dict[str, object]:
     if path in seen:
         raise ValueError(f"formal preregister overlay cycle: {path}")
-    raw = _parsed_yaml(path.read_text(encoding="utf-8"))
+    raw = load_yaml_document(path)
     if not isinstance(raw, Mapping):
         raise ValueError("formal preregister root must be a mapping")
-    overlay = deepcopy(dict(raw))
+    overlay = dict(raw)
     base_value = overlay.pop("base_registry", None)
     if base_value is None:
         return overlay

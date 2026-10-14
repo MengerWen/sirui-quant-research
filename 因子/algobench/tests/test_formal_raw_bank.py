@@ -33,6 +33,35 @@ def test_registry_parse_reuses_content_without_mutating_cached_documents(tmp_pat
         loader.load_preregister_document(changed)
 
 
+def test_parameter_document_preserves_safe_yaml_types_aliases_and_fresh_content(tmp_path):
+    import yaml
+    from algobench.formal_preregister_loader import load_yaml_document
+    source = tmp_path / "parameters.yaml"
+    content = """scales: &scales
+  time: 0.12345678901234567
+  tiny: 1.0e-100
+  order_id: 9007199254740993
+  date: 2025-11-18
+  missing: null
+copy: *scales
+base_registry: untouched.yaml
+"""
+    source.write_text(content, encoding="utf-8")
+    expected = yaml.safe_load(content)
+    actual = load_yaml_document(source)
+    assert actual == expected
+    assert actual["copy"] is actual["scales"]
+    assert type(actual["scales"]["order_id"]) is int
+    assert actual["scales"]["tiny"].hex() == expected["scales"]["tiny"].hex()
+    actual["scales"]["time"] = 7.
+    assert load_yaml_document(source) == expected
+    source.write_text("scale: 2.0\n", encoding="utf-8")
+    assert load_yaml_document(source) == {"scale": 2.}
+    source.write_text("!!python/object/apply:os.system ['invalid']\n", encoding="utf-8")
+    with pytest.raises(yaml.constructor.ConstructorError):
+        load_yaml_document(source)
+
+
 def test_raw_max_uses_any_observable_member_and_keeps_missing_separate_from_zero():
     scores = {name: np.array([np.nan, np.nan, 0.]) for name in FORMAL_SCORER_MEMBER_ORDER}
     scores["f03_curg_hybrid_c"][0] = .2

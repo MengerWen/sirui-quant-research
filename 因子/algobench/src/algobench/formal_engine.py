@@ -24,7 +24,6 @@ from uuid import uuid4
 import numpy as np
 import pandas as pd
 from .formal_datetime import to_datetime
-import yaml
 
 from .cancel_phase_factors import (
     build_cancel_phase_event_table,
@@ -86,6 +85,7 @@ from .formal_preregister_loader import (
     apply_study_exclusions,
     load_count_proxy_registry,
     load_preregister_document,
+    load_yaml_document,
 )
 from .formal_impacts import build_market_impacts
 from .historical_baselines import (
@@ -695,8 +695,7 @@ class PreregisterCatalog:
                     _validate_frozen_parameter_artifact(
                         frozen_path, window_spec
                     )
-                with frozen_path.open("r", encoding="utf-8") as handle:
-                    frozen_document = yaml.safe_load(handle)
+                frozen_document = load_yaml_document(frozen_path)
                 if window_spec is not None:
                     _validate_frozen_window(frozen_document, window_spec)
                 document = _merge_frozen_parameters(document, frozen_document)
@@ -838,7 +837,7 @@ def load_frozen_gate_bundle(
     source = Path(path).expanduser().resolve()
     if not source.is_file():
         raise FileNotFoundError(source)
-    document = yaml.safe_load(source.read_text(encoding="utf-8"))
+    document = load_yaml_document(source)
     if not isinstance(document, Mapping):
         raise ValueError("frozen gate bundle must be a mapping")
     schema_version = str(document.get("schema_version", ""))
