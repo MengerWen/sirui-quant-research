@@ -507,6 +507,7 @@ class BboEdgeAccumulator:
         group_kernels = np.zeros(len(index.priority), dtype=np.float64)
         group_bases = np.empty(len(index.priority), dtype=np.int64)
         maxima = np.empty((int(index.logs[-1]) + 1, len(group_kernels)), dtype=np.float64)
+        successors = np.empty(len(group_kernels), dtype=np.int64)
         arrays = tuple(prepared[name] for name in (
             "positions", "buy", "new_id", "action_ts", "action_seq", "old_id", "new_ts", "new_seq"))
         for start, stop in zip(boundaries[:-1], boundaries[1:]):
@@ -514,7 +515,8 @@ class BboEdgeAccumulator:
             active = groups[candidates]
             group_kernels[active] = kernels[candidates]
             group_bases[active] = self.source_count + offsets[candidates] - starts[candidates]
-            winners, scores, ordinals, visits, evaluated = index.query(group_kernels, group_bases, penalty, maxima=maxima, compact=True)
+            winners, scores, ordinals, visits, evaluated = index.query(group_kernels, group_bases, penalty,
+                maxima=maxima, compact=True, successors=successors)
             self._reserve(int(np.count_nonzero(winners >= 0)))
             self.count = _accumulate_indexed_edges(self.slots, self.data, self.scores, self.count,
                 events[candidates[0]], winners, scores, ordinals, index.sources, *arrays)

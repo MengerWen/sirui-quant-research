@@ -75,16 +75,33 @@ def _kernel_range_maxima(kernels, maxima):
 
 
 @_compile
-def _bound(node, first_group, last_group, maximum, maxima, logs):
+def _kernel_successors(kernels, successors):
+    next_active = len(kernels)
+    monotone = True
+    for group in range(len(kernels) - 1, -1, -1):
+        if kernels[group] > 0.:
+            if next_active < len(kernels) and kernels[group] < kernels[next_active]:
+                monotone = False
+            next_active = group
+        successors[group] = next_active
+    return monotone
+
+
+@_compile
+def _bound(node, first_group, last_group, maximum, maxima, logs, successors):
     start, stop = first_group[node], last_group[node]
-    level = logs[stop - start + 1]
-    kernel = max(maxima[level, start], maxima[level, stop - (1 << level) + 1])
+    if len(successors):
+        first = successors[start]
+        kernel = maxima[0, first] if first <= stop else 0.
+    else:
+        level = logs[stop - start + 1]
+        kernel = max(maxima[level, start], maxima[level, stop - (1 << level) + 1])
     return kernel * maximum[node]
 
 
 @_compile
 def _query_nodes(roots, lower, upper, left, right, first_group, last_group, maximum,
-        first_priority, order, groups, values, priority, kernels, bases, maxima, logs, penalty, rows):
+        first_priority, order, groups, values, priority, kernels, bases, maxima, logs, penalty, rows, successors):
     winners = np.full(len(rows), -1, dtype=np.int64)
     scores = np.zeros(len(rows), dtype=np.float64)
     ordinals = np.zeros(len(rows), dtype=np.int64)
@@ -103,14 +120,14 @@ def _query_nodes(roots, lower, upper, left, right, first_group, last_group, maxi
             pending -= 1
             node = stack[pending]
             visits += 1
-            bound = _bound(node, first_group, last_group, maximum, maxima, logs)
+            bound = _bound(node, first_group, last_group, maximum, maxima, logs, successors)
             # 正有限核与幅度的 float64 乘法具有单调性；严格上界不改变舍入同分。
             if bound <= penalty or bound < best or (bound == best and first_priority[node] > best_priority):
                 continue
             a, b = left[node], right[node]
             if a >= 0:
-                a_bound = _bound(a, first_group, last_group, maximum, maxima, logs)
-                b_bound = _bound(b, first_group, last_group, maximum, maxima, logs)
+                a_bound = _bound(a, first_group, last_group, maximum, maxima, logs, successors)
+                b_bound = _bound(b, first_group, last_group, maximum, maxima, logs, successors)
                 if a_bound < b_bound or (a_bound == b_bound and first_priority[a] > first_priority[b]):
                     a, b = b, a
                 stack[pending], stack[pending + 1] = b, a
@@ -226,12 +243,18 @@ class BboRangeIndex:
         return int(_active_event_row_count(bins[selected], boundaries,
             self.bin_offsets, self.bin_rows, len(self.nodes[0])))
 
-    def query(self, kernels, bases, penalty, *, maxima=None, compact=False):
+    def query(self, kernels, bases, penalty, *, maxima=None, compact=False, successors=None):
         kernels, bases = kernels[self.group_order], bases[self.group_order]
         rows = (_active_rows(kernels, self.bin_offsets, self.bin_rows, len(self.nodes[0]), self.bin_width)
             if compact else np.arange(len(self.nodes[0]), dtype=np.int64))
         if maxima is None:
             maxima = np.empty((int(self.logs[-1]) + 1, len(kernels)), dtype=np.float64)
-        _kernel_range_maxima(kernels, maxima)
+        if successors is None:
+            successors = np.empty(len(kernels), dtype=np.int64)
+        if _kernel_successors(kernels, successors):
+            maxima[0, :] = kernels
+        else:
+            _kernel_range_maxima(kernels, maxima)
+            successors = successors[:0]
         return _query_nodes(*self.nodes, self.order, self.groups, self.values, self.priority,
-            kernels, bases, maxima, self.logs, penalty, rows)
+            kernels, bases, maxima, self.logs, penalty, rows, successors)

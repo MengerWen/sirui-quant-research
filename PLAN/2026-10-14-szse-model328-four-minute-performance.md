@@ -34,6 +34,8 @@
 | `formal_response_audit._response_winner_summary`、`verify_response_winners` | 全日 31,113,453 行；by-factor-side 仅读取 12 个数值列，规格分组仅读取四个标识列，替换资格统计只读取两个距离列 | 在原分组、摘要和资格检查前投影实际使用的列，减少大触发列表及无关字段的复制；完整身份和触发资格仍在原验证入口核对 |
 | `formal_raw_bank_diagnostics._verify_order_audit_component` → `canonical_table_frame` | 响应桶 pandas 展开实测 11.59–34.48 秒；已提交桶按股票片段顺序拼接，单桶约 350 个股票 | 先用 Arrow 的股票字典和行段 slice 划分，再逐股票复用同一 pandas 验收；分块和交错行段保持各股票的原始行序，不展开整个桶的 Python 对象 |
 | `formal_day_buckets.merge_day_fragments` → 既有 16 任务发布池 | 32 个任务按类型排队；响应桶单任务 50–51 秒，读取拼接 27–31 秒，在较小的 F40/f63 桶之后启动 | 复用 scratch 峰值核对时已读取的实际字节数，让大桶先开始；最终组件清单仍按名称排序，桶内原始行序与 Parquet 内容保持 |
+| `ReceiptStore.write_json` → `ObjectPublication` | 三个已有辅助来源只发布与验收回执仍各用 10.82–17.85 秒；控制回执已通过对象接口读回，写入却逐次解析挂载路径并建立目录 | 控制回执沿既有对象命名空间做范围核对、发布和完整 SHA-256 回读；本地文件路径继续解析文件系统，对外 Parquet 目录仍保留账户权限 |
+| `formal_bbo_range_index._kernel_range_maxima`、`_bound` → `BboRangeIndex.query` | 每个事件重复构建 G log G 的核最大值表；索引准入已核对非零核按动作优先级不增，资格空洞仍保留 | 每次查询再次核对单调性；单调时用首个非零核后继表精确求任意区间最大值，非单调时沿用完整稀疏表；原候选乘积、舍入同分与来源优先级保持 |
 
 ## 实施步骤
 

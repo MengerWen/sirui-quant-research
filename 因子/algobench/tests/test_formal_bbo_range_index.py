@@ -122,3 +122,19 @@ def test_partially_active_overlapping_bins_count_the_exact_compact_row_union():
     kernels = np.zeros(groups); kernels[active] = 1.
     winners, _, _, _, _ = index.query(kernels, offsets[:-1], 0., compact=True)
     assert len(winners) == 7
+
+
+@pytest.mark.parametrize("kernels", [[1., 0., .5, 0., .25], [0., .5, 0., 1., .25], [0., 0., 0., 0., 0.]])
+def test_sparse_kernel_successors_reproduce_all_range_maxima_and_detect_monotonicity(kernels):
+    from algobench.formal_bbo_range_index import _kernel_successors
+    kernels = np.array(kernels)
+    successors = np.empty(len(kernels), dtype=np.int64)
+    positive = kernels[kernels > 0]
+    monotone = _kernel_successors(kernels, successors)
+    assert monotone == bool(np.all(positive[1:] <= positive[:-1]))
+    if monotone:
+        for start in range(len(kernels)):
+            for stop in range(start, len(kernels)):
+                first = successors[start]
+                actual = kernels[first] if first <= stop else 0.
+                assert actual == kernels[start:stop+1].max()
