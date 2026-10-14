@@ -11,6 +11,51 @@ from algobench.formal_exactness import (
 )
 
 
+@pytest.mark.parametrize("dictionary", [False, True])
+@pytest.mark.parametrize("large", [False, True])
+def test_native_arrow_strings_preserve_v1_values_nulls_chunks_and_row_projections(dictionary, large):
+    import pyarrow as pa
+    from algobench.formal_exactness import canonical_table_frame, frame_exactness_identities
+    strings = np.asarray([None, "买\n\\\"é", "", "abc", "nan", "\0", "x" * 5000], dtype=object)
+    size = 32779
+    values = strings[np.arange(size) % len(strings)].tolist()
+    dtype = pa.large_string() if large else pa.string()
+    pieces = [pa.array(values[:17001], type=dtype), pa.array(values[17001:], type=dtype)]
+    if dictionary:
+        pieces = [piece.dictionary_encode() for piece in pieces]
+    table = pa.table(dict(text=pa.chunked_array(pieces), integer=np.arange(size, dtype=np.int64))).slice(3, size-7)
+    reference = pa.table(dict(text=table["text"].cast(dtype), integer=table["integer"])).to_pandas()
+    actual = canonical_table_frame(table, arrow_strings=True, use_threads=False)
+    assert isinstance(actual.text.dtype, pd.ArrowDtype)
+    projections = dict(full=tuple(reference.columns), text=("text",))
+    selected = dict(text=np.arange(1, len(actual), 3, dtype=np.int64))
+    assert frame_exactness_identities(actual, projections, row_positions=selected) == frame_exactness_identities(
+        reference, projections, row_positions=selected)
+    assert actual.text.isna().tolist() == reference.text.isna().tolist()
+
+
+def test_native_string_reader_preserves_declared_pandas_string_and_category_metadata():
+    import pyarrow as pa
+    from algobench.formal_exactness import canonical_table_frame
+    frame = pd.DataFrame(dict(text=pd.array(["买", None, "S"], dtype="string[pyarrow]"),
+        category=pd.Categorical(["B", "S", "B"])))
+    table = pa.Table.from_pandas(frame, preserve_index=False)
+    actual = canonical_table_frame(table, arrow_strings=True)
+    pd.testing.assert_frame_equal(actual, table.to_pandas(), check_exact=True)
+    assert frame_exactness_identity(actual) == frame_exactness_identity(table.to_pandas())
+
+
+@pytest.mark.parametrize("infer_string", [False, True])
+def test_native_string_identity_uses_the_runtime_reader_missing_scalar(infer_string):
+    import pyarrow as pa
+    from algobench.formal_exactness import canonical_table_frame
+    with pd.option_context("future.infer_string", infer_string):
+        values = pa.array(["B", None, "S", "B"], type=pa.string())
+        reference = pa.table(dict(text=values)).to_pandas()
+        actual = canonical_table_frame(pa.table(dict(text=values.dictionary_encode())), arrow_strings=True)
+        assert frame_exactness_identity(actual) == frame_exactness_identity(reference)
+
+
 @pytest.mark.parametrize("nullable", [False, True])
 @pytest.mark.parametrize("sliced", [False, True])
 def test_arrow_int64_lists_preserve_complete_v1_identities_for_chunks_and_slices(nullable, sliced):

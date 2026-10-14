@@ -61,12 +61,16 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row
             continue
         label = str(column)
         series = frame[column]
-        dtype = "object" if _arrow_int64_list(series) is not None else str(series.dtype)
+        dtype = str(series.dtype)
+        if _arrow_int64_list(series) is not None:
+            dtype = "object"
+        elif _arrow_string(series):
+            dtype = _arrow_string_contract(pd.options.future.infer_string)[0]
         header = label.encode("utf-8") + b"\0" + dtype.encode("utf-8") + b"\0"
         for values_digest, _, _, dtypes, _ in targets:
             dtypes[label] = dtype
             values_digest.update(header)
-        object_values = dtype == "object" or pd.api.types.is_string_dtype(series.dtype)
+        object_values = _arrow_string(series) or dtype == "object" or pd.api.types.is_string_dtype(series.dtype)
         block_rows = _OBJECT_HASH_BLOCK_ROWS if object_values else max(1, len(series))
         for start in range(0, len(series), block_rows):
             hashes = None if _column_hashes is None or column not in _column_hashes else _column_hashes[column][start:start+block_rows]
@@ -103,14 +107,40 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row
     } for name, (values_digest, null_digest, columns, dtypes, positions) in states.items()}
 
 
-def canonical_table_frame(table, *, arrow_int64_lists=False, use_threads=True):
-    """Keep int64 list buffers in Arrow while retaining the v1 pandas value contract."""
-    if not arrow_int64_lists:
+def canonical_table_frame(table, *, arrow_int64_lists=False, arrow_strings=False, use_threads=True):
+    """Keep native buffers while retaining the v1 pandas object value contract."""
+    if not (arrow_int64_lists or arrow_strings):
         return table.to_pandas(use_threads=use_threads)
     import pyarrow as pa
+    # Pandas metadata can declare a StringDtype or category. Preserve those
+    # declared types; raw audit tables use the canonical object string contract.
+    native_strings = arrow_strings and b"pandas" not in (table.schema.metadata or {})
     def mapper(dtype):
-        return pd.ArrowDtype(dtype) if pa.types.is_list(dtype) and pa.types.is_int64(dtype.value_type) else None
+        if arrow_int64_lists and pa.types.is_list(dtype) and pa.types.is_int64(dtype.value_type):
+            return pd.ArrowDtype(dtype)
+        if native_strings and _is_arrow_string_type(dtype):
+            return pd.ArrowDtype(dtype)
+        return None
     return table.to_pandas(types_mapper=mapper, use_threads=use_threads)
+
+
+def _is_arrow_string_type(dtype):
+    import pyarrow as pa
+    if pa.types.is_dictionary(dtype):
+        dtype = dtype.value_type
+    return pa.types.is_string(dtype) or pa.types.is_large_string(dtype)
+
+
+def _arrow_string(series):
+    return isinstance(series.dtype, pd.ArrowDtype) and _is_arrow_string_type(series.dtype.pyarrow_dtype)
+
+
+@lru_cache(maxsize=2)
+def _arrow_string_contract(infer_string):
+    """Use the installed pandas reader's dtype and missing scalar for v1."""
+    import pyarrow as pa
+    canonical = pa.array([None], type=pa.string()).to_pandas()
+    return str(canonical.dtype), canonical.iloc[0]
 
 
 def _arrow_int64_list(series):
@@ -121,9 +151,10 @@ def _arrow_int64_list(series):
     return series.array.__arrow_array__() if pa.types.is_list(dtype) and pa.types.is_int64(dtype.value_type) else None
 
 
-def table_exactness_identities(table, projections: Mapping, *, column_hashes=None, arrow_int64_lists=False):
+def table_exactness_identities(table, projections: Mapping, *, column_hashes=None,
+        arrow_int64_lists=False, arrow_strings=False):
     """Return the canonical pandas view and v1 identities of the same Arrow buffers."""
-    canonical = canonical_table_frame(table, arrow_int64_lists=arrow_int64_lists)
+    canonical = canonical_table_frame(table, arrow_int64_lists=arrow_int64_lists, arrow_strings=arrow_strings)
     if column_hashes is not None:
         for name, values in column_hashes.items():
             if (name not in table.column_names or not isinstance(values, np.ndarray)
@@ -208,11 +239,13 @@ def _hashable_series(series: pd.Series) -> pd.Series:
     if arrow is not None:
         return _hashable_series(pd.Series(arrow.to_pandas(), index=series.index, name=series.name))
     if not (
-        pd.api.types.is_object_dtype(series.dtype)
+        _arrow_string(series)
+        or pd.api.types.is_object_dtype(series.dtype)
         or pd.api.types.is_string_dtype(series.dtype)
     ):
         return series
-    native_strings = isinstance(series.dtype, pd.StringDtype) and series.dtype.storage == "pyarrow"
+    native_strings = (_arrow_string(series) or
+        isinstance(series.dtype, pd.StringDtype) and series.dtype.storage == "pyarrow")
     raw = None if native_strings else series.to_numpy(dtype=object, copy=False)
     if native_strings or (pd.api.types.infer_dtype(series, skipna=True) == "string"
         and all(type(value) is str or value is None or value is pd.NA or
@@ -225,7 +258,9 @@ def _hashable_series(series: pd.Series) -> pd.Series:
         if missing.any():
             if native_strings:
                 codes[missing] = len(dictionary)
-                dictionary.append(_canonical_cell(series.dtype.na_value))
+                missing_scalar = (_arrow_string_contract(pd.options.future.infer_string)[1]
+                    if _arrow_string(series) else series.dtype.na_value)
+                dictionary.append(_canonical_cell(missing_scalar))
             else:
                 missing_codes, missing_values = pd.factorize(
                     np.asarray([_canonical_cell(value) for value in raw[missing]], dtype=object), sort=False)

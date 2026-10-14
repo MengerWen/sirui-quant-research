@@ -13,12 +13,14 @@ from .arrow_stocks import stock_tables as _stock_audit_tables
 
 
 def _verify_order_audit_component(job):
+    import pyarrow as pa
     import pyarrow.parquet as pq
     from .formal_raw_consensus_audit import verify_order_audit
     from .formal_f63_scale_audit import verify_scale_audit
     from .formal_response_audit import verify_response_winners
     from .formal_raw_bank_startup import file_identity
     from .formal_exactness import canonical_table_frame
+    from .formal_derived_fragments import RAW_BANK_AUDIT_SCHEMAS
 
     started = perf_counter()
     kind, name, path, digest, entries, stocks, day, publisher, staging_root, byte_limit, expected_size = job
@@ -35,7 +37,8 @@ def _verify_order_audit_component(job):
         if expected_size is not None and size != expected_size:
             raise ValueError("published bucket byte size differs from committed metadata")
         readback = perf_counter()
-        table = pq.ParquetFile(source).read(use_threads=False)
+        string_columns = [field.name for field in RAW_BANK_AUDIT_SCHEMAS[kind] if pa.types.is_string(field.type)]
+        table = pq.ParquetFile(source, read_dictionary=string_columns).read(use_threads=False)
         decoded = perf_counter()
         if len(table) and set(table["date"].unique().to_pylist()) != {day}:
             raise ValueError("order audit date differs from the committed factor day")
@@ -44,7 +47,7 @@ def _verify_order_audit_component(job):
         for code, stock_table in _stock_audit_tables(table):
             frame_started = perf_counter()
             rows = canonical_table_frame(stock_table,
-                arrow_int64_lists=kind == "response_template_winners", use_threads=False)
+                arrow_int64_lists=kind == "response_template_winners", arrow_strings=True, use_threads=False)
             frame_decode_seconds += perf_counter()-frame_started
             if code in seen or code not in entries or len(rows) != entries[code]["row_count"]:
                 raise ValueError("order audit stock coverage differs from committed entries")
