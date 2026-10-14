@@ -75,7 +75,7 @@ class _DirectEdgeStorage(BboEdgeAccumulator):
 
 
 class BboIntervalAccumulator:
-    supports_range_index = False
+    supports_range_index = True
     indexed_candidates_evaluated = 0
     indexed_nodes_visited = 0
 
@@ -89,13 +89,17 @@ class BboIntervalAccumulator:
         self.event_sides = event_sides
         self.direct, self.fallback = _DirectEdgeStorage(), BboEdgeAccumulator()
         self.source_count = self.direct_candidates = self.fallback_candidates = 0
+        self._indexed = False
         self.clear_batch()
 
     @property
     def count(self):
+        if self._indexed and self.direct.count and self.fallback.count:
+            return self._complete_graph().count
         return self.direct.count + self.fallback.count
 
     def clear_batch(self):
+        self._merged_graph = None
         self._prepared = None
         self._encodings = {}
         self._order_codes = None
@@ -119,6 +123,7 @@ class BboIntervalAccumulator:
         remaining = int(np.sum(stops - starts, dtype=np.int64))
         if not remaining:
             return
+        self._merged_graph = None
         codes, sides = self._encoding(prepared, sources)
         arrays = tuple(prepared[name] for name in (
             "positions", "new_id", "action_ts", "action_seq", "old_id", "new_ts", "new_seq"))
@@ -144,6 +149,17 @@ class BboIntervalAccumulator:
         self.append_ranges(starts, stops, events, kernels, values, sources, prepared,
             block_size=kwargs.get("block_size", 250000))
 
+    def append_indexed_event_ranges(self, starts, stops, events, kernels, groups, index, prepared, penalty):
+        self._merged_graph = None
+        self._indexed = True
+        initial = self.source_count
+        self.fallback.source_count = initial
+        self.fallback.append_indexed_event_ranges(starts, stops, events, kernels, groups, index, prepared, penalty)
+        self.source_count = self.fallback.source_count
+        self.fallback_candidates += self.source_count - initial
+        self.indexed_candidates_evaluated = self.fallback.indexed_candidates_evaluated
+        self.indexed_nodes_visited = self.fallback.indexed_nodes_visited
+
     def append(self, event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq):
         index = np.arange(len(event), dtype=np.int64)
         prepared = dict(positions=index, new_id=replacement, old_id=cancel,
@@ -156,6 +172,19 @@ class BboIntervalAccumulator:
             return self.direct
         if not self.direct.count:
             return self.fallback
+        if self._indexed:
+            if self._merged_graph is None:
+                # 索引与区间批次可以共享图键；按原来源顺序复用同一精确哈希归并。
+                data = np.concatenate([source.data[:, :source.count]
+                    for source in (self.direct, self.fallback)], axis=1)
+                scores = np.concatenate([source.scores[:source.count]
+                    for source in (self.direct, self.fallback)])
+                order = np.argsort(data[8], kind="stable")
+                data, scores = data[:, order], scores[order]
+                merged = BboEdgeAccumulator()
+                merged.append(data[0], data[1], data[2], scores, data[3], data[4], data[5], data[6], data[7])
+                self._merged_graph = merged
+            return self._merged_graph
         # 区间、订单 ID 和方向决定分区，同一图键始终进入同一个存储。
         result = _DirectEdgeStorage()
         result._reserve(self.count)
@@ -176,6 +205,7 @@ class BboIntervalAccumulator:
         return (self.direct.retained_bytes() + self.fallback.retained_bytes() + self.slots.nbytes
             + self.starts.nbytes + self.stops.nbytes + self.offsets.nbytes + self.event_sides.nbytes
             + (0 if self._order_codes is None else self._order_codes.nbytes)
+            + (0 if self._merged_graph is None else self._merged_graph.retained_bytes())
             + sum(codes.nbytes + sides.nbytes for _, codes, sides in self._encodings.values()))
 
     def telemetry(self):

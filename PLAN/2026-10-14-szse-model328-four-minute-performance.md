@@ -27,6 +27,7 @@
 | `formal_raw_bank_diagnostics.verify_published_order_audits`、`_verify_order_audit_component` | 每个持久桶回读并核对订单、F40 匹配、响应赢家和 f63；有界暂存、单进程单 Arrow 线程、最多 12 个验收进程 | 保留独立持久回读及验证，可依据实测扩展调度和数值验证 |
 | `ReceiptStore`、`ObjectPublication`、`prescreen_runtime.publish_file` | COMMIT 与制品 SHA、对象上传后回读、来源独立恢复；已有发布和来源测试 | 保留完整提交语义，优化前检查重复 IO 与串行等待 |
 | `formal_day_buckets.merge_day_fragments` → `formal_artifact_commit.ArtifactGeneration.commit`、`resolve_artifact_components` | 2025-11-18 日桶合并发布实测 74.38 秒；每个已完整回读的对象仍经挂载解析、mkdir、is_file、stat，manifest 经挂载写入；既有日桶、失败保留和 generation 越界测试 | 扩展既有 generation 的对象入口，沿用完整回读的 SHA 与字节数提交 manifest，独立验收通过对象接口读取 manifest 并逐桶核验持久数据 |
+| `formal_bbo_matching.BboEdgeAccumulator.append_indexed_event_ranges`、`formal_bbo_range_index.BboRangeIndex` → `formal_bbo_interval.BboIntervalAccumulator` | 301638 单股 profile：BBO 消费 36.64 秒，区间候选遍历 9.43 秒；已有索引按原始 float64 乘积、动作优先级和源序号选择每条完整图边的获胜来源，已有随机、下溢和同分测试；区间存储尚无索引消费接口 | 复用原精确索引和哈希累加器接入区间存储；混合批次按源序号合并重复图键，保持完整候选计数、原始整数身份和匹配图一致 |
 
 ## 实施步骤
 

@@ -93,3 +93,31 @@ def test_flat_interval_append_preserves_float_bits_without_arithmetic():
         np.ones(7, dtype=np.int64), np.zeros(1, dtype=np.int8))
     accumulator.append(np.zeros(7, dtype=np.int64), np.zeros(7, dtype=np.int8), ids, scores, ids, ids, ids, ids, ids)
     np.testing.assert_array_equal(accumulator.direct.scores[:7].view(np.uint64), scores.view(np.uint64))
+
+
+@pytest.mark.parametrize("own", [True, False])
+def test_indexed_and_interval_batches_share_exact_graph_winners_and_source_counts(own, monkeypatch):
+    from dataclasses import replace
+    from test_formal_bbo_matching import _fixture, _pairs, _ts, PARAMS, ExhaustiveBboCollector
+    import algobench.formal_bbo_matching as matching
+    artifacts = _fixture(side="B" if own else "S", old_price=99 if own else 105)
+    artifacts.lifecycle["submit_ts"] = artifacts.lifecycle["submit_ts"].astype("datetime64[ns]")
+    artifacts.lifecycle.loc[artifacts.lifecycle.order_id == 2, "submit_ts"] = _ts(2.01)
+    params = replace(PARAMS, registered_logic="best_quote_response_own_bbo" if own else "best_quote_response_opposite_bbo")
+    actual, expected = matching.BboResponseCollector(artifacts, params), ExhaustiveBboCollector(artifacts, params)
+    assert isinstance(actual._accumulator, BboIntervalAccumulator)
+    monkeypatch.setattr(matching, "_INDEXED_MIN_DENSITY", 0)
+    for indexed, score in ((True, .8), (False, .9), (True, .9)):
+        monkeypatch.setattr(matching, "_INDEXED_MIN_CANDIDATES", 0 if indexed else 10**9)
+        batch = _pairs(replacement_order_id=[2], side=["B" if own else "S"], edge_score=[score],
+            directed_price_change_ticks=[1. if own else -1.])
+        actual.consume(batch)
+        expected.consume(batch)
+    storage = actual._accumulator
+    a, b = actual.finish(), expected.finish()
+    pd.testing.assert_frame_equal(a.matches, b.matches, check_exact=True)
+    np.testing.assert_array_equal(a.best_positive.view(np.uint64), b.best_positive.view(np.uint64))
+    for key in ("positive_response_candidates", "penalty_rejected_candidates", "matching_graph_edges", "matched_edges"):
+        assert a.telemetry[key] == b.telemetry[key]
+    assert a.telemetry["traversal_diagnostics"]["indexed_candidates"] > 0
+    assert storage.direct_candidates + storage.fallback_candidates == storage.source_count
