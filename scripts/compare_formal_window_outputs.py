@@ -177,13 +177,14 @@ def collect_evidence(
     telemetry_record: Mapping[str, object] | None = None,
     manifest_reader=None,
     artifact_manifest_reader=None,
+    panel_reader=None,
 ) -> dict[str, object]:
     root = Path(output_root).expanduser().resolve()
     panel_path = formal_panel_shard_path(root, date, window_token=window_token)
     telemetry_path = formal_panel_telemetry_path(
         root, date, window_token=window_token
     )
-    if not panel_path.is_file():
+    if panel_reader is None and not panel_path.is_file():
         raise FileNotFoundError(panel_path)
     if telemetry_record is None:
         if not telemetry_path.is_file():
@@ -198,7 +199,7 @@ def collect_evidence(
         reference = telemetry_record.get("manifest_reference")
         if reference:
             telemetry_path = Path(reference["path"])
-    panel = pd.read_parquet(panel_path)
+    panel = (panel_reader or pd.read_parquet)(panel_path)
     if panel.duplicated(["code", "date"]).any():
         raise ValueError(f"panel has duplicate code-date keys: {panel_path}")
     ignored_columns = excluded_formal_columns or set()

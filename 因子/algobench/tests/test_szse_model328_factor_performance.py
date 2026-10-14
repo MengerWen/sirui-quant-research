@@ -28,6 +28,29 @@ def test_complete_command_clock_retains_startup_exit_and_freeze_boundary():
     assert guard_business_acceptance(guard(800.), dict(revision="science")) == 800.
 
 
+def test_complete_comparison_verifies_panel_object_when_mount_is_unseen(tmp_path, monkeypatch):
+    import hashlib
+    from algobench.prescreen_runtime import ObjectPublication
+    frame = pd.DataFrame(dict(date=["2025-11-18"], code=["000001"], feature=[float("nan")]))
+    source = tmp_path / "baseline.parquet"
+    frame.to_parquet(source, index=False)
+    data = source.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    remote = tmp_path / "mount/new.parquet"
+    calls = []
+    def stage(publisher, path, destination, *, expected_sha256, maximum_bytes):
+        assert Path(path) == remote and expected_sha256 == digest and maximum_bytes == 64 * 1024**2
+        calls.append(path)
+        destination.write_bytes(data)
+    monkeypatch.setattr(ObjectPublication, "stage_verified", stage)
+    base = dict(date="2025-11-18", columns=["feature"], artifacts=[dict(role="panel", path=str(source))])
+    sample = {**base, "artifacts":[dict(role="panel", path=str(remote), sha256=digest)],
+              "object_publication":dict(mount_root=str(tmp_path / "mount"), prefix="company/bucket")}
+    result = compare_complete_days(base, sample, old_evidence=lambda value: {"exactness":["same"]})
+    assert result["values_exact"] and result["nan_positions_exact"] and result["rows"] == 1
+    assert calls == [str(remote)] and not remote.exists()
+
+
 @pytest.mark.parametrize("fault", ["exit", "revision", "oom", "swap", "clock", "argv", "unobserved"])
 def test_command_acceptance_rejects_missing_or_failed_full_process_evidence(fault):
     document = guard()

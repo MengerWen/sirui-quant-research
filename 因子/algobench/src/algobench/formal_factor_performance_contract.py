@@ -4,6 +4,7 @@ from dataclasses import asdict
 import math
 from pathlib import Path
 import subprocess
+from tempfile import TemporaryDirectory
 
 import pandas as pd
 
@@ -73,8 +74,18 @@ def complete_process_sample(store, day, header, guard, *, guard_path):
 def compare_complete_days(left, right, *, old_evidence):
     for key in ("date", "columns"):
         if left[key] != right[key]: raise ValueError("complete factor comparison scope differs")
-    panels = [pd.read_parquet(next(item["path"] for item in sample["artifacts"] if item["role"] == "panel"))
-              for sample in (left, right)]
+    panels = []
+    for sample in (left, right):
+        artifact = next(item for item in sample["artifacts"] if item["role"] == "panel")
+        if sample.get("object_publication"):
+            from .prescreen_runtime import ObjectPublication
+            publisher = ObjectPublication(**sample["object_publication"])
+            with TemporaryDirectory(prefix="complete-panel-comparison-") as temporary:
+                path = Path(temporary) / "panel.parquet"
+                publisher.stage_verified(artifact["path"], path, expected_sha256=artifact["sha256"], maximum_bytes=64 * 1024**2)
+                panels.append(pd.read_parquet(path))
+        else:
+            panels.append(pd.read_parquet(artifact["path"]))
     pd.testing.assert_frame_equal(*panels, check_exact=True)
     evidence = [old_evidence(sample) for sample in (left, right)]
     if not evidence[0].get("exactness") or evidence[0] != evidence[1]:

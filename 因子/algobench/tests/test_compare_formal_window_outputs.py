@@ -80,6 +80,25 @@ def test_raw_bank_inventory_compares_all_registered_columns():
     assert len(inventory["expected_factor_columns"]) == 288
 
 
+def test_evidence_uses_verified_panel_reader_when_mount_metadata_is_absent(tmp_path):
+    import pandas as pd
+    module = _load_script()
+    _write_fixture(tmp_path)
+    expected = module.collect_evidence(tmp_path, date=DAY, window_token=WINDOW_TOKEN)
+    path = formal_panel_shard_path(tmp_path, DAY, window_token=WINDOW_TOKEN)
+    frame = pd.read_parquet(path)
+    path.unlink()
+    calls = []
+    def read_panel(requested):
+        assert requested == path
+        calls.append(requested)
+        return frame
+    actual = module.collect_evidence(tmp_path, date=DAY, window_token=WINDOW_TOKEN, panel_reader=read_panel)
+    assert calls == [path]
+    for key in ("exactness", "candidate_hash", "replacement_ids", "calibration", "label_boundary_counts"):
+        assert actual[key] == expected[key]
+
+
 def test_evidence_reads_hash_bound_compressed_day_manifest(tmp_path: Path):
     module = _load_script()
     _write_fixture(tmp_path)

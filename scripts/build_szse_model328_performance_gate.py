@@ -70,6 +70,14 @@ def scientific_audits(sample):
     from compare_formal_window_outputs import collect_evidence
     publisher = ObjectPublication(**sample["object_publication"]) if sample.get("object_publication") else None
     read_json = publisher.read_json if publisher else lambda path: json.loads(Path(path).read_text())
+    def read_frame(artifact):
+        if publisher:
+            with TemporaryDirectory(prefix="scientific-panel-readback-") as temporary:
+                path = Path(temporary) / "panel.parquet"
+                publisher.stage_verified(artifact["path"], path,
+                    expected_sha256=artifact["sha256"], maximum_bytes=64 * 1024**2)
+                return pd.read_parquet(path)
+        return pd.read_parquet(artifact["path"])
     receipts = {name: read_json(Path(sample["output_root"]) / "day_receipts" / sample["date"] / name / "receipt.json")
                 for name in SOURCES}
     old = receipts["old"]["artifacts"]
@@ -87,9 +95,10 @@ def scientific_audits(sample):
             raise ValueError("scientific artifact manifest differs from accepted order-audit receipt")
         return read_json(path)
     # Source root is explicit in the order-audit pointer, independent of panel layout.
-    audit = pd.read_parquet(next(item["path"] for item in old if item["role"] == "audit"))
+    audit = read_frame(next(item for item in old if item["role"] == "audit"))
     old_root = Path(audit.acceptance_path.iloc[0]).parent
-    records = read_json(old_root / "result.json")["factor_manifests"]
+    old_result = read_json(old_root / "result.json")
+    records = old_result["factor_manifests"]
     records = [record for record in records if record["date"] == sample["date"]]
     if len(records) != 1:
         raise ValueError("scientific audit requires one committed day manifest")
@@ -105,10 +114,12 @@ def scientific_audits(sample):
                 bound = {**bound, "manifest_reference": {**reference, "path": str(path)}}
             return resolve_day_manifest(bound)
         evidence = collect_evidence(old_root, date=sample["date"], window_token="win_0930_0935",
-            telemetry_record=record, manifest_reader=read_manifest, artifact_manifest_reader=read_artifact)
+            telemetry_record=record, manifest_reader=read_manifest, artifact_manifest_reader=read_artifact,
+            panel_reader=(lambda path: read_frame(next(item for item in old_result["output_files"]
+                if Path(item["path"]) == path))) if publisher else None)
     result = {key:evidence[key] for key in ("exactness", "candidate_hash", "replacement_ids", "calibration", "label_boundary_counts")}
     for name in SOURCES[1:]:
-        frame = pd.read_parquet(next(item["path"] for item in receipts[name]["artifacts"] if item["role"] == "audit"))
+        frame = read_frame(next(item for item in receipts[name]["artifacts"] if item["role"] == "audit"))
         frame = frame.sort_values(["date", "code"], kind="stable").reset_index(drop=True)
         result[name] = dict(columns=frame.columns.tolist(), rows=len(frame),
             values_sha256=content_hash(pd.util.hash_pandas_object(frame, index=False).astype(str).tolist()))
