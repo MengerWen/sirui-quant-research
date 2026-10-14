@@ -177,12 +177,21 @@ def scientific_contract():
     ensure_reuse_paths()
     import snapshot.events
     import snapshot.sse_orderbook
-    bodies={f.__name__:ast.dump(ast.parse(inspect.getsource(f)),include_attributes=False)
+    bodies={f.__name__:canonical_ast(ast.parse(inspect.getsource(f)))
             for f in (empty_stat,forward_stock)}
     bodies['fields']=FIELDS
     return dict(kernel_sha256=hashlib.sha256(json.dumps(bodies,sort_keys=True).encode()).hexdigest(),
         matcher_sha256=sha(Path(forward_scenarios.__code__.co_filename)),
         events_sha256=sha(Path(snapshot.events.__file__)),book_sha256=sha(Path(snapshot.sse_orderbook.__file__)))
+
+
+def canonical_ast(node):
+    """Serialize meaningful AST fields identically across supported Python versions."""
+    if isinstance(node,ast.AST):
+        return [type(node).__name__,{name:canonical_ast(value) for name,value in ast.iter_fields(node)
+            if value is not None and value!=[]}]
+    if isinstance(node,list):return [canonical_ast(value) for value in node]
+    return node
 
 
 def forward_identities(entry,models):

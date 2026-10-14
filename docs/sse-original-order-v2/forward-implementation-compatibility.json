@@ -6,7 +6,7 @@
       "runner_sha256": "ecae241302bd973d624efdba8f8df44ca9217aa889b7157ed0de99f8cb9e8d68",
       "reader_sha256": "6954029cea2d2473a435b883101b9aa2080ab2ff2e853ab7b1b42b22eb97464c",
       "contract": {
-        "kernel_sha256": "d48306e12ebb4d8740fb0dbf5e29c08ad26d74a88ca05ab02859185c72c75e80",
+        "kernel_sha256": "ff65dfdc8d5a08c127d54eb5f53259920d4a707d35fa31f3b1cb976a356d7a38",
         "matcher_sha256": "a670f5bf915edc0db6a99379569b51e5c9634dc0711368e0c7cf6ef804e803b8",
         "events_sha256": "c74d6b4763ed56424f7d058d3e248422a538af07df3707ed01b519605a52992d",
         "book_sha256": "eb797dda5c7b96e94606c20e4de33a87eb1d3dc08c1fa8a32c50c2299142ec37"

@@ -53,6 +53,16 @@ def test_scientific_compatibility_requires_all_inputs_models_and_kernel(monkeypa
     assert legacy not in m.forward_identities(entry,models)[1]
 
 
+def test_kernel_identity_ignores_empty_optional_ast_fields():
+    import ast
+    m=module('sse_original_v2_forward')
+    node=ast.parse('def f(): return 1')
+    expected=m.canonical_ast(node)
+    node.body[0].type_params=[]
+    node.body[0].lineno=900
+    assert m.canonical_ast(node)==expected
+
+
 def test_native_and_arrow_list_records_have_exact_forward_statistics(tmp_path):
     from algobench.sse_truth_mask import ORDER_COLUMNS,TRADE_COLUMNS,CANCEL_COLUMNS
     from algobench.formal_exactness import canonical_table_frame
