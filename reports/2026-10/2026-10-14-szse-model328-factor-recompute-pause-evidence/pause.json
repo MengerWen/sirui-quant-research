@@ -1,0 +1,1223 @@
+{
+  "schema": "szse-model328-manual-pause-v1",
+  "state": "paused",
+  "reason": "user_requested_pause_for_code_optimization",
+  "auto_resume_authorized": false,
+  "run_id": "full-601d-20261012T1420Z",
+  "business_revision": "023b2bb288030c18ffa63586d3e14539e5a927f7",
+  "launcher_revision": "aaaa00d404d1151948186f17f47031a502fc50e7",
+  "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+  "accepted_day_count": 271,
+  "expected_day_count": 601,
+  "remaining_day_count": 330,
+  "performance_policy": "record_only",
+  "pause_scope": {
+    "before": {
+      "utc": "2026-10-14T01:41:37.061701+00:00",
+      "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-a93fa425.scope",
+      "procs": "3325041\n3325047\n3413649\n3413650\n2822562\n",
+      "events": "populated 1\nfrozen 0\n",
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 760\n"
+    },
+    "after": {
+      "utc": "2026-10-14T01:41:39.068677+00:00",
+      "scope_exists": false,
+      "events": "scope removed"
+    },
+    "timer_service_states": {
+      "trading-freeze-guard-model328-production-a93fa425.timer": "inactive",
+      "trading-thaw-guard-model328-production-a93fa425.timer": "inactive",
+      "trading-freeze-guard-model328-production-a93fa425.service": "inactive",
+      "trading-thaw-guard-model328-production-a93fa425.service": "inactive"
+    },
+    "systemctl_stop_exit": 5,
+    "computation_processes_stopped": true
+  },
+  "stopped_process_verification": {
+    "utc": "2026-10-14T01:44:48.490160+00:00",
+    "matching_processes": [],
+    "known_pids": {
+      "2822562": false,
+      "3324998": false,
+      "3325041": false,
+      "3325047": false,
+      "3413649": false,
+      "3413650": false
+    },
+    "model328_units": "",
+    "guard_pointers": {
+      "production_production-r02_guard.path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/model328-production_20261012T190526Z_bf45b652fac7410ababa1998dbd13b39.json\n",
+      "continuation-production-r02-exit.json": "{\"exit_code\":1,\"phase\":\"production\",\"business_revision\":\"023b2bb288030c18ffa63586d3e14539e5a927f7\",\"launcher_revision\":\"aaaa00d404d1151948186f17f47031a502fc50e7\",\"attempt\":\"production-r02\"}\n"
+    },
+    "attempt_files": {
+      "result.json": {
+        "exists": false
+      },
+      "resource_history.json": {
+        "exists": false
+      }
+    },
+    "business_revision": "023b2bb288030c18ffa63586d3e14539e5a927f7",
+    "business_branch": "main",
+    "business_clean": true
+  },
+  "paused_progress": {
+    "utc": "2026-10-14T01:44:23.519630+00:00",
+    "unit": "guard-model328-production-a93fa425.scope",
+    "attempt_directories": [
+      "production-r01",
+      "production-r02"
+    ],
+    "accepted_days": 271,
+    "latest_days": [
+      {
+        "attempt": "production-r02",
+        "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+        "business_wall_seconds": 395.1260962570086,
+        "complete_business_timing": true,
+        "date": "2025-02-12",
+        "finish_active_seconds": 7743910.453185783,
+        "receipt_sha256": "e514e3f4070d9063d2bf8a9d3442bc316caff239c046977465d20d3873dbb9f3",
+        "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+        "start_active_seconds": 7743515.327089526
+      },
+      {
+        "attempt": "production-r02",
+        "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+        "business_wall_seconds": 403.160740993917,
+        "complete_business_timing": true,
+        "date": "2025-02-13",
+        "finish_active_seconds": 7744319.188327428,
+        "receipt_sha256": "830a7c2b7009da146671a2abd8e5b9ecacae88ba34458cf5f1e7a8f131ba8e58",
+        "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+        "start_active_seconds": 7743916.027586434
+      },
+      {
+        "attempt": "production-r02",
+        "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+        "business_wall_seconds": 392.85701952409,
+        "complete_business_timing": true,
+        "date": "2025-02-14",
+        "finish_active_seconds": 7744721.434909139,
+        "receipt_sha256": "80e7d2e85dbbfe835e36b412f4352e72854d4e0e4074cd201b4a2f23fb7c72ad",
+        "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+        "start_active_seconds": 7744328.577889615
+      }
+    ],
+    "latest_source_states": [
+      {
+        "attempt": "production-r02",
+        "date": "2025-02-14",
+        "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+        "source": "depth",
+        "status": "computed"
+      },
+      {
+        "attempt": "production-r02",
+        "date": "2025-02-17",
+        "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+        "source": "old",
+        "status": "computed"
+      }
+    ],
+    "failed_sources": [
+      {
+        "attempt": "production-r02",
+        "date": "2024-04-02",
+        "error": "object staging readback failed: /home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/runs/2024-04-02/production-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-04-02/generations/ca428476cda5/raw_consensus_orders/bucket=003.parquet",
+        "error_type": "RuntimeError",
+        "failure_kind": "date_local",
+        "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+        "source": "old",
+        "status": "failed"
+      }
+    ],
+    "scope_properties": {
+      "ActiveState": "inactive",
+      "ControlGroup": "",
+      "MemoryCurrent": "[not set]",
+      "MemoryPeak": "[not set]",
+      "CPUUsageNSec": "[not set]"
+    },
+    "event_log_path": "/tmp/wangly-szse-model328-full-601d-20261012T1420Z/guard-runtime/trading-events/guard-model328-production-a93fa425.scope.jsonl",
+    "trading_events": [
+      {
+        "action": "freeze",
+        "source": "helper",
+        "planned_at": "2026-10-13T08:50:00+08:00",
+        "actual_at": "2026-10-13T08:50:00.756291+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.00002,
+        "freeze_seconds": null,
+        "test_override": false,
+        "event": "freeze_started",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791852600.756291,
+        "planned_thaw_at": "2026-10-13T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      },
+      {
+        "action": "freeze",
+        "source": "helper",
+        "planned_at": "2026-10-13T08:50:00+08:00",
+        "actual_at": "2026-10-13T08:50:00.761001+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.00473,
+        "freeze_seconds": 0.000137,
+        "test_override": false,
+        "event": "freeze_requested",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791852600.761001,
+        "planned_thaw_at": "2026-10-13T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      },
+      {
+        "action": "freeze",
+        "source": "helper",
+        "planned_at": "2026-10-13T08:50:00+08:00",
+        "actual_at": "2026-10-13T08:50:00.761152+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.004881,
+        "freeze_seconds": 0.000288,
+        "test_override": false,
+        "event": "frozen",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791852600.761152,
+        "planned_thaw_at": "2026-10-13T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      },
+      {
+        "action": "thaw",
+        "source": "helper",
+        "planned_at": "2026-10-13T09:35:00+08:00",
+        "actual_at": "2026-10-13T09:35:00.755973+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.004849,
+        "freeze_seconds": null,
+        "test_override": false,
+        "event": "thaw",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791855300.755973,
+        "planned_thaw_at": "2026-10-13T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      },
+      {
+        "action": "freeze",
+        "source": "helper",
+        "planned_at": "2026-10-14T08:50:00+08:00",
+        "actual_at": "2026-10-14T08:50:00.761826+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.000019,
+        "freeze_seconds": null,
+        "test_override": false,
+        "event": "freeze_started",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791939000.761826,
+        "planned_thaw_at": "2026-10-14T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      },
+      {
+        "action": "freeze",
+        "source": "helper",
+        "planned_at": "2026-10-14T08:50:00+08:00",
+        "actual_at": "2026-10-14T08:50:00.767131+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.005324,
+        "freeze_seconds": 0.000136,
+        "test_override": false,
+        "event": "freeze_requested",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791939000.767131,
+        "planned_thaw_at": "2026-10-14T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      },
+      {
+        "action": "freeze",
+        "source": "helper",
+        "planned_at": "2026-10-14T08:50:00+08:00",
+        "actual_at": "2026-10-14T08:50:00.767294+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.005487,
+        "freeze_seconds": 0.000299,
+        "test_override": false,
+        "event": "frozen",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791939000.767294,
+        "planned_thaw_at": "2026-10-14T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      },
+      {
+        "action": "thaw",
+        "source": "helper",
+        "planned_at": "2026-10-14T09:35:00+08:00",
+        "actual_at": "2026-10-14T09:35:00.752190+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.005019,
+        "freeze_seconds": null,
+        "test_override": false,
+        "event": "thaw",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791941700.75219,
+        "planned_thaw_at": "2026-10-14T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      }
+    ],
+    "timers": [
+      {
+        "unit": "trading-freeze-guard-model328-production-a93fa425.timer",
+        "ActiveState": "inactive",
+        "NextElapseUSecRealtime": "",
+        "LastTriggerUSec": ""
+      },
+      {
+        "unit": "trading-thaw-guard-model328-production-a93fa425.timer",
+        "ActiveState": "inactive",
+        "NextElapseUSecRealtime": "",
+        "LastTriggerUSec": ""
+      }
+    ],
+    "continuation_exit": {
+      "exit_code": 1,
+      "phase": "production",
+      "business_revision": "023b2bb288030c18ffa63586d3e14539e5a927f7",
+      "launcher_revision": "aaaa00d404d1151948186f17f47031a502fc50e7",
+      "attempt": "production-r02"
+    }
+  },
+  "latest_durable_receipt_verification": {
+    "utc": "2026-10-14T01:46:30.552354+00:00",
+    "latest_accepted_date": "2025-02-14",
+    "receipts": [
+      {
+        "source": "old",
+        "receipt_sha256": "6f3997b8e2c17a9a0e008d088fd2bfa805464be736edeb5484e772d4c683bb6f",
+        "commit_sha256": "648215e8213ae7c431ddedae481bae3aa9b029ed683e857fe44819dbcb8dd286",
+        "column_count": 256,
+        "status": "accepted",
+        "attempt": "production-r02",
+        "resource_passed": true,
+        "scope_resource_observation": {
+          "cpu_cores": 16,
+          "events": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 760
+          },
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 92392148992,
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-a93fa425.scope",
+          "swap_current_bytes": 0
+        },
+        "source_receipts": null
+      },
+      {
+        "source": "cancel_buy",
+        "receipt_sha256": "54802d8e1513b7e05c779dcf1b49baad911258de490502c4cda35953cffa705f",
+        "commit_sha256": "d5ceeabc35ddf0d217bf0a344bb1bf1e2c2d577a7cdca31f2668d56f9b473b76",
+        "column_count": 24,
+        "status": "accepted",
+        "attempt": "production-r02",
+        "resource_passed": true,
+        "scope_resource_observation": {
+          "cpu_cores": 16,
+          "events": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 760
+          },
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 92392148992,
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-a93fa425.scope",
+          "swap_current_bytes": 0
+        },
+        "source_receipts": null
+      },
+      {
+        "source": "cancel_sell",
+        "receipt_sha256": "efd7067f9ac69f1b070d92c01756022e6de76cceedfd3d3e0d6e242bf96410d7",
+        "commit_sha256": "5d22deec74f538c6893e14a85823174698bc9169f97a74ed8fef3ec4fd18712f",
+        "column_count": 24,
+        "status": "accepted",
+        "attempt": "production-r02",
+        "resource_passed": true,
+        "scope_resource_observation": {
+          "cpu_cores": 16,
+          "events": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 760
+          },
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 92392148992,
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-a93fa425.scope",
+          "swap_current_bytes": 0
+        },
+        "source_receipts": null
+      },
+      {
+        "source": "depth",
+        "receipt_sha256": "cb60e33fbe63ed1a07c8ebcc78283209c120625ca097ac4ef42f2d5a01e11595",
+        "commit_sha256": "8a85f172ecc7d7125fb750983223bf60b77d9eb7d8e0cf52e3aa9d7843090177",
+        "column_count": 24,
+        "status": "accepted",
+        "attempt": "production-r02",
+        "resource_passed": true,
+        "scope_resource_observation": {
+          "cpu_cores": 16,
+          "events": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 760
+          },
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 92392148992,
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-a93fa425.scope",
+          "swap_current_bytes": 0
+        },
+        "source_receipts": null
+      },
+      {
+        "source": "model328",
+        "receipt_sha256": "80e7d2e85dbbfe835e36b412f4352e72854d4e0e4074cd201b4a2f23fb7c72ad",
+        "commit_sha256": "95641b0de0294c2a4b8dfe2a06027b134db7ab2d3dd0dbaa0e5a8642ca082393",
+        "column_count": 328,
+        "status": "accepted",
+        "attempt": "production-r02",
+        "resource_passed": true,
+        "scope_resource_observation": {
+          "cpu_cores": 16,
+          "events": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 760
+          },
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 92392148992,
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-a93fa425.scope",
+          "swap_current_bytes": 0
+        },
+        "source_receipts": {
+          "cancel_buy": "54802d8e1513b7e05c779dcf1b49baad911258de490502c4cda35953cffa705f",
+          "cancel_sell": "efd7067f9ac69f1b070d92c01756022e6de76cceedfd3d3e0d6e242bf96410d7",
+          "depth": "cb60e33fbe63ed1a07c8ebcc78283209c120625ca097ac4ef42f2d5a01e11595",
+          "old": "6f3997b8e2c17a9a0e008d088fd2bfa805464be736edeb5484e772d4c683bb6f"
+        }
+      }
+    ],
+    "completion_timing": {
+      "sha256": "4aabc00e136c36b0666f99645cdae08ad072a0c22a2a197d970795b1adcbc874",
+      "document": {
+        "attempt": "production-r02",
+        "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+        "business_wall_seconds": 392.85701952409,
+        "complete_business_timing": true,
+        "date": "2025-02-14",
+        "finish_active_seconds": 7744721.434909139,
+        "receipt_sha256": "80e7d2e85dbbfe835e36b412f4352e72854d4e0e4074cd201b4a2f23fb7c72ad",
+        "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+        "start_active_seconds": 7744328.577889615
+      }
+    },
+    "partial_2025_02_17": {
+      "old": {
+        "hot_COMMIT_exists": true,
+        "hot_timing_exists": false,
+        "state": {
+          "attempt": "production-r02",
+          "date": "2025-02-17",
+          "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+          "source": "old",
+          "status": "computed"
+        },
+        "durable_COMMIT_read_exit": 1,
+        "durable_COMMIT_stat_error_code": null
+      },
+      "cancel_buy": {
+        "hot_COMMIT_exists": false,
+        "hot_timing_exists": false
+      },
+      "cancel_sell": {
+        "hot_COMMIT_exists": false,
+        "hot_timing_exists": false
+      },
+      "depth": {
+        "hot_COMMIT_exists": false,
+        "hot_timing_exists": false
+      },
+      "model328": {
+        "hot_COMMIT_exists": false,
+        "hot_timing_exists": false
+      }
+    },
+    "runtime_phase_evidence": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/runtime-phase-observations-20261013T214154.json",
+      "bytes": 22944,
+      "sha256": "4a8e8d77546da14812f29b9f2202c7393e6ad2dd1069d9ca309bea34595f7684"
+    },
+    "full_period_success_marker_exists": false
+  },
+  "final_guard": {
+    "utc": "2026-10-14T01:45:03.012787+00:00",
+    "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/model328-production_20261012T190526Z_bf45b652fac7410ababa1998dbd13b39.json",
+    "bytes": 11471,
+    "sha256": "d1440fbbdb84b5312061c8f995278521e8b1fcc92c3170e10f9f4995dba04bbb",
+    "guard": {
+      "argv": [
+        "/usr/bin/python3.14",
+        "scripts/run_szse_model328_factor_recompute.py",
+        "--resume",
+        "--performance-gate",
+        "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/performance_gate.json",
+        "--feature-manifest",
+        "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/inputs/feature-manifest.json",
+        "--input-preflight",
+        "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/inputs/input-preflight.json",
+        "--benchmark-dates",
+        "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/model328-preparation-20261012T0328Z/benchmark_dates.json",
+        "--priority-dates-file",
+        "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/model328-preparation-20261012T0328Z/benchmark_dates.json",
+        "--resource-config",
+        "/home/wangly/src/sirui-quant-research/因子/algobench/configs/szse_model328_resources_v1.json",
+        "--output-root",
+        "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank",
+        "--scratch-root",
+        "/home/wangly/hdd-store/scratch/sirui/szse-model328-factor-bank/full-601d-20261012T1420Z",
+        "--hot-root",
+        "/tmp/wangly-szse-model328-full-601d-20261012T1420Z/factor-bank",
+        "--expected-revision",
+        "023b2bb288030c18ffa63586d3e14539e5a927f7",
+        "--attempt",
+        "production-r02",
+        "--performance-policy",
+        "record_only",
+        "--object-publication-prefix",
+        "sirui-wangly/wangly",
+        "--object-publication-mount",
+        "/home/wangly/hdd-store"
+      ],
+      "cleanup_elapsed_seconds": 0,
+      "cpu_quota": "1600%",
+      "end_ts": "2026-10-14T01:41:43.463225Z",
+      "exit_code": 4,
+      "git_revision": "023b2bb288030c18ffa63586d3e14539e5a927f7",
+      "guard_error": "systemd-run exited before sentinel recorded the command status",
+      "hostname": "dataserver-2",
+      "killed_by_guard": false,
+      "lock_name": "heavy_task",
+      "memory_high": null,
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "mode": "systemd",
+      "name": "model328-production",
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 18838302720
+      },
+      "peak_source": null,
+      "psi_memory": {
+        "end": "",
+        "start": "some avg10=0.00 avg60=0.01 avg300=0.25 total=49781042116\nfull avg10=0.00 avg60=0.01 avg300=0.24 total=49466270826"
+      },
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": null,
+          "status": "unavailable"
+        },
+        "cpu_system_seconds": {
+          "source": null,
+          "status": "unavailable"
+        },
+        "cpu_throttled_seconds": {
+          "source": null,
+          "status": "unavailable"
+        },
+        "cpu_usage_seconds": {
+          "source": null,
+          "status": "unavailable"
+        },
+        "cpu_user_seconds": {
+          "source": null,
+          "status": "unavailable"
+        },
+        "io_read_bytes": {
+          "source": null,
+          "status": "unavailable"
+        },
+        "io_read_operations": {
+          "source": null,
+          "status": "unavailable"
+        },
+        "io_write_bytes": {
+          "source": null,
+          "status": "unavailable"
+        },
+        "io_write_operations": {
+          "source": null,
+          "status": "unavailable"
+        },
+        "memory_current_end_bytes": {
+          "source": null,
+          "status": "unavailable"
+        },
+        "memory_peak_bytes": {
+          "source": null,
+          "status": "unavailable"
+        },
+        "swap_peak_bytes": {
+          "source": null,
+          "status": "unavailable"
+        },
+        "wall_seconds": {
+          "source": null,
+          "status": "unavailable"
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": null,
+        "cpu_system_seconds": null,
+        "cpu_throttled_seconds": null,
+        "cpu_usage_seconds": null,
+        "cpu_user_seconds": null,
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": null,
+        "memory_peak_bytes": null,
+        "swap_peak_bytes": null,
+        "wall_seconds": null
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        }
+      },
+      "scope_cleanup_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "scope_kill_escalated": false,
+      "scope_memory_peak_bytes": 0,
+      "scope_unit": null,
+      "sentinel_exit_code": null,
+      "start_ts": "2026-10-12T19:05:26.747321Z",
+      "termination_reason": "guard_infrastructure_error",
+      "trading_window": {
+        "active_wall_seconds": 0,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-14T08:57:00+08:00",
+            "missing_started": "2026-10-14T08:52:00+08:00",
+            "thaw": "2026-10-14T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [
+          {
+            "end_epoch": 1791855300.755973,
+            "seconds": 2699.9948210716248,
+            "start_epoch": 1791852600.761152
+          },
+          {
+            "end_epoch": 1791941700.75219,
+            "seconds": 2699.984896183014,
+            "start_epoch": 1791939000.767294
+          }
+        ],
+        "frozen_seconds": 5399.979717254639,
+        "helper_event_log": "/tmp/wangly-szse-model328-full-601d-20261012T1420Z/guard-runtime/trading-events/guard-model328-production-a93fa425.scope.jsonl",
+        "helper_events": [
+          {
+            "action": "freeze",
+            "actual_at": "2026-10-13T08:50:00.756291+08:00",
+            "drain": {
+              "killed": [],
+              "seen": [],
+              "terminated": []
+            },
+            "elapsed_seconds": 0.00002,
+            "epoch": 1791852600.756291,
+            "event": "freeze_started",
+            "freeze_seconds": null,
+            "pause_grace_seconds": 900,
+            "planned_at": "2026-10-13T08:50:00+08:00",
+            "planned_thaw_at": "2026-10-13T09:35:00+08:00",
+            "source": "helper",
+            "test_override": false,
+            "unit": "guard-model328-production-a93fa425.scope"
+          },
+          {
+            "action": "freeze",
+            "actual_at": "2026-10-13T08:50:00.761001+08:00",
+            "drain": {
+              "killed": [],
+              "seen": [],
+              "terminated": []
+            },
+            "elapsed_seconds": 0.00473,
+            "epoch": 1791852600.761001,
+            "event": "freeze_requested",
+            "freeze_seconds": 0.000137,
+            "pause_grace_seconds": 900,
+            "planned_at": "2026-10-13T08:50:00+08:00",
+            "planned_thaw_at": "2026-10-13T09:35:00+08:00",
+            "source": "helper",
+            "test_override": false,
+            "unit": "guard-model328-production-a93fa425.scope"
+          },
+          {
+            "action": "freeze",
+            "actual_at": "2026-10-13T08:50:00.761152+08:00",
+            "drain": {
+              "killed": [],
+              "seen": [],
+              "terminated": []
+            },
+            "elapsed_seconds": 0.004881,
+            "epoch": 1791852600.761152,
+            "event": "frozen",
+            "freeze_seconds": 0.000288,
+            "pause_grace_seconds": 900,
+            "planned_at": "2026-10-13T08:50:00+08:00",
+            "planned_thaw_at": "2026-10-13T09:35:00+08:00",
+            "source": "helper",
+            "test_override": false,
+            "unit": "guard-model328-production-a93fa425.scope"
+          },
+          {
+            "action": "thaw",
+            "actual_at": "2026-10-13T09:35:00.755973+08:00",
+            "drain": {
+              "killed": [],
+              "seen": [],
+              "terminated": []
+            },
+            "elapsed_seconds": 0.004849,
+            "epoch": 1791855300.755973,
+            "event": "thaw",
+            "freeze_seconds": null,
+            "pause_grace_seconds": 900,
+            "planned_at": "2026-10-13T09:35:00+08:00",
+            "planned_thaw_at": "2026-10-13T09:35:00+08:00",
+            "source": "helper",
+            "test_override": false,
+            "unit": "guard-model328-production-a93fa425.scope"
+          },
+          {
+            "action": "freeze",
+            "actual_at": "2026-10-14T08:50:00.761826+08:00",
+            "drain": {
+              "killed": [],
+              "seen": [],
+              "terminated": []
+            },
+            "elapsed_seconds": 0.000019,
+            "epoch": 1791939000.761826,
+            "event": "freeze_started",
+            "freeze_seconds": null,
+            "pause_grace_seconds": 900,
+            "planned_at": "2026-10-14T08:50:00+08:00",
+            "planned_thaw_at": "2026-10-14T09:35:00+08:00",
+            "source": "helper",
+            "test_override": false,
+            "unit": "guard-model328-production-a93fa425.scope"
+          },
+          {
+            "action": "freeze",
+            "actual_at": "2026-10-14T08:50:00.767131+08:00",
+            "drain": {
+              "killed": [],
+              "seen": [],
+              "terminated": []
+            },
+            "elapsed_seconds": 0.005324,
+            "epoch": 1791939000.767131,
+            "event": "freeze_requested",
+            "freeze_seconds": 0.000136,
+            "pause_grace_seconds": 900,
+            "planned_at": "2026-10-14T08:50:00+08:00",
+            "planned_thaw_at": "2026-10-14T09:35:00+08:00",
+            "source": "helper",
+            "test_override": false,
+            "unit": "guard-model328-production-a93fa425.scope"
+          },
+          {
+            "action": "freeze",
+            "actual_at": "2026-10-14T08:50:00.767294+08:00",
+            "drain": {
+              "killed": [],
+              "seen": [],
+              "terminated": []
+            },
+            "elapsed_seconds": 0.005487,
+            "epoch": 1791939000.767294,
+            "event": "frozen",
+            "freeze_seconds": 0.000299,
+            "pause_grace_seconds": 900,
+            "planned_at": "2026-10-14T08:50:00+08:00",
+            "planned_thaw_at": "2026-10-14T09:35:00+08:00",
+            "source": "helper",
+            "test_override": false,
+            "unit": "guard-model328-production-a93fa425.scope"
+          },
+          {
+            "action": "thaw",
+            "actual_at": "2026-10-14T09:35:00.752190+08:00",
+            "drain": {
+              "killed": [],
+              "seen": [],
+              "terminated": []
+            },
+            "elapsed_seconds": 0.005019,
+            "epoch": 1791941700.75219,
+            "event": "thaw",
+            "freeze_seconds": null,
+            "pause_grace_seconds": 900,
+            "planned_at": "2026-10-14T09:35:00+08:00",
+            "planned_thaw_at": "2026-10-14T09:35:00+08:00",
+            "source": "helper",
+            "test_override": false,
+            "unit": "guard-model328-production-a93fa425.scope"
+          }
+        ],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000214,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "watchdog": {
+        "check_interval_seconds": 30,
+        "enabled": true,
+        "idle_seconds": 0,
+        "last_progress_source": null,
+        "last_progress_ts": null,
+        "paths": [
+          "/tmp/wangly-szse-model328-full-601d-20261012T1420Z"
+        ],
+        "termination_reason": null,
+        "timeout_seconds": 600,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    }
+  },
+  "last_live_scope_snapshot": {
+    "utc": "2026-10-14T01:37:58.431889+00:00",
+    "unit": "guard-model328-production-a93fa425.scope",
+    "attempt_directories": [
+      "production-r01",
+      "production-r02"
+    ],
+    "accepted_days": 271,
+    "latest_days": [
+      {
+        "attempt": "production-r02",
+        "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+        "business_wall_seconds": 395.1260962570086,
+        "complete_business_timing": true,
+        "date": "2025-02-12",
+        "finish_active_seconds": 7743910.453185783,
+        "receipt_sha256": "e514e3f4070d9063d2bf8a9d3442bc316caff239c046977465d20d3873dbb9f3",
+        "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+        "start_active_seconds": 7743515.327089526
+      },
+      {
+        "attempt": "production-r02",
+        "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+        "business_wall_seconds": 403.160740993917,
+        "complete_business_timing": true,
+        "date": "2025-02-13",
+        "finish_active_seconds": 7744319.188327428,
+        "receipt_sha256": "830a7c2b7009da146671a2abd8e5b9ecacae88ba34458cf5f1e7a8f131ba8e58",
+        "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+        "start_active_seconds": 7743916.027586434
+      },
+      {
+        "attempt": "production-r02",
+        "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+        "business_wall_seconds": 392.85701952409,
+        "complete_business_timing": true,
+        "date": "2025-02-14",
+        "finish_active_seconds": 7744721.434909139,
+        "receipt_sha256": "80e7d2e85dbbfe835e36b412f4352e72854d4e0e4074cd201b4a2f23fb7c72ad",
+        "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+        "start_active_seconds": 7744328.577889615
+      }
+    ],
+    "latest_source_states": [
+      {
+        "attempt": "production-r02",
+        "date": "2025-02-14",
+        "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+        "source": "depth",
+        "status": "computed"
+      },
+      {
+        "attempt": "production-r02",
+        "date": "2025-02-17",
+        "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+        "source": "old",
+        "status": "running"
+      }
+    ],
+    "failed_sources": [
+      {
+        "attempt": "production-r02",
+        "date": "2024-04-02",
+        "error": "object staging readback failed: /home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/runs/2024-04-02/production-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-04-02/generations/ca428476cda5/raw_consensus_orders/bucket=003.parquet",
+        "error_type": "RuntimeError",
+        "failure_kind": "date_local",
+        "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+        "source": "old",
+        "status": "failed"
+      }
+    ],
+    "scope_properties": {
+      "ActiveState": "active",
+      "ControlGroup": "/user.slice/user-1007.slice/user@1007.service/app.slice/guard-model328-production-a93fa425.scope",
+      "MemoryCurrent": "78210740224",
+      "MemoryPeak": "92392148992",
+      "CPUUsageNSec": "794754603612000"
+    },
+    "resources": {
+      "cgroup.events": "populated 1\nfrozen 0\n",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 760\n",
+      "memory.swap.current": "0\n",
+      "memory.stat": "anon 62576996352\nfile 14899560448\nkernel 275390464\nkernel_stack 1392640\npagetables 145723392\nsec_pagetables 0\npercpu 41600\nsock 0\nvmalloc 0\nshmem 2451693568\nzswap 0\nzswapped 0\nfile_mapped 1318912\nfile_dirty 0\nfile_writeback 0\nswapcached 0\nanon_thp 17171480576\nfile_thp 0\nshmem_thp 0\ninactive_anon 5650432000\nactive_anon 59821031424\ninactive_file 12446097408\nactive_file 1851392\nunevictable 0\nslab_reclaimable 99538920\nslab_unreclaimable 28404880\nslab 127943800\nhugetlb 0\nworkingset_refault_anon 0\nworkingset_refault_file 7185\nworkingset_activate_anon 0\nworkingset_activate_file 1284\nworkingset_restore_anon 0\nworkingset_restore_file 1037\nworkingset_nodereclaim 0\npgdemote_kswapd 0\npgdemote_direct 0\npgdemote_khugepaged 0\npgdemote_proactive 0\npgpromote_success 0\npgscan 14537132\npgsteal 14536127\npswpin 0\npswpout 0\npgscan_kswapd 7396252\npgscan_direct 2418512\npgscan_khugepaged 192\npgscan_proactive 4722176\npgsteal_kswapd 7395296\npgsteal_direct 2418463\npgsteal_khugepaged 192\npgsteal_proactive 4722176\npgfault 11341540137\npgmajfault 767\npgrefill 132010\npgactivate 1861\npgdeactivate 0\npglazyfree 0\npglazyfreed 0\nswpin_zero 0\nswpout_zero 0\nzswpin 0\nzswpout 0\nzswpwb 0\nthp_fault_alloc 6882605\nthp_collapse_alloc 862\nthp_swpout 0\nthp_swpout_fallback 0\nnuma_pages_migrated 445640770\nnuma_pte_updates 8464448187\nnuma_hint_faults 5447943653\n",
+      "cpu.stat": "usage_usec 794754619626\nuser_usec 710835895633\nsystem_usec 83918723993\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 891340\nnr_throttled 250461\nthrottled_usec 891333680\nnr_bursts 0\nburst_usec 0\n"
+    },
+    "event_log_path": "/tmp/wangly-szse-model328-full-601d-20261012T1420Z/guard-runtime/trading-events/guard-model328-production-a93fa425.scope.jsonl",
+    "trading_events": [
+      {
+        "action": "freeze",
+        "source": "helper",
+        "planned_at": "2026-10-13T08:50:00+08:00",
+        "actual_at": "2026-10-13T08:50:00.756291+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.00002,
+        "freeze_seconds": null,
+        "test_override": false,
+        "event": "freeze_started",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791852600.756291,
+        "planned_thaw_at": "2026-10-13T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      },
+      {
+        "action": "freeze",
+        "source": "helper",
+        "planned_at": "2026-10-13T08:50:00+08:00",
+        "actual_at": "2026-10-13T08:50:00.761001+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.00473,
+        "freeze_seconds": 0.000137,
+        "test_override": false,
+        "event": "freeze_requested",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791852600.761001,
+        "planned_thaw_at": "2026-10-13T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      },
+      {
+        "action": "freeze",
+        "source": "helper",
+        "planned_at": "2026-10-13T08:50:00+08:00",
+        "actual_at": "2026-10-13T08:50:00.761152+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.004881,
+        "freeze_seconds": 0.000288,
+        "test_override": false,
+        "event": "frozen",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791852600.761152,
+        "planned_thaw_at": "2026-10-13T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      },
+      {
+        "action": "thaw",
+        "source": "helper",
+        "planned_at": "2026-10-13T09:35:00+08:00",
+        "actual_at": "2026-10-13T09:35:00.755973+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.004849,
+        "freeze_seconds": null,
+        "test_override": false,
+        "event": "thaw",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791855300.755973,
+        "planned_thaw_at": "2026-10-13T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      },
+      {
+        "action": "freeze",
+        "source": "helper",
+        "planned_at": "2026-10-14T08:50:00+08:00",
+        "actual_at": "2026-10-14T08:50:00.761826+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.000019,
+        "freeze_seconds": null,
+        "test_override": false,
+        "event": "freeze_started",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791939000.761826,
+        "planned_thaw_at": "2026-10-14T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      },
+      {
+        "action": "freeze",
+        "source": "helper",
+        "planned_at": "2026-10-14T08:50:00+08:00",
+        "actual_at": "2026-10-14T08:50:00.767131+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.005324,
+        "freeze_seconds": 0.000136,
+        "test_override": false,
+        "event": "freeze_requested",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791939000.767131,
+        "planned_thaw_at": "2026-10-14T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      },
+      {
+        "action": "freeze",
+        "source": "helper",
+        "planned_at": "2026-10-14T08:50:00+08:00",
+        "actual_at": "2026-10-14T08:50:00.767294+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.005487,
+        "freeze_seconds": 0.000299,
+        "test_override": false,
+        "event": "frozen",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791939000.767294,
+        "planned_thaw_at": "2026-10-14T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      },
+      {
+        "action": "thaw",
+        "source": "helper",
+        "planned_at": "2026-10-14T09:35:00+08:00",
+        "actual_at": "2026-10-14T09:35:00.752190+08:00",
+        "drain": {
+          "seen": [],
+          "terminated": [],
+          "killed": []
+        },
+        "elapsed_seconds": 0.005019,
+        "freeze_seconds": null,
+        "test_override": false,
+        "event": "thaw",
+        "unit": "guard-model328-production-a93fa425.scope",
+        "epoch": 1791941700.75219,
+        "planned_thaw_at": "2026-10-14T09:35:00+08:00",
+        "pause_grace_seconds": 900
+      }
+    ],
+    "timers": [
+      {
+        "unit": "trading-freeze-guard-model328-production-a93fa425.timer",
+        "ActiveState": "active",
+        "NextElapseUSecRealtime": "Thu 2026-10-15 08:50:00 CST",
+        "LastTriggerUSec": "Wed 2026-10-14 08:50:00 CST"
+      },
+      {
+        "unit": "trading-thaw-guard-model328-production-a93fa425.timer",
+        "ActiveState": "active",
+        "NextElapseUSecRealtime": "Thu 2026-10-15 09:35:00 CST",
+        "LastTriggerUSec": "Wed 2026-10-14 09:35:00 CST"
+      }
+    ]
+  },
+  "trading_window_cpu_observation": {
+    "schema": "model328-freeze-cpu-observation-v1",
+    "date": "2026-10-14",
+    "unit": "guard-model328-production-a93fa425.scope",
+    "firstUtc": "2026-10-14T00:55:02.977103+00:00",
+    "secondUtc": "2026-10-14T00:56:47.417301+00:00",
+    "elapsed_seconds": 104.44,
+    "firstCpuNSec": 792108977003000,
+    "secondCpuNSec": 792108977003000,
+    "cpuDeltaNSec": 0,
+    "firstFrozen": "populated 1\nfrozen 1\n",
+    "secondFrozen": "populated 1\nfrozen 1\n",
+    "freezeEvent": {
+      "action": "freeze",
+      "source": "helper",
+      "planned_at": "2026-10-14T08:50:00+08:00",
+      "actual_at": "2026-10-14T08:50:00.767294+08:00",
+      "drain": {
+        "seen": [],
+        "terminated": [],
+        "killed": []
+      },
+      "elapsed_seconds": 0.005487,
+      "freeze_seconds": 0.000299,
+      "test_override": false,
+      "event": "frozen",
+      "unit": "guard-model328-production-a93fa425.scope",
+      "epoch": 1791939000.767294,
+      "planned_thaw_at": "2026-10-14T09:35:00+08:00",
+      "pause_grace_seconds": 900
+    },
+    "thawTimer": {
+      "unit": "trading-thaw-guard-model328-production-a93fa425.timer",
+      "ActiveState": "active",
+      "NextElapseUSecRealtime": "Wed 2026-10-14 09:35:00 CST",
+      "LastTriggerUSec": "Tue 2026-10-13 09:35:00 CST"
+    },
+    "accepted_days": 271,
+    "full_period_completed": false
+  },
+  "trading_window_event_details": {
+    "utc": "2026-10-14T01:39:49.228139+00:00",
+    "event_log_path": "/tmp/wangly-szse-model328-full-601d-20261012T1420Z/guard-runtime/trading-events/guard-model328-production-a93fa425.scope.jsonl",
+    "event_log_sha256": "a6116a596810d220fc0bdcab9f6c4650dfe6225da7c86f02762a357633ee5ccc",
+    "event_log_text": "{\"action\": \"freeze\", \"source\": \"helper\", \"planned_at\": \"2026-10-13T08:50:00+08:00\", \"actual_at\": \"2026-10-13T08:50:00.756291+08:00\", \"drain\": {\"seen\": [], \"terminated\": [], \"killed\": []}, \"elapsed_seconds\": 2e-05, \"freeze_seconds\": null, \"test_override\": false, \"event\": \"freeze_started\", \"unit\": \"guard-model328-production-a93fa425.scope\", \"epoch\": 1791852600.756291, \"planned_thaw_at\": \"2026-10-13T09:35:00+08:00\", \"pause_grace_seconds\": 900}\n{\"action\": \"freeze\", \"source\": \"helper\", \"planned_at\": \"2026-10-13T08:50:00+08:00\", \"actual_at\": \"2026-10-13T08:50:00.761001+08:00\", \"drain\": {\"seen\": [], \"terminated\": [], \"killed\": []}, \"elapsed_seconds\": 0.00473, \"freeze_seconds\": 0.000137, \"test_override\": false, \"event\": \"freeze_requested\", \"unit\": \"guard-model328-production-a93fa425.scope\", \"epoch\": 1791852600.761001, \"planned_thaw_at\": \"2026-10-13T09:35:00+08:00\", \"pause_grace_seconds\": 900}\n{\"action\": \"freeze\", \"source\": \"helper\", \"planned_at\": \"2026-10-13T08:50:00+08:00\", \"actual_at\": \"2026-10-13T08:50:00.761152+08:00\", \"drain\": {\"seen\": [], \"terminated\": [], \"killed\": []}, \"elapsed_seconds\": 0.004881, \"freeze_seconds\": 0.000288, \"test_override\": false, \"event\": \"frozen\", \"unit\": \"guard-model328-production-a93fa425.scope\", \"epoch\": 1791852600.761152, \"planned_thaw_at\": \"2026-10-13T09:35:00+08:00\", \"pause_grace_seconds\": 900}\n{\"action\": \"thaw\", \"source\": \"helper\", \"planned_at\": \"2026-10-13T09:35:00+08:00\", \"actual_at\": \"2026-10-13T09:35:00.755973+08:00\", \"drain\": {\"seen\": [], \"terminated\": [], \"killed\": []}, \"elapsed_seconds\": 0.004849, \"freeze_seconds\": null, \"test_override\": false, \"event\": \"thaw\", \"unit\": \"guard-model328-production-a93fa425.scope\", \"epoch\": 1791855300.755973, \"planned_thaw_at\": \"2026-10-13T09:35:00+08:00\", \"pause_grace_seconds\": 900}\n{\"action\": \"freeze\", \"source\": \"helper\", \"planned_at\": \"2026-10-14T08:50:00+08:00\", \"actual_at\": \"2026-10-14T08:50:00.761826+08:00\", \"drain\": {\"seen\": [], \"terminated\": [], \"killed\": []}, \"elapsed_seconds\": 1.9e-05, \"freeze_seconds\": null, \"test_override\": false, \"event\": \"freeze_started\", \"unit\": \"guard-model328-production-a93fa425.scope\", \"epoch\": 1791939000.761826, \"planned_thaw_at\": \"2026-10-14T09:35:00+08:00\", \"pause_grace_seconds\": 900}\n{\"action\": \"freeze\", \"source\": \"helper\", \"planned_at\": \"2026-10-14T08:50:00+08:00\", \"actual_at\": \"2026-10-14T08:50:00.767131+08:00\", \"drain\": {\"seen\": [], \"terminated\": [], \"killed\": []}, \"elapsed_seconds\": 0.005324, \"freeze_seconds\": 0.000136, \"test_override\": false, \"event\": \"freeze_requested\", \"unit\": \"guard-model328-production-a93fa425.scope\", \"epoch\": 1791939000.767131, \"planned_thaw_at\": \"2026-10-14T09:35:00+08:00\", \"pause_grace_seconds\": 900}\n{\"action\": \"freeze\", \"source\": \"helper\", \"planned_at\": \"2026-10-14T08:50:00+08:00\", \"actual_at\": \"2026-10-14T08:50:00.767294+08:00\", \"drain\": {\"seen\": [], \"terminated\": [], \"killed\": []}, \"elapsed_seconds\": 0.005487, \"freeze_seconds\": 0.000299, \"test_override\": false, \"event\": \"frozen\", \"unit\": \"guard-model328-production-a93fa425.scope\", \"epoch\": 1791939000.767294, \"planned_thaw_at\": \"2026-10-14T09:35:00+08:00\", \"pause_grace_seconds\": 900}\n{\"action\": \"thaw\", \"source\": \"helper\", \"planned_at\": \"2026-10-14T09:35:00+08:00\", \"actual_at\": \"2026-10-14T09:35:00.752190+08:00\", \"drain\": {\"seen\": [], \"terminated\": [], \"killed\": []}, \"elapsed_seconds\": 0.005019, \"freeze_seconds\": null, \"test_override\": false, \"event\": \"thaw\", \"unit\": \"guard-model328-production-a93fa425.scope\", \"epoch\": 1791941700.75219, \"planned_thaw_at\": \"2026-10-14T09:35:00+08:00\", \"pause_grace_seconds\": 900}\n",
+    "source_state": {
+      "attempt": "production-r02",
+      "date": "2025-02-17",
+      "run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+      "source": "old",
+      "status": "running"
+    },
+    "source_state_mtime_utc": "2026-10-14T00:47:37.644155+00:00",
+    "business_revision": "023b2bb288030c18ffa63586d3e14539e5a927f7",
+    "branch": "main",
+    "clean": true
+  },
+  "limitations": [
+    "271 is the controller's accepted daily count; this pause check independently read back the latest accepted day's five receipts, COMMIT hashes and timing, not all 271 panels.",
+    "The 2025-02-17 old source has a hot COMMIT and computed state, but its durable COMMIT readback failed; it must be revalidated before reuse.",
+    "The final guard returned exit_code 4 and guard_infrastructure_error after the requested cgroup kill; missing final resource values are unavailable, not zero.",
+    "The interrupted production-r02 did not close result.json or resource_history.json; no final attempt resource acceptance is claimed.",
+    "The 2024-04-02 old source remains an unresolved date_local failure.",
+    "No retry, final acceptance, sealing or formal link publication occurred after the pause."
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "schema": "model328-freeze-cpu-observation-v1",
+  "date": "2026-10-14",
+  "unit": "guard-model328-production-a93fa425.scope",
+  "firstUtc": "2026-10-14T00:55:02.977103+00:00",
+  "secondUtc": "2026-10-14T00:56:47.417301+00:00",
+  "elapsed_seconds": 104.44,
+  "firstCpuNSec": 792108977003000,
+  "secondCpuNSec": 792108977003000,
+  "cpuDeltaNSec": 0,
+  "firstFrozen": "populated 1\nfrozen 1\n",
+  "secondFrozen": "populated 1\nfrozen 1\n",
+  "freezeEvent": {
+    "action": "freeze",
+    "source": "helper",
+    "planned_at": "2026-10-14T08:50:00+08:00",
+    "actual_at": "2026-10-14T08:50:00.767294+08:00",
+    "drain": {
+      "seen": [],
+      "terminated": [],
+      "killed": []
+    },
+    "elapsed_seconds": 0.005487,
+    "freeze_seconds": 0.000299,
+    "test_override": false,
+    "event": "frozen",
+    "unit": "guard-model328-production-a93fa425.scope",
+    "epoch": 1791939000.767294,
+    "planned_thaw_at": "2026-10-14T09:35:00+08:00",
+    "pause_grace_seconds": 900
+  },
+  "thawTimer": {
+    "unit": "trading-thaw-guard-model328-production-a93fa425.timer",
+    "ActiveState": "active",
+    "NextElapseUSecRealtime": "Wed 2026-10-14 09:35:00 CST",
+    "LastTriggerUSec": "Tue 2026-10-13 09:35:00 CST"
+  },
+  "accepted_days": 271,
+  "full_period_completed": false
+}

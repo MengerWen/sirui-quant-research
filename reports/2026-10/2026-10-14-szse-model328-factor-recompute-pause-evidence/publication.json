@@ -1,0 +1,11 @@
+{
+  "schema": "szse-model328-pause-publication-v1",
+  "utc": "2026-10-14T01:50:34.972483+00:00",
+  "object": "sirui-wangly/wangly/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/pause-evidence/20261014T014137Z.json",
+  "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/pause-evidence/20261014T014137Z.json",
+  "hot_path": "/tmp/wangly-szse-model328-full-601d-20261012T1420Z/control/manual-pauses/20261014T014137Z.json",
+  "bytes": 50150,
+  "sha256": "e2fe545a57efd5ec8c863bda7e09c5033f61f8cdfac8d2edad81423387a9c49d",
+  "exact_readback": true,
+  "compute_units_absent": true
+}
