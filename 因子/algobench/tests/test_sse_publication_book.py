@@ -42,3 +42,12 @@ def test_auction_trade_reduces_both_published_orders():
         book.apply_source_event(event('order', order_id=oid, side=side, price_tick=price, qty=100))
     book.apply_source_event(event('trade', bid_id=1, ask_id=2, side='N', price_tick=25000, qty=100))
     assert book.depth('B') == book.depth('S') == ([], [])
+
+
+def test_cancellation_direction_uses_known_resting_identity_when_unspecified():
+    book = SSEPublicationBook()
+    book.apply_source_event(event('order', order_id=1, side='S', price_tick=25000, qty=100))
+    with pytest.raises(ValueError, match='matching published'):
+        book.apply_source_event(event('cancel', order_id=1, side='B', qty=50))
+    book.apply_source_event(event('cancel', order_id=1, side='N', qty=50))
+    assert book.depth('S') == ([25000], [50])

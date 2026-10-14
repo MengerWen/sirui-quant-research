@@ -24,7 +24,8 @@ class SSEPublicationBook(OrderBook):
         elif kind == 'cancel':
             oid = int(event.order_id)
             state = self.orders.get(oid)
-            if state is None or state.side != normalize_side(event.side):
+            side = str(event.side).upper()
+            if state is None or (side in ('B', 'S') and state.side != side):
                 raise ValueError('SSE cancellation has no matching published resting order')
             self.apply_cancel(oid, qty)
         elif kind == 'trade':
