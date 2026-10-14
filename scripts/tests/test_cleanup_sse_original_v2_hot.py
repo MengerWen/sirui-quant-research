@@ -1,0 +1,45 @@
+import importlib.util
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0,str(Path(__file__).parents[1]))
+spec=importlib.util.spec_from_file_location('sse_cleanup',Path(__file__).parents[1]/'cleanup_sse_original_v2_hot.py')
+cleanup=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cleanup)
+
+
+class SourceContract(unittest.TestCase):
+    def test_same_size_with_different_content_is_preserved(self):
+        row=dict(bytes=10,sha256='new')
+        self.assertIsNone(cleanup.source_for(row,[dict(path='/retained',bytes=10,sha256='old')]))
+
+    def test_digest_and_size_both_required(self):
+        source=dict(path='/retained',bytes=10,sha256='same')
+        self.assertIsNone(cleanup.source_for(dict(bytes=11,sha256='same'),[source]))
+        self.assertEqual(cleanup.source_for(dict(bytes=10,sha256='same'),[source]),source)
+
+    def test_failed_stage_blocks_cleanup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            (root/'final-resume-status.json').write_text(json.dumps(dict(current_stage='complete',stages=[dict(exit_code=1)])))
+            with patch.object(cleanup,'PERFORMANCE',root):
+                with self.assertRaisesRegex(ValueError,'not terminal'):
+                    cleanup.proof()
+
+    def test_incomplete_contract_coverage_blocks_cleanup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            (root/'evidence').mkdir()
+            (root/'final-resume-status.json').write_text(json.dumps(dict(current_stage='complete',stages=[dict(exit_code=0)])))
+            (root/'evidence/aggregate.json').write_text(json.dumps(dict(contracts=[{}]*24,forward=dict(days=[{}]*3))))
+            with patch.object(cleanup,'PERFORMANCE',root),patch.object(cleanup,'BASE',root):
+                with self.assertRaisesRegex(ValueError,'incomplete'):
+                    cleanup.proof()
+
+
+if __name__=='__main__':
+    unittest.main()

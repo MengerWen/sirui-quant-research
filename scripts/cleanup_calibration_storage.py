@@ -55,7 +55,7 @@ def checked_stat(path, root):
             "uid": s.st_uid, "dev": s.st_dev, "allocated_bytes": getattr(s, "st_blocks", 0) * 512}
 
 
-def no_references(paths):
+def no_references(paths, *, login_user="wangly"):
     paths = [str(p) for p in paths]
     errors, matches = [], []
     for proc in Path("/proc").iterdir():
@@ -86,7 +86,9 @@ def no_references(paths):
             manager = (comm == "systemd" and cmd.startswith("/usr/lib/systemd/systemd --user ")
                        and "init.scope" in cgroup and "PPid:\t1\n" in status)
             pam = comm == "(sd-pam)" and cmd.strip() == "(sd-pam)" and "init.scope" in cgroup
-            ssh = comm == "sshd-session" and cmd.strip() == "sshd-session: wangly@notty"
+            session = cmd.strip().removeprefix(f"sshd-session: {login_user}@")
+            ssh = (comm == "sshd-session" and cmd.strip().startswith(f"sshd-session: {login_user}@")
+                   and (session == "notty" or (session.startswith("pts/") and session[4:].isdigit())))
             if not (manager or pam or ssh) or any(path in cmd for path in paths):
                 errors.append(proc.name)
     if errors or matches:
