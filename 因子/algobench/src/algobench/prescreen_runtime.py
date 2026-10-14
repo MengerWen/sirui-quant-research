@@ -123,9 +123,9 @@ class ObjectPublication:
 
     def upload(self, source, target):
         attributes = f"uid={os.getuid()};gid={os.getgid()};mode={stat.S_IFREG | 0o600}"
-        with Path(source).open("rb") as stream:
-            result = subprocess.run([self.executable, "pipe", "--quiet", "--attr", attributes,
-                self.target(target)], stdin=stream, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        result = subprocess.run([self.executable, "cp", "--quiet", "--attr", attributes,
+            str(Path(source).absolute()), self.target(target)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if result.returncode:
             raise RuntimeError(f"object publication upload failed: {target}")
 

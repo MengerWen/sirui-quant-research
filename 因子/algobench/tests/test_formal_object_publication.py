@@ -9,6 +9,32 @@ import pytest
 from algobench.prescreen_runtime import ObjectPublication, publish_file
 
 
+@pytest.mark.parametrize("exit_code", [0, 1])
+def test_object_upload_passes_closed_file_and_account_attributes(tmp_path, monkeypatch, exit_code):
+    import algobench.prescreen_runtime as module
+    import stat
+    monkeypatch.setattr(module.os, "getuid", lambda: 1007, raising=False)
+    monkeypatch.setattr(module.os, "getgid", lambda: 1007, raising=False)
+    source = tmp_path / "local file.parquet"
+    source.write_bytes(b"immutable object")
+    publisher = ObjectPublication(str(tmp_path / "mount"), "company/bucket")
+    target = tmp_path / "mount/outputs/object.parquet"
+    def run(argv, **kwargs):
+        assert argv == ["mc", "cp", "--quiet", "--attr",
+                        f"uid=1007;gid=1007;mode={stat.S_IFREG | 0o600}",
+                        str(source.absolute()), "company/bucket/outputs/object.parquet"]
+        assert kwargs == {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+        assert source.read_bytes() == b"immutable object"
+        return subprocess.CompletedProcess(argv, exit_code)
+    monkeypatch.setattr(subprocess, "run", run)
+    if exit_code:
+        with pytest.raises(RuntimeError, match="upload failed"):
+            publisher.upload(source, target)
+    else:
+        publisher.upload(source, target)
+    assert source.read_bytes() == b"immutable object"
+
+
 @pytest.mark.parametrize("fault", [None, "hash", "limit", "readback"])
 def test_bounded_object_stage_keeps_only_complete_verified_bytes(tmp_path, monkeypatch, fault):
     data = bytes(range(256)) * 5000

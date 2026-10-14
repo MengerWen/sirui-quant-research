@@ -78,6 +78,8 @@
 
 NumPy 大数组分配直接复用[官方导入时配置](https://numpy.org/doc/stable/reference/global_state.html)，在业务入口首次导入 NumPy 前默认设置 `NUMPY_MADVISE_HUGEPAGE=0`，资源配置及基准启动记录绑定其实际值。r06 同一版本、同一关键股票的独立对照中，计算从 297.54 秒降至 201.28 秒，系统态 CPU 从 111.02 秒降至 14.53 秒，用户态 CPU 从 182.33 秒变为 183.37 秒。面板值、exactness、完整候选、replacement、calibration 及 label 边界证据一致，科学证据 SHA 为 `6ac7f066373240029a14c2753c0004feb09b0f83779f813d21b00211996686d7`。该证据支持本任务采用普通页分配；服务器全局内核策略不变。诊断记录位于服务器本任务目录的 `hugepage0-profile-summary.json` 和 `hugepage-profile-equivalence.json`，该单股诊断不计为完整日成绩。
 
+`ObjectPublication.upload` 面向已关闭、大小已知的本地派生文件，复用现有 mc 客户端的[文件复制接口](https://docs.min.io/aistor/reference/cli/mc-cp/)。同一份 645968 字节业务证据三次上传对照中，文件复制耗时 1.7514、0.8805、0.9816 秒，输入流上传为 1.2464、1.7124、1.6768 秒；完整 SHA 回读和 uid/gid/mode 元数据一致。上传直接交付文件路径，仍保留原有所有权属性、对象命名空间及失败后暂存合同，完整回读成功后才释放源文件。真实对照位于本任务服务器目录的 `object-upload-diagnostic.json`，端到端收益由下一完整日测量确认。
+
 1. 对当前完整日、关键股票和普通股票补齐函数级 CPU、等待及证据表解码诊断。先确认最重股票 pair 派生的真实成本，以及响应组件的 decode 成本来自原生 Parquet、列表展开还是逐股票转换。
 2. 优先减少这些路径中的重复轴准备、重复扫描、Python 分发和重复物化；完整精确算法、共享结果及现有公共内核继续复用。
 3. 同时评估持久证据的无损布局、暂存编码及日桶粒度。对于发布/验收重叠，先设计统一的 16 核与字节准入，并保留最后一个完整日提交点。
