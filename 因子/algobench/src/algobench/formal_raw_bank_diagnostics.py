@@ -9,22 +9,7 @@ import numpy as np
 import pandas as pd
 
 
-def _stock_audit_tables(table):
-    """Slice contiguous stock runs; preserve row order when a stock has multiple runs."""
-    import pyarrow as pa
-    codes = table["code"].combine_chunks().dictionary_encode()
-    if codes.null_count:
-        raise ValueError("order audit stock coverage contains a null code")
-    if not len(codes):
-        return
-    indices = codes.indices.to_numpy()
-    boundaries = np.r_[0, np.flatnonzero(indices[1:] != indices[:-1]) + 1, len(indices)]
-    ranges = {}
-    names = codes.dictionary.to_pylist()
-    for start, stop in zip(boundaries[:-1], boundaries[1:]):
-        ranges.setdefault(names[indices[start]], []).append(table.slice(int(start), int(stop-start)))
-    for code, pieces in ranges.items():
-        yield code, pieces[0] if len(pieces) == 1 else pa.concat_tables(pieces)
+from .arrow_stocks import stock_tables as _stock_audit_tables
 
 
 def _verify_order_audit_component(job):

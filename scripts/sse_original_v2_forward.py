@@ -1,11 +1,13 @@
 """Time-held-out SSE conditional forward matching in real pre-arrival books."""
 from __future__ import annotations
 import argparse
-from collections import Counter,deque
-from concurrent.futures import ProcessPoolExecutor
+import ast
+from collections import Counter
 import gzip
 import json
 import os
+import hashlib
+import inspect
 from pathlib import Path
 import time
 import numpy as np
@@ -14,8 +16,7 @@ import pyarrow as pa
 from sse_stage1_common import sha,write
 from sirui_trading_window import active_monotonic
 from sse_original_v2_inputs import ROOT,HOLDOUT_DATES,save_payload
-from sse_original_v2_replay import stage_inputs,stock_group
-from sse_original_v2_models import admitted_workers
+from sse_original_v2_replay import stage_inputs
 from algobench.paths import ensure_reuse_paths
 from algobench.sse_order_validation import forward_scenarios
 from algobench.sse_order_research import TYPES
@@ -102,43 +103,46 @@ def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=16,model_work=
     if os.name!='posix' or os.environ.get('USER')!='wenjie':raise RuntimeError('forward validation requires wenjie')
     root,work,model_work=Path(root),Path(work),Path(model_work);work.mkdir(parents=True,exist_ok=True)
     pa.set_cpu_count(1)
-    reader=stock_group
-    if filtered_local_pages:
-        from sse_original_v2_pages import stock_group as reader
+    from sse_original_v2_forward_arrow import prepare_inputs,run_stocks
     inputs=json.loads((root/'inputs.json').read_text())['days'];estimated=json.loads((model_work/'estimates.json').read_text())['days']
     summary=dict(schema='original-order-v2-conditional-forward-v1',statistics=['residual','residual_at_last','residual_beyond_last','exhausted_levels']+[f'consumed_rank_{j}' for j in range(1,11)],days=[],
                  interpretation='conditions on observed initial trades; checks matching compatibility, not independent validation of hidden attributes; unidentified types retain statistic bounds')
+    prior_summary=json.loads((work/'summary.json').read_text()) if (work/'summary.json').exists() else summary
+    summary['days']=list(prior_summary['days'])
     for day in dates:
         started=active_monotonic();entry=next(e for e in inputs if e['market']=='XSHG' and e['date']==day)
         models=[e for e in estimated if e['market']=='XSHG' and e['date']==day]
         if {e['alternative'] for e in models}!={'sse_only','szse_tail_reference'}:raise ValueError('both explicit SSE tail alternatives required')
         out=work/day;out.mkdir(parents=True,exist_ok=True);manifests,codes=stage_inputs(entry,out)
-        identity=__import__('hashlib').sha256(json.dumps(dict(input=entry,estimates=models,
-            runner=sha(Path(__file__)),local_reader=sha(Path(reader.__code__.co_filename)),matcher=sha(Path(forward_scenarios.__code__.co_filename))),sort_keys=True).encode()).hexdigest()
-        files={m['alternative']:sorted((model_work/'XSHG'/day/m['alternative']).glob('orders-*.parquet')) for m in models}
+        identity,compatible=forward_identities(entry,models)
         results=[]
-        compute_workers,resource_events=admitted_workers(max(1,workers-1),per_worker_bytes=1<<30,fixed_bytes=2<<30)
-        with ProcessPoolExecutor(max_workers=compute_workers) as pool:
-            for start in range(0,len(codes),32):
-                for tables,_ in reader(manifests,codes[start:start+32]):
-                    grouped=[{str(c):f for c,f in t.groupby('code',sort=False)} for t in tables]
-                    present=sorted(set().union(*(g.keys() for g in grouped)))
-                    estimates={}
-                    for alternative,pages in files.items():
-                        parts=[pd.read_parquet(p,columns=['code',*FIELDS],filters=[('code','in',present)]) for p in pages]
-                        frame=pd.concat(parts,ignore_index=True)
-                        estimates[alternative]={str(c):f.drop(columns='code') for c,f in frame.groupby('code',sort=False)}
-                    pending=deque();admitted=0
-                    for code in present:
-                        parts=tuple(g.get(code,t.iloc[:0].copy()) for g,t in zip(grouped,tables))
-                        selected={a:g.get(code,pd.DataFrame(columns=FIELDS)) for a,g in estimates.items()}
-                        size=2*(sum(int(f.memory_usage(index=True,deep=True).sum()) for f in parts)+
-                                sum(int(f.memory_usage(index=True,deep=True).sum()) for f in selected.values()))
-                        while pending and (len(pending)>=2*compute_workers or admitted+size>(1<<30)):
-                            future,n=pending.popleft();results.append(future.result());admitted-=n
-                        pending.append((pool.submit(forward_stock,(day,code,parts,selected,identity,str(out))),size));admitted+=size
-                    while pending:future,_=pending.popleft();results.append(future.result())
-                    if len(results)%100<32:print(json.dumps(dict(date=day,stocks=len(results))),flush=True)
+        for code in codes:
+            receipt=out/f'{code}.json'
+            if receipt.exists():
+                r=json.loads(receipt.read_text())
+                if r['input_sha256'] not in compatible or r['code']!=code or r['date']!=day:
+                    raise ValueError('forward matching checkpoint identity differs')
+                results.append(r)
+        closed={r['code'] for r in results}
+        previous=next((r for r in summary['days'] if r['date']==day),None)
+        if previous and closed==set(codes):
+            detail=out/'details.jsonl.gz'
+            saved=previous['private_details']
+            if not detail.exists() or sha(detail)!=saved['sha256'] or sha(Path(saved['path']))!=saved['sha256']:
+                raise ValueError('complete forward day detail checksum differs')
+            print(json.dumps(dict(date=day,reused_stocks=len(results),complete_day=True)),flush=True)
+            continue
+        files={m['alternative']:sorted((model_work/'XSHG'/day/m['alternative']).glob('orders-*.parquet')) for m in models}
+        reused=len(results)
+        remaining=[c for c in codes if c not in closed]
+        stocks,schemas,preparation=prepare_inputs(manifests,models,model_work,out/'shared-arrow',FIELDS,
+                                                workers=workers,selected_codes=remaining)
+        new,computation=run_stocks(day,remaining,stocks,schemas,identity,out,workers=workers)
+        results.extend(new)
+        results.sort(key=lambda r:r['code'])
+        compute_workers,resource_events=computation['workers'],computation['resource_admission']
+        write(out/'execution.json',dict(scientific_identity=identity,compatible_identities=sorted(compatible),
+            reused_stocks=reused,computed_stocks=len(new),preparation=preparation,computation=computation))
         totals={}
         for r in results:
             for key,s in r['stats'].items():
@@ -161,9 +165,40 @@ def run_forward(dates=HOLDOUT_DATES,*,root=ROOT,work=WORK,workers=16,model_work=
         record['private_details']=save_payload(detail,root/'forward'/day/detail.name,root)
         record['seconds']=active_monotonic()-started
         record['clock']='guard active clock; includes matching and persistence'
-        summary['days'].append(record);write(work/'summary.json',summary)
+        record['reused_stocks']=reused;record['computed_stocks']=len(new)
+        record['preparation_seconds']=preparation['seconds'];record['compute_seconds']=computation['seconds']
+        summary['days']=[r for r in summary['days'] if r['date']!=day]+[record]
+        summary['days'].sort(key=lambda r:r['date']);write(work/'summary.json',summary)
         print(json.dumps(dict(date=day,stocks=len(results),seconds=record['seconds'])),flush=True)
     return summary
+
+
+def scientific_contract():
+    ensure_reuse_paths()
+    import snapshot.events
+    import snapshot.sse_orderbook
+    bodies={f.__name__:ast.dump(ast.parse(inspect.getsource(f)),include_attributes=False)
+            for f in (empty_stat,forward_stock)}
+    bodies['fields']=FIELDS
+    return dict(kernel_sha256=hashlib.sha256(json.dumps(bodies,sort_keys=True).encode()).hexdigest(),
+        matcher_sha256=sha(Path(forward_scenarios.__code__.co_filename)),
+        events_sha256=sha(Path(snapshot.events.__file__)),book_sha256=sha(Path(snapshot.sse_orderbook.__file__)))
+
+
+def forward_identities(entry,models):
+    contract=scientific_contract()
+    identity=hashlib.sha256(json.dumps(dict(input=entry,estimates=models,contract=contract),sort_keys=True).encode()).hexdigest()
+    compatible={identity}
+    receipt=Path(__file__).resolve().parents[1]/'docs/sse-original-order-v2/forward-implementation-compatibility.json'
+    if receipt.exists():
+        proof=json.loads(receipt.read_text())
+        if proof['schema']!='sse-forward-execution-compatibility-v1':raise ValueError('forward compatibility schema differs')
+        for previous in proof['equivalences']:
+            if previous['contract']!=contract:continue
+            compatible.add(hashlib.sha256(json.dumps(dict(input=entry,estimates=models,
+                runner=previous['runner_sha256'],local_reader=previous['reader_sha256'],
+                matcher=previous['contract']['matcher_sha256']),sort_keys=True).encode()).hexdigest())
+    return identity,compatible
 
 
 if __name__=='__main__':
