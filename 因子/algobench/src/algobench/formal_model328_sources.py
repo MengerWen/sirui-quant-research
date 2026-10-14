@@ -15,7 +15,7 @@ import pandas as pd
 from .config import load_config
 from .formal_reference import load_formal_universe
 from .formal_model328_manifest import content_hash, source_columns
-from .formal_factor_resources import observe_scope_resources, SourceFailure, HotStagingMonitor
+from .formal_factor_resources import observe_scope_resources, SourceFailure, HotStagingMonitor, staging_bytes
 from .formal_factor_run_schedule import business_clock
 from .ml.artifacts import atomic_write_json, sha256_file
 from .paths import ensure_reuse_paths
@@ -76,7 +76,7 @@ def publish_source(store, day, source, attempt, panel, audit, acceptance, measur
     atomic_write_json(local / "telemetry.json", measured)
     atomic_write_json(local / "acceptance.json", acceptance)
     files = [local / name for name in ("factors.parquet", "audit.parquet", "telemetry.json", "acceptance.json")]
-    if sum(path.stat().st_size for path in store.hot_root.rglob("*") if path.is_file()) > resources["hot_derived_limit_bytes"]:
+    if staging_bytes(store.hot_root) > resources["hot_derived_limit_bytes"]:
         raise SourceFailure("model328 hot derived staging exceeds its verified byte limit", "guard")
     def publish(path):
         target = store.root / relative / path.name
@@ -239,11 +239,32 @@ class ModelSources:
         return publish_source(store, day, "old", attempt, panel, audit, acceptance,
                               json.loads((root / "result.json").read_text()), self.resources)
 
+    def shared_source_receipt(self, day, attempt, source, store):
+        key = day, attempt, source
+        pending = getattr(self, "pending_auxiliary", {})
+        if not hasattr(self, "auxiliary_publications"):
+            self.auxiliary_publications = {}
+        publications = self.auxiliary_publications
+        if key not in publications and key in pending:
+            workers = min(3, max(1, self.resources["scheduler"]["derived_publication_workers"] // 4))
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                for candidate in tuple(pending):
+                    if candidate[:2] != (day, attempt):
+                        continue
+                    payload = pending.pop(candidate)
+                    if store.load(day, candidate[2]) is not None:
+                        continue
+                    publications[candidate] = pool.submit(
+                        publish_source, store, day, candidate[2], attempt, *payload, self.resources
+                    )
+        future = publications.pop(key, None)
+        return future.result() if future is not None else None
+
     def cancel(self, side, day, attempt, store):
         self.begin(day)
-        shared = getattr(self, "pending_auxiliary", {}).pop((day, attempt, "cancel_" + side), None)
+        shared = self.shared_source_receipt(day, attempt, "cancel_" + side, store)
         if shared is not None:
-            return publish_source(store, day, "cancel_" + side, attempt, *shared, self.resources)
+            return shared
         key = day, attempt, side
         if key in self.pending_cancel:
             return self.pending_cancel.pop(key)
@@ -259,9 +280,9 @@ class ModelSources:
 
     def depth(self, day, attempt, store):
         self.begin(day)
-        shared = getattr(self, "pending_auxiliary", {}).pop((day, attempt, "depth"), None)
+        shared = self.shared_source_receipt(day, attempt, "depth", store)
         if shared is not None:
-            return publish_source(store, day, "depth", attempt, *shared, self.resources)
+            return shared
         from run_open5m_depth_match_panel import compute_factor_only_day
         panel, audit, acceptance, measured = compute_factor_only_day(day, self.codes(day), self.settings,
             store.hot_root / "depth24" / "scheduler" / day / attempt)

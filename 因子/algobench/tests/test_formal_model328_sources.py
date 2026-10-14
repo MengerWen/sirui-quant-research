@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 import time
+import threading
 
 import numpy as np
 import pandas as pd
@@ -35,6 +36,49 @@ def fixture(tmp_path, monkeypatch):
     instance.day_clocks = {DAY:time.perf_counter()}
     instance.codes = lambda day: ["000001", "000002"]
     return instance, store
+
+
+@pytest.mark.parametrize("failed", [None, "depth"])
+def test_shared_auxiliary_sources_publish_concurrently_and_keep_source_failures(tmp_path, monkeypatch, failed):
+    instance, store = fixture(tmp_path, monkeypatch)
+    instance.begin = lambda day: None
+    payloads = {source: (object(), object(), {}, {}) for source in ("cancel_buy", "cancel_sell", "depth")}
+    instance.pending_auxiliary = {(DAY, "first", source): payload for source, payload in payloads.items()}
+    barrier = threading.Barrier(3)
+    published = []
+    def publish(store, day, source, attempt, panel, audit, acceptance, measured, resources):
+        assert panel is payloads[source][0] and audit is payloads[source][1]
+        barrier.wait(timeout=10)
+        published.append(source)
+        if source == failed:
+            raise SourceFailure("depth publication failed", "date_local")
+        return dict(source=source, attempt=attempt)
+    monkeypatch.setattr(module, "publish_source", publish)
+    assert instance.cancel("buy", DAY, "first", store)["source"] == "cancel_buy"
+    assert instance.cancel("sell", DAY, "first", store)["source"] == "cancel_sell"
+    if failed:
+        with pytest.raises(SourceFailure, match="depth publication failed"):
+            instance.depth(DAY, "first", store)
+    else:
+        assert instance.depth(DAY, "first", store)["source"] == "depth"
+    assert sorted(published) == sorted(payloads)
+    assert not instance.pending_auxiliary and not instance.auxiliary_publications
+
+
+def test_shared_auxiliary_publication_preserves_accepted_sources(tmp_path, monkeypatch):
+    instance, store = fixture(tmp_path, monkeypatch)
+    instance.pending_auxiliary = {(DAY, "first", source): (object(), object(), {}, {})
+                                  for source in ("cancel_buy", "cancel_sell", "depth")}
+    monkeypatch.setattr(store, "load", lambda day, source: {} if source == "cancel_sell" else None)
+    published = []
+    def publish(*args):
+        published.append(args[2])
+        return dict(source=args[2])
+    monkeypatch.setattr(module, "publish_source", publish)
+    assert instance.shared_source_receipt(DAY, "first", "cancel_buy", store)["source"] == "cancel_buy"
+    assert instance.shared_source_receipt(DAY, "first", "depth", store)["source"] == "depth"
+    assert instance.shared_source_receipt(DAY, "first", "cancel_sell", store) is None
+    assert sorted(published) == ["cancel_buy", "depth"]
 
 
 def test_all_four_source_panels_merge_in_frozen_328_order_and_keep_nan(tmp_path, monkeypatch):
