@@ -44,6 +44,34 @@ def _load_script():
     return module
 
 
+def test_day_bucket_scientific_inventory_preserves_stock_content_across_storage_layouts(tmp_path):
+    from test_formal_day_buckets import _fragments
+    from algobench.formal_day_buckets import merge_day_fragments, formal_day_bucket_root
+    module = _load_script()
+    evidence = []
+    for count in (1, 2):
+        root, scratch = tmp_path / str(count), tmp_path / (str(count)+"-scratch")
+        fragments = [fragment for code in ("000001", "000002")
+            for fragment in _fragments(scratch, "scientific", code)]
+        merge_day_fragments(fragments, output_root=root, scratch_root=scratch,
+            date=DAY, bucket_count=count, window_token=WINDOW_TOKEN)
+        path = formal_day_bucket_root(root, DAY, window_token=WINDOW_TOKEN) / "manifest.json"
+        payload = json.loads(path.read_text())
+        artifact = module._artifact_evidence(root, date=DAY, window_token=WINDOW_TOKEN,
+            directory_names=("derived_day_buckets",), kind_tokens=("calibration",))
+        path.unlink()
+        direct = module._artifact_evidence(root, date=DAY, window_token=WINDOW_TOKEN,
+            directory_names=("derived_day_buckets",), kind_tokens=("calibration",),
+            explicit_manifests=(path,), manifest_reader=lambda requested: payload)
+        assert direct == artifact
+        evidence.append(direct)
+        payload["metadata"]["entries"]["calibration_sufficient"]["000001"]["logical_fingerprint"] = "changed"
+        assert module._artifact_evidence(root, date=DAY, window_token=WINDOW_TOKEN,
+            directory_names=("derived_day_buckets",), kind_tokens=("calibration",),
+            explicit_manifests=(path,), manifest_reader=lambda requested: payload) != direct
+    assert evidence[0] == evidence[1]
+
+
 def test_raw_bank_inventory_compares_all_registered_columns():
     module = _load_script()
     registry = REPO_ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml"

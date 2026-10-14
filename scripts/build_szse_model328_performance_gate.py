@@ -73,6 +73,19 @@ def scientific_audits(sample):
     receipts = {name: read_json(Path(sample["output_root"]) / "day_receipts" / sample["date"] / name / "receipt.json")
                 for name in SOURCES}
     old = receipts["old"]["artifacts"]
+    source_manifest = next(row for row in old if row["role"] == "manifest")
+    source_path = Path(source_manifest["path"])
+    source_digest = publisher.readback_sha256(source_path) if publisher else sha256_file(source_path)
+    if source_digest != source_manifest["sha256"]:
+        raise ValueError("scientific source manifest differs from accepted receipt")
+    accepted = read_json(source_path)["acceptance"]
+    bound_artifacts = {row["manifest"]["path"]: row["manifest"]["file_sha256"]
+        for row in accepted["order_audits"]}
+    def read_artifact(path):
+        digest = publisher.readback_sha256(path) if publisher else sha256_file(path)
+        if str(path) not in bound_artifacts or digest != bound_artifacts[str(path)]:
+            raise ValueError("scientific artifact manifest differs from accepted order-audit receipt")
+        return read_json(path)
     # Source root is explicit in the order-audit pointer, independent of panel layout.
     audit = pd.read_parquet(next(item["path"] for item in old if item["role"] == "audit"))
     old_root = Path(audit.acceptance_path.iloc[0]).parent
@@ -92,7 +105,7 @@ def scientific_audits(sample):
                 bound = {**bound, "manifest_reference": {**reference, "path": str(path)}}
             return resolve_day_manifest(bound)
         evidence = collect_evidence(old_root, date=sample["date"], window_token="win_0930_0935",
-                                    telemetry_record=record, manifest_reader=read_manifest)
+            telemetry_record=record, manifest_reader=read_manifest, artifact_manifest_reader=read_artifact)
     result = {key:evidence[key] for key in ("exactness", "candidate_hash", "replacement_ids", "calibration", "label_boundary_counts")}
     for name in SOURCES[1:]:
         frame = pd.read_parquet(next(item["path"] for item in receipts[name]["artifacts"] if item["role"] == "audit"))

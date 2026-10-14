@@ -176,6 +176,7 @@ def collect_evidence(
     excluded_specification_ids: set[str] | None = None,
     telemetry_record: Mapping[str, object] | None = None,
     manifest_reader=None,
+    artifact_manifest_reader=None,
 ) -> dict[str, object]:
     root = Path(output_root).expanduser().resolve()
     panel_path = formal_panel_shard_path(root, date, window_token=window_token)
@@ -216,6 +217,9 @@ def collect_evidence(
         window_token=window_token,
         directory_names=("calibration_pair_sufficient", "derived_day_buckets"),
         kind_tokens=("calibration",),
+        manifest_reader=artifact_manifest_reader,
+        explicit_manifests=(telemetry["derived_day_bucket_manifest"],)
+            if telemetry.get("derived_day_bucket_manifest") else (),
     )
     label_manifests = _label_manifest_payloads(root, date)
     return {
@@ -365,9 +369,12 @@ def _artifact_evidence(
     window_token: str,
     directory_names: Sequence[str],
     kind_tokens: Sequence[str],
+    manifest_reader=None,
+    explicit_manifests=(),
 ) -> dict[str, object]:
     rows: list[dict[str, object]] = []
-    for directory_name in directory_names:
+    paths = {Path(path) for path in explicit_manifests}
+    for directory_name in (() if manifest_reader is not None else directory_names):
         base = root / directory_name
         if not base.exists():
             continue
@@ -380,18 +387,29 @@ def _artifact_evidence(
                 and not any(token in relative for token in kind_tokens)
             ):
                 continue
-            payload = _json_object(path)
-            rows.append(
-                {
-                    "path": relative,
-                    "stable": _stable_artifact_payload(payload),
-                }
-            )
+            paths.add(path)
+    for path in sorted(paths):
+        relative = path.relative_to(root).as_posix()
+        if date not in relative or window_token not in relative:
+            raise ValueError("explicit artifact manifest differs from comparison scope")
+        payload = (manifest_reader or _json_object)(path)
+        rows.append({"path": relative, "stable": _stable_artifact_payload(payload)})
     return {"manifest_count": len(rows), "manifests": rows}
 
 
 def _stable_artifact_payload(value: object) -> object:
     if isinstance(value, Mapping):
+        from algobench.formal_day_buckets import DAY_BUCKET_SCHEMA_VERSION, restore_day_bucket_entry
+        metadata = value.get("metadata", {})
+        if value.get("artifact_schema_version") == DAY_BUCKET_SCHEMA_VERSION and "entries" in metadata:
+            entries = {kind: {code: _stable_artifact_payload(restore_day_bucket_entry(metadata, entry))
+                for code, entry in sorted(stocks.items())} for kind, stocks in sorted(metadata["entries"].items())}
+            rows = sum(entry["row_count"] for stocks in entries.values() for entry in stocks.values())
+            if rows != sum(component["row_count"] for component in value["components"]):
+                raise ValueError("comparison day bucket row count differs from stock entries")
+            return dict(artifact_schema_version=DAY_BUCKET_SCHEMA_VERSION, row_count=rows,
+                metadata=_stable_artifact_payload({key:item for key,item in metadata.items() if key != "entries"}),
+                entries=entries)
         return {
             str(key): _stable_artifact_payload(item)
             for key, item in sorted(value.items())
