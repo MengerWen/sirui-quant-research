@@ -13,6 +13,14 @@ spec.loader.exec_module(cleanup)
 
 
 class SourceContract(unittest.TestCase):
+    def test_unreadable_persistent_source_is_excluded_from_deletion(self):
+        source=dict(path='/home/wenjie/hdd-store/outputs/sirui/run/result',bytes=10,sha256='same')
+        with patch.object(cleanup,'checked_stat',side_effect=PermissionError('unreadable')):
+            available,unavailable=cleanup.available_sources([source])
+        self.assertEqual(available,[])
+        self.assertEqual(unavailable[0]['path'],source['path'])
+        self.assertEqual(unavailable[0]['error'],'PermissionError')
+
     def test_input_alias_requires_the_exact_recorded_target(self):
         p=cleanup.BASE/'snapshot-publication-audit/2026-06-30/input'
         self.assertTrue(cleanup.source_link(p,cleanup.BASE/'snapshot-audit/2026-06-30/input'))

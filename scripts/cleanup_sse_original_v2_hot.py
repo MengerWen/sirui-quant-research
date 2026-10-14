@@ -74,6 +74,18 @@ def verify_source(row):
         raise ValueError('persistent counterpart changed')
 
 
+def available_sources(rows):
+    available, unavailable = [], []
+    for row in rows:
+        try:
+            checked_stat(row['path'],Path('/home/wenjie/hdd-store/outputs/sirui'))
+        except (PermissionError,FileNotFoundError,ValueError) as error:
+            unavailable.append(dict(row,error=type(error).__name__))
+        else:
+            available.append(row)
+    return available,unavailable
+
+
 def pool_map(function, rows):
     with ThreadPoolExecutor(max_workers=8) as pool:
         return list(pool.map(function, rows))
@@ -138,7 +150,8 @@ def plan():
         raise ValueError('cleanup requires a fresh output directory')
     idle()
     terminal = proof()
-    sources = source_index()
+    sources,unavailable = available_sources(source_index())
+    print(json.dumps(dict(available_sources=len(sources),preserved_unreadable_sources=len(unavailable))),flush=True)
     sizes = {r['bytes'] for r in sources}
     candidates, diagnostics, kept, links = [], [], Counter(), []
     for root in HOT:
@@ -192,10 +205,12 @@ def plan():
             raise ValueError('Arrow derivative does not match its receipt')
         return row
     hashed = pool_map(hash_row,candidates)
+    print(json.dumps(dict(hashed_hot_files=len(candidates))),flush=True)
     rejected = [r for r,h in zip(candidates,hashed,strict=True) if h is None]
     targets = [r for r in hashed if r is not None]
     retained = {r['retained_source']['path']:r['retained_source'] for r in targets if 'retained_source' in r}
     pool_map(verify_source,retained.values())
+    print(json.dumps(dict(verified_persistent_sources=len(retained))),flush=True)
     diagnostics = pool_map(hash_row, diagnostics)
     recipe_files = {r['recipe_path'] for r in targets if r['kind']=='rebuildable_arrow'}
     for p in sorted(recipe_files):
@@ -207,6 +222,7 @@ def plan():
                   terminal=terminal,cleanup_revision=subprocess.check_output(['git','-C',str(REPO),'rev-parse','HEAD'],text=True).strip(),
                   targets=targets,diagnostics=diagnostics,retained_sources=list(retained.values()),
                   preserved_input_aliases=links,
+                  preserved_unreadable_sources=unavailable,
                   kept_bytes=dict(kept),unique_parquet_files=len(rejected),unique_parquet_bytes=sum(r['bytes'] for r in rejected),
                   before={str(r):sum(p.stat().st_size for p in r.rglob('*') if p.is_file()) for r in HOT})
     write_json(OUT/'plan.json',record)
