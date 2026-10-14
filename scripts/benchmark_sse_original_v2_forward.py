@@ -58,7 +58,7 @@ def run(day,workers,backend,stocks,output,*,profile=False):
     output.parent.mkdir(parents=True,exist_ok=True)
     work=output.with_suffix('')
     if work.exists():raise ValueError('benchmark output must be fresh to compute every selected stock')
-    reference={p.stem:json.loads(p.read_text()) for p in (BASE/'forward'/day).glob('*.json')}
+    reference={p.stem:json.loads(p.read_text()) for p in (BASE/'forward'/day).glob('[0-9]*.json')}
     names=sorted(reference)
     if len(names)<stocks:raise ValueError('insufficient complete golden stock results')
     # Even spacing includes both main-board and STAR stocks without choosing fast receipts.

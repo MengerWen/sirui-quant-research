@@ -177,12 +177,15 @@ def scientific_contract():
     ensure_reuse_paths()
     import snapshot.events
     import snapshot.sse_orderbook
+    import snapshot.orderbook
+    import algobench.sse_order_research
     bodies={f.__name__:canonical_ast(ast.parse(inspect.getsource(f)))
             for f in (empty_stat,forward_stock)}
     bodies['fields']=FIELDS
     return dict(kernel_sha256=hashlib.sha256(json.dumps(bodies,sort_keys=True).encode()).hexdigest(),
         matcher_sha256=sha(Path(forward_scenarios.__code__.co_filename)),
-        events_sha256=sha(Path(snapshot.events.__file__)),book_sha256=sha(Path(snapshot.sse_orderbook.__file__)))
+        events_sha256=sha(Path(snapshot.events.__file__)),book_sha256=sha(Path(snapshot.sse_orderbook.__file__)),
+        base_book_sha256=sha(Path(snapshot.orderbook.__file__)),types_sha256=sha(Path(algobench.sse_order_research.__file__)))
 
 
 def canonical_ast(node):
