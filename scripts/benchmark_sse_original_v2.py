@@ -26,7 +26,7 @@ import pyarrow.parquet as pq
 REPO=Path(__file__).resolve().parents[1]
 SOURCE=REPO/'因子/algobench/src'
 sys.path.insert(0,str(SOURCE))
-from algobench.sse_original_v2 import OriginalV2
+from algobench.sse_original_v2 import OriginalV2,write_order_page
 from algobench.sse_order_validation import score_estimates
 from algobench.sse_order_research import FEATURES
 from algobench.sse_censored_tick_model import likelihood_gradient
@@ -146,7 +146,7 @@ def run(args):
             actual,scoring=measure(lambda:score_estimates(estimated,current));assert_scores(scores,actual)
             target=Path(args.output).with_name(f'page-{workers}-{repeat}.parquet')
             def persist():
-                estimated.to_parquet(target,index=False,compression='zstd')
+                write_order_page(estimated,target)
                 with target.open('rb') as stream:digest=hashlib.file_digest(stream,'sha256').hexdigest()
                 loaded=pd.read_parquet(target);assert_frames(estimated,loaded);return digest
             digest,publication=measure(persist)

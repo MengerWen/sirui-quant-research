@@ -20,3 +20,14 @@ def test_draw_comparison_preserves_values_across_parquet_lists_and_arrays(tmp_pa
     actual.at[0,'sample_quantity']=[101,200]
     with pytest.raises(AssertionError,match='discrete list values differ'):
         module.assert_frames(expected,actual)
+
+
+def test_columnar_draws_use_portable_parquet_list_metadata(tmp_path):
+    import numpy as np
+    import pyarrow as pa
+    from algobench.sse_original_v2 import write_order_page
+    module=benchmark();array=pa.FixedSizeListArray.from_arrays(pa.array(np.arange(40)),20)
+    current=pd.DataFrame(dict(order_id=[1,2],samples=pd.Series(array,dtype=pd.ArrowDtype(array.type))))
+    expected=pd.DataFrame(dict(order_id=[1,2],samples=[list(range(20)),list(range(20,40))]))
+    path=tmp_path/'orders.parquet';write_order_page(current,path)
+    module.assert_frames(expected,pd.read_parquet(path))

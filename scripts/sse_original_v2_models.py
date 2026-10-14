@@ -20,7 +20,7 @@ from algobench.sse_order_research import FEATURES
 from algobench.sse_original_order_rules import rule_identity
 from algobench.sse_censored_tick_model import fit_tick_hazard
 from algobench.sse_hidden_remainder_model import fit_hidden_remainder,groups
-from algobench.sse_original_v2 import OriginalV2,SEED
+from algobench.sse_original_v2 import OriginalV2,SEED,write_order_page
 from algobench.sse_order_validation import score_estimates,scoring_frame,SCORING_COLUMNS
 from algobench.runtime_resources import resource_snapshot,StageAdmission,GIB
 
@@ -267,7 +267,7 @@ def verified_complete_estimate(prior,record,identity,out):
 
 def publish_estimate_page(estimated,local,target,root,input_sha256,identity):
     started=active_monotonic()
-    estimated[output_columns(estimated)].to_parquet(local,index=False,compression='zstd')
+    write_order_page(estimated[output_columns(estimated)],local)
     payload=save_payload(local,target,root)
     write(Path(local).with_suffix('.receipt.json'),dict(input_sha256=input_sha256,identity=identity,payload_sha256=payload['sha256']))
     return payload,active_monotonic()-started

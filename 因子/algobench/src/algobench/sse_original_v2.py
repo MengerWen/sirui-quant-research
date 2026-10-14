@@ -14,6 +14,24 @@ SEED=20261013
 M=20
 
 
+def write_order_page(frame,path):
+    """订单页使用通用列表及对象元数据，兼容既有 pandas 读取器。"""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    table=pa.Table.from_pandas(frame,preserve_index=False)
+    metadata=dict(table.schema.metadata or {})
+    pandas_metadata=json.loads(metadata[b'pandas'])
+    for index,field in enumerate(table.schema):
+        if not pa.types.is_fixed_size_list(field.type):continue
+        value_type=pa.int64() if pa.types.is_integer(field.type.value_type) else field.type.value_type
+        target=pa.list_(value_type)
+        table=table.set_column(index,field.with_type(target),table.column(index).cast(target))
+        column=next(c for c in pandas_metadata['columns'] if c['field_name']==field.name)
+        column.update(pandas_type='list',numpy_type='object',metadata=None)
+    metadata[b'pandas']=json.dumps(pandas_metadata).encode()
+    pq.write_table(table.replace_schema_metadata(metadata),path,compression='zstd')
+
+
 def keyed_uniform(frame,seed=SEED,m=M):
     """Per-identity counter draws do not depend on batching or worker order."""
     def mix(x):
