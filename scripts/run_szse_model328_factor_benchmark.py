@@ -50,6 +50,7 @@ def run(args):
     header = dict(schema_version="szse-model328-benchmark-startup-v1", identity=identity, dates=[args.date],
         attempt=args.attempt, role=args.role, fresh_process=True, process_pid=os.getpid(),
         cache_identity=cache_identity(), profile_instrumented=False, source_reuse=False, precomputed_inputs=False,
+        numpy_allocation_environment={"NUMPY_MADVISE_HUGEPAGE": os.environ["NUMPY_MADVISE_HUGEPAGE"]},
         output_root=str(args.output_root), scratch_root=str(args.scratch_root), hot_root=str(args.hot_root))
     store.write_json("run_identity.json", identity)
     store.write_json("benchmark_startup.json", header)

@@ -2,12 +2,14 @@
 """Run the four-source SZSE model factor bank under its production gates."""
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+os.environ.setdefault("NUMPY_MADVISE_HUGEPAGE", "0")
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 from algobench.formal_factor_run_schedule import ReceiptStore, FactorController, SOURCES, ordered_dates, load_priority_dates, performance_required
 from algobench.formal_model328_manifest import content_hash, load_feature_manifest
@@ -21,6 +23,9 @@ def build_run_identity(preflight, manifest, priority, benchmark, resources, revi
         raise ValueError("complete read-only input preflight is required")
     if preflight.get("revision") != revision:
         raise ValueError("input preflight belongs to a different deployed revision")
+    hugepage = resources.get("numpy_madvise_hugepage", False)
+    if type(hugepage) is not bool or os.environ.get("NUMPY_MADVISE_HUGEPAGE") != str(int(hugepage)):
+        raise ValueError("model328 NumPy allocation policy differs from its resource configuration")
     if preflight.get("content_sha256") != content_hash({k: v for k, v in preflight.items() if k != "content_sha256"}):
         raise ValueError("input preflight content hash differs")
     canonical = preflight["dates"]

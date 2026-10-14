@@ -1,5 +1,8 @@
 from copy import deepcopy
 import json
+import os
+import subprocess
+import sys
 from itertools import count
 from pathlib import Path
 
@@ -8,6 +11,35 @@ import pytest
 from algobench.formal_factor_run_schedule import ReceiptStore, FactorController, SOURCES, validate_performance_gate
 from algobench.formal_model328_manifest import OLD_REGISTRY, load_feature_manifest, source_columns, content_hash
 from algobench.ml.artifacts import sha256_file
+
+
+@pytest.mark.parametrize("entry", ["run_szse_model328_factor_recompute", "run_szse_model328_factor_benchmark"])
+@pytest.mark.parametrize("override", [None, "1"])
+def test_fresh_business_entry_configures_numpy_before_import(entry, override):
+    scripts = Path(__file__).resolve().parents[3] / "scripts"
+    environment = dict(os.environ)
+    environment.pop("NUMPY_MADVISE_HUGEPAGE", None)
+    if override is not None:
+        environment["NUMPY_MADVISE_HUGEPAGE"] = override
+    code = (f"import sys; sys.path.insert(0, {str(scripts)!r}); import {entry}; "
+            "import numpy, os, json; print(json.dumps([os.environ['NUMPY_MADVISE_HUGEPAGE'], "
+            "numpy._core.multiarray._get_madvise_hugepage()]))")
+    completed = subprocess.run([sys.executable, "-c", code], env=environment, text=True,
+                               capture_output=True, check=True, timeout=30)
+    assert json.loads(completed.stdout) == [override or "0", override == "1" and sys.platform.startswith("linux")]
+
+
+@pytest.mark.parametrize("policy", [True, "0", None])
+def test_business_identity_rejects_numpy_allocation_policy_mismatch(monkeypatch, policy):
+    import importlib.util
+    path = Path(__file__).resolve().parents[3] / "scripts/run_szse_model328_factor_recompute.py"
+    spec = importlib.util.spec_from_file_location("model328_memory_runner", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setenv("NUMPY_MADVISE_HUGEPAGE", "0")
+    with pytest.raises(ValueError, match="allocation policy"):
+        module.build_run_identity(dict(status="accepted", l2_sql_calls=0, scoring_calls=0, revision="same"),
+                                  {}, [], {}, {"numpy_madvise_hugepage": policy}, "same")
 
 
 def test_total_startup_rejects_a_preflight_from_another_revision():

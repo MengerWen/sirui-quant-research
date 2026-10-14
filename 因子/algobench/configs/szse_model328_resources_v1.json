@@ -2,6 +2,7 @@
   "schema_version": "szse-model328-resources-v1",
   "cpu_cores": 16,
   "memory_gib": 100,
+  "numpy_madvise_hugepage": false,
   "scheduler": {
     "extract_workers": 1,
     "compute_workers": 12,
