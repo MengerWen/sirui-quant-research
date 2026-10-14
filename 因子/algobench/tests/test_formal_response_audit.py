@@ -96,6 +96,26 @@ def test_response_winners_roundtrip_and_corruption(tmp_path):
         verify_response_winners(recovered, summary)
 
 
+@pytest.mark.parametrize("empty", [False, True])
+def test_stock_response_audit_groups_only_observed_dictionary_specs(empty):
+    from algobench.formal_exactness import canonical_table_frame
+    from algobench.formal_response_templates import RESPONSE_TEMPLATE_SPECS
+    frame, _ = example()
+    if empty:
+        frame = frame.iloc[:0]
+    expected = response_winner_summary(frame, 1., 10.)
+    table = pa.Table.from_pandas(frame, preserve_index=False).replace_schema_metadata(None)
+    actual_ids = list(dict.fromkeys(frame.factor_id))
+    unused = next(spec.factor_id for spec in RESPONSE_TEMPLATE_SPECS if spec.factor_id not in actual_ids)
+    dictionary = [unused, *actual_ids]
+    codes = pa.array([dictionary.index(value) for value in frame.factor_id], type=pa.int32())
+    column = table.column_names.index("factor_id")
+    table = table.set_column(column, "factor_id", pa.DictionaryArray.from_arrays(codes, pa.array(dictionary)))
+    recovered = canonical_table_frame(table, arrow_strings=True, arrow_int64_lists=True)
+    verify_response_winners(recovered, expected)
+    assert response_winner_summary(recovered, 1., 10.) == expected
+
+
 def test_prepared_response_audit_preserves_summary_publication_and_snapshot(tmp_path):
     from algobench.formal_response_audit import prepare_response_winner_audit
     from algobench.formal_derived_fragments import write_raw_bank_audit_fragments, read_derived_fragment

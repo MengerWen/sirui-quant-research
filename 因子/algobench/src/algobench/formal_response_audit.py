@@ -235,9 +235,9 @@ def prepare_response_winner_audit(frame, theta_wall_seconds, theta_events, *, da
 
 
 def _response_winner_summary(frame, theta_wall_seconds, theta_events, identity):
-    counts = frame.groupby("factor_id", sort=True).size().to_dict()
+    counts = frame.groupby("factor_id", sort=True, observed=True).size().to_dict()
     summary = dict(schema_version="response_template_winners_v1", order_count=len(frame),
-        nonzero_order_count={key: int(value) for key, value in counts.items()},
+        nonzero_order_count={key: int(value) for key, value in counts.items() if value > 0},
         theta_wall_seconds=float(theta_wall_seconds), theta_events=float(theta_events),
         tie_order=["score_desc", "event_seq_desc", "action_seq_asc", "action_order_id_asc"],
         identity=identity)
@@ -248,7 +248,8 @@ def _response_winner_summary(frame, theta_wall_seconds, theta_events, identity):
     numeric = frame[["factor_id", "side_code", *summary_columns]]
     summary["by_factor_side"] = [dict(factor_id=factor, side_code=int(side), order_count=len(rows),
         **{name: value_summary(rows[name]) for name in summary_columns})
-        for (factor, side), rows in numeric.groupby(["factor_id", "side_code"], sort=True)]
+        for (factor, side), rows in numeric.groupby(["factor_id", "side_code"], sort=True, observed=True)
+        if len(rows)]
     replacement = frame.loc[frame.action_kind.eq("replace"), [
         "residual_log_quantity_distance", "symmetric_quantity_distance"]]
     summary["quantity_gate_unverifiable"] = int((~np.isfinite(replacement.to_numpy()).all(axis=1)).sum())
@@ -268,7 +269,9 @@ def verify_response_winners(frame, summary, *, verify_identity=True):
         return
     valid_specs = {spec.factor_id: spec for spec in RESPONSE_TEMPLATE_SPECS}
     specifications = frame[["factor_id", "specification_id", "event_predicate_id", "response_registry_hash"]]
-    for factor_id, rows in specifications.groupby("factor_id", sort=False):
+    for factor_id, rows in specifications.groupby("factor_id", sort=False, observed=True):
+        if rows.empty:
+            continue
         spec = valid_specs[factor_id]
         if (len(rows) != summary["nonzero_order_count"][factor_id]
             or not rows.specification_id.eq(spec.specification_id).all()
