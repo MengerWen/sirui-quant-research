@@ -143,7 +143,6 @@ class ModelSources:
     def old(self, day, attempt, store):
         self.begin(day)
         import run_open5m_raw_bank as old_runner
-        from build_open5m_raw_bank_acceptance import build as accept_old
         root = store.root / "old256" / "runs" / day / attempt
         hot = store.hot_root / "old256" / "runs" / day / attempt
         scheduler = self.resources["scheduler"]
@@ -219,6 +218,26 @@ class ModelSources:
                 measured["shared_raw_extraction"] = True
                 auxiliary["depth"] = (panel, audit, accepted, measured)
         old_runner.main(argv, scheduler_factory=scheduler_factory, day_finalizer=finalize_auxiliary)
+        return self.publish_shared_day(day, attempt, store, auxiliary, root, hot)
+
+    def publish_shared_day(self, day, attempt, store, auxiliary, root, hot):
+        if not hasattr(self, "pending_auxiliary"):
+            self.pending_auxiliary = {}
+        for source, payload in auxiliary.items():
+            self.pending_auxiliary[(day, attempt, source)] = payload
+        scheduler = self.resources["scheduler"]
+        audit_workers = self.resources.get("order_audit_workers", min(4, scheduler["compute_workers"]))
+        available = self.resources["cpu_cores"] - audit_workers - 1
+        sources = min(3, scheduler["derived_publication_workers"], available)
+        file_workers = max(1, min(4, scheduler["derived_publication_workers"] // sources, available // sources))
+        publication_resources = {**self.resources, "scheduler": {**scheduler, "derived_publication_workers": file_workers}}
+        with ThreadPoolExecutor(max_workers=sources) as pool:
+            self.submit_shared_sources(pool, day, attempt, store, publication_resources)
+            return self.publish_accepted_old(day, attempt, store, root, hot)
+
+    def publish_accepted_old(self, day, attempt, store, root, hot):
+        from build_open5m_raw_bank_acceptance import build as accept_old
+        scheduler = self.resources["scheduler"]
         acceptance = accept_old(root, active_scope_resources=observe_scope_resources(),
             audit_workers=self.resources.get("order_audit_workers", min(4, scheduler["compute_workers"])),
             object_publication=store.publisher,
@@ -232,12 +251,22 @@ class ModelSources:
         acceptance_hash = sha256_file(root / "FACTOR_BANK_RESULT.json")
         audit = pd.DataFrame([dict(date=day, code=code, acceptance_path=str(root / "FACTOR_BANK_RESULT.json"),
                                   acceptance_sha256=acceptance_hash) for code in panel.code])
-        if not hasattr(self, "pending_auxiliary"):
-            self.pending_auxiliary = {}
-        for source, payload in auxiliary.items():
-            self.pending_auxiliary[(day, attempt, source)] = payload
         return publish_source(store, day, "old", attempt, panel, audit, acceptance,
                               json.loads((root / "result.json").read_text()), self.resources)
+
+    def submit_shared_sources(self, pool, day, attempt, store, resources):
+        pending = getattr(self, "pending_auxiliary", {})
+        if not hasattr(self, "auxiliary_publications"):
+            self.auxiliary_publications = {}
+        for candidate in tuple(pending):
+            if candidate[:2] != (day, attempt):
+                continue
+            payload = pending.pop(candidate)
+            if store.load(day, candidate[2]) is not None:
+                continue
+            self.auxiliary_publications[candidate] = pool.submit(
+                publish_source, store, day, candidate[2], attempt, *payload, resources
+            )
 
     def shared_source_receipt(self, day, attempt, source, store):
         key = day, attempt, source
@@ -248,15 +277,7 @@ class ModelSources:
         if key not in publications and key in pending:
             workers = min(3, max(1, self.resources["scheduler"]["derived_publication_workers"] // 4))
             with ThreadPoolExecutor(max_workers=workers) as pool:
-                for candidate in tuple(pending):
-                    if candidate[:2] != (day, attempt):
-                        continue
-                    payload = pending.pop(candidate)
-                    if store.load(day, candidate[2]) is not None:
-                        continue
-                    publications[candidate] = pool.submit(
-                        publish_source, store, day, candidate[2], attempt, *payload, self.resources
-                    )
+                self.submit_shared_sources(pool, day, attempt, store, self.resources)
         future = publications.pop(key, None)
         return future.result() if future is not None else None
 

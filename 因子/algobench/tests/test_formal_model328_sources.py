@@ -81,6 +81,36 @@ def test_shared_auxiliary_publication_preserves_accepted_sources(tmp_path, monke
     assert sorted(published) == ["cancel_buy", "depth"]
 
 
+@pytest.mark.parametrize("failed", [None, "depth"])
+def test_auxiliary_publication_overlaps_old_acceptance_with_bounded_file_workers(tmp_path, monkeypatch, failed):
+    instance, store = fixture(tmp_path, monkeypatch)
+    auxiliary = {source: (object(), object(), {}, {}) for source in ("cancel_buy", "cancel_sell", "depth")}
+    barrier = threading.Barrier(4)
+    workers = []
+    def publish(store, day, source, attempt, *payload):
+        workers.append(payload[-1]["scheduler"]["derived_publication_workers"])
+        barrier.wait(timeout=10)
+        if source == failed:
+            raise SourceFailure("depth publication failed", "date_local")
+        return dict(source=source)
+    def accept_old(*args):
+        barrier.wait(timeout=10)
+        return dict(source="old")
+    monkeypatch.setattr(module, "publish_source", publish)
+    monkeypatch.setattr(instance, "publish_accepted_old", accept_old)
+    result = instance.publish_shared_day(DAY, "first", store, auxiliary, tmp_path / "old", tmp_path / "old-hot")
+    assert result == dict(source="old")
+    assert workers == [1, 1, 1]
+    assert sum(workers) + instance.resources["order_audit_workers"] + 1 <= instance.resources["cpu_cores"]
+    assert instance.shared_source_receipt(DAY, "first", "cancel_buy", store)["source"] == "cancel_buy"
+    assert instance.shared_source_receipt(DAY, "first", "cancel_sell", store)["source"] == "cancel_sell"
+    if failed:
+        with pytest.raises(SourceFailure, match="depth publication failed"):
+            instance.shared_source_receipt(DAY, "first", "depth", store)
+    else:
+        assert instance.shared_source_receipt(DAY, "first", "depth", store)["source"] == "depth"
+
+
 def test_all_four_source_panels_merge_in_frozen_328_order_and_keep_nan(tmp_path, monkeypatch):
     instance, store = fixture(tmp_path, monkeypatch)
     expected = []
