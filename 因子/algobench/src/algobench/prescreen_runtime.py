@@ -98,7 +98,7 @@ class ObjectPublication:
             raise
         return size
 
-    def read_json(self, path, *, optional=False):
+    def read_json(self, path, *, optional=False, with_sha256=False):
         """Read small control records directly, independent of mount caching."""
         result = subprocess.run([self.executable, "cat", self.target(path)], stdout=subprocess.PIPE,
                                 stderr=subprocess.DEVNULL)
@@ -121,7 +121,8 @@ class ObjectPublication:
                 if listing.returncode == 0 and not listing.stdout.strip():
                     return None
             raise RuntimeError(f"object control-record readback failed: {path}")
-        return json.loads(result.stdout)
+        value = json.loads(result.stdout)
+        return (value, hashlib.sha256(result.stdout).hexdigest()) if with_sha256 else value
 
     def upload(self, source, target):
         attributes = f"uid={os.getuid()};gid={os.getgid()};mode={stat.S_IFREG | 0o600}"

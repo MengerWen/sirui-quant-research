@@ -29,6 +29,28 @@ def test_stock_audit_slices_preserve_order_across_interleaved_arrow_chunks():
         list(_stock_audit_tables(pa.table(dict(code=[None], order_id=[1]))))
 
 
+def test_completed_order_audit_uses_authoritative_object_binding(tmp_path):
+    from algobench.formal_raw_bank_diagnostics import validate_order_audit_verification, order_audit_evidence_identity
+    from algobench.formal_day_buckets import formal_day_bucket_root
+    manifest = dict(date="2025-11-18", factor_window_token="win_0930_0935", stock_proxy_bank_telemetry=[])
+    root = tmp_path / "unseen/output"
+    path = formal_day_bucket_root(root, manifest["date"], window_token=manifest["factor_window_token"]) / "manifest.json"
+    counts = dict.fromkeys(("raw_consensus_orders", "f63_scale_comparison", "response_template_winners", "f40_matching_edges"), 0)
+    verification = dict(date=manifest["date"], evidence_sha256=order_audit_evidence_identity(manifest),
+        row_counts=counts, manifest=dict(path=str(path), file_sha256="a" * 64))
+    calls = []
+    class Publisher:
+        def read_json(self, target, *, with_sha256):
+            assert target == path
+            assert with_sha256
+            calls.append("read_json")
+            return dict(metadata=dict(entries={kind: {} for kind in counts})), "a" * 64
+    assert validate_order_audit_verification(root, manifest, verification, object_publication=Publisher()) is verification
+    assert calls == ["read_json"] and not root.exists()
+    with pytest.raises(ValueError, match="completed order audit verification differs"):
+        validate_order_audit_verification(root, manifest, {**verification, "manifest": {}}, object_publication=Publisher())
+
+
 def example():
     audit = maximum_audit(np.arange(3), ["a", "b"],
         dict(a=[.5, 0, np.nan], b=[.5, .2, np.nan]),

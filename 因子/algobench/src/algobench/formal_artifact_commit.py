@@ -230,13 +230,16 @@ def resolve_artifact_components(
     expected_artifact_schema: str | None = None,
     legacy_components: Mapping[str, str] | None = None,
     object_publication=None,
+    manifest_snapshot: Mapping[str, object] | None = None,
 ) -> Mapping[str, Path]:
     direct = object_publication is not None
     source = Path(os.path.abspath(Path(root).expanduser())) if direct else Path(root).expanduser().resolve()
-    if not direct and source.is_file():
+    if manifest_snapshot is not None and (not isinstance(manifest_snapshot, Mapping) or legacy_components is not None):
+        raise ValueError("artifact manifest snapshot requires a mapping without legacy components")
+    if manifest_snapshot is None and not direct and source.is_file():
         return {"data": source}
     manifest_path = source / "manifest.json"
-    if not direct and not manifest_path.is_file() and legacy_components is not None:
+    if manifest_snapshot is None and not direct and not manifest_path.is_file() and legacy_components is not None:
         resolved: dict[str, Path] = {}
         for name, relative_text in legacy_components.items():
             if not name:
@@ -251,7 +254,7 @@ def resolve_artifact_components(
             resolved[str(name)] = path
         return resolved
 
-    payload = _read_manifest(source, object_publication=object_publication)
+    payload = manifest_snapshot if manifest_snapshot is not None else _read_manifest(source, object_publication=object_publication)
     if payload.get("commit_schema_version") != COMMIT_SCHEMA_VERSION:
         raise ValueError("unsupported artifact commit schema")
     artifact_schema = payload.get("artifact_schema_version")

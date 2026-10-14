@@ -20,7 +20,7 @@ from algobench.paths import intraday_label_shard_path, intraday_label_shard_mani
 from algobench.formal_exactness import identities_sha256
 from algobench.formal_day_buckets import day_bucket_committed
 from algobench.formal_derived_fragments import RAW_BANK_AUDIT_SCHEMAS
-from algobench.formal_raw_bank_diagnostics import verify_published_order_audits
+from algobench.formal_raw_bank_diagnostics import verify_published_order_audits, validate_order_audit_verification
 from validate_formal_response_single_day_acceptance import _validate_guard as validate_guard_evidence
 
 
@@ -109,7 +109,8 @@ def factor_diagnostics_identity(root, date, record, *, compression=None, object_
     return manifest, identity
 
 
-def build(root, *, active_scope_resources=None, audit_workers=1, object_publication=None, audit_staging_root=None):
+def build(root, *, active_scope_resources=None, audit_workers=1, object_publication=None, audit_staging_root=None,
+          completed_order_audits=None):
     root = Path(os.path.abspath(root)) if object_publication else Path(root).resolve()
     read_json = object_publication.read_json if object_publication else lambda path: json.loads(Path(path).read_text())
     identity_file = (lambda path: dict(path=os.path.abspath(path), file_sha256=object_publication.readback_sha256(path))) if object_publication else file_identity
@@ -203,9 +204,12 @@ def build(root, *, active_scope_resources=None, audit_workers=1, object_publicat
             bucket_count=manifest["derived_bucket_count"], window_token=manifest["factor_window_token"],
             object_publication=object_publication):
             raise ValueError("raw-bank order attribution or complete F40 matching edges are missing")
-        order_audits.append(verify_published_order_audits(root, manifest, workers=audit_workers,
-            object_publication=object_publication,
-            staging_root=Path(audit_staging_root) / days[0] if audit_staging_root else None))
+        completed_audit = (completed_order_audits or {}).get(days[0])
+        order_audits.append(validate_order_audit_verification(root, manifest, completed_audit,
+            object_publication=object_publication) if completed_audit is not None else
+            verify_published_order_audits(root, manifest, workers=audit_workers,
+                object_publication=object_publication,
+                staging_root=Path(audit_staging_root) / days[0] if audit_staging_root else None))
         state_comparisons.append(dict(date=days[0], **verify_current_state_projections(
             frame, manifest["stock_proxy_bank_telemetry"], registry)))
         purpose_comparisons.append(dict(date=days[0], **verify_current_purpose_projections(

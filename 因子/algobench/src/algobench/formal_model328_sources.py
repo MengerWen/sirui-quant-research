@@ -122,6 +122,15 @@ def publish_source(store, day, source, attempt, panel, audit, acceptance, measur
                 scope_resource_observation=scope)
 
 
+def _order_audit_result(future):
+    try:
+        return future.result()
+    except SourceFailure:
+        raise
+    except Exception as error:
+        raise SourceFailure("old256 independent order evidence failed", "global_contract") from error
+
+
 class ModelSources:
     def __init__(self, args, identity, manifest):
         self.args, self.identity, self.manifest = args, identity, manifest
@@ -243,8 +252,35 @@ class ModelSources:
                     query=query, business_wall_seconds=seconds)
                 measured["shared_raw_extraction"] = True
                 auxiliary["depth"] = (panel, audit, accepted, measured)
-        old_runner.main(argv, scheduler_factory=scheduler_factory, day_finalizer=finalize_auxiliary)
-        return self.publish_shared_day(day, attempt, store, auxiliary, root, hot)
+        audits = {}
+        def start_order_audit(manifest):
+            from .formal_raw_bank_diagnostics import verify_published_order_audits
+            if manifest["date"] != day or day in audits:
+                raise SourceFailure("shared order audit day differs or is duplicated")
+            audits[day] = audit_pool.submit(verify_published_order_audits, root, manifest,
+                workers=self.resources.get("order_audit_workers", min(4, scheduler["compute_workers"])),
+                object_publication=store.publisher,
+                staging_root=hot / "order-audit-readback" / day if store.publisher else None)
+        if not hasattr(self, "order_audit_futures"):
+            self.order_audit_futures = {}
+        try:
+            with ThreadPoolExecutor(max_workers=1) as audit_pool:
+                try:
+                    old_runner.main(argv, scheduler_factory=scheduler_factory, day_finalizer=finalize_auxiliary,
+                        day_manifest_ready=start_order_audit)
+                except Exception as runner_error:
+                    for future in audits.values():
+                        try:
+                            _order_audit_result(future)
+                        except Exception as audit_error:
+                            if (getattr(audit_error, "failure_kind", "global_contract") in FATAL_FAILURES
+                                and getattr(runner_error, "failure_kind", "date_local") not in FATAL_FAILURES):
+                                raise audit_error from runner_error
+                    raise
+                self.order_audit_futures[(day, attempt)] = audits
+            return self.publish_shared_day(day, attempt, store, auxiliary, root, hot)
+        finally:
+            self.order_audit_futures.pop((day, attempt), None)
 
     def publish_shared_day(self, day, attempt, store, auxiliary, root, hot):
         if not hasattr(self, "pending_auxiliary"):
@@ -292,10 +328,13 @@ class ModelSources:
     def publish_accepted_old(self, day, attempt, store, root, hot):
         from build_open5m_raw_bank_acceptance import build as accept_old
         scheduler = self.resources["scheduler"]
+        completed_audits = {date: _order_audit_result(future) for date, future in
+            getattr(self, "order_audit_futures", {}).get((day, attempt), {}).items()}
         acceptance = accept_old(root, active_scope_resources=observe_scope_resources(),
             audit_workers=self.resources.get("order_audit_workers", min(4, scheduler["compute_workers"])),
             object_publication=store.publisher,
-            audit_staging_root=hot / "order-audit-readback" if store.publisher else None)
+            audit_staging_root=hot / "order-audit-readback" if store.publisher else None,
+            completed_order_audits=completed_audits)
         if not acceptance["passed"] or len(acceptance["factor_files"]) != 1:
             raise SourceFailure("old256 source failed complete scientific acceptance")
         columns = list(source_columns(self.manifest, "old"))

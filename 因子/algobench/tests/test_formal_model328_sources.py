@@ -431,7 +431,9 @@ def test_object_control_publication_verifies_bytes_without_resolving_or_creating
 
 
 @pytest.mark.parametrize("accepted", [(), ("cancel_buy", "depth")])
-def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, monkeypatch, accepted):
+@pytest.mark.parametrize("audit_error", [False, True])
+@pytest.mark.parametrize("runner_failure", [None, "date_local", "global_contract"])
+def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, monkeypatch, accepted, audit_error, runner_failure):
     from snapshot.scheduler import SchedulerRun, TaskRecord, DateRecord
     from algobench import formal_raw_bank_startup
     from algobench.formal_panel import FORMAL_L2_COLUMNS_BY_TABLE
@@ -458,7 +460,19 @@ def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, m
         def register(self, name, handler): registrations[name] = handler
     monkeypatch.setattr(formal_raw_bank_startup, "raw_bank_scheduler_factory", lambda: Scheduler)
     instance.resources["measured_range_priority_codes_by_date"] = {DAY: ["000001"]}
-    def old_main(argv, *, scheduler_factory, day_finalizer):
+    audit_started, encoding_started = threading.Event(), threading.Event()
+    audit_result = {"date": DAY, "verified": True}
+    runner_error = SourceFailure("raw bank runner failed", runner_failure) if runner_failure else None
+    def verify_audit(output_root, manifest, **options):
+        assert output_root == root and manifest == {"date": DAY}
+        assert options["workers"] + 1 <= instance.resources["cpu_cores"]
+        audit_started.set()
+        assert encoding_started.wait(timeout=10)
+        if audit_error:
+            raise ValueError("independent order evidence failed")
+        return audit_result
+    monkeypatch.setattr("algobench.formal_raw_bank_diagnostics.verify_published_order_audits", verify_audit)
+    def old_main(argv, *, scheduler_factory, day_finalizer, day_manifest_ready):
         assert argv[argv.index("--range-priority-code") + 1] == "000001"
         settings = module.resource_settings(resources())
         scheduler_factory(settings, telemetry_sink=lambda row: None)
@@ -475,16 +489,42 @@ def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, m
             payload = handler(raw).payload if name == "cancel_directions" else empty_depth(DAY, raw.code)
             tasks.append(TaskRecord(name, DAY, raw.code, "done", raw.input_rows, .1, 0, (), payload=payload))
             tasks.append(TaskRecord(name, DAY, "000002", "skipped_no_data", 0, 0., 0, ()))
+        day_manifest_ready({"date": DAY})
+        assert audit_started.wait(timeout=10)
+        encoding_started.set()
         day_finalizer(DateRecord(DAY, "done", 2, .1), tuple(tasks), settings)
         released = tuple(__import__("dataclasses").replace(item, payload=None) for item in tasks)
         assert all(item.payload is None for item in released)
+        if runner_error is not None:
+            raise runner_error
         return 0
     monkeypatch.setattr(runner, "main", old_main)
-    monkeypatch.setattr(acceptance, "build", lambda *a, **k: dict(passed=True, factor_files=[dict(path=str(root / "panel.parquet"))]))
+    def accept(*a, **k):
+        assert k["completed_order_audits"] == {DAY: audit_result}
+        return dict(passed=True, factor_files=[dict(path=str(root / "panel.parquet"))])
+    monkeypatch.setattr(acceptance, "build", accept)
     monkeypatch.setattr(module, "publish_source", lambda *a: {"source": a[2], "panel": a[4], "measured": a[7]})
     sealed = []
     monkeypatch.setattr(store, "accept", lambda receipt: sealed.append(receipt["source"]))
+    if runner_error is not None:
+        expected_message = ("independent order evidence failed" if audit_error and runner_failure == "date_local"
+            else "raw bank runner failed")
+        with pytest.raises(SourceFailure, match=expected_message) as captured:
+            instance.old(DAY, "first", store)
+        assert captured.value.failure_kind == ("global_contract" if audit_error else runner_failure)
+        if runner_failure == "global_contract" or not audit_error:
+            assert captured.value is runner_error
+        assert not sealed and not instance.order_audit_futures
+        return
+    if audit_error:
+        with pytest.raises(SourceFailure, match="independent order evidence failed") as captured:
+            instance.old(DAY, "first", store)
+        assert captured.value.failure_kind == "global_contract"
+        assert sorted(sealed) == sorted(set(("cancel_buy", "cancel_sell", "depth")) - set(accepted))
+        assert not instance.order_audit_futures
+        return
     instance.old(DAY, "first", store)
+    assert not instance.order_audit_futures
     assert sorted(sealed) == sorted(set(("cancel_buy", "cancel_sell", "depth")) - set(accepted))
     directions = tuple(side for side in ("buy", "sell") if "cancel_" + side not in accepted)
     assert registrations["cancel_directions"].directions == directions

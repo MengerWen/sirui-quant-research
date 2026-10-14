@@ -1038,6 +1038,7 @@ def _run_multiwindow(
     retain_full_day_manifests=True,
     compress_day_manifests=False,
     day_finalizer=None,
+    day_manifest_ready=None,
 ):
     import algobench.formal_panel as panel_module
 
@@ -1080,6 +1081,7 @@ def _run_multiwindow(
         retain_full_day_manifests=retain_full_day_manifests,
         compress_day_manifests=compress_day_manifests,
         day_finalizer=day_finalizer,
+        day_manifest_ready=day_manifest_ready,
         formal_label_price_batch=(
             _formal_price_batch() if build_labels else None
         ),
@@ -1207,6 +1209,27 @@ def test_day_finalizer_failure_prevents_complete_run_commit(tmp_path, monkeypatc
     with pytest.raises(RuntimeError, match="auxiliary source validation"):
         _run_multiwindow(tmp_path, monkeypatch, day_finalizer=finalize)
     assert not list(tmp_path.glob("complete_manifest*.json"))
+
+
+def test_completed_day_manifest_callback_precedes_telemetry_write(tmp_path, monkeypatch):
+    observed = []
+    def ready(manifest):
+        window = manifest["factor_window_token"]
+        assert formal_panel_shard_path(tmp_path, DAY1, window_token=window).is_file()
+        assert not formal_panel_telemetry_path(tmp_path, DAY1, window_token=window).exists()
+        assert manifest["status"] == "success"
+        observed.append(window)
+    result, _ = _run_multiwindow(tmp_path, monkeypatch, day_manifest_ready=ready)
+    assert observed == [run.manifests[0]["factor_window_token"] for run in result.window_runs.values()]
+    assert all(formal_panel_telemetry_path(tmp_path, DAY1, window_token=window).is_file() for window in observed)
+
+
+def test_completed_day_manifest_callback_failure_prevents_telemetry_commit(tmp_path, monkeypatch):
+    def ready(manifest):
+        raise RuntimeError("day evidence submission failed")
+    with pytest.raises(RuntimeError, match="day evidence submission failed"):
+        _run_multiwindow(tmp_path, monkeypatch, day_manifest_ready=ready)
+    assert not formal_panel_telemetry_path(tmp_path, DAY1, window_token="win_0930_0935").exists()
 
 
 def test_intraday_only_label_free_query_prunes_target_interval(

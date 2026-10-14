@@ -9,6 +9,21 @@ import pytest
 from algobench.prescreen_runtime import ObjectPublication, publish_file
 
 
+def test_object_json_identity_hashes_the_same_read_bytes(tmp_path, monkeypatch):
+    import json
+    payload = json.dumps({"generation_id": "owned", "text": "深市"}, ensure_ascii=False).encode() + b"\n"
+    calls = []
+    def run(argv, **kwargs):
+        calls.append(argv)
+        return subprocess.CompletedProcess(argv, 0, stdout=payload)
+    monkeypatch.setattr(subprocess, "run", run)
+    publisher = ObjectPublication(str(tmp_path / "mount"), "company/bucket")
+    target = tmp_path / "mount/manifest.json"
+    value, digest = publisher.read_json(target, with_sha256=True)
+    assert value == json.loads(payload) and digest == hashlib.sha256(payload).hexdigest()
+    assert len(calls) == 1 and calls[0] == ["mc", "cat", "company/bucket/manifest.json"]
+
+
 @pytest.mark.parametrize("exit_code", [0, 1])
 def test_object_upload_passes_closed_file_and_account_attributes(tmp_path, monkeypatch, exit_code):
     import algobench.prescreen_runtime as module

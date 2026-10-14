@@ -116,6 +116,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                     exchanges=('XSHG',)) if getattr(args, 'exchange', 'XSHE') == 'XSHG' else None),
                 settings_factory=raw_bank_settings_factory(args),
                 day_finalizer=getattr(args, '_day_finalizer', None),
+                day_manifest_ready=getattr(args, '_day_manifest_ready', None),
                 evaluation_ids=["intraday_open5m_vwap0944_0945_v1"], start=dates[0], end=dates[-1], dates=dates,
                 workers=args.extract_workers, compute_workers=args.compute_workers,
                 compute_queue_depth=args.compute_queue_depth, parser_threads_per_stream=args.parser_threads,
@@ -370,7 +371,7 @@ def run(args):
     return 0
 
 
-def main(argv=None, *, scheduler_factory=None, day_finalizer=None):
+def main(argv=None, *, scheduler_factory=None, day_finalizer=None, day_manifest_ready=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--feature-manifest", type=Path, help="Frozen 328-input manifest selecting the 256 old outputs")
@@ -443,6 +444,7 @@ def main(argv=None, *, scheduler_factory=None, day_finalizer=None):
         help="单股票精确候选的只读内存复用上限，0 至 1024 MiB；超限按原规则重新生成")
     args = parser.parse_args(argv)
     args._scheduler_factory, args._day_finalizer = scheduler_factory, day_finalizer
+    args._day_manifest_ready = day_manifest_ready
     if not 0 <= args.f40_candidate_memory_mib <= 1024:
         parser.error("--f40-candidate-memory-mib must be between zero and 1024")
     if args.worker_reclaim_threshold_mib and not args.release_worker_memory:

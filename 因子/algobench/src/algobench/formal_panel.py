@@ -3497,6 +3497,7 @@ def run_formal_windows(
     settings_factory=None,
     engines: Mapping[str, FormalFactorEngine] | None = None,
     day_finalizer=None,
+    day_manifest_ready=None,
     preregister_path: str | Path = DEFAULT_FORMAL_FACTOR_PREREGISTER,
     feature_manifest_path: str | Path | None = None,
     priority_dates: Sequence[str] = (),
@@ -4349,6 +4350,8 @@ def run_formal_windows(
                     "consumer_order": list(consumer_order),
                     "window_consumer_index": consumer_order.index(consumer_name),
                 }
+                if day_manifest_ready is not None:
+                    day_manifest_ready(manifest)
                 manifest_sha256 = _atomic_write_json(manifest, context["telemetry"],
                     object_publication=object_publication, staging_root=derived_scratch_root)
                 processed[window_id].append(day)

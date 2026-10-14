@@ -68,6 +68,21 @@ def test_failed_new_commit_preserves_previous_generation_visibility(
     assert resolve_artifact_components(tmp_path) == visible
 
 
+def test_component_resolution_uses_bound_manifest_snapshot(tmp_path):
+    first = begin_artifact_generation(tmp_path)
+    first.commit(artifact_schema_version="test_artifact_v1", components=[_component(first)], metadata={})
+    snapshot = json.loads((tmp_path / "manifest.json").read_text())
+    second = begin_artifact_generation(tmp_path)
+    second.commit(artifact_schema_version="test_artifact_v1", components=[_component(second)], metadata={})
+    assert resolve_artifact_components(tmp_path) == {"data": second.generation_root / "data.parquet"}
+    assert resolve_artifact_components(tmp_path, expected_artifact_schema="test_artifact_v1",
+        manifest_snapshot=snapshot) == {"data": first.generation_root / "data.parquet"}
+    with pytest.raises(ValueError, match="commit schema"):
+        resolve_artifact_components(tmp_path, manifest_snapshot={**snapshot, "commit_schema_version": "invalid"})
+    with pytest.raises(ValueError, match="without legacy components"):
+        resolve_artifact_components(tmp_path, manifest_snapshot=snapshot, legacy_components={"data": "data.parquet"})
+
+
 @pytest.mark.parametrize("new_object", [False, True])
 def test_component_paths_are_relative_and_cannot_escape_root(tmp_path: Path, new_object) -> None:
     generation = begin_artifact_generation(tmp_path)

@@ -1,6 +1,7 @@
 """Read committed scorer telemetry without replaying orders or matching edges."""
 
 import json
+import hashlib
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import get_context
 from pathlib import Path
@@ -10,6 +11,49 @@ import pandas as pd
 
 
 from .arrow_stocks import stock_tables as _stock_audit_tables
+
+_ORDER_AUDIT_FIELDS = dict(raw_consensus_orders="mechanism_audit", f63_scale_comparison="f63_scale_comparison",
+    response_template_winners="response_template_winners", f40_matching_edges="f40_matching")
+
+
+def _order_audit_stock_evidence(stocks, kind, selected):
+    field = _ORDER_AUDIT_FIELDS[kind]
+    evidence = {code: {field: stocks[code][field]} for code in selected if code in stocks}
+    if kind == "f40_matching_edges":
+        evidence = {code: {field: [dict(matched_edge_count=rows[0]["matched_edge_count"])]
+            if len(rows) == 1 else rows} for code, stock in evidence.items() for rows in (stock[field],)}
+    return evidence
+
+
+def order_audit_evidence_identity(manifest):
+    from .formal_exactness import identities_sha256
+    stocks = {row["code"]: row for row in manifest["stock_proxy_bank_telemetry"]}
+    return identities_sha256(dict(date=manifest["date"], factor_window_token=manifest["factor_window_token"],
+        stocks={kind: _order_audit_stock_evidence(stocks, kind, stocks) for kind in _ORDER_AUDIT_FIELDS}))
+
+
+def _order_audit_manifest(root, object_publication):
+    path = root / "manifest.json"
+    if object_publication:
+        payload, digest = object_publication.read_json(path, with_sha256=True)
+    else:
+        raw = path.read_bytes()
+        payload, digest = json.loads(raw), hashlib.sha256(raw).hexdigest()
+    return payload, dict(path=str(path), file_sha256=digest)
+
+
+def validate_order_audit_verification(output_root, manifest, verification, *, object_publication=None):
+    """Bind this run's completed readback to the committed manifest and evidence."""
+    from .formal_day_buckets import formal_day_bucket_root
+    root = formal_day_bucket_root(output_root, manifest["date"], window_token=manifest["factor_window_token"])
+    bucket, identity = _order_audit_manifest(root, object_publication)
+    counts = {kind: sum(int(row["row_count"]) for row in bucket["metadata"]["entries"][kind].values())
+        for kind in _ORDER_AUDIT_FIELDS}
+    if (verification.get("date") != manifest["date"] or verification.get("manifest") != identity
+        or verification.get("evidence_sha256") != order_audit_evidence_identity(manifest)
+        or verification.get("row_counts") != counts):
+        raise ValueError("completed order audit verification differs from committed content or scientific evidence")
+    return verification
 
 
 def _verify_order_audit_component(job):
@@ -95,11 +139,10 @@ def verify_published_order_audits(output_root, manifest, *, workers=1, object_pu
         staging_root.mkdir(parents=True, exist_ok=False)
     started = perf_counter()
     root = formal_day_bucket_root(output_root, manifest["date"], window_token=manifest["factor_window_token"])
-    bucket_manifest = (object_publication.read_json(root / "manifest.json") if object_publication else
-        json.loads((root / "manifest.json").read_text()))
+    bucket_manifest, manifest_identity = _order_audit_manifest(root, object_publication)
     entries = bucket_manifest["metadata"]["entries"]
     components = resolve_artifact_components(root, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION,
-        object_publication=object_publication)
+        object_publication=object_publication, manifest_snapshot=bucket_manifest)
     published_hashes = bucket_manifest["metadata"].get("component_file_sha256")
     component_sizes = {row["name"]: row["byte_size"] for row in bucket_manifest["components"]}
     if published_hashes is not None and set(published_hashes) != set(components):
@@ -107,8 +150,7 @@ def verify_published_order_audits(output_root, manifest, *, workers=1, object_pu
     if staging_root and published_hashes is None:
         raise ValueError("direct order audit requires accepted component content hashes")
     stocks = {row["code"]: row for row in manifest["stock_proxy_bank_telemetry"]}
-    fields = dict(raw_consensus_orders="mechanism_audit", f63_scale_comparison="f63_scale_comparison",
-                  response_template_winners="response_template_winners", f40_matching_edges="f40_matching")
+    evidence_sha256 = order_audit_evidence_identity(manifest)
     jobs = []
     for name, path in components.items():
         kind = name.split("__", 1)[0]
@@ -116,11 +158,7 @@ def verify_published_order_audits(output_root, manifest, *, workers=1, object_pu
             continue
         bucket = int(name.split("__", 1)[1])
         selected = {code: entry for code, entry in entries[kind].items() if entry["bucket"] == bucket}
-        evidence = {code: {fields[kind]: stocks[code][fields[kind]]} for code in selected if code in stocks}
-        if kind == "f40_matching_edges":
-            evidence = {code: {"f40_matching": [dict(matched_edge_count=rows[0]["matched_edge_count"])]
-                if len(rows) == 1 else rows} for code, stock in evidence.items()
-                for rows in (stock["f40_matching"],)}
+        evidence = _order_audit_stock_evidence(stocks, kind, selected)
         row_counts = {code: dict(row_count=entry["row_count"]) for code, entry in selected.items()}
         jobs.append((kind, name, path, published_hashes[name] if published_hashes else None,
                      row_counts, evidence, manifest["date"], object_publication, staging_root, maximum_component_bytes,
@@ -128,8 +166,8 @@ def verify_published_order_audits(output_root, manifest, *, workers=1, object_pu
     if workers == 1:
         results = list(map(_verify_order_audit_component, jobs))
     else:
-        # Scoring workers have exited. Each verification process decodes one
-        # committed bucket and uses one Arrow thread inside the existing guard.
+        # 该日评分任务已完成，评分进程空闲；每个验收进程只解码一个
+        # 已提交日桶，并在同一 guard 内使用一个 Arrow 线程。
         with ProcessPoolExecutor(max_workers=workers, mp_context=get_context("spawn")) as pool:
             results = list(pool.map(_verify_order_audit_component, jobs))
     totals = {}
@@ -155,10 +193,11 @@ def verify_published_order_audits(output_root, manifest, *, workers=1, object_pu
                 if expected:
                     raise ValueError("an available stock has an empty required order audit")
         totals[kind] = total
-    manifest_identity = (dict(path=str(root / "manifest.json"),
-        file_sha256=object_publication.readback_sha256(root / "manifest.json")) if object_publication else
-        file_identity(root / "manifest.json"))
-    return dict(date=manifest["date"], row_counts=totals, manifest=manifest_identity,
+    final_digest = (object_publication.readback_sha256(root / "manifest.json") if object_publication else
+        file_identity(root / "manifest.json")["file_sha256"])
+    if final_digest != manifest_identity["file_sha256"]:
+        raise ValueError("published order audit manifest changed during verification")
+    return dict(date=manifest["date"], row_counts=totals, manifest=manifest_identity, evidence_sha256=evidence_sha256,
                 verification_workers=workers, verification_wall_seconds=perf_counter()-started,
                 component_timings={row["name"]: {key: value for key, value in row.items() if key not in {"seen", "kind", "name"}}
                                    for row in results})

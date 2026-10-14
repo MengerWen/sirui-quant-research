@@ -122,6 +122,34 @@ def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(
         return original_verify(job)
     monkeypatch.setattr(diagnostics, "_verify_order_audit_component", measured_verify)
     verified = verify_published_order_audits(root, manifest)
+    from algobench.formal_raw_bank_diagnostics import validate_order_audit_verification, order_audit_evidence_identity
+    assert verified["evidence_sha256"] == order_audit_evidence_identity(manifest)
+    assert validate_order_audit_verification(root, manifest, verified) is verified
+    for changed in ({**verified, "date": "2024-01-03"}, {**verified, "row_counts": {}},
+                    {**verified, "manifest": {**verified["manifest"], "file_sha256": "0" * 64}},
+                    {**verified, "evidence_sha256": "0" * 64}):
+        with pytest.raises(ValueError, match="completed order audit verification differs"):
+            validate_order_audit_verification(root, manifest, changed)
+    original_count = stock["f40_matching"][0]["matched_edge_count"]
+    stock["f40_matching"][0]["matched_edge_count"] += 1
+    with pytest.raises(ValueError, match="completed order audit verification differs"):
+        validate_order_audit_verification(root, manifest, verified)
+    stock["f40_matching"][0]["matched_edge_count"] = original_count
+    bucket_path = formal_day_bucket_root(root, DAY, window_token="win_0930_0935") / "manifest.json"
+    original_bytes = bucket_path.read_bytes()
+    bucket_path.write_bytes(original_bytes + b"\n")
+    with pytest.raises(ValueError, match="completed order audit verification differs"):
+        validate_order_audit_verification(root, manifest, verified)
+    bucket_path.write_bytes(original_bytes)
+    def changing_verify(job):
+        result = original_verify(job)
+        bucket_path.write_bytes(original_bytes + b"\n")
+        return result
+    monkeypatch.setattr(diagnostics, "_verify_order_audit_component", changing_verify)
+    with pytest.raises(ValueError, match="manifest changed during verification"):
+        verify_published_order_audits(root, manifest)
+    bucket_path.write_bytes(original_bytes)
+    monkeypatch.setattr(diagnostics, "_verify_order_audit_component", measured_verify)
     assert max(job_sizes) < 50_000
     assert len(stock["f40_matching"][0]["candidate_description"]) == 2_000_000
     monkeypatch.setattr(diagnostics, "_verify_order_audit_component", original_verify)
