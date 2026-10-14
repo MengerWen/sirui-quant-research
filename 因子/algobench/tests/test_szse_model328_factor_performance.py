@@ -99,6 +99,9 @@ def test_complete_sample_binds_fresh_four_source_commit_and_guard_exit(setup, tm
         import hashlib
         snapshot = {str(p.resolve()): p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
         class Publisher:
+            def target(self, p):
+                assert Path(p).is_relative_to(tmp_path)
+                return str(p)
             def readback_sha256(self, p):
                 return hashlib.sha256(snapshot[str(Path(p).resolve())]).hexdigest()
             def read_json(self, p, *, optional=False):

@@ -102,7 +102,7 @@ def test_object_generation_commits_verified_bytes_without_generation_mount_metad
     target = generation.component_path("kind/bucket.parquet", new_object=True)
     source = tmp_path / "component.parquet"
     source.write_bytes(b"verified component")
-    digest = publish_file(source, target, object_publication=publisher)
+    digest = publish_file(source, target, object_publication=publisher, prepare_parent=False)
     component = ArtifactComponent("kind", "kind/bucket.parquet", 3, source.stat().st_size)
     verified = {"kind": dict(sha256=digest, byte_size=component.byte_size)}
     if fault == "inventory": verified = {}

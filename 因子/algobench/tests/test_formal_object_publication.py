@@ -129,7 +129,7 @@ def test_direct_object_publication_uses_namespace_without_mount_metadata(tmp_pat
         objects.__setitem__(self.target(dst), src.read_bytes()))
     monkeypatch.setattr(ObjectPublication, "readback_sha256", lambda self, dst:
         hashlib.sha256(objects[self.target(dst)]).hexdigest())
-    digest = publish_file(source, target, object_publication=publisher, remove_source=True)
+    digest = publish_file(source, target, object_publication=publisher, remove_source=True, prepare_parent=False)
     assert digest == hashlib.sha256(b"complete immutable object").hexdigest()
     assert objects == {"company/bucket/outputs/new/day.parquet": b"complete immutable object"}
     assert not source.exists()

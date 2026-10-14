@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import date
 import json
+import os
 from pathlib import Path
 import re
 
@@ -59,7 +60,10 @@ def apply_plan_priority(plans, priority, canonical):
 class ReceiptStore:
     """Publish data before the commit marker; resume rechecks bytes and scope."""
     def __init__(self, root, hot_root, identity, manifest, *, publisher=None):
-        self.root, self.hot_root = Path(root).resolve(), Path(hot_root).resolve()
+        self.root = Path(os.path.abspath(root)) if publisher else Path(root).resolve()
+        self.hot_root = Path(hot_root).resolve()
+        if publisher:
+            publisher.target(self.root / "run_identity.json")
         if self.root == self.hot_root or self.root in self.hot_root.parents or self.hot_root in self.root.parents:
             raise ValueError("hot receipts and durable results must be disjoint")
         self.identity, self.manifest, self.publisher = identity, manifest, publisher
@@ -118,7 +122,7 @@ class ReceiptStore:
             raise ValueError("source receipt is missing panel/audit/manifest")
         paths = []
         for item in artifacts:
-            path = Path(item["path"]).resolve()
+            path = Path(os.path.abspath(item["path"])) if self.publisher else Path(item["path"]).resolve()
             if self.root not in path.parents or self._hash(path) != item["sha256"]:
                 raise ValueError("source artifact path/hash differs")
             paths.append(path)

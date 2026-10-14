@@ -164,7 +164,8 @@ class ArtifactGeneration:
             from .prescreen_runtime import publish_file
             local = _atomic_write_json(self.staging_root / "manifest.json", payload)
             manifest = self.artifact_root / "manifest.json"
-            publish_file(local, manifest, object_publication=self.object_publication, remove_source=True)
+            publish_file(local, manifest, object_publication=self.object_publication, remove_source=True,
+                prepare_parent=False)
             return manifest
         manifest = _atomic_write_json(self.artifact_root / "manifest.json", payload)
         try:

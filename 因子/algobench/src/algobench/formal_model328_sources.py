@@ -6,6 +6,7 @@ from dataclasses import asdict
 import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 from time import perf_counter
 
 import numpy as np
@@ -64,6 +65,9 @@ def publish_source(store, day, source, attempt, panel, audit, acceptance, measur
     relative = Path(DIRECTORIES[source]) / "days" / day / attempt
     local = store.hot_root / relative
     local.mkdir(parents=True, exist_ok=False)
+    if store.publisher:
+        # 已有面板读取接口使用挂载路径；每个来源目录先建立账户权限。
+        (store.root / relative).mkdir(parents=True, exist_ok=True)
     panel.to_parquet(local / "factors.parquet", index=False)
     audit.to_parquet(local / "audit.parquet", index=False)
     atomic_write_json(local / "telemetry.json", measured)
@@ -74,7 +78,8 @@ def publish_source(store, day, source, attempt, panel, audit, acceptance, measur
     def publish(path):
         target = store.root / relative / path.name
         size = path.stat().st_size
-        digest = publish_file(path, target, object_publication=store.publisher, remove_source=True)
+        digest = publish_file(path, target, object_publication=store.publisher, remove_source=True,
+            prepare_parent=not bool(store.publisher))
         return dict(path=str(target), sha256=digest, bytes=size,
                     role={"factors.parquet": "panel", "audit.parquet": "audit"}.get(path.name, "evidence"))
     with ThreadPoolExecutor(max_workers=resources["scheduler"]["derived_publication_workers"]) as pool:
@@ -268,7 +273,14 @@ class ModelSources:
             receipt = store.load(day, source)
             if receipt is None: raise SourceFailure("328-column merge requires all four accepted sources")
             artifact = next(item for item in receipt["artifacts"] if item["role"] == "panel")
-            frame = pd.read_parquet(artifact["path"])
+            if store.publisher:
+                with TemporaryDirectory(prefix="source-panel-", dir=store.hot_root) as temporary:
+                    local = Path(temporary) / "factors.parquet"
+                    store.publisher.stage_verified(artifact["path"], local,
+                        expected_sha256=artifact["sha256"], maximum_bytes=64 * 1024**2)
+                    frame = pd.read_parquet(local)
+            else:
+                frame = pd.read_parquet(artifact["path"])
             columns = list(source_columns(self.manifest, source))
             validate_source_keys(frame, day, codes, columns)
             mapping = {item["original_column"]: item["model_column"] for item in self.manifest["features"] if item["source"] == source}

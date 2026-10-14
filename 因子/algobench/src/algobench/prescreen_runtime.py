@@ -139,7 +139,7 @@ def publish_file(source: Path, target: Path, *, expected_sha256=None, remove_sou
     started = perf_counter()
     digest = expected_sha256 if expected_sha256 is not None else sha256(source)
     hashed = perf_counter()
-    if prepare_parent and object_publication is None:
+    if prepare_parent:
         target.parent.mkdir(parents=True, exist_ok=True)
     if object_publication is None:
         shutil.copyfile(source, target)

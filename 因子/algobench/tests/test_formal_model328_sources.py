@@ -58,6 +58,57 @@ def test_all_four_source_panels_merge_in_frozen_328_order_and_keep_nan(tmp_path,
     assert store.load(DAY, "model328")["source_receipts"] == {source: store.receipt_hash(DAY, source) for source in SOURCES}
 
 
+def test_four_source_object_merge_reads_verified_panels_when_mount_files_are_unavailable(tmp_path, monkeypatch):
+    import hashlib
+    from algobench.prescreen_runtime import ObjectPublication
+    instance, local_store = fixture(tmp_path, monkeypatch)
+    objects = {}
+    publisher = ObjectPublication(str(tmp_path / "mount"), "company/bucket")
+    monkeypatch.setattr(ObjectPublication, "upload", lambda self, source, target:
+        objects.__setitem__(self.target(target), source.read_bytes()))
+    monkeypatch.setattr(ObjectPublication, "readback_sha256", lambda self, target:
+        hashlib.sha256(objects[self.target(target)]).hexdigest())
+    def read_json(self, target, *, optional=False):
+        raw = objects.get(self.target(target))
+        return None if raw is None and optional else json.loads(raw)
+    monkeypatch.setattr(ObjectPublication, "read_json", read_json)
+    staged = []
+    def stage(self, target, destination, *, expected_sha256, maximum_bytes):
+        raw = objects[self.target(target)]
+        assert hashlib.sha256(raw).hexdigest() == expected_sha256
+        assert len(raw) <= maximum_bytes
+        destination.write_bytes(raw)
+        staged.append(destination)
+        return len(raw)
+    monkeypatch.setattr(ObjectPublication, "stage_verified", stage)
+    store = ReceiptStore(tmp_path / "mount/result", tmp_path / "object-hot", local_store.identity,
+        local_store.manifest, publisher=publisher)
+    original = pd.read_parquet
+    def read_local(path, *args, **kwargs):
+        path = Path(path)
+        assert store.root not in path.parents
+        return original(path, *args, **kwargs)
+    monkeypatch.setattr(pd, "read_parquet", read_local)
+    expected = []
+    for index, source in enumerate(SOURCES):
+        columns = list(source_columns(store.manifest, source))
+        values = np.arange(len(columns)) / 1000. + index / 10.
+        values[-1] = np.nan
+        expected.extend(values)
+        panel = pd.DataFrame([dict(date=DAY, code=code, **dict(zip(columns, values))) for code in instance.codes(DAY)])
+        store.accept(module.publish_source(store, DAY, source, "first", panel, panel[["date", "code"]],
+            dict(rows=2, columns=len(columns)), {}, resources()))
+    receipt = instance.merge(DAY, "first", store)
+    store.accept(receipt)
+    assert len(staged) == 4 and all(not path.exists() for path in staged)
+    artifact = next(item for item in receipt["artifacts"] if item["role"] == "panel")
+    destination = tmp_path / "merged.parquet"
+    stage(publisher, artifact["path"], destination, expected_sha256=artifact["sha256"], maximum_bytes=64*1024**2)
+    frame = original(destination)
+    np.testing.assert_array_equal(frame.iloc[0, 2:].to_numpy(float), expected)
+    assert len(frame) == 2 and frame.columns.tolist() == ["date", "code", *receipt["columns"]]
+
+
 def test_merge_rejects_missing_or_changed_source(tmp_path, monkeypatch):
     instance, store = fixture(tmp_path, monkeypatch)
     with pytest.raises(SourceFailure, match="all four"):
