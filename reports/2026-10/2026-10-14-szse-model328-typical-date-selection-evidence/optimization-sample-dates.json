@@ -1,0 +1,67 @@
+{
+  "schema": "szse-model328-optimization-samples-v1",
+  "status": "selected_not_executed",
+  "execution_authorized": false,
+  "baseline_business_revision": "023b2bb288030c18ffa63586d3e14539e5a927f7",
+  "reference_run_identity_sha256": "8175a4c6a964a93744c0437c5052ecc158dd2975d6e2d210b878e0f8238ea023",
+  "exchange": "XSHE",
+  "source_counts": {
+    "old": 256,
+    "cancel_buy": 24,
+    "cancel_sell": 24,
+    "depth": 24
+  },
+  "full_universe_required": true,
+  "all_columns_required": 328,
+  "primary_date": "2025-11-18",
+  "dates": [
+    {
+      "date": "2025-11-18",
+      "role": "primary_typical",
+      "total_input_rows": 22700495,
+      "input_receipt_sha256": "f1fe5e0e33a93b86a1a16887093dbfc54aaf87339dc90c1b05442be449410012",
+      "support_pack_sha256": "794613c4344f370c5fbcdd9acea38cf0863d178f1cdf1cd99bfaa18617700615"
+    },
+    {
+      "date": "2025-04-23",
+      "role": "lighter_typical",
+      "total_input_rows": 20175435,
+      "input_receipt_sha256": "4a1dd962b1fbd46971a7e9e3f5c46a7f7c2cdf582dbe235c847bb088f9ab02cd",
+      "support_pack_sha256": "e92470f884c2f79f438629a46102304ecbfc6c18b4933b9289150a2df725ef08"
+    },
+    {
+      "date": "2026-05-18",
+      "role": "upper_typical",
+      "total_input_rows": 29243828,
+      "input_receipt_sha256": "16042e918c90b2596ce2b77455b3a401cd80c942da741de7af30a527f50cb42b",
+      "support_pack_sha256": "169e0efc37d2084053cd431f38abdd75de6c6f35b3c2d02155ddf166dec33e66"
+    }
+  ],
+  "purpose": "future code optimization and paired full-day timing; no run started by selection",
+  "benchmark_contract": {
+    "same_resource_limits": {
+      "cpu_cores": 16,
+      "memory_gib": 100
+    },
+    "fresh_process_output_and_attempt": true,
+    "accepted_factor_source_reuse": false,
+    "raw_and_JIT_cache_policy": "declare and hold constant across paired runs; label cached-compute diagnostics separately",
+    "freeze_policy": "avoid a benchmark spanning the trading window; if unavoidable record actual interval and use active business timing",
+    "required_measurements": [
+      "process startup",
+      "extraction",
+      "shared preparation and pair-score subphases",
+      "scoring",
+      "scientific acceptance",
+      "publication and readback",
+      "final exit",
+      "scope CPU memory and swap"
+    ],
+    "equality": "all 328 values and NaN positions, ordered columns, keys, parameter/source hashes and required scientific audits",
+    "performance_policy": "record_only; retain actual timing; 300 seconds is not a kill deadline"
+  },
+  "optional_tail_regression_dates": [
+    "2024-10-10",
+    "2024-12-30"
+  ]
+}
