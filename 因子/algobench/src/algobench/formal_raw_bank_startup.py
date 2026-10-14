@@ -193,6 +193,7 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
         "formal_dates": {"count": len(dates), "first": dates[0], "last": dates[-1],
             "dates": dates, "list_sha256": list_identity(dates), "accepted_l1_equal": True},
         "selected_dates": {"dates": selected, "list_sha256": list_identity(selected)},
+        "range_priority_codes": list(getattr(args, "range_priority_code", ())),
         "day_manifest_retention": "verified_disk_reference",
         "day_manifest_compression": "gzip" if getattr(args, "compress_day_manifests", False) else None,
         "day_bucket_publication": {"workers": settings.derived_publication_workers,

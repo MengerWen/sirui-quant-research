@@ -787,6 +787,37 @@ def test_research_entry_streams_only_the_requested_table(monkeypatch) -> None:
     assert list(rows[0].order.columns) == list(TABLE_COLUMNS["order"])
 
 
+@pytest.mark.parametrize("adaptive", [False, True])
+def test_measured_range_priority_reads_every_disjoint_stock_once_with_serial_complete_pages(monkeypatch, adaptive):
+    calls, complete_pages = [], []
+    codes = tuple(f"{n:06d}" for n in range(1, 11)) + ("300001", "300002")
+    plan = QueryPlan.for_research("2024-01-02", codes, tables=("order", "trade", "cancel"),
+        code_range_page_size=2, adaptive_page_size=adaptive, range_priority_codes=("000007", "300001"))
+    assert plan.priority_codes == () and plan.table_parallelism == 1
+    assert plan.code_range_blocks()[:2] == (("000007",), ("300001",))
+    loader = _fake_page_loader({table: set(codes) for table in TABLE_COLUMNS}, calls)
+    def load(spec, **kwargs):
+        complete_pages.append((spec.table, spec.codes))
+        return loader(spec, **kwargs)
+    monkeypatch.setattr(query_plan_module, "load_table_code_range", load)
+    rows = list(iter_raw_day_by_code(plan))
+    assert [row.code for row in rows[:2]] == ["000007", "300001"]
+    assert sorted(row.code for row in rows) == list(codes)
+    assert all(len(row.order) == len(row.trade) == len(row.cancel) == 1 for row in rows)
+    pages = [page for table, page in complete_pages if table == "order"]
+    assert sorted(code for page in pages for code in page) == list(codes)
+    assert all(page == tuple(sorted(page)) for page in pages)
+    assert all(not any(page[0] < hot < page[-1] for hot in plan.range_priority_codes) for page in pages)
+    assert [table for table, _ in calls] == list(TABLE_COLUMNS) * len(pages)
+
+
+def test_range_priority_requires_existing_codes_and_bounded_research_pages():
+    with pytest.raises(ValueError, match="range priority"):
+        QueryPlan.for_research("2024-01-02", ["000001"], tables=("trade",), range_priority_codes=("000002",))
+    with pytest.raises(ValueError, match="range priority"):
+        QueryPlan("2024-01-02", ("000001",), range_priority_codes=("000001",))
+
+
 def test_slow_consumer_keeps_at_most_two_parent_pages(monkeypatch) -> None:
     calls, second_loaded = [], threading.Event()
     loader = _fake_page_loader({"trade": {"000001", "000002", "000003"}}, calls)

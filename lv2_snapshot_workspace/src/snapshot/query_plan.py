@@ -63,6 +63,7 @@ class QueryPlan:
     prestart_compute_pool: bool = False
     code_range_page_size: int | None = None
     adaptive_page_size: bool = False
+    range_priority_codes: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.adaptive_page_size, bool):
@@ -72,6 +73,10 @@ class QueryPlan:
         object.__setattr__(self, "date", validate_date(self.date))
         if self.codes is not None:
             object.__setattr__(self, "codes", validate_codes(self.codes))
+        priority = validate_codes(self.range_priority_codes) if self.range_priority_codes else ()
+        if priority and (self.code_range_page_size is None or self.codes is None or not set(priority).issubset(self.codes)):
+            raise ValueError("range priority requires bounded pages and codes in the explicit universe")
+        object.__setattr__(self, "range_priority_codes", tuple(priority))
         if not self.tables:
             raise ValueError("query plan tables must not be empty")
         invalid = sorted(set(self.tables).difference(TABLE_COLUMNS))
@@ -273,6 +278,7 @@ class QueryPlan:
         data_time_upper_bound: str | None = None,
         code_range_page_size: int = 80,
         adaptive_page_size: bool = True,
+        range_priority_codes: Sequence[str] = (),
     ) -> "QueryPlan":
         """后续研究任务入口：仅取需要的表，单查询范围分页。"""
         return cls(
@@ -281,25 +287,35 @@ class QueryPlan:
             data_time_upper_bound=data_time_upper_bound,
             code_range_page_size=code_range_page_size, table_parallelism=1,
             prestart_compute_pool=True, adaptive_page_size=adaptive_page_size,
+            range_priority_codes=tuple(range_priority_codes),
         )
+
+    def code_range_blocks(self) -> tuple[tuple[str, ...], ...]:
+        """完整优先股票区间与其余区间互不重叠。"""
+        priority = set(self.range_priority_codes)
+        blocks, current, hot = [], [], []
+        for code in sorted(self.codes or ()):
+            if code in priority:
+                if current:
+                    blocks.append(tuple(current))
+                    current = []
+                hot.append((code,))
+            else:
+                if current and int(code) - int(current[-1]) > CODE_RANGE_MAX_GAP:
+                    blocks.append(tuple(current))
+                    current = []
+                current.append(code)
+        if current:
+            blocks.append(tuple(current))
+        return tuple(hot + blocks)
 
     def code_range_pages(self) -> tuple[tuple[str, ...], ...]:
         """Return the fixed-width starting layout; research reads adapt at runtime."""
 
         if self.code_range_page_size is None or self.codes is None:
             raise ValueError("plan does not page by code range")
-        pages: list[tuple[str, ...]] = []
-        page: list[str] = []
-        for code in sorted(self.codes):
-            if page and (
-                len(page) >= self.code_range_page_size
-                or int(code) - int(page[-1]) > CODE_RANGE_MAX_GAP
-            ):
-                pages.append(tuple(page))
-                page = []
-            page.append(code)
-        pages.append(tuple(page))
-        return tuple(pages)
+        return tuple(block[start:start + self.code_range_page_size]
+            for block in self.code_range_blocks() for start in range(0, len(block), self.code_range_page_size))
 
     def code_range_spec(
         self, table: TableName, page: Sequence[str]
@@ -964,11 +980,7 @@ def _iter_code_range_pages(
 
     def produce() -> None:
         try:
-            blocks: list[list[str]] = []
-            for code in sorted(plan.codes or ()):
-                if not blocks or int(code) - int(blocks[-1][-1]) > CODE_RANGE_MAX_GAP:
-                    blocks.append([])
-                blocks[-1].append(code)
+            blocks = plan.code_range_blocks()
             pending = list(pages)
             if plan.adaptive_page_size:
                 pending = []

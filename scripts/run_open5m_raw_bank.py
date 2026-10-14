@@ -120,6 +120,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 resume=args.resume, phase="evaluation", output_root=args.output_root, preregister_path=registry_path,
                 feature_manifest_path=getattr(args, "feature_manifest", None),
                 priority_dates=tuple(day for day in getattr(args, "priority_dates", ()) if day in dates),
+                range_priority_codes_by_date={args.date: tuple(getattr(args, "range_priority_code", ()))},
                 frozen_parameters_by_window={window.window_id: args.runtime_parameters},
                 candidate_gate_configs_by_window={window.window_id: gate.gate},
                 frozen_gate_bundle_hashes_by_window={window.window_id: gate.bundle_sha256},
@@ -218,6 +219,8 @@ def run(args):
     if include_sse:
         args.exchange='XSHG'
     dates = [args.date] if args.date else runtime["kernel_calibration"]["dates"]
+    if getattr(args, "range_priority_code", ()) and not args.date:
+        raise ValueError("measured range priority requires one explicit date")
     if getattr(args, "priority_dates_file", None):
         from algobench.formal_factor_run_schedule import load_priority_dates, ordered_dates
         args.priority_dates = load_priority_dates(args.priority_dates_file)
@@ -269,6 +272,7 @@ def run(args):
         "registry_sha256": hashlib.sha256(registry_path.read_bytes()).hexdigest(),
         "feature_manifest": effective.get("feature_manifest"),
         "date_schedule": effective.get("date_schedule"),
+        "range_priority_codes": effective.get("range_priority_codes", []),
         "config_sha256": hashlib.sha256(args.config.read_bytes()).hexdigest(),
         "resolved_base_config": effective["base_config"],
         "scheduler_settings": effective["scheduler_settings"],
@@ -372,6 +376,7 @@ def main(argv=None, *, scheduler_factory=None, day_finalizer=None):
     parser.add_argument("--scratch-root", type=Path, required=True)
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--date")
+    parser.add_argument("--range-priority-code", action="append", default=[], help="Read a measured complete stock range before remaining disjoint ranges")
     parser.add_argument('--exchange',choices=('XSHE','XSHG'),default='XSHE')
     parser.add_argument('--clock-only',action='store_true',help='Generate causal XSHG clocks without parameter binding or scoring')
     parser.add_argument('--clock-bucket-seconds',type=float,default=1.)

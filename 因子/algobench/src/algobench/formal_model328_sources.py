@@ -37,12 +37,19 @@ def source_panel_frame(store, artifact, *, columns=None):
 
 
 def resource_settings(resources):
+    from snapshot.io import validate_codes, validate_date
     from snapshot.scheduler import ResourceQuota, SchedulerSettings
     if (resources.get("schema_version") != "szse-model328-resources-v1" or resources.get("cpu_cores") != 16 or
             resources.get("memory_gib") != 100 or resources.get("date_slots") != 1 or
             not 0 < resources.get("hot_derived_limit_bytes", 0) <= 8 * 1024**3):
         raise ValueError("model328 resource limits differ from the single-slot 100G contract")
     settings = SchedulerSettings(ResourceQuota(resources["cpu_cores"], resources["memory_gib"]), **resources["scheduler"])
+    priorities = resources.get("measured_range_priority_codes_by_date", {})
+    if not isinstance(priorities, dict):
+        raise ValueError("measured range priority must map dates to complete stock codes")
+    for day, codes in priorities.items():
+        validate_date(day)
+        validate_codes(codes)
     if settings.extract_workers != 1 or settings.parser_threads_per_stream != 4 or settings.compute_workers > 12:
         raise ValueError("model328 mixed extraction/compute allocation exceeds 16 cores")
     threshold = resources.get("worker_reclaim_threshold_mib", 0)
@@ -168,6 +175,8 @@ class ModelSources:
         if self.resources.get("f40_candidate_spool", True):
             argv.append("--f40-candidate-spool")
         argv.extend(["--f40-candidate-memory-mib", str(self.resources.get("f40_candidate_memory_mib", 16))])
+        for code in self.resources.get("measured_range_priority_codes_by_date", {}).get(day, ()):
+            argv.extend(["--range-priority-code", code])
         for argument, key in (("extract-workers", "extract_workers"), ("compute-workers", "compute_workers"),
                               ("compute-queue-depth", "compute_queue_depth"), ("parser-threads", "parser_threads_per_stream"),
                               ("materialized-day-limit", "materialized_day_limit"), ("publication-workers", "derived_publication_workers")):

@@ -3498,6 +3498,7 @@ def run_formal_windows(
     preregister_path: str | Path = DEFAULT_FORMAL_FACTOR_PREREGISTER,
     feature_manifest_path: str | Path | None = None,
     priority_dates: Sequence[str] = (),
+    range_priority_codes_by_date: Mapping[str, Sequence[str]] | None = None,
     frozen_parameters_by_window: Mapping[str, str | Path | None] | None = None,
     candidate_gate_configs_by_window: (
         Mapping[str, CandidateGateConfig] | None
@@ -4153,6 +4154,7 @@ def run_formal_windows(
                 day, expected_codes_by_day[day], tables=("order", "trade", "cancel"),
                 data_time_intervals_by_table=_dated_query_intervals(day, query_wall_intervals),
                 columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
+                range_priority_codes=(range_priority_codes_by_date or {}).get(day, ()),
             ) if research_queries else QueryPlan.create(
                 day,
                 expected_codes_by_day[day],

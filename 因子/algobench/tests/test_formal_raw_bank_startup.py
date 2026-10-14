@@ -170,6 +170,7 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
          "--compute-memory-budget-gib", "64", "--compute-memory-bytes-per-input-row", "45000",
          "--publication-workers", "8", "--release-worker-memory", "--worker-reclaim-threshold-mib", "1024",
          "--profile-stock", "002808", "--date", DAY1, "--f40-candidate-spool",
+         "--range-priority-code", "000001",
          "--streaming-dispatch-after-extraction",
          "--feature-manifest", str(ROOT / "因子/algobench/configs/szse_model328_feature_manifest_v1.json"),
          "--local-spool-root", str(tmp_path / "bulk")])
@@ -203,6 +204,7 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
         assert kwargs["retain_full_day_manifests"] is False
         assert kwargs["object_publication"] is None
         assert kwargs["codes"] is None
+        assert kwargs["range_priority_codes_by_date"] == {DAY1: ("000001",)}
         engine = _MultiWindowEngine(window)
         engine.config.candidate_gate_config = CandidateGateConfig()
         engine.config.frozen_gate_bundle_hash = "hash"

@@ -359,7 +359,9 @@ def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, m
         def __init__(self, settings, **kwargs): self.settings = settings
         def register(self, name, handler): registrations[name] = handler
     monkeypatch.setattr(formal_raw_bank_startup, "raw_bank_scheduler_factory", lambda: Scheduler)
+    instance.resources["measured_range_priority_codes_by_date"] = {DAY: ["000001"]}
     def old_main(argv, *, scheduler_factory, day_finalizer):
+        assert argv[argv.index("--range-priority-code") + 1] == "000001"
         settings = module.resource_settings(resources())
         scheduler_factory(settings, telemetry_sink=lambda row: None)
         from test_formal_cancel_source import raw_input
