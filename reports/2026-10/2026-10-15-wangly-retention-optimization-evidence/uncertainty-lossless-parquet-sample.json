@@ -1,0 +1,143 @@
+{
+  "schema": "uncertainty-lossless-parquet-sample-v1",
+  "sources": [
+    {
+      "date": "2025-04-02",
+      "identity": {
+        "key": "outputs/sirui/published/mechanical-cancel-prescreen/history-20240102-20260630-5c17a7db6b54-20260910T031937Z/output/runs/2025-04-02/output/day=2025-04-02/uncertainty.parquet",
+        "bytes": 93271315,
+        "etag": "\"349f062abcf7a0f118a6824fbdb5332e-8\"",
+        "modified": "Thu, 10 Sep 2026 05:44:23 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "sha256": "490e53a61c50644cf7a5c0472516c1efec81a87945ed8e12fb130767d5382bac",
+      "rows": 2731302,
+      "row_groups": 63
+    },
+    {
+      "date": "2024-12-30",
+      "identity": {
+        "key": "outputs/sirui/published/mechanical-cancel-prescreen/history-20240102-20260630-5c17a7db6b54-20260910T031937Z/output/runs/2024-12-30/output/day=2024-12-30/uncertainty.parquet",
+        "bytes": 96255798,
+        "etag": "\"e08c7f598de7fea45c31ac133cca546f-9\"",
+        "modified": "Thu, 10 Sep 2026 04:56:52 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "sha256": "0d912b913c1a62f14da03a8c7598ee7ea94d383bcf9e068f99be2c4da37fcfc6",
+      "rows": 2716992,
+      "row_groups": 63
+    }
+  ],
+  "candidates": [
+    {
+      "date": "2025-04-02",
+      "codec": "zstd",
+      "level": 3,
+      "byte_stream_split": false,
+      "bytes": 77186638,
+      "sha256": "141b236b848686be89501abbcfe94608c6f291ef65065dee82a37350adcdfec1",
+      "encode_wall_seconds": 1.3984257942065597,
+      "full_encode_verify_wall_seconds": 1.9836828308179975,
+      "thread_cpu_seconds": 1.579302828,
+      "schema_metadata_exact": true,
+      "row_order_and_group_sizes_exact": true,
+      "null_masks_exact": true,
+      "valid_float_bits_exact": true,
+      "all_values_exact": true
+    },
+    {
+      "date": "2025-04-02",
+      "codec": "zstd",
+      "level": 9,
+      "byte_stream_split": false,
+      "bytes": 75308562,
+      "sha256": "a75c3f33c0410002938fe8610d0d9cb6e973bd9f5b6284c752054d024f31d458",
+      "encode_wall_seconds": 2.113734153099358,
+      "full_encode_verify_wall_seconds": 2.5886066053062677,
+      "thread_cpu_seconds": 2.260069915,
+      "schema_metadata_exact": true,
+      "row_order_and_group_sizes_exact": true,
+      "null_masks_exact": true,
+      "valid_float_bits_exact": true,
+      "all_values_exact": true
+    },
+    {
+      "date": "2025-04-02",
+      "codec": "zstd",
+      "level": 3,
+      "byte_stream_split": true,
+      "bytes": 98156687,
+      "sha256": "de1d8cb5e950f7dc69b0437739e99e63cea9db9a005d481e5fbc0ca5099e54d1",
+      "encode_wall_seconds": 1.1505833407863975,
+      "full_encode_verify_wall_seconds": 1.8683940432965755,
+      "thread_cpu_seconds": 1.466295861,
+      "schema_metadata_exact": true,
+      "row_order_and_group_sizes_exact": true,
+      "null_masks_exact": true,
+      "valid_float_bits_exact": true,
+      "all_values_exact": true
+    },
+    {
+      "date": "2024-12-30",
+      "codec": "zstd",
+      "level": 3,
+      "byte_stream_split": false,
+      "bytes": 81488810,
+      "sha256": "0945d5e5cb78a0d18ea62ab48e53ecb2557b305c29e679ae8ced7a57f2f8ea52",
+      "encode_wall_seconds": 1.474620496854186,
+      "full_encode_verify_wall_seconds": 2.052338493987918,
+      "thread_cpu_seconds": 1.66085456,
+      "schema_metadata_exact": true,
+      "row_order_and_group_sizes_exact": true,
+      "null_masks_exact": true,
+      "valid_float_bits_exact": true,
+      "all_values_exact": true
+    },
+    {
+      "date": "2024-12-30",
+      "codec": "zstd",
+      "level": 9,
+      "byte_stream_split": false,
+      "bytes": 79515197,
+      "sha256": "f47dbe464f8fd70832df4f1eba9bceed3d17ede3fbd737c9811777d928855137",
+      "encode_wall_seconds": 1.9531192295253277,
+      "full_encode_verify_wall_seconds": 2.3526448607444763,
+      "thread_cpu_seconds": 2.087174352,
+      "schema_metadata_exact": true,
+      "row_order_and_group_sizes_exact": true,
+      "null_masks_exact": true,
+      "valid_float_bits_exact": true,
+      "all_values_exact": true
+    },
+    {
+      "date": "2024-12-30",
+      "codec": "zstd",
+      "level": 3,
+      "byte_stream_split": true,
+      "bytes": 102008880,
+      "sha256": "818ec05b2836c91daf04f46c41d38eeda979c13321255201f5b6a55732bc1a32",
+      "encode_wall_seconds": 1.0281003508716822,
+      "full_encode_verify_wall_seconds": 1.5249188961461186,
+      "thread_cpu_seconds": 1.1858336429999998,
+      "schema_metadata_exact": true,
+      "row_order_and_group_sizes_exact": true,
+      "null_masks_exact": true,
+      "valid_float_bits_exact": true,
+      "all_values_exact": true
+    }
+  ],
+  "pyarrow": "25.0.0",
+  "numpy": "2.4.6",
+  "guard_budget": {
+    "cpu_cores": 16,
+    "memory": "16G",
+    "concurrent_candidates": 4,
+    "arrow_threads": 4
+  },
+  "modified_originals": false,
+  "used_doris": false,
+  "wall_seconds": 8.964528349228203,
+  "all_temporary_files_removed": true
+}

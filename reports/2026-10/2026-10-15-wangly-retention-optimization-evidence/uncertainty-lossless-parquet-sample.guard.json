@@ -1,0 +1,229 @@
+{
+  "argv": [
+    "python3",
+    "-I",
+    "-u",
+    "-c",
+    "import base64;exec(base64.b64decode('aW1wb3J0IHN5cyxqc29uLGhhc2hsaWIsb3MsdGltZSx0ZW1wZmlsZSx0aHJlYWRpbmcscmVzb3VyY2UKZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCmZyb20gY29uY3VycmVudC5mdXR1cmVzIGltcG9ydCBUaHJlYWRQb29sRXhlY3V0b3IKc3lzLnBhdGhbOjBdPVsnL3RtcC93YW5nbHktc3pzZS1tb2RlbDMyOC1wcmVwYXJhdGlvbi0yMDI2MTAxMlQwMzI4Wi9zaXRlLXBhY2thZ2VzJywnL2hvbWUvd2FuZ2x5L3NyYy9zaXJ1aS1xdWFudC1yZXNlYXJjaC9zY3JpcHRzJ10KaW1wb3J0IHB5YXJyb3cgYXMgcGEscHlhcnJvdy5wYXJxdWV0IGFzIHBxLG51bXB5IGFzIG5wCmZyb20gY2xlYW51cF9wcmVjaGVja19wcmVkaWN0aW9uX2V4cG9ydHMgaW1wb3J0IFZlcnNpb25pbmdPYmplY3RzCnBhLnNldF9jcHVfY291bnQoNCk7cGEuc2V0X2lvX3RocmVhZF9jb3VudCgxKQpvYmplY3RzPVZlcnNpb25pbmdPYmplY3RzKHRpbWVvdXQ9NjApO2Jhc2U9UGF0aCgnL2hvbWUvd2FuZ2x5Ly5jYWNoZS9zaXJ1aS1yZXRlbnRpb24tc2Vjb25kLWF1ZGl0LTIwMjYxMDE1Jyk7c3RhcnRlZD10aW1lLm1vbm90b25pYygpCnJvb3Q9J291dHB1dHMvc2lydWkvcHVibGlzaGVkL21lY2hhbmljYWwtY2FuY2VsLXByZXNjcmVlbi9oaXN0b3J5LTIwMjQwMTAyLTIwMjYwNjMwLTVjMTdhN2RiNmI1NC0yMDI2MDkxMFQwMzE5MzdaL291dHB1dC9ydW5zLycKaWRlbnRpdGllcz1bXQpkZWYgc2FtZShhLGIpOgogYXNzZXJ0IGEuc2NoZW1hLmVxdWFscyhiLnNjaGVtYSxjaGVja19tZXRhZGF0YT1UcnVlKSBhbmQgYS5udW1fcm93cz09Yi5udW1fcm93cwogZm9yIHgseSBpbiB6aXAoYS5jb2x1bW5zLGIuY29sdW1ucyk6CiAgeD14LmNvbWJpbmVfY2h1bmtzKCk7eT15LmNvbWJpbmVfY2h1bmtzKCk7YXNzZXJ0IHgudHlwZT09eS50eXBlIGFuZCB4LmlzX251bGwoKS5lcXVhbHMoeS5pc19udWxsKCkpCiAgaWYgcGEudHlwZXMuaXNfZmxvYXRpbmcoeC50eXBlKToKICAgdmFsaWQ9fnguaXNfbnVsbCgpLnRvX251bXB5KHplcm9fY29weV9vbmx5PUZhbHNlKTt4eD14LnRvX251bXB5KHplcm9fY29weV9vbmx5PUZhbHNlKVt2YWxpZF07eXk9eS50b19udW1weSh6ZXJvX2NvcHlfb25seT1GYWxzZSlbdmFsaWRdCiAgIGFzc2VydCBucC5hcnJheV9lcXVhbCh4eC52aWV3KG5wLnVpbnQ2NCBpZiB4LnR5cGUuYml0X3dpZHRoPT02NCBlbHNlIG5wLnVpbnQzMikseXkudmlldyhucC51aW50NjQgaWYgeS50eXBlLmJpdF93aWR0aD09NjQgZWxzZSBucC51aW50MzIpKQogIGVsc2U6YXNzZXJ0IHguZXF1YWxzKHkpCndpdGggdGVtcGZpbGUuVGVtcG9yYXJ5RGlyZWN0b3J5KHByZWZpeD0nd2FuZ2x5LXJldGVudGlvbi1wYXJxdWV0LScsZGlyPScvdG1wJykgYXMgZm9sZGVyOgogd29yaz1QYXRoKGZvbGRlcikKIGZvciBkYXkgaW4gKCcyMDI1LTA0LTAyJywnMjAyNC0xMi0zMCcpOgogIGtleT1yb290K2RheSsnL291dHB1dC9kYXk9JytkYXkrJy91bmNlcnRhaW50eS5wYXJxdWV0JztpZGVudGl0eT1vYmplY3RzLmhlYWQoa2V5KTtwYXRoPXdvcmsvKGRheSsnLnBhcnF1ZXQnKTtzaGE9aGFzaGxpYi5zaGEyNTYoKTtuPTAKICB3aXRoIG9iamVjdHMucmVxdWVzdCgnR0VUJywnL3dhbmdseS8nK2tleSxoZWFkZXJzPXsnSWYtTWF0Y2gnOmlkZW50aXR5WydldGFnJ119KSBhcyBzb3VyY2UscGF0aC5vcGVuKCd4YicpIGFzIG91dHB1dDoKICAgd2hpbGUgY2h1bms6PXNvdXJjZS5yZWFkKDEwMjQqKjIpOm91dHB1dC53cml0ZShjaHVuayk7c2hhLnVwZGF0ZShjaHVuayk7bis9bGVuKGNodW5rKQogIGFzc2VydCBuPT1pZGVudGl0eVsnYnl0ZXMnXSBhbmQgb2JqZWN0cy5oZWFkKGtleSk9PWlkZW50aXR5CiAgcGY9cHEuUGFycXVldEZpbGUocGF0aCk7aWRlbnRpdGllcy5hcHBlbmQoZGljdChkYXRlPWRheSxpZGVudGl0eT1pZGVudGl0eSxzaGEyNTY9c2hhLmhleGRpZ2VzdCgpLHJvd3M9cGYubWV0YWRhdGEubnVtX3Jvd3Mscm93X2dyb3Vwcz1wZi5tZXRhZGF0YS5udW1fcm93X2dyb3VwcykpCiBkZWYgbWVhc3VyZShqb2IpOgogIGRheSxsZXZlbCxic3M9am9iO3N0YXJ0PXRpbWUubW9ub3RvbmljKCk7Y3B1PXRpbWUudGhyZWFkX3RpbWUoKTtzb3VyY2U9cHEuUGFycXVldEZpbGUod29yay8oZGF5KycucGFycXVldCcpKTt0YXJnZXQ9d29yay8oZGF5KyctenN0ZCcrc3RyKGxldmVsKSsoJy1ic3MnIGlmIGJzcyBlbHNlICcnKSsnLnBhcnF1ZXQnKQogIGZsb2F0cz1bZi5uYW1lIGZvciBmIGluIHNvdXJjZS5zY2hlbWFfYXJyb3cgaWYgcGEudHlwZXMuaXNfZmxvYXRpbmcoZi50eXBlKV0KICBzZXR0aW5ncz1kaWN0KGNvbXByZXNzaW9uPSd6c3RkJyxjb21wcmVzc2lvbl9sZXZlbD1sZXZlbCx1c2VfZGljdGlvbmFyeT1bbiBmb3IgbiBpbiBzb3VyY2Uuc2NoZW1hX2Fycm93Lm5hbWVzIGlmIG4gbm90IGluIGZsb2F0c10gaWYgYnNzIGVsc2UgVHJ1ZSkKICBpZiBic3M6c2V0dGluZ3NbJ3VzZV9ieXRlX3N0cmVhbV9zcGxpdCddPWZsb2F0cwogIHdpdGggcHEuUGFycXVldFdyaXRlcih0YXJnZXQsc291cmNlLnNjaGVtYV9hcnJvdywqKnNldHRpbmdzKSBhcyB3cml0ZXI6CiAgIGZvciBpIGluIHJhbmdlKHNvdXJjZS5tZXRhZGF0YS5udW1fcm93X2dyb3Vwcyk6CiAgICB0YWJsZT1zb3VyY2UucmVhZF9yb3dfZ3JvdXAoaSx1c2VfdGhyZWFkcz1UcnVlKTt3cml0ZXIud3JpdGVfdGFibGUodGFibGUscm93X2dyb3VwX3NpemU9dGFibGUubnVtX3Jvd3MpCiAgZW5jb2RlX3dhbGw9dGltZS5tb25vdG9uaWMoKS1zdGFydDtlbmNvZGVkPXRhcmdldC5zdGF0KCkuc3Rfc2l6ZTthY3R1YWw9cHEuUGFycXVldEZpbGUodGFyZ2V0KTthc3NlcnQgYWN0dWFsLm1ldGFkYXRhLm51bV9yb3dfZ3JvdXBzPT1zb3VyY2UubWV0YWRhdGEubnVtX3Jvd19ncm91cHMKICBmb3IgaSBpbiByYW5nZShzb3VyY2UubWV0YWRhdGEubnVtX3Jvd19ncm91cHMpOnNhbWUoc291cmNlLnJlYWRfcm93X2dyb3VwKGksdXNlX3RocmVhZHM9VHJ1ZSksYWN0dWFsLnJlYWRfcm93X2dyb3VwKGksdXNlX3RocmVhZHM9VHJ1ZSkpCiAgZGlnZXN0PWhhc2hsaWIuZmlsZV9kaWdlc3QodGFyZ2V0Lm9wZW4oJ3JiJyksJ3NoYTI1NicpLmhleGRpZ2VzdCgpO3RhcmdldC51bmxpbmsoKQogIHJlc3VsdD1kaWN0KGRhdGU9ZGF5LGNvZGVjPSd6c3RkJyxsZXZlbD1sZXZlbCxieXRlX3N0cmVhbV9zcGxpdD1ic3MsYnl0ZXM9ZW5jb2RlZCxzaGEyNTY9ZGlnZXN0LGVuY29kZV93YWxsX3NlY29uZHM9ZW5jb2RlX3dhbGwsZnVsbF9lbmNvZGVfdmVyaWZ5X3dhbGxfc2Vjb25kcz10aW1lLm1vbm90b25pYygpLXN0YXJ0LHRocmVhZF9jcHVfc2Vjb25kcz10aW1lLnRocmVhZF90aW1lKCktY3B1LHNjaGVtYV9tZXRhZGF0YV9leGFjdD1UcnVlLHJvd19vcmRlcl9hbmRfZ3JvdXBfc2l6ZXNfZXhhY3Q9VHJ1ZSxudWxsX21hc2tzX2V4YWN0PVRydWUsdmFsaWRfZmxvYXRfYml0c19leGFjdD1UcnVlLGFsbF92YWx1ZXNfZXhhY3Q9VHJ1ZSkKICBwcmludChqc29uLmR1bXBzKHJlc3VsdCksZmx1c2g9VHJ1ZSk7cmV0dXJuIHJlc3VsdAogam9icz1bKGRheSxsZXZlbCxic3MpIGZvciBkYXkgaW4gKCcyMDI1LTA0LTAyJywnMjAyNC0xMi0zMCcpIGZvciBsZXZlbCxic3MgaW4gKCgzLEZhbHNlKSwoOSxGYWxzZSksKDMsVHJ1ZSkpXQogd2l0aCBUaHJlYWRQb29sRXhlY3V0b3IobWF4X3dvcmtlcnM9NCkgYXMgcG9vbDpyZXN1bHRzPWxpc3QocG9vbC5tYXAobWVhc3VyZSxqb2JzKSkKIGZvciBpdGVtIGluIGlkZW50aXRpZXM6YXNzZXJ0IG9iamVjdHMuaGVhZChpdGVtWydpZGVudGl0eSddWydrZXknXSk9PWl0ZW1bJ2lkZW50aXR5J10KcmVzdWx0PWRpY3Qoc2NoZW1hPSd1bmNlcnRhaW50eS1sb3NzbGVzcy1wYXJxdWV0LXNhbXBsZS12MScsc291cmNlcz1pZGVudGl0aWVzLGNhbmRpZGF0ZXM9cmVzdWx0cyxweWFycm93PXBhLl9fdmVyc2lvbl9fLG51bXB5PW5wLl9fdmVyc2lvbl9fLGd1YXJkX2J1ZGdldD1kaWN0KGNwdV9jb3Jlcz0xNixtZW1vcnk9JzE2RycsY29uY3VycmVudF9jYW5kaWRhdGVzPTQsYXJyb3dfdGhyZWFkcz00KSxtb2RpZmllZF9vcmlnaW5hbHM9RmFsc2UsdXNlZF9kb3Jpcz1GYWxzZSx3YWxsX3NlY29uZHM9dGltZS5tb25vdG9uaWMoKS1zdGFydGVkLGFsbF90ZW1wb3JhcnlfZmlsZXNfcmVtb3ZlZD1ub3QgUGF0aChmb2xkZXIpLmV4aXN0cygpKQpwPWJhc2UvJ3VuY2VydGFpbnR5LWxvc3NsZXNzLXBhcnF1ZXQtc2FtcGxlLmpzb24nO3Aud3JpdGVfdGV4dChqc29uLmR1bXBzKHJlc3VsdCxpbmRlbnQ9MikrJ1xuJyk7cHJpbnQoanNvbi5kdW1wcyhkaWN0KGNvbXBsZXRlPVRydWUsZXZpZGVuY2U9c3RyKHApLHdhbGxfc2Vjb25kcz1yZXN1bHRbJ3dhbGxfc2Vjb25kcyddKSksZmx1c2g9VHJ1ZSk='))"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 9.150930382311344,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "python3",
+      "-I",
+      "-u",
+      "-c",
+      "import base64;exec(base64.b64decode('aW1wb3J0IHN5cyxqc29uLGhhc2hsaWIsb3MsdGltZSx0ZW1wZmlsZSx0aHJlYWRpbmcscmVzb3VyY2UKZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCmZyb20gY29uY3VycmVudC5mdXR1cmVzIGltcG9ydCBUaHJlYWRQb29sRXhlY3V0b3IKc3lzLnBhdGhbOjBdPVsnL3RtcC93YW5nbHktc3pzZS1tb2RlbDMyOC1wcmVwYXJhdGlvbi0yMDI2MTAxMlQwMzI4Wi9zaXRlLXBhY2thZ2VzJywnL2hvbWUvd2FuZ2x5L3NyYy9zaXJ1aS1xdWFudC1yZXNlYXJjaC9zY3JpcHRzJ10KaW1wb3J0IHB5YXJyb3cgYXMgcGEscHlhcnJvdy5wYXJxdWV0IGFzIHBxLG51bXB5IGFzIG5wCmZyb20gY2xlYW51cF9wcmVjaGVja19wcmVkaWN0aW9uX2V4cG9ydHMgaW1wb3J0IFZlcnNpb25pbmdPYmplY3RzCnBhLnNldF9jcHVfY291bnQoNCk7cGEuc2V0X2lvX3RocmVhZF9jb3VudCgxKQpvYmplY3RzPVZlcnNpb25pbmdPYmplY3RzKHRpbWVvdXQ9NjApO2Jhc2U9UGF0aCgnL2hvbWUvd2FuZ2x5Ly5jYWNoZS9zaXJ1aS1yZXRlbnRpb24tc2Vjb25kLWF1ZGl0LTIwMjYxMDE1Jyk7c3RhcnRlZD10aW1lLm1vbm90b25pYygpCnJvb3Q9J291dHB1dHMvc2lydWkvcHVibGlzaGVkL21lY2hhbmljYWwtY2FuY2VsLXByZXNjcmVlbi9oaXN0b3J5LTIwMjQwMTAyLTIwMjYwNjMwLTVjMTdhN2RiNmI1NC0yMDI2MDkxMFQwMzE5MzdaL291dHB1dC9ydW5zLycKaWRlbnRpdGllcz1bXQpkZWYgc2FtZShhLGIpOgogYXNzZXJ0IGEuc2NoZW1hLmVxdWFscyhiLnNjaGVtYSxjaGVja19tZXRhZGF0YT1UcnVlKSBhbmQgYS5udW1fcm93cz09Yi5udW1fcm93cwogZm9yIHgseSBpbiB6aXAoYS5jb2x1bW5zLGIuY29sdW1ucyk6CiAgeD14LmNvbWJpbmVfY2h1bmtzKCk7eT15LmNvbWJpbmVfY2h1bmtzKCk7YXNzZXJ0IHgudHlwZT09eS50eXBlIGFuZCB4LmlzX251bGwoKS5lcXVhbHMoeS5pc19udWxsKCkpCiAgaWYgcGEudHlwZXMuaXNfZmxvYXRpbmcoeC50eXBlKToKICAgdmFsaWQ9fnguaXNfbnVsbCgpLnRvX251bXB5KHplcm9fY29weV9vbmx5PUZhbHNlKTt4eD14LnRvX251bXB5KHplcm9fY29weV9vbmx5PUZhbHNlKVt2YWxpZF07eXk9eS50b19udW1weSh6ZXJvX2NvcHlfb25seT1GYWxzZSlbdmFsaWRdCiAgIGFzc2VydCBucC5hcnJheV9lcXVhbCh4eC52aWV3KG5wLnVpbnQ2NCBpZiB4LnR5cGUuYml0X3dpZHRoPT02NCBlbHNlIG5wLnVpbnQzMikseXkudmlldyhucC51aW50NjQgaWYgeS50eXBlLmJpdF93aWR0aD09NjQgZWxzZSBucC51aW50MzIpKQogIGVsc2U6YXNzZXJ0IHguZXF1YWxzKHkpCndpdGggdGVtcGZpbGUuVGVtcG9yYXJ5RGlyZWN0b3J5KHByZWZpeD0nd2FuZ2x5LXJldGVudGlvbi1wYXJxdWV0LScsZGlyPScvdG1wJykgYXMgZm9sZGVyOgogd29yaz1QYXRoKGZvbGRlcikKIGZvciBkYXkgaW4gKCcyMDI1LTA0LTAyJywnMjAyNC0xMi0zMCcpOgogIGtleT1yb290K2RheSsnL291dHB1dC9kYXk9JytkYXkrJy91bmNlcnRhaW50eS5wYXJxdWV0JztpZGVudGl0eT1vYmplY3RzLmhlYWQoa2V5KTtwYXRoPXdvcmsvKGRheSsnLnBhcnF1ZXQnKTtzaGE9aGFzaGxpYi5zaGEyNTYoKTtuPTAKICB3aXRoIG9iamVjdHMucmVxdWVzdCgnR0VUJywnL3dhbmdseS8nK2tleSxoZWFkZXJzPXsnSWYtTWF0Y2gnOmlkZW50aXR5WydldGFnJ119KSBhcyBzb3VyY2UscGF0aC5vcGVuKCd4YicpIGFzIG91dHB1dDoKICAgd2hpbGUgY2h1bms6PXNvdXJjZS5yZWFkKDEwMjQqKjIpOm91dHB1dC53cml0ZShjaHVuayk7c2hhLnVwZGF0ZShjaHVuayk7bis9bGVuKGNodW5rKQogIGFzc2VydCBuPT1pZGVudGl0eVsnYnl0ZXMnXSBhbmQgb2JqZWN0cy5oZWFkKGtleSk9PWlkZW50aXR5CiAgcGY9cHEuUGFycXVldEZpbGUocGF0aCk7aWRlbnRpdGllcy5hcHBlbmQoZGljdChkYXRlPWRheSxpZGVudGl0eT1pZGVudGl0eSxzaGEyNTY9c2hhLmhleGRpZ2VzdCgpLHJvd3M9cGYubWV0YWRhdGEubnVtX3Jvd3Mscm93X2dyb3Vwcz1wZi5tZXRhZGF0YS5udW1fcm93X2dyb3VwcykpCiBkZWYgbWVhc3VyZShqb2IpOgogIGRheSxsZXZlbCxic3M9am9iO3N0YXJ0PXRpbWUubW9ub3RvbmljKCk7Y3B1PXRpbWUudGhyZWFkX3RpbWUoKTtzb3VyY2U9cHEuUGFycXVldEZpbGUod29yay8oZGF5KycucGFycXVldCcpKTt0YXJnZXQ9d29yay8oZGF5KyctenN0ZCcrc3RyKGxldmVsKSsoJy1ic3MnIGlmIGJzcyBlbHNlICcnKSsnLnBhcnF1ZXQnKQogIGZsb2F0cz1bZi5uYW1lIGZvciBmIGluIHNvdXJjZS5zY2hlbWFfYXJyb3cgaWYgcGEudHlwZXMuaXNfZmxvYXRpbmcoZi50eXBlKV0KICBzZXR0aW5ncz1kaWN0KGNvbXByZXNzaW9uPSd6c3RkJyxjb21wcmVzc2lvbl9sZXZlbD1sZXZlbCx1c2VfZGljdGlvbmFyeT1bbiBmb3IgbiBpbiBzb3VyY2Uuc2NoZW1hX2Fycm93Lm5hbWVzIGlmIG4gbm90IGluIGZsb2F0c10gaWYgYnNzIGVsc2UgVHJ1ZSkKICBpZiBic3M6c2V0dGluZ3NbJ3VzZV9ieXRlX3N0cmVhbV9zcGxpdCddPWZsb2F0cwogIHdpdGggcHEuUGFycXVldFdyaXRlcih0YXJnZXQsc291cmNlLnNjaGVtYV9hcnJvdywqKnNldHRpbmdzKSBhcyB3cml0ZXI6CiAgIGZvciBpIGluIHJhbmdlKHNvdXJjZS5tZXRhZGF0YS5udW1fcm93X2dyb3Vwcyk6CiAgICB0YWJsZT1zb3VyY2UucmVhZF9yb3dfZ3JvdXAoaSx1c2VfdGhyZWFkcz1UcnVlKTt3cml0ZXIud3JpdGVfdGFibGUodGFibGUscm93X2dyb3VwX3NpemU9dGFibGUubnVtX3Jvd3MpCiAgZW5jb2RlX3dhbGw9dGltZS5tb25vdG9uaWMoKS1zdGFydDtlbmNvZGVkPXRhcmdldC5zdGF0KCkuc3Rfc2l6ZTthY3R1YWw9cHEuUGFycXVldEZpbGUodGFyZ2V0KTthc3NlcnQgYWN0dWFsLm1ldGFkYXRhLm51bV9yb3dfZ3JvdXBzPT1zb3VyY2UubWV0YWRhdGEubnVtX3Jvd19ncm91cHMKICBmb3IgaSBpbiByYW5nZShzb3VyY2UubWV0YWRhdGEubnVtX3Jvd19ncm91cHMpOnNhbWUoc291cmNlLnJlYWRfcm93X2dyb3VwKGksdXNlX3RocmVhZHM9VHJ1ZSksYWN0dWFsLnJlYWRfcm93X2dyb3VwKGksdXNlX3RocmVhZHM9VHJ1ZSkpCiAgZGlnZXN0PWhhc2hsaWIuZmlsZV9kaWdlc3QodGFyZ2V0Lm9wZW4oJ3JiJyksJ3NoYTI1NicpLmhleGRpZ2VzdCgpO3RhcmdldC51bmxpbmsoKQogIHJlc3VsdD1kaWN0KGRhdGU9ZGF5LGNvZGVjPSd6c3RkJyxsZXZlbD1sZXZlbCxieXRlX3N0cmVhbV9zcGxpdD1ic3MsYnl0ZXM9ZW5jb2RlZCxzaGEyNTY9ZGlnZXN0LGVuY29kZV93YWxsX3NlY29uZHM9ZW5jb2RlX3dhbGwsZnVsbF9lbmNvZGVfdmVyaWZ5X3dhbGxfc2Vjb25kcz10aW1lLm1vbm90b25pYygpLXN0YXJ0LHRocmVhZF9jcHVfc2Vjb25kcz10aW1lLnRocmVhZF90aW1lKCktY3B1LHNjaGVtYV9tZXRhZGF0YV9leGFjdD1UcnVlLHJvd19vcmRlcl9hbmRfZ3JvdXBfc2l6ZXNfZXhhY3Q9VHJ1ZSxudWxsX21hc2tzX2V4YWN0PVRydWUsdmFsaWRfZmxvYXRfYml0c19leGFjdD1UcnVlLGFsbF92YWx1ZXNfZXhhY3Q9VHJ1ZSkKICBwcmludChqc29uLmR1bXBzKHJlc3VsdCksZmx1c2g9VHJ1ZSk7cmV0dXJuIHJlc3VsdAogam9icz1bKGRheSxsZXZlbCxic3MpIGZvciBkYXkgaW4gKCcyMDI1LTA0LTAyJywnMjAyNC0xMi0zMCcpIGZvciBsZXZlbCxic3MgaW4gKCgzLEZhbHNlKSwoOSxGYWxzZSksKDMsVHJ1ZSkpXQogd2l0aCBUaHJlYWRQb29sRXhlY3V0b3IobWF4X3dvcmtlcnM9NCkgYXMgcG9vbDpyZXN1bHRzPWxpc3QocG9vbC5tYXAobWVhc3VyZSxqb2JzKSkKIGZvciBpdGVtIGluIGlkZW50aXRpZXM6YXNzZXJ0IG9iamVjdHMuaGVhZChpdGVtWydpZGVudGl0eSddWydrZXknXSk9PWl0ZW1bJ2lkZW50aXR5J10KcmVzdWx0PWRpY3Qoc2NoZW1hPSd1bmNlcnRhaW50eS1sb3NzbGVzcy1wYXJxdWV0LXNhbXBsZS12MScsc291cmNlcz1pZGVudGl0aWVzLGNhbmRpZGF0ZXM9cmVzdWx0cyxweWFycm93PXBhLl9fdmVyc2lvbl9fLG51bXB5PW5wLl9fdmVyc2lvbl9fLGd1YXJkX2J1ZGdldD1kaWN0KGNwdV9jb3Jlcz0xNixtZW1vcnk9JzE2RycsY29uY3VycmVudF9jYW5kaWRhdGVzPTQsYXJyb3dfdGhyZWFkcz00KSxtb2RpZmllZF9vcmlnaW5hbHM9RmFsc2UsdXNlZF9kb3Jpcz1GYWxzZSx3YWxsX3NlY29uZHM9dGltZS5tb25vdG9uaWMoKS1zdGFydGVkLGFsbF90ZW1wb3JhcnlfZmlsZXNfcmVtb3ZlZD1ub3QgUGF0aChmb2xkZXIpLmV4aXN0cygpKQpwPWJhc2UvJ3VuY2VydGFpbnR5LWxvc3NsZXNzLXBhcnF1ZXQtc2FtcGxlLmpzb24nO3Aud3JpdGVfdGV4dChqc29uLmR1bXBzKHJlc3VsdCxpbmRlbnQ9MikrJ1xuJyk7cHJpbnQoanNvbi5kdW1wcyhkaWN0KGNvbXBsZXRlPVRydWUsZXZpZGVuY2U9c3RyKHApLHdhbGxfc2Vjb25kcz1yZXN1bHRbJ3dhbGxfc2Vjb25kcyddKSksZmx1c2g9VHJ1ZSk='))"
+    ],
+    "end_epoch": 1792050318.759849,
+    "exit_code": 0,
+    "raw_wall_seconds": 9.150919281877577,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1792050309.6089287
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-10-15T07:45:19.197888Z",
+  "exit_code": 0,
+  "git_revision": "c1b6250b0b0883018b0f7967f99a9a487434d253",
+  "guard_error": null,
+  "hostname": "dataserver-2",
+  "killed_by_guard": false,
+  "lock_name": "retention-codec-sample",
+  "memory_high": null,
+  "memory_max": "16G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "uncertainty-lossless-codec",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+    "peak_bytes": 18254049280
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.12 avg60=0.14 avg300=0.14 total=51816771402\nfull avg10=0.12 avg60=0.14 avg300=0.14 total=51498085813",
+    "start": "some avg10=0.34 avg60=0.16 avg300=0.15 total=51816737951\nfull avg10=0.34 avg60=0.16 avg300=0.15 total=51498052366"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 1.7151751682863718,
+    "cpu_system_seconds": 1.304426,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 16.336091,
+    "cpu_user_seconds": 15.031665,
+    "io_read_bytes": 73728,
+    "io_read_operations": 8580,
+    "io_write_bytes": 20480,
+    "io_write_operations": 134359,
+    "memory_current_end_bytes": 17235968,
+    "memory_peak_bytes": 984850432,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 9.52444467600435
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 984850432,
+  "scope_unit": "guard-uncertainty-lossless-codec-644f1a4c.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-10-15T07:45:09.518880Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 9.52444467600435,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-10-15T08:57:00+08:00",
+        "missing_started": "2026-10-15T08:52:00+08:00",
+        "thaw": "2026-10-15T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/run/user/1007/sirui-trading-events/guard-uncertainty-lossless-codec-644f1a4c.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.000165,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 60.0,
+    "cpu_progress": {
+      "enabled": false,
+      "last_observed_delta_usec": null,
+      "marks": 0,
+      "min_delta_usec": null,
+      "usage_baseline_usec": null
+    },
+    "enabled": true,
+    "idle_seconds": 0.5231989016756415,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-10-15T07:45:18.661559Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 600.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

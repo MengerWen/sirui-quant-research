@@ -1,0 +1,49 @@
+{
+  "schema": "retention-audit-controlled-models-v1",
+  "verified_sessions": [
+    {
+      "thread_id": "01a13e58-c642-7572-8a2c-057e75d1800b",
+      "source_file": "rollout-2026-10-15T14-56-07-01a13e58-c642-7572-8a2c-057e75d1800b.jsonl",
+      "contexts": [
+        {
+          "turn_id": "01a13e59-9a79-7fe1-a5f1-8ceaac454bf3",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        },
+        {
+          "turn_id": "01a13e76-b32c-7a70-8bf9-ff2fe5e17773",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    {
+      "thread_id": "01a13e77-921e-7b33-980d-c375b212f67e",
+      "source_file": "rollout-2026-10-15T15-29-46-01a13e77-921e-7b33-980d-c375b212f67e.jsonl",
+      "contexts": [
+        {
+          "turn_id": "01a13e77-9354-7162-acc3-0763ecabd638",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    },
+    {
+      "thread_id": "01a13e77-df1a-7730-b417-4a44ba413f9f",
+      "source_file": "rollout-2026-10-15T15-30-05-01a13e77-df1a-7730-b417-4a44ba413f9f.jsonl",
+      "contexts": [
+        {
+          "turn_id": "01a13e77-dfef-7a40-b850-f50a4226146c",
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh"
+        }
+      ]
+    }
+  ],
+  "config_at_check": {
+    "model": "gpt-5.6-luna",
+    "model_reasoning_effort": "xhigh",
+    "review_model": "gpt-6.1-sol"
+  },
+  "scope": "Current task and its two explicitly configured research agents; global defaults are not a forced whitelist. No optional reviewer or additional model call used."
+}
