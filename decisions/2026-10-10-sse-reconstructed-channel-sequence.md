@@ -9,6 +9,8 @@
 - Kappa option: accepted，`sse-equity-causal-channel-load-20d-v1`
 - Scope: 沪市旧因子的独立标定与评分合同；运行仍须通过沪市独立参数和数据资格门槛。
 
+因子输入资格与研究范围遵循 [沪市可观测输入合同](2026-10-15-sse-observable-factor-contract.md)。本文件的可观测计数和因果距离选项，不提供隐藏原始属性或全部新委托分母的认证。
+
 ## Q_equity 定义
 
 按单日、单通道处理所有观测到的股票类证券：600/601/603/605/688/689 前缀，不论是否在正式普通 A 股池。基金、其他产品、未观测原生序号位置不计。689009 CDR 参与股票类通道时钟，但不进入正式普通 A 股成员。
@@ -19,7 +21,7 @@
 
 每个执行先发订单在首笔主动成交前补一条进场，位置为 `Q_equity(首笔成交)−1`；残量 A 并入该进场。其他消息沿原生通道顺序保留。不能按成交拆笔数补进场，不能跨通道累计，不能再次叠加本股进场累计数。
 
-输入含开盘前上下文，09:35 排他截止，统计窗口 `[09:30,09:35)`。trade 使用 seq/channel_no/code/side/bid_id/ask_id/data_time；order 使用 seq/channel_no/code/order_id/data_time；cancel 使用 seq/channel_no/code，计算窗口消息数时另需 data_time。墙钟沿原始记录，不插值。
+输入含开盘前上下文，09:35 排他截止，统计窗口 `[09:30,09:35)`。trade 使用 seq/channel_no/code/side/bid_id/ask_id/data_time；order 使用 seq/channel_no/code/order_id/data_time；cancel 使用 seq/channel_no/code/data_time。非空三表均以源时间核对截止。墙钟沿原始记录，不插值。
 
 整数序号不缩放。正式基础距离为 `max(abs(ΔQ_equity)−1,0)`，其中 1 排除两个端点，属于距离定义，保持原样。
 

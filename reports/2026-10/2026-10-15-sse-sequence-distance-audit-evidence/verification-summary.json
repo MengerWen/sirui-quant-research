@@ -1,0 +1,48 @@
+{
+  "schema": "sse-sequence-factor-acceptance-v1",
+  "execution_commit": "5bd26a56b62bf03f955d3c448e85384e8be4a15d",
+  "github_main_contains_execution_commit": true,
+  "wenjie_execution_checkout_clean": true,
+  "linux_tests": {
+    "passed": 554,
+    "skipped": 1,
+    "skip": "optional statsmodels channel-regression diagnostic",
+    "files": 29
+  },
+  "cache_records": 12,
+  "source_positions": 26932729,
+  "logical_positions": 31234881,
+  "source_arrays_equal": true,
+  "cache_roundtrip": true,
+  "new_queries": 0,
+  "unit_guard_exit_code": 0,
+  "cache_guard_exit_code": 0,
+  "factor_columns": 356,
+  "frozen_manifest_covered": 328,
+  "decisions": {
+    "retain_definition": 40,
+    "stop": 4,
+    "redesign": 312
+  },
+  "scope": {
+    "hidden_attribute_fitting": false,
+    "ic_research": false,
+    "return_models": false,
+    "formal_factor_publication": false
+  },
+  "model_runtime": {
+    "model": "gpt-6.1-sol",
+    "reasoning_effort": "xhigh",
+    "turn_id": "01a13e7c-1f83-7022-8876-9cd6fd613492",
+    "source_timestamp": "2026-10-15T08:00:11.945Z",
+    "config_sha256": "c737f866853c4ddb2ae00b666aca867a8400affe75fdf540535d855f55a1bf04",
+    "additional_codex_model_invocations": 0
+  },
+  "wangly_read_only_snapshot": {
+    "branch": "main",
+    "head": "64863f126bbc6546b778274a3456421902be1e26",
+    "clean": true,
+    "synchronized_by_this_task": false,
+    "business_executed_by_this_task": false
+  }
+}

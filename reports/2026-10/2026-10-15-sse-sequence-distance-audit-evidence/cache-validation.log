@@ -1,0 +1,2 @@
+Running as unit: guard-sse-sequence-cache-accepted-b684471d.scope; invocation ID: dfe79f6a582646bcadad7315cd11a4ad
+{"records": 12, "source_positions": 26932729, "average_effective_child_cores": 7.774797877796988, "end_to_end_seconds": 37.08843204937875, "output": "/home/wenjie/hdd-store/outputs/sirui/sse-sequence-audit-20261015/cache-accepted.json"}
