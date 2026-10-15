@@ -71,6 +71,8 @@ def compact_day(release, objects, scratch, *, check_references=True, storage="ex
         if actual != row["sha256"]:raise ValueError("摘要前完整SHA不符")
         if identity.get("uid") != "1007" or identity["bytes"] > 512*1024**2:
             raise ValueError("摘要原对象归属或大小不同")
+        if kind == "telemetry" and identity["bytes"] > 180_000_000:
+            raise ValueError("遥测超过本批实测内存模型的180MB输入上限")
         scratch = Path(scratch);scratch.mkdir(parents=True,exist_ok=True)
         with TemporaryDirectory(prefix="accepted-detail-",dir=scratch) as folder:
             local = Path(folder)/Path(path).name
@@ -137,7 +139,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scratch",type=Path,required=True)
     parser.add_argument("--receipt",type=Path,required=True)
-    parser.add_argument("--workers",type=int,choices=(1,2,3,4),default=4)
+    parser.add_argument("--workers",type=int,choices=range(1,17),default=16)
     parser.add_argument("--limit",type=int)
     parser.add_argument("--storage",choices=("ext4","s3"),default="ext4")
     args = parser.parse_args()
