@@ -73,3 +73,62 @@ assert sha256(csv) == proof['sha256']['csv']
 ```
 
 该配方与 `7a65861c1eec9f4245490f5adeccdd1fd6c28258` 的证明工具使用相同的批次和 CSV 参数。正常计算不需要重建这两份导出。
+
+## F40 可重建缓存
+
+`calibrate_open5m_f40_stages._prepared_day` 使用原始 `f40_sources.tar`、来源清单及两个 episode 门槛，生成 `episodes.tar`。`prepare_f40_source` 记录逐成员源哈希；`archive_f40_sources` 固定成员顺序、uid、gid、时间。2024-01-02 的 2,834 个成员及完整归档已从保留来源逐字节重建，未查询 Doris。该样本证明已保存于服务器，完整 601 日占用和依赖仍须分别核对。
+
+缓存生命周期执行器只处理首段 601 日定标的 `f40_episode_cache/date=…/<identity>/episodes.tar`；保留原始包、全部来源与 prepared manifest、最终参数、充分统计量和验收文件。保留被既有恢复索引引用的 45 个归档及压力/基准输入，不能用“cache”名称替代依赖检查。过期归档如需再次使用，应先在独立目录按原门槛重建、核对原 SHA，再恢复；旧的不可变复用入口不会把缺失归档静默当作完整输入。
+
+复用 `cleanup_completed_calibration_hot.terminal_proof` 验证 601 日定标已完成封存，复用 `cleanup_wangly_s3.Objects` 的完整哈希、身份和条件删除，以及 `cleanup_wangly_model328_storage.save` 的原子回执。通用 `cleanup_wangly_s3.apply` 将整个定标来源树保护，且不验证“原始来源—加工缓存”的重建关系，不能直接承担缓存到期；本轮新增固定命名空间的执行器，保留通用保护策略，不修改其他清理任务的代码。
+
+缓存清理前逐项完整回读原始包及两个 manifest，核对 prepared 中每个 `source_sha256` 与原始清单一致，再核对目标完整 SHA。删除使用固定身份与 If-Match，保留断点回执；任何来源变化、归属不符、引用未核实或封存状态变化均停止。该处理不包含唯一订单审计，订单审计的保留范围仍等待用户选择。
+
+### 缓存重建配方
+
+已验证的重建代码为 `420c8a11a5d12335e7c7c528313681a52ef9bec1`，环境为 Python 3.14.4、numpy 2.4.6、pandas 2.3.3、PyArrow 25.0.0。在该版本检出、公司服务器的既有依赖环境中，使用 CPU 12 核、内存 8 GiB、swap 0 和 8 GiB 暂存上限的 guard；不查询 Doris。下面只在新建临时目录恢复一日，检查完整来源与结果哈希，不覆盖持久目录。`row` 从本次已固定 SHA 的清理计划中选择。
+
+```python
+import hashlib, json, os, tempfile
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+import pyarrow as pa
+from calibrate_open5m_f40_stages import _prepared_day, StructuralCalibrationParameters
+
+def sha256(path):
+    h = hashlib.sha256()
+    with path.open('rb') as stream:
+        for block in iter(lambda: stream.read(8 * 1024**2), b''):
+            h.update(block)
+    return h.hexdigest()
+
+mount = Path('/home/wangly/hdd-store')
+raw_manifest = mount / row['raw_manifest']['key']
+prepared_manifest = mount / row['prepared_manifest']['key']
+assert sha256(raw_manifest) == row['raw_manifest_sha256']
+assert sha256(prepared_manifest) == row['prepared_manifest_sha256']
+assert sha256(mount / row['raw_archive']['key']) == row['raw_archive_sha256']
+raw = json.loads(raw_manifest.read_text())
+original = json.loads(prepared_manifest.read_text())
+gates = original['sources'][0]
+parameters = replace(StructuralCalibrationParameters(),
+    f40_episode_wall_seconds=gates['episode_wall_seconds'],
+    f40_episode_event_gap=gates['episode_event_gap'])
+pa.set_cpu_count(1)
+pa.set_io_thread_count(1)
+os.umask(0o002)
+with tempfile.TemporaryDirectory(prefix='wangly-f40-restored-', dir='/tmp') as work:
+    root = Path(work)
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        manifest, restored = _prepared_day(root, row['date'], raw_manifest, raw,
+            parameters, pool, root / 'progress.json', reuse_roots=())
+    assert restored['identity_sha256'] == original['identity_sha256']
+    assert restored['sources'] == original['sources']
+    assert sha256(manifest.parent / 'episodes.tar') == row['prepared_archive_sha256']
+    assert (manifest.parent / 'episodes.tar').stat().st_size == row['prepared_archive']['bytes']
+```
+
+需要重新启用历史不可变复用入口时，在上述校验通过后再按普通对象发布规则将归档恢复至计划中的原键；先确认存储预算和当前对象缺失，再发布、独立回读。正常使用冻结参数及充分统计量不需要恢复这些缓存。
+
+保护日期包括五个压力日、2024-01-02、2024-04-22、2025-04-02 和正式普通日基准 2026-04-22，以及旧恢复索引指向的 45 个完整归档。两个 run 根目录的进程命令、打开文件和工作目录引用均在删除前检查。实际封存索引共 2,433 行，未直接列入任何 `f40_episode_cache` 归档，保留的 `f40_reuse` 引用共 2,404 行；封存清单 SHA 为 `75b491a12d8cc5292647081fd0e89b585c0904be08da0c4641e82e7d6f15633d`。
