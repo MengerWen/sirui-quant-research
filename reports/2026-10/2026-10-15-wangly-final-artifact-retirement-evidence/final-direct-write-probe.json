@@ -1,0 +1,11 @@
+{
+  "utc": "2026-10-15T10:47:54.637399+00:00",
+  "key": "outputs/sirui/retention-control/final-retirement-20261015/final-normal-probe-d0e598c08d844824ad34acc0c9a06bca.bin",
+  "bytes": 1024,
+  "write": false,
+  "readback": false,
+  "absent": true,
+  "error_status": 400,
+  "error_code": "对象请求失败：HTTP 400，XMinioAdminBucketQuotaExceeded",
+  "available": false
+}

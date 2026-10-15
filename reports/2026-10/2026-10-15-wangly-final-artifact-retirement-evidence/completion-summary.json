@@ -1,0 +1,171 @@
+{
+  "schema": "wangly-final-artifact-retirement-verification-v1",
+  "complete": true,
+  "deleted_objects": 4201,
+  "deleted_bytes": 303951350119,
+  "categories": {
+    "uncertainty": {
+      "objects": 601,
+      "bytes": 57313848325
+    },
+    "f40_facts": {
+      "objects": 601,
+      "bytes": 147503298560
+    },
+    "f40_episode": {
+      "objects": 53,
+      "bytes": 10524733440
+    },
+    "calibration_audit": {
+      "objects": 2404,
+      "bytes": 18354914308
+    },
+    "manifest": {
+      "objects": 271,
+      "bytes": 27690380812
+    },
+    "telemetry": {
+      "objects": 271,
+      "bytes": 42564174674
+    }
+  },
+  "summary_storage": "/home/wangly/.local/state/sirui/accepted-detail-summaries",
+  "summary_bytes": 476302076,
+  "summary_categories": {
+    "manifest": 71423280,
+    "telemetry": 404878796
+  },
+  "preserved_full_hashes_verified": 12680,
+  "accepted_days_verified": 271,
+  "summary_objects_verified": 542,
+  "retired_prior_episode_recovery_obligations": 548,
+  "previous_45_day_hot_recovery_obligations_ended": true,
+  "frozen_runtime_valid": true,
+  "historical_replay_rejected": true,
+  "plan_sha256": "7411c27a41888e2421a7992944b2b8c802e8947f6ae0bef063ff80fb2c933499",
+  "terminal": {
+    "run_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z",
+    "seal_sha256": "783289276023960a4340d9f584592fb57d5fc063f4d41b45010137afbd9a41a2",
+    "runtime_sha256": "b9571e893fe92a514731dcfbd73c2ac9a976391122b62a63777d59959fcd5461"
+  },
+  "used_doris": false,
+  "scoring_calls": 0,
+  "training_calls": 0,
+  "execution_revisions": {
+    "historical": "6456cd361f306195764d1458fe8e751cc8981145",
+    "summary": "b5693d8edf016d6c928a4424f7824578b0690058"
+  },
+  "resources": {
+    "historical-plan-r02": {
+      "average_effective_cores": 0.05696953168756953,
+      "cpu_system_seconds": 1.799692,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 19.62963,
+      "cpu_user_seconds": 17.829937,
+      "io_read_bytes": 22282240,
+      "io_read_operations": 4862,
+      "io_write_bytes": 9256960,
+      "io_write_operations": 451,
+      "memory_current_end_bytes": 47525888,
+      "memory_peak_bytes": 291569664,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 344.56365391332656
+    },
+    "historical-apply": {
+      "average_effective_cores": 0.23003931085414478,
+      "cpu_system_seconds": 92.377317,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 345.022402,
+      "cpu_user_seconds": 252.645086,
+      "io_read_bytes": 2129920,
+      "io_read_operations": 936769,
+      "io_write_bytes": 16840597504,
+      "io_write_operations": 79973,
+      "memory_current_end_bytes": 36777984,
+      "memory_peak_bytes": 134463488,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 1499.8410520311445
+    },
+    "summary-pilot-ext4": {
+      "average_effective_cores": 0.9598008081320715,
+      "cpu_system_seconds": 3.782362,
+      "cpu_throttled_seconds": 8.5643,
+      "cpu_usage_seconds": 30.290685,
+      "cpu_user_seconds": 26.508323,
+      "io_read_bytes": 13037568,
+      "io_read_operations": 19905,
+      "io_write_bytes": 1054461952,
+      "io_write_operations": 1945,
+      "memory_current_end_bytes": 32784384,
+      "memory_peak_bytes": 5652525056,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 31.559345171786845
+    },
+    "summary-full": {
+      "average_effective_cores": 10.40412097160526,
+      "cpu_system_seconds": 514.215572,
+      "cpu_throttled_seconds": 0.01179,
+      "cpu_usage_seconds": 2837.466524,
+      "cpu_user_seconds": 2323.250952,
+      "io_read_bytes": 178786304,
+      "io_read_operations": 1769446,
+      "io_write_bytes": 140580917248,
+      "io_write_operations": 139928,
+      "memory_current_end_bytes": 274722816,
+      "memory_peak_bytes": 76942651392,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 272.7252529785037
+    },
+    "final-verification": {
+      "average_effective_cores": 2.322265523239082,
+      "cpu_system_seconds": 31.386227,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 382.676415,
+      "cpu_user_seconds": 351.290188,
+      "io_read_bytes": 723992576,
+      "io_read_operations": 109949,
+      "io_write_bytes": 21467136,
+      "io_write_operations": 1636,
+      "memory_current_end_bytes": 10150211584,
+      "memory_peak_bytes": 11047104512,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 164.78581418469548
+    },
+    "final-probe": {
+      "average_effective_cores": 0.38086789937751947,
+      "cpu_system_seconds": 0.043753,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 0.19522,
+      "cpu_user_seconds": 0.151467,
+      "io_read_bytes": 30216192,
+      "io_read_operations": 978,
+      "io_write_bytes": 16384,
+      "io_write_operations": 18,
+      "memory_current_end_bytes": 46137344,
+      "memory_peak_bytes": 86675456,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 0.5125661687925458
+    },
+    "final-direct-probe": {
+      "average_effective_cores": 0.13562582327253564,
+      "cpu_system_seconds": 0.00671,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 0.069332,
+      "cpu_user_seconds": 0.062621,
+      "io_read_bytes": 0,
+      "io_read_operations": 339,
+      "io_write_bytes": 12288,
+      "io_write_operations": 6,
+      "memory_current_end_bytes": 11698176,
+      "memory_peak_bytes": 27336704,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 0.5112005835399032
+    }
+  },
+  "temporary_worktree_removed": true,
+  "known_research_remaining_bytes": 114387017426,
+  "protected_environment_historical_bytes": 5701454722,
+  "known_material_accounting_bytes": 120088472148,
+  "accounting_basis": "2026-10-15-wangly-storage-status.md; registered material balance, not live whole-bucket usage",
+  "actual_s3_write_available": false
+}

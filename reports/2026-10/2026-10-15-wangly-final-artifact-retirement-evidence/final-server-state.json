@@ -1,0 +1,13 @@
+{
+  "repository": "/home/wangly/src/sirui-quant-research",
+  "branch": "main",
+  "revision": "b5693d8edf016d6c928a4424f7824578b0690058",
+  "source_clean": true,
+  "no_runtime_references": true,
+  "temporary_worktree_removed": true,
+  "quota_stdout": "Disk quotas for user wangly (uid 1007): \n     Filesystem   space   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2   5143M   9766M   9766M           97754       0       0        \n",
+  "quota_stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n",
+  "summary_payloads": 542,
+  "production_resumed": false,
+  "used_doris": false
+}

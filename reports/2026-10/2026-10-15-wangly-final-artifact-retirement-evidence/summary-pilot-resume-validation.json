@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "days": [
+    {
+      "date": "2024-11-08",
+      "status": "verified",
+      "old_runner_resume": true,
+      "source_and_model_receipts": true,
+      "order_objects_absent": 256,
+      "certificate_sha256": "4eb9dcea33362ba8bc3398e0a0b1d16eac9caffc6736cf12cba18eb10beb1767"
+    },
+    {
+      "date": "2024-05-17",
+      "status": "verified",
+      "old_runner_resume": true,
+      "source_and_model_receipts": true,
+      "order_objects_absent": 256,
+      "certificate_sha256": "b5d1a6bf75b23148341d532c0089aff2b40ce3c106cf2c65d8da29b3193896a5"
+    }
+  ],
+  "frozen_runtime_valid": true,
+  "used_doris": false,
+  "scoring_calls": 0
+}

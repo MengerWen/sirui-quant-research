@@ -1,0 +1,37 @@
+{
+  "path": "/home/wangly/src/.task-final-artifact-retirement-20261015",
+  "head": "6456cd361f306195764d1458fe8e751cc8981145",
+  "source_clean": true,
+  "no_running_references": true,
+  "removed": true,
+  "archive": "/home/wangly/.cache/sirui-final-retirement-20261015/temporary-worktree-runtime.tar.gz",
+  "archive_sha256": "92db45c55e7f2b940bb7cf07e04476fa9e30b52813db41df2241c9a3d3c68d63",
+  "preserved": [
+    {
+      "relative": ".local-output/outputs/algobench/reports/guard/historical-artifact-retirement_20261015T102215Z_401889687fb948889775ba230b1c604e.json",
+      "bytes": 6955,
+      "sha256": "392cdbbc838f21c825f3a4ea6ced5926585c8be45e241bbfa5e69360ed4bb72e"
+    },
+    {
+      "relative": ".local-output/outputs/algobench/reports/guard/historical-retirement-plan-r02_20261015T101500Z_14598de820d34890a5e5a510c207a93f.json",
+      "bytes": 7526,
+      "sha256": "99c4ec16cdf5ad09aa985ca221d85abae621f482db97da1f1fe349fd4e57725f"
+    },
+    {
+      "relative": ".local-output/outputs/algobench/reports/guard/historical-retirement-plan_20261015T101336Z_0cc34278f66546faaede79bbe6334f88.json",
+      "bytes": 7522,
+      "sha256": "e8c72f90c84e0013b18d22cb2005769ec5d5e4b1411240cb95768d5d8a341d01"
+    },
+    {
+      "relative": ".local-output/scratch/locks/retention-historical-apply.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "relative": ".local-output/scratch/locks/retention-historical-plan.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "discarded_regenerable_python_cache_files": 11
+}

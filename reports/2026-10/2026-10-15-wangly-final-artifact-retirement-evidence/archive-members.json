@@ -1,0 +1,50 @@
+[
+  {
+    "path": "historical.plan.json.gz",
+    "original_bytes": 9246344,
+    "original_sha256": "7411c27a41888e2421a7992944b2b8c802e8947f6ae0bef063ff80fb2c933499",
+    "source": "/home/wangly/.cache/sirui-final-retirement-20261015/historical.plan.json"
+  },
+  {
+    "path": "historical.receipt.json.gz",
+    "original_bytes": 2301694,
+    "original_sha256": "d835f437dc0ada19a9e3750f01c9a39f395876bb16152a3ac71f1c3452d67e6c",
+    "source": "/home/wangly/.cache/sirui-final-retirement-20261015/historical.receipt.json"
+  },
+  {
+    "path": "summary-full.receipt.json.gz",
+    "original_bytes": 575435,
+    "original_sha256": "01b98776e81c826e03481fa784f4e981211027040deeff653ddbca18173444a8",
+    "source": "/home/wangly/.cache/sirui-final-retirement-20261015/summary-full.receipt.json"
+  },
+  {
+    "path": "historical-apply.child.log.gz",
+    "original_bytes": 4224042,
+    "original_sha256": "924e70360cb74ac0fe1102566ba5864bdfff783704b84d7ee973a4f6a33cf6ea",
+    "source": "/home/wangly/.cache/sirui-final-retirement-20261015/historical-apply.child.log"
+  },
+  {
+    "path": "summary-full.child.log.gz",
+    "original_bytes": 99022,
+    "original_sha256": "eea9dd8f1689eb28978c7b539a91af6e2bd8a35cc9eae4c145b5870ed485b2e3",
+    "source": "/home/wangly/.cache/sirui-final-retirement-20261015/summary-full.child.log"
+  },
+  {
+    "path": "final-verification.child.log.gz",
+    "original_bytes": 61432,
+    "original_sha256": "669c515ded0150f6d12fcecc9b8e2c69e76f5560695409ca6b5ef836699ef730",
+    "source": "/home/wangly/.cache/sirui-final-retirement-20261015/final-verification.child.log"
+  },
+  {
+    "path": "historical-retirement-certificates.json.gz",
+    "original_bytes": 1451472,
+    "original_sha256": "6d9eb86b1a70c5ee6bd5190583ec142fc34c9f9281fd91b6a476929253f14f9a",
+    "source": null
+  },
+  {
+    "path": "accepted-detail-certificates.json.gz",
+    "original_bytes": 482382,
+    "original_sha256": "482cf8c488444fa9133b25a9c2af52bbcfd67b0eaaa3ba311b8cb6d859f24638",
+    "source": null
+  }
+]

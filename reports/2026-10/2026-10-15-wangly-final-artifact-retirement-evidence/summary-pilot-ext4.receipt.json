@@ -1,0 +1,79 @@
+{
+  "complete": true,
+  "days": [
+    {
+      "schema": "accepted-day-detail-summary-v1",
+      "date": "2024-11-08",
+      "complete": true,
+      "artifacts": [
+        {
+          "schema": "accepted-day-detail-summary-v1",
+          "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/runs/2024-11-08/production-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-08/manifest.json",
+          "category": "manifest",
+          "storage": "ext4",
+          "date": "2024-11-08",
+          "original_sha256": "2d2f6563afcac40fbeef5cf33ffc2ab33a856f5de93cfcdbdbaec60f7d663240",
+          "original_bytes": 102198594,
+          "summary_sha256": "bdf9e23233dbc79410ca3f6942c75ffe58e77e23ee4c60dafdd7a1b868088f2a",
+          "summary_bytes": 263636,
+          "release_sha256": "4eb9dcea33362ba8bc3398e0a0b1d16eac9caffc6736cf12cba18eb10beb1767",
+          "acceptance_sha256": "a7ac56824eac7e719b9733b744bb8c1ad3a1408d707aa1407d8114ea6b0cb2af",
+          "content_sha256": "3fa89200810af28d41cdfc256fea09a40a96ca144d10a013642281d0e3ee3f07"
+        },
+        {
+          "schema": "accepted-day-detail-summary-v1",
+          "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/runs/2024-11-08/production-r02/panel_win0930_0935/shards/date=2024-11-08.telemetry.json.gz",
+          "category": "telemetry",
+          "storage": "ext4",
+          "date": "2024-11-08",
+          "original_sha256": "c7f4306aed7179045a71e99b613d7dc8af36b32daabac941c5e5a04408652062",
+          "original_bytes": 162623657,
+          "summary_sha256": "8edb80d2d8bf8bbb99ed71e9a9dc48ba009f458e5af21f87fad2755eaacae720",
+          "summary_bytes": 1545238,
+          "release_sha256": "4eb9dcea33362ba8bc3398e0a0b1d16eac9caffc6736cf12cba18eb10beb1767",
+          "acceptance_sha256": "a7ac56824eac7e719b9733b744bb8c1ad3a1408d707aa1407d8114ea6b0cb2af",
+          "content_sha256": "6aac29e2bec9d25aa46568e4bd27acd149dc9043d854f803e2597c2bb7420756"
+        }
+      ],
+      "preserved_verified": 40
+    },
+    {
+      "schema": "accepted-day-detail-summary-v1",
+      "date": "2024-05-17",
+      "complete": true,
+      "artifacts": [
+        {
+          "schema": "accepted-day-detail-summary-v1",
+          "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/runs/2024-05-17/production-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-05-17/manifest.json",
+          "category": "manifest",
+          "storage": "ext4",
+          "date": "2024-05-17",
+          "original_sha256": "1473fe023a563194696368647f313715dfd3dd01d087d893fcbf065e2f0189fa",
+          "original_bytes": 102035264,
+          "summary_sha256": "8626225e46e97772ce568be28847f33f223e594bc6ec9b8dad5a22be6fc12442",
+          "summary_bytes": 263636,
+          "release_sha256": "b5d1a6bf75b23148341d532c0089aff2b40ce3c106cf2c65d8da29b3193896a5",
+          "acceptance_sha256": "705f53cd47f122eecb59bc19bac013adef3638579d32e9323b128a20c553bb11",
+          "content_sha256": "e7e49579cb198ca3233e60be2db8499187940f020e4b843d978dc05d08a764b7"
+        },
+        {
+          "schema": "accepted-day-detail-summary-v1",
+          "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/runs/2024-05-17/production-r02/panel_win0930_0935/shards/date=2024-05-17.telemetry.json.gz",
+          "category": "telemetry",
+          "storage": "ext4",
+          "date": "2024-05-17",
+          "original_sha256": "473300601b3872fbc23abb9b1f6912b9444afdecd561e6d8d0b2b045a82309f9",
+          "original_bytes": 155267797,
+          "summary_sha256": "5d39530b511eb7b681092c31c7b05a53e82e5f840c9f9975e3984147bcb1d1cc",
+          "summary_bytes": 1485353,
+          "release_sha256": "b5d1a6bf75b23148341d532c0089aff2b40ce3c106cf2c65d8da29b3193896a5",
+          "acceptance_sha256": "705f53cd47f122eecb59bc19bac013adef3638579d32e9323b128a20c553bb11",
+          "content_sha256": "52006af863261c70cec82de9b2a657c2cd515b9da984106de2294d764e5ee8f0"
+        }
+      ],
+      "preserved_verified": 40
+    }
+  ],
+  "original_bytes": 522125312,
+  "summary_bytes": 3557863
+}

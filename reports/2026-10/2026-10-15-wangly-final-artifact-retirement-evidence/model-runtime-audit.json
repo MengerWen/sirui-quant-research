@@ -1,0 +1,41 @@
+{
+  "scope": "visible controlled calls in this main thread; no additional agents or model APIs invoked",
+  "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\15\\rollout-2026-10-15T14-56-07-01a13e58-c642-7572-8a2c-057e75d1800b.jsonl",
+  "turn_contexts": [
+    {
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "turn_id": "01a13e59-9a79-7fe1-a5f1-8ceaac454bf3"
+    },
+    {
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "turn_id": "01a13e76-b32c-7a70-8bf9-ff2fe5e17773"
+    },
+    {
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "turn_id": "01a13e76-b32c-7a70-8bf9-ff2fe5e17773"
+    },
+    {
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "turn_id": "01a13ee9-6b20-7292-8f60-c8d3a7c308f9"
+    },
+    {
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "turn_id": "01a13ef8-7013-7521-b0d2-dd80af748d70"
+    },
+    {
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "turn_id": "01a13ef9-3c2d-7df0-81f3-c6aefc14f19a"
+    },
+    {
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "turn_id": "01a13ef9-3c2d-7df0-81f3-c6aefc14f19a"
+    }
+  ]
+}
