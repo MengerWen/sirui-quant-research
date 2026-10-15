@@ -30,7 +30,7 @@ PROTECTED = (
     ".venvs/", "outputs/sirui/formal-results/", "outputs/sirui/cleanup-archives/",
     "outputs/sirui/code-archives/", "outputs/sirui/environment/",
     "outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/",
-    "outputs/sirui/published/szse-model328-factor-bank/preparation",
+    "outputs/sirui/published/szse-model328-factor-bank/model328-preparation-20261012T0328Z/",
     "outputs/sirui/published/grouped-kernel-parameter-table/",
     "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z/",
     "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-remaining-20261011T0927Z/calibration/",

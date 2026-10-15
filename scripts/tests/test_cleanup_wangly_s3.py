@@ -70,7 +70,8 @@ class CleanupTests(unittest.TestCase):
                 m.task_prefix(value)
 
     def test_formal_outputs_and_environment_are_always_protected(self):
-        for prefix in m.PROTECTED:
+        for prefix in (*m.PROTECTED,
+                       "outputs/sirui/published/szse-model328-factor-bank/model328-preparation-20261012T0328Z/"):
             value = row()
             value["target"] = identity(prefix + "data.parquet")
             with self.assertRaises(ValueError):

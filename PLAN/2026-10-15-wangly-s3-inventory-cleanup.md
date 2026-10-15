@@ -29,7 +29,7 @@
 固定保护范围：
 
 - outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/
-- outputs/sirui/published/szse-model328-factor-bank/preparation/
+- outputs/sirui/published/szse-model328-factor-bank/model328-preparation-20261012T0328Z/
 - outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z/
 - outputs/sirui/published/structural-calibration-grouped-v1/full-601d-remaining-20261011T0927Z/calibration/
 - outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/
