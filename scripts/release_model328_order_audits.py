@@ -238,8 +238,9 @@ def checked_targets(objects, rows, prepared, workers):
                 pending.append(pool.submit(check, row))
         for _ in range(workers): submit()
         while pending:
-            yield pending.popleft().result()
+            result = pending.popleft().result()
             submit()
+            yield result
 
 
 @contextmanager

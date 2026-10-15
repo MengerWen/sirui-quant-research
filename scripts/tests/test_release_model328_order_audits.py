@@ -137,6 +137,35 @@ def test_unprepared_disappearance_after_prefetch_is_an_error(tmp_path, monkeypat
     assert not objects.deleted
 
 
+def test_next_component_read_overlaps_serial_consumer_with_one_reader():
+    from threading import Event, Lock
+    started, finish, lock = Event(), Event(), Lock()
+    rows = [dict(identity=dict(key=str(i)), sha256="hash") for i in range(10)]
+    checks, active, peak = [], [0], [0]
+    def full_hash(identity):
+        with lock:
+            checks.append(identity["key"])
+            active[0] += 1
+            peak[0] = max(peak[0], active[0])
+        try:
+            if identity["key"] == "1":
+                started.set()
+                assert finish.wait(5.)
+            return "hash"
+        finally:
+            with lock: active[0] -= 1
+    objects = SimpleNamespace(hash=full_hash)
+    pipeline = release.checked_targets(objects, rows, None, 1)
+    try:
+        assert next(pipeline) == (rows[0], False)
+        assert started.wait(2.)
+        assert checks == ["0", "1"] and peak[0] == 1
+    finally:
+        finish.set()
+        pipeline.close()
+    assert active[0] == 0 and checks == ["0", "1"]
+
+
 def test_research_pin_stops_remaining_deletions(tmp_path, monkeypatch):
     _, objects, store = setup_release(tmp_path, monkeypatch)
     objects.crash = False
