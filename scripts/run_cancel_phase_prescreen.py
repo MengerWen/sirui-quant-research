@@ -663,6 +663,8 @@ def main():
             preliminary_time_gate=elapsed<=30.,failure_reasons=['independent correctness and guard finalization pending'] if process.returncode==0 else ['business failed']))
         return process.returncode
     c=load_contract(args.config)
+    if c.get('research_lifecycle') == 'retired_after_point_estimate_acceptance':
+        raise ValueError('机械撤单稳定性研究已结束，不再生成逐股bootstrap、uncertainty及配套研究明细；冻结因子评分使用正式因子入口')
     actual=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     if actual!=args.expected_revision: raise ValueError('business revision mismatch')
     if subprocess.check_output(['git','status','--porcelain=v1'],cwd=ROOT,text=True).strip(): raise ValueError('business checkout must be clean')

@@ -1,4 +1,5 @@
 schema: mechanical-cancel-prescreen-v1
+research_lifecycle: retired_after_point_estimate_acceptance
 benchmark_date: '2026-06-30'
 full_history_start: '2024-01-02'
 full_history_end: '2026-06-30'
