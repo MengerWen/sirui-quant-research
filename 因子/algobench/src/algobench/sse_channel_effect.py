@@ -68,7 +68,14 @@ def adopt_kappa(sse_spread,szse_spread,corrected_spread):
 
 def corrected_event_distance(left,right,kappa=1.):
     if not np.isfinite(kappa) or kappa<=0:raise ValueError('causal kappa must be finite and positive')
-    return kappa*np.maximum(abs(np.asarray(left)-np.asarray(right))-1,0)
+    endpoints=[]
+    for values in (left,right):
+        values=np.asarray(values)
+        if (not np.issubdtype(values.dtype,np.integer) or np.any(values<0)
+                or np.any(values>np.iinfo(np.int64).max)):
+            raise ValueError('event positions must be nonnegative int64 integers')
+        endpoints.append(values.astype(np.int64,copy=False))
+    return kappa*np.maximum(abs(endpoints[0]-endpoints[1])-1,0)
 
 
 def channel_regression(panel,value='theta_events__median'):

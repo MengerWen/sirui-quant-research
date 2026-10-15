@@ -22,6 +22,18 @@ def test_adoption_requires_every_explicit_threshold():
     assert not adopt_kappa(np.nan,.1,.09)
 
 
+def test_corrected_distance_preserves_unsigned_endpoint_symmetry():
+    left = np.array([3, 5], dtype=np.uint64)
+    right = np.array([5, 3], dtype=np.uint64)
+    np.testing.assert_array_equal(corrected_event_distance(left, right, 2.), [2., 2.])
+
+
+@pytest.mark.parametrize('left', [[1.5], [np.nan], [-1], [2**63]])
+def test_corrected_distance_requires_int64_event_positions(left):
+    with pytest.raises(ValueError, match='integer|position'):
+        corrected_event_distance(left, [5])
+
+
 def test_formal_kappa_option_binds_previous_dates_source_and_endpoint_correction():
     dates=['2026-06-26','2026-06-29','2026-06-30']
     counts=pd.DataFrame([dict(date=d,channel_no=ch,reconstructed_window_messages=10*ch)
