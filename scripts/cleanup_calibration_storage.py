@@ -55,8 +55,9 @@ def checked_stat(path, root):
             "uid": s.st_uid, "dev": s.st_dev, "allocated_bytes": getattr(s, "st_blocks", 0) * 512}
 
 
-def no_references(paths, *, login_user="wangly"):
+def no_references(paths, *, login_user="wangly", ignored_command_pids=()):
     paths = [str(p) for p in paths]
+    ignored_commands = {int(pid) for pid in ignored_command_pids}
     errors, matches = [], []
     for proc in Path("/proc").iterdir():
         if not proc.name.isdigit() or int(proc.name) == os.getpid():
@@ -66,7 +67,7 @@ def no_references(paths, *, login_user="wangly"):
             if proc.stat().st_uid != os.getuid():
                 continue
             cmd = (proc / "cmdline").read_bytes().replace(b"\0", b" ").decode(errors="replace")
-            values = [cmd]
+            values = [] if int(proc.name) in ignored_commands else [cmd]
             values.append((proc / "maps").read_text())
             for p in [proc / "cwd", proc / "exe", *list((proc / "fd").iterdir())]:
                 try:

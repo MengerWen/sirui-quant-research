@@ -80,7 +80,8 @@ def run(args):
         print(json.dumps(phases[-1]), flush=True)
     phase = business_clock()
     receipt = merge_day(args)(args.date, args.attempt, store)
-    completed = store.accept_completed_day(receipt, started=started, fresh_sources=True)
+    from release_model328_order_audits import finalize_accepted_day
+    completed = store.accept_completed_day(receipt, started=started, fresh_sources=True, finalize=finalize_accepted_day)
     phases.append(dict(source="merge_acceptance", wall_seconds=business_clock()-phase))
     result = dict(status="accepted", identity=identity, date=args.date, role=args.role, attempt=args.attempt,
         business_correctness_passed=True, sources=list(SOURCES), phase_wall_seconds=phases,

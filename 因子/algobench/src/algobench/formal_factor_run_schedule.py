@@ -159,7 +159,7 @@ class ReceiptStore:
                  receipt_sha256=digest, run_identity_sha256=self.identity_hash))
         return digest
 
-    def accept_completed_day(self, receipt, *, started, fresh_sources, clock=business_clock):
+    def accept_completed_day(self, receipt, *, started, fresh_sources, clock=business_clock, finalize=None):
         """Close the clock after accepted data, receipts and COMMIT readback."""
         receipt = {**receipt, "requires_completion_timing": True, "performance_passed": None,
                    "complete_business_timing": False}
@@ -168,9 +168,18 @@ class ReceiptStore:
         base = self._base(receipt["date"], "model328")
         timing = dict(date=receipt["date"], attempt=receipt["attempt"], run_identity_sha256=self.identity_hash,
             receipt_sha256=digest, start_active_seconds=started, finish_active_seconds=finished,
-            business_wall_seconds=finished-started, complete_business_timing=bool(fresh_sources),
+            business_wall_seconds=finished-started, complete_business_timing=bool(fresh_sources and finalize is None),
+            finalization_pending=finalize is not None,
             boundary="first source work through verified durable day COMMIT; repair stages are identified separately")
         self.write_json(base / "completion_timing.json", timing)
+        self.load(receipt["date"], "model328")
+        if finalize is not None:
+            finalize(self, receipt["date"])
+            finished = clock()
+            timing.update(finish_active_seconds=finished, business_wall_seconds=finished-started,
+                complete_business_timing=bool(fresh_sources), finalization_pending=False,
+                boundary="first source work through verified durable day COMMIT and accepted-order audit release")
+            self.write_json(base / "completion_timing.json", timing)
         return self.load(receipt["date"], "model328")
 
     def load(self, day, source):
@@ -279,12 +288,14 @@ def validate_performance_gate(gate, identity, *, read_receipt):
 
 
 class FactorController:
-    def __init__(self, store, *, adapters, merge_day, attempt, performance_gate, read_gate_receipt, clock=business_clock):
+    def __init__(self, store, *, adapters, merge_day, attempt, performance_gate, read_gate_receipt,
+                 clock=business_clock, finalize_day=None):
         if set(adapters) != set(SOURCES):
             raise ValueError("factor controller requires all four source adapters")
         validate_performance_gate(performance_gate, store.identity, read_receipt=read_gate_receipt)
         self.store, self.adapters, self.merge_day, self.attempt = store, adapters, merge_day, attempt
         self.clock = clock
+        self.finalize_day = finalize_day
 
     def run(self, *, repair_dates=()):
         failed, accepted, stopped = [], [], False
@@ -298,6 +309,14 @@ class FactorController:
             if day not in pressure and any(self.store.load(p, "model328") is None for p in pressure):
                 break
             existing = self.store.load(day, "model328")
+            if existing is not None and self.finalize_day is not None:
+                self.finalize_day(self.store, day)
+                timing = existing.get("completion_timing", {})
+                if timing.get("finalization_pending"):
+                    timing = {**timing, "finalization_pending": False, "complete_business_timing": False,
+                        "boundary": "accepted-day finalization repair; complete fresh-process timing unavailable"}
+                    self.store.write_json(self.store._base(day, "model328") / "completion_timing.json", timing)
+                    existing = self.store.load(day, "model328")
             if existing is not None and existing["date_class"] == "ordinary" and not existing["performance_passed"] and performance_required(self.store.identity):
                 failed.append(dict(date=day, source="model328", failure_kind="performance", attempt=self.attempt,
                     reason="complete-day performance must be reaccepted after optimization"))
@@ -341,7 +360,8 @@ class FactorController:
                 continue
             try:
                 receipt = self.merge_day(day, self.attempt, self.store)
-                receipt = self.store.accept_completed_day(receipt, started=day_started, fresh_sources=fresh_sources, clock=self.clock)
+                receipt = self.store.accept_completed_day(receipt, started=day_started, fresh_sources=fresh_sources,
+                    clock=self.clock, finalize=self.finalize_day)
             except Exception as error:
                 kind = getattr(error, "failure_kind", "global_contract")
                 failure = dict(date=day, source="model328", attempt=self.attempt, failure_kind=kind,

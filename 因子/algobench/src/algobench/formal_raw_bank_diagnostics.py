@@ -46,6 +46,8 @@ def validate_order_audit_verification(output_root, manifest, verification, *, ob
     """Bind this run's completed readback to the committed manifest and evidence."""
     from .formal_day_buckets import formal_day_bucket_root
     root = formal_day_bucket_root(output_root, manifest["date"], window_token=manifest["factor_window_token"])
+    from .formal_order_audit_retention import require_order_audits
+    require_order_audits(root, publisher=object_publication)
     bucket, identity = _order_audit_manifest(root, object_publication)
     counts = {kind: sum(int(row["row_count"]) for row in bucket["metadata"]["entries"][kind].values())
         for kind in _ORDER_AUDIT_FIELDS}
@@ -139,6 +141,8 @@ def verify_published_order_audits(output_root, manifest, *, workers=1, object_pu
         staging_root.mkdir(parents=True, exist_ok=False)
     started = perf_counter()
     root = formal_day_bucket_root(output_root, manifest["date"], window_token=manifest["factor_window_token"])
+    from .formal_order_audit_retention import require_order_audits
+    require_order_audits(root, publisher=object_publication)
     bucket_manifest, manifest_identity = _order_audit_manifest(root, object_publication)
     entries = bucket_manifest["metadata"]["entries"]
     components = resolve_artifact_components(root, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION,

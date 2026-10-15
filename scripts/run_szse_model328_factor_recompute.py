@@ -96,8 +96,10 @@ def run(args):
     def read_gate_receipt(item):
         from build_szse_model328_performance_gate import read_reference
         return read_reference(item)
+    from release_model328_order_audits import finalize_accepted_day
     result = FactorController(store, adapters=adapters, merge_day=merge_day(args), attempt=args.attempt,
-        performance_gate=gate, read_gate_receipt=read_gate_receipt).run(repair_dates=args.repair_date)
+        performance_gate=gate, read_gate_receipt=read_gate_receipt,
+        finalize_day=finalize_accepted_day).run(repair_dates=args.repair_date)
     store.write_json("resource_history.json", args._model_sources.close())
     return 0 if result["complete"] else 1
 

@@ -223,6 +223,36 @@ def test_repair_clock_does_not_replace_complete_ordinary_day_performance(setup):
     assert not receipt["complete_business_timing"]
 
 
+def test_automatic_release_runs_after_verified_commit_and_counts_toward_clock(setup):
+    store = setup[0]
+    day, current, calls = DATES[2], [299.], []
+    for name in SOURCES: store.accept(artifact_receipt(store, day, name, "a"))
+    def finalize(accepted_store, accepted_day):
+        assert accepted_store.load(accepted_day, "model328")["business_correctness_passed"]
+        calls.append(accepted_day)
+        current[0] += 3.
+    result = store.accept_completed_day(artifact_receipt(store, day, "model328", "a"),
+        started=0., fresh_sources=True, clock=lambda: current[0], finalize=finalize)
+    assert calls == [day]
+    assert result["business_wall_seconds"] == 302.
+    assert not result["performance_passed"]
+
+
+def test_interrupted_release_cannot_publish_a_fresh_day_performance_pass(setup):
+    store = setup[0]
+    day = DATES[2]
+    for name in SOURCES: store.accept(artifact_receipt(store, day, name, "a"))
+    def interrupted(*args):
+        assert not store.load(day, "model328")["complete_business_timing"]
+        raise RuntimeError("release interrupted")
+    with pytest.raises(RuntimeError, match="interrupted"):
+        store.accept_completed_day(artifact_receipt(store, day, "model328", "a"),
+            started=0., fresh_sources=True, clock=lambda:280., finalize=interrupted)
+    resumed = store.load(day, "model328")
+    assert resumed["business_correctness_passed"]
+    assert not resumed["performance_passed"] and not resumed["complete_business_timing"]
+
+
 def recorded_setup(setup):
     store, _, runs = setup
     store.identity["performance_policy"] = "record_only"
@@ -246,6 +276,24 @@ def test_recorded_performance_completes_and_reuses_slow_correct_days(setup):
     calls.clear()
     assert controller(current, calls, attempt="resume").run()["complete"]
     assert calls == []
+
+
+def test_resume_finishes_pending_release_without_reusing_a_fresh_timing_claim(setup):
+    current = recorded_setup(setup)
+    assert controller(current, []).run()["complete"]
+    store = current[0]
+    day = DATES[2]
+    relative = store._base(day, "model328") / "completion_timing.json"
+    timing = store.read_json(relative)
+    store.write_json(relative, {**timing, "finalization_pending": True, "complete_business_timing": False})
+    recomputed, finalized = [], []
+    runner = controller(current, recomputed, attempt="resume")
+    runner.finalize_day = lambda accepted_store, accepted_day: finalized.append(accepted_day)
+    assert runner.run()["complete"]
+    assert recomputed == [] and day in finalized
+    receipt = store.load(day, "model328")
+    assert not receipt["performance_passed"] and not receipt["complete_business_timing"]
+    assert receipt["completion_timing"]["finalization_pending"] is False
 
 
 @pytest.mark.parametrize("fault", ["resource", "science", "partial", "mapping", "equivalence", "identity", "nan", "policy"])

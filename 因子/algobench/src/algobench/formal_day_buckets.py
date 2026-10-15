@@ -409,6 +409,9 @@ def read_day_bucket_table(
         day,
         window_token=window_token,
     )
+    from .formal_order_audit_retention import require_order_audits
+    if kind in RAW_BANK_AUDIT_SCHEMAS:
+        require_order_audits(root)
     manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
     if manifest.get("artifact_schema_version") != DAY_BUCKET_SCHEMA_VERSION:
         raise ValueError("unsupported formal day bucket schema")

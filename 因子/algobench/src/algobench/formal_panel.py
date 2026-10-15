@@ -5790,6 +5790,22 @@ def _sha256_file(path: Path) -> str:
 
 
 def _completed_day_matches(
+    shard, telemetry_path, availability_path, availability_manifest_path, *, fingerprint,
+    expected_codes, formal_columns,
+):
+    from .formal_day_buckets import formal_day_bucket_root
+    from .formal_order_audit_retention import release_record, OrderAuditReleasedError
+    bucket = formal_day_bucket_root(shard.parents[2], str(fingerprint["date"]),
+        window_token=str(fingerprint.get("factor_window_token", "win_0930_1030")))
+    released = release_record(bucket) is not None
+    matches = _completed_day_matches_impl(shard, telemetry_path, availability_path, availability_manifest_path,
+        fingerprint=fingerprint, expected_codes=expected_codes, formal_columns=formal_columns)
+    if released and not matches:
+        raise OrderAuditReleasedError("订单已释放且保留文件或续跑契约不完整；请在新目录重新计算")
+    return matches
+
+
+def _completed_day_matches_impl(
     shard: Path,
     telemetry_path: Path,
     availability_path: Path,
@@ -5799,6 +5815,11 @@ def _completed_day_matches(
     expected_codes: Sequence[str],
     formal_columns: Sequence[str],
 ) -> bool:
+    from .formal_order_audit_retention import release_record, released_day_matches, OrderAuditReleasedError
+    from .formal_day_buckets import formal_day_bucket_root
+    bucket = formal_day_bucket_root(shard.parents[2], str(fingerprint["date"]),
+        window_token=str(fingerprint.get("factor_window_token", "win_0930_1030")))
+    released = release_record(bucket) is not None
     if not all(
         path.exists()
         for path in (
@@ -5808,6 +5829,8 @@ def _completed_day_matches(
             availability_manifest_path,
         )
     ):
+        if released:
+            raise OrderAuditReleasedError("订单已释放且保留的续跑文件缺失；请在新目录重新计算")
         return False
     try:
         telemetry = _read_json(telemetry_path)
@@ -5829,7 +5852,9 @@ def _completed_day_matches(
     expected = list(expected_codes)
     actual_available = sorted(availability["code"].astype(str).tolist())
     actual_no_evidence = sorted(set(expected).difference(actual_available))
-    if telemetry.get("raw_bank_audit_required") and not day_bucket_committed(
+    released_matches = released and released_day_matches(shard.parents[2], date=str(fingerprint["date"]),
+        window_token=str(telemetry["factor_window_token"]))
+    if telemetry.get("raw_bank_audit_required") and not released_matches and not day_bucket_committed(
         shard.parents[2], date=str(fingerprint["date"]), codes=expected,
         required_kinds=tuple(RAW_BANK_AUDIT_SCHEMAS),
         bucket_count=int(telemetry["derived_bucket_count"]),
@@ -5856,7 +5881,7 @@ def _completed_day_matches(
                 fingerprint.get("historical_baseline_kinds", ())
             ),
         )
-    return (
+    matches = (
         telemetry.get("schema_version") == FORMAL_PANEL_RUNNER_SCHEMA_VERSION
         and telemetry.get("status") == "success"
         and telemetry.get("fingerprint") == fingerprint.get("fingerprint")
@@ -5924,6 +5949,9 @@ def _completed_day_matches(
         .eq(FORMAL_L2_AVAILABILITY_SCHEMA_VERSION)
         .all()
     )
+    if released and not matches:
+        raise OrderAuditReleasedError("订单已释放且续跑契约不符；请在新运行目录重新计算")
+    return matches
 
 
 def _durable_artifacts_committed(

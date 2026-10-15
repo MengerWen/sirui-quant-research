@@ -197,6 +197,10 @@ def build(root, *, active_scope_resources=None, audit_workers=1, object_publicat
             staging_root=audit_staging_root)
         manifest_files.append(manifest_identity)
         codes = sorted(frame["code"].astype(str).str.zfill(6))
+        from algobench.formal_day_buckets import formal_day_bucket_root
+        from algobench.formal_order_audit_retention import require_order_audits
+        require_order_audits(formal_day_bucket_root(root, days[0],
+            window_token=manifest["factor_window_token"]), publisher=object_publication)
         if codes != manifest["expected_codes"] or frame.duplicated(["date", "code"]).any():
             raise ValueError("factor stock-day universe is incomplete")
         if not manifest.get("raw_bank_audit_required") or not day_bucket_committed(root,
