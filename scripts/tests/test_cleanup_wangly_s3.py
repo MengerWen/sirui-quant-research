@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
 import cleanup_wangly_s3 as m
@@ -269,6 +270,80 @@ class CleanupTests(unittest.TestCase):
         self.assertTrue(request.full_url.endswith("date%3D2026-01-01/a%20b"))
         self.assertEqual(request.get_method(), "DELETE")
         self.assertIn("if-match", request.get_header("Authorization"))
+
+    def native_entry(self, key="data.parquet", *, kind="file"):
+        return dict(status="success", type=kind, size=3, key=key, etag="etag",
+                    lastModified="2026-10-15T08:00:00+08:00", url="https://example.invalid/wangly/" + PREFIX)
+
+    def native_runner(self, entries, *, returncode=0):
+        return lambda *args, **kwargs: SimpleNamespace(returncode=returncode,
+            stdout=b"\n".join(json.dumps(entry).encode() for entry in entries))
+
+    def test_native_listing_preserves_relative_keys_and_reuses_complete_result(self):
+        client = Fake()
+        entry = self.native_entry("date=2026-01-01/a b+c%2F.parquet")
+        calls = []
+        def runner(argv, **kwargs):
+            calls.append((argv, kwargs))
+            return self.native_runner([entry])()
+        with tempfile.TemporaryDirectory() as folder:
+            first = m.mc_inventory(client, PREFIX, Path(folder), runner=runner)
+            second = m.mc_inventory(client, PREFIX, Path(folder), runner=runner)
+            self.assertTrue(second["complete"])
+            self.assertEqual(second["logical_bytes"], 3)
+            page = json.loads((Path(folder) / "page-00001.json").read_text(encoding="utf-8"))
+            self.assertEqual(page["rows"][0]["key"], PREFIX + entry["key"])
+            self.assertEqual(page["rows"][0]["modified"], "2026-10-15T00:00:00.000Z")
+            self.assertEqual(page["rows"][0]["etag"], '"etag"')
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0][0][-1], "sirui-wangly/wangly/" + PREFIX)
+            self.assertEqual(calls[0][1]["stderr"], subprocess.DEVNULL)
+
+    def test_native_folder_marker_is_verified_by_head(self):
+        class Client:
+            def head(self, key):
+                if key != PREFIX:
+                    raise m.StorageError(404, "NoSuchKey")
+                return dict(key=key, bytes=0, etag='"empty"', modified="Thu, 15 Oct 2026 00:00:00 GMT")
+        entries = [self.native_entry("/", kind="folder"), self.native_entry("virtual/", kind="folder")]
+        with tempfile.TemporaryDirectory() as folder:
+            result = m.mc_inventory(Client(), PREFIX, Path(folder), runner=self.native_runner(entries))
+            self.assertTrue(result["complete"])
+            self.assertEqual(result["objects"], 1)
+            self.assertEqual(result["logical_bytes"], 0)
+            page = json.loads((Path(folder) / "page-00001.json").read_text(encoding="utf-8"))
+            self.assertEqual(page["absent_or_virtual_folders"], 1)
+
+    def test_native_duplicate_escape_and_budget_failure_remain_incomplete(self):
+        for entries, budget in [([self.native_entry()] * 2, 10),
+                                ([self.native_entry("../other")], 10),
+                                ([self.native_entry("a"), self.native_entry("b")], 1)]:
+            with tempfile.TemporaryDirectory() as folder:
+                result = m.mc_inventory(Fake(), PREFIX, Path(folder), max_pages=1, page_size=budget,
+                                        runner=self.native_runner(entries))
+                self.assertFalse(result["complete"])
+                self.assertEqual(result["pages"], 0)
+                self.assertFalse((Path(folder) / "page-00001.json").exists())
+
+    def test_native_failure_does_not_persist_client_error_output(self):
+        entries = [dict(status="error", message="sensitive-diagnostic")]
+        with tempfile.TemporaryDirectory() as folder:
+            result = m.mc_inventory(Fake(), PREFIX, Path(folder),
+                                    runner=self.native_runner(entries, returncode=1))
+            self.assertFalse(result["complete"])
+            for path in Path(folder).glob("*.json"):
+                self.assertNotIn("sensitive-diagnostic", path.read_text(encoding="utf-8"))
+
+    def test_native_timeout_can_be_retried_without_counting_partial_output(self):
+        def timeout(*args, **kwargs):
+            raise subprocess.TimeoutExpired(["mc"], 1, output=b"partial-private-output")
+        with tempfile.TemporaryDirectory() as folder:
+            first = m.mc_inventory(Fake(), PREFIX, Path(folder), runner=timeout)
+            self.assertFalse(first["complete"])
+            self.assertEqual(first["objects"], 0)
+            second = m.mc_inventory(Fake(), PREFIX, Path(folder), runner=self.native_runner([self.native_entry()]))
+            self.assertTrue(second["complete"])
+            self.assertEqual(second["attempts"], 2)
 
 
 if __name__ == "__main__":

@@ -5,12 +5,14 @@ import argparse
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 import hashlib
 import hmac
 import json
 import os
 from pathlib import Path, PurePosixPath
 import stat
+import subprocess
 import sys
 import time
 import urllib.error
@@ -22,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cleanup_calibration_storage import digest, no_references
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "因子/algobench/src"))
-from algobench.prescreen_runtime import write_json
+from algobench.prescreen_runtime import ObjectPublication, write_json
 
 BUCKET = "wangly"
 MOUNT = "/home/wangly/hdd-store/"
@@ -254,6 +256,86 @@ def summarize_inventory(state, out):
     return summary
 
 
+def mc_inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_size=1000, runner=None):
+    """使用原生客户端复查单个已登记任务段；失败结果不进入完整清单。"""
+    task_prefix(prefix)
+    if max_pages < 1 or not 1 <= page_size <= 1000 or seconds <= 0:
+        raise ValueError("原生列表预算必须为正")
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    progress, page_path = out / "progress.json", out / "page-00001.json"
+    state = json.loads(progress.read_text(encoding="utf-8")) if progress.exists() else dict(
+        prefix=prefix, collector="mc", pages=0, objects=0, logical_bytes=0, complete=False, attempts=0)
+    if state["prefix"] != prefix or state.get("collector") != "mc":
+        raise ValueError("原生列表断点的身份或模式不符")
+    if state["complete"]:
+        return summarize_inventory(state, out)
+    state["attempts"] += 1
+    try:
+        if page_path.exists():
+            page = json.loads(page_path.read_text(encoding="utf-8"))
+            if page.get("prefix") != prefix or page.get("collector") != "mc" or not page.get("complete"):
+                raise ValueError("原生列表已保存页的身份不符")
+            rows = page["rows"]
+        else:
+            publication = ObjectPublication(os.path.abspath(MOUNT), "sirui-wangly/" + BUCKET)
+            argv = [publication.executable, "ls", "--json", "--recursive", publication.target(MOUNT + prefix) + "/"]
+            result = (runner or subprocess.run)(argv, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                timeout=min(seconds, getattr(objects, "timeout", seconds)))
+            if result.returncode or len(result.stdout) > 64 * 1024**2:
+                raise ValueError("原生列表退出失败或超过元数据体积预算")
+            rows, absent_folders = [], 0
+            for line in result.stdout.splitlines():
+                entry = json.loads(line)
+                if entry.get("status") != "success" or entry.get("type") not in ("file", "folder"):
+                    raise ValueError("原生列表含失败或未知条目")
+                relative = entry.get("key")
+                if not isinstance(relative, str) or (relative.startswith("/") and relative != "/"):
+                    raise ValueError("原生列表相对对象键不符")
+                key = object_key(prefix if relative == "/" else prefix + relative)
+                url_path = urllib.parse.unquote(urllib.parse.urlsplit(entry.get("url", "")).path)
+                if url_path != "/" + BUCKET + "/" + prefix or not key.startswith(prefix):
+                    raise ValueError("原生列表越出请求前缀")
+                if entry["type"] == "folder":
+                    try:
+                        identity = objects.head(key)
+                    except StorageError as error:
+                        if error.status != 404:
+                            raise
+                        absent_folders += 1
+                        continue
+                    row = {name: identity[name] for name in ("key", "bytes", "etag", "modified")}
+                    row["modified"] = parsedate_to_datetime(row["modified"]).astimezone(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+                else:
+                    size, etag = entry.get("size"), entry.get("etag")
+                    if type(size) is not int or size < 0 or not isinstance(etag, str) or not etag.strip('"'):
+                        raise ValueError("原生列表缺少对象大小或 ETag")
+                    modified = datetime.fromisoformat(entry["lastModified"])
+                    if modified.tzinfo is None:
+                        raise ValueError("原生列表时间缺少时区")
+                    row = dict(key=key, bytes=size, etag='"' + etag.strip('"') + '"',
+                        modified=modified.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"))
+                rows.append(row)
+            rows.sort(key=lambda row: row["key"])
+            page = dict(prefix=prefix, collector="mc", complete=True, rows=rows, children=[],
+                        next_token=None, source_sha256=hashlib.sha256(result.stdout).hexdigest(),
+                        absent_or_virtual_folders=absent_folders, argv=argv)
+        keys = [row["key"] for row in rows]
+        if len(rows) > max_pages * page_size or len(keys) != len(set(keys)):
+            raise ValueError("原生列表对象重复或超过对象数预算")
+        if any(not key.startswith(prefix) for key in keys):
+            raise ValueError("原生列表页越界")
+        write_json(page_path, page)
+        state.update(pages=1, objects=len(rows), logical_bytes=sum(row["bytes"] for row in rows),
+                     complete=True, error=None, updated_utc=utc())
+    except (OSError, ValueError, KeyError, TypeError, StorageError, subprocess.TimeoutExpired) as error:
+        state.update(complete=False, error="原生列表未完成：" + type(error).__name__, updated_utc=utc())
+    write_json(progress, state)
+    emit("inventory_native", prefix=prefix, complete=state["complete"], objects=state["objects"],
+         logical_bytes=state["logical_bytes"], error=state.get("error"))
+    return summarize_inventory(state, out)
+
+
 def tree_inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_size=1000):
     """在指定任务内逐层发现目录；每页和待查队列一并持久保存。"""
     task_prefix(prefix)
@@ -447,9 +529,12 @@ def main():
     parser.add_argument("--max-pages", type=int, default=1000)
     parser.add_argument("--page-size", type=int, default=1000)
     parser.add_argument("--tree", action="store_true", help="在限定任务内逐层盘点，保留目录队列断点")
+    parser.add_argument("--client", choices=("api", "mc"), default="api", help="原生客户端用于小任务段的完整复查")
     parser.add_argument("--seconds", type=float, default=3600)
     parser.add_argument("--timeout", type=float, default=30)
     args = parser.parse_args()
+    if args.client == "mc" and (args.tree or args.mode not in ("inventory", "batch")):
+        parser.error("原生客户端仅用于 inventory/batch，不能与逐层模式并用")
     objects = Objects(timeout=args.timeout)
     if args.mode == "account":
         value = dict(utc=utc(), bucket=objects.account())
@@ -470,7 +555,7 @@ def main():
         emit("discovered", prefix=args.prefix, complete=value["complete"],
              children=[child for page in pages for child in page["children"]])
     elif args.mode == "inventory":
-        scan = tree_inventory if args.tree else inventory
+        scan = mc_inventory if args.client == "mc" else (tree_inventory if args.tree else inventory)
         scan(objects, args.prefix, args.out, max_pages=args.max_pages, seconds=args.seconds, page_size=args.page_size)
     elif args.mode == "batch":
         scopes = json.loads(args.scopes.read_text(encoding="utf-8"))
@@ -480,7 +565,7 @@ def main():
             task_prefix(prefix)
         def scan(prefix):
             folder = args.out / hashlib.sha256(prefix.encode()).hexdigest()[:16]
-            function = tree_inventory if args.tree else inventory
+            function = mc_inventory if args.client == "mc" else (tree_inventory if args.tree else inventory)
             return function(objects, prefix, folder, max_pages=args.max_pages, seconds=args.seconds, page_size=args.page_size)
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(scan, scopes))
