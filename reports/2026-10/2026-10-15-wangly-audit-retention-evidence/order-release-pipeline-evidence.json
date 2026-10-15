@@ -1,0 +1,130 @@
+{
+  "schema": "order-release-pipeline-evidence-v1",
+  "server_tests": {
+    "passed": 90,
+    "skipped": 0
+  },
+  "windows_tests": {
+    "passed": 85,
+    "skipped": 5
+  },
+  "guards": [
+    {
+      "name": "order-release-history-resume-01",
+      "path": "/home/wangly/.cache/sirui-audit-retention-20261015/order-release-guard-evidence/order-release-history-resume-01_20261015T060001Z_cdca1fca93bf410db9583d353d55a91d.json",
+      "sha256": "5f620beb5fe274a3bc9adfa3ec351b444296cc41ceb1921b48cb67e0dc97ec07",
+      "git_revision": "d50d5bb2a8758f15455cc865ac5a35ba790e6544",
+      "exit_code": 1,
+      "sentinel_exit_code": 1,
+      "guard_error": null,
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.3334851122961021,
+        "cpu_system_seconds": 80.991011,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 223.375622,
+        "cpu_user_seconds": 142.384611,
+        "io_read_bytes": 22859776,
+        "io_read_operations": 1379907,
+        "io_write_bytes": 946323456,
+        "io_write_operations": 30044,
+        "memory_current_end_bytes": 43773952,
+        "memory_peak_bytes": 1064505344,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 669.8218713933602
+      }
+    },
+    {
+      "name": "order-release-pipeline-tests",
+      "path": "/home/wangly/.cache/sirui-audit-retention-20261015/order-release-guard-evidence/order-release-pipeline-tests_20261015T061938Z_c53f531467d949a0a2737e8c9edc0216.json",
+      "sha256": "083132099183a7543766a1fd1967aec6c4212b6d28e0262468dce2cefcfcac23",
+      "git_revision": "2053570fbf74ceb33696c11fb8ff7ceed689c849",
+      "exit_code": 0,
+      "sentinel_exit_code": 0,
+      "guard_error": null,
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.9575856934853545,
+        "cpu_system_seconds": 0.204635,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 4.326884,
+        "cpu_user_seconds": 4.12225,
+        "io_read_bytes": 15720448,
+        "io_read_operations": 10364,
+        "io_write_bytes": 24576,
+        "io_write_operations": 3377,
+        "memory_current_end_bytes": 20705280,
+        "memory_peak_bytes": 213602304,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 4.518534507602453
+      }
+    }
+  ],
+  "primary_revision": "2053570fbf74ceb33696c11fb8ff7ceed689c849",
+  "pipeline_test_root_absent": true,
+  "before_resume": {
+    "completed_days": 78,
+    "objects": 19968,
+    "bytes": 78341577034,
+    "incomplete_days": 2
+  },
+  "current_running_revision": "2053570fbf74ceb33696c11fb8ff7ceed689c849"
+}
