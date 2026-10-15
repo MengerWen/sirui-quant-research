@@ -1,0 +1,88 @@
+{
+  "schema": "order-audit-release-integration-verification-v1",
+  "revision": "ef812de953197080607f80f940a75020b6192a79",
+  "passed": 191,
+  "pytest_seconds": 10.14,
+  "guard": {
+    "path": "/home/wangly/.cache/sirui-audit-retention-20261015/order-release-guard-evidence/order-release-integration-tests_20261015T082220Z_0a328432297248df854ddff23ce853ed.json",
+    "sha256": "44e5b1cd16a7da62e83324ed07c0a4ab70851cbeb936d8653affd296babc64d5",
+    "exit_code": 0,
+    "sentinel_exit_code": 0,
+    "guard_error": null,
+    "resources": {
+      "average_effective_cores": 0.9693809388723028,
+      "cpu_system_seconds": 0.575209,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 11.179186,
+      "cpu_user_seconds": 10.603977,
+      "io_read_bytes": 16441344,
+      "io_read_operations": 87890,
+      "io_write_bytes": 360448,
+      "io_write_operations": 49341,
+      "memory_current_end_bytes": 66134016,
+      "memory_peak_bytes": 347660288,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 11.532294015400112
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "argv": [
+      "python3",
+      "-B",
+      "-m",
+      "pytest",
+      "scripts/tests/test_release_model328_order_audits.py",
+      "scripts/tests/test_cleanup_calibration_storage.py",
+      "因子/algobench/tests/test_formal_factor_run_schedule.py",
+      "因子/algobench/tests/test_formal_mechanism_distributions.py",
+      "因子/algobench/tests/test_formal_day_manifest_codec.py",
+      "因子/algobench/tests/test_formal_model328_sources.py",
+      "因子/algobench/tests/test_szse_model328_factor_recompute.py",
+      "-q",
+      "--basetemp=/tmp/wangly-order-release-integration-tests-20261015"
+    ]
+  },
+  "cleanup_complete": true,
+  "removed": [
+    {
+      "path": "/tmp/wangly-order-release-integration-tests-20261015",
+      "bytes": 8753054,
+      "fixture_symlinks": 51,
+      "absent": true
+    },
+    {
+      "path": "/tmp/wangly-order-release-integration-guard-20261015",
+      "bytes": 16034159,
+      "fixture_symlinks": 0,
+      "absent": true
+    }
+  ]
+}

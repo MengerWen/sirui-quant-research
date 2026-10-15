@@ -155,6 +155,8 @@ python3 -B scripts/run_guarded.py --name order-release-certificate-backfill \
 
 历史释放执行版本为 `2053570fbf74ceb33696c11fb8ff7ceed689c849`，全量回查和四日旧续跑使用 wangly 主目录的 `c1b6250b0b0883018b0f7967f99a9a487434d253`。相关代码均已进入 `main` 并推送 GitHub；服务器经引用检查后同步，版本与运行证据分别验收。
 
+最终集成版本 `ef812de953197080607f80f940a75020b6192a79` 已同步 wangly；订单释放、调度、清单编解码、四来源及重算入口相关回归共 191 项通过，pytest 10.14 秒，完整 guard 11.53 秒、CPU 11.18 秒、内存峰值 347,660,288 字节、swap 0，guard 与业务退出码均为零。原记录归档后清理测试及 guard 暂存 24,787,213 字节。[最终集成证据](2026-10-15-wangly-audit-retention-evidence/order-release-integration-evidence.json)保留实际版本、命令和资源；该回归没有查询 Doris 或重算因子。
+
 订单生命周期相关回归：Windows 85 项通过、5 项平台跳过，服务器 90 项通过；此前扩展合同检查 103 项通过、8 项平台跳过。四来源辅助发布与订单验收重叠的回归：Windows、服务器各 101 项通过。两次只读代码审阅未发现阻断，完整日提速尚待实测。[流水线回归](2026-10-15-wangly-audit-retention-evidence/order-release-pipeline-evidence.json)与[发布重叠验证](2026-10-14-szse-model328-four-minute-performance-evidence/publication-overlap-validation.json)保留完整记录。
 
 | 实物验证 | guard 秒 | CPU 秒 | 内存峰值字节 | swap |

@@ -187,3 +187,5 @@ with tempfile.TemporaryDirectory(prefix='wangly-f40-restored-', dir='/tmp') as w
 16:18:21 普通 1 KiB 上传仍返回 `XMinioAdminBucketQuotaExceeded`，探针对象已确认缺失；没有读取配额或管理员接口。271 日的完整释放凭证和断点保存在服务器 ext4，S3 侧车证书及完成摘要尚待存储恢复后用 `--publish-certificates-only` 补存。601 日生产保持暂停，2025-11-18 的全新持久化四分钟验收尚未完成。
 
 服务器 guard、测试暂存及两个临时隔离检出已清理；本机测试目录共 23,532,908 字节因自动审批拒绝删除而保留。全量对象检查、guard、旧续跑、模型配置与遗留清单见[结果报告](../reports/2026-10/2026-10-15-wangly-audit-retention.md)及其证据目录。
+
+最终集成版本 `ef812de9` 已同步 wangly，相关回归 191 项通过（pytest 10.14 秒；guard 11.53 秒、CPU 11.18 秒、内存峰值 347,660,288 字节、swap 0）。原始 guard 已归档，新增 24,787,213 字节测试与运行暂存已清理；没有启动业务重算。
