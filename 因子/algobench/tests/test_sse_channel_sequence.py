@@ -150,3 +150,39 @@ def test_equity_residual_and_birth_keep_integer_causal_positions():
     out = sse_to_szse_tables(o, t, c, window_spec=WINDOW, clock=EQUITY_CLOCK, channel_index=i)
     assert out.trade.seq.tolist() == [5] and out.cancel.seq.tolist() == [6]
     assert out.order.seq.tolist() == [1, 2, 3, 4]
+
+
+def test_equity_mapping_requires_an_observed_source_endpoint():
+    o, t, c = tables(book(), [(50, "09:30:00", 10, 2, "B", 600, 10.)])
+    i = build_channel_index(t, o, c, day=DAY, channel_no=5, clock=EQUITY_CLOCK)
+    with pytest.raises(ValueError, match="observed"):
+        i.map_sequence(np.array([4, 49, 51]))
+
+
+@pytest.mark.parametrize("field,value", [
+    ("births", np.array([4])),
+    ("residuals", np.array([4])),
+    ("observed", np.array([1., 2., 3., 5.5])),
+])
+def test_index_requires_exact_integer_positions_in_its_source(field, value):
+    from dataclasses import replace
+    o, t, c = tables(book(), [(5, "09:30:00", 10, 2, "B", 600, 10.)])
+    i = index(o, t, c)
+    with pytest.raises(ValueError, match="integer|observed"):
+        replace(i, **{field: value})
+
+
+def test_equity_cutoff_requires_cancel_time_or_a_verified_gateway_bound():
+    o, t, c = tables(book(), [(5, "09:30:00", 10, 2, "B", 600, 10.)],
+                      [(7, "09:35:00", 1, "B", 500)])
+    with pytest.raises(ValueError, match="cancel.*cutoff|cancel.*time"):
+        build_channel_index(t, o, c.drop(columns="data_time"), day=DAY,
+                            channel_no=5, clock=EQUITY_CLOCK)
+
+
+def test_one_published_add_per_order_identity_is_required():
+    o, t, c = tables(book() + [(6, "09:30:00", 10, "B", 400, 10.),
+                             (7, "09:30:00", 10, "B", 400, 10.)],
+                      [(5, "09:30:00", 10, 2, "B", 600, 10.)])
+    with pytest.raises(ValueError, match="duplicate.*order|multiple.*add"):
+        build_channel_index(t, o, c, day=DAY, channel_no=5, clock=EQUITY_CLOCK)

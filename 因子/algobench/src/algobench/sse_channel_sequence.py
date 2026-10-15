@@ -49,11 +49,23 @@ class ChannelSequenceIndex:
         if self.clock not in (CLOCK, EQUITY_CLOCK):
             raise ValueError("unsupported reconstructed channel clock")
         for name in ("births", "residuals", "observed"):
-            a = np.array(getattr(self, name), dtype=np.int64, copy=True)
+            source = np.asarray(getattr(self, name))
+            if source.ndim != 1 or (source.size and (
+                    not np.issubdtype(source.dtype, np.integer)
+                    or np.any(source > np.iinfo(np.int64).max))):
+                raise ValueError(f"{name} must contain exact int64 integer positions")
+            a = np.array(source, dtype=np.int64, copy=True)
             if np.any(a <= 0) or np.any(np.diff(a) <= 0):
                 raise ValueError(f"{name} must be unique increasing positive integers")
             a.setflags(write=False)
             object.__setattr__(self, name, a)
+        if not len(self.observed):
+            raise ValueError("channel index requires observed source positions")
+        for name in ("births", "residuals"):
+            if not np.isin(getattr(self, name), self.observed, assume_unique=True).all():
+                raise ValueError(f"{name} must belong to observed source positions")
+        if np.intersect1d(self.births, self.residuals, assume_unique=True).size:
+            raise ValueError("birth and residual source positions must be disjoint")
         if not self.input_sha256 or not self.code_version:
             raise ValueError("channel index requires input and scientific code identities")
         if self.descriptive_kappa is not None and (
@@ -62,9 +74,12 @@ class ChannelSequenceIndex:
 
     def map_sequence(self, native):
         a = np.asarray(native)
-        if not np.issubdtype(a.dtype, np.integer) or np.any(a <= 0):
+        if (not np.issubdtype(a.dtype, np.integer) or np.any(a <= 0)
+                or np.any(a > np.iinfo(np.int64).max)):
             raise ValueError("native sequence must contain positive integers")
         a = a.astype(np.int64, copy=False)
+        if self.clock == EQUITY_CLOCK and not np.isin(a, self.observed).all():
+            raise ValueError("equity sequence endpoint is not an observed source position")
         base = np.searchsorted(self.observed, a, side="right") if self.clock == EQUITY_CLOCK else a
         return (base + np.searchsorted(self.births, a, side="right")
                 - np.searchsorted(self.residuals, a, side="right"))
@@ -132,6 +147,8 @@ def build_channel_index(trade, order, cancel, *, day, channel_no,
         required = FIELDS[name]
         if not set(required).issubset(source.columns):
             raise ValueError(f"missing {name} channel fields: {set(required)-set(source.columns)}")
+        if name == "cancel" and not source.empty and "data_time" not in source:
+            raise ValueError("cancel timestamps are required to establish the exclusive cutoff")
         f = source.loc[source.channel_no.eq(channel_no), list(required) +
                        (["data_time"] if name == "cancel" and "data_time" in source else [])].copy()
         if "data_time" in f:
@@ -167,6 +184,8 @@ def build_channel_index(trade, order, cancel, *, day, channel_no,
     active["order_id"] = np.where(active.side.eq("B"), active.bid_id, active.ask_id)
     active = active.loc[active.order_id.gt(0)]
     first = active.drop_duplicates(["code", "order_id"], keep="first")
+    if o.duplicated(["code", "order_id"]).any():
+        raise ValueError("duplicate published order add identity")
     adds = o.drop_duplicates(["code", "order_id"], keep="first")
     first = first.merge(adds[["code", "order_id", "seq"]].rename(columns={"seq": "add_seq"}),
                         on=["code", "order_id"], how="left", validate="one_to_one")
