@@ -108,6 +108,65 @@ def require_order_audits(bucket_root, *, publisher=None):
         raise OrderAuditReleasedError("该日订单明细已在完整验收后释放；逐订单研究或重新深度验收须在新运行目录重新计算")
 
 
+def evaluate_retained_order_distributions(accepted, root, local_temp_root, *, publish_outputs):
+    """订单释放后只读复用完整统计交付，保留原科学代码及身份约束。"""
+    from . import formal_mechanism_distributions as distributions
+    from .formal_raw_bank_startup import file_identity
+    audits = accepted["order_audits"]
+    if [row["date"] for row in audits] != accepted["dates"]:
+        raise ValueError("distribution source dates differ from accepted factor dates")
+    released = []
+    for source in audits:
+        bucket = Path(source["manifest"]["path"]).parent
+        record = release_record(bucket)
+        if record is not None:
+            proof = record["original_full_order_validation"]
+            if (proof["manifest"] != source["manifest"]
+                    or any(proof["row_counts"][kind] != source["row_counts"][kind] for kind in distributions.METRICS)):
+                raise ValueError("distribution release source differs from accepted audits")
+            released.append(bucket)
+    if not released:
+        return distributions.evaluate_order_distributions(accepted, root, local_temp_root, publish_outputs=publish_outputs)
+    destination = Path(root) / "mechanism_distributions"
+    identity_path, result_path = destination / "identity.json", destination / "result.json"
+    if not identity_path.is_file() or not result_path.is_file():
+        require_order_audits(released[0])
+    expected = dict(schema_version="raw-bank-order-distributions-v1", sources=audits,
+        code=file_identity(distributions.__file__),
+        binning_code=file_identity(Path(distributions.__file__).with_name("formal_raw_bank_evaluation.py")),
+        metrics=distributions.METRICS, domain=[0., 1.], bins=100,
+        population="All persisted consensus orders; positive response winners; selected F40 edges",
+        pooling="Order observations and equal dates with an observed population; no averaged quantiles")
+    if json.loads(identity_path.read_text(encoding="utf-8")) != json.loads(json.dumps(expected)):
+        raise ValueError("distribution resume identity differs")
+    reference = file_identity(identity_path)
+    result = json.loads(result_path.read_text(encoding="utf-8"))
+    expected_receipts = [file_identity(destination / f"{day}.json") for day in accepted["dates"]]
+    if (result.get("passed") is not True or result.get("date_count") != len(audits)
+            or result.get("identity") != reference or result.get("day_receipts") != expected_receipts
+            or result.get("quantiles_estimated") is not False or result.get("source_values_clipped") is not False):
+        raise ValueError("distribution completed result differs")
+
+    def verify_files(rows, names):
+        if len(rows) != len(names) or {row["name"] for row in rows} != names:
+            raise ValueError("distribution resume artifact coverage differs")
+        for row in rows:
+            if file_identity(destination / row["name"])["file_sha256"] != row["sha256"]:
+                raise ValueError("distribution resume artifact differs")
+
+    verify_files(result["files"], {f"annual_{kind}.parquet" for kind in distributions.METRICS})
+    for source in audits:
+        if file_identity(source["manifest"]["path"]) != source["manifest"]:
+            raise ValueError("distribution bucket manifest changed after acceptance")
+        day = source["date"]
+        receipt = json.loads((destination / f"{day}.json").read_text(encoding="utf-8"))
+        if (receipt.get("identity") != reference or receipt.get("date") != day
+                or receipt.get("row_counts") != {kind: source["row_counts"][kind] for kind in distributions.METRICS}):
+            raise ValueError("distribution resume artifact differs")
+        verify_files(receipt["files"], {f"{day}.parquet"})
+    return result
+
+
 def released_day_matches(output_root, *, date, window_token, publisher=None):
     """复用因子时重查保留文件；历史全量验收不等于本次订单重验。"""
     from .formal_day_buckets import formal_day_bucket_root

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from collections import deque
+from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor
 import json
 import hashlib
@@ -11,7 +12,9 @@ from pathlib import Path, PurePosixPath
 import re
 import stat
 import sys
+from tempfile import TemporaryDirectory
 from threading import RLock
+from uuid import uuid4
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "因子/algobench/src"))
@@ -173,6 +176,10 @@ def prepare_day(store, day, objects):
 
 def publish_record(record, publisher, local):
     target = Path(record["bucket_root"]) / RELEASE_NAME
+    publish_control(record, publisher, local, target)
+
+
+def publish_control(record, publisher, local, target):
     current = publisher.read_json(target, optional=True)
     if current is not None:
         if current != record:
@@ -181,6 +188,28 @@ def publish_record(record, publisher, local):
     publish_file(local, target, object_publication=publisher, prepare_parent=False)
     if publisher.read_json(target) != record:
         raise ValueError("S3 释放凭证回读不一致")
+
+
+def publish_completion(record, progress, publisher, state_root):
+    validate_completion(record, progress)
+    target = Path(record["bucket_root"]) / "ORDER_AUDIT_RELEASE_COMPLETE.json"
+    summary = dict(schema="accepted-order-audit-release-completion-v1", date=record["date"], complete=True,
+        certificate_sha256=record["content_sha256"], objects=len(progress["removed"]),
+        bytes=record["max_delete_bytes"], removed_keys_sha256=content_hash(progress["removed"]),
+        finished_utc=progress["finished_utc"])
+    summary["content_sha256"] = content_hash(summary)
+    local = Path(state_root) / target.name
+    durable_json(local, summary)
+    publish_control(summary, publisher, local, target)
+
+
+def validate_completion(record, progress):
+    if (progress.get("complete") is not True or progress.get("prepared") is not None
+            or progress.get("certificate_sha256") != record["content_sha256"]
+            or set(progress.get("removed", [])) != {r["identity"]["key"] for r in record["targets"]}
+            or len(progress.get("removed", [])) != len(record["targets"])
+            or progress.get("removed_bytes") != record["max_delete_bytes"]):
+        raise ValueError("订单释放尚未完整完成，不能发布完成凭证")
 
 
 def checked_targets(objects, rows, prepared, workers):
@@ -205,28 +234,116 @@ def checked_targets(objects, rows, prepared, workers):
             submit()
 
 
-def release_day(store, day, *, objects=None, allow_local_certificate=False, workers=4):
+@contextmanager
+def release_lock(store, day):
+    require_wangly_publication(store)
     old = store.load(day, "old")
     if old is None:
         raise ValueError("订单释放需要已签收的旧因子来源")
     bucket = store.root / "old256/runs" / day / old["attempt"] / "derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935" / ("date=" + day)
     state_root = local_release_root(bucket)
-    state_root.mkdir(parents=True, exist_ok=True)
+    state_root.mkdir(parents=True, exist_ok=True, mode=0o700)
+    require_durable_state(state_root)
     with (state_root / "release.lock").open("a+b") as lock:
         if os.name != "nt":
             import fcntl
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield bucket, state_root
+
+
+def release_day(store, day, *, objects=None, allow_local_certificate=False, workers=4):
+    with release_lock(store, day):
         return _release_day_locked(store, day, objects=objects,
             allow_local_certificate=allow_local_certificate, workers=workers)
 
 
-def _release_day_locked(store, day, *, objects=None, allow_local_certificate=False, workers=4):
+def publish_completed_certificate(store, day):
+    """补存原始不可变凭证，不改变验收内容或触发新的组件删除。"""
+    with release_lock(store, day) as (bucket, state_root):
+        record = release_record(bucket, publisher=store.publisher)
+        progress_path = state_root / "progress.json"
+        if record is None or not progress_path.is_file():
+            raise ValueError("凭证补存需要完整的本地释放断点")
+        progress = json.loads(progress_path.read_text(encoding="utf-8"))
+        validate_completion(record, progress)
+        publish_record(record, store.publisher, state_root / RELEASE_NAME)
+        publish_completion(record, progress, store.publisher, state_root)
+        progress["s3_certificate"] = True
+        progress["s3_completion"] = True
+        durable_json(progress_path, progress)
+        return dict(date=day, status="certificate_published", certificate_sha256=record["content_sha256"])
+
+
+def probe_write(store):
+    """以任务自有小对象验证真实持久写入、回读及条件删除。"""
+    require_wangly_publication(store)
+    objects = VersioningObjects()
+    require_unversioned(objects)
+    target = store.root / "retention_probes" / (uuid4().hex + ".bin")
+    name = key(target)
+    if not objects.absent(name):
+        raise ValueError("新写入探针的对象键已存在")
+    payload = os.urandom(1024)
+    expected = hashlib.sha256(payload).hexdigest()
+    result = dict(utc=utc(), key=name, bytes=len(payload), write=False, readback=False, absent=False)
+    store.hot_root.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix="order-audit-write-probe-", dir=store.hot_root) as work:
+        local = Path(work) / "probe.bin"
+        local.write_bytes(payload)
+        try:
+            store.publisher.upload(local, target)
+            result["write"] = True
+            if store.publisher.readback_sha256(target) != expected:
+                raise ValueError("持久写入探针的完整哈希不符")
+            result["readback"] = True
+        except RuntimeError as error:
+            result["error_type"] = type(error).__name__
+        finally:
+            if not objects.absent(name):
+                identity = objects.head(name)
+                if identity.get("uid") != "1007" or identity["bytes"] != len(payload) or objects.hash(identity) != expected:
+                    raise ValueError("写入探针的对象身份改变，保留现场")
+                result.update(write=True, readback=True)
+                objects.delete(identity)
+            result["absent"] = objects.absent(name)
+    result["available"] = result["write"] and result["readback"] and result["absent"]
+    return result
+
+
+def require_wangly_publication(store):
     if os.getuid() != 1007 or store.publisher is None or store.publisher.prefix != "sirui-wangly/wangly":
-        raise ValueError("订单自动释放仅支持已核对的 wangly 对象发布路径")
-    objects = objects or VersioningObjects()
+        raise ValueError("订单释放只支持已核对的 wangly 对象发布路径")
+
+
+def require_unversioned(objects):
+    # VersioningObjects.account 只调用标准 GetBucketVersioning，不读取管理员信息。
     version = objects.account()["details"]
     if version["versioning"] or version["versioningSuspended"]:
         raise ValueError("版本桶不在订单释放规则内")
+
+
+def require_durable_state(state_root):
+    """启动器已核对 home 为持久系统盘；凭证不能被导向其他挂载。"""
+    if os.name == "nt":
+        return
+    home = Path.home()
+    if home not in state_root.parents:
+        raise ValueError("释放凭证必须保存在账户持久 home 内")
+    current = state_root
+    while current != home:
+        if current.is_symlink():
+            raise ValueError("释放凭证路径不能包含符号链接")
+        current = current.parent
+    info = state_root.stat()
+    if info.st_dev != home.stat().st_dev or info.st_uid != os.getuid():
+        raise ValueError("释放凭证的文件系统或归属不符")
+    state_root.chmod(0o700)
+
+
+def _release_day_locked(store, day, *, objects=None, allow_local_certificate=False, workers=4):
+    require_wangly_publication(store)
+    objects = objects or VersioningObjects()
+    require_unversioned(objects)
     old = store.load(day, "old")
     if old is None or store.load(day, "model328") is None:
         raise ValueError("订单释放需要整日签收")
@@ -246,6 +363,7 @@ def _release_day_locked(store, day, *, objects=None, allow_local_certificate=Fal
         certificate_sha256=record["content_sha256"], removed=[], prepared=None, complete=False, s3_certificate=False)
     if progress["certificate_sha256"] != record["content_sha256"]:
         raise ValueError("释放断点与凭证身份不同")
+    progress["s3_completion"] = False
     try:
         publish_record(record, store.publisher, certificate)
         progress["s3_certificate"] = True
@@ -261,7 +379,7 @@ def _release_day_locked(store, day, *, objects=None, allow_local_certificate=Fal
         if objects.hash(objects.head(key(row["path"]))) != row["sha256"]:
             raise ValueError("订单释放前保留结果改变")
     removed = set(progress["removed"])
-    if not removed <= {r["identity"]["key"] for r in record["targets"]}:
+    if len(removed) != len(progress["removed"]) or not removed <= {r["identity"]["key"] for r in record["targets"]}:
         raise ValueError("释放断点包含未授权对象")
     for name in removed:
         if not objects.absent(name): raise ValueError("已释放组件重新出现")
@@ -288,7 +406,8 @@ def _release_day_locked(store, day, *, objects=None, allow_local_certificate=Fal
     for row in record["retained"]:
         if objects.hash(objects.head(key(row["path"]))) != row["sha256"]:
             raise ValueError("订单释放后保留结果改变")
-    progress.update(complete=True, removed_bytes=record["max_delete_bytes"], finished_utc=utc())
+    progress.update(complete=True, removed_bytes=record["max_delete_bytes"])
+    progress.setdefault("finished_utc", utc())
     durable_json(journal, progress)
     if not progress["s3_certificate"]:
         try:
@@ -297,8 +416,16 @@ def _release_day_locked(store, day, *, objects=None, allow_local_certificate=Fal
             durable_json(journal, progress)
         except RuntimeError:
             pass
+    if progress["s3_certificate"]:
+        try:
+            publish_completion(record, progress, store.publisher, state_root)
+            progress["s3_completion"] = True
+            durable_json(journal, progress)
+        except RuntimeError:
+            if not allow_local_certificate:
+                raise
     return dict(date=day, status="released", objects=len(progress["removed"]), bytes=progress["removed_bytes"],
-                s3_certificate=progress["s3_certificate"], journal=str(journal))
+                s3_certificate=progress["s3_certificate"], s3_completion=progress.get("s3_completion", False), journal=str(journal))
 
 
 def main():
@@ -310,9 +437,16 @@ def main():
     parser.add_argument("--accounting-sha256")
     parser.add_argument("--allow-local-certificate", action="store_true")
     parser.add_argument("--day-workers", type=int, choices=(1, 2, 4), default=1)
-    parser.add_argument("--verify-only", action="store_true")
+    operations = parser.add_mutually_exclusive_group()
+    operations.add_argument("--verify-only", action="store_true")
+    operations.add_argument("--publish-certificates-only", action="store_true")
+    operations.add_argument("--probe-write", action="store_true")
     args = parser.parse_args()
     publisher = CleanupPublication(str(MOUNT), "sirui-wangly/wangly", VersioningObjects())
+    if args.probe_write:
+        store = ReceiptStore(args.root, Path.home() / ".cache/sirui-order-release-control", {}, {}, publisher=publisher)
+        print(json.dumps(probe_write(store)), flush=True)
+        return
     identity = publisher.read_json(args.root / "run_identity.json")
     store = ReceiptStore(args.root, Path.home() / ".cache/sirui-order-release-control", identity,
         load_feature_manifest(args.feature_manifest), publisher=publisher)
@@ -330,6 +464,10 @@ def main():
     if args.verify_only:
         for day in dates:
             print(json.dumps(verify_released_day(store, day)), flush=True)
+        return
+    if args.publish_certificates_only:
+        for day in dates:
+            print(json.dumps(publish_completed_certificate(store, day)), flush=True)
         return
     for result in release_dates(store, dates, day_workers=args.day_workers,
                                 allow_local_certificate=args.allow_local_certificate):

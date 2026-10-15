@@ -66,7 +66,7 @@ def test_response_and_matching_populations_have_explicit_semantics():
     assert annual.empty and "observation_count" in annual
 
 
-def test_committed_bucket_adapter_counts_resume_and_source_integrity(tmp_path):
+def test_committed_bucket_adapter_counts_resume_and_source_integrity(tmp_path, monkeypatch):
     import json
     import sys
     from pathlib import Path
@@ -93,6 +93,28 @@ def test_committed_bucket_adapter_counts_resume_and_source_integrity(tmp_path):
     assert result == evaluate_order_distributions(accepted, root, hot, publish_outputs=publish_outputs)
     table = pd.read_parquet(root/"mechanism_distributions/annual_raw_consensus_orders.parquet")
     assert table.groupby("metric").observation_count.sum().eq(5).all()
+    from algobench import formal_order_audit_retention as retention
+    from algobench import formal_mechanism_distributions as distributions
+    with monkeypatch.context() as context:
+        context.setattr(retention, "release_record", lambda *a, **k: dict(original_full_order_validation=audit))
+        def deny_order_read(*args, **kwargs):
+            raise AssertionError("已完成统计不能重新读取已释放订单")
+        context.setattr(distributions, "resolve_artifact_components", deny_order_read)
+        assert retention.evaluate_retained_order_distributions(accepted, root, hot, publish_outputs=None) == result
+        annual = root/"mechanism_distributions/annual_raw_consensus_orders.parquet"
+        saved = annual.read_bytes()
+        annual.write_bytes(saved + b"changed")
+        with pytest.raises(ValueError, match="resume artifact"):
+            retention.evaluate_retained_order_distributions(accepted, root, hot, publish_outputs=None)
+        annual.write_bytes(saved)
+        identity_path = root/"mechanism_distributions/identity.json"
+        saved = identity_path.read_bytes()
+        changed = json.loads(saved)
+        changed["code"]["file_sha256"] = "changed"
+        identity_path.write_text(json.dumps(changed), encoding="utf-8")
+        with pytest.raises(ValueError, match="resume identity"):
+            retention.evaluate_retained_order_distributions(accepted, root, hot, publish_outputs=None)
+        identity_path.write_bytes(saved)
     receipt = root/"mechanism_distributions/2024-01-02.json"
     content = json.loads(receipt.read_text(encoding="utf-8"))
     content["identity"]["file_sha256"] = "changed"

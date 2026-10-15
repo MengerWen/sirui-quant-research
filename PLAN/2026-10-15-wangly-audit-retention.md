@@ -15,7 +15,7 @@
 | `_grouped_calibration_checkpoints.AnalysisCheckpoints` | 恢复读取 checkpoint Parquet，校验 SHA、行数、列序；不读取 tables CSV | 保留恢复所需全部 checkpoint 文件，不删除 selected_predictions 或输入 panel |
 | `formal_factor_run_schedule.ReceiptStore.load/validate_receipt` | 验证四源及合并面板的提交、制品哈希和科学契约 | 作为生产日保留依赖；不改写已有 receipt |
 | `formal_model328_sources.ModelSources.merge` 与 `ml/open5m_330_data` | 下游模型读取因子矩阵；四类逐订单审计主要用于验收和排错 | 长期保留因子矩阵和科学凭证；完整审计的到期策略须单独列出失去的深度复核能力 |
-| `build_open5m_raw_bank_acceptance`、`verify_published_order_audits`、`day_bucket_committed` | 深度复核仍依赖逐订单组件及其大清单 | 当前生产明细继续保护，先核算逐日占用和可保留的验收证据，不能仅据目录名删除 |
+| `build_open5m_raw_bank_acceptance`、`verify_published_order_audits`、`day_bucket_committed` | 深度复核仍依赖逐订单组件及其大清单 | 已验收明细按固定清单释放；保留大清单和完整历史凭证，新深度复核明确要求重新计算 |
 
 ## 执行与验收
 
@@ -135,9 +135,7 @@ with tempfile.TemporaryDirectory(prefix='wangly-f40-restored-', dir='/tmp') as w
 
 完整回读复用同一 `Objects.hash` 与 `read_document`，以最多四个线程、四个待处理日期预取来源证明，不改变哈希、来源绑定或删除预算。S3 读不属于 CPU 重计算，不按 16 核机械放大请求数。删除、原子回执和进程引用检查仍按计划顺序串行执行；预取与删除之间再次核对全部保留身份，防止异步读取扩大可变窗口。已完成项只核对缺失，未完成的预取只读数据，不产生独立删除职责。
 
-本批已删除 548 个加工缓存归档、106,345,738,240 字节；全部目标缺失、来源身份及封存状态通过后置检查。另对 53 个保护日期的五类保留对象逐项核对身份。连同预测导出，本轮新增回收 S3 109,477,086,052 字节。12:27 的小写入仍被桶配额拒绝，原 601 日计算保持暂停，唯一订单明细的保留选择仍待确认。完整结果、回执、压缩样本及临时目录清理记录见 [结果报告](../reports/2026-10/2026-10-15-wangly-audit-retention.md)。
-
-## 日级验收后释放评估
+本批已删除 548 个加工缓存归档、106,345,738,240 字节；全部目标缺失、来源身份及封存状态通过后置检查。另对 53 个保护日期的五类保留对象逐项核对身份。连同预测导出，此两批回收 S3 109,477,086,052 字节。12:27 的小写入仍被桶配额拒绝，原 601 日计算保持暂停。完整结果、回执、压缩样本及临时目录清理记录见 [结果报告](../reports/2026-10/2026-10-15-wangly-audit-retention.md)。
 
 ## 已授权的订单明细生命周期
 
@@ -165,6 +163,15 @@ with tempfile.TemporaryDirectory(prefix='wangly-f40-restored-', dir='/tmp') as w
 | `Objects.hash`、`read_document` → `CleanupPublication` | 控制文件直接复用普通 S3 请求、完整 SHA 与条件读取，不为每个文件启动 CLI；只在确认 404 时返回可选缺失，保留前后 HEAD 身份检查。MC 发布仍受控制锁保护。首个四日批次 116.89 秒、CPU 58.98 秒、内存 1.03 GB，为后续有界比较基线 |
 | `formal_panel._read_json`、`formal_day_manifest_codec.restore_day_manifest` | 公共科学读取默认完整恢复。释放日续跑只消费顶层记账字段，在原始整文件 SHA 绑定后使用未展开的 envelope；独立核验先释放大 envelope 再调用续跑。完整科学数据仍由既有默认入口恢复，避免为头部判断展开整份内容池；同日核验基线 25.18 秒、8.59 GB 峰值 |
 
-普通日 2024-02-27 与压力日 2026-01-13 的只读验证已通过：拒绝访问订单日桶及大型 gzip 遥测时，现有来源签收、科学凭证及 328 列精确对照仍可完成。本次没有删除唯一订单明细。具体读取边界与证据见结果报告的“日级验收后释放的可行性”。
+普通日 2024-02-27 与压力日 2026-01-13 的只读验证已通过：拒绝访问订单日桶及大型 gzip 遥测时，现有来源签收、科学凭证及 328 列精确对照仍可完成。具体读取边界与证据见结果报告的“日级验收后释放的可行性”。历史 271 日批次正在执行，未验收日保持保护。
 
-后续复用 `ReceiptStore.load/accept_completed_day` 确定完整日签收点，复用 `verify_published_order_audits` 的完整内容验证结果，并复用现有完整哈希、条件删除和原子回执。按日期新增释放凭证，保留原 COMMIT、科学验收 JSON、源面板、人口统计、原始输入凭证及参数身份。原始库续跑和逐订单研究入口需要明确识别已释放状态；不能将主动到期当作损坏，也不能将历史验收凭证当作重新验证全部订单。固定保留七个日期不作为技术要求，实际使用中的对照样本在使用期间继续保留。自动释放代码及历史组件清理尚未实施。
+| 收尾函数与调用链 | 复用决定与边界 |
+| --- | --- |
+| `release_lock` → `release_day`、`publish_completed_certificate` | 共用原日级锁，补存不触发删除；持久凭证限定账户 home 的同一设备、归属当前 UID、路径无链接，目录权限 0700。服务器已核对 home 为 ext4 |
+| `publish_control` → `publish_record`、`publish_completion` | 共用原发布及独立回读；不可变意图和完成摘要分开，完成摘要必须绑定全部删除键、字节及原证书 SHA。相同内容幂等，不覆盖冲突凭证 |
+| `probe_write` → `VersioningObjects`、`ObjectPublication` | 在独立任务命名空间写 1 KiB，完整 SHA 回读后 If-Match 删除并复查缺失；PUT 前用标准 GetBucketVersioning 拒绝版本桶，不读取账户管理接口 |
+| `evaluate_retained_order_distributions` → 原 `evaluate_order_distributions` | 独立只读复用入口；原科学模块和整体评估 CLI 字节及代码身份不变。订单已释放时仅复用完整日/年度统计，检查原身份、全部来源清单、日与年度产物哈希；不完整结果明确要求重新取数，创建输出前退出 |
+
+Windows 收尾测试 27 项通过、1 项 Linux 权限测试跳过。服务器运行中的历史清理固定在 `37edd85d`，不在执行中更新；收尾改动先独立测试，再在批次结束后切换。
+
+旧续跑兼容指日级因子 runner 与完整订单统计的独立只读复用函数。整套 601 日统计评估的外层 `evaluation_code` 身份仍严格检查原 CLI 完整代码 SHA；不修改此入口或放宽跨代码版本的整体评估身份，也不启动完整历史评估。

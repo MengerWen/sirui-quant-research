@@ -81,9 +81,11 @@ def setup_release(tmp_path, monkeypatch):
     objects = Objects(record)
     monkeypatch.setattr(release.os, "getuid", lambda: 1007, raising=False)
     monkeypatch.setattr(release, "local_release_root", lambda root: tmp_path)
+    monkeypatch.setattr(release, "require_durable_state", lambda root: None)
     monkeypatch.setattr(release, "release_record", lambda *a, **k: record)
     monkeypatch.setattr(release, "references", lambda root: None)
     monkeypatch.setattr(release, "publish_record", lambda *a: None)
+    monkeypatch.setattr(release, "publish_completion", lambda *a: None)
     monkeypatch.setattr(release, "key", lambda p: str(p).replace("\\", "/").removeprefix("/home/wangly/hdd-store/"))
     store = SimpleNamespace(root=Path(record["factor_bank_root"]), publisher=SimpleNamespace(prefix="sirui-wangly/wangly"),
         load=lambda *a: {"attempt": "attempt"})
@@ -289,3 +291,114 @@ def test_resume_envelope_read_preserves_header_and_public_scientific_restore(tmp
     assert envelope["fingerprint"] == "accepted"
     assert "summary_values" in envelope["stock_proxy_bank_telemetry"][0]["summary"]
     assert _read_json(path) == science
+
+
+def test_certificate_backfill_requires_complete_matching_journal(tmp_path, monkeypatch):
+    record, objects, store = setup_release(tmp_path, monkeypatch)
+    published = []
+    monkeypatch.setattr(release, "publish_record", lambda *args: published.append(args[0]["content_sha256"]))
+    with pytest.raises(ValueError, match="完整的本地释放断点"):
+        release.publish_completed_certificate(store, "2024-01-02")
+    release.durable_json(tmp_path / "progress.json", dict(complete=False, certificate_sha256=record["content_sha256"]))
+    with pytest.raises(ValueError, match="尚未完整完成"):
+        release.publish_completed_certificate(store, "2024-01-02")
+    assert not published
+    objects.crash = False
+    (tmp_path / "progress.json").unlink()
+    release.release_day(store, "2024-01-02", objects=objects)
+    deleted = list(objects.deleted)
+    assert release.publish_completed_certificate(store, "2024-01-02")["status"] == "certificate_published"
+    assert objects.deleted == deleted
+
+
+def test_completion_publication_is_immutable_and_binds_the_exact_deleted_set(tmp_path, monkeypatch):
+    record = certificate()
+    progress = dict(complete=True, prepared=None, certificate_sha256=record["content_sha256"],
+        removed=[r["identity"]["key"] for r in record["targets"]], removed_bytes=record["max_delete_bytes"],
+        finished_utc="2026-10-15T06:00:00+00:00")
+    remote, uploads = {}, []
+    publisher = SimpleNamespace(read_json=lambda target, optional=False: remote.get(str(target)))
+    def upload(local, target, **kwargs):
+        uploads.append(str(target))
+        remote[str(target)] = json.loads(local.read_text())
+    monkeypatch.setattr(release, "publish_file", upload)
+    release.publish_completion(record, progress, publisher, tmp_path)
+    release.publish_completion(record, progress, publisher, tmp_path)
+    assert len(uploads) == 1
+    result = next(iter(remote.values()))
+    assert result["certificate_sha256"] == record["content_sha256"] and result["objects"] == 4
+    assert result["removed_keys_sha256"] == content_hash(progress["removed"])
+    with pytest.raises(ValueError, match="尚未完整完成"):
+        release.publish_completion(record, {**progress, "removed": progress["removed"][:-1]}, publisher, tmp_path)
+    with pytest.raises(ValueError, match="不同的订单释放凭证"):
+        release.publish_completion(record, {**progress, "finished_utc": "different"}, publisher, tmp_path)
+    assert len(uploads) == 1
+
+
+@pytest.mark.parametrize("reject", [False, True])
+def test_persistent_write_probe_cleans_its_owned_object_and_local_payload(tmp_path, monkeypatch, reject):
+    class ProbeObjects:
+        payloads = {}
+        deleted = []
+        def account(self): return {"details": {"versioning": False, "versioningSuspended": False}}
+        def absent(self, name): return name not in self.payloads
+        def head(self, name): return dict(key=name, uid="1007", bytes=len(self.payloads[name]))
+        def hash(self, identity): return hashlib.sha256(self.payloads[identity["key"]]).hexdigest()
+        def delete(self, identity):
+            self.deleted.append(identity["key"])
+            del self.payloads[identity["key"]]
+    objects = ProbeObjects()
+    class Publisher:
+        prefix = "sirui-wangly/wangly"
+        def upload(self, local, target):
+            if reject: raise RuntimeError("write rejected")
+            objects.payloads[str(target)] = local.read_bytes()
+        def readback_sha256(self, target): return objects.hash(objects.head(str(target)))
+    monkeypatch.setattr(release, "VersioningObjects", lambda: objects)
+    monkeypatch.setattr(release, "key", str)
+    monkeypatch.setattr(release.os, "getuid", lambda: 1007, raising=False)
+    store = SimpleNamespace(root=tmp_path / "durable", hot_root=tmp_path / "control", publisher=Publisher())
+    result = release.probe_write(store)
+    assert result["write"] is (not reject) and result["readback"] is (not reject)
+    assert result["absent"] and not objects.payloads
+    assert list(store.hot_root.iterdir()) == []
+    assert len(objects.deleted) == int(not reject)
+
+
+def test_new_order_distribution_research_stops_before_creating_outputs_after_release(tmp_path, monkeypatch):
+    from algobench.formal_mechanism_distributions import METRICS
+    proof = dict(date="2024-01-02", manifest=dict(path="unused/manifest.json"), row_counts={kind: 0 for kind in METRICS})
+    monkeypatch.setattr(retention, "release_record", lambda *a, **k: dict(original_full_order_validation=proof))
+    accepted = dict(dates=["2024-01-02"], order_audits=[proof])
+    with pytest.raises(retention.OrderAuditReleasedError, match="重新计算"):
+        retention.evaluate_retained_order_distributions(accepted, tmp_path, tmp_path, publish_outputs=None)
+    assert not (tmp_path / "mechanism_distributions").exists()
+
+
+@pytest.mark.parametrize("state", ["versioning", "versioningSuspended"])
+def test_write_probe_rejects_versioned_buckets_before_creating_files(tmp_path, monkeypatch, state):
+    objects = SimpleNamespace(account=lambda: {"details": {"versioning": state == "versioning",
+        "versioningSuspended": state == "versioningSuspended"}})
+    monkeypatch.setattr(release, "VersioningObjects", lambda: objects)
+    monkeypatch.setattr(release.os, "getuid", lambda: 1007, raising=False)
+    store = SimpleNamespace(root=tmp_path / "remote", hot_root=tmp_path / "hot",
+        publisher=SimpleNamespace(prefix="sirui-wangly/wangly"))
+    with pytest.raises(ValueError, match="版本桶"):
+        release.probe_write(store)
+    assert not store.hot_root.exists()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Linux 持久状态目录权限契约")
+def test_persistent_release_state_is_owned_private_and_below_home(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    state = home / ".local/state/sirui/order-audit-releases/day"
+    state.mkdir(parents=True)
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    release.require_durable_state(state)
+    assert state.stat().st_mode & 0o777 == 0o700
+    with pytest.raises(ValueError, match="持久 home"):
+        release.require_durable_state(tmp_path / "outside")
+    linked = state.parent / "linked"
+    linked.symlink_to(state, target_is_directory=True)
+    with pytest.raises(ValueError, match="符号链接"):
+        release.require_durable_state(linked)
