@@ -6812,15 +6812,16 @@ def _hybrid_kernel_values(
     params: ScoreParameters,
 ) -> np.ndarray:
     distance, valid_time, within = _wall_distance_values(starts, ends)
-    start_seq = pd.to_numeric(
-        start_sequences,
-        errors="coerce",
-    ).to_numpy(dtype=np.float64, copy=False)
-    end_seq = pd.to_numeric(
-        end_sequences,
-        errors="coerce",
-    ).to_numpy(dtype=np.float64, copy=False)
-    valid = valid_time & np.isfinite(start_seq) & np.isfinite(end_seq)
+    start_values = pd.to_numeric(start_sequences, errors="coerce")
+    end_values = pd.to_numeric(end_sequences, errors="coerce")
+    def integer_positions(values):
+        valid = (np.isfinite(values) & values.ge(0) & values.le(np.iinfo(np.int64).max)
+                 & values.mod(1).eq(0))
+        return values.where(valid, 0).to_numpy(dtype=np.int64), valid.to_numpy()
+    start_seq, start_valid = integer_positions(start_values)
+    end_seq, end_valid = integer_positions(end_values)
+    valid_sequence = start_valid & end_valid
+    valid = valid_time & valid_sequence
     result = np.full(len(distance), np.nan, dtype=np.float64)
     result[valid & ~within] = 0.0
     selected = valid & within

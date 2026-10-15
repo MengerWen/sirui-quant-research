@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, time
 import math
-from numbers import Real
+from numbers import Real, Integral
 from typing import Hashable, Iterable
 
 import numpy as np
@@ -151,7 +151,7 @@ def wall_time_distance(
         window_spec=window_spec,
     ):
         return math.inf
-    return abs((pd.Timestamp(end) - pd.Timestamp(start)).total_seconds())
+    return abs((pd.Timestamp(end) - pd.Timestamp(start)).value) / 1_000_000_000.0
 
 
 def event_time_distance(seq_start: int, seq_end: int, *, same_boundary: bool = True) -> float:
@@ -599,6 +599,8 @@ def _finite(value: object, name: str) -> float:
 
 
 def _integer(value: object, name: str) -> int:
+    if isinstance(value, Integral):
+        return int(value)
     number = _finite(value, name)
     if not number.is_integer():
         raise ValueError(f"{name} must be an integer")
