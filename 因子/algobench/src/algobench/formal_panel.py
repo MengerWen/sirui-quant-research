@@ -2114,7 +2114,7 @@ def prepare_formal_input(item, *, window_spec, profiles):
     ensure_reuse_paths()
     from snapshot.order_semantics import table_semantics
     from .sse_order_flow import sse_to_szse_tables
-    from .sse_channel_sequence import ChannelSequenceIndex,EQUITY_CLOCK
+    from .sse_channel_sequence import ChannelSequenceIndex,EQUITY_CLOCK,validate_equity_table_identity
     marked = table_semantics(item.order, item.trade, item.cancel)
     if not str(item.code).startswith("6"):
         if marked is not None:
@@ -2124,8 +2124,9 @@ def prepare_formal_input(item, *, window_spec, profiles):
         assert_szse_extracted_frame(getattr(item, name), expected_code=item.code, table=name,
                                     allow_sse=bool(profiles) or marked is not None)
     if marked is not None:
-        if any(getattr(item,n).attrs.get('sse_clock_identity',{}).get('clock')!=EQUITY_CLOCK for n in ('order','trade','cancel')):
-            raise ValueError('formal SSE input requires Q_equity clock identity')
+        validate_equity_table_identity(
+            [getattr(item, name) for name in ('order', 'trade', 'cancel')],
+            day=item.date, cutoff=str(pd.Timestamp(f"{item.date} {window_spec.evidence_end_exclusive}")))
         return item, dict(convention=marked)
     nonempty = [frame for frame in (item.order, item.trade, item.cancel) if not frame.empty]
     if not nonempty:
@@ -2143,7 +2144,9 @@ def prepare_formal_input(item, *, window_spec, profiles):
                 frame["price"] = frame["price"].astype("float64")
             frame["data_time"] = pd.to_datetime(frame["data_time"])
             frame.attrs[SEMANTICS_KEY] = SSE_ADAPTED
-            frame.attrs['sse_clock_identity'] = dict(clock=EQUITY_CLOCK)
+            frame.attrs['sse_clock_identity'] = dict(
+                clock=EQUITY_CLOCK, day=item.date, empty_source=True,
+                cutoff_exclusive=str(pd.Timestamp(f"{item.date} {window_spec.evidence_end_exclusive}")))
         return replace(item, order=frames[0], trade=frames[1], cancel=frames[2]), dict(convention=SSE_ADAPTED, source_rows=0)
     channels = pd.concat([f.channel_no for f in nonempty]).unique()
     if len(channels) != 1 or int(channels[0]) not in profiles:

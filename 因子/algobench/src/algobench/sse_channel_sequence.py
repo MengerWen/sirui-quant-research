@@ -32,6 +32,39 @@ def _digest(value):
                                      allow_nan=False).encode()).hexdigest()
 
 
+def validate_equity_table_identity(frames, *, day, cutoff):
+    """Check the common channel receipt before reusing adapted stock-day tables."""
+    identities = [frame.attrs.get("sse_clock_identity", {}) for frame in frames]
+    identity = identities[0]
+    if (not isinstance(identity, dict) or identity.get("clock") != EQUITY_CLOCK
+            or any(other != identity for other in identities[1:])):
+        raise ValueError("formal SSE input requires one common Q_equity clock identity")
+    empty = all(frame.empty for frame in frames)
+    if identity.get("empty_source") is True:
+        if not empty or identity.get("day") != day or identity.get("cutoff_exclusive") != cutoff:
+            raise ValueError("empty SSE clock identity has a different date/cutoff or nonempty rows")
+        return
+    required = {"day", "channel_no", "arrays", "completeness", "input_sha256",
+                "code_version", "content_sha256"}
+    if not required.issubset(identity):
+        raise ValueError("formal SSE clock identity is missing its source receipt")
+    if identity["content_sha256"] != _digest({k: v for k, v in identity.items() if k != "content_sha256"}):
+        raise ValueError("formal SSE clock identity checksum differs")
+    if identity["day"] != day or identity["completeness"].get("cutoff_exclusive") != cutoff:
+        raise ValueError("formal SSE clock identity has a different date or cutoff")
+    for frame in frames:
+        if frame.empty:
+            continue
+        if not frame.channel_no.eq(identity["channel_no"]).all():
+            raise ValueError("formal SSE rows differ from the channel identity")
+        timestamps = pd.to_datetime(frame.data_time, errors="raise")
+        if isinstance(timestamps.dtype, pd.DatetimeTZDtype):
+            timestamps = timestamps.dt.tz_convert("Asia/Shanghai").dt.tz_localize(None)
+        if (timestamps.isna().any() or not timestamps.dt.normalize().eq(pd.Timestamp(day)).all()
+                or timestamps.ge(pd.Timestamp(cutoff)).any()):
+            raise ValueError("formal SSE adapted rows violate the identity date or exclusive cutoff")
+
+
 @dataclass(frozen=True)
 class ChannelSequenceIndex:
     day: str

@@ -106,6 +106,28 @@ def test_formal_boundary_adapts_once_and_preserves_szse_tables_exactly():
     assert assert_formal_codes(['600000'], label='formal', allow_sse=True) == ('600000',)
 
 
+@pytest.mark.parametrize('mutation', ['mixed_source', 'wrong_day', 'clock_name_only', 'after_cutoff'])
+def test_formal_adapted_input_requires_one_bound_channel_identity(mutation):
+    from copy import deepcopy
+    item = CodeDayInput(DAY, '600000', *source())
+    adapted, _ = prepare_formal_input(item, window_spec=WINDOW, profiles={5: equity_index()})
+    frames = [getattr(adapted, name).copy() for name in ('order', 'trade', 'cancel')]
+    for frame in frames:
+        frame.attrs = deepcopy(frame.attrs)
+    if mutation == 'mixed_source':
+        frames[1].attrs['sse_clock_identity']['input_sha256'] = 'another-source'
+    elif mutation == 'wrong_day':
+        frames = [frame.assign(data_time=frame.data_time + pd.Timedelta(days=1)) for frame in frames]
+    elif mutation == 'clock_name_only':
+        for frame in frames:
+            frame.attrs['sse_clock_identity'] = {'clock': 'sse-reconstructed-seq-equity-v1'}
+    else:
+        frames[1].loc[:, 'data_time'] = pd.Timestamp(DAY + ' 09:35:00')
+    with pytest.raises(ValueError, match='identity|date|cutoff'):
+        prepare_formal_input(replace(adapted, order=frames[0], trade=frames[1], cancel=frames[2]),
+                             window_spec=WINDOW, profiles={})
+
+
 def curve(channels):
     rows = []
     for channel, slopes in channels.items():
