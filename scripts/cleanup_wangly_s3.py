@@ -190,8 +190,10 @@ class Objects:
             raise ValueError("删除后对象仍存在")
 
 
-def inventory(objects, prefix, out, *, max_pages=1000, seconds=3600):
+def inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_size=1000):
     task_prefix(prefix)
+    if not 1 <= page_size <= 1000:
+        raise ValueError("对象分页大小必须在 1 至 1000 内")
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     progress = out / "progress.json"
@@ -207,8 +209,8 @@ def inventory(objects, prefix, out, *, max_pages=1000, seconds=3600):
             if page_path.exists():
                 page = json.loads(page_path.read_text(encoding="utf-8"))
             else:
-                page = objects.page(prefix, token=state["next_token"])
-                page.update(prefix=prefix, request_token=state["next_token"])
+                page = objects.page(prefix, token=state["next_token"], limit=page_size)
+                page.update(prefix=prefix, request_token=state["next_token"], request_page_size=page_size)
                 write_json(page_path, page)
             if page["prefix"] != prefix or page["request_token"] != state["next_token"]:
                 raise ValueError("分页续查身份不同")
@@ -342,6 +344,7 @@ def main():
     parser.add_argument("--plan", type=Path)
     parser.add_argument("--plan-sha256")
     parser.add_argument("--max-pages", type=int, default=1000)
+    parser.add_argument("--page-size", type=int, default=1000)
     parser.add_argument("--seconds", type=float, default=3600)
     parser.add_argument("--timeout", type=float, default=30)
     args = parser.parse_args()
@@ -353,7 +356,7 @@ def main():
     elif args.mode == "discover":
         pages, token = [], None
         for _ in range(args.max_pages):
-            page = objects.page(args.prefix, token=token, delimiter="/")
+            page = objects.page(args.prefix, token=token, delimiter="/", limit=args.page_size)
             pages.append(page)
             if page["complete"]:
                 break
@@ -365,7 +368,7 @@ def main():
         emit("discovered", prefix=args.prefix, complete=value["complete"],
              children=[child for page in pages for child in page["children"]])
     elif args.mode == "inventory":
-        inventory(objects, args.prefix, args.out, max_pages=args.max_pages, seconds=args.seconds)
+        inventory(objects, args.prefix, args.out, max_pages=args.max_pages, seconds=args.seconds, page_size=args.page_size)
     elif args.mode == "batch":
         scopes = json.loads(args.scopes.read_text(encoding="utf-8"))
         if len(scopes) != len(set(scopes)):
@@ -374,7 +377,7 @@ def main():
             task_prefix(prefix)
         def scan(prefix):
             folder = args.out / hashlib.sha256(prefix.encode()).hexdigest()[:16]
-            return inventory(objects, prefix, folder, max_pages=args.max_pages, seconds=args.seconds)
+            return inventory(objects, prefix, folder, max_pages=args.max_pages, seconds=args.seconds, page_size=args.page_size)
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(scan, scopes))
         write_json(args.out / "batch-summary.json", results)

@@ -133,23 +133,25 @@ class CleanupTests(unittest.TestCase):
 
     def test_inventory_resumes_the_persisted_token(self):
         class Pages:
-            def __init__(self): self.tokens = []
-            def page(self, prefix, token=None):
+            def __init__(self): self.tokens, self.limits = [], []
+            def page(self, prefix, token=None, limit=1000):
                 self.tokens.append(token)
+                self.limits.append(limit)
                 return dict(rows=[dict(key=PREFIX + ("a" if token is None else "b"), bytes=3)],
                             children=[], complete=token is not None, next_token="next" if token is None else None)
         client = Pages()
         with tempfile.TemporaryDirectory() as folder:
             first = m.inventory(client, PREFIX, folder, max_pages=1)
-            second = m.inventory(client, PREFIX, folder, max_pages=1)
+            second = m.inventory(client, PREFIX, folder, max_pages=1, page_size=100)
             self.assertFalse(first["complete"])
             self.assertTrue(second["complete"])
             self.assertEqual(second["logical_bytes"], 6)
             self.assertEqual(client.tokens, [None, "next"])
+            self.assertEqual(client.limits, [1000, 100])
 
     def test_duplicate_key_across_pages_does_not_advance_receipt(self):
         class Pages:
-            def page(self, prefix, token=None):
+            def page(self, prefix, token=None, limit=1000):
                 return dict(rows=[dict(key=PREFIX + "a", bytes=3)], children=[], complete=False,
                             next_token="next" if token is None else "different")
         with tempfile.TemporaryDirectory() as folder:
