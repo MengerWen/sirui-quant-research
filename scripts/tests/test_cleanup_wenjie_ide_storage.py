@@ -95,6 +95,13 @@ class CleanupTests(unittest.TestCase):
                     m.apply(out, m.digest(out / "plan.json"))
                 remove.assert_not_called()
 
+    @unittest.skipUnless(os.name == "posix" and m.KEEP_EXT[0].exists(), "Installed Linux CLI")
+    def test_cli_version_preserves_existing_user_state(self):
+        root = m.HOME / ".codex"
+        before = m.snapshot(root, strict=False)
+        self.assertTrue(m.cli_version(m.KEEP_EXT[0] / "bin/linux-x86_64/codex").startswith("codex-cli "))
+        self.assertEqual(before, m.snapshot(root, strict=False))
+
     @unittest.skipUnless(os.name == "posix", "Linux unlink and one-filesystem boundary")
     def test_symlink_target_and_neighbor_survive_native_removal(self):
         with tempfile.TemporaryDirectory() as temp:

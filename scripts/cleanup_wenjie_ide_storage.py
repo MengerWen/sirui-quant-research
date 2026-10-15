@@ -10,6 +10,7 @@ from pathlib import Path, PurePosixPath
 import stat
 import subprocess
 import tarfile
+import tempfile
 import time
 import zipfile
 
@@ -49,8 +50,14 @@ def utc():
     return datetime.now(timezone.utc).isoformat()
 
 
-def command(args):
-    return subprocess.run(args, check=True, capture_output=True, text=True, timeout=30).stdout.strip()
+def command(args, *, env=None):
+    return subprocess.run(args, check=True, capture_output=True, text=True, timeout=30, env=env).stdout.strip()
+
+
+def cli_version(executable):
+    # CLI startup creates launcher links even for --version; isolate that state.
+    with tempfile.TemporaryDirectory(prefix="wenjie-ide-cli-check-") as temp:
+        return command([str(executable), "--version"], env={**os.environ, "CODEX_HOME": temp})
 
 
 def canonical(path, *, device=None):
@@ -158,7 +165,7 @@ def readiness():
         if json.loads((p / "server/package.json").read_text())["version"] != expected:
             raise ValueError("保留 Server 的版本不符")
         versions[str(p)] = command([str(p / "server/node"), "--version"])
-    versions["codex"] = command([str(KEEP_EXT[0] / "bin/linux-x86_64/codex"), "--version"])
+    versions["codex"] = cli_version(KEEP_EXT[0] / "bin/linux-x86_64/codex")
     return versions
 
 
