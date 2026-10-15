@@ -30,11 +30,11 @@
 
 2026-10-15 02:58 UTC 的缓存分页合并记录了 52,404 个尚未出现在三份删除回执中的对象，逻辑大小约 47.65 GB。这是部分目录的观察下界，不是全桶剩余用量。另一任务当日已确认删除 1,474 个对象、11,102,382,940 字节，不能在本轮再次计入新增回收。
 
-已核实旧校准任务的 `tables/predictions.csv` 为 2,731,295,277 字节；导出及 checkpoint 的两份预测 Parquet 各 400,052,535 字节。checkpoint manifest 记录 42,990,300 行、六列和完整 SHA-256。若所有内容检查通过，可回收两份导出合计 3,131,347,812 字节；尚未执行删除。
+已核实旧校准任务的 `tables/predictions.csv` 为 2,731,295,277 字节；导出及 checkpoint 的两份预测 Parquet 各 400,052,535 字节。checkpoint manifest 记录 42,990,300 行、六列和完整 SHA-256。完整重建证明通过，两份导出已于 2026-10-15 11:19 删除，共回收 3,131,347,812 字节。保留源及小型控制记录再次通过完整 SHA-256 检查。
 
 ## 导出恢复命令
 
-需要恢复时，在 wangly 服务器、已记录的 pandas/PyArrow 版本环境中执行。证明文件的 SHA 须先与随清理结果提交的摘要核对。仅在新的本地任务目录重建，不覆盖持久结果；运行时继续使用 8 GiB 内存、2 核和 8 GiB 暂存预算的 guard。恢复后的数据仍留在公司服务器。
+需要恢复时，在 wangly 服务器、pandas 2.3.3 / PyArrow 25.0.0 环境中执行。证明原始字节的 SHA-256 为 `ad209a67a5d59cc75648b118ad6603f1081f7acae1bee74c65f365cac663d338`，须先核对；Git 的 JSON 文本检出可能转换换行，原始 LF 字节保存在 Git blob 中。仅在新的本地任务目录重建，不覆盖持久结果；运行时继续使用 8 GiB 内存、2 核和 8 GiB 暂存预算的 guard。恢复后的数据仍留在公司服务器。
 
 ```python
 from pathlib import Path
@@ -43,7 +43,9 @@ import pandas as pd
 import pyarrow, pyarrow.parquet as pq
 
 proof_path = Path('/home/wangly/.cache/sirui-audit-retention-20261015/prediction-exports-proof.json')
-proof = json.loads(proof_path.read_text(encoding='utf-8'))
+proof_bytes = proof_path.read_bytes()
+assert hashlib.sha256(proof_bytes).hexdigest() == 'ad209a67a5d59cc75648b118ad6603f1081f7acae1bee74c65f365cac663d338'
+proof = json.loads(proof_bytes)
 assert pd.__version__ == proof['versions']['pandas']
 assert pyarrow.__version__ == proof['versions']['pyarrow']
 target = Path('/tmp/wangly-precheck-prediction-exports-restored')
@@ -70,4 +72,4 @@ assert csv.stat().st_size == proof['identities']['csv']['bytes']
 assert sha256(csv) == proof['sha256']['csv']
 ```
 
-该配方与证明工具使用相同的批次和 CSV 参数；相关代码的 commit 随清理报告记录。正常计算不需要重建这两份导出。
+该配方与 `7a65861c1eec9f4245490f5adeccdd1fd6c28258` 的证明工具使用相同的批次和 CSV 参数。正常计算不需要重建这两份导出。
