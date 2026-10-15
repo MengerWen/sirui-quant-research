@@ -1,0 +1,58 @@
+{
+  "report": {
+    "path": "2026-10-15-wangly-retention-review.md",
+    "sha256": "052bc3e5efebf69fe53b0aeb24c3b9c55705ef875ea46087152d1100eaf0b88e"
+  },
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 13,
+      "sha256": "9e8f041ed812cb5288282cc6b187de804e96b688d56647fdae181c49fec71863"
+    },
+    {
+      "path": "calibration-retention-summary.json",
+      "bytes": 2220,
+      "sha256": "5e200574d346f738ab17ca26995933d7201fa41a88d300bad859ef7ec9bcf9ec"
+    },
+    {
+      "path": "capacity-scenarios.json",
+      "bytes": 2102,
+      "sha256": "8f3b39f18bb9764562ac57eec4b5bc771360cb3ff0db53224c1f976551d5ab9c"
+    },
+    {
+      "path": "current-heads-and-controls.json",
+      "bytes": 12000,
+      "sha256": "87c040afe4479817c6896fcd9a4162d90cf9dd0affa0488e28b5882312237c39"
+    },
+    {
+      "path": "head-probe-selection.json",
+      "bytes": 3247,
+      "sha256": "6fc6bd692b7a1057765434eddbabadaf80c41769fc0a0a745f0ae294c6d60e1b"
+    },
+    {
+      "path": "inventory-accounting.json",
+      "bytes": 13474,
+      "sha256": "6dc47ec405ed55d5653534555771b75f1d1a1ce9801d13a8f568f899edabb04c"
+    },
+    {
+      "path": "mechanical-retention-summary.json",
+      "bytes": 7429,
+      "sha256": "038c815d002f94aca363fef680aa30c93dca8aeddbcb2bcaf20bce82d9572af6"
+    },
+    {
+      "path": "model-runtime-audit.json",
+      "bytes": 946,
+      "sha256": "dbb2ec58e404b89b13132a1c0788cb8b654e63b404db6cd3042394542b18ffb6"
+    },
+    {
+      "path": "semantic-field-profile.json",
+      "bytes": 12644,
+      "sha256": "3395f762c0298fd95bb2ed1fc4e4fdef264f3c7a41c884bb16b4cff12fa25acf"
+    },
+    {
+      "path": "semantic-profile-guard.json",
+      "bytes": 15604,
+      "sha256": "1574d3fe247db2f312e6b08ea22beda5207aab51f1d57138aa80775ee34d08d1"
+    }
+  ]
+}

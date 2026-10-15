@@ -1,0 +1,78 @@
+[
+  {
+    "label": "raw_f40_source",
+    "expected": {
+      "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2024-01-02/f40_sources.tar",
+      "bytes": 174520320,
+      "etag": "\"02322d4dae3090bc902f003b1fd3b98e-1\"",
+      "modified": "Sat, 10 Oct 2026 13:26:37 GMT",
+      "uid": "1007",
+      "mode": "33204"
+    }
+  },
+  {
+    "label": "remaining_episode_cache",
+    "expected": {
+      "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2024-01-02/7dc490b8b2614cb3f0f1bae818615693cedf9ca35cd4ee6a096b8ac5aae64eda/episodes.tar",
+      "bytes": 140513280,
+      "etag": "\"abfdbbb4104d3b09f4e5333964beefa4-1\"",
+      "modified": "Sun, 11 Oct 2026 03:30:36 GMT",
+      "uid": "1007",
+      "mode": "33204"
+    }
+  },
+  {
+    "label": "exact_calibration_stock_audit",
+    "expected": {
+      "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z/calibration/f40_stages/match_1/date=2024-01-02/stock_audit.jsonl",
+      "bytes": 24605916,
+      "etag": "\"72bcc0778a0c0b4f1591edad1e0e68c1-2\"",
+      "modified": "2026-10-11T13:08:25.090Z"
+    }
+  },
+  {
+    "label": "calibration_scheduler_progress",
+    "expected": {
+      "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_evidence/date=2024-01-02/scheduler_progress.jsonl",
+      "bytes": 25539994,
+      "etag": "\"1cceacefc2978bc5edb8d9e4d6c1fd97-2\"",
+      "modified": "2026-10-10T13:26:49.912Z"
+    }
+  },
+  {
+    "label": "mechanical_old_uncertainty",
+    "expected": {
+      "key": "outputs/sirui/published/mechanical-cancel-prescreen/history-20240102-20260630-8e448a69d12c-20260910T012642Z/output/runs/2024-01-02/output/day=2024-01-02/uncertainty.parquet",
+      "bytes": 88281239,
+      "etag": "\"6640aede3af34f13feb7a1295d50736e-8\"",
+      "modified": "2026-09-10T01:27:40.977Z"
+    }
+  },
+  {
+    "label": "mechanical_reused_uncertainty",
+    "expected": {
+      "key": "outputs/sirui/published/mechanical-cancel-prescreen/history-20240102-20260630-5c17a7db6b54-20260910T031937Z/reused_days/2024-01-02/output/day=2024-01-02/uncertainty.parquet",
+      "bytes": 88281239,
+      "etag": "\"4694d1d1f2afa5c2acd99d64a447ef3a-1\"",
+      "modified": "2026-09-10T10:15:47.621Z"
+    }
+  },
+  {
+    "label": "mechanical_final_uncertainty",
+    "expected": {
+      "key": "outputs/sirui/published/mechanical-cancel-prescreen/history-20240102-20260630-5c17a7db6b54-20260910T031937Z/output/runs/2024-07-02/output/day=2024-07-02/uncertainty.parquet",
+      "bytes": 80104966,
+      "etag": "\"0e8a005edb59362882465a897edfa169-7\"",
+      "modified": "2026-09-10T03:25:02.202Z"
+    }
+  },
+  {
+    "label": "binding_old_audit",
+    "expected": {
+      "key": "outputs/sirui/published/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z/factor/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/de25fa6438c8/f40_matching_edges/bucket=000.parquet",
+      "bytes": 1779636,
+      "etag": "\"4082225a3ea6ecfb47025ea094a240ee\"",
+      "modified": "2026-10-10T02:24:45.406Z"
+    }
+  }
+]

@@ -1,0 +1,35 @@
+{
+  "scope": "main chat and both research subagents; visible controlled model calls",
+  "runs": [
+    {
+      "log_path": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\15\\rollout-2026-10-15T14-56-07-01a13e58-c642-7572-8a2c-057e75d1800b.jsonl",
+      "checked_turn_contexts": 1,
+      "models": [
+        "gpt-6.1-sol"
+      ],
+      "efforts": [
+        "xhigh"
+      ]
+    },
+    {
+      "log_path": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\15\\rollout-2026-10-15T14-58-58-01a13e5b-6209-73b0-ab91-a948be6f497a.jsonl",
+      "checked_turn_contexts": 2,
+      "models": [
+        "gpt-6.1-sol"
+      ],
+      "efforts": [
+        "xhigh"
+      ]
+    },
+    {
+      "log_path": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\15\\rollout-2026-10-15T14-59-13-01a13e5b-9d31-75e0-9049-cdf414593f3d.jsonl",
+      "checked_turn_contexts": 1,
+      "models": [
+        "gpt-6.1-sol"
+      ],
+      "efforts": [
+        "xhigh"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "scope": "只读保留必要性审查；未删除、未查询Doris、未启动业务计算。只创建本地本文件。",
+  "code_reference_sha": "2053570fbf74ceb33696c11fb8ff7ceed689c849",
+  "capacity_unit": "bytes; GB使用十进制1e9，容量来自非原子清单，非删除时点承诺",
+  "source_inventory": {
+    "path": "reports/2026-10/2026-10-15-wangly-s3-inventory-cleanup-evidence/metadata.tar.gz",
+    "inventory_snapshot_sha256": "1dcc3187c6bf676ad906d2210184e0cd738ee09879b7db4fad11c344d343308c",
+    "large_data_sha256_revalidation_performed": false
+  },
+  "roots": {
+    "mechanical_all": {
+      "objects": 24200,
+      "bytes": 85827792447
+    },
+    "final_history": {
+      "objects": 20051,
+      "bytes": 71990873535
+    },
+    "final_output": {
+      "objects": 15037,
+      "bytes": 58928424734
+    },
+    "final_reused_days": {
+      "objects": 3671,
+      "bytes": 12905970926
+    },
+    "old_history": {
+      "objects": 3716,
+      "bytes": 13003949916
+    },
+    "old_output": {
+      "objects": 3696,
+      "bytes": 13003855335
+    }
+  },
+  "copy_candidate": {
+    "retain_prefix": "outputs/sirui/published/mechanical-cancel-prescreen/history-20240102-20260630-5c17a7db6b54-20260910T031937Z/reused_days/",
+    "retire_prefix": "outputs/sirui/published/mechanical-cancel-prescreen/history-20240102-20260630-8e448a69d12c-20260910T012642Z/output/runs/",
+    "matched_nonempty_files": 3080,
+    "matched_bytes": 12905970926,
+    "same_size_same_etag_files": 2962,
+    "different_etag_by_basename": {
+      "uncertainty.parquet": 118
+    },
+    "missing_counterparts": [],
+    "different_size_counterparts": [],
+    "historical_copy_proof": "scripts/audit_cancel_phase_prescreen_history.py:23-48,118-129; acceptance/days/<date>.json archive_files SHA与最终TRANSFER_MANIFEST",
+    "proof_limit": "本轮已比对对象路径、大小和ETag；未重读12.9GB原始数据，也未保存118日SHA记录全量比对结果，不能称本轮完整SHA重验通过。",
+    "old_root_unpaired_bytes": 97978990
+  },
+  "canonical_daily_table_basename_totals": {
+    "uncertainty.parquet": {
+      "objects": 601,
+      "bytes": 57313848325
+    },
+    "age_block_statistics.parquet": {
+      "objects": 601,
+      "bytes": 3930563422
+    },
+    "factor_diagnostics.parquet": {
+      "objects": 601,
+      "bytes": 3236694725
+    },
+    "peak_statistics.parquet": {
+      "objects": 601,
+      "bytes": 3086368232
+    },
+    "market_states.parquet": {
+      "objects": 601,
+      "bytes": 945463883
+    },
+    "return_diagnostics.parquet": {
+      "objects": 601,
+      "bytes": 934270997
+    },
+    "support_diagnostics.parquet": {
+      "objects": 601,
+      "bytes": 203172198
+    },
+    "descriptor_correlations.parquet": {
+      "objects": 601,
+      "bytes": 111481894
+    },
+    "evaluation_labels.parquet": {
+      "objects": 601,
+      "bytes": 54815764
+    }
+  },
+  "uncertainty_disjoint_scenarios": {
+    "final_output_483_days": {
+      "objects": 483,
+      "bytes": 46714251237
+    },
+    "final_reused_118_days": {
+      "objects": 118,
+      "bytes": 10599597088
+    },
+    "final_all_601_days": {
+      "objects": 601,
+      "bytes": 57313848325
+    },
+    "copy_candidate_plus_final_601_uncertainty_bytes": 70219819251
+  },
+  "uncertainty_use": {
+    "grain": "date,code,direction,descriptor,block_seconds；128次复制的标准误、数值区间、秩区间、五组概率和迁移率。非逐订单明细，也非完整128次draw。",
+    "formal_model328_reads_it": false,
+    "historical_x_s_models_read_it": false,
+    "published_support_summary_recomputed_from": "每日support_diagnostics.parquet；collect_cancel_phase_history_research.py:42-48",
+    "current_detail_readers": [
+      "scripts/audit_cancel_phase_prescreen_history.py:95-115,142",
+      "scripts/verify_cancel_phase_prescreen.py:127-132"
+    ],
+    "removal_losses": [
+      "不能直接重查单股票/描述符/块长的误差、区间和分组概率",
+      "不能直接以新分层重做误差分布或选择误差与收益的关联",
+      "原completion/TRANSFER_MANIFEST完整文件验证不再通过，须另存保留与删除清单，不可继续宣称原完整包可重验"
+    ],
+    "recovery_option": "保留3.930563422GB age_block_statistics的计数、稀疏直方图、self_count与self_power，按draw_weights和measure_orders可设计不查SQL的同合同恢复；目前无已验收的持久blocks恢复入口，未声称可直接恢复。"
+  },
+  "point_and_scientific_dependency": {
+    "history_reader": "scripts/cancel_phase_prescreen_history.py:31-43",
+    "historical_models": "factor_diagnostics+market_states+evaluation_labels；scripts/reference_cancel_phase_history_models.py:62-68",
+    "formal_model328_reader": "四来源panel合并；因子/algobench/src/algobench/formal_model328_sources.py:411-428",
+    "model328_source_counts": {
+      "cancel_buy": 24,
+      "cancel_sell": 24,
+      "depth": 24,
+      "old": 256
+    },
+    "mechanical_descriptors_per_direction": 106,
+    "mechanical_original_cph_per_direction": 24,
+    "model328_overlap_direction_descriptors": 48,
+    "mechanical_direction_descriptors_not_in_model328": 270,
+    "model328_covers_mechanical_uncertainty_or_anchor_research": false,
+    "old_vs_new_full_601_value_equivalence_verified_this_review": false,
+    "baseline_72_acceptance": "scripts/run_cancel_phase_prescreen.py:379-405；601日历史acceptance均passed，cph数值rtol/atol1e-12及NaN位置核对"
+  },
+  "reference_samples": {
+    "npz_files": 1535,
+    "npz_bytes": 768449028,
+    "npz_and_book_bytes": 794395276,
+    "contents": "每日最多三只极端支持样本的订单submit/side/lag/event_order、128次draw和盘口事件；run_cancel_phase_prescreen.py:413-428。用于verify_reference重新显式核对bootstrap与盘口。"
+  },
+  "other_published_roots": {
+    "old-factor-binding-regression": {
+      "objects": 411,
+      "bytes": 2191414284
+    },
+    "open5m-cancel-phase-2024-2026q2": {
+      "objects": 5526,
+      "bytes": 952724350
+    },
+    "open5m-cancel-phase-directions": {
+      "objects": 7278,
+      "bytes": 1057863124
+    },
+    "open5m-depth-match": {
+      "objects": 4592,
+      "bytes": 1846633479
+    },
+    "open5m-order-qty-distribution": {
+      "objects": 3040,
+      "bytes": 58627523
+    }
+  },
+  "binding_regression": {
+    "root": "outputs/sirui/published/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z/",
+    "derived_day_buckets_bytes": 1999664902,
+    "shards_bytes": 146398271,
+    "telemetry_bytes": 137619058,
+    "remaining_runtime_dependency": "scripts/run_open5m_structural_resume.sh:31引用inputs/runtime_parameters.json，不能整根删除。",
+    "scientific_role": "2026-04-22常数R19核参数绑定的288列精确回归；非现行正式参数。formal_model328_inputs.py:67拒绝binding_regression_only。",
+    "recommended_retention": "保留inputs runtime、两份小面板、常数表、比较和资源身份收据；完整大桶仅在确有重跑旧逐订单审计需求时保留。"
+  },
+  "recommendation": "先保留唯一点估计、市场控制、标签、研究汇总和验收身份。候选优先级为旧118日重复副本、最终601日uncertainty详情，再按是否重做机制/逐订单审计决定峰形明细、回归桶和旧depth telemetry。永久保留不由published/formal/sealed标签单独决定。"
+}

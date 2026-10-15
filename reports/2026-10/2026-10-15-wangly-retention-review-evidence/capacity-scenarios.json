@@ -1,0 +1,47 @@
+{
+  "schema": "retention-review-capacity-scenarios-v1",
+  "units": "decimal bytes; GB=1e9 bytes",
+  "baseline_total_bytes": 453159288794,
+  "model_control_current_bytes": 70254555486,
+  "model_control_new_budget_bytes": 1355000000,
+  "remaining_330_control_growth_at_observed_average_bytes": 85549827713.57933,
+  "remaining_330_control_growth_under_5MB_budget_bytes": 1650000000,
+  "scenarios": [
+    {
+      "stage": "after_authorized_order_cleanup",
+      "incremental_released_bytes_before_additional_summaries": 0,
+      "prospective_total_bytes_before_additional_summaries": 453159288794
+    },
+    {
+      "stage": "compact_model_controls_budget_5MB_per_accepted_day",
+      "incremental_released_bytes_before_additional_summaries": 68899555486,
+      "prospective_total_bytes_before_additional_summaries": 384259733308
+    },
+    {
+      "stage": "retire_verified_mechanical_copies",
+      "incremental_released_bytes_before_additional_summaries": 12905970926,
+      "prospective_total_bytes_before_additional_summaries": 371353762382
+    },
+    {
+      "stage": "summarize_calibration_audit_progress",
+      "incremental_released_bytes_before_additional_summaries": 33806444593,
+      "prospective_total_bytes_before_additional_summaries": 337547317789
+    },
+    {
+      "stage": "retire_remaining_episode_cache_after_restore_migration",
+      "incremental_released_bytes_before_additional_summaries": 10524733440,
+      "prospective_total_bytes_before_additional_summaries": 327022584349
+    },
+    {
+      "stage": "optional_retire_final_mechanical_uncertainty",
+      "incremental_released_bytes_before_additional_summaries": 57313848325,
+      "prospective_total_bytes_before_additional_summaries": 269708736024
+    },
+    {
+      "stage": "optional_retire_f40_observed_fact_snapshots",
+      "incremental_released_bytes_before_additional_summaries": 147503298560,
+      "prospective_total_bytes_before_additional_summaries": 122205437464
+    }
+  ],
+  "scope": "prospective conditional accounting, not completed deletions; calibration summaries and new retirement receipts not measured"
+}

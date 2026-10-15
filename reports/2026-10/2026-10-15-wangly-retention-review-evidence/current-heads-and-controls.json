@@ -1,0 +1,335 @@
+{
+  "utc": "2026-10-15T07:09:57.689620+00:00",
+  "server_revision": "2053570fbf74ceb33696c11fb8ff7ceed689c849",
+  "objects": [
+    {
+      "label": "raw_f40_source",
+      "identity": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2024-01-02/f40_sources.tar",
+        "bytes": 174520320,
+        "etag": "\"02322d4dae3090bc902f003b1fd3b98e-1\"",
+        "modified": "Sat, 10 Oct 2026 13:26:37 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "unchanged_size_etag": true
+    },
+    {
+      "label": "remaining_episode_cache",
+      "identity": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2024-01-02/7dc490b8b2614cb3f0f1bae818615693cedf9ca35cd4ee6a096b8ac5aae64eda/episodes.tar",
+        "bytes": 140513280,
+        "etag": "\"abfdbbb4104d3b09f4e5333964beefa4-1\"",
+        "modified": "Sun, 11 Oct 2026 03:30:36 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "unchanged_size_etag": true
+    },
+    {
+      "label": "exact_calibration_stock_audit",
+      "identity": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z/calibration/f40_stages/match_1/date=2024-01-02/stock_audit.jsonl",
+        "bytes": 24605916,
+        "etag": "\"72bcc0778a0c0b4f1591edad1e0e68c1-2\"",
+        "modified": "Sun, 11 Oct 2026 13:08:25 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "unchanged_size_etag": true
+    },
+    {
+      "label": "calibration_scheduler_progress",
+      "identity": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_evidence/date=2024-01-02/scheduler_progress.jsonl",
+        "bytes": 25539994,
+        "etag": "\"1cceacefc2978bc5edb8d9e4d6c1fd97-2\"",
+        "modified": "Sat, 10 Oct 2026 13:26:49 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "unchanged_size_etag": true
+    },
+    {
+      "label": "mechanical_old_uncertainty",
+      "identity": {
+        "key": "outputs/sirui/published/mechanical-cancel-prescreen/history-20240102-20260630-8e448a69d12c-20260910T012642Z/output/runs/2024-01-02/output/day=2024-01-02/uncertainty.parquet",
+        "bytes": 88281239,
+        "etag": "\"6640aede3af34f13feb7a1295d50736e-8\"",
+        "modified": "Thu, 10 Sep 2026 01:27:40 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "unchanged_size_etag": true
+    },
+    {
+      "label": "mechanical_reused_uncertainty",
+      "identity": {
+        "key": "outputs/sirui/published/mechanical-cancel-prescreen/history-20240102-20260630-5c17a7db6b54-20260910T031937Z/reused_days/2024-01-02/output/day=2024-01-02/uncertainty.parquet",
+        "bytes": 88281239,
+        "etag": "\"4694d1d1f2afa5c2acd99d64a447ef3a-1\"",
+        "modified": "Thu, 10 Sep 2026 10:15:47 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "unchanged_size_etag": true
+    },
+    {
+      "label": "mechanical_final_uncertainty",
+      "identity": {
+        "key": "outputs/sirui/published/mechanical-cancel-prescreen/history-20240102-20260630-5c17a7db6b54-20260910T031937Z/output/runs/2024-07-02/output/day=2024-07-02/uncertainty.parquet",
+        "bytes": 80104966,
+        "etag": "\"0e8a005edb59362882465a897edfa169-7\"",
+        "modified": "Thu, 10 Sep 2026 03:25:02 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "unchanged_size_etag": true
+    },
+    {
+      "label": "binding_old_audit",
+      "identity": {
+        "key": "outputs/sirui/published/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z/factor/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/generations/de25fa6438c8/f40_matching_edges/bucket=000.parquet",
+        "bytes": 1779636,
+        "etag": "\"4082225a3ea6ecfb47025ea094a240ee\"",
+        "modified": "Sat, 10 Oct 2026 02:24:45 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "unchanged_size_etag": true
+    }
+  ],
+  "controls": [
+    {
+      "identity": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z/calibration/final_acceptance.json",
+        "bytes": 765,
+        "etag": "\"7fc8e6edb9e56efcd2914eefbb52e02b\"",
+        "modified": "Sun, 11 Oct 2026 18:36:47 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "2ae40c234127304ad38134c6e250fb48f3833ec04807d79e0955aa66f2f9373d",
+      "keys": [
+        "bundle_sha256",
+        "business_revision",
+        "calibration_scope",
+        "completed_date_count",
+        "failures",
+        "guard_exit_code",
+        "guard_manifest",
+        "guard_report",
+        "oom",
+        "oom_kill",
+        "parent_oom",
+        "parent_oom_kill",
+        "passed",
+        "schema_version",
+        "scope_memory_peak_bytes",
+        "watchdog_triggered"
+      ],
+      "scalar_fields": {
+        "bundle_sha256": "b9d7cee1d983e3e2c05d46bb91e82fb93b2437d0c69a63834c382792fc404270",
+        "business_revision": "dba0d3a01b1548e81fc247c7560d3c40896a3fe3",
+        "calibration_scope": "full_period_601_dates",
+        "completed_date_count": 601,
+        "guard_exit_code": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "parent_oom": 0,
+        "parent_oom_kill": 0,
+        "passed": true,
+        "schema_version": "open5m-structural-calibration-selected-date-acceptance-v1",
+        "scope_memory_peak_bytes": 36287033344,
+        "watchdog_triggered": false
+      },
+      "nested_shapes": {
+        "failures": {
+          "type": "list",
+          "count": 0
+        }
+      }
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z/calibration/f40_stages.json",
+        "bytes": 333554,
+        "etag": "\"acb69a01d985b40c77f68ff933963715\"",
+        "modified": "Sun, 11 Oct 2026 18:15:37 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "5c39203562e012b13659403eda011d23e79c762b078697bbbd56a5781215def3",
+      "keys": [
+        "business_revision",
+        "content_sha256",
+        "dates",
+        "immutable_reuse_roots",
+        "parameters",
+        "rounds",
+        "schema_version",
+        "selected_dates_sha256",
+        "source_business_revisions_by_date",
+        "source_manifest_sha256_by_date",
+        "source_root",
+        "stages",
+        "theta40_L"
+      ],
+      "scalar_fields": {
+        "business_revision": "dba0d3a01b1548e81fc247c7560d3c40896a3fe3",
+        "content_sha256": "cb5704c561e9026f345fdfdd724ade4610a4cf101add028b1652ff1ff62c663a",
+        "schema_version": "open5m-f40-staged-single-match-v2",
+        "selected_dates_sha256": "1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1",
+        "source_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration",
+        "theta40_L": 1.0
+      },
+      "nested_shapes": {
+        "dates": {
+          "type": "list",
+          "count": 601
+        },
+        "immutable_reuse_roots": {
+          "type": "list",
+          "count": 2
+        },
+        "parameters": {
+          "type": "dict",
+          "count": 11
+        },
+        "rounds": {
+          "type": "list",
+          "count": 1
+        },
+        "source_business_revisions_by_date": {
+          "type": "dict",
+          "count": 601
+        },
+        "source_manifest_sha256_by_date": {
+          "type": "dict",
+          "count": 601
+        },
+        "stages": {
+          "type": "list",
+          "count": 4
+        }
+      }
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z/calibration/runtime_parameters_v2.json",
+        "bytes": 1343562,
+        "etag": "\"a51dd2428f8e971ba6a2330346ae74d0\"",
+        "modified": "Sun, 11 Oct 2026 18:36:44 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "b9571e893fe92a514731dcfbd73c2ac9a976391122b62a63777d59959fcd5461",
+      "keys": [
+        "binding_regression_only",
+        "bundle_content_sha256",
+        "calibration",
+        "candidate_gate_config_hash",
+        "execution_policy",
+        "group_sources",
+        "kernel_calibration",
+        "kernel_parameter_table",
+        "schema_version",
+        "source_files",
+        "structural_benchmark_only",
+        "structural_calibration",
+        "structural_calibration_content_sha256"
+      ],
+      "scalar_fields": {
+        "binding_regression_only": false,
+        "bundle_content_sha256": "aad67bc31b68cc580408913526bbdb9209bc08138263c0b372b9e29bcd11db29",
+        "candidate_gate_config_hash": "991d2d04d81b5770be31dbae358075191e9764c30f44e6503c94621fa22c9f71",
+        "execution_policy": "score_only_frozen_parameters_no_calibration",
+        "schema_version": "formal_open5m_runtime_parameters_v2",
+        "structural_benchmark_only": false,
+        "structural_calibration_content_sha256": "c023e041211bfebbe29ebb3b0c0a341e33b218ea06af36b3c70a0060d21f7f5c"
+      },
+      "nested_shapes": {
+        "calibration": {
+          "type": "dict",
+          "count": 6
+        },
+        "group_sources": {
+          "type": "dict",
+          "count": 9
+        },
+        "kernel_calibration": {
+          "type": "dict",
+          "count": 2
+        },
+        "kernel_parameter_table": {
+          "type": "dict",
+          "count": 3
+        },
+        "source_files": {
+          "type": "dict",
+          "count": 1
+        },
+        "structural_calibration": {
+          "type": "dict",
+          "count": 26
+        }
+      }
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z/SEALED.json",
+        "bytes": 1304,
+        "etag": "\"f3fb12abba1c2b2ea2d1e5e4ce755b6e\"",
+        "modified": "Sun, 11 Oct 2026 18:38:16 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "sha256": "783289276023960a4340d9f584592fb57d5fc063f4d41b45010137afbd9a41a2",
+      "keys": [
+        "business_revision",
+        "bytes",
+        "file_count",
+        "immutable_dependency_roots",
+        "manifest_path",
+        "manifest_sha256",
+        "run_root",
+        "runtime_parameters_file_sha256",
+        "schema_version",
+        "scientific_data_integrity",
+        "scope",
+        "sealed_at_utc",
+        "sha256sum_check_passed",
+        "status",
+        "writers_exited"
+      ],
+      "scalar_fields": {
+        "business_revision": "dba0d3a01b1548e81fc247c7560d3c40896a3fe3",
+        "bytes": 6004951,
+        "file_count": 2433,
+        "manifest_sha256": "75b491a12d8cc5292647081fd0e89b585c0904be08da0c4641e82e7d6f15633d",
+        "run_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z",
+        "runtime_parameters_file_sha256": "b9571e893fe92a514731dcfbd73c2ac9a976391122b62a63777d59959fcd5461",
+        "schema_version": "sirui-result-evidence-seal-v1",
+        "scientific_data_integrity": "linked by content-validated daily manifests and F40 support and stock-audit receipts; raw arrays retained on server",
+        "scope": "runtime parameters, acceptance, provenance and receipt metadata",
+        "sealed_at_utc": "2026-10-11T18:38:16.330395+00:00",
+        "sha256sum_check_passed": true,
+        "status": "sealed",
+        "writers_exited": true
+      },
+      "nested_shapes": {
+        "immutable_dependency_roots": {
+          "type": "list",
+          "count": 2
+        }
+      }
+    }
+  ],
+  "parallel_order_cleanup_snapshot": {
+    "complete_receipts": 192,
+    "removed_bytes": 183021105393,
+    "note": "non-atomic read of locally durable completion records; other chat owns execution and final acceptance"
+  },
+  "readonly": true,
+  "used_doris": false
+}

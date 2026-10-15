@@ -1,0 +1,95 @@
+{
+  "source_member": "analysis/objects.json",
+  "source_member_sha256": "38951fecde6aba9d235b359a21761fda4ba43cba6d1dbdd3f0720bebb16df1e5",
+  "calibration_root_bytes": 239378929806,
+  "categories": {
+    "other_experiments": {
+      "objects": 1764,
+      "bytes": 3190651289
+    },
+    "other_formal_controls": {
+      "objects": 19002,
+      "bytes": 15667376
+    },
+    "scheduler_manifest": {
+      "objects": 601,
+      "bytes": 869551412
+    },
+    "scheduler_progress": {
+      "objects": 601,
+      "bytes": 15451530285
+    },
+    "day_pack": {
+      "objects": 601,
+      "bytes": 11391162074
+    },
+    "raw_manifest": {
+      "objects": 601,
+      "bytes": 1043835589
+    },
+    "canonical_raw_tar": {
+      "objects": 601,
+      "bytes": 147503298560
+    },
+    "remaining_episode_tar": {
+      "objects": 53,
+      "bytes": 10524733440
+    },
+    "stock_audit": {
+      "objects": 2404,
+      "bytes": 18354914308
+    },
+    "supports": {
+      "objects": 2404,
+      "bytes": 29758807642
+    },
+    "prepared_manifest": {
+      "objects": 601,
+      "bytes": 1274777831
+    }
+  },
+  "unique_stage_days": 2404,
+  "stages": [
+    {
+      "run": "full-601d-20261010T1330Z",
+      "stage": "anchor",
+      "support_objects": 601,
+      "support_bytes": 605980308,
+      "audit_objects": 601,
+      "audit_bytes": 365456793
+    },
+    {
+      "run": "full-601d-20261010T1330Z",
+      "stage": "cost",
+      "support_objects": 283,
+      "support_bytes": 10620293788,
+      "audit_objects": 283,
+      "audit_bytes": 175741453
+    },
+    {
+      "run": "full-601d-20261010T1330Z",
+      "stage": "episode",
+      "support_objects": 601,
+      "support_bytes": 1035223786,
+      "audit_objects": 601,
+      "audit_bytes": 122003
+    },
+    {
+      "run": "full-601d-exact-20261011T1209Z",
+      "stage": "match_1",
+      "support_objects": 601,
+      "support_bytes": 589272,
+      "audit_objects": 601,
+      "audit_bytes": 17613388157
+    },
+    {
+      "run": "full-601d-remaining-20261011T0927Z",
+      "stage": "cost",
+      "support_objects": 318,
+      "support_bytes": 17496720488,
+      "audit_objects": 318,
+      "audit_bytes": 200205902
+    }
+  ],
+  "semantic_summary_candidates_bytes": 33806444593
+}
