@@ -1,0 +1,51 @@
+{
+  "name": "wangly-audit-release-feasibility-20261015",
+  "git_revision": "5b21adb01f446143ae0cda0349ffee968de49e28",
+  "start_ts": "2026-10-15T04:42:24.722844Z",
+  "end_ts": "2026-10-15T04:42:35.528946Z",
+  "exit_code": 0,
+  "cpu_quota": "200%",
+  "memory_max": "8G",
+  "memory_swap_max": "0",
+  "scope_memory_peak_bytes": 260677632,
+  "scope_empty_after_cleanup": null,
+  "resource_usage": {
+    "average_effective_cores": 0.1804032264209714,
+    "cpu_system_seconds": 0.308042,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 1.899261,
+    "cpu_user_seconds": 1.591219,
+    "io_read_bytes": 4489216,
+    "io_read_operations": 2940,
+    "io_write_bytes": 12288,
+    "io_write_operations": 42,
+    "memory_current_end_bytes": 35213312,
+    "memory_peak_bytes": 260677632,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 10.527866034768522
+  },
+  "business_command_timing": {
+    "active_wall_seconds": 10.357981563545763,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "end_epoch": 1792039355.2904062,
+    "exit_code": 0,
+    "raw_wall_seconds": 10.35797054413706,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1792039344.9324348
+  },
+  "scope_processes_remaining": [],
+  "original_guard_sha256": "6a1480d04f8cf4e29f18cfe82d7d98443af13b39e716f5606453193bdf000d21",
+  "archived_guard_files": [
+    {
+      "source": "/tmp/wangly-audit-release-feasibility-20261015/results/algobench/reports/guard/wangly-audit-release-feasibility-20261015_20261015T044224Z_7408cba6e4294b1b974c125600c915c3.json",
+      "archive": "/home/wangly/.cache/sirui-audit-retention-20261015/audit-release-feasibility-guard-evidence/wangly-audit-release-feasibility-20261015_20261015T044224Z_7408cba6e4294b1b974c125600c915c3.json",
+      "sha256": "6a1480d04f8cf4e29f18cfe82d7d98443af13b39e716f5606453193bdf000d21",
+      "bytes": 17553
+    }
+  ],
+  "runtime_cleanup": {
+    "path": "/tmp/wangly-audit-release-feasibility-20261015",
+    "absent": true,
+    "removed_bytes": 1833043
+  }
+}
