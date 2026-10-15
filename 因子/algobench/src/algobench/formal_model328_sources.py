@@ -278,7 +278,7 @@ class ModelSources:
                                 raise audit_error from runner_error
                     raise
                 self.order_audit_futures[(day, attempt)] = audits
-            return self.publish_shared_day(day, attempt, store, auxiliary, root, hot)
+                return self.publish_shared_day(day, attempt, store, auxiliary, root, hot)
         finally:
             self.order_audit_futures.pop((day, attempt), None)
 

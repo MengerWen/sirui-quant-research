@@ -460,7 +460,7 @@ def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, m
         def register(self, name, handler): registrations[name] = handler
     monkeypatch.setattr(formal_raw_bank_startup, "raw_bank_scheduler_factory", lambda: Scheduler)
     instance.resources["measured_range_priority_codes_by_date"] = {DAY: ["000001"]}
-    audit_started, encoding_started = threading.Event(), threading.Event()
+    audit_started, encoding_started, auxiliary_started = threading.Event(), threading.Event(), threading.Event()
     audit_result = {"date": DAY, "verified": True}
     runner_error = SourceFailure("raw bank runner failed", runner_failure) if runner_failure else None
     def verify_audit(output_root, manifest, **options):
@@ -468,6 +468,8 @@ def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, m
         assert options["workers"] + 1 <= instance.resources["cpu_cores"]
         audit_started.set()
         assert encoding_started.wait(timeout=10)
+        if runner_error is None:
+            assert auxiliary_started.wait(timeout=10)
         if audit_error:
             raise ValueError("independent order evidence failed")
         return audit_result
@@ -503,7 +505,11 @@ def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, m
         assert k["completed_order_audits"] == {DAY: audit_result}
         return dict(passed=True, factor_files=[dict(path=str(root / "panel.parquet"))])
     monkeypatch.setattr(acceptance, "build", accept)
-    monkeypatch.setattr(module, "publish_source", lambda *a: {"source": a[2], "panel": a[4], "measured": a[7]})
+    def publish(*args):
+        if args[2] != "old":
+            auxiliary_started.set()
+        return {"source": args[2], "panel": args[4], "measured": args[7]}
+    monkeypatch.setattr(module, "publish_source", publish)
     sealed = []
     monkeypatch.setattr(store, "accept", lambda receipt: sealed.append(receipt["source"]))
     if runner_error is not None:
