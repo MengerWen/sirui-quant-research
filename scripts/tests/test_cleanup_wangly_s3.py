@@ -1,4 +1,5 @@
 import hashlib
+from io import BytesIO
 import json
 from pathlib import Path
 import subprocess
@@ -51,6 +52,48 @@ class Fake:
 
 
 class CleanupTests(unittest.TestCase):
+    def test_explicit_key_range_uses_start_after_and_records_its_boundary(self):
+        client = object.__new__(m.Objects)
+        xml = ('<ListBucketResult><IsTruncated>false</IsTruncated><Contents>'
+               f'<Key>{PREFIX}b</Key><Size>4</Size><ETag>"etag"</ETag>'
+               '<LastModified>2026-10-15T00:00:00Z</LastModified></Contents></ListBucketResult>')
+        with patch.object(client, 'request', return_value=BytesIO(xml.encode())) as request:
+            result = client.page(PREFIX, start_after=PREFIX + 'a', limit=100)
+        self.assertEqual(request.call_args.kwargs['params']['start-after'], PREFIX + 'a')
+        self.assertNotIn('continuation-token', request.call_args.kwargs['params'])
+        self.assertEqual(result['start_after'], PREFIX + 'a')
+        self.assertEqual(result['rows'][0]['key'], PREFIX + 'b')
+        self.assertTrue(result['complete'])
+
+    def test_key_range_rejects_out_of_scope_keys_and_continuation_tokens(self):
+        client = object.__new__(m.Objects)
+        for kwargs in ({'start_after': 'another/account/a'},
+                       {'start_after': PREFIX, 'token': 'opaque-token'},
+                       {'start_after': PREFIX, 'prefix': ''}):
+            values = dict(prefix=PREFIX, **{k: v for k, v in kwargs.items() if k != 'prefix'})
+            if 'prefix' in kwargs:
+                values['prefix'] = kwargs['prefix']
+            with patch.object(client, 'request') as request, self.assertRaises(ValueError):
+                client.page(**values)
+            request.assert_not_called()
+
+    def test_key_range_rejects_rows_or_children_before_the_boundary(self):
+        client = object.__new__(m.Objects)
+        for content in (f'<Contents><Key>{PREFIX}a</Key><Size>0</Size></Contents>',
+                        f'<CommonPrefixes><Prefix>{PREFIX}a/</Prefix></CommonPrefixes>'):
+            xml = '<ListBucketResult><IsTruncated>false</IsTruncated>' + content + '</ListBucketResult>'
+            with patch.object(client, 'request', return_value=BytesIO(xml.encode())), self.assertRaises(ValueError):
+                client.page(PREFIX, start_after=PREFIX + 'b')
+
+    def test_default_page_retains_opaque_continuation_behavior(self):
+        client = object.__new__(m.Objects)
+        xml = b'<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>'
+        with patch.object(client, 'request', return_value=BytesIO(xml)) as request:
+            result = client.page(PREFIX, token='opaque-token')
+        self.assertEqual(request.call_args.kwargs['params']['continuation-token'], 'opaque-token')
+        self.assertNotIn('start-after', request.call_args.kwargs['params'])
+        self.assertNotIn('start_after', result)
+
     def test_entrypoint_runs_in_isolated_base_python(self):
         result = subprocess.run([sys.executable, "-I", "-B", str(Path(m.__file__)), "--help"],
                                 capture_output=True, text=True)

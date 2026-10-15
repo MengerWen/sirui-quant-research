@@ -126,12 +126,19 @@ class Objects:
         return next(row for row in value.get("Buckets", value.get("buckets", []))
                     if row.get("name", row.get("Name")) == BUCKET)
 
-    def page(self, prefix, *, token=None, delimiter=None, limit=1000):
+    def page(self, prefix, *, token=None, delimiter=None, limit=1000, start_after=None):
         if prefix:
             object_key(prefix)
         if not 1 <= limit <= 1000:
             raise ValueError("对象分页大小必须在 1 至 1000 内")
         params = {"list-type": "2", "prefix": prefix, "max-keys": str(limit)}
+        if start_after is not None:
+            if not prefix or token is not None:
+                raise ValueError("显式键范围需要非空前缀，不能与延续令牌混用")
+            object_key(start_after)
+            if not start_after.startswith(prefix):
+                raise ValueError("键范围锚点越出请求前缀")
+            params["start-after"] = start_after
         if token:
             params["continuation-token"] = token
         if delimiter:
@@ -150,8 +157,14 @@ class Objects:
         token = root.findtext("{*}NextContinuationToken")
         if not complete and not token:
             raise ValueError("不完整分页缺少续查令牌")
-        return dict(rows=rows, children=[e.findtext("{*}Prefix") for e in root.findall("{*}CommonPrefixes")],
-                    complete=complete, next_token=token)
+        children = [e.findtext("{*}Prefix") for e in root.findall("{*}CommonPrefixes")]
+        result = dict(rows=rows, children=children, complete=complete, next_token=token)
+        if start_after is not None:
+            if any(not key.startswith(prefix) or key <= start_after
+                   for key in [row["key"] for row in rows] + children):
+                raise ValueError("键范围响应越界或没有超过锚点")
+            result["start_after"] = start_after
+        return result
 
     def head(self, key):
         object_key(key)
