@@ -176,6 +176,11 @@ class CleanupTests(unittest.TestCase):
             first = m.tree_inventory(client, PREFIX, Path(folder), max_pages=2)
             self.assertFalse(first["complete"])
             self.assertEqual(first["pending"], [PREFIX + "data/"])
+            progress = Path(folder) / "progress.json"
+            legacy = json.loads(progress.read_text(encoding="utf-8"))
+            for name in ("blocked", "resumes", "request_failures"):
+                legacy.pop(name, None)
+            m.write_json(progress, legacy)
             second = m.tree_inventory(client, PREFIX, Path(folder))
             self.assertTrue(second["complete"])
             self.assertEqual(second["logical_bytes"], 8)
@@ -194,6 +199,56 @@ class CleanupTests(unittest.TestCase):
                 self.assertEqual(result["pages"], 0)
                 self.assertTrue(result["error"])
                 self.assertFalse(result["complete"])
+
+    def test_tree_timeout_preserves_partial_token_and_scans_other_directories(self):
+        class Directories:
+            def __init__(self): self.refuse = True
+            def page(self, prefix, token=None, **kwargs):
+                if prefix == PREFIX:
+                    return dict(rows=[], children=[PREFIX + "a/", PREFIX + "b/"], complete=True, next_token=None)
+                if prefix == PREFIX + "a/" and token == "second" and self.refuse:
+                    raise m.StorageError(0, "TimeoutError")
+                return dict(rows=[dict(key=prefix + ("first" if token is None else "second"), bytes=3)],
+                            children=[], complete=prefix.endswith("b/") or token == "second",
+                            next_token="second" if token is None else None)
+        client = Directories()
+        with tempfile.TemporaryDirectory() as folder:
+            first = m.tree_inventory(client, PREFIX, Path(folder))
+            self.assertEqual(first["objects"], 2)
+            self.assertFalse(first["complete"])
+            self.assertEqual(first["blocked"][0]["prefix"], PREFIX + "a/")
+            self.assertEqual(first["blocked"][0]["next_token"], "second")
+            client.refuse = False
+            second = m.tree_inventory(client, PREFIX, Path(folder))
+            self.assertTrue(second["complete"])
+            self.assertEqual(second["objects"], 3)
+            self.assertEqual(second["logical_bytes"], 9)
+
+    def test_repeated_tree_timeout_is_attempted_once_per_invocation(self):
+        class Refused:
+            def __init__(self): self.calls = 0
+            def page(self, prefix, **kwargs):
+                self.calls += 1
+                raise m.StorageError(0, "TimeoutError")
+        client = Refused()
+        with tempfile.TemporaryDirectory() as folder:
+            first = m.tree_inventory(client, PREFIX, Path(folder))
+            second = m.tree_inventory(client, PREFIX, Path(folder))
+            self.assertEqual(client.calls, 2)
+            self.assertEqual(second["request_failures"][PREFIX], 2)
+            self.assertFalse(second["complete"])
+
+    def test_list_body_timeout_is_reported_as_a_storage_error(self):
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *args): pass
+            def read(self): raise TimeoutError("list body stalled")
+        client = object.__new__(m.Objects)
+        client.request = lambda *args, **kwargs: Response()
+        with self.assertRaises(m.StorageError) as caught:
+            client.page(PREFIX)
+        self.assertEqual(caught.exception.status, 0)
+        self.assertEqual(caught.exception.code, "TimeoutError")
 
     def test_signing_encodes_object_names_and_binds_delete_condition(self):
         client = object.__new__(m.Objects)

@@ -134,8 +134,11 @@ class Objects:
             params["continuation-token"] = token
         if delimiter:
             params["delimiter"] = delimiter
-        with self.request("GET", "/" + BUCKET, params=params) as response:
-            root = ET.fromstring(response.read())
+        try:
+            with self.request("GET", "/" + BUCKET, params=params) as response:
+                root = ET.fromstring(response.read())
+        except (OSError, TimeoutError) as error:
+            raise StorageError(0, type(error).__name__) from None
         rows = [dict(key=e.findtext("{*}Key"), bytes=int(e.findtext("{*}Size")),
                      etag=e.findtext("{*}ETag"), modified=e.findtext("{*}LastModified"))
                 for e in root.findall("{*}Contents")]
@@ -265,10 +268,22 @@ def tree_inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_s
         directories_complete=0, complete=False)
     if state["prefix"] != prefix or state.get("traversal") != "delimiter":
         raise ValueError("逐层续查目录的身份或模式不符")
+    state.setdefault("blocked", [])
+    state.setdefault("resumes", {})
+    state.setdefault("request_failures", {})
+    for blocked in state["blocked"]:
+        if blocked["prefix"] in state["pending"] or blocked["prefix"] in state["resumes"]:
+            raise ValueError("超时目录重复出现在待查队列中")
+        state["pending"].append(blocked["prefix"])
+        state["resumes"][blocked["prefix"]] = blocked
+    state["blocked"] = []
     started = time.monotonic()
     count = 0
     while state["pending"] and count < max_pages and time.monotonic() - started < seconds:
         current = state["pending"][0]
+        if current in state["resumes"]:
+            resumed = state["resumes"].pop(current)
+            state.update(next_token=resumed["next_token"], last_key=resumed["last_key"])
         page_path = out / f"page-{state['pages'] + 1:05d}.json"
         try:
             if page_path.exists():
@@ -303,14 +318,24 @@ def tree_inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_s
                          pending=pending, discovered=state["discovered"] + children,
                          directories_complete=state["directories_complete"] + int(page["complete"]),
                          next_token=None if page["complete"] else page["next_token"],
-                         last_key=None if page["complete"] else last, complete=not pending,
-                         error=None, updated_utc=utc())
+                         last_key=None if page["complete"] else last,
+                         complete=not pending and not state["blocked"],
+                         error=None if not state["blocked"] else "仍有目录请求失败", updated_utc=utc())
             write_json(progress, state)
             count += 1
             emit("inventory_directory", prefix=prefix, current=current, pages=state["pages"],
                  objects=state["objects"], logical_bytes=state["logical_bytes"],
                  pending=len(pending), complete=state["complete"])
-        except (StorageError, ValueError) as error:
+        except StorageError as error:
+            state["request_failures"][current] = state["request_failures"].get(current, 0) + 1
+            state["blocked"].append(dict(prefix=current, next_token=state["next_token"],
+                                         last_key=state["last_key"], error=str(error), failed_utc=utc()))
+            state.update(pending=state["pending"][1:], next_token=None, last_key=None,
+                         complete=False, error=str(error), updated_utc=utc())
+            write_json(progress, state)
+            emit("inventory_blocked_directory", prefix=prefix, current=current, error=str(error),
+                 pending=len(state["pending"]), blocked=len(state["blocked"]))
+        except ValueError as error:
             state.update(error=str(error), updated_utc=utc())
             write_json(progress, state)
             emit("inventory_incomplete", prefix=prefix, current=current, error=str(error))
