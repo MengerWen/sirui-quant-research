@@ -211,6 +211,31 @@ def test_date_pipeline_bounds_io_and_joins_started_work_on_close(monkeypatch):
     assert active[0] == 0 and 1 < peak[0] <= 4
 
 
+@pytest.mark.parametrize("case", ["transient", "persistent", "matching", "other"])
+def test_reference_check_rescans_transient_unreadable_processes_and_preserves_stops(monkeypatch, case):
+    checks, pauses = [], []
+    monkeypatch.setattr(release.os, "getppid", lambda: 1)
+    monkeypatch.setattr(release, "sleep", pauses.append)
+    monkeypatch.setattr(release, "key", str)
+    def check(paths, **kwargs):
+        checks.append(tuple(paths))
+        if case == "transient" and len(checks) > 1:
+            return
+        if case == "other":
+            raise ValueError("unrelated failure")
+        raise release.UnverifiedProcessReferences(matches=["200"] if case == "matching" else [], unreadable=["100"])
+    monkeypatch.setattr(release, "no_references", check)
+    if case == "transient":
+        release.references(Path(certificate()["raw_root"]))
+        assert len(checks) == 2 and pauses == [.1]
+    else:
+        with pytest.raises(ValueError):
+            release.references(Path(certificate()["raw_root"]))
+        assert len(checks) == (3 if case == "persistent" else 1)
+        assert pauses == ([.1, .1] if case == "persistent" else [])
+    assert len(set(checks)) == 1
+
+
 def test_released_legacy_resume_preserves_real_range_page_query_accounting(tmp_path, monkeypatch):
     import pandas as pd
     from algobench import formal_panel as panel

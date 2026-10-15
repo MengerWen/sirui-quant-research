@@ -4,6 +4,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 import tempfile
+from types import SimpleNamespace
 
 spec = importlib.util.spec_from_file_location("cleanup", Path(__file__).parents[1] / "cleanup_calibration_storage.py")
 cleanup = importlib.util.module_from_spec(spec)
@@ -11,6 +12,30 @@ spec.loader.exec_module(cleanup)
 
 
 class CleanupGuards(unittest.TestCase):
+    def test_exited_nondumpable_process_is_absent_but_running_unknown_process_stops_cleanup(self):
+        for exited in (False, True):
+            class ProcFile:
+                def __init__(self, name): self.name = name
+                def read_bytes(self): return b"worker\0"
+                def read_text(self):
+                    if self.name == "maps": raise PermissionError("nondumpable")
+                    if exited and self.name == "status": raise FileNotFoundError("process exited")
+                    return {"status": "PPid:\t1\n", "comm": "worker\n", "cgroup": "0::/task.scope\n"}[self.name]
+            class Proc:
+                name = "100"
+                def stat(self): return SimpleNamespace(st_uid=1007)
+                def __truediv__(self, name): return ProcFile(name)
+            with patch.object(cleanup, "Path", return_value=SimpleNamespace(iterdir=lambda: iter([Proc()]))), \
+                    patch.object(cleanup.os, "getuid", return_value=1007, create=True), \
+                    patch.object(cleanup.os, "getpid", return_value=999):
+                if exited:
+                    cleanup.no_references(["/owned/target"])
+                else:
+                    with self.assertRaises(cleanup.UnverifiedProcessReferences) as caught:
+                        cleanup.no_references(["/owned/target"])
+                    self.assertEqual(caught.exception.matches, ())
+                    self.assertEqual(caught.exception.unreadable, ("100",))
+
     def test_terminal_benchmarks_require_formal_acceptance(self):
         import sys
         sys.path.insert(0, str(Path(__file__).parents[1]))

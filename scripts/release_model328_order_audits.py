@@ -14,6 +14,7 @@ import stat
 import sys
 from tempfile import TemporaryDirectory
 from threading import RLock
+from time import sleep
 from uuid import uuid4
 
 REPO = Path(__file__).resolve().parents[1]
@@ -23,7 +24,7 @@ from algobench.formal_model328_manifest import content_hash, load_feature_manife
 from algobench.formal_order_audit_retention import (
     RELEASE_NAME, SCHEMA, durable_json, local_release_root, release_record, validate_release_record)
 from algobench.prescreen_runtime import ObjectPublication, publish_file
-from cleanup_calibration_storage import no_references
+from cleanup_calibration_storage import no_references, UnverifiedProcessReferences
 from cleanup_precheck_prediction_exports import VersioningObjects, read_document
 from cleanup_wangly_s3 import utc, StorageError
 
@@ -84,7 +85,14 @@ def references(raw_root):
              for prefix in (str(MOUNT) + "/", "sirui-wangly/wangly/")]
     # 祖先启动参数含本任务路径；其 fd、maps、cwd 与 exe 仍完整检查。
     with CONTROL_LOCK:
-        no_references(paths, ignored_command_pids=ancestors)
+        for attempt in range(3):
+            try:
+                no_references(paths, ignored_command_pids=ancestors)
+                return
+            except UnverifiedProcessReferences as error:
+                if error.matches or not error.unreadable or attempt == 2:
+                    raise
+                sleep(.1)
 
 
 def prepare_day(store, day, objects):

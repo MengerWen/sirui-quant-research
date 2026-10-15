@@ -55,6 +55,12 @@ def checked_stat(path, root):
             "uid": s.st_uid, "dev": s.st_dev, "allocated_bytes": getattr(s, "st_blocks", 0) * 512}
 
 
+class UnverifiedProcessReferences(ValueError):
+    def __init__(self, *, matches, unreadable):
+        self.matches, self.unreadable = tuple(matches), tuple(unreadable)
+        super().__init__(f"unverified process references: matches={list(self.matches)}, unreadable={list(self.unreadable)}")
+
+
 def no_references(paths, *, login_user="wangly", ignored_command_pids=()):
     paths = [str(p) for p in paths]
     ignored_commands = {int(pid) for pid in ignored_command_pids}
@@ -81,9 +87,12 @@ def no_references(paths, *, login_user="wangly", ignored_command_pids=()):
         except PermissionError:
             # Login and user-manager processes are nondumpable on this host.
             # Their exact roles are checked independently from the readable status.
-            status = (proc / "status").read_text()
-            comm = (proc / "comm").read_text().strip()
-            cgroup = (proc / "cgroup").read_text()
+            try:
+                status = (proc / "status").read_text()
+                comm = (proc / "comm").read_text().strip()
+                cgroup = (proc / "cgroup").read_text()
+            except (FileNotFoundError, ProcessLookupError):
+                continue
             manager = (comm == "systemd" and cmd.startswith("/usr/lib/systemd/systemd --user ")
                        and "init.scope" in cgroup and "PPid:\t1\n" in status)
             pam = comm == "(sd-pam)" and cmd.strip() == "(sd-pam)" and "init.scope" in cgroup
@@ -93,7 +102,7 @@ def no_references(paths, *, login_user="wangly", ignored_command_pids=()):
             if not (manager or pam or ssh) or any(path in cmd for path in paths):
                 errors.append(proc.name)
     if errors or matches:
-        raise ValueError(f"unverified process references: matches={matches}, unreadable={errors}")
+        raise UnverifiedProcessReferences(matches=matches, unreadable=errors)
 
 
 def terminal_benchmark_proof(roots):
