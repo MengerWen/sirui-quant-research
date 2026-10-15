@@ -250,6 +250,16 @@ class CleanupTests(unittest.TestCase):
         self.assertEqual(caught.exception.status, 0)
         self.assertEqual(caught.exception.code, "TimeoutError")
 
+    def test_server_or_permission_refusal_stops_the_task_segment(self):
+        class Refused:
+            def page(self, prefix, **kwargs):
+                raise m.StorageError(403, "AccessDenied")
+        with tempfile.TemporaryDirectory() as folder:
+            result = m.tree_inventory(Refused(), PREFIX, Path(folder))
+            self.assertEqual(result["pending"], [PREFIX])
+            self.assertFalse(result["blocked"])
+            self.assertIn("AccessDenied", result["error"])
+
     def test_signing_encodes_object_names_and_binds_delete_condition(self):
         client = object.__new__(m.Objects)
         client.endpoint, client.access, client.secret, client.timeout = "https://example.invalid", "example", "secret", 1

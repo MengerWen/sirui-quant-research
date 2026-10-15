@@ -327,6 +327,11 @@ def tree_inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_s
                  objects=state["objects"], logical_bytes=state["logical_bytes"],
                  pending=len(pending), complete=state["complete"])
         except StorageError as error:
+            if error.status != 0:
+                state.update(error=str(error), updated_utc=utc())
+                write_json(progress, state)
+                emit("inventory_incomplete", prefix=prefix, current=current, error=str(error))
+                break
             state["request_failures"][current] = state["request_failures"].get(current, 0) + 1
             state["blocked"].append(dict(prefix=current, next_token=state["next_token"],
                                          last_key=state["last_key"], error=str(error), failed_utc=utc()))
