@@ -1,0 +1,35 @@
+{
+  "schema": "sse-deterministic-factor-contract-audit-v1",
+  "rows": 356,
+  "decisions": {
+    "重新设计": 312,
+    "原样保留": 40,
+    "停用": 4
+  },
+  "banks": {
+    "old": 284,
+    "cancel_phase": 48,
+    "depth_match": 24
+  },
+  "selected_in_frozen_328": 328,
+  "diagnostic_columns_not_factors": [
+    "f22_mktfill_c__status_diagnostic__den_all_orders__win_0930_0935",
+    "f23_instfill_c__status_diagnostic__den_all_orders__win_0930_0935",
+    "f24_depth_c__status_diagnostic__den_all_orders__win_0930_0935",
+    "f25_sweep_c__status_diagnostic__den_all_orders__win_0930_0935"
+  ],
+  "input_sha256": {
+    "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml": "47218f858d1f67121177aefbd56b74a7979203369434dbc914f4afdb4a182058",
+    "因子/algobench/src/algobench/formal_scorers.py": "3011fa41580b945db1abc906d6411d4b2d1fa030f7227d506b524c1606a760e9",
+    "因子/algobench/src/algobench/formal_aggregation.py": "84dae37da48f7b2fbce24888a42dd9cfbcb229deef9000f2d4266c696eb49224",
+    "因子/algobench/src/algobench/cancel_phase_factors.py": "cd2be62be6a18ddd16fabc490d5c2389883a7aa025e9c617dd2c3ff093b5d1e4",
+    "因子/algobench/src/algobench/depth_match_registry.py": "56121ec0b076d2e68e4b7903bccbf7939a4c3b59ad4a994a050416467dc2a964",
+    "因子/algobench/src/algobench/formal_contexts.py": "58b8388c642206a708cf941743f2a0c422816cc214aaa1eda64f3ebe84f34e7c",
+    "因子/algobench/src/algobench/algorithm_purpose_factors.py": "c5c2dfc073cf87cc7b6880e1548650149a2a53768c86ca2e1b7593bd6091e012",
+    "因子/algobench/src/algobench/sse_reconstruction.py": "dfac86fa03957fba892f6bf40a0ad66d537bafd3c114c83fe69cb0ff35573fd0",
+    "因子/algobench/src/algobench/cancel_phase_registry.py": "add01c81cc094424bc5ea33dbf69edec77017d0e00a8c05e8505c4925e046d28",
+    "因子/algobench/src/algobench/formal_preregister_loader.py": "11e0b65cf356bcb2bd51249013af14a0c35ef6252bbb914721a416792f7c47c4",
+    "因子/algobench/configs/szse_model328_feature_manifest_v1.json": "84e98dadfc27dfc0780cec75581a0545ae9f5582f0a8085192a033a65134b784",
+    "scripts/audit_sse_factor_contracts.py": "a10669a5d0686b86edad17dc4992dbb40de172dbc0d0250a80638c4988d2f6d6"
+  }
+}
