@@ -2,7 +2,7 @@
 
 模型运算不需要把全部订单级审计明细长期保存。长期必需的是最终因子矩阵、冻结参数、数据与代码身份、科学验收凭证和仍在使用的恢复输入。逐订单明细用于重做细粒度审计及定位异常，应有明确保留范围和期限。当前实现把几乎所有日期的完整明细及大清单长期累积，持久输出预算没有随暂存上限一起约束。
 
-本轮已确认并回收 **3,131,347,812 字节，约 3.13 GB** 的可重建预测导出。**11:20:57 的 1 KiB 写入仍报 `XMinioAdminBucketQuotaExceeded`，存储尚未恢复。** 该结论来自普通对象实际写入，不是配额管理接口。原始 601 日任务继续暂停；2025-11-18 的完整持久化四分钟性能验收仍未通过。
+本轮已确认并回收 **550 个 S3 对象、109,477,086,052 字节，约 109.48 GB**：可重建预测导出约 3.13 GB，F40 加工缓存约 106.35 GB。另清理约 3.43 GB tmpfs 诊断副本，二者不混计。**12:27:37 的 1 KiB 写入仍报 `XMinioAdminBucketQuotaExceeded`，存储尚未恢复。** 该结论来自普通对象实际写入，不是配额管理接口。原始 601 日任务继续暂停；2025-11-18 的完整持久化四分钟性能验收仍未通过。
 
 ## 已回收的导出
 
@@ -47,7 +47,7 @@
 
 建议保留五个压力日和两个已验收基准日的完整明细，共 13.47 GB；其余 264 日的组件记录约 **286.59 GB**。该项涉及唯一逐订单证据，保留偏好仍待确认，尚未执行删除。因子矩阵、全部参数、来源哈希、COMMIT、最终验收，以及 old256 的 `FACTOR_BANK_RESULT.json` 均在保护范围。[逐日核算](2026-10-15-wangly-audit-retention-evidence/accepted-audit-accounting.json)与[待确认范围](2026-10-15-wangly-audit-retention-evidence/audit-retention-candidates.json)已保存。
 
-另一清理任务当天已回收的 11,102,382,940 字节属于其自己的回执，本轮没有重复计算。生产输入记录包含 607 条引用，参数、报价参考、环境及续跑材料继续保护。生产前缀普通 `ListMultipartUploads` 返回空清单，没有据此推断整个桶都不存在未完成上传。
+其他清理任务的删除属于其自己的回执，本轮没有重复计入 109.48 GB。生产输入记录包含 607 条引用，参数、报价参考、环境及续跑材料继续保护。生产前缀普通 `ListMultipartUploads` 返回空清单，没有据此推断整个桶都不存在未完成上传。
 
 12:17 再次合并已保存分页、601 日缓存身份和最新删除回执后，[观察清单](2026-10-15-wangly-audit-retention-evidence/inventory-reconciliation-with-f40.json)覆盖 **112,442 个对象、461.94 GB**，334 个前缀完成，24 个前缀仍不完整，没有身份冲突。这包含约 202.62 GB 订单组件、147.75 GB 原始 F40 来源包、32.04 GB 尚存 episode 缓存、31.59 GB 遥测及 20.35 GB 日桶清单。缓存清理仍在进行；这份带时间的观察下界不能用于判断桶已降至任何配额以下。其他任务的删除只用于扣除观察值，不计入本任务新增回收。
 
@@ -55,7 +55,7 @@
 
 工具代码 `7a65861c1eec9f4245490f5adeccdd1fd6c28258` 已提交并在 GitHub main 核对；重建证明另以 `8dc7de91c3dbbbf233cf1b393e342451cb1fbaaa` 保存。Windows 与服务器 Linux 各通过 **32 项**相关检查，双代理只读审阅的阻断均已处理。证明进程耗时 **138.02 秒**、内存峰值 **968,110,080 字节**、swap 为零；这是大导出的完整内容校验，不是因子计算计时。
 
-服务器主检出仍被既有扫描进程引用，未更新该检出。清理使用同一 Git 仓库的临时 detached 检出，运行前核对为已发布代码；任务完成后已删除该检出、测试数据和无用缓存。证明的 400 MB 暂存也已自动移除并复查。系统盘 `quota -s` 为 **3559M / 9766M**，不代表 S3 用量。
+服务器主检出仍被既有扫描进程引用，未更新该检出。清理使用同一 Git 仓库的临时 detached 检出，运行前核对为已发布代码；任务完成后已删除该检出、测试数据和无用缓存。证明的 400 MB 暂存也已自动移除并复查。本轮最终系统盘 `quota -s` 为 **3693M / 9766M**，不代表 S3 用量。
 
 上一轮 r16 临时计算已完成独立比较：2875 行、328 列的值和 NaN 位置与 r15 完全一致，科学证据 SHA-256 仍为 `c7cfbce2ad359680d97ec5a390bb0a6e6cf31b35141f62069848747ef61e6335`。完整命令计时 **321.31 秒**，未持久发布，不能用作四分钟验收成绩。[比较记录](2026-10-15-wangly-audit-retention-evidence/temporary-full-day-r16-comparison.json)已保存。
 
@@ -65,9 +65,13 @@ r15、r16 已完成比较的 business/work 目录共 340 个临时文件已回�
 
 601 日现存身份和来源清单已逐项核对：加工 episode 归档 **116,870,471,680 字节**，对应原始来源归档 **147,503,298,560 字节**。前者从后者确定性生成；保留原始包和门槛即可恢复，不需要重新查询 Doris。2024-01-02 全部 2,834 个成员及 140,513,280 字节完整归档已逐字节重建，耗时 18.81 秒，[证明](2026-10-15-wangly-audit-retention-evidence/f40-cache-rebuild-canary.json)记录运行版本、依赖版本和完整 SHA。
 
-清理范围为 **548 个缓存归档、106,345,738,240 字节**，计划 SHA-256 为 `0bc96c307c0c330bfb168dbfa75f67e66429b56bb90e71e7ffdfc0a9a3822e6d`。另外 53 日缓存保留，覆盖既有恢复链的 45 个完整归档、压力日和基准日，包括正式普通日基准 2026-04-22。原始归档、prepared manifest、raw manifest、复用凭证、充分统计量、冻结参数及最终验收全部保留。[封存检查](2026-10-15-wangly-audit-retention-evidence/f40-seal-cache-reference-check.json)确认封存索引不直接列入 episode 归档。
+已删除 **548 个缓存归档、106,345,738,240 字节**，计划 SHA-256 为 `0bc96c307c0c330bfb168dbfa75f67e66429b56bb90e71e7ffdfc0a9a3822e6d`。另外 53 日、10,524,733,440 字节缓存保留，覆盖既有恢复链的 45 个完整归档、压力日和基准日，包括正式普通日基准 2026-04-22。原始归档、prepared manifest、raw manifest、复用凭证、充分统计量、冻结参数及最终验收全部保留。[封存检查](2026-10-15-wangly-audit-retention-evidence/f40-seal-cache-reference-check.json)确认封存索引不直接列入 episode 归档。
 
-[清理计划](2026-10-15-wangly-audit-retention-evidence/f40-cache-retirement-plan.json)先于执行保存；执行前逐归档完整检查原始包和目标 SHA、四份保留身份、两个 run 根目录的引用及封存状态，条件删除后记录回执，最后再次检查保留对象。工具代码 `ce285ac19a764f72aadd5c95dcaf9c5ffa6a274c` 的 Windows、Linux 各 **53 项**相关检查通过。最多四路完整回读，删除及断点回执串行；预取后重新检查全部保留身份。此处容量为计划值，执行结果另行记录。
+[清理计划](2026-10-15-wangly-audit-retention-evidence/f40-cache-retirement-plan.json)先于执行保存；执行前逐归档完整检查原始包和目标 SHA、四份保留身份、两个 run 根目录的引用及封存状态，条件删除后记录回执，最后再次检查保留对象。[最终回执](2026-10-15-wangly-audit-retention-evidence/f40-cache-cleanup.json)的 `complete` 与 `retained_verified` 均为 true，全部目标缺失、保留来源身份及封存状态通过后置检查；[额外保留检查](2026-10-15-wangly-audit-retention-evidence/f40-cache-preserved-inputs.json)确认全部 53 日的五类对象身份匹配。
+
+工具代码 `ce285ac19a764f72aadd5c95dcaf9c5ffa6a274c` 的 Windows、Linux 各 **53 项**相关检查通过。最多四路完整回读，删除及断点回执串行；预取后重新检查全部保留身份。[最终执行 scope](2026-10-15-wangly-audit-retention-evidence/f40-cache-cleanup-guard-metadata.json)正常退出，内存峰值 **141,873,152 字节**、swap 为零。此阶段以网络读回为主，平均有效 CPU 约 0.18 核，不将进程 IO 计数误当作网络吞吐。
+
+[最终小写入探针](2026-10-15-wangly-audit-retention-evidence/write-probe-after-f40-final-verification.json)仍被桶配额拒绝，探针对象已确认不存在。用于执行的[临时检出](2026-10-15-wangly-audit-retention-evidence/f40-cache-worktree-cleanup.json)、两套 Linux 测试目录及四套 Windows 测试目录已移除。临时 guard 目录的 16 份原始 JSON 已按完整 SHA 复制至公司账户的持久元数据目录，再删除临时运行目录及 68 份字节码；[迁移回执](2026-10-15-wangly-audit-retention-evidence/guard-runtime-cleanup.json)保留原路径、归档路径和每份 SHA。原始行情、订单和预测明细均未导出公司服务器。
 
 需要历史深度重跑时，先按保留方案中的配方恢复过期归档、核对原 SHA，再重新启用历史不可变复用入口。模型读取冻结参数和既有充分统计量不需要恢复缓存。
 

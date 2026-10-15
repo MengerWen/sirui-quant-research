@@ -1,0 +1,1022 @@
+{
+  "utc": "2026-10-15T04:21:38.512680+00:00",
+  "complete": true,
+  "protected_days": 53,
+  "protected_archive_bytes": 10524733440,
+  "inventory_sha256": "e0e20f6855650b25146a39cfb69786725c26e5452f76417ad1d71e5821dfbfa0",
+  "terminal_proof": {
+    "run_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z",
+    "seal_sha256": "783289276023960a4340d9f584592fb57d5fc063f4d41b45010137afbd9a41a2",
+    "runtime_sha256": "b9571e893fe92a514731dcfbd73c2ac9a976391122b62a63777d59959fcd5461"
+  },
+  "validation": "current HEAD identities match full inventory; preserved archive payloads not rehashed by this additional check",
+  "rows": [
+    {
+      "date": "2024-01-02",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2024-01-02/7dc490b8b2614cb3f0f1bae818615693cedf9ca35cd4ee6a096b8ac5aae64eda/episodes.tar",
+        "bytes": 140513280,
+        "etag": "\"abfdbbb4104d3b09f4e5333964beefa4-1\"",
+        "modified": "Sun, 11 Oct 2026 03:30:36 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2024-01-02/f40_sources.tar",
+        "bytes": 174520320,
+        "etag": "\"02322d4dae3090bc902f003b1fd3b98e-1\"",
+        "modified": "Sat, 10 Oct 2026 13:26:37 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2024-04-22",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2024-04-22/cd01f2b23f85c360f82d2a0ac7e04a07bdde51df1151861686f6c5ea4db65c2e/episodes.tar",
+        "bytes": 166963200,
+        "etag": "\"4d73f71fa65b853c79c80f4b323bb794-1\"",
+        "modified": "Sun, 11 Oct 2026 03:54:16 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2024-04-22/f40_sources.tar",
+        "bytes": 210114560,
+        "etag": "\"12af19bc92515044290b9ac32d00c4a9-1\"",
+        "modified": "Sat, 10 Oct 2026 14:52:03 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2024-12-26",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2024-12-26/f516c4c91669b4e7266528109cca7a93eaa8afadc6d9573599f9f2bd78e677e5/episodes.tar",
+        "bytes": 159559680,
+        "etag": "\"5c4533e8474908abc4090c2b7eaaf2d2-1\"",
+        "modified": "Sun, 11 Oct 2026 05:08:17 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2024-12-26/f40_sources.tar",
+        "bytes": 199884800,
+        "etag": "\"a27bfe89b4aa57ce90bf92a8f6f75aba-1\"",
+        "modified": "Sat, 10 Oct 2026 18:52:49 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2024-12-27",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2024-12-27/69cfc369370e508a391631059891295f72b8249cc797bd8e96647f777ad46c06/episodes.tar",
+        "bytes": 176445440,
+        "etag": "\"6e6f71b783c251a54b20c48e732fd83d-1\"",
+        "modified": "Sun, 11 Oct 2026 05:08:37 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2024-12-27/f40_sources.tar",
+        "bytes": 221931520,
+        "etag": "\"1a42b00b24e81cbe8112f6cad9c82226-1\"",
+        "modified": "Sat, 10 Oct 2026 18:54:06 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2024-12-30",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2024-12-30/1f462af09fe5bdbfa9df15978176bb8c0146855d5f0762e53857ec665f6df2f7/episodes.tar",
+        "bytes": 190730240,
+        "etag": "\"900aa05233ab74d63977b882989e5e81-1\"",
+        "modified": "Sun, 11 Oct 2026 05:08:57 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2024-12-30/f40_sources.tar",
+        "bytes": 242114560,
+        "etag": "\"363b288b3081ac3d6b7ae20855ca091f-1\"",
+        "modified": "Sat, 10 Oct 2026 19:01:20 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2024-12-31",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2024-12-31/095401f140885aa5d26845c0916ffb961f7f484e41195f30ba56acf1437a87cc/episodes.tar",
+        "bytes": 153763840,
+        "etag": "\"345982fdc05ec53078a853b45ca11f17-1\"",
+        "modified": "Sun, 11 Oct 2026 05:09:16 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2024-12-31/f40_sources.tar",
+        "bytes": 190248960,
+        "etag": "\"54053c4419fe4ec7f7491186ee4bb047-1\"",
+        "modified": "Sat, 10 Oct 2026 19:02:30 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-01-02",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-02/7acacebcb6fb03b16babefd724d9e850017c01a38e5693ae37e15bd4b905742e/episodes.tar",
+        "bytes": 168273920,
+        "etag": "\"0adc36e6a0f227f93e3c740ee95bdbf1-1\"",
+        "modified": "Sun, 11 Oct 2026 05:09:30 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-01-02/f40_sources.tar",
+        "bytes": 211845120,
+        "etag": "\"27e30cb3daf1bb3a3802837cc3bfbd1d-1\"",
+        "modified": "Sat, 10 Oct 2026 19:03:41 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-01-03",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-03/132acf695a30faf563723d78220378624a5cfed3647ebc3aaa7e846c1819fe65/episodes.tar",
+        "bytes": 176773120,
+        "etag": "\"8b33fb0d91ecb3fa9c2641046b8d215a-1\"",
+        "modified": "Sun, 11 Oct 2026 05:09:43 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-01-03/f40_sources.tar",
+        "bytes": 222709760,
+        "etag": "\"55dec25ad99ad8ca4de4556b5a77cc29-1\"",
+        "modified": "Sat, 10 Oct 2026 19:04:53 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-01-06",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-06/cf6298c1fbcbd57ed2410f1e016cacaffcce381f2d0a95b8c99f335ffc15c60b/episodes.tar",
+        "bytes": 200519680,
+        "etag": "\"248bf00f892af8b080721c9ea18227df-1\"",
+        "modified": "Sun, 11 Oct 2026 05:09:59 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-01-06/f40_sources.tar",
+        "bytes": 255887360,
+        "etag": "\"63289cde687d180f31f3ac36a9a29fcd-1\"",
+        "modified": "Sat, 10 Oct 2026 19:06:10 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-01-07",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-07/2b11ab3f515267f5206aab275c1609fcd479cd1c5659c6b6f5ae8c6f62a5939e/episodes.tar",
+        "bytes": 152780800,
+        "etag": "\"454931ed7093b5f2d96c22ed235a3371-1\"",
+        "modified": "Sun, 11 Oct 2026 05:10:19 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-01-07/f40_sources.tar",
+        "bytes": 189962240,
+        "etag": "\"3db2c1028e41e0166cf8b04dde5435a5-1\"",
+        "modified": "Sat, 10 Oct 2026 19:08:11 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-01-08",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-08/f9175dd5b86b6e555c59dc7095f349e2d39962160dce8213d570047a78266287/episodes.tar",
+        "bytes": 160696320,
+        "etag": "\"16593f4b8c48416b67b9b7555a6b68a5-1\"",
+        "modified": "Sun, 11 Oct 2026 05:11:02 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-01-08/f40_sources.tar",
+        "bytes": 201523200,
+        "etag": "\"6eeb2b21821af50dc646c79ca9eb201a-1\"",
+        "modified": "Sat, 10 Oct 2026 19:10:41 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-01-09",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-09/c5629ceaa8c65ed656b2d61393e71f8aa7647524222d1588274d73e369f9a143/episodes.tar",
+        "bytes": 163368960,
+        "etag": "\"c26dd50d14067ba69704b3807b4fbdb5-1\"",
+        "modified": "Sun, 11 Oct 2026 05:11:21 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-01-09/f40_sources.tar",
+        "bytes": 204605440,
+        "etag": "\"ab7ae8a1872870d5f416ecbe70fe912f-1\"",
+        "modified": "Sat, 10 Oct 2026 19:12:02 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-01-10",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-10/0a2c2180a5d7e912ba5e1d75f19d622aa4aaa76d94e4eb018e52bd02a56a3304/episodes.tar",
+        "bytes": 164945920,
+        "etag": "\"a4de5f17b15a8fa0415e4d42d7d7584e-1\"",
+        "modified": "Sun, 11 Oct 2026 05:11:38 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-01-10/f40_sources.tar",
+        "bytes": 205731840,
+        "etag": "\"d3c1fc85ab51c3559592a1d05c3d6909-1\"",
+        "modified": "Sat, 10 Oct 2026 19:13:21 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-01-13",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-13/f2a28e0c9044063902a68472ebbb9ec8653d071b11ef22f6760f74698f6f826a/episodes.tar",
+        "bytes": 179875840,
+        "etag": "\"d94785a2f9e98720c0b6a0b31d58722f-1\"",
+        "modified": "Sun, 11 Oct 2026 05:11:56 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-01-13/f40_sources.tar",
+        "bytes": 227819520,
+        "etag": "\"68050724afa1674403904f75545936ff-1\"",
+        "modified": "Sat, 10 Oct 2026 19:14:36 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-01-14",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-14/8884c1e8a74b1814dc8f2ae5ca5c859dad4874f6bd41e38b3f14b983c4ae980c/episodes.tar",
+        "bytes": 150343680,
+        "etag": "\"07e9c8cbbfe897d99889658031b25693-1\"",
+        "modified": "Sun, 11 Oct 2026 05:12:13 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-01-14/f40_sources.tar",
+        "bytes": 185763840,
+        "etag": "\"7b4f69d6f9e38ffb8a7175a53132b1d6-1\"",
+        "modified": "Sat, 10 Oct 2026 19:15:38 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-01-15",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-15/8772ca738081fa066935b9f724e84d3ea4e4d5e8a28e41c37720c3f348741a7b/episodes.tar",
+        "bytes": 194109440,
+        "etag": "\"7738fc814ebb49a755a40f2e4d304f43-1\"",
+        "modified": "Sun, 11 Oct 2026 05:13:02 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-01-15/f40_sources.tar",
+        "bytes": 246497280,
+        "etag": "\"43b378ce5a32b88588b3ec54a2fadcdd-1\"",
+        "modified": "Sat, 10 Oct 2026 19:16:51 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-01-16",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-16/756717f64a9506b278e345204528786e567609fe00880807b98161fc526c47e2/episodes.tar",
+        "bytes": 180695040,
+        "etag": "\"64aac8ff68ec71c3480ba89c8a19fe4f-1\"",
+        "modified": "Sun, 11 Oct 2026 05:13:25 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-01-16/f40_sources.tar",
+        "bytes": 227266560,
+        "etag": "\"6edb34edd2b83872b0f3da70c6b3078c-1\"",
+        "modified": "Sat, 10 Oct 2026 19:17:56 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-01-17",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-17/f32b38c5ad5e5e4b22bcd1d013349e12ef2b185e9f5d4ca50e5e839353d2ae76/episodes.tar",
+        "bytes": 164208640,
+        "etag": "\"af3d17b730c18522dafeefdf989071b2-1\"",
+        "modified": "Sun, 11 Oct 2026 05:13:46 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-01-17/f40_sources.tar",
+        "bytes": 205066240,
+        "etag": "\"c3d64fb12385e26094c9e17066ceff6a-1\"",
+        "modified": "Sat, 10 Oct 2026 19:19:00 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-01-20",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-20/6b545fe7829399e8e15468d41606452347deef862946aae4f3b4f0c475282e10/episodes.tar",
+        "bytes": 198778880,
+        "etag": "\"29b82a32aa5b93c060cb38561ea4b857-1\"",
+        "modified": "Sun, 11 Oct 2026 05:14:08 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-01-20/f40_sources.tar",
+        "bytes": 253061120,
+        "etag": "\"a71adeb61dd3ba1b1838448d41e55ae0-1\"",
+        "modified": "Sat, 10 Oct 2026 19:20:15 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-01-21",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-21/cf779c1fc907d846aa6afd4eb26f05eab8831d8529c709dd3f4a3a5aadfc7470/episodes.tar",
+        "bytes": 168366080,
+        "etag": "\"0a1a4ccc605935ba9e3f1b136d3b1b7d-1\"",
+        "modified": "Sun, 11 Oct 2026 05:14:27 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-01-21/f40_sources.tar",
+        "bytes": 210401280,
+        "etag": "\"27343dca0f019a7c26aaa58d6c3665f1-1\"",
+        "modified": "Sat, 10 Oct 2026 19:21:23 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-01-22",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-22/8dc1496b90dde590a68d9c0edc39813f9e62ad5717498fd1cd00faea0b5dcffc/episodes.tar",
+        "bytes": 165560320,
+        "etag": "\"cae11f0e7b63d9cc168f578c413b9f78-1\"",
+        "modified": "Sun, 11 Oct 2026 05:14:38 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-01-22/f40_sources.tar",
+        "bytes": 207196160,
+        "etag": "\"b00dcdbf3694495d9ae17c65861575aa-1\"",
+        "modified": "Sat, 10 Oct 2026 19:22:29 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-01-23",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-23/4122c90f87d9e1e24046b05af97d7dd033555425baab20b9529ad4f4104881c6/episodes.tar",
+        "bytes": 180131840,
+        "etag": "\"92a36f85fb6100a5ce42ae9d2f79e698-1\"",
+        "modified": "Sun, 11 Oct 2026 05:14:55 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-01-23/f40_sources.tar",
+        "bytes": 226324480,
+        "etag": "\"aa1291fc7cdd3a47dfc385ebfb7e6e8a-1\"",
+        "modified": "Sat, 10 Oct 2026 19:23:43 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-01-24",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-24/03d1ca626240059fb0f72f8b3d78fa35929a5111a39b3314a16607ba82264e7a/episodes.tar",
+        "bytes": 158904320,
+        "etag": "\"3189426f8a320ca847b8523406c89391-1\"",
+        "modified": "Sun, 11 Oct 2026 05:15:11 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-01-24/f40_sources.tar",
+        "bytes": 197713920,
+        "etag": "\"d80622c941bb035fde9dbfdb6c0a23dd-1\"",
+        "modified": "Sat, 10 Oct 2026 19:24:46 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-01-27",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-01-27/5aaf94c59211813b752fc38a3d99f737d0788e5706a1c82a39bb200d584dbfa7/episodes.tar",
+        "bytes": 183132160,
+        "etag": "\"24c354f475e3770bd0a5a2bd4c8f8fac-1\"",
+        "modified": "Sun, 11 Oct 2026 05:15:29 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-01-27/f40_sources.tar",
+        "bytes": 231659520,
+        "etag": "\"393ae938adaf906bf3cac2990b7982f8-1\"",
+        "modified": "Sat, 10 Oct 2026 19:25:57 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-02-05",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-05/535bd95cc29cf612bb9a07c231128476aaac5e09c4f01fc525cd47fc744b5193/episodes.tar",
+        "bytes": 191416320,
+        "etag": "\"0a8882950a06e32527c58eb621138151-1\"",
+        "modified": "Sun, 11 Oct 2026 05:15:46 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-02-05/f40_sources.tar",
+        "bytes": 243712000,
+        "etag": "\"dcca543122866051a6627452277ed50a-1\"",
+        "modified": "Sat, 10 Oct 2026 19:27:14 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-02-06",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-06/21d08c08b3c038ebb8cfd99ae14d41d6b822e47580a3a38c486bfb32f454bed7/episodes.tar",
+        "bytes": 169256960,
+        "etag": "\"81125386ecb04ce1291fc8d45b92eab8-1\"",
+        "modified": "Sun, 11 Oct 2026 05:16:03 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-02-06/f40_sources.tar",
+        "bytes": 212387840,
+        "etag": "\"7bfe843fc69e072888b82f406c4cf276-1\"",
+        "modified": "Sat, 10 Oct 2026 19:28:23 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-02-07",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-07/57376849fb3ccad72d30c8f8aeedbdce77f6c7d78afbb1ff32cd9a9c3581b4fc/episodes.tar",
+        "bytes": 192849920,
+        "etag": "\"5bb5610cf8c7f48de483b1bbf9043f44-1\"",
+        "modified": "Sun, 11 Oct 2026 05:16:24 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-02-07/f40_sources.tar",
+        "bytes": 245002240,
+        "etag": "\"bf874efa6cdb564e7237f29215675121-1\"",
+        "modified": "Sat, 10 Oct 2026 19:29:38 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-02-10",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-10/1bb548d41927153e41e87ee43910e8f78885181f9d01af1969c68b759b4a9a2d/episodes.tar",
+        "bytes": 208230400,
+        "etag": "\"69e41f80b1e4513deaafd9985bcf9bf3-1\"",
+        "modified": "Sun, 11 Oct 2026 05:16:53 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-02-10/f40_sources.tar",
+        "bytes": 266178560,
+        "etag": "\"40b5532bdca548b32f4284e5a7e701ee-1\"",
+        "modified": "Sat, 10 Oct 2026 19:30:53 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-02-11",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-11/202ad0e01fdb7728f2971d5e3be4295ba15750e85791a85a5a28e16569036b3b/episodes.tar",
+        "bytes": 209899520,
+        "etag": "\"0254240fc07df440d2ce8e631c41c4a5-1\"",
+        "modified": "Sun, 11 Oct 2026 05:17:15 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-02-11/f40_sources.tar",
+        "bytes": 268206080,
+        "etag": "\"1279c633175049343b8fd0a7dbb5ebdc-1\"",
+        "modified": "Sat, 10 Oct 2026 19:32:14 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-02-12",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-12/e1480033ec6949c03ac6d78eb58406671ac0104d971b69b289019b27db2396cb/episodes.tar",
+        "bytes": 193423360,
+        "etag": "\"8347f4dc3efe0464f277b7a2fc491a84-1\"",
+        "modified": "Sun, 11 Oct 2026 05:17:42 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-02-12/f40_sources.tar",
+        "bytes": 245012480,
+        "etag": "\"fcee848ec8d2be9bac65606da2e2a9e9-1\"",
+        "modified": "Sat, 10 Oct 2026 19:33:37 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-02-13",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-13/f84c918d85671471d75f6607588796228353fafc99bb3405c50e6d0bc0d1ee65/episodes.tar",
+        "bytes": 209428480,
+        "etag": "\"7cdc9217ffa68899e450b0b763772afc-1\"",
+        "modified": "Sun, 11 Oct 2026 05:18:03 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-02-13/f40_sources.tar",
+        "bytes": 266997760,
+        "etag": "\"14eed0629593d521fbd3838efeeea2cc-1\"",
+        "modified": "Sat, 10 Oct 2026 19:34:56 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-02-14",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-14/7d6cb0be3912efe8de9222c60afa2e1431983dc1cc320c941735d69cffca22b1/episodes.tar",
+        "bytes": 206161920,
+        "etag": "\"c3ee0e8d38817c42073ed5a2a3d3ff74-1\"",
+        "modified": "Sun, 11 Oct 2026 05:18:29 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-02-14/f40_sources.tar",
+        "bytes": 262389760,
+        "etag": "\"4513b08789be934648a52ac2a26e86b8-1\"",
+        "modified": "Sat, 10 Oct 2026 19:36:14 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-02-17",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-17/8ea271e06238cea71238c037b8d692bf859dd4ca557557980505db39d93158f6/episodes.tar",
+        "bytes": 240230400,
+        "etag": "\"c0f9d1cdadec01f6d22513c521e84e55-1\"",
+        "modified": "Sun, 11 Oct 2026 05:18:53 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-02-17/f40_sources.tar",
+        "bytes": 308858880,
+        "etag": "\"65225e0a59c89295e790d85e631cfe9f-1\"",
+        "modified": "Sat, 10 Oct 2026 19:37:44 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-02-18",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-18/5cc4bac07e1ce9fe29362ac9bde5e62e8be2192c6ab128e83fd9b522b2e32fca/episodes.tar",
+        "bytes": 205731840,
+        "etag": "\"533cfa79b2cc334888d164f97c40425b-1\"",
+        "modified": "Sun, 11 Oct 2026 05:19:23 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-02-18/f40_sources.tar",
+        "bytes": 261376000,
+        "etag": "\"46530f7113796b5bc585ad371d1a6b63-1\"",
+        "modified": "Sat, 10 Oct 2026 19:39:04 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-02-19",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-19/d67bbbf64a39a50741a3a2f121fd7f11804bd8ed89fc0f6cb6a1a23a0e89971a/episodes.tar",
+        "bytes": 194754560,
+        "etag": "\"09a4a5c22f0c2eabb1a34459ce77aac8-1\"",
+        "modified": "Sun, 11 Oct 2026 05:19:45 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-02-19/f40_sources.tar",
+        "bytes": 246169600,
+        "etag": "\"7335bafb843a16f03ca2092bfd048de3-1\"",
+        "modified": "Sat, 10 Oct 2026 19:40:19 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-02-20",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-20/9134109a54c9d8d5d5030986eba5aeb1372737797d5f28d7d6b0f91d45dd621f/episodes.tar",
+        "bytes": 221440000,
+        "etag": "\"6bbef2fe5c4446fbe2f9738fefd3e8c1-1\"",
+        "modified": "Sun, 11 Oct 2026 05:20:02 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-02-20/f40_sources.tar",
+        "bytes": 283105280,
+        "etag": "\"bd963732af36ed28298a8eafd9ed424e-1\"",
+        "modified": "Sat, 10 Oct 2026 19:41:51 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-02-21",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-21/e03870a315ad309bb3628f9bf124cf952dd753fb6992a2a2bda303111305946f/episodes.tar",
+        "bytes": 227665920,
+        "etag": "\"c2e14119ff63b660c29f4dc62e080af7-1\"",
+        "modified": "Sun, 11 Oct 2026 05:20:17 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-02-21/f40_sources.tar",
+        "bytes": 291317760,
+        "etag": "\"90950f0b9398ed364c68ae179a485236-1\"",
+        "modified": "Sat, 10 Oct 2026 19:43:13 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-02-24",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-24/9ff5fbe6a9e1ddc33a470c1d0d0cea1b7402a5bbc1b18e25bf77d050b2023cc6/episodes.tar",
+        "bytes": 267335680,
+        "etag": "\"813353a4757e553710788cab0d294754-1\"",
+        "modified": "Sun, 11 Oct 2026 05:20:39 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-02-24/f40_sources.tar",
+        "bytes": 346572800,
+        "etag": "\"628e3be6a0e361e70daace9e8276c273-1\"",
+        "modified": "Sat, 10 Oct 2026 19:44:46 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-02-25",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-25/459de7fc6a960aa739f89daae3333d33c4bb4cafefe5c2823641bf80aa54e58b/episodes.tar",
+        "bytes": 230144000,
+        "etag": "\"e534fe8faa51188878e8eff000717ed8-1\"",
+        "modified": "Sun, 11 Oct 2026 05:21:01 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-02-25/f40_sources.tar",
+        "bytes": 294553600,
+        "etag": "\"63e29701126feeeef0d8c50d667b1a99-1\"",
+        "modified": "Sat, 10 Oct 2026 19:46:11 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-02-26",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-26/49caef64524638d1d985793134b5807f33b26dec27b2059cf60b0cb07f607759/episodes.tar",
+        "bytes": 219791360,
+        "etag": "\"45eebdd6d5aae5f24f1424dc36c5c503-1\"",
+        "modified": "Sun, 11 Oct 2026 05:21:23 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-02-26/f40_sources.tar",
+        "bytes": 277893120,
+        "etag": "\"b0bc9261b6d88a7b0953ca1f88287528-1\"",
+        "modified": "Sat, 10 Oct 2026 19:47:39 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-02-27",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-27/5c4f854da0bd0b6ee51a121b03936a5d37fe69b2731cf990df0da7fe869b9c33/episodes.tar",
+        "bytes": 220067840,
+        "etag": "\"e2f0632cec2d2dd829aaf5e2c150aaff-1\"",
+        "modified": "Sun, 11 Oct 2026 05:21:46 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-02-27/f40_sources.tar",
+        "bytes": 279787520,
+        "etag": "\"6ad1b4d5b4574e9ff2dbac825bcb46cb-1\"",
+        "modified": "Sat, 10 Oct 2026 19:49:10 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-02-28",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-02-28/91fd16c1f1373d94c80546184afad93fdee4d5c43724008f06344a19f6a55752/episodes.tar",
+        "bytes": 213852160,
+        "etag": "\"093c521f728917f41af7fe831708b577-1\"",
+        "modified": "Sun, 11 Oct 2026 05:22:05 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-02-28/f40_sources.tar",
+        "bytes": 272097280,
+        "etag": "\"fe75981a60c31c93f016b3079aaf1a7a-1\"",
+        "modified": "Sat, 10 Oct 2026 19:50:49 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-03-03",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-03-03/8bb3ee5002e74accd5b9308a5fb2922a4bd9062f096db91e602e786c4c10e87f/episodes.tar",
+        "bytes": 216565760,
+        "etag": "\"68e349b71561683adb8547045ef58b43-1\"",
+        "modified": "Sun, 11 Oct 2026 05:22:23 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-03-03/f40_sources.tar",
+        "bytes": 275701760,
+        "etag": "\"f40cc103543f8e95cb3f6067e276babf-1\"",
+        "modified": "Sat, 10 Oct 2026 19:52:11 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-03-04",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-03-04/a7d74f3f608454828c244a955179d099acc12fec5848f2e58d1e7477de9d0e2e/episodes.tar",
+        "bytes": 188825600,
+        "etag": "\"d2b0f991db8e504edb71c84ca8619364-1\"",
+        "modified": "Sun, 11 Oct 2026 05:22:42 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-03-04/f40_sources.tar",
+        "bytes": 237557760,
+        "etag": "\"9cf332309f56029d6e27ce1030d0b333-1\"",
+        "modified": "Sat, 10 Oct 2026 19:53:26 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-03-05",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-03-05/cbea00eeefbbe60103830cc2c5e3f108fdbeab56f414565566fa22364d07bafa/episodes.tar",
+        "bytes": 185876480,
+        "etag": "\"5611e1c0381b88b933e7cd7e53db4e72-1\"",
+        "modified": "Sun, 11 Oct 2026 05:22:58 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-03-05/f40_sources.tar",
+        "bytes": 233758720,
+        "etag": "\"772a1cf834d8922186dd2295d39bf646-1\"",
+        "modified": "Sat, 10 Oct 2026 19:54:33 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-03-06",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-03-06/3433e349864a4a6b9f5b8b127c3c2e30efaa975a85eaa2ef01d09ad608bea234/episodes.tar",
+        "bytes": 209326080,
+        "etag": "\"e28e4b003e6763316c3ac4aea48ff687-1\"",
+        "modified": "Sun, 11 Oct 2026 05:23:17 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-03-06/f40_sources.tar",
+        "bytes": 265441280,
+        "etag": "\"36126fe35cf0ccc7f96a809d5e48aa97-1\"",
+        "modified": "Sat, 10 Oct 2026 19:55:54 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-03-07",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-03-07/269ca8f59ca146e4f73ccc0ef18ca3097b08434c2946088aea6f992b25cad070/episodes.tar",
+        "bytes": 211210240,
+        "etag": "\"e8364ad6a64ed2bf4d726e09c3a39451-1\"",
+        "modified": "Sun, 11 Oct 2026 05:23:38 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-03-07/f40_sources.tar",
+        "bytes": 268984320,
+        "etag": "\"9ea9d425b72842dc94a41b3d9427a4a1-1\"",
+        "modified": "Sat, 10 Oct 2026 19:57:16 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2025-04-02",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2025-04-02/408e149584322ea60961d3b97da0bd0f4593b9554282799613d18b184f375174/episodes.tar",
+        "bytes": 147353600,
+        "etag": "\"c00f1245acf6441b2d44ed710d49e71c-1\"",
+        "modified": "Sun, 11 Oct 2026 05:29:17 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2025-04-02/f40_sources.tar",
+        "bytes": 180889600,
+        "etag": "\"3398cdddbef37e0a85af2a24285d5679-1\"",
+        "modified": "Sat, 10 Oct 2026 20:19:32 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2026-01-07",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2026-01-07/bc1a5ee302e9ee183a42df1a7be946335db069123963323b124f155f62df2652/episodes.tar",
+        "bytes": 280698880,
+        "etag": "\"e3f9288c844b6166c54effd1a536dc37-1\"",
+        "modified": "Sun, 11 Oct 2026 06:43:51 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2026-01-07/f40_sources.tar",
+        "bytes": 359925760,
+        "etag": "\"5fcd529b62bff6b061592b345c118462-1\"",
+        "modified": "Sun, 11 Oct 2026 00:10:36 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2026-01-08",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2026-01-08/7da5839fa613a73579648902d47b28c4589562557ed04e3bff9bb8fab3539999/episodes.tar",
+        "bytes": 255539200,
+        "etag": "\"f9c0fdc4c1f3a07cffaedfd438efcd6a-1\"",
+        "modified": "Sun, 11 Oct 2026 06:44:12 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2026-01-08/f40_sources.tar",
+        "bytes": 326256640,
+        "etag": "\"11e995fb21eed495b774fb4d78d96572-1\"",
+        "modified": "Sun, 11 Oct 2026 00:12:09 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2026-01-13",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2026-01-13/700d6ed959b7e7ab066979f96ffd29c45be0dc5f9a0e814579e0beb58fa1d342/episodes.tar",
+        "bytes": 365670400,
+        "etag": "\"4c921f1f9f85b26698a58e575eafa7da-1\"",
+        "modified": "Sun, 11 Oct 2026 06:45:42 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2026-01-13/f40_sources.tar",
+        "bytes": 478115840,
+        "etag": "\"3dd1ad9ddf37af4ccb6a99b72228ddf2-1\"",
+        "modified": "Sun, 11 Oct 2026 00:18:23 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2026-01-14",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2026-01-14/023ab8932fb49d6bdfc3cde5e6ce12fa464e7a5eb4b95c2c8948ab3b80f5911f/episodes.tar",
+        "bytes": 295434240,
+        "etag": "\"513e41e3e5b8ef07d89c9e2b834f851a-1\"",
+        "modified": "Sun, 11 Oct 2026 06:46:34 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2026-01-14/f40_sources.tar",
+        "bytes": 380375040,
+        "etag": "\"1bf29c1270613d8f2ca2d705938765e6-1\"",
+        "modified": "Sun, 11 Oct 2026 00:20:17 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "date": "2026-04-22",
+      "prepared_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_episode_cache/date=2026-04-22/cffeef52dc294b19c406d6a0e95337c303c6aa689d6cab110ab1d06dee4af816/episodes.tar",
+        "bytes": 247111680,
+        "etag": "\"eaee7cf38493a58c2385f30ab6ab7866-1\"",
+        "modified": "Sun, 11 Oct 2026 07:12:52 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "raw_archive": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2026-04-22/f40_sources.tar",
+        "bytes": 311644160,
+        "etag": "\"31894edc395bb093b69ed0fa11de91a1-1\"",
+        "modified": "Sun, 11 Oct 2026 01:57:36 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    }
+  ]
+}

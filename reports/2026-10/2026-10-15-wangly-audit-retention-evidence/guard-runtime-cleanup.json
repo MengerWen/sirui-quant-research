@@ -1,0 +1,104 @@
+{
+  "complete": true,
+  "runtime_root": "/tmp/wangly-audit-retention-guard-20261015",
+  "runtime_absent": true,
+  "removed_logical_bytes": 1977763,
+  "preserved_json": [
+    {
+      "source": "/tmp/wangly-audit-retention-guard-20261015/results/algobench/reports/guard/wangly-f40-cache-retirement-r02-20261015_20261015T040921Z_d6795b7e72c94d168ce6f78716be0d60.json",
+      "archive": "/home/wangly/.cache/sirui-audit-retention-20261015/guard-runtime-evidence/results/algobench/reports/guard/wangly-f40-cache-retirement-r02-20261015_20261015T040921Z_d6795b7e72c94d168ce6f78716be0d60.json",
+      "bytes": 6752,
+      "sha256": "38f35f3feff85accf9817279f11215c3f8d9c41dc1a28fad1aba3e0de2f24aaf"
+    },
+    {
+      "source": "/tmp/wangly-audit-retention-guard-20261015/results/algobench/reports/guard/wangly-f40-preservation-readback-20261015_20261015T042121Z_f00a25ec0b2342488bbb6573656c6613.json",
+      "archive": "/home/wangly/.cache/sirui-audit-retention-20261015/guard-runtime-evidence/results/algobench/reports/guard/wangly-f40-preservation-readback-20261015_20261015T042121Z_f00a25ec0b2342488bbb6573656c6613.json",
+      "bytes": 12943,
+      "sha256": "fe3060913cb8e6777b0bfa449cf46d86447f506258f959d96078151ea4646fd9"
+    },
+    {
+      "source": "/tmp/wangly-audit-retention-guard-20261015/results/algobench/reports/guard/wangly-storage-observations-r02-20261015_20261015T041734Z_a2f8755a2f9d4d3aba691ee726769ab8.json",
+      "archive": "/home/wangly/.cache/sirui-audit-retention-20261015/guard-runtime-evidence/results/algobench/reports/guard/wangly-storage-observations-r02-20261015_20261015T041734Z_a2f8755a2f9d4d3aba691ee726769ab8.json",
+      "bytes": 13244,
+      "sha256": "e77f14692fb3f473ef024ba2236e23405c04a3272a6f5f3b527fe62824f96b01"
+    },
+    {
+      "source": "/tmp/wangly-audit-retention-guard-20261015/results/algobench/reports/guard/wangly-day-control-heads-20261015_20261015T041258Z_759a4cec9e614a3ba4993d297422a49a.json",
+      "archive": "/home/wangly/.cache/sirui-audit-retention-20261015/guard-runtime-evidence/results/algobench/reports/guard/wangly-day-control-heads-20261015_20261015T041258Z_759a4cec9e614a3ba4993d297422a49a.json",
+      "bytes": 9905,
+      "sha256": "db62b938637588e98160be807510fb782eb6cace014baf5eaaab26f9957e318d"
+    },
+    {
+      "source": "/tmp/wangly-audit-retention-guard-20261015/results/algobench/reports/guard/wangly-lossless-compression-20261015_20261015T041146Z_97cab103f1f64ee58909eaa533b9e2b1.json",
+      "archive": "/home/wangly/.cache/sirui-audit-retention-20261015/guard-runtime-evidence/results/algobench/reports/guard/wangly-lossless-compression-20261015_20261015T041146Z_97cab103f1f64ee58909eaa533b9e2b1.json",
+      "bytes": 12478,
+      "sha256": "9f617f3c0d1067b94f0247652bd68fe7f64e099e0ddef579a545aa9850b042ac"
+    },
+    {
+      "source": "/tmp/wangly-audit-retention-guard-20261015/results/algobench/reports/guard/wangly-storage-observations-20261015_20261015T041008Z_d5e558718b014467b8b28f29a6985808.json",
+      "archive": "/home/wangly/.cache/sirui-audit-retention-20261015/guard-runtime-evidence/results/algobench/reports/guard/wangly-storage-observations-20261015_20261015T041008Z_d5e558718b014467b8b28f29a6985808.json",
+      "bytes": 13222,
+      "sha256": "11ef87bc306ef5ca14325c310a6a14e2e69c28e048a43dd379a9a47cfe79c0a5"
+    },
+    {
+      "source": "/tmp/wangly-audit-retention-guard-20261015/results/algobench/reports/guard/wangly-f40-cache-retirement-20261015_20261015T040254Z_5800293d1cf94ec983a78838667fdf7d.json",
+      "archive": "/home/wangly/.cache/sirui-audit-retention-20261015/guard-runtime-evidence/results/algobench/reports/guard/wangly-f40-cache-retirement-20261015_20261015T040254Z_5800293d1cf94ec983a78838667fdf7d.json",
+      "bytes": 6691,
+      "sha256": "5f186aeda9759e6b66177e8d8dd5e9fad6791fe8d3cb8deb593eda5ca5e47a90"
+    },
+    {
+      "source": "/tmp/wangly-audit-retention-guard-20261015/results/algobench/reports/guard/wangly-f40-cache-accounting-20261015_20261015T034050Z_9b0563ead0ca4f118ad67e9327a9f768.json",
+      "archive": "/home/wangly/.cache/sirui-audit-retention-20261015/guard-runtime-evidence/results/algobench/reports/guard/wangly-f40-cache-accounting-20261015_20261015T034050Z_9b0563ead0ca4f118ad67e9327a9f768.json",
+      "bytes": 6061,
+      "sha256": "d52331fc5096107fd248c5d7a9692089bf6a46adedde1a0d8911f211bfd7210c"
+    },
+    {
+      "source": "/tmp/wangly-audit-retention-guard-20261015/results/algobench/reports/guard/wangly-f40-cache-rebuild-canary-20261015_20261015T034412Z_4190abe79d294667a004a2324b08f547.json",
+      "archive": "/home/wangly/.cache/sirui-audit-retention-20261015/guard-runtime-evidence/results/algobench/reports/guard/wangly-f40-cache-rebuild-canary-20261015_20261015T034412Z_4190abe79d294667a004a2324b08f547.json",
+      "bytes": 6014,
+      "sha256": "2f0bf673c3b56c89b7500dd9293a92a4a2bd26b3b4c4307aa3614eed099640c8"
+    },
+    {
+      "source": "/tmp/wangly-audit-retention-guard-20261015/results/algobench/reports/guard/wangly-calibration-storage-inventory-20261015_20261015T033609Z_5eacb39bb7c04732bf836d9e37289daa.json",
+      "archive": "/home/wangly/.cache/sirui-audit-retention-20261015/guard-runtime-evidence/results/algobench/reports/guard/wangly-calibration-storage-inventory-20261015_20261015T033609Z_5eacb39bb7c04732bf836d9e37289daa.json",
+      "bytes": 6108,
+      "sha256": "2bfd84efb61af8f5b9520c529dc3aca9de174de7d7d04a38121c6397b27224a1"
+    },
+    {
+      "source": "/tmp/wangly-audit-retention-guard-20261015/results/algobench/reports/guard/wangly-temporary-diagnostic-cleanup-20261015_20261015T033444Z_5f163200a6a74381a7c64076e0e597da.json",
+      "archive": "/home/wangly/.cache/sirui-audit-retention-20261015/guard-runtime-evidence/results/algobench/reports/guard/wangly-temporary-diagnostic-cleanup-20261015_20261015T033444Z_5f163200a6a74381a7c64076e0e597da.json",
+      "bytes": 6019,
+      "sha256": "605001d4e15598da7ff943649b63af53dddafaa291149ca8471856f387a13629"
+    },
+    {
+      "source": "/tmp/wangly-audit-retention-guard-20261015/results/algobench/reports/guard/wangly-accepted-audit-accounting-20261015_20261015T032503Z_825c6998601e43de819581a049c70b8f.json",
+      "archive": "/home/wangly/.cache/sirui-audit-retention-20261015/guard-runtime-evidence/results/algobench/reports/guard/wangly-accepted-audit-accounting-20261015_20261015T032503Z_825c6998601e43de819581a049c70b8f.json",
+      "bytes": 6081,
+      "sha256": "31779483728bf17defce2d0a1b11d8e756a57d504aa4c347e9e52758d90129b5"
+    },
+    {
+      "source": "/tmp/wangly-audit-retention-guard-20261015/results/algobench/reports/guard/wangly-r16-retention-verification-20261015_20261015T032739Z_d5fefaa175e54de2be1096b8f7865451.json",
+      "archive": "/home/wangly/.cache/sirui-audit-retention-20261015/guard-runtime-evidence/results/algobench/reports/guard/wangly-r16-retention-verification-20261015_20261015T032739Z_d5fefaa175e54de2be1096b8f7865451.json",
+      "bytes": 6031,
+      "sha256": "b1003878b03c1f9f7ccaef4542c7164ddea72d91b065aa30d399f73699b9488d"
+    },
+    {
+      "source": "/tmp/wangly-audit-retention-guard-20261015/results/algobench/reports/guard/wangly-prediction-exports-cleanup-20261015_20261015T031917Z_524bdb5ccf024bcfaa9117b6ea4c4792.json",
+      "archive": "/home/wangly/.cache/sirui-audit-retention-20261015/guard-runtime-evidence/results/algobench/reports/guard/wangly-prediction-exports-cleanup-20261015_20261015T031917Z_524bdb5ccf024bcfaa9117b6ea4c4792.json",
+      "bytes": 6731,
+      "sha256": "66e5d4a598d9f89273bcc22cf8ef30acacea4c2ac537f7ed2d04b5134bd3b120"
+    },
+    {
+      "source": "/tmp/wangly-audit-retention-guard-20261015/results/algobench/reports/guard/wangly-prediction-exports-proof-20261015_20261015T031546Z_a0c09709b6d3495aa4de91154d68453c.json",
+      "archive": "/home/wangly/.cache/sirui-audit-retention-20261015/guard-runtime-evidence/results/algobench/reports/guard/wangly-prediction-exports-proof-20261015_20261015T031546Z_a0c09709b6d3495aa4de91154d68453c.json",
+      "bytes": 6345,
+      "sha256": "fe1be1c1dfb6edd3018c48377ce005f15f3ace891aac84d6d26177743a84b60a"
+    },
+    {
+      "source": "/tmp/wangly-audit-retention-guard-20261015/results/algobench/reports/guard/wangly-prediction-export-proof-20261015_20261015T030929Z_efb3f54a089e4b8798216666b2583eae.json",
+      "archive": "/home/wangly/.cache/sirui-audit-retention-20261015/guard-runtime-evidence/results/algobench/reports/guard/wangly-prediction-export-proof-20261015_20261015T030929Z_efb3f54a089e4b8798216666b2583eae.json",
+      "bytes": 6003,
+      "sha256": "7547f4432a9aefad2710659a92b87b8b1ebc54bda13bdae8e95aa0ce6d858944"
+    }
+  ]
+}

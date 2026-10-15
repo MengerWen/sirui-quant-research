@@ -1,0 +1,9 @@
+{
+  "utc": "2026-10-15T04:27:37.170221+00:00",
+  "key": "outputs/sirui/storage-cleanup/audit-retention-20261015-write-probe-2fc02fbd09ba466cab0537fdd6f57945.txt",
+  "bytes": 1024,
+  "write": false,
+  "readback": false,
+  "absent": true,
+  "error_code": "XMinioAdminBucketQuotaExceeded"
+}

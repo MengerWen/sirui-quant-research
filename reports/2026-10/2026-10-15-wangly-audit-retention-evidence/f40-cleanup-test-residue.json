@@ -1,0 +1,17 @@
+{
+  "complete": true,
+  "removed": [
+    {
+      "path": "/tmp/wangly-f40-cache-cleanup-tests-20261015",
+      "bytes": 95927,
+      "internal_pytest_links": 14,
+      "absent": true
+    },
+    {
+      "path": "/tmp/wangly-f40-cache-cleanup-tests-20261015-v2",
+      "bytes": 103861,
+      "internal_pytest_links": 16,
+      "absent": true
+    }
+  ]
+}

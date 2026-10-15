@@ -1,0 +1,94 @@
+{
+  "name": "wangly-f40-cache-retirement-r02-20261015",
+  "git_revision": "ce285ac19a764f72aadd5c95dcaf9c5ffa6a274c",
+  "start_ts": "2026-10-15T04:09:21.042468Z",
+  "end_ts": "2026-10-15T04:22:14.244536Z",
+  "exit_code": 0,
+  "mode": "systemd",
+  "cpu_quota": "200%",
+  "memory_max": "8G",
+  "memory_swap_max": "0",
+  "scope_memory_peak_bytes": 141873152,
+  "scope_empty_after_cleanup": null,
+  "guard_error": null,
+  "resource_usage": {
+    "average_effective_cores": 0.18339527309574516,
+    "cpu_system_seconds": 20.516975,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 141.774977,
+    "cpu_user_seconds": 121.258002,
+    "io_read_bytes": 4956160,
+    "io_read_operations": 172945,
+    "io_write_bytes": 483041280,
+    "io_write_operations": 2726,
+    "memory_current_end_bytes": 30605312,
+    "memory_peak_bytes": 141873152,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 773.0568765858188
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "business_command_timing": {
+    "active_wall_seconds": 772.7917607063428,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "end_epoch": 1792038133.9157352,
+    "exit_code": 0,
+    "raw_wall_seconds": 772.7917479556054,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1792037361.123986
+  },
+  "source_manifest_sha256": "38f35f3feff85accf9817279f11215c3f8d9c41dc1a28fad1aba3e0de2f24aaf",
+  "source_manifest_path": "/tmp/wangly-audit-retention-guard-20261015/results/algobench/reports/guard/wangly-f40-cache-retirement-r02-20261015_20261015T040921Z_d6795b7e72c94d168ce6f78716be0d60.json"
+}

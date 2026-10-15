@@ -1,0 +1,94 @@
+{
+  "name": "wangly-lossless-compression-20261015",
+  "git_revision": "ce285ac19a764f72aadd5c95dcaf9c5ffa6a274c",
+  "start_ts": "2026-10-15T04:11:46.390899Z",
+  "end_ts": "2026-10-15T04:12:00.128835Z",
+  "exit_code": 0,
+  "mode": "systemd",
+  "cpu_quota": "400%",
+  "memory_max": "8G",
+  "memory_swap_max": "0",
+  "scope_memory_peak_bytes": 524648448,
+  "scope_empty_after_cleanup": null,
+  "guard_error": null,
+  "resource_usage": {
+    "average_effective_cores": 1.4803741242105974,
+    "cpu_system_seconds": 0.267042,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 20.024986,
+    "cpu_user_seconds": 19.757944,
+    "io_read_bytes": 1441792,
+    "io_read_operations": 12265,
+    "io_write_bytes": 4096,
+    "io_write_operations": 1672,
+    "memory_current_end_bytes": 12697600,
+    "memory_peak_bytes": 524648448,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 13.526976507157087
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "business_command_timing": {
+    "active_wall_seconds": 13.288363206200302,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "end_epoch": 1792037519.7820988,
+    "exit_code": 0,
+    "raw_wall_seconds": 13.288353426381946,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1792037506.493744
+  },
+  "source_manifest_sha256": "9f617f3c0d1067b94f0247652bd68fe7f64e099e0ddef579a545aa9850b042ac",
+  "source_manifest_path": "/tmp/wangly-audit-retention-guard-20261015/results/algobench/reports/guard/wangly-lossless-compression-20261015_20261015T041146Z_97cab103f1f64ee58909eaa533b9e2b1.json"
+}
