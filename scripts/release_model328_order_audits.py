@@ -22,7 +22,7 @@ from algobench.formal_order_audit_retention import (
 from algobench.prescreen_runtime import ObjectPublication, publish_file
 from cleanup_calibration_storage import no_references
 from cleanup_precheck_prediction_exports import VersioningObjects, read_document
-from cleanup_wangly_s3 import utc
+from cleanup_wangly_s3 import utc, StorageError
 
 MOUNT = Path("/home/wangly/hdd-store")
 KINDS = {"raw_consensus_orders", "f63_scale_comparison", "response_template_winners", "f40_matching_edges"}
@@ -30,15 +30,26 @@ NAME = re.compile(r"(" + "|".join(sorted(KINDS)) + r")__(\d{3})")
 CONTROL_LOCK = RLock()
 
 
-class SerializedPublication(ObjectPublication):
-    """多日期共享 mc 控制通道，引用扫描期间没有本任务的 mc 子进程。"""
-    def readback_sha256(self, path):
-        with CONTROL_LOCK:
-            return super().readback_sha256(path)
+class CleanupPublication(ObjectPublication):
+    """复用普通对象客户端读取控制记录，发布与引用扫描共用锁。"""
+    def __init__(self, mount_root, prefix, reader):
+        super().__init__(mount_root, prefix)
+        if mount_root != str(MOUNT) or prefix != "sirui-wangly/wangly":
+            raise ValueError("历史释放读取必须绑定 wangly 研究挂载")
+        object.__setattr__(self, "reader", reader)
 
-    def read_json(self, path, **kwargs):
-        with CONTROL_LOCK:
-            return super().read_json(path, **kwargs)
+    def readback_sha256(self, path):
+        return self.reader.hash(self.reader.head(key(path)))
+
+    def read_json(self, path, *, optional=False, with_sha256=False):
+        try:
+            identity = self.reader.head(key(path))
+        except StorageError as error:
+            if optional and error.status == 404:
+                return None
+            raise
+        document, digest = read_document(self.reader, identity)
+        return (document, digest) if with_sha256 else document
 
     def upload(self, source, target):
         with CONTROL_LOCK:
@@ -301,7 +312,7 @@ def main():
     parser.add_argument("--day-workers", type=int, choices=(1, 2, 4), default=1)
     parser.add_argument("--verify-only", action="store_true")
     args = parser.parse_args()
-    publisher = SerializedPublication(str(MOUNT), "sirui-wangly/wangly")
+    publisher = CleanupPublication(str(MOUNT), "sirui-wangly/wangly", VersioningObjects())
     identity = publisher.read_json(args.root / "run_identity.json")
     store = ReceiptStore(args.root, Path.home() / ".cache/sirui-order-release-control", identity,
         load_feature_manifest(args.feature_manifest), publisher=publisher)
@@ -362,7 +373,9 @@ def verify_released_day(store, day):
     acceptance = store.publisher.read_json(Path(record["original_acceptance"]["path"]))
     shard = Path(acceptance["factor_files"][0]["path"])
     telemetry_path = Path(acceptance["factor_manifest_files"][0]["path"])
-    telemetry = _read_json(telemetry_path)
+    envelope = _read_json(telemetry_path, restore_content=False)
+    telemetry = {name: envelope[name] for name in ("fingerprint", "derived_bucket_count", "expected_codes", "formal_columns")}
+    del envelope
     fingerprint = dict(date=day, fingerprint=telemetry["fingerprint"], factor_window_token="win_0930_0935",
         train_artifact_mode="sufficient", derived_bucket_count=telemetry["derived_bucket_count"])
     if not _completed_day_matches(shard, telemetry_path,

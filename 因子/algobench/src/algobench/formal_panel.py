@@ -5833,7 +5833,7 @@ def _completed_day_matches_impl(
             raise OrderAuditReleasedError("订单已释放且保留的续跑文件缺失；请在新目录重新计算")
         return False
     try:
-        telemetry = _read_json(telemetry_path)
+        telemetry = (_read_json(telemetry_path, restore_content=False) if released else _read_json(telemetry_path))
         availability_manifest = _read_json(availability_manifest_path)
         parquet = pq.ParquetFile(shard)
         keys = pd.read_parquet(shard, columns=["date", "code"])
@@ -6363,10 +6363,12 @@ def _atomic_write_json(payload: Mapping[str, object], path: Path, *, object_publ
     return digest
 
 
-def _read_json(path: Path) -> dict[str, object]:
+def _read_json(path: Path, *, restore_content=True) -> dict[str, object]:
     payload = path.read_bytes()
     from .formal_day_manifest_codec import restore_day_manifest
-    value = restore_day_manifest(json.loads(gzip.decompress(payload) if path.suffix == ".gz" else payload), in_place=True)
+    value = json.loads(gzip.decompress(payload) if path.suffix == ".gz" else payload)
+    if restore_content:
+        value = restore_day_manifest(value, in_place=True)
     if not isinstance(value, dict):
         raise ValueError(f"JSON object required: {path}")
     return value

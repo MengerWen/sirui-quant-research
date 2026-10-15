@@ -247,3 +247,45 @@ def test_released_legacy_resume_preserves_real_range_page_query_accounting(tmp_p
     accounting_path.write_text(json.dumps(accounting))
     with pytest.raises(retention.OrderAuditReleasedError):
         panel._completed_day_matches(shard, telemetry_path, availability, accounting_path, **args)
+
+
+def test_cleanup_control_readback_preserves_snapshot_hash_and_strict_optional_errors(monkeypatch):
+    from io import BytesIO
+    raw = b'{"status":"accepted"}'
+    class Reader:
+        changed = False
+        def head(self, name):
+            if name == "absent": raise release.StorageError(404, "NoSuchKey")
+            if name == "denied": raise release.StorageError(403, "AccessDenied")
+            return dict(key=name, bytes=len(raw), etag="changed" if self.changed else "accepted")
+        def request(self, *args, **kwargs): return BytesIO(raw)
+        def hash(self, identity): return hashlib.sha256(raw).hexdigest()
+    reader = Reader()
+    publisher = object.__new__(release.CleanupPublication)
+    object.__setattr__(publisher, "reader", reader)
+    monkeypatch.setattr(release, "key", str)
+    document, digest = publisher.read_json("receipt", with_sha256=True)
+    assert document == {"status": "accepted"} and digest == hashlib.sha256(raw).hexdigest()
+    assert publisher.readback_sha256("receipt") == digest
+    assert publisher.read_json("absent", optional=True) is None
+    with pytest.raises(release.StorageError): publisher.read_json("denied", optional=True)
+    def mutate(*args, **kwargs):
+        reader.changed = True
+        return BytesIO(raw)
+    monkeypatch.setattr(reader, "request", mutate)
+    with pytest.raises(ValueError, match="身份改变"):
+        publisher.read_json("receipt")
+
+
+def test_resume_envelope_read_preserves_header_and_public_scientific_restore(tmp_path):
+    from algobench.formal_day_manifest_codec import pack_day_manifest
+    from algobench.formal_panel import _read_json
+    science = dict(expected_codes=["000001"], fingerprint="accepted",
+        stock_proxy_bank_telemetry=[dict(summary=dict(count=1, total=2., quantiles={}))])
+    path = tmp_path / "telemetry.json"
+    path.write_text(json.dumps(pack_day_manifest(science)))
+    envelope = _read_json(path, restore_content=False)
+    assert envelope["expected_codes"] == science["expected_codes"]
+    assert envelope["fingerprint"] == "accepted"
+    assert "summary_values" in envelope["stock_proxy_bank_telemetry"][0]["summary"]
+    assert _read_json(path) == science
