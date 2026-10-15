@@ -132,6 +132,8 @@ class ValidatedF40SourceCache:
 @contextmanager
 def _archive_reader(path: Path):
     """归档读完即释放页缓存，避免多日文件驻留累计触及任务内存上限。"""
+    from .formal_artifact_retirement import require_historical_artifact
+    require_historical_artifact(path)
     with path.open("rb") as handle:
         try:
             yield handle
@@ -143,6 +145,8 @@ def _archive_reader(path: Path):
 
 
 def file_sha256(path: Path, *, release_cache: bool = False) -> str:
+    from .formal_artifact_retirement import require_historical_artifact
+    require_historical_artifact(path)
     if release_cache:
         with _archive_reader(path) as handle:
             return hashlib.file_digest(handle, "sha256").hexdigest()

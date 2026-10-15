@@ -147,6 +147,8 @@ def _prepared_day(root, day, source_path, source, parameters, pool, progress_pat
 
 
 def _day_stage(*, root, day, source_path, source, stage, parameters, theta_length, pool, progress_path, reuse_root=None, reuse_roots=(), input_cache=None):
+    from algobench.formal_artifact_retirement import require_historical_artifact
+    require_historical_artifact(Path(source_path).parent / "f40_sources.tar")
     stage_root = root / "f40_stages" / stage / f"date={day}"
     stage_root.mkdir(parents=True, exist_ok=True)
     dependencies = stage_parameters(stage, parameters)

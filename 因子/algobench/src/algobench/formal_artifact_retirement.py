@@ -1,0 +1,131 @@
+"""历史研究载荷的显式到期凭证；冻结参数与因子数值不在此范围。"""
+from __future__ import annotations
+
+from functools import lru_cache
+import hashlib
+import json
+import os
+import posixpath
+from pathlib import Path
+from datetime import date
+import re
+import stat
+
+from .durable_control import durable_json
+
+SCHEMA = "historical-artifact-retirement-v1"
+MOUNT = "/home/wangly/hdd-store/"
+CALIBRATION = "outputs/sirui/published/structural-calibration-grouped-v1/"
+MECHANICAL = "outputs/sirui/published/mechanical-cancel-prescreen/history-20240102-20260630-5c17a7db6b54-20260910T031937Z/"
+ROOTS = tuple(CALIBRATION + name + "/calibration/" for name in (
+    "full-601d-20261010T1330Z", "full-601d-remaining-20261011T0927Z", "full-601d-exact-20261011T1209Z")) + (MECHANICAL,)
+PATTERNS = (
+    ("f40_facts", re.compile(re.escape(ROOTS[0]) + r"daily_supports/date=\d{4}-\d{2}-\d{2}/f40_sources\.tar")),
+    ("f40_episode", re.compile(re.escape(ROOTS[0]) + r"f40_episode_cache/date=\d{4}-\d{2}-\d{2}/[0-9a-f]{64}/episodes\.tar")),
+    ("calibration_audit", re.compile("(?:" + "|".join(re.escape(v) for v in ROOTS[:3])
+        + r")f40_stages/(?:episode|anchor|cost|match_1)/date=\d{4}-\d{2}-\d{2}/stock_audit\.jsonl")),
+    ("uncertainty", re.compile(re.escape(MECHANICAL)
+        + r"(?:output/runs/\d{4}-\d{2}-\d{2}|reused_days/\d{4}-\d{2}-\d{2})/output/day=\d{4}-\d{2}-\d{2}/uncertainty\.parquet")),
+)
+
+
+class HistoricalArtifactRetiredError(RuntimeError):
+    """需要已经到期的历史中间材料，必须重新设计或另行重算。"""
+
+
+def content_hash(value):
+    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                                     allow_nan=False).encode()).hexdigest()
+
+
+def category(key):
+    if not isinstance(key, str) or "\\" in key or "\x00" in key or any(v in ("", ".", "..") for v in key.split("/")):
+        raise ValueError("到期对象键非法")
+    for name, pattern in PATTERNS:
+        if pattern.fullmatch(key):
+            dates = re.findall(r"(?:date=|day=|reused_days/|runs/)(\d{4}-\d{2}-\d{2})", key)
+            for day in dates:date.fromisoformat(day)
+            if len(set(dates)) > 1:
+                raise ValueError("到期对象日期不一致")
+            return name
+    raise ValueError("对象不属于已批准的历史载荷范围")
+
+
+def registry_root():
+    return Path(os.environ.get("SIRUI_ARTIFACT_RETIREMENT_REGISTRY", Path.home() / ".local/state/sirui/artifact-retirements"))
+
+
+def record_path(prefix):
+    if prefix not in ROOTS:
+        raise ValueError("未知到期根")
+    return registry_root() / (hashlib.sha256((MOUNT + prefix).encode()).hexdigest() + ".json")
+
+
+def validate_record(record):
+    if (record.get("schema") != SCHEMA or record.get("status") != "retired"
+            or record.get("prefix") not in ROOTS or not re.fullmatch(r"[0-9a-f]{64}", record.get("plan_sha256", ""))
+            or record.get("content_sha256") != content_hash({k: v for k, v in record.items() if k != "content_sha256"})):
+        raise ValueError("历史到期凭证身份或完整性不符")
+    targets = record.get("targets", [])
+    if not targets or len({v["key"] for v in targets}) != len(targets):
+        raise ValueError("到期目标为空或重复")
+    for row in targets:
+        if (not row["key"].startswith(record["prefix"]) or category(row["key"]) != row["category"]
+                or not re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) or row["bytes"] < 0):
+            raise ValueError("历史到期目标越界")
+    return record
+
+
+def publish_record(prefix, rows, *, plan_sha256, revision, reason):
+    record = dict(schema=SCHEMA, status="retired", prefix=prefix, plan_sha256=plan_sha256,
+                  revision=revision, reason=reason, targets=sorted(rows, key=lambda v: v["key"]),
+                  recovery_policy="Historical calibration intermediates and per-stock uncertainty are retired; no full replay guarantee")
+    record["content_sha256"] = content_hash(record)
+    validate_record(record)
+    path = record_path(prefix)
+    if path.is_symlink():
+        raise ValueError("到期凭证不能是符号链接")
+    if path.exists():
+        if json.loads(path.read_text(encoding="utf-8")) != record:
+            raise ValueError("已有到期凭证属于其他计划")
+    else:
+        durable_json(path, record)
+    return path
+
+
+@lru_cache(maxsize=16)
+def _load_record(path, modified_ns, size):
+    p = Path(path)
+    info = p.lstat()
+    if (p.is_symlink() or not stat.S_ISREG(info.st_mode)
+            or (hasattr(os, "getuid") and info.st_uid != os.getuid())):
+        raise ValueError("历史到期凭证归属不符")
+    return validate_record(json.loads(p.read_text(encoding="utf-8")))
+
+
+def retired_identity(path):
+    raw = os.fspath(path).replace("\\", "/")
+    value = posixpath.normpath(raw) if raw.startswith("/") else os.path.abspath(raw).replace("\\", "/")
+    if not value.startswith(MOUNT):
+        return None
+    key = value[len(MOUNT):]
+    for prefix in ROOTS:
+        if key.startswith(prefix):
+            control = record_path(prefix)
+            try:
+                info = control.lstat()
+            except FileNotFoundError:
+                return None
+            record = _load_record(str(control), info.st_mtime_ns, info.st_size)
+            for row in record["targets"]:
+                if row["key"] == key:
+                    return row
+            return None
+    return None
+
+
+def require_historical_artifact(path):
+    row = retired_identity(path)
+    if row:
+        raise HistoricalArtifactRetiredError(
+            f"历史材料已按保留策略到期，原完整恢复义务已结束：{row['category']} {path}; 原SHA={row['sha256']}")

@@ -14,6 +14,8 @@ import stat
 import sys
 from typing import Any, Callable, Sequence
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "因子/algobench/src"))
+
 
 SCHEMA_VERSION = 1
 MANIFEST_NAME = "TRANSFER_MANIFEST.json"
@@ -338,6 +340,9 @@ def verify(
             )
 
     expected_directories, expected_files = _manifest_inventory(manifest)
+    from algobench.formal_artifact_retirement import require_historical_artifact
+    for relative in expected_files:
+        require_historical_artifact(root / relative)
     actual_directories, actual_file_items, signatures = _scan_tree(
         root, calculate_hashes=False
     )
