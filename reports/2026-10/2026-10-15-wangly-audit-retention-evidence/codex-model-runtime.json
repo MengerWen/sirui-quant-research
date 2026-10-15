@@ -1,0 +1,301 @@
+{
+  "schema": "codex-model-runtime-audit-v1",
+  "required_model": "gpt-6.1-sol",
+  "required_effort": "xhigh",
+  "records": [
+    {
+      "role": "main",
+      "path": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\14\\rollout-2026-10-14T10-28-57-01a1383d-d10f-7d62-873f-1369c807184d.jsonl",
+      "timestamp": "2026-10-15T05:49:37.470Z",
+      "turn_id": "01a13de9-2b1b-7c53-8ddd-230e8afc27aa",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "configured_model": "gpt-6.1-sol",
+      "configured_effort": "xhigh",
+      "record_sha256": "095cb0379a407a5c2b0b7b01bf5b20fa647bf536378de71a796f7825a48f49f4",
+      "matching_required_model": true,
+      "internal_compaction_records": [
+        {
+          "timestamp": "2026-10-14T04:32:22.258Z",
+          "model": null,
+          "effort": null,
+          "fields": [
+            "message",
+            "replacement_history",
+            "replacement_history_metadata",
+            "retained_context",
+            "window_number",
+            "first_window_id",
+            "previous_window_id",
+            "window_id",
+            "compaction_response_id",
+            "latest_token_usage_record",
+            "resume_metadata"
+          ]
+        },
+        {
+          "timestamp": "2026-10-14T06:24:42.462Z",
+          "model": null,
+          "effort": null,
+          "fields": [
+            "message",
+            "replacement_history",
+            "replacement_history_metadata",
+            "retained_context",
+            "window_number",
+            "first_window_id",
+            "previous_window_id",
+            "window_id",
+            "compaction_response_id",
+            "latest_token_usage_record",
+            "resume_metadata"
+          ]
+        },
+        {
+          "timestamp": "2026-10-14T08:20:06.756Z",
+          "model": null,
+          "effort": null,
+          "fields": [
+            "message",
+            "replacement_history",
+            "replacement_history_metadata",
+            "retained_context",
+            "window_number",
+            "first_window_id",
+            "previous_window_id",
+            "window_id",
+            "compaction_response_id",
+            "latest_token_usage_record",
+            "resume_metadata"
+          ]
+        },
+        {
+          "timestamp": "2026-10-14T10:31:03.921Z",
+          "model": null,
+          "effort": null,
+          "fields": [
+            "message",
+            "replacement_history",
+            "replacement_history_metadata",
+            "retained_context",
+            "window_number",
+            "first_window_id",
+            "previous_window_id",
+            "window_id",
+            "compaction_response_id",
+            "latest_token_usage_record",
+            "resume_metadata"
+          ]
+        },
+        {
+          "timestamp": "2026-10-14T11:47:07.252Z",
+          "model": null,
+          "effort": null,
+          "fields": [
+            "message",
+            "replacement_history",
+            "replacement_history_metadata",
+            "retained_context",
+            "window_number",
+            "first_window_id",
+            "previous_window_id",
+            "window_id",
+            "compaction_response_id",
+            "latest_token_usage_record",
+            "resume_metadata"
+          ]
+        },
+        {
+          "timestamp": "2026-10-14T13:11:55.770Z",
+          "model": null,
+          "effort": null,
+          "fields": [
+            "message",
+            "replacement_history",
+            "replacement_history_metadata",
+            "retained_context",
+            "window_number",
+            "first_window_id",
+            "previous_window_id",
+            "window_id",
+            "compaction_response_id",
+            "latest_token_usage_record",
+            "resume_metadata"
+          ]
+        },
+        {
+          "timestamp": "2026-10-14T14:29:19.504Z",
+          "model": null,
+          "effort": null,
+          "fields": [
+            "message",
+            "replacement_history",
+            "replacement_history_metadata",
+            "retained_context",
+            "window_number",
+            "first_window_id",
+            "previous_window_id",
+            "window_id",
+            "compaction_response_id",
+            "latest_token_usage_record",
+            "resume_metadata"
+          ]
+        },
+        {
+          "timestamp": "2026-10-15T03:06:06.309Z",
+          "model": null,
+          "effort": null,
+          "fields": [
+            "message",
+            "replacement_history",
+            "replacement_history_metadata",
+            "retained_context",
+            "window_number",
+            "first_window_id",
+            "previous_window_id",
+            "window_id",
+            "compaction_response_id",
+            "latest_token_usage_record",
+            "resume_metadata"
+          ]
+        },
+        {
+          "timestamp": "2026-10-15T03:59:01.840Z",
+          "model": null,
+          "effort": null,
+          "fields": [
+            "message",
+            "replacement_history",
+            "replacement_history_metadata",
+            "retained_context",
+            "window_number",
+            "first_window_id",
+            "previous_window_id",
+            "window_id",
+            "compaction_response_id",
+            "latest_token_usage_record",
+            "resume_metadata"
+          ]
+        },
+        {
+          "timestamp": "2026-10-15T04:56:32.758Z",
+          "model": null,
+          "effort": null,
+          "fields": [
+            "message",
+            "replacement_history",
+            "replacement_history_metadata",
+            "retained_context",
+            "window_number",
+            "first_window_id",
+            "previous_window_id",
+            "window_id",
+            "compaction_response_id",
+            "latest_token_usage_record",
+            "resume_metadata"
+          ]
+        },
+        {
+          "timestamp": "2026-10-15T05:49:37.469Z",
+          "model": null,
+          "effort": null,
+          "fields": [
+            "message",
+            "replacement_history",
+            "replacement_history_metadata",
+            "retained_context",
+            "window_number",
+            "first_window_id",
+            "previous_window_id",
+            "window_id",
+            "compaction_response_id",
+            "latest_token_usage_record",
+            "resume_metadata"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "standards_review",
+      "path": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\14\\rollout-2026-10-14T18-23-49-01a139f0-90a8-7171-97cd-349a835285c8.jsonl",
+      "timestamp": "2026-10-15T06:16:44.376Z",
+      "turn_id": "01a13e34-b5e5-7ac1-80f9-61306afcfe51",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "configured_model": "gpt-6.1-sol",
+      "configured_effort": "xhigh",
+      "record_sha256": "4cd362a674b83f2406e55beb611206cd9c6635ed1a4e602916081c92cdca414b",
+      "matching_required_model": true,
+      "internal_compaction_records": [
+        {
+          "timestamp": "2026-10-14T14:32:05.630Z",
+          "model": null,
+          "effort": null,
+          "fields": [
+            "message",
+            "replacement_history",
+            "replacement_history_metadata",
+            "retained_context",
+            "window_number",
+            "first_window_id",
+            "previous_window_id",
+            "window_id",
+            "compaction_response_id",
+            "latest_token_usage_record",
+            "resume_metadata"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "spec_review",
+      "path": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\14\\rollout-2026-10-14T18-24-13-01a139f0-eed5-7fb1-9af2-48315cac5c29.jsonl",
+      "timestamp": "2026-10-15T06:16:35.883Z",
+      "turn_id": "01a13e34-94c8-7881-9f77-4e3886e588f3",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "configured_model": "gpt-6.1-sol",
+      "configured_effort": "xhigh",
+      "record_sha256": "ff3937f329e741e0048681f7e571df7c713d4ce033dee5283d889a0274b58952",
+      "matching_required_model": true,
+      "internal_compaction_records": [
+        {
+          "timestamp": "2026-10-14T14:52:16.902Z",
+          "model": null,
+          "effort": null,
+          "fields": [
+            "message",
+            "replacement_history",
+            "replacement_history_metadata",
+            "retained_context",
+            "window_number",
+            "first_window_id",
+            "previous_window_id",
+            "window_id",
+            "compaction_response_id",
+            "latest_token_usage_record",
+            "resume_metadata"
+          ]
+        },
+        {
+          "timestamp": "2026-10-15T05:53:26.039Z",
+          "model": null,
+          "effort": null,
+          "fields": [
+            "message",
+            "replacement_history",
+            "replacement_history_metadata",
+            "retained_context",
+            "window_number",
+            "first_window_id",
+            "previous_window_id",
+            "window_id",
+            "compaction_response_id",
+            "latest_token_usage_record",
+            "resume_metadata"
+          ]
+        }
+      ]
+    }
+  ]
+}
