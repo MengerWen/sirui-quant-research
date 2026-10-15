@@ -1,0 +1,39 @@
+{
+  "objects": 343,
+  "logical_bytes": 1647459740,
+  "duplicate_objects": 310,
+  "duplicate_bytes": 140728372,
+  "obsolete_objects": 33,
+  "obsolete_bytes": 1506731368,
+  "total_objects": 1474,
+  "total_bytes": 11102382940,
+  "complete": true,
+  "guard_exit": 0,
+  "source_revision": "7e76a8f4cd483d1ca2256b4c8da7cba5bf68a9d7",
+  "resource_usage": {
+    "average_effective_cores": 0.1370963365235338,
+    "cpu_system_seconds": 6.363892,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 13.183184,
+    "cpu_user_seconds": 6.819292,
+    "io_read_bytes": 3182592,
+    "io_read_operations": 94499,
+    "io_write_bytes": 321626112,
+    "io_write_operations": 2992,
+    "memory_current_end_bytes": 25894912,
+    "memory_peak_bytes": 53653504,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 96.1600020416081
+  },
+  "probe": {
+    "utc": "2026-10-15T02:21:15.117156+00:00",
+    "bytes": 1024,
+    "key": "outputs/sirui/diagnostics/s3-cleanup-20261015/5cded4dd7e544a53adc958c176f85b22.bin",
+    "readback_ok": false,
+    "write_ok": false,
+    "exit_code": 1,
+    "error_code": "XMinioAdminBucketQuotaExceeded",
+    "temporary_object_absent": true,
+    "local_temporary_absent": true
+  }
+}
