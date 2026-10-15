@@ -172,6 +172,6 @@ with tempfile.TemporaryDirectory(prefix='wangly-f40-restored-', dir='/tmp') as w
 | `probe_write` → `VersioningObjects`、`ObjectPublication` | 在独立任务命名空间写 1 KiB，完整 SHA 回读后 If-Match 删除并复查缺失；PUT 前用标准 GetBucketVersioning 拒绝版本桶，不读取账户管理接口 |
 | `evaluate_retained_order_distributions` → 原 `evaluate_order_distributions` | 独立只读复用入口；原科学模块和整体评估 CLI 字节及代码身份不变。订单已释放时仅复用完整日/年度统计，检查原身份、全部来源清单、日与年度产物哈希；不完整结果明确要求重新取数，创建输出前退出 |
 
-Windows 收尾测试 27 项通过、1 项 Linux 权限测试跳过。服务器运行中的历史清理固定在 `37edd85d`，不在执行中更新；收尾改动先独立测试，再在批次结束后切换。
+完整收尾回归 Windows 76 项通过、1 项 Linux 权限测试跳过；服务器 77 项通过。实现 `d50d5bb2` 已推送并同步服务器主目录，独立检出 `/home/wangly/src/.task-order-release-control-20261015` 用于测试、探针和恢复清理，隔离运行中的代码。旧 `37edd85d` 命令结束后已归档 guard，并移除其干净检出。当前恢复命令固定在 `d50d5bb2`，不在运行中修改源码。
 
 旧续跑兼容指日级因子 runner 与完整订单统计的独立只读复用函数。整套 601 日统计评估的外层 `evaluation_code` 身份仍严格检查原 CLI 完整代码 SHA；不修改此入口或放宽跨代码版本的整体评估身份，也不启动完整历史评估。

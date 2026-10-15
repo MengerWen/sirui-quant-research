@@ -1,0 +1,196 @@
+{
+  "schema": "order-release-control-evidence-v1",
+  "server_tests": {
+    "passed": 77,
+    "skipped": 0
+  },
+  "guards": [
+    {
+      "name": "order-release-control-tests",
+      "path": "/home/wangly/.cache/sirui-audit-retention-20261015/order-release-guard-evidence/order-release-control-tests_20261015T055553Z_3c09b0a23e7244e3bfc696ac6bbdece7.json",
+      "sha256": "24540dc7e2511f361ed1018edff4498612c3f5e5746daba481f16ac3f667ba29",
+      "git_revision": "d50d5bb2a8758f15455cc865ac5a35ba790e6544",
+      "exit_code": 0,
+      "sentinel_exit_code": 0,
+      "guard_error": null,
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.9727976531226135,
+        "cpu_system_seconds": 0.143573,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 4.393123,
+        "cpu_user_seconds": 4.24955,
+        "io_read_bytes": 7544832,
+        "io_read_operations": 9918,
+        "io_write_bytes": 483328,
+        "io_write_operations": 3373,
+        "memory_current_end_bytes": 25821184,
+        "memory_peak_bytes": 232062976,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 4.5159679260104895
+      }
+    },
+    {
+      "name": "order-release-write-probe-01",
+      "path": "/home/wangly/.cache/sirui-audit-retention-20261015/order-release-guard-evidence/order-release-write-probe-01_20261015T055622Z_f4fb0529105244fcb5a00adea23cfefb.json",
+      "sha256": "90bd4064ec75a468cd9dd2be275e198241e6c9c0248380ca10bc1d88c6d62d02",
+      "git_revision": "d50d5bb2a8758f15455cc865ac5a35ba790e6544",
+      "exit_code": 0,
+      "sentinel_exit_code": 0,
+      "guard_error": null,
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.9220457801053485,
+        "cpu_system_seconds": 0.035782,
+        "cpu_throttled_seconds": 0.036285,
+        "cpu_usage_seconds": 0.470968,
+        "cpu_user_seconds": 0.435186,
+        "io_read_bytes": 4096,
+        "io_read_operations": 982,
+        "io_write_bytes": 4096,
+        "io_write_operations": 17,
+        "memory_current_end_bytes": 16855040,
+        "memory_peak_bytes": 60727296,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 0.5107859177514911
+      }
+    },
+    {
+      "name": "order-release-history",
+      "path": "/home/wangly/.cache/sirui-audit-retention-20261015/order-release-guard-evidence/order-release-history_20261015T053536Z_9ea4e147fae84a7492d9a4d0278eda1d.json",
+      "sha256": "d99014a516e9f10d773c56af793ecbdab508f19633bb9a0e39eadd3300bf6b1b",
+      "git_revision": "37edd85d0e303062576568fba7798f23cf539a4a",
+      "exit_code": 1,
+      "sentinel_exit_code": 1,
+      "guard_error": null,
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.2907290744310606,
+        "cpu_system_seconds": 146.262947,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 368.376003,
+        "cpu_user_seconds": 222.113055,
+        "io_read_bytes": 13025280,
+        "io_read_operations": 2036192,
+        "io_write_bytes": 1823580160,
+        "io_write_operations": 52011,
+        "memory_current_end_bytes": 48246784,
+        "memory_peak_bytes": 1076555776,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1267.0765857212245
+      }
+    }
+  ],
+  "probe": {
+    "utc": "2026-10-15T05:56:23.228033+00:00",
+    "key": "outputs/sirui/published/szse-model328-factor-bank/retention-health-20261015/factor-bank/retention_probes/8151b0040b47482ca72d8153a0d499dd.bin",
+    "bytes": 1024,
+    "write": false,
+    "readback": false,
+    "absent": true,
+    "error_type": "RuntimeError",
+    "available": false
+  },
+  "temporary_roots_absent": [
+    "/tmp/wangly-order-release-tests-20261015",
+    "/tmp/wangly-order-release-regression-20261015",
+    "/tmp/wangly-order-release-object-regression-20261015",
+    "/tmp/wangly-order-release-control-tests-20261015",
+    "/tmp/wangly-order-release-guard-20261015"
+  ],
+  "old_worktree_absent": true,
+  "primary_revision": "d50d5bb2a8758f15455cc865ac5a35ba790e6544",
+  "bulk_recovery": {
+    "completed_days_before_resume": 55,
+    "objects": 14080,
+    "bytes": 53647288334,
+    "incomplete_days": 2
+  }
+}
