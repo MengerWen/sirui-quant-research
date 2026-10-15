@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/scripts/cleanup_wenjie_ide_storage.py", line 310, in <module>
+    main()
+    ~~~~^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/cleanup_wenjie_ide_storage.py", line 306, in main
+    apply(args.out, args.plan_sha256)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/cleanup_wenjie_ide_storage.py", line 262, in apply
+    raise ValueError("保留材料在计划后发生变化")
+ValueError: 保留材料在计划后发生变化

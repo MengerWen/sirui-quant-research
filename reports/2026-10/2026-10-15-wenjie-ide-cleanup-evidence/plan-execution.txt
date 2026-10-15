@@ -1,0 +1,1 @@
+{"stage": "planned", "allocated_bytes": 3470196736, "plan_sha256": "e9b25679e4e4936735bb1f1e42763745a37053a13ae2e3f6c5c8045ceaf741ab", "elapsed_seconds": 17.61926001496613}

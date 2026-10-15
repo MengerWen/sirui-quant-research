@@ -1,0 +1,18 @@
+{
+  "path": "/home/wenjie/hdd-store/outputs/sirui/system-disk-cleanup/2026-10-15-wenjie-ide-1823/server-records.tar.gz",
+  "sha256": "a3e572c60e6ec6b529ffb530b76eb49e7e744a4f379a8f57e2add69c9158abe1",
+  "members": [
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-2a59476c9bfcb90b3ddc372c36762471b7dfad1c/log.txt",
+      "member": ".vscode-server/cli/servers/Stable-2a59476c9bfcb90b3ddc372c36762471b7dfad1c/log.txt",
+      "bytes": 4323,
+      "sha256": "98264e364cb879507de5ceef2c2df6c200747b155ae1f3db4117fa5209d01189"
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-2a59476c9bfcb90b3ddc372c36762471b7dfad1c/pid.txt",
+      "member": ".vscode-server/cli/servers/Stable-2a59476c9bfcb90b3ddc372c36762471b7dfad1c/pid.txt",
+      "bytes": 7,
+      "sha256": "07609781c4530ea0f019b6bfad278f142f4fa203725df2059419597a09b362b8"
+    }
+  ]
+}

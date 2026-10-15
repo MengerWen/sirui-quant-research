@@ -1,0 +1,70 @@
+19686858752	/tmp/wenjie-sse-original-v2-20261013
+14643888128	/tmp/wenjie-sse-original-v2-20261013/replay
+8649752576	/tmp/wenjie-sse-original-v2-20261013/replay/XSHE
+5981863936	/tmp/wenjie-sse-original-v2-20261013/replay/XSHG
+2836766720	/tmp/wenjie-sse-original-v2-20261013/replay-76c107-counterexample
+2835259392	/tmp/wenjie-sse-original-v2-20261013/replay-76c107-counterexample/XSHE
+1183367168	/tmp/wenjie-sse-original-v2-20261013/replay-b8a8409b
+1183064064	/tmp/wenjie-sse-original-v2-20261013/replay-b8a8409b/XSHE
+831111168	/tmp/sirui-memory-real-diagnostic-20260916-r02/replay-reclaim/output-09
+831111168	/tmp/sirui-memory-real-diagnostic-20260916-r02/replay-reclaim
+831111168	/tmp/sirui-memory-real-diagnostic-20260916-r02
+599109632	/tmp/wenjie-sse-sequence-audit-deps
+599101440	/tmp/wenjie-sse-sequence-audit-deps/site-packages
+368795648	/tmp/wenjie-sse-original-v2-20261013/site
+179535872	/tmp/wenjie-sse-sequence-audit-deps/site-packages/llvmlite
+158584832	/tmp/wenjie-sse-sequence-audit-deps/site-packages/pyarrow
+156684288	/tmp/wenjie-sse-original-v2-20261013/snapshot-publication-audit
+156270592	/tmp/wenjie-sse-original-v2-20261013/site/pyarrow
+155938816	/tmp/wenjie-sse-original-v2-20261013/snapshot-audit
+142848000	/tmp/wenjie-sse-original-v2-20261013/forward
+140267520	/tmp/wenjie-sse-original-v2-20261013/cancel-ids
+83562496	/tmp/wenjie-sse-sequence-audit-deps/site-packages/scipy
+78348288	/tmp/wenjie-sse-original-v2-20261013/cancel-ids/2026-06-30
+76361728	/tmp/wenjie-sse-original-v2-20261013/site/scipy
+59047936	/tmp/wenjie-sse-original-v2-20261013/cancel-ids/2024-01-02
+48021504	/tmp/wenjie-sse-original-v2-20261013/forward/2026-06-30
+47742976	/tmp/wenjie-sse-original-v2-20261013/forward/2026-04-01
+46878720	/tmp/wenjie-sse-original-v2-20261013/forward/2026-01-05
+46272512	/tmp/wenjie-sse-sequence-audit-deps/site-packages/pandas
+39604224	/tmp/wenjie-sse-original-v2-20261013/site/pandas
+31174656	/tmp/wenjie-sse-sequence-audit-deps/site-packages/scipy.libs
+31174656	/tmp/wenjie-sse-original-v2-20261013/site/scipy.libs
+30257152	/tmp/wenjie-sse-original-v2-20261013/models
+30064640	/tmp/wenjie-sse-sequence-audit-deps/site-packages/numpy
+28499968	/tmp/wenjie-sse-sequence-audit-deps/site-packages/numpy.libs
+28499968	/tmp/wenjie-sse-original-v2-20261013/site/numpy.libs
+26263552	/tmp/wenjie-sse-original-v2-20261013/site/numpy
+20082688	/tmp/wenjie-sse-original-v2-20261013/pilot-replay
+17215488	/tmp/wenjie-sse-sequence-audit-deps/site-packages/numba
+11423744	/tmp/wenjie-sse-original-v2-20261013/snapshot-publication-audit/2026-06-01
+11423744	/tmp/wenjie-sse-original-v2-20261013/snapshot-audit/2026-06-01
+11272192	/tmp/wenjie-sse-original-v2-20261013/pilot-replay/XSHE
+10727424	/tmp/wenjie-sse-original-v2-20261013/snapshot-publication-audit/2026-05-06
+10727424	/tmp/wenjie-sse-original-v2-20261013/snapshot-audit/2026-05-06
+10723328	/tmp/wenjie-sse-original-v2-20261013/snapshot-publication-audit/2026-06-30
+17363166 2026-10-14T08:22:00.7756131920 /tmp/wenjie-sse-original-v2-20261013/snapshot-publication-audit/summary.json
+17360287 2026-10-14T06:46:01.5139645450 /tmp/wenjie-sse-original-v2-20261013/snapshot-audit/summary.json
+8179196 2026-10-14T08:12:00.4674405320 /tmp/wenjie-sse-original-v2-20261013/models/XSHG.json
+7327489 2026-10-14T15:48:19.6502559480 /tmp/wenjie-sse-original-v2-20261013/evidence/aggregate.json
+6895339 2026-10-14T07:46:16.1744569540 /tmp/wenjie-sse-original-v2-20261013/models/XSHE.json
+5783666 2026-10-14T06:18:31.9857621010 /tmp/wenjie-sse-original-v2-20261013/replay/summary.json
+5770656 2026-10-14T06:13:58.6235872080 /tmp/wenjie-sse-original-v2-20261013/replay/source-scope-summary.json
+5089890 2026-10-14T13:39:58.1615969820 /tmp/wenjie-sse-original-v2-20261013/models/estimates.json
+2524401 2026-10-14T06:32:59.6384214360 /tmp/wenjie-sse-original-v2-20261013/cancel-ids/summary.json
+1504192 2026-10-14T03:16:46.5577429660 /tmp/wenjie-sse-original-v2-20261013/replay-76c107-counterexample/summary.json
+1330647 2026-10-14T12:59:21.3208073650 /tmp/wenjie-sse-original-v2-20261013/models/estimates-1d2b5f1b4369b701.json
+1330646 2026-10-14T12:48:09.8122682460 /tmp/wenjie-sse-original-v2-20261013/models/estimates-e4e5157f063edd61.json
+730380 2026-10-14T15:46:29.9443215730 /tmp/wenjie-sse-original-v2-20261013/snapshot-publication-audit/summary.json.evidence.gz
+694126 2026-10-14T15:46:28.9212872440 /tmp/wenjie-sse-original-v2-20261013/replay/summary.json.evidence.gz
+665723 2026-10-14T15:46:29.4383045930 /tmp/wenjie-sse-original-v2-20261013/models/estimates.json.evidence.gz
+558668 2026-10-14T13:42:32.1504351310 /tmp/wenjie-sse-original-v2-20261013/models/overlap.json
+383273 2026-10-14T01:34:58.2186230540 /tmp/wenjie-sse-original-v2-20261013/pilot-replay/summary.json
+342900 2026-10-14T15:46:30.2483317750 /tmp/wenjie-sse-original-v2-20261013/cancel-ids/summary.json.evidence.gz
+301234 2026-10-14T01:56:08.4024077620 /tmp/wenjie-sse-original-v2-20261013/replay-b8a8409b/summary.json
+190797 2026-10-14T15:24:38.7990797680 /tmp/wenjie-sse-original-v2-20261013/forward/summary.json
+148402 2026-10-14T15:46:29.4863062040 /tmp/wenjie-sse-original-v2-20261013/models/overlap.json.evidence.gz
+95808 2026-10-14T12:43:11.1225101930 /tmp/wenjie-sse-original-v2-20261013/models/estimates-827c61c41d17e566.json
+77220 2026-10-14T01:32:54.9516941380 /tmp/wenjie-sse-original-v2-20261013/inputs.log
+43145 2026-10-14T06:09:31.0306059470 /tmp/wenjie-sse-original-v2-20261013/replay-final.log
+28621 2026-10-14T18:19:34.5871599190 /tmp/wenjie-sse-original-v2-20261013/HOT-CACHE-CLEANUP-20261014.json

@@ -1,0 +1,186 @@
+{
+  "destination": "/tmp/wenjie-sse-sequence-audit-deps/site-packages",
+  "packages": [
+    {
+      "package": "numpy",
+      "version": "2.4.6",
+      "record_sha256": "088e3dc07c2d36b05ce4e30560a171d5f2354055a44cd5d90c85c87cf9fc899a",
+      "files_verified": 916
+    },
+    {
+      "package": "pandas",
+      "version": "2.3.3",
+      "record_sha256": "3427faecce5c8d76a9559ab6148264c825cb975ba411c553722b4ce6d583b34b",
+      "files_verified": 1515
+    },
+    {
+      "package": "pyarrow",
+      "version": "25.0.0",
+      "record_sha256": "15f1d451c390a07fd986ab759dd4017842619ca7a604853dac3deaecccf461c7",
+      "files_verified": 755
+    },
+    {
+      "package": "numba",
+      "version": "0.66.0",
+      "record_sha256": "3d0772d5c0035dd377bdf63d3f3f7b2e351ca4545b3a5923baf4b68925dedd72",
+      "files_verified": 813
+    },
+    {
+      "package": "llvmlite",
+      "version": "0.48.0",
+      "record_sha256": "ee7f536f872f6bded911aaba8766db979a3a4715ae9c3eb3e9bfa0d6c4a460ce",
+      "files_verified": 47
+    },
+    {
+      "package": "scipy",
+      "version": "1.18.0",
+      "record_sha256": "3c317b93cc1706a2827d89cc134d39fbe57a35e8d637ca4666a85f14aa7f83b2",
+      "files_verified": 1434
+    },
+    {
+      "package": "psutil",
+      "version": "7.2.2",
+      "record_sha256": "2af7e87b12ad6542c1eaaf20a299c109fa09b9dc5d69faf745219bd61e8cfca6",
+      "files_verified": 18
+    },
+    {
+      "package": "PyYAML",
+      "version": "6.0.3",
+      "record_sha256": "ff79cfea878c121f7303fa909541ab46881da0393d65c8f41c62f7af822d5693",
+      "files_verified": 26
+    },
+    {
+      "package": "python-dateutil",
+      "version": "2.9.0.post0",
+      "record_sha256": "e15e868a50b9c4e71df17b31369843617780146ac5adb1bbfdcced0ebe501824",
+      "files_verified": 27
+    },
+    {
+      "package": "pytz",
+      "version": "2026.3.post1",
+      "record_sha256": "1a35d5890fd5dcfc29e5d4c0f22132f98cd32e51e58d95e7908ebbfae0029667",
+      "files_verified": 618
+    },
+    {
+      "package": "tzdata",
+      "version": "2026.3",
+      "record_sha256": "031878bab19ea0c4ce5d227eaa31da6573fb1b3764b1b906c4a7f7e5aae085e0",
+      "files_verified": 635
+    },
+    {
+      "package": "six",
+      "version": "1.17.0",
+      "record_sha256": "d16e50f347969b1e1919fb0c88bac4b9c644f5305bcfcfb00f72b646dbd4065d",
+      "files_verified": 8
+    },
+    {
+      "package": "packaging",
+      "version": "26.3",
+      "record_sha256": "49910a2cb1de4511589f678097f0fd771a2b4266f944806edb1b846f11af324c",
+      "files_verified": 29
+    },
+    {
+      "package": "pytest",
+      "version": "9.1.1",
+      "record_sha256": "ad0d3d038c4359485335c115e714092b66cfa30887dbf8a20b376715befc30bd",
+      "files_verified": 89
+    },
+    {
+      "package": "iniconfig",
+      "version": "2.3.0",
+      "record_sha256": "06144d1d47c00e05c46b66ee3503fc35022bbce0a18089371d0bcd24de9abcad",
+      "files_verified": 10
+    },
+    {
+      "package": "pluggy",
+      "version": "1.6.0",
+      "record_sha256": "e3f054e6e651035e45561a2f97427e0cd24205e6c1ee6c9c38cc59424b743c90",
+      "files_verified": 14
+    },
+    {
+      "package": "Pygments",
+      "version": "2.20.0",
+      "record_sha256": "cbcfe0f4255177b43aad099d47a0551c6304fa6a3dd8d5d65d6ff0d2f53ff804",
+      "files_verified": 345
+    },
+    {
+      "package": "threadpoolctl",
+      "version": "3.6.0",
+      "record_sha256": "f834ba52503ed5d2a5cddda97fa0c5d58028d9bee91f703a4af816beb4b30313",
+      "files_verified": 5
+    },
+    {
+      "package": "joblib",
+      "version": "1.5.3",
+      "record_sha256": "0a8a4f5636d382672eb747be3a0a18487aab00ac392fc4493a2867e46b5e1966",
+      "files_verified": 143
+    },
+    {
+      "package": "setuptools",
+      "version": "83.0.0",
+      "record_sha256": "9dfe956672a9afd8504e50feddb626727f53def6a3590219ce9ff3a05e302c91",
+      "files_verified": 441
+    }
+  ],
+  "public_wheels": [
+    {
+      "package": "packaging",
+      "version": "26.3",
+      "wheel": "packaging-26.3-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/63/34/ba1c580383c9eada3711951fef0795c80b829a078d72188184bcab9dd527/packaging-26.3-py3-none-any.whl",
+      "sha256": "d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c"
+    },
+    {
+      "package": "pytest",
+      "version": "9.1.1",
+      "wheel": "pytest-9.1.1-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/24/25/1de2678b631f5a49215c6c96fff41ba892b0a34df68d6d80292b1b48aa7f/pytest-9.1.1-py3-none-any.whl",
+      "sha256": "37a86b45efb9a47a61a36449063e8e18d0cab3161329fc099eb21783169c4f0c"
+    },
+    {
+      "package": "iniconfig",
+      "version": "2.3.0",
+      "wheel": "iniconfig-2.3.0-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/cb/b1/3846dd7f199d53cb17f49cba7e651e9ce294d8497c8c150530ed11865bb8/iniconfig-2.3.0-py3-none-any.whl",
+      "sha256": "f631c04d2c48c52b84d0d0549c99ff3859c98df65b3101406327ecc7d53fbf12"
+    },
+    {
+      "package": "pluggy",
+      "version": "1.6.0",
+      "wheel": "pluggy-1.6.0-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/54/20/4d324d65cc6d9205fabedc306948156824eb9f0ee1633355a8f7ec5c66bf/pluggy-1.6.0-py3-none-any.whl",
+      "sha256": "e920276dd6813095e9377c0bc5566d94c932c33b27a3e3945d8389c374dd4746"
+    },
+    {
+      "package": "Pygments",
+      "version": "2.20.0",
+      "wheel": "pygments-2.20.0-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/f4/7e/a72dd26f3b0f4f2bf1dd8923c85f7ceb43172af56d63c7383eb62b332364/pygments-2.20.0-py3-none-any.whl",
+      "sha256": "81a9e26dd42fd28a23a2d169d86d7ac03b46e2f8b59ed4698fb4785f946d0176"
+    },
+    {
+      "package": "threadpoolctl",
+      "version": "3.6.0",
+      "wheel": "threadpoolctl-3.6.0-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/32/d5/f9a850d79b0851d1d4ef6456097579a9005b31fea68726a4ae5f2d82ddd9/threadpoolctl-3.6.0-py3-none-any.whl",
+      "sha256": "43a0b8fd5a2928500110039e43a5eed8480b918967083ea48dc3ab9f13c4a7fb"
+    },
+    {
+      "package": "joblib",
+      "version": "1.5.3",
+      "wheel": "joblib-1.5.3-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/7b/91/984aca2ec129e2757d1e4e3c81c3fcda9d0f85b74670a094cc443d9ee949/joblib-1.5.3-py3-none-any.whl",
+      "sha256": "5fc3c5039fc5ca8c0276333a188bbd59d6b7ab37fe6632daa76bc7f9ec18e713"
+    },
+    {
+      "package": "setuptools",
+      "version": "83.0.0",
+      "wheel": "setuptools-83.0.0-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/5d/40/e1e72872c6354b306daef1703549e8e83b4d43cfea356311bf722a043752/setuptools-83.0.0-py3-none-any.whl",
+      "sha256": "29b23c360f22f414dc7336bb39178cc7bcbf6021ed2733cde173f09dba19abb3"
+    }
+  ],
+  "source_environment_drift": "installed packaging code reports 26.2 but lock and dist-info declare 26.3; task cache uses verified official 26.3 wheel",
+  "shared_environment_modified": false,
+  "content_verified": true
+}

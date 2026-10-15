@@ -1,0 +1,18 @@
+{"console_isolated": true, "console_pids": [48404], "pid": 48404, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0 -- D:\miniconda\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research
+plugins: anyio-4.14.1, typeguard-3.0.2
+collecting ... collected 8 items
+
+scripts/tests/test_cleanup_wenjie_ide_storage.py::CleanupTests::test_archive_checks_actual_member_hash PASSED [ 12%]
+scripts/tests/test_cleanup_wenjie_ide_storage.py::CleanupTests::test_changed_target_is_preserved PASSED [ 25%]
+scripts/tests/test_cleanup_wenjie_ide_storage.py::CleanupTests::test_cli_version_preserves_existing_user_state SKIPPED [ 37%]
+scripts/tests/test_cleanup_wenjie_ide_storage.py::CleanupTests::test_content_change_detected_with_size_and_mtime_preserved PASSED [ 50%]
+scripts/tests/test_cleanup_wenjie_ide_storage.py::CleanupTests::test_symlink_target_and_neighbor_survive_native_removal SKIPPED [ 62%]
+scripts/tests/test_cleanup_wenjie_ide_storage.py::CleanupTests::test_unapproved_plan_stops_before_deletion PASSED [ 75%]
+scripts/tests/test_cleanup_wenjie_ide_storage.py::CleanupTests::test_vsix_allows_only_installer_package_metadata PASSED [ 87%]
+scripts/tests/test_cleanup_wenjie_ide_storage.py::CleanupTests::test_vsix_rejects_traversal PASSED [100%]
+
+======================== 6 passed, 2 skipped in 0.29s =========================

@@ -1,0 +1,38 @@
+From github.com:MengerWen/sirui-quant-research
+ * branch              main       -> FETCH_HEAD
+   761d7cc9..bc61e3c3  main       -> origin/main
+Updating 761d7cc9..bc61e3c3
+Fast-forward
+ .../2026-10-15-wangly-final-artifact-retirement.md |  38 +++
+ PLAN/2026-10-15-wenjie-ide-cleanup.md              |  18 ++
+ scripts/calibrate_open5m_f40_stages.py             |   2 +
+ scripts/cleanup_wenjie_ide_storage.py              | 310 +++++++++++++++++++++
+ scripts/result_transfer_contract.py                |   5 +
+ scripts/retire_wangly_historical_artifacts.py      | 224 +++++++++++++++
+ scripts/tests/test_cleanup_wenjie_ide_storage.py   | 117 ++++++++
+ .../tests/test_historical_artifact_retirement.py   |  44 +++
+ .../test_retire_wangly_historical_artifacts.py     |  90 ++++++
+ .../src/algobench/formal_artifact_retirement.py"   | 131 +++++++++
+ .../algobench/src/algobench/formal_f40_stages.py"  |   4 +
+ 11 files changed, 983 insertions(+)
+ create mode 100644 PLAN/2026-10-15-wangly-final-artifact-retirement.md
+ create mode 100644 PLAN/2026-10-15-wenjie-ide-cleanup.md
+ create mode 100644 scripts/cleanup_wenjie_ide_storage.py
+ create mode 100644 scripts/retire_wangly_historical_artifacts.py
+ create mode 100644 scripts/tests/test_cleanup_wenjie_ide_storage.py
+ create mode 100644 scripts/tests/test_historical_artifact_retirement.py
+ create mode 100644 scripts/tests/test_retire_wangly_historical_artifacts.py
+ create mode 100644 "\345\233\240\345\255\220/algobench/src/algobench/formal_artifact_retirement.py"
+bc61e3c374361425b9b7cbb72d30e01d8f78d800
+test_archive_checks_actual_member_hash (test_cleanup_wenjie_ide_storage.CleanupTests.test_archive_checks_actual_member_hash) ... ok
+test_changed_target_is_preserved (test_cleanup_wenjie_ide_storage.CleanupTests.test_changed_target_is_preserved) ... ok
+test_content_change_detected_with_size_and_mtime_preserved (test_cleanup_wenjie_ide_storage.CleanupTests.test_content_change_detected_with_size_and_mtime_preserved) ... ok
+test_symlink_target_and_neighbor_survive_native_removal (test_cleanup_wenjie_ide_storage.CleanupTests.test_symlink_target_and_neighbor_survive_native_removal) ... ok
+test_unapproved_plan_stops_before_deletion (test_cleanup_wenjie_ide_storage.CleanupTests.test_unapproved_plan_stops_before_deletion) ... ok
+test_vsix_allows_only_installer_package_metadata (test_cleanup_wenjie_ide_storage.CleanupTests.test_vsix_allows_only_installer_package_metadata) ... ok
+test_vsix_rejects_traversal (test_cleanup_wenjie_ide_storage.CleanupTests.test_vsix_rejects_traversal) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.007s
+
+OK

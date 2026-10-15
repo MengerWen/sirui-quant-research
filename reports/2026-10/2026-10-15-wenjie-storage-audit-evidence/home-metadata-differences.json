@@ -1,0 +1,218 @@
+[
+  {
+    "path": "src/LightGBM-v4.7.0/.git",
+    "before": [
+      "src/LightGBM-v4.7.0/.git",
+      "d",
+      4096,
+      4096,
+      4096,
+      1005,
+      8,
+      1790649361528124303,
+      18222973,
+      ""
+    ],
+    "after": [
+      "src/LightGBM-v4.7.0/.git",
+      "d",
+      4096,
+      4096,
+      4096,
+      1005,
+      8,
+      1792058626365189801,
+      18222973,
+      ""
+    ]
+  },
+  {
+    "path": "src/LightGBM-v4.7.0/.git/modules/eigen",
+    "before": [
+      "src/LightGBM-v4.7.0/.git/modules/eigen",
+      "d",
+      4096,
+      4096,
+      4096,
+      1005,
+      7,
+      1790649361422120752,
+      18237025,
+      ""
+    ],
+    "after": [
+      "src/LightGBM-v4.7.0/.git/modules/eigen",
+      "d",
+      4096,
+      4096,
+      4096,
+      1005,
+      7,
+      1792058626140182211,
+      18237025,
+      ""
+    ]
+  },
+  {
+    "path": "src/LightGBM-v4.7.0/.git/modules/external_libs/fast_double_parser",
+    "before": [
+      "src/LightGBM-v4.7.0/.git/modules/external_libs/fast_double_parser",
+      "d",
+      4096,
+      4096,
+      4096,
+      1005,
+      8,
+      1790649361495123197,
+      18237136,
+      ""
+    ],
+    "after": [
+      "src/LightGBM-v4.7.0/.git/modules/external_libs/fast_double_parser",
+      "d",
+      4096,
+      4096,
+      4096,
+      1005,
+      8,
+      1792058626279246710,
+      18237136,
+      ""
+    ]
+  },
+  {
+    "path": "src/LightGBM-v4.7.0/.git/modules/external_libs/fast_double_parser/modules/benchmark/dependencies/abseil-cpp",
+    "before": [
+      "src/LightGBM-v4.7.0/.git/modules/external_libs/fast_double_parser/modules/benchmark/dependencies/abseil-cpp",
+      "d",
+      4096,
+      4096,
+      4096,
+      1005,
+      7,
+      1790649361455121857,
+      18237340,
+      ""
+    ],
+    "after": [
+      "src/LightGBM-v4.7.0/.git/modules/external_libs/fast_double_parser/modules/benchmark/dependencies/abseil-cpp",
+      "d",
+      4096,
+      4096,
+      4096,
+      1005,
+      7,
+      1792058626225185078,
+      18237340,
+      ""
+    ]
+  },
+  {
+    "path": "src/LightGBM-v4.7.0/.git/modules/external_libs/fast_double_parser/modules/benchmark/dependencies/double-conversion",
+    "before": [
+      "src/LightGBM-v4.7.0/.git/modules/external_libs/fast_double_parser/modules/benchmark/dependencies/double-conversion",
+      "d",
+      4096,
+      4096,
+      4096,
+      1005,
+      7,
+      1790649361494123164,
+      18237341,
+      ""
+    ],
+    "after": [
+      "src/LightGBM-v4.7.0/.git/modules/external_libs/fast_double_parser/modules/benchmark/dependencies/double-conversion",
+      "d",
+      4096,
+      4096,
+      4096,
+      1005,
+      7,
+      1792058626277186832,
+      18237341,
+      ""
+    ]
+  },
+  {
+    "path": "src/LightGBM-v4.7.0/.git/modules/external_libs/fmt",
+    "before": [
+      "src/LightGBM-v4.7.0/.git/modules/external_libs/fmt",
+      "d",
+      4096,
+      4096,
+      4096,
+      1005,
+      7,
+      1790649361504123499,
+      18237137,
+      ""
+    ],
+    "after": [
+      "src/LightGBM-v4.7.0/.git/modules/external_libs/fmt",
+      "d",
+      4096,
+      4096,
+      4096,
+      1005,
+      7,
+      1792058626305187777,
+      18237137,
+      ""
+    ]
+  },
+  {
+    "path": "src/LightGBM-v4.7.0/.git/modules/external_libs/nanoarrow",
+    "before": [
+      "src/LightGBM-v4.7.0/.git/modules/external_libs/nanoarrow",
+      "d",
+      4096,
+      4096,
+      4096,
+      1005,
+      7,
+      1790649361522124102,
+      18237138,
+      ""
+    ],
+    "after": [
+      "src/LightGBM-v4.7.0/.git/modules/external_libs/nanoarrow",
+      "d",
+      4096,
+      4096,
+      4096,
+      1005,
+      7,
+      1792058626360189632,
+      18237138,
+      ""
+    ]
+  },
+  {
+    "path": "src/LightGBM-v4.7.0/.git/modules/include/boost/compute",
+    "before": [
+      "src/LightGBM-v4.7.0/.git/modules/include/boost/compute",
+      "d",
+      4096,
+      4096,
+      4096,
+      1005,
+      7,
+      1790649361377119244,
+      18237029,
+      ""
+    ],
+    "after": [
+      "src/LightGBM-v4.7.0/.git/modules/include/boost/compute",
+      "d",
+      4096,
+      4096,
+      4096,
+      1005,
+      7,
+      1792058625992177218,
+      18237029,
+      ""
+    ]
+  }
+]

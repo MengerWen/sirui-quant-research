@@ -1,0 +1,319 @@
+2026-10-15T18:03:33+08:00
+{"status":"success","type":"folder","lastModified":"2026-07-15T09:28:43.76+08:00","size":0,"key":"/","etag":"d41d8cd98f00b204e9800998ecf8427e","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1,"storageClass":"STANDARD"}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466149528+08:00","size":0,"key":"algobench-benchmark/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.46622847+08:00","size":0,"key":"algobench-zero-pair-final/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466267231+08:00","size":0,"key":"algobench/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466268341+08:00","size":0,"key":"calibration-benchmarks/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466282551+08:00","size":0,"key":"calibration-date-selection/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466283341+08:00","size":0,"key":"code-archives/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466386274+08:00","size":0,"key":"diagnostics/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466388024+08:00","size":0,"key":"doris-adaptive-plan-20261009T0925Z/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466407494+08:00","size":0,"key":"doris-final-plan-20261009T0931Z/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466408264+08:00","size":0,"key":"doris-page-bench-20261009T0910Z/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466419114+08:00","size":0,"key":"doris-page-e2e-20261009T0912Z/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466419724+08:00","size":0,"key":"environment/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466430245+08:00","size":0,"key":"f91-f96-diagnosis-20261008/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466430705+08:00","size":0,"key":"formal-results/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466506626+08:00","size":0,"key":"formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466507926+08:00","size":0,"key":"imported/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466529947+08:00","size":0,"key":"intraday_ml_scheduler_core_canary/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466530277+08:00","size":0,"key":"l2-three-second-gate-audit/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466540357+08:00","size":0,"key":"ml-family-canaries/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466540647+08:00","size":0,"key":"ml-no-rf-all14-posthoc/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466550398+08:00","size":0,"key":"ml-no-rf-contract/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466550758+08:00","size":0,"key":"ml-no-rf-controller-autofix/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466560648+08:00","size":0,"key":"ml-no-rf-controller-v2/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466561008+08:00","size":0,"key":"ml-no-rf-dag-closure/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466580058+08:00","size":0,"key":"ml-no-rf-development/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466580838+08:00","size":0,"key":"ml-no-rf-final-development-only/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466602739+08:00","size":0,"key":"ml-no-rf-formal-input-fix/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466604599+08:00","size":0,"key":"ml-no-rf-formal-input-v10/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466616859+08:00","size":0,"key":"ml-no-rf-formal-input-v11/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466617599+08:00","size":0,"key":"ml-no-rf-formal-input-v12/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.46663366+08:00","size":0,"key":"ml-no-rf-formal-input-v13/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.46663468+08:00","size":0,"key":"ml-no-rf-formal-input-v2/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.4666457+08:00","size":0,"key":"ml-no-rf-formal-input-v3/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.46664601+08:00","size":0,"key":"ml-no-rf-formal-input-v4/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.46665524+08:00","size":0,"key":"ml-no-rf-formal-input-v5/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.46665551+08:00","size":0,"key":"ml-no-rf-formal-input-v6/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.46666802+08:00","size":0,"key":"ml-no-rf-formal-input-v7/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.46666873+08:00","size":0,"key":"ml-no-rf-formal-input-v8/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466690221+08:00","size":0,"key":"ml-no-rf-formal-input-v9/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466691481+08:00","size":0,"key":"ml-no-rf-lifecycle/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466703521+08:00","size":0,"key":"ml-norf-performance-v2/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466703991+08:00","size":0,"key":"ml-resource-calibration-v2/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466717212+08:00","size":0,"key":"ml-rf-screening-contract/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466717642+08:00","size":0,"key":"ml-single-fit-benchmark/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466730612+08:00","size":0,"key":"ml-single-fit-causal/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466730932+08:00","size":0,"key":"ml-single-fit-test/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466745562+08:00","size":0,"key":"new-factor-prescreen-30s-a-20260903-171a471/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466746612+08:00","size":0,"key":"new-factor-prescreen-30s-b-20260903-8a24563/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466759993+08:00","size":0,"key":"new-factor-prescreen-30s-c-20260903-332dbbb/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466760303+08:00","size":0,"key":"new-factor-prescreen-30s-d-20260903-332dbbb/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466771143+08:00","size":0,"key":"new-factor-prescreen-30s-e-20260903-7e9310d/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466771453+08:00","size":0,"key":"new-factor-prescreen-30s-f-20260903-3d6b7e9/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466782533+08:00","size":0,"key":"new-factor-prescreen-30s-g-20260903-3d6b7e9/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466782843+08:00","size":0,"key":"new-factor-prescreen-30s-h-20260903-62e86e3/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466792643+08:00","size":0,"key":"new-factor-prescreen-30s-i-20260903-c7b4dc3/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466792923+08:00","size":0,"key":"new-factor-prescreen-30s-k-20260903-ad33c4b/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466810264+08:00","size":0,"key":"new-factor-prescreen-30s-l-20260903-bb449fb/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466811144+08:00","size":0,"key":"new-factor-prescreen-30s-m-20260903-2c0d02d/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466826154+08:00","size":0,"key":"new-factor-prescreen-30s-n-20260903-ff0b72c/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466827144+08:00","size":0,"key":"new-factor-prescreen-30s-o-20260903-f0510fa/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466839454+08:00","size":0,"key":"new-factor-prescreen-30s-p-20260903-c077b69/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466839764+08:00","size":0,"key":"new-factor-prescreen-30s-q-20260903-c077b69/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466851905+08:00","size":0,"key":"new-factor-prescreen-30s-r-20260903-ba87164/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466852425+08:00","size":0,"key":"new-factor-prescreen-30s-s-20260903-e084277/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466892166+08:00","size":0,"key":"new-factor-prescreen-actual-a-20260903-1b17bc7/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466895976+08:00","size":0,"key":"new-factor-prescreen-c14-capture-20260903-c75702c/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466964797+08:00","size":0,"key":"new-factor-prescreen-cold-20260903-053956-aea0e6c-a/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466965858+08:00","size":0,"key":"new-factor-prescreen-cold-20260903-055500-aea0e6c-b/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466980218+08:00","size":0,"key":"new-factor-prescreen-cold-a-20260903-5312df8/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466981658+08:00","size":0,"key":"new-factor-prescreen-cold-a-20260903-8e18ccd/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466992278+08:00","size":0,"key":"new-factor-prescreen-cold-a-20260903-c0b9299/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.466992938+08:00","size":0,"key":"new-factor-prescreen-cold-a-20260903-cd6ec8a/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467002468+08:00","size":0,"key":"new-factor-prescreen-dev-overlap-20260903-37af27b/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467002828+08:00","size":0,"key":"new-factor-prescreen-dev-profile-20260903-09268a7/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467016099+08:00","size":0,"key":"new-factor-prescreen-dev-profile-20260903-c75702c/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467017619+08:00","size":0,"key":"new-factor-prescreen-dev-profile-20260903-d0c152a/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467034679+08:00","size":0,"key":"new-factor-prescreen-dev-profile-20260903-eb707b1/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467035809+08:00","size":0,"key":"new-factor-prescreen-dev-profile-20260903-f161e04/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467047819+08:00","size":0,"key":"new-factor-prescreen-dev-profile-20260903-f8db0b0/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.46705013+08:00","size":0,"key":"new-factor-prescreen-equivalence-20260903T143726Z-194e93d/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.46706199+08:00","size":0,"key":"new-factor-prescreen-full-history-20260903T143931Z-194e93d/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.46706526+08:00","size":0,"key":"new-factor-prescreen-full-history-20260903T144532Z-f9a76b0/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.46708008+08:00","size":0,"key":"new-factor-prescreen-full-history-20260903T155102Z-e1690b1/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.46708092+08:00","size":0,"key":"new-factor-prescreen-full-history-20260903T190801Z-fbccbd5/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467094101+08:00","size":0,"key":"new-factor-prescreen-full-history-20260903T191135Z-080e910/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467094681+08:00","size":0,"key":"new-factor-prescreen-geometry-diag-20260903-8cbc2a9-b/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467107301+08:00","size":0,"key":"new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467107581+08:00","size":0,"key":"new-factor-prescreen-geometry-diag-20260903-8cbc2a9/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467117121+08:00","size":0,"key":"new-factor-prescreen-profile-20260902-222841-1626186/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467117651+08:00","size":0,"key":"new-factor-prescreen-profile-20260902-232032-a15961e/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467127281+08:00","size":0,"key":"new-factor-prescreen-profile-20260902-234401-ceebd91/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467127531+08:00","size":0,"key":"new-factor-prescreen-profile-20260903-004632-272879b/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467141362+08:00","size":0,"key":"new-factor-prescreen-profile-20260903-004749-272879b/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467142622+08:00","size":0,"key":"new-factor-prescreen-profile-20260903-005617-b96b239/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467172983+08:00","size":0,"key":"new-factor-prescreen-profile-20260903-010631-3852e81/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467174273+08:00","size":0,"key":"new-factor-prescreen-profile-20260903-030608-1c80c47/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467191123+08:00","size":0,"key":"new-factor-prescreen-profile-20260903-111200-658dec2/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467192413+08:00","size":0,"key":"new-factor-prescreen-profile-20260903-111446-658dec2-warm/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467208093+08:00","size":0,"key":"new-factor-prescreen-profile-20260903-112928-939e385/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467208853+08:00","size":0,"key":"new-factor-prescreen-profile-20260903-1639aee/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467230814+08:00","size":0,"key":"new-factor-prescreen-profile-20260903-1eb6827/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467235194+08:00","size":0,"key":"new-factor-prescreen-profile-20260903-2b05f40/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467269575+08:00","size":0,"key":"new-factor-prescreen-profile-20260903-5675232/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467270795+08:00","size":0,"key":"new-factor-prescreen-profile-20260903-c5337ba/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467284305+08:00","size":0,"key":"new-factor-prescreen-research-profile-20260903-1028c0c/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467284855+08:00","size":0,"key":"new-factor-prescreen-research-profile-20260903-2b05f40/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467301476+08:00","size":0,"key":"new-factor-prescreen-research-profile-20260903-e0c7717/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467302216+08:00","size":0,"key":"new-factor-query-pyarrow-20260903-3d6b7e9/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467337046+08:00","size":0,"key":"old-factor-bank/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467338036+08:00","size":0,"key":"old-factor-sse-visibility-20261007/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467352457+08:00","size":0,"key":"open3m-all-order-count-comparison/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467352977+08:00","size":0,"key":"open3m-continuous-feasibility/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467365897+08:00","size":0,"key":"open3m-directional/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467366747+08:00","size":0,"key":"open3m-factor-structure/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467379687+08:00","size":0,"key":"open3m-fixed-history/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467379997+08:00","size":0,"key":"open3m-interday-count-comparison/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467392958+08:00","size":0,"key":"open3m-interval-extension/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467394208+08:00","size":0,"key":"open5m-calibration/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467406258+08:00","size":0,"key":"open5m-cancel-lag-reference/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467407008+08:00","size":0,"key":"open5m-cancel-lag/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467420278+08:00","size":0,"key":"open5m-frozen/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467420628+08:00","size":0,"key":"open5m-ml-smoke-runtime/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467431139+08:00","size":0,"key":"open5m-ml/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467431859+08:00","size":0,"key":"open5m-readiness/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467450149+08:00","size":0,"key":"open5m_count_proxy_bank/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467452489+08:00","size":0,"key":"open5m_factor_contribution/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.46750239+08:00","size":0,"key":"open5m_l3_audit/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467505781+08:00","size":0,"key":"profile-prescreen-300274-79f6131-2/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467526891+08:00","size":0,"key":"profile-prescreen-300274-79f6131-warm/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467537571+08:00","size":0,"key":"profile-prescreen-300274-79f6131/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467556832+08:00","size":0,"key":"profile-prescreen-300274-ad33c4b-warm/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467557322+08:00","size":0,"key":"profile-prescreen-300274-ad33c4b/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467569152+08:00","size":0,"key":"sse-adapter-roundtrip-20261008/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467569512+08:00","size":0,"key":"sse-clock-runtime-20261010/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467586662+08:00","size":0,"key":"sse-clock-sequence-20261010/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467588713+08:00","size":0,"key":"sse-clock-v2-seal-20261010/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467618923+08:00","size":0,"key":"sse-clock-validation-20261010/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467620743+08:00","size":0,"key":"sse-fintechhi-20260923-001/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467637784+08:00","size":0,"key":"sse-formal-reference-20261010/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467638724+08:00","size":0,"key":"sse-hidden-remainder-20261008/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467650544+08:00","size":0,"key":"sse-old-bank-engineering-20261009/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467650904+08:00","size":0,"key":"sse-opening-gap-clock-20261010/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467664554+08:00","size":0,"key":"sse-origin-review-20260929-001/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467664864+08:00","size":0,"key":"sse-origin-review-20260929-002/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467683455+08:00","size":0,"key":"sse-origin-review-20260929-003/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467685195+08:00","size":0,"key":"sse-origin-review-20260929-004/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467700205+08:00","size":0,"key":"sse-origin-review-20260929-005/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467704355+08:00","size":0,"key":"sse-origin-review-20260929-006/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467716616+08:00","size":0,"key":"sse-origin-review-20260929-007/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467716926+08:00","size":0,"key":"sse-origin-review-20260929-008/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467729236+08:00","size":0,"key":"sse-origin-review-20260929-009/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467729646+08:00","size":0,"key":"sse-origin-review-20260929-010/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467743286+08:00","size":0,"key":"sse-origin-review-20260929-011/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467744476+08:00","size":0,"key":"sse-origin-review-20260929-012/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467767847+08:00","size":0,"key":"sse-origin-review-20260929-013/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467769397+08:00","size":0,"key":"sse-origin-review-20260929-013b/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467802938+08:00","size":0,"key":"sse-origin-review-20260929-014/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467807478+08:00","size":0,"key":"sse-origin-review-20260929-015/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467824498+08:00","size":0,"key":"sse-origin-review-20260929-016/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467825458+08:00","size":0,"key":"sse-origin-review-20260929-017/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467853019+08:00","size":0,"key":"sse-origin-review-20260929-018/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467853719+08:00","size":0,"key":"sse-origin-review-20260929-018b/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467868409+08:00","size":0,"key":"sse-origin-review-20260929-019/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467869409+08:00","size":0,"key":"sse-origin-review-20260929-020/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.46789763+08:00","size":0,"key":"sse-origin-review-20260929-warm/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.46789935+08:00","size":0,"key":"sse-origin-review-20261007-021/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467921841+08:00","size":0,"key":"sse-original-v2-20261013/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467923231+08:00","size":0,"key":"sse-pure-t-quantity-20260923-001/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467944471+08:00","size":0,"key":"sse-pure-t-quantity-20260923-002/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467945331+08:00","size":0,"key":"sse-pure-t-quantity-20260923-003/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467956341+08:00","size":0,"key":"sse-pure-t-quantity-20260923-004/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467957081+08:00","size":0,"key":"sse-reconstructed-seq-20261010/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467967082+08:00","size":0,"key":"sse-reconstruction-20260923-001/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467967332+08:00","size":0,"key":"sse-reconstruction-20260923-002/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467982672+08:00","size":0,"key":"sse-reconstruction-20260923-003/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.467984522+08:00","size":0,"key":"sse-reconstruction-20260923-004/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.468010893+08:00","size":0,"key":"sse-sequence-audit-20261015/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.468011813+08:00","size":0,"key":"sse-sequence-map-20261010/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.468025693+08:00","size":0,"key":"sse-stage1-20261011/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.468026503+08:00","size":0,"key":"storage-cleanup-audit-20260902T030729Z/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.468041103+08:00","size":0,"key":"storage-cleanup/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.468041393+08:00","size":0,"key":"system-disk-archive/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.468052664+08:00","size":0,"key":"szse-old-bank-invariance-20261010/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.468053234+08:00","size":0,"key":"trading-window-freeze-20261009T120200Z/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.468066874+08:00","size":0,"key":"trading-window-hardening-20261009T132300Z/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.468068704+08:00","size":0,"key":"trading-window-hardening-20261009T132700Z/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.468085804+08:00","size":0,"key":"trading-window-hardening-20261009T132900Z/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.468087035+08:00","size":0,"key":"trading-window-hardening-20261009T133400Z/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.468102355+08:00","size":0,"key":"trading-window-hardening-20261009T134500Z/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:42.468102875+08:00","size":0,"key":"trading-window-hardening-20261009T135300Z/","etag":"","url":"http://127.0.0.1:9000/wenjie/outputs/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-07-17T17:37:19.352+08:00","size":0,"key":"/","etag":"d41d8cd98f00b204e9800998ecf8427e","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1,"storageClass":"STANDARD"}
+{"status":"success","type":"file","lastModified":"2026-08-29T16:48:56.567+08:00","size":129,"key":".last_contribution_run_root","etag":"e02a6efae2b2237464a46142fde68a11","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1,"storageClass":"STANDARD"}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796123872+08:00","size":0,"key":".locks/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796225965+08:00","size":0,"key":"calibration-benchmarks/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796227405+08:00","size":0,"key":"calibration-date-selection/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796249675+08:00","size":0,"key":"formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796251025+08:00","size":0,"key":"guard-tmp/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796263416+08:00","size":0,"key":"l2-three-second-gate-audit/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796264406+08:00","size":0,"key":"locks/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796280286+08:00","size":0,"key":"ml-causal-328-20260921-r01-train/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796281486+08:00","size":0,"key":"ml-causal-328-20260921-r02-train/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796293866+08:00","size":0,"key":"ml-causal-328-20260921-r03-test/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796294776+08:00","size":0,"key":"ml-causal-328-20260921-r03-train/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796305187+08:00","size":0,"key":"ml-no-rf-formal-input-v13/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796310207+08:00","size":0,"key":"ml-no-rf-lifecycle/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796326537+08:00","size":0,"key":"mlnorf_devonly_final_20260819T145038Z_8056b592/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796327937+08:00","size":0,"key":"mlnorf_devonly_final_20260819T145603Z_79a8457b/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796344378+08:00","size":0,"key":"mlnorf_devonly_final_20260819T150011Z_4ca864b4/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796345618+08:00","size":0,"key":"mlnorf_devonly_final_20260819T150439Z_8f05440d/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796357768+08:00","size":0,"key":"mlnorf_devonly_final_20260819T150636Z_0117ae9a/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796358098+08:00","size":0,"key":"new-factor-prescreen-30s-a-20260903-171a471/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796367948+08:00","size":0,"key":"new-factor-prescreen-30s-d-20260903-332dbbb/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796368208+08:00","size":0,"key":"new-factor-prescreen-30s-e-20260903-7e9310d/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796381798+08:00","size":0,"key":"new-factor-prescreen-30s-g-20260903-3d6b7e9/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796382338+08:00","size":0,"key":"new-factor-prescreen-30s-i-20260903-c7b4dc3/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796410879+08:00","size":0,"key":"new-factor-prescreen-30s-k-20260903-ad33c4b/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796414239+08:00","size":0,"key":"new-factor-prescreen-30s-l-20260903-bb449fb/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796503461+08:00","size":0,"key":"new-factor-prescreen-30s-m-20260903-2c0d02d/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796504611+08:00","size":0,"key":"new-factor-prescreen-30s-n-20260903-ff0b72c/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796518752+08:00","size":0,"key":"new-factor-prescreen-30s-o-20260903-f0510fa/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796519182+08:00","size":0,"key":"new-factor-prescreen-30s-q-20260903-c077b69/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796529582+08:00","size":0,"key":"new-factor-prescreen-30s-r-20260903-ba87164/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796529862+08:00","size":0,"key":"new-factor-prescreen-30s-s-20260903-e084277/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796540042+08:00","size":0,"key":"new-factor-prescreen-actual-a-20260903-1b17bc7/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796540652+08:00","size":0,"key":"new-factor-prescreen-cold-a-20260903-5312df8/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796559573+08:00","size":0,"key":"new-factor-prescreen-cold-a-20260903-8e18ccd/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796562103+08:00","size":0,"key":"new-factor-prescreen-dev-overlap-20260903-37af27b/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796649545+08:00","size":0,"key":"new-factor-prescreen-full-history-20260903T143931Z-194e93d/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796650445+08:00","size":0,"key":"new-factor-prescreen-full-history-20260903T144532Z-f9a76b0/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796666565+08:00","size":0,"key":"new-factor-prescreen-full-history-20260903T155102Z-e1690b1/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796667515+08:00","size":0,"key":"new-factor-prescreen-full-history-20260903T190801Z-fbccbd5/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796680286+08:00","size":0,"key":"new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796681126+08:00","size":0,"key":"old-factor-bank/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796693266+08:00","size":0,"key":"old-factor-sse-visibility-20261007/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796693826+08:00","size":0,"key":"open5m-cancel-lag/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796711036+08:00","size":0,"key":"open5m_factor_contribution_smoke/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796711666+08:00","size":0,"key":"open5m_l3_audit/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+{"status":"success","type":"folder","lastModified":"2026-10-15T18:03:45.796726327+08:00","size":0,"key":"sse-adapter-roundtrip-20261008/","etag":"","url":"http://127.0.0.1:9000/wenjie/scratch/sirui/","versionOrdinal":1}
+10472 /home/wenjie/.vscode-server/data/CachedExtensionVSIXs/.trash/openai.codex-audio-26.1007.21434.sigzip
+1150620 /home/wenjie/.vscode-server/data/CachedExtensionVSIXs/.trash/openai.chatgpt-26.1007.21434-linux-x64.sigzip
+-rwxrwxr-x 1 wenjie wenjie 34919648 Sep 25 15:02 /home/wenjie/.vscode-server/code-04c0d99f4fb0d8afe6ce4f0c58e31e183ac3e4b1
+-rwxrwxr-x 1 wenjie wenjie 34915552 Oct  6 16:33 /home/wenjie/.vscode-server/code-2a59476c9bfcb90b3ddc372c36762471b7dfad1c
+-rwxrwxr-x 1 wenjie wenjie 33936608 Aug 12 06:25 /home/wenjie/.vscode-server/code-a5b500951314efd502d07465bd138dfbd714a960
+#!/usr/bin/env bash
+
+# Non-secret server settings. Source this file before running project commands.
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+export SIRUI_REPO_ROOT="${SIRUI_REPO_ROOT:-$(cd -- "${SCRIPT_DIR}/.." && pwd -P)}"
+export SIRUI_DB_LOGIN_PATH="${SIRUI_DB_LOGIN_PATH:-l2}"
+export SIRUI_DB_NAME="${SIRUI_DB_NAME:-l2}"
+export SIRUI_L1_DB_NAME="${SIRUI_L1_DB_NAME:-l1}"
+export SIRUI_OUTPUT_ROOT="${SIRUI_OUTPUT_ROOT:-${HOME}/hdd-store/outputs/sirui}"
+# The server default is the user's writable hdd-store namespace.  Do not
+# substitute protected host mounts here; storage placement is an operator policy.
+export SIRUI_SCRATCH_ROOT="${SIRUI_SCRATCH_ROOT:-${HOME}/hdd-store/scratch/sirui}"
+export SIRUI_DERIVED_SCRATCH_ROOT="${SIRUI_DERIVED_SCRATCH_ROOT:-${SIRUI_SCRATCH_ROOT}/formal-derived}"
+export SIRUI_CPU_QUOTA="${SIRUI_CPU_QUOTA:-16}"
+export SIRUI_EXTRACT_WORKERS="${SIRUI_EXTRACT_WORKERS:-2}"
+export SIRUI_COMPUTE_WORKERS="${SIRUI_COMPUTE_WORKERS:-16}"
+export SIRUI_COMPUTE_QUEUE_DEPTH="${SIRUI_COMPUTE_QUEUE_DEPTH:-32}"
+export SIRUI_PARSER_THREADS_PER_STREAM="${SIRUI_PARSER_THREADS_PER_STREAM:-4}"
+export SIRUI_MATERIALIZED_DAY_LIMIT="${SIRUI_MATERIALIZED_DAY_LIMIT:-2}"
+export SIRUI_WORKER_INTERNAL_THREADS="${SIRUI_WORKER_INTERNAL_THREADS:-1}"
+export OMP_NUM_THREADS="$SIRUI_WORKER_INTERNAL_THREADS"
+export OPENBLAS_NUM_THREADS="$SIRUI_WORKER_INTERNAL_THREADS"
+export MKL_NUM_THREADS="$SIRUI_WORKER_INTERNAL_THREADS"
+export NUMEXPR_NUM_THREADS="$SIRUI_WORKER_INTERNAL_THREADS"
+export VECLIB_MAXIMUM_THREADS="$SIRUI_WORKER_INTERNAL_THREADS"
+export BLIS_NUM_THREADS="$SIRUI_WORKER_INTERNAL_THREADS"
+# Must equal this user's memory.high (the effective throttling line), not memory.max.
+export SIRUI_MEM_QUOTA_GIB="${SIRUI_MEM_QUOTA_GIB:-120}"
+
+# Keep package caches separate from research scratch data.
+export PATH="${HOME}/.local/bin:${PATH}"
+export UV_CACHE_DIR="${UV_CACHE_DIR:-${HOME}/.cache/uv}"
+export UV_LINK_MODE="${UV_LINK_MODE:-copy}"
+export SIRUI_PIP_INDEX_URL="${SIRUI_PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}"
+
+if [[ -z "${SIRUI_VENV+x}" ]]; then
+  SIRUI_VENV="${HOME}/hdd-store/.venvs/sirui"
+fi
+export SIRUI_VENV
+if [[ -f "${SIRUI_VENV}/bin/activate" ]]; then
+  # shellcheck disable=SC1090
+  source "${SIRUI_VENV}/bin/activate"
+fi
+ m external_libs/compute
+ m external_libs/eigen
+ m external_libs/fast_double_parser
+ m external_libs/fmt
+ m external_libs/nanoarrow
+?? build-cuda-v2/
+
+Dynamic section at offset 0x11157a0 contains 32 entries:
+  Tag        Type                         Name/Value
+ 0x0000000000000001 (NEEDED)             Shared library: [libnccl.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgomp.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]
+ 0x000000000000000e (SONAME)             Library soname: [lib_lightgbm.so]
+ 0x000000000000001d (RUNPATH)            Library runpath: [/home/wenjie/src/nccl-local/lib:]
+ 0x000000000000000c (INIT)               0x1c9000
+ 0x000000000000000d (FINI)               0xbc0314
+ 0x0000000000000019 (INIT_ARRAY)         0x1106000
+ 0x000000000000001b (INIT_ARRAYSZ)       632 (bytes)
+ 0x000000000000001a (FINI_ARRAY)         0x1106278
+ 0x000000000000001c (FINI_ARRAYSZ)       16 (bytes)
+ 0x000000006ffffef5 (GNU_HASH)           0x298
+ 0x0000000000000005 (STRTAB)             0x48650
+ 0x0000000000000006 (SYMTAB)             0x12c38
+ 0x000000000000000a (STRSZ)              1295515 (bytes)
+ 0x000000000000000b (SYMENT)             24 (bytes)
+ 0x0000000000000003 (PLTGOT)             0x1118fe8
+ 0x0000000000000002 (PLTRELSZ)           71088 (bytes)

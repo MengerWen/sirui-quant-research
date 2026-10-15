@@ -1,0 +1,21 @@
+From github.com:MengerWen/sirui-quant-research
+ * branch              main       -> FETCH_HEAD
+   bc61e3c3..7d03aaa3  main       -> origin/main
+Updating bc61e3c3..7d03aaa3
+Fast-forward
+ scripts/cleanup_wenjie_ide_storage.py            | 13 ++++++++++---
+ scripts/tests/test_cleanup_wenjie_ide_storage.py |  7 +++++++
+ 2 files changed, 17 insertions(+), 3 deletions(-)
+test_archive_checks_actual_member_hash (test_cleanup_wenjie_ide_storage.CleanupTests.test_archive_checks_actual_member_hash) ... ok
+test_changed_target_is_preserved (test_cleanup_wenjie_ide_storage.CleanupTests.test_changed_target_is_preserved) ... ok
+test_cli_version_preserves_existing_user_state (test_cleanup_wenjie_ide_storage.CleanupTests.test_cli_version_preserves_existing_user_state) ... ok
+test_content_change_detected_with_size_and_mtime_preserved (test_cleanup_wenjie_ide_storage.CleanupTests.test_content_change_detected_with_size_and_mtime_preserved) ... ok
+test_symlink_target_and_neighbor_survive_native_removal (test_cleanup_wenjie_ide_storage.CleanupTests.test_symlink_target_and_neighbor_survive_native_removal) ... ok
+test_unapproved_plan_stops_before_deletion (test_cleanup_wenjie_ide_storage.CleanupTests.test_unapproved_plan_stops_before_deletion) ... ok
+test_vsix_allows_only_installer_package_metadata (test_cleanup_wenjie_ide_storage.CleanupTests.test_vsix_allows_only_installer_package_metadata) ... ok
+test_vsix_rejects_traversal (test_cleanup_wenjie_ide_storage.CleanupTests.test_vsix_rejects_traversal) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.306s
+
+OK

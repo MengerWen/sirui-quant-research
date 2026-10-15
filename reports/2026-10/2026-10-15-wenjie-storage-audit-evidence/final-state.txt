@@ -1,0 +1,39 @@
+2026-10-15T18:06:12+08:00
+quota: Cannot stat() mounted device tmpfs: No such file or directory
+quota: Cannot stat() mounted device tmpfs: No such file or directory
+uid=1005(wenjie) gid=1006(wenjie) groups=1006(wenjie)
+Disk quotas for user wenjie (uid 1005): 
+     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace
+      /dev/sdi2 9122848  10000000 10000000          142938       0       0        
+Filesystem     Type              1B-blocks         Used         Available Use% Mounted on
+/dev/sdi2      ext4           469771632640 143974223872      301859102720  33% /
+tmpfs          tmpfs          403259772928  27985571840      375274201088   7% /tmp
+s3fs           fuse.s3fs 72057594021150720            0 72057594021150720   0% /home/wenjie/hdd-store
+32732320 63936 512 1005 17578352
+    PID    PPID ELAPSED %CPU COMMAND
+1171539       1 5022579  0.0 code-a5b5009513
+  77858       1 7866000  0.0 code-125df4672b
+  77727       1 7866000  0.0 systemd
+1982990   77727 7843353  0.0 dbus-daemon
+  77729   77727 7866000  0.0 (sd-pam)
+ 735714  735549       0  0.0 sshd-session
+ 735747  735714       0  0.0 bash
+ 735785  735747       0  0.0 ps
+761d7cc9504096cc9096a5ece7f690ac5fea6461
+main
+worktree /home/wenjie/src/sirui-quant-research
+HEAD 761d7cc9504096cc9096a5ece7f690ac5fea6461
+branch refs/heads/main
+
+worktree /home/wenjie/.gitdirs/sirui-quant-research.git
+HEAD 7cde26b8e664e3688a8513187050703fda7c1f8b
+detached
+
+worktree /home/wenjie/hdd-store/sirui-quant-research-a4f9d35
+HEAD 5773c79291cc8fe4f352ce0f173d856e8e44a43b
+detached
+
+worktree /home/wenjie/hdd-store/sirui-quant-research-zero-pair
+HEAD 0c3ca6efa0f3102e121dc17972b991cfce09fa59
+detached
+

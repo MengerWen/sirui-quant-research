@@ -1,0 +1,65 @@
+[
+  {
+    "path": "/home/wenjie/.vscode-server/cli/servers/Stable-07f806f999227108933c2e30515b26eecc1fda74",
+    "allocated_bytes": 670715904,
+    "entries": 4239,
+    "files": 3568,
+    "latest_mtime": "2026-09-30T15:09:28.273671+00:00",
+    "foreign_owner": 0,
+    "hardlinks": 0
+  },
+  {
+    "path": "/home/wenjie/.vscode-server/cli/servers/Stable-2a59476c9bfcb90b3ddc372c36762471b7dfad1c",
+    "allocated_bytes": 702832640,
+    "entries": 4288,
+    "files": 3611,
+    "latest_mtime": "2026-10-10T09:40:13.331522+00:00",
+    "foreign_owner": 0,
+    "hardlinks": 0
+  },
+  {
+    "path": "/home/wenjie/.vscode-server/cli/servers/Stable-7baac39ec3ca969dab74ac12c097f6a486e46593",
+    "allocated_bytes": 702853120,
+    "entries": 4286,
+    "files": 3609,
+    "latest_mtime": "2026-10-13T18:59:51.486592+00:00",
+    "foreign_owner": 0,
+    "hardlinks": 0
+  },
+  {
+    "path": "/home/wenjie/.vscode-server/extensions/openai.chatgpt-26.1002.51308-linux-x64",
+    "allocated_bytes": 1017167872,
+    "entries": 19537,
+    "files": 19426,
+    "latest_mtime": "2026-10-07T14:27:46.317898+00:00",
+    "foreign_owner": 0,
+    "hardlinks": 0
+  },
+  {
+    "path": "/home/wenjie/.vscode-server/extensions/openai.codex-audio-26.1002.51308",
+    "allocated_bytes": 4722688,
+    "entries": 38,
+    "files": 23,
+    "latest_mtime": "2026-10-07T14:04:45.585770+00:00",
+    "foreign_owner": 0,
+    "hardlinks": 0
+  },
+  {
+    "path": "/home/wenjie/.vscode-server/data/CachedExtensionVSIXs/openai.chatgpt-26.1007.21434-linux-x64",
+    "allocated_bytes": 370057216,
+    "entries": 1,
+    "files": 1,
+    "latest_mtime": "2026-10-10T09:40:05.453259+00:00",
+    "foreign_owner": 0,
+    "hardlinks": 0
+  },
+  {
+    "path": "/home/wenjie/.vscode-server/data/CachedExtensionVSIXs/openai.codex-audio-26.1007.21434",
+    "allocated_bytes": 1847296,
+    "entries": 1,
+    "files": 1,
+    "latest_mtime": "2026-10-10T09:37:02.571143+00:00",
+    "foreign_owner": 0,
+    "hardlinks": 0
+  }
+]

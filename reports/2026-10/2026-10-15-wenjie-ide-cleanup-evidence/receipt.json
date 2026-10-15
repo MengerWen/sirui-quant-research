@@ -1,0 +1,46 @@
+{
+  "started_utc": "2026-10-15T10:24:29.379538+00:00",
+  "complete": true,
+  "removed": [
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-07f806f999227108933c2e30515b26eecc1fda74",
+      "allocated_bytes": 670715904
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-2a59476c9bfcb90b3ddc372c36762471b7dfad1c",
+      "allocated_bytes": 702832640
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-7baac39ec3ca969dab74ac12c097f6a486e46593",
+      "allocated_bytes": 702853120
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/extensions/openai.chatgpt-26.1002.51308-linux-x64",
+      "allocated_bytes": 1017167872
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/extensions/openai.codex-audio-26.1002.51308",
+      "allocated_bytes": 4722688
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/data/CachedExtensionVSIXs/openai.chatgpt-26.1007.21434-linux-x64",
+      "allocated_bytes": 370057216
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/data/CachedExtensionVSIXs/openai.codex-audio-26.1007.21434",
+      "allocated_bytes": 1847296
+    }
+  ],
+  "quota_before": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 9123220  10000000 10000000          142994       0       0",
+  "plan_sha256": "6843286b7a0f3e3a0244288ee3a2b0623b907ff7fe3fc11c3820f6ddb5ca40a4",
+  "repository_revision": "7d03aaa3a347c9dc12a5b09f288fec9f64ab4328",
+  "protected_unchanged": true,
+  "readiness": {
+    "/home/wenjie/.vscode-server/cli/servers/Stable-6d62b1d5dace93a33b3a6d3eca1317bd5e15bcb1": "v24.21.0",
+    "/home/wenjie/.vscode-server/cli/servers/Stable-16507d91be0dc1ce4f94c04d4d0430210b8685d9": "v24.21.0",
+    "codex": "codex-cli 0.162.0-alpha.17.2"
+  },
+  "finished_utc": "2026-10-15T10:24:46.042122+00:00",
+  "quota_after": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 5734356  10000000 10000000          110604       0       0",
+  "removed_allocated_bytes": 3470196736
+}
