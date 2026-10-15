@@ -1,0 +1,823 @@
+{
+  "schema": "wangly-s3-cleanup-v1",
+  "bucket": "wangly",
+  "allowed_prefixes": [
+    "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/"
+  ],
+  "max_delete_bytes": 761965316,
+  "entries": [
+    {
+      "target": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_parallel/tables/stock_errors.csv",
+        "bytes": 92992644,
+        "etag": "\"7fb29f088ff5ea6b5dae1629505ddbeb-8\"",
+        "modified": "Thu, 08 Oct 2026 17:49:22 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "retained_source": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/stock_errors.csv",
+        "bytes": 92992644,
+        "etag": "\"7fb29f088ff5ea6b5dae1629505ddbeb-8\"",
+        "modified": "Thu, 08 Oct 2026 17:57:52 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "classification": "duplicate",
+      "reason": "Accepted two-day CSV duplicates a retained canary export",
+      "proof": {
+        "controls": {
+          "RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/RESULT.json",
+              "bytes": 87607,
+              "etag": "\"9c5b5d31c2dd52ec34c021ca059ab9fd\"",
+              "modified": "Fri, 09 Oct 2026 11:56:59 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "b23d957b53f2d5c23b7a53bf3042dbfd4f3140e0754a3081dc64d116db4c678c"
+          },
+          "SEALED.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/SEALED.json",
+              "bytes": 1301,
+              "etag": "\"8f5161ad4aa0491e0d8da8da4b53a62b\"",
+              "modified": "Fri, 09 Oct 2026 12:05:21 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "db2aef683474eef7f82a59d9820884798de7570860ee9166b7cfe52b4d8ec72e"
+          },
+          "performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json",
+              "bytes": 3694,
+              "etag": "\"37fb4fafcaa0fe85fc08d3618cb229b2\"",
+              "modified": "Fri, 09 Oct 2026 11:02:43 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "4a8c4748335967fc75a5136721b9858498e7075ba3d2b15ec3992d2581e2a6e2"
+          }
+        },
+        "restore": "Copy retained bytes to original target and verify receipt SHA before strict historical verification"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_parallel/tables/cell_support.csv",
+        "bytes": 15859544,
+        "etag": "\"057f8207c6b9a7272a93d4855b7ada53-1\"",
+        "modified": "Thu, 08 Oct 2026 17:49:26 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "retained_source": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/cell_support.csv",
+        "bytes": 15859544,
+        "etag": "\"057f8207c6b9a7272a93d4855b7ada53-1\"",
+        "modified": "Thu, 08 Oct 2026 17:57:57 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "classification": "duplicate",
+      "reason": "Accepted two-day CSV duplicates a retained canary export",
+      "proof": {
+        "controls": {
+          "RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/RESULT.json",
+              "bytes": 87607,
+              "etag": "\"9c5b5d31c2dd52ec34c021ca059ab9fd\"",
+              "modified": "Fri, 09 Oct 2026 11:56:59 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "b23d957b53f2d5c23b7a53bf3042dbfd4f3140e0754a3081dc64d116db4c678c"
+          },
+          "SEALED.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/SEALED.json",
+              "bytes": 1301,
+              "etag": "\"8f5161ad4aa0491e0d8da8da4b53a62b\"",
+              "modified": "Fri, 09 Oct 2026 12:05:21 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "db2aef683474eef7f82a59d9820884798de7570860ee9166b7cfe52b4d8ec72e"
+          },
+          "performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json",
+              "bytes": 3694,
+              "etag": "\"37fb4fafcaa0fe85fc08d3618cb229b2\"",
+              "modified": "Fri, 09 Oct 2026 11:02:43 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "4a8c4748335967fc75a5136721b9858498e7075ba3d2b15ec3992d2581e2a6e2"
+          }
+        },
+        "restore": "Copy retained bytes to original target and verify receipt SHA before strict historical verification"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/reference/tables/stock_errors.csv",
+        "bytes": 92992644,
+        "etag": "\"7fb29f088ff5ea6b5dae1629505ddbeb-8\"",
+        "modified": "Fri, 09 Oct 2026 11:01:36 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "retained_source": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/stock_errors.csv",
+        "bytes": 92992644,
+        "etag": "\"7fb29f088ff5ea6b5dae1629505ddbeb-8\"",
+        "modified": "Thu, 08 Oct 2026 17:57:52 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "classification": "duplicate",
+      "reason": "Accepted two-day CSV duplicates a retained canary export",
+      "proof": {
+        "controls": {
+          "RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/RESULT.json",
+              "bytes": 87607,
+              "etag": "\"9c5b5d31c2dd52ec34c021ca059ab9fd\"",
+              "modified": "Fri, 09 Oct 2026 11:56:59 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "b23d957b53f2d5c23b7a53bf3042dbfd4f3140e0754a3081dc64d116db4c678c"
+          },
+          "SEALED.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/SEALED.json",
+              "bytes": 1301,
+              "etag": "\"8f5161ad4aa0491e0d8da8da4b53a62b\"",
+              "modified": "Fri, 09 Oct 2026 12:05:21 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "db2aef683474eef7f82a59d9820884798de7570860ee9166b7cfe52b4d8ec72e"
+          },
+          "performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json",
+              "bytes": 3694,
+              "etag": "\"37fb4fafcaa0fe85fc08d3618cb229b2\"",
+              "modified": "Fri, 09 Oct 2026 11:02:43 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "4a8c4748335967fc75a5136721b9858498e7075ba3d2b15ec3992d2581e2a6e2"
+          }
+        },
+        "restore": "Copy retained bytes to original target and verify receipt SHA before strict historical verification"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/reference/tables/cell_support.csv",
+        "bytes": 15859544,
+        "etag": "\"057f8207c6b9a7272a93d4855b7ada53-1\"",
+        "modified": "Fri, 09 Oct 2026 11:01:38 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "retained_source": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/cell_support.csv",
+        "bytes": 15859544,
+        "etag": "\"057f8207c6b9a7272a93d4855b7ada53-1\"",
+        "modified": "Thu, 08 Oct 2026 17:57:57 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "classification": "duplicate",
+      "reason": "Accepted two-day CSV duplicates a retained canary export",
+      "proof": {
+        "controls": {
+          "RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/RESULT.json",
+              "bytes": 87607,
+              "etag": "\"9c5b5d31c2dd52ec34c021ca059ab9fd\"",
+              "modified": "Fri, 09 Oct 2026 11:56:59 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "b23d957b53f2d5c23b7a53bf3042dbfd4f3140e0754a3081dc64d116db4c678c"
+          },
+          "SEALED.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/SEALED.json",
+              "bytes": 1301,
+              "etag": "\"8f5161ad4aa0491e0d8da8da4b53a62b\"",
+              "modified": "Fri, 09 Oct 2026 12:05:21 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "db2aef683474eef7f82a59d9820884798de7570860ee9166b7cfe52b4d8ec72e"
+          },
+          "performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json",
+              "bytes": 3694,
+              "etag": "\"37fb4fafcaa0fe85fc08d3618cb229b2\"",
+              "modified": "Fri, 09 Oct 2026 11:02:43 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "4a8c4748335967fc75a5136721b9858498e7075ba3d2b15ec3992d2581e2a6e2"
+          }
+        },
+        "restore": "Copy retained bytes to original target and verify receipt SHA before strict historical verification"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/optimized/tables/stock_errors.csv",
+        "bytes": 92992644,
+        "etag": "\"7fb29f088ff5ea6b5dae1629505ddbeb-8\"",
+        "modified": "Fri, 09 Oct 2026 11:02:33 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "retained_source": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/stock_errors.csv",
+        "bytes": 92992644,
+        "etag": "\"7fb29f088ff5ea6b5dae1629505ddbeb-8\"",
+        "modified": "Thu, 08 Oct 2026 17:57:52 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "classification": "duplicate",
+      "reason": "Accepted two-day CSV duplicates a retained canary export",
+      "proof": {
+        "controls": {
+          "RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/RESULT.json",
+              "bytes": 87607,
+              "etag": "\"9c5b5d31c2dd52ec34c021ca059ab9fd\"",
+              "modified": "Fri, 09 Oct 2026 11:56:59 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "b23d957b53f2d5c23b7a53bf3042dbfd4f3140e0754a3081dc64d116db4c678c"
+          },
+          "SEALED.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/SEALED.json",
+              "bytes": 1301,
+              "etag": "\"8f5161ad4aa0491e0d8da8da4b53a62b\"",
+              "modified": "Fri, 09 Oct 2026 12:05:21 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "db2aef683474eef7f82a59d9820884798de7570860ee9166b7cfe52b4d8ec72e"
+          },
+          "performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json",
+              "bytes": 3694,
+              "etag": "\"37fb4fafcaa0fe85fc08d3618cb229b2\"",
+              "modified": "Fri, 09 Oct 2026 11:02:43 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "4a8c4748335967fc75a5136721b9858498e7075ba3d2b15ec3992d2581e2a6e2"
+          }
+        },
+        "restore": "Copy retained bytes to original target and verify receipt SHA before strict historical verification"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/optimized/tables/cell_support.csv",
+        "bytes": 15859544,
+        "etag": "\"057f8207c6b9a7272a93d4855b7ada53-1\"",
+        "modified": "Fri, 09 Oct 2026 11:02:37 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "retained_source": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/cell_support.csv",
+        "bytes": 15859544,
+        "etag": "\"057f8207c6b9a7272a93d4855b7ada53-1\"",
+        "modified": "Thu, 08 Oct 2026 17:57:57 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "classification": "duplicate",
+      "reason": "Accepted two-day CSV duplicates a retained canary export",
+      "proof": {
+        "controls": {
+          "RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/RESULT.json",
+              "bytes": 87607,
+              "etag": "\"9c5b5d31c2dd52ec34c021ca059ab9fd\"",
+              "modified": "Fri, 09 Oct 2026 11:56:59 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "b23d957b53f2d5c23b7a53bf3042dbfd4f3140e0754a3081dc64d116db4c678c"
+          },
+          "SEALED.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/SEALED.json",
+              "bytes": 1301,
+              "etag": "\"8f5161ad4aa0491e0d8da8da4b53a62b\"",
+              "modified": "Fri, 09 Oct 2026 12:05:21 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "db2aef683474eef7f82a59d9820884798de7570860ee9166b7cfe52b4d8ec72e"
+          },
+          "performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json",
+              "bytes": 3694,
+              "etag": "\"37fb4fafcaa0fe85fc08d3618cb229b2\"",
+              "modified": "Fri, 09 Oct 2026 11:02:43 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "4a8c4748335967fc75a5136721b9858498e7075ba3d2b15ec3992d2581e2a6e2"
+          }
+        },
+        "restore": "Copy retained bytes to original target and verify receipt SHA before strict historical verification"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-benchmark-20261009T110500Z/reference/tables/stock_errors.csv",
+        "bytes": 92992644,
+        "etag": "\"7fb29f088ff5ea6b5dae1629505ddbeb-8\"",
+        "modified": "Fri, 09 Oct 2026 10:51:34 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "retained_source": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/stock_errors.csv",
+        "bytes": 92992644,
+        "etag": "\"7fb29f088ff5ea6b5dae1629505ddbeb-8\"",
+        "modified": "Thu, 08 Oct 2026 17:57:52 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "classification": "duplicate",
+      "reason": "Accepted two-day CSV duplicates a retained canary export",
+      "proof": {
+        "controls": {
+          "RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/RESULT.json",
+              "bytes": 87607,
+              "etag": "\"9c5b5d31c2dd52ec34c021ca059ab9fd\"",
+              "modified": "Fri, 09 Oct 2026 11:56:59 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "b23d957b53f2d5c23b7a53bf3042dbfd4f3140e0754a3081dc64d116db4c678c"
+          },
+          "SEALED.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/SEALED.json",
+              "bytes": 1301,
+              "etag": "\"8f5161ad4aa0491e0d8da8da4b53a62b\"",
+              "modified": "Fri, 09 Oct 2026 12:05:21 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "db2aef683474eef7f82a59d9820884798de7570860ee9166b7cfe52b4d8ec72e"
+          },
+          "performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json",
+              "bytes": 3694,
+              "etag": "\"37fb4fafcaa0fe85fc08d3618cb229b2\"",
+              "modified": "Fri, 09 Oct 2026 11:02:43 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "4a8c4748335967fc75a5136721b9858498e7075ba3d2b15ec3992d2581e2a6e2"
+          }
+        },
+        "restore": "Copy retained bytes to original target and verify receipt SHA before strict historical verification"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-benchmark-20261009T110500Z/reference/tables/cell_support.csv",
+        "bytes": 15859544,
+        "etag": "\"057f8207c6b9a7272a93d4855b7ada53-1\"",
+        "modified": "Fri, 09 Oct 2026 10:51:36 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "retained_source": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/cell_support.csv",
+        "bytes": 15859544,
+        "etag": "\"057f8207c6b9a7272a93d4855b7ada53-1\"",
+        "modified": "Thu, 08 Oct 2026 17:57:57 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "classification": "duplicate",
+      "reason": "Accepted two-day CSV duplicates a retained canary export",
+      "proof": {
+        "controls": {
+          "RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/RESULT.json",
+              "bytes": 87607,
+              "etag": "\"9c5b5d31c2dd52ec34c021ca059ab9fd\"",
+              "modified": "Fri, 09 Oct 2026 11:56:59 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "b23d957b53f2d5c23b7a53bf3042dbfd4f3140e0754a3081dc64d116db4c678c"
+          },
+          "SEALED.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/SEALED.json",
+              "bytes": 1301,
+              "etag": "\"8f5161ad4aa0491e0d8da8da4b53a62b\"",
+              "modified": "Fri, 09 Oct 2026 12:05:21 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "db2aef683474eef7f82a59d9820884798de7570860ee9166b7cfe52b4d8ec72e"
+          },
+          "performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json",
+              "bytes": 3694,
+              "etag": "\"37fb4fafcaa0fe85fc08d3618cb229b2\"",
+              "modified": "Fri, 09 Oct 2026 11:02:43 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "4a8c4748335967fc75a5136721b9858498e7075ba3d2b15ec3992d2581e2a6e2"
+          }
+        },
+        "restore": "Copy retained bytes to original target and verify receipt SHA before strict historical verification"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-benchmark-20261009T110500Z/optimized/tables/stock_errors.csv",
+        "bytes": 92992644,
+        "etag": "\"7fb29f088ff5ea6b5dae1629505ddbeb-8\"",
+        "modified": "Fri, 09 Oct 2026 10:52:24 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "retained_source": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/stock_errors.csv",
+        "bytes": 92992644,
+        "etag": "\"7fb29f088ff5ea6b5dae1629505ddbeb-8\"",
+        "modified": "Thu, 08 Oct 2026 17:57:52 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "classification": "duplicate",
+      "reason": "Accepted two-day CSV duplicates a retained canary export",
+      "proof": {
+        "controls": {
+          "RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/RESULT.json",
+              "bytes": 87607,
+              "etag": "\"9c5b5d31c2dd52ec34c021ca059ab9fd\"",
+              "modified": "Fri, 09 Oct 2026 11:56:59 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "b23d957b53f2d5c23b7a53bf3042dbfd4f3140e0754a3081dc64d116db4c678c"
+          },
+          "SEALED.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/SEALED.json",
+              "bytes": 1301,
+              "etag": "\"8f5161ad4aa0491e0d8da8da4b53a62b\"",
+              "modified": "Fri, 09 Oct 2026 12:05:21 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "db2aef683474eef7f82a59d9820884798de7570860ee9166b7cfe52b4d8ec72e"
+          },
+          "performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json",
+              "bytes": 3694,
+              "etag": "\"37fb4fafcaa0fe85fc08d3618cb229b2\"",
+              "modified": "Fri, 09 Oct 2026 11:02:43 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "4a8c4748335967fc75a5136721b9858498e7075ba3d2b15ec3992d2581e2a6e2"
+          }
+        },
+        "restore": "Copy retained bytes to original target and verify receipt SHA before strict historical verification"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-benchmark-20261009T110500Z/optimized/tables/cell_support.csv",
+        "bytes": 15859544,
+        "etag": "\"057f8207c6b9a7272a93d4855b7ada53-1\"",
+        "modified": "Fri, 09 Oct 2026 10:52:28 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "retained_source": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/cell_support.csv",
+        "bytes": 15859544,
+        "etag": "\"057f8207c6b9a7272a93d4855b7ada53-1\"",
+        "modified": "Thu, 08 Oct 2026 17:57:57 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "classification": "duplicate",
+      "reason": "Accepted two-day CSV duplicates a retained canary export",
+      "proof": {
+        "controls": {
+          "RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/RESULT.json",
+              "bytes": 87607,
+              "etag": "\"9c5b5d31c2dd52ec34c021ca059ab9fd\"",
+              "modified": "Fri, 09 Oct 2026 11:56:59 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "b23d957b53f2d5c23b7a53bf3042dbfd4f3140e0754a3081dc64d116db4c678c"
+          },
+          "SEALED.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/SEALED.json",
+              "bytes": 1301,
+              "etag": "\"8f5161ad4aa0491e0d8da8da4b53a62b\"",
+              "modified": "Fri, 09 Oct 2026 12:05:21 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "db2aef683474eef7f82a59d9820884798de7570860ee9166b7cfe52b4d8ec72e"
+          },
+          "performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json",
+              "bytes": 3694,
+              "etag": "\"37fb4fafcaa0fe85fc08d3618cb229b2\"",
+              "modified": "Fri, 09 Oct 2026 11:02:43 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "4a8c4748335967fc75a5136721b9858498e7075ba3d2b15ec3992d2581e2a6e2"
+          }
+        },
+        "restore": "Copy retained bytes to original target and verify receipt SHA before strict historical verification"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-validation-20261009T110000Z/reference/tables/stock_errors.csv",
+        "bytes": 92992644,
+        "etag": "\"7fb29f088ff5ea6b5dae1629505ddbeb-8\"",
+        "modified": "Fri, 09 Oct 2026 10:57:09 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "retained_source": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/stock_errors.csv",
+        "bytes": 92992644,
+        "etag": "\"7fb29f088ff5ea6b5dae1629505ddbeb-8\"",
+        "modified": "Thu, 08 Oct 2026 17:57:52 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "classification": "duplicate",
+      "reason": "Accepted two-day CSV duplicates a retained canary export",
+      "proof": {
+        "controls": {
+          "RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/RESULT.json",
+              "bytes": 87607,
+              "etag": "\"9c5b5d31c2dd52ec34c021ca059ab9fd\"",
+              "modified": "Fri, 09 Oct 2026 11:56:59 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "b23d957b53f2d5c23b7a53bf3042dbfd4f3140e0754a3081dc64d116db4c678c"
+          },
+          "SEALED.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/SEALED.json",
+              "bytes": 1301,
+              "etag": "\"8f5161ad4aa0491e0d8da8da4b53a62b\"",
+              "modified": "Fri, 09 Oct 2026 12:05:21 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "db2aef683474eef7f82a59d9820884798de7570860ee9166b7cfe52b4d8ec72e"
+          },
+          "performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json",
+              "bytes": 3694,
+              "etag": "\"37fb4fafcaa0fe85fc08d3618cb229b2\"",
+              "modified": "Fri, 09 Oct 2026 11:02:43 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "4a8c4748335967fc75a5136721b9858498e7075ba3d2b15ec3992d2581e2a6e2"
+          }
+        },
+        "restore": "Copy retained bytes to original target and verify receipt SHA before strict historical verification"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-validation-20261009T110000Z/reference/tables/cell_support.csv",
+        "bytes": 15859544,
+        "etag": "\"057f8207c6b9a7272a93d4855b7ada53-1\"",
+        "modified": "Fri, 09 Oct 2026 10:57:14 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "retained_source": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/cell_support.csv",
+        "bytes": 15859544,
+        "etag": "\"057f8207c6b9a7272a93d4855b7ada53-1\"",
+        "modified": "Thu, 08 Oct 2026 17:57:57 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "classification": "duplicate",
+      "reason": "Accepted two-day CSV duplicates a retained canary export",
+      "proof": {
+        "controls": {
+          "RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/RESULT.json",
+              "bytes": 87607,
+              "etag": "\"9c5b5d31c2dd52ec34c021ca059ab9fd\"",
+              "modified": "Fri, 09 Oct 2026 11:56:59 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "b23d957b53f2d5c23b7a53bf3042dbfd4f3140e0754a3081dc64d116db4c678c"
+          },
+          "SEALED.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/SEALED.json",
+              "bytes": 1301,
+              "etag": "\"8f5161ad4aa0491e0d8da8da4b53a62b\"",
+              "modified": "Fri, 09 Oct 2026 12:05:21 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "db2aef683474eef7f82a59d9820884798de7570860ee9166b7cfe52b4d8ec72e"
+          },
+          "performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json",
+              "bytes": 3694,
+              "etag": "\"37fb4fafcaa0fe85fc08d3618cb229b2\"",
+              "modified": "Fri, 09 Oct 2026 11:02:43 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "4a8c4748335967fc75a5136721b9858498e7075ba3d2b15ec3992d2581e2a6e2"
+          }
+        },
+        "restore": "Copy retained bytes to original target and verify receipt SHA before strict historical verification"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-validation-20261009T110000Z/optimized/tables/stock_errors.csv",
+        "bytes": 92992644,
+        "etag": "\"7fb29f088ff5ea6b5dae1629505ddbeb-8\"",
+        "modified": "Fri, 09 Oct 2026 10:58:09 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "retained_source": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/stock_errors.csv",
+        "bytes": 92992644,
+        "etag": "\"7fb29f088ff5ea6b5dae1629505ddbeb-8\"",
+        "modified": "Thu, 08 Oct 2026 17:57:52 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "classification": "duplicate",
+      "reason": "Accepted two-day CSV duplicates a retained canary export",
+      "proof": {
+        "controls": {
+          "RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/RESULT.json",
+              "bytes": 87607,
+              "etag": "\"9c5b5d31c2dd52ec34c021ca059ab9fd\"",
+              "modified": "Fri, 09 Oct 2026 11:56:59 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "b23d957b53f2d5c23b7a53bf3042dbfd4f3140e0754a3081dc64d116db4c678c"
+          },
+          "SEALED.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/SEALED.json",
+              "bytes": 1301,
+              "etag": "\"8f5161ad4aa0491e0d8da8da4b53a62b\"",
+              "modified": "Fri, 09 Oct 2026 12:05:21 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "db2aef683474eef7f82a59d9820884798de7570860ee9166b7cfe52b4d8ec72e"
+          },
+          "performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json",
+              "bytes": 3694,
+              "etag": "\"37fb4fafcaa0fe85fc08d3618cb229b2\"",
+              "modified": "Fri, 09 Oct 2026 11:02:43 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "4a8c4748335967fc75a5136721b9858498e7075ba3d2b15ec3992d2581e2a6e2"
+          }
+        },
+        "restore": "Copy retained bytes to original target and verify receipt SHA before strict historical verification"
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-validation-20261009T110000Z/optimized/tables/cell_support.csv",
+        "bytes": 15859544,
+        "etag": "\"057f8207c6b9a7272a93d4855b7ada53-1\"",
+        "modified": "Fri, 09 Oct 2026 10:58:13 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "retained_source": {
+        "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/cell_support.csv",
+        "bytes": 15859544,
+        "etag": "\"057f8207c6b9a7272a93d4855b7ada53-1\"",
+        "modified": "Thu, 08 Oct 2026 17:57:57 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "classification": "duplicate",
+      "reason": "Accepted two-day CSV duplicates a retained canary export",
+      "proof": {
+        "controls": {
+          "RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/RESULT.json",
+              "bytes": 87607,
+              "etag": "\"9c5b5d31c2dd52ec34c021ca059ab9fd\"",
+              "modified": "Fri, 09 Oct 2026 11:56:59 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "b23d957b53f2d5c23b7a53bf3042dbfd4f3140e0754a3081dc64d116db4c678c"
+          },
+          "SEALED.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/SEALED.json",
+              "bytes": 1301,
+              "etag": "\"8f5161ad4aa0491e0d8da8da4b53a62b\"",
+              "modified": "Fri, 09 Oct 2026 12:05:21 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "db2aef683474eef7f82a59d9820884798de7570860ee9166b7cfe52b4d8ec72e"
+          },
+          "performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json": {
+            "identity": {
+              "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/RESULT.json",
+              "bytes": 3694,
+              "etag": "\"37fb4fafcaa0fe85fc08d3618cb229b2\"",
+              "modified": "Fri, 09 Oct 2026 11:02:43 GMT",
+              "uid": "1007",
+              "mode": "33204"
+            },
+            "sha256": "4a8c4748335967fc75a5136721b9858498e7075ba3d2b15ec3992d2581e2a6e2"
+          }
+        },
+        "restore": "Copy retained bytes to original target and verify receipt SHA before strict historical verification"
+      }
+    }
+  ],
+  "created_utc": "2026-10-15T08:09:51.129343+00:00"
+}

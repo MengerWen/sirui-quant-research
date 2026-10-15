@@ -1,0 +1,59 @@
+{
+  "schema": "retention-temporary-worktree-cleanup-v1",
+  "worktree": "/home/wangly/src/.task-calibration-progress-retirement-20261015",
+  "revision": "4bbb83873a3092f726e405d1bd3be82998e10671",
+  "clean_before_removal": true,
+  "no_process_references": true,
+  "removed": true,
+  "guard_archive": "/home/wangly/.cache/sirui-retention-second-audit-20261015/temporary-worktree-guard-runtime.tar.gz",
+  "guard_archive_sha256": "9aab0ad161b91e9c0c8de51a7e4c292d3de14acd57ae0b04a5d57b3bc9a7e3c3",
+  "members": [
+    {
+      "path": ".local-output/scratch/locks/retention-f40-support-codec.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": ".local-output/scratch/locks/retention-calibration-progress-plan.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": ".local-output/scratch/locks/retention-calibration-progress.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": ".local-output/outputs/algobench/reports/guard/calibration-progress-plan_20261015T081300Z_e5e04fa79def472287152cdc4915cfcf.json",
+      "bytes": 9062,
+      "sha256": "7bfcf16361d969a691dfd4997c58c4843ddcf9f65165a723b279b5ac52e9dde4"
+    },
+    {
+      "path": ".local-output/outputs/algobench/reports/guard/f40-support-codec_20261015T082423Z_dfaf178f713d4d44a85d237f653838a6.json",
+      "bytes": 15857,
+      "sha256": "1a99bd49c7a59e26832b96edaa2abf75daf6f71f0f10b0bf49bc42ed1fc3a9c8"
+    },
+    {
+      "path": ".local-output/outputs/algobench/reports/guard/calibration-progress-retirement_20261015T082053Z_b89ce2ee3fd44d27b660ba9349286224.json",
+      "bytes": 9500,
+      "sha256": "fab6e0cbc7fe870af2912fc850b8aba424d1582338e88657fd10413c28b69dc5"
+    }
+  ],
+  "guard_control_relocations": [
+    {
+      "original_path": "/home/wangly/src/.task-calibration-progress-retirement-20261015/.local-output/outputs/algobench/reports/guard/calibration-progress-plan_20261015T081300Z_e5e04fa79def472287152cdc4915cfcf.json",
+      "preserved_path": "/home/wangly/.cache/sirui-retention-second-audit-20261015/calibration-progress-plan.guard.json",
+      "sha256": "7bfcf16361d969a691dfd4997c58c4843ddcf9f65165a723b279b5ac52e9dde4"
+    },
+    {
+      "original_path": "/home/wangly/src/.task-calibration-progress-retirement-20261015/.local-output/outputs/algobench/reports/guard/calibration-progress-retirement_20261015T082053Z_b89ce2ee3fd44d27b660ba9349286224.json",
+      "preserved_path": "/home/wangly/.cache/sirui-retention-second-audit-20261015/calibration-progress-retirement.guard.json",
+      "sha256": "fab6e0cbc7fe870af2912fc850b8aba424d1582338e88657fd10413c28b69dc5"
+    },
+    {
+      "original_path": "/home/wangly/src/.task-calibration-progress-retirement-20261015/.local-output/outputs/algobench/reports/guard/f40-support-codec_20261015T082423Z_dfaf178f713d4d44a85d237f653838a6.json",
+      "preserved_path": "/home/wangly/.cache/sirui-retention-second-audit-20261015/f40-support-codec.guard.json",
+      "sha256": "1a99bd49c7a59e26832b96edaa2abf75daf6f71f0f10b0bf49bc42ed1fc3a9c8"
+    }
+  ]
+}

@@ -1,0 +1,340 @@
+{
+  "schema": "f40-support-npz-lossless-sample-v1",
+  "python": "3.14.4",
+  "codec": "ZIP_DEFLATED",
+  "level": 6,
+  "source_compression": "ZIP_STORED",
+  "workers": 8,
+  "wall_seconds": 3.0817154832184315,
+  "samples": [
+    {
+      "date": "2025-04-02",
+      "stage": "episode",
+      "identity": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_stages/episode/date=2025-04-02/supports.npz",
+        "bytes": 1402970,
+        "etag": "\"9ce91f2a47ac4af69ae827bd8fb30425\"",
+        "modified": "Sun, 11 Oct 2026 03:23:01 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "original_sha256": "788d019a1656536d101ceb8809bcfcae5510706fbf8f58c8e81e38994c7d3f48",
+      "compressed_bytes": 587185,
+      "compressed_sha256": "5fe09d1d89a3496d18b0e9d04992d2aa4502d0f0d37a1c04efbebcc5975e28ac",
+      "restored_bytes": 1402970,
+      "restored_sha256": "788d019a1656536d101ceb8809bcfcae5510706fbf8f58c8e81e38994c7d3f48",
+      "original_zip_bytes_exact": true,
+      "all_npy_payload_bytes_exact": true,
+      "members": [
+        {
+          "name": "episode_wall_seconds_values.npy",
+          "bytes": 65560,
+          "sha256": "97c8e080c028616f9dd6bdb2524598e0f375ff2aa3ead777e020cbbee8581125"
+        },
+        {
+          "name": "episode_wall_seconds_weights.npy",
+          "bytes": 65560,
+          "sha256": "d95b7f883682fcf476a2f07a1ca24d7351dad29c4bf4e7845fa46700b97f93c4"
+        },
+        {
+          "name": "episode_event_gate_values.npy",
+          "bytes": 635600,
+          "sha256": "0aa1ec21a0a5c8b6d97dcde23a362c62b092045223761e334d286364a92058fa"
+        },
+        {
+          "name": "episode_event_gate_weights.npy",
+          "bytes": 635600,
+          "sha256": "80cce2b546192be0b78fb41b145f26a913b529cbfd08e2dc14bb199928afd397"
+        }
+      ],
+      "wall_seconds": 0.046106032095849514,
+      "thread_cpu_seconds": 0.046103618
+    },
+    {
+      "date": "2025-04-02",
+      "stage": "anchor",
+      "identity": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_stages/anchor/date=2025-04-02/supports.npz",
+        "bytes": 833508,
+        "etag": "\"c01bdc3cc47dbe35a7c7ee558f3ddc62\"",
+        "modified": "Sun, 11 Oct 2026 05:29:22 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "original_sha256": "fe91bba533354fb29b868037bc28e53f42243cdc62202705dbe9f04e053e7290",
+      "compressed_bytes": 369171,
+      "compressed_sha256": "a0a7cc9aa522b4b8927ce019d68b7b0c30e788fe211ca71e681f652d53d08446",
+      "restored_bytes": 833508,
+      "restored_sha256": "fe91bba533354fb29b868037bc28e53f42243cdc62202705dbe9f04e053e7290",
+      "original_zip_bytes_exact": true,
+      "all_npy_payload_bytes_exact": true,
+      "members": [
+        {
+          "name": "search_wall_seconds_values.npy",
+          "bytes": 14552,
+          "sha256": "dcdfba2612b682b1037876b158d48895a492e33c178dec9511d1475ae7ac9d14"
+        },
+        {
+          "name": "search_wall_seconds_weights.npy",
+          "bytes": 14552,
+          "sha256": "7fd0f8a58b45b828341c158081ee6a22155b971a9378e505f4de604a5caff889"
+        },
+        {
+          "name": "search_event_gate_values.npy",
+          "bytes": 386488,
+          "sha256": "dfb32d9170cf206a2d80e5764795458ac1a294cb7b242f8aeb1f688f544482b4"
+        },
+        {
+          "name": "search_event_gate_weights.npy",
+          "bytes": 386488,
+          "sha256": "826070fc0f382d00df639612e1cec014133ecd0f65e78e02ccf2529e64f37001"
+        },
+        {
+          "name": "price_upper_ticks_values.npy",
+          "bytes": 15240,
+          "sha256": "fc6d9e6a2e3f151129c6306bae44e8207aec64801f857dcbfd2a4ee4f40e8dd5"
+        },
+        {
+          "name": "price_upper_ticks_weights.npy",
+          "bytes": 15240,
+          "sha256": "e3de61aabf977237379b7913a6fe5eda13eaf0b6a7da453b46c979c383175056"
+        }
+      ],
+      "wall_seconds": 0.0272201057523489,
+      "thread_cpu_seconds": 0.027218132
+    },
+    {
+      "date": "2025-04-02",
+      "stage": "cost",
+      "identity": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-remaining-20261011T0927Z/calibration/f40_stages/cost/date=2025-04-02/supports.npz",
+        "bytes": 34323764,
+        "etag": "\"c662eac4c3aa226842574c592b48554c-1\"",
+        "modified": "Sun, 11 Oct 2026 10:16:01 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "original_sha256": "1bceb3177644c4d127499242d324cca6f434503fcba5c460d59ae20119d382cf",
+      "compressed_bytes": 16879991,
+      "compressed_sha256": "e564050f46927268bf4240c77f321457574ff7c87de0f38d191c7ade6f105490",
+      "restored_bytes": 34323764,
+      "restored_sha256": "1bceb3177644c4d127499242d324cca6f434503fcba5c460d59ae20119d382cf",
+      "original_zip_bytes_exact": true,
+      "all_npy_payload_bytes_exact": true,
+      "members": [
+        {
+          "name": "lambda40_values.npy",
+          "bytes": 17161736,
+          "sha256": "9f8925f49c3608532f6b8307beee43f9775b1ff4b4607e44b87fa1a67a8d4ecc"
+        },
+        {
+          "name": "lambda40_weights.npy",
+          "bytes": 17161736,
+          "sha256": "4c08bc8813512866163f6e6db438907c14c65d3e6b32150dff7d2190750b38f3"
+        }
+      ],
+      "wall_seconds": 1.0773749742656946,
+      "thread_cpu_seconds": 1.072996949
+    },
+    {
+      "date": "2025-04-02",
+      "stage": "match_1",
+      "identity": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z/calibration/f40_stages/match_1/date=2025-04-02/supports.npz",
+        "bytes": 984,
+        "etag": "\"291de1b1156270f133e7e4a714e4c214\"",
+        "modified": "Sun, 11 Oct 2026 14:54:11 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "original_sha256": "4bf3593c7bcb386ae3ee66ca0dc15485f32fe092a2e40dbd1ff43e7e19f6f706",
+      "compressed_bytes": 681,
+      "compressed_sha256": "0421ca6aa635d7afc853a48550bc91ac4c3d6249d8c348010bbb27fb63041fe8",
+      "restored_bytes": 984,
+      "restored_sha256": "4bf3593c7bcb386ae3ee66ca0dc15485f32fe092a2e40dbd1ff43e7e19f6f706",
+      "original_zip_bytes_exact": true,
+      "all_npy_payload_bytes_exact": true,
+      "members": [
+        {
+          "name": "theta40_L_values.npy",
+          "bytes": 344,
+          "sha256": "0ccc9ebbe3012d64d9c7639fe57ffa404e0479d7b8e2ac9826ee76035baa5b8b"
+        },
+        {
+          "name": "theta40_L_weights.npy",
+          "bytes": 344,
+          "sha256": "04c5acf9083b23639108dd1bf473b36746cfa1afe2d0873ee4eea7164309d5d0"
+        }
+      ],
+      "wall_seconds": 0.00027812644839286804,
+      "thread_cpu_seconds": 0.0002768660000000006
+    },
+    {
+      "date": "2024-12-30",
+      "stage": "episode",
+      "identity": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_stages/episode/date=2024-12-30/supports.npz",
+        "bytes": 1829674,
+        "etag": "\"0bcd642b010c9b686767c137b3b9e4d4\"",
+        "modified": "Sun, 11 Oct 2026 03:22:15 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "original_sha256": "ad27bb5a437a7a828dad5946ac5868ab49a9a438a6a7039a2855ece1a655d671",
+      "compressed_bytes": 768437,
+      "compressed_sha256": "61f9afccf596296cb00ece8c1be11d0357f94c3f9e968e1443b776549fef8206",
+      "restored_bytes": 1829674,
+      "restored_sha256": "ad27bb5a437a7a828dad5946ac5868ab49a9a438a6a7039a2855ece1a655d671",
+      "original_zip_bytes_exact": true,
+      "all_npy_payload_bytes_exact": true,
+      "members": [
+        {
+          "name": "episode_wall_seconds_values.npy",
+          "bytes": 62024,
+          "sha256": "247a5635e2f30e82324c2cfb1118e715b3f4fefa5ce59dd60f22cb1efaa2d852"
+        },
+        {
+          "name": "episode_wall_seconds_weights.npy",
+          "bytes": 62024,
+          "sha256": "bc32e8685b68eea03afd549cc8fcde6ed11f5df7f35222741235b77b4a4e5630"
+        },
+        {
+          "name": "episode_event_gate_values.npy",
+          "bytes": 852488,
+          "sha256": "6a5ed8dd9fec708c352e22029d53265f7599c7e7cc9b3572c197e2ecdda7b3ab"
+        },
+        {
+          "name": "episode_event_gate_weights.npy",
+          "bytes": 852488,
+          "sha256": "76d88abfe1ea3178048339595c3bec0792900857ce7ca123289b6247a3b681a7"
+        }
+      ],
+      "wall_seconds": 0.05879854131489992,
+      "thread_cpu_seconds": 0.05878866399999999
+    },
+    {
+      "date": "2024-12-30",
+      "stage": "anchor",
+      "identity": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_stages/anchor/date=2024-12-30/supports.npz",
+        "bytes": 1129460,
+        "etag": "\"6e9a5396c1199788aa13c46f2cf9fe06\"",
+        "modified": "Sun, 11 Oct 2026 05:09:05 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "original_sha256": "12d0522a956b81a550eea4a74cce173b76f62cd82b7357e441a233ad9f046546",
+      "compressed_bytes": 496507,
+      "compressed_sha256": "675f1bbb3658b3382ca78444b63e21ddee7518372fded9a74321baf45b196869",
+      "restored_bytes": 1129460,
+      "restored_sha256": "12d0522a956b81a550eea4a74cce173b76f62cd82b7357e441a233ad9f046546",
+      "original_zip_bytes_exact": true,
+      "all_npy_payload_bytes_exact": true,
+      "members": [
+        {
+          "name": "search_wall_seconds_values.npy",
+          "bytes": 12520,
+          "sha256": "1f9fbc29a7244ba0e30168d794fd19ba29a97a6b9d5efafb0841475cade97584"
+        },
+        {
+          "name": "search_wall_seconds_weights.npy",
+          "bytes": 12520,
+          "sha256": "f4d5a48c09d6dd8b029ce4424ee940f90428214d86796fe658b2405d879e3f53"
+        },
+        {
+          "name": "search_event_gate_values.npy",
+          "bytes": 536576,
+          "sha256": "2b8f52463d23dc572508af478e836897b3f462bca807b90e3e19528f71c6ab49"
+        },
+        {
+          "name": "search_event_gate_weights.npy",
+          "bytes": 536576,
+          "sha256": "64217f1c189000baa1b53baed6b7f260702ecc1a2c4fecfe0aa619b0b18aa6e5"
+        },
+        {
+          "name": "price_upper_ticks_values.npy",
+          "bytes": 15160,
+          "sha256": "3a24d63c28f2fb9a66c06936a59ca9bd010111ac2db71931f7cabd1d1447ef8e"
+        },
+        {
+          "name": "price_upper_ticks_weights.npy",
+          "bytes": 15160,
+          "sha256": "d16fc39cbd57c76e61ae2a01f0b40329f490232212d154807c6bf77a89f99850"
+        }
+      ],
+      "wall_seconds": 0.03652752097696066,
+      "thread_cpu_seconds": 0.036284618
+    },
+    {
+      "date": "2024-12-30",
+      "stage": "cost",
+      "identity": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/f40_stages/cost/date=2024-12-30/supports.npz",
+        "bytes": 47676260,
+        "etag": "\"b41b23d19f6b83d78b3621ce979d7272-1\"",
+        "modified": "Sun, 11 Oct 2026 08:25:01 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "original_sha256": "addb902622d7b10e95d1f731a3418963d93550dea95cb187abf78ca21b62e91c",
+      "compressed_bytes": 23467265,
+      "compressed_sha256": "edecf81d84207d46c689f114e26d114058dffab4f12ae97a70afdb758bfeb1f1",
+      "restored_bytes": 47676260,
+      "restored_sha256": "addb902622d7b10e95d1f731a3418963d93550dea95cb187abf78ca21b62e91c",
+      "original_zip_bytes_exact": true,
+      "all_npy_payload_bytes_exact": true,
+      "members": [
+        {
+          "name": "lambda40_values.npy",
+          "bytes": 23837984,
+          "sha256": "596f978c02fac9d2af0ab85607bd168e500ba457746095ac524b26e3d5a5606c"
+        },
+        {
+          "name": "lambda40_weights.npy",
+          "bytes": 23837984,
+          "sha256": "5b3b890ec8cb91d94df75ac236f4e7c51a6e04d4b37664ff6b4ddb73f117e1c9"
+        }
+      ],
+      "wall_seconds": 1.47855737619102,
+      "thread_cpu_seconds": 1.470925829
+    },
+    {
+      "date": "2024-12-30",
+      "stage": "match_1",
+      "identity": {
+        "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z/calibration/f40_stages/match_1/date=2024-12-30/supports.npz",
+        "bytes": 1256,
+        "etag": "\"347a285171ab838c0facdaf48b0c75e9\"",
+        "modified": "Sun, 11 Oct 2026 14:27:17 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      },
+      "original_sha256": "719a6f85171babd9ac95c422730e4d2fcf323f623db91392c60a921d5caaf3f3",
+      "compressed_bytes": 761,
+      "compressed_sha256": "f41be748b134aeb222b2d068c3c7d1f35bfe56b624de55fd8d843a8c2d7a95ec",
+      "restored_bytes": 1256,
+      "restored_sha256": "719a6f85171babd9ac95c422730e4d2fcf323f623db91392c60a921d5caaf3f3",
+      "original_zip_bytes_exact": true,
+      "all_npy_payload_bytes_exact": true,
+      "members": [
+        {
+          "name": "theta40_L_values.npy",
+          "bytes": 480,
+          "sha256": "79f8bd002785a1e0514474fda2780ac3a22f3a3798f698c70f1ac9220912dc9b"
+        },
+        {
+          "name": "theta40_L_weights.npy",
+          "bytes": 480,
+          "sha256": "1c15c5dc536c3b30cf27779abb1f4d90c9ceaf25a85609d08f712c6ab4b8c365"
+        }
+      ],
+      "wall_seconds": 0.00042642001062631607,
+      "thread_cpu_seconds": 0.0004177759999999999
+    }
+  ],
+  "original_total_bytes": 87197876,
+  "compressed_total_bytes": 42569998,
+  "all_original_zip_bytes_exact": true,
+  "source_objects_unchanged": true,
+  "formal_objects_replaced": false
+}

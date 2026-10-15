@@ -1,0 +1,44 @@
+[
+  {
+    "stored": "mechanical-copy-cleanup.plan.json.gz",
+    "original_name": "mechanical-copy-cleanup.plan.json",
+    "original_bytes": 3532486,
+    "original_sha256": "f20b1dcb25de25fd11f3776d63fefe82f60569922075d5b1c0b3772fe0c5bbc0"
+  },
+  {
+    "stored": "mechanical-copy-cleanup.receipt.json.gz",
+    "original_name": "mechanical-copy-cleanup.receipt.json",
+    "original_bytes": 2841257,
+    "original_sha256": "e1036f95ab1ba2dd663551f7bb977ce571e939dbb56b63fa7bd4c2ea7e6bd31b"
+  },
+  {
+    "stored": "mechanical-copy-cleanup.summary.json",
+    "original_name": "mechanical-copy-cleanup.summary.json",
+    "original_bytes": 425,
+    "original_sha256": "d4140cca2597b48e19e604ff5b621565a8616d72bd574515861f5024c034943b"
+  },
+  {
+    "stored": "calibration-progress-retirement.plan.json.gz",
+    "original_name": "calibration-progress-retirement.plan.json",
+    "original_bytes": 10739201,
+    "original_sha256": "7c2b5ac3c710142f8e585808fc9f52f610498491248fa20fe7129e8e73cb61e7"
+  },
+  {
+    "stored": "calibration-progress-retirement.receipt.json.gz",
+    "original_name": "calibration-progress-retirement.receipt.json",
+    "original_bytes": 10622699,
+    "original_sha256": "9e333f5f11b7cb56467c7872817fccfff1bda7413c9b8d53641147af714d3a71"
+  },
+  {
+    "stored": "calibration-progress-retirement.summary.json",
+    "original_name": "calibration-progress-retirement.summary.json",
+    "original_bytes": 709,
+    "original_sha256": "9792c986c46198be680723070d7fe2f2c2e1aa34d184a07633ea05597cf2fbdc"
+  },
+  {
+    "stored": "mechanical-copy-metadata-proof.json.gz",
+    "original_name": "mechanical-copy-metadata-proof.json",
+    "original_bytes": 1982989,
+    "original_sha256": "b6c47e549614ea2d01ddc575fd4649ac280103f7ff0ac5396e6ff525fcd4388a"
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "schema": "precheck-csv-retirement-verification-v1",
+  "plan_sha256": "0b267dfe9fe6203de9ff53cc05e705941cfa9f96fd0fbcd73dd416513d96c008",
+  "removed_bytes": 761965316,
+  "removed_count": 14,
+  "complete": true,
+  "controls_unchanged": true,
+  "retained_sources_full_hash_verified": true,
+  "utc": "2026-10-15T08:10:14.606568+00:00"
+}

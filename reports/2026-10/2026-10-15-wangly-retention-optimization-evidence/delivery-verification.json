@@ -1,0 +1,31 @@
+{
+  "schema": "retention-optimization-delivery-check-v1",
+  "scopes": [
+    {
+      "scope": "mechanical-copy-cleanup",
+      "objects": 3080,
+      "bytes": 12905970926,
+      "plan_sha256": "f20b1dcb25de25fd11f3776d63fefe82f60569922075d5b1c0b3772fe0c5bbc0"
+    },
+    {
+      "scope": "precheck-csv-cleanup",
+      "objects": 14,
+      "bytes": 761965316,
+      "plan_sha256": "0b267dfe9fe6203de9ff53cc05e705941cfa9f96fd0fbcd73dd416513d96c008"
+    },
+    {
+      "scope": "calibration-progress-retirement",
+      "objects": 601,
+      "bytes": 15451530285,
+      "plan_sha256": "7c2b5ac3c710142f8e585808fc9f52f610498491248fa20fe7129e8e73cb61e7"
+    }
+  ],
+  "total_removed_objects": 3695,
+  "total_removed_bytes": 29119466527,
+  "all_targets_unique": true,
+  "no_retained_source_in_target_set": true,
+  "mechanical_historic_sha_mapping_matches": true,
+  "all_archived_json_original_hashes_verified": true,
+  "all_guard_exit_codes_zero": true,
+  "temporary_worktree_removed": true
+}

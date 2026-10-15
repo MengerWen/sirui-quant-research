@@ -1,7 +1,5 @@
 # wangly 存储保留优化 Implementation Plan
 
-> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
-
 **Goal:** 在保留研究结果、可用恢复链和原始身份的条件下，核验并清理重复材料，对大诊断和统计做有界优化验证，防止后续持续累积低价值载荷。
 
 **Architecture:** 复用现有对象接口和条件删除器。字节副本以完整双源 SHA 和最终来源复核验收；唯一材料先明确读者与研究能力，优先保留原值或原字节的可恢复表示。每个独立范围有固定计划、保留集合、持久回执和后置检查。
@@ -32,6 +30,7 @@ F40 来源事实和 uncertainty 优先验证无损优化；不能仅凭现行模
 | `cleanup_wangly_s3.allowed_target/apply` 的固定保护范围 | 默认入口继续保护完整校准根；新到期范围只有601日成功scheduler_progress | 提取共用归属校验，内部策略回调额外限定根、文件名、完整终态和保留集合；不增加CLI绕过保护开关 |
 | `formal_day_manifest_codec.pack_day_manifest` | schema、feature scope和数值摘要的无损结构池 | 优先复用编码，新增读取表示前验证现有reader及旧凭证 |
 | `formal_f40_stages._archive_reader/file_sha256` | 原归档读取、完整原字节SHA、页缓存释放 | 若使用无损归档，扩展统一读取入口并验证恢复，避免并列自定义读取器 |
+| `calibrate_open5m_f40_stages._day_stage` 的 `np.savez` 与既有 `np.load` | 数值支持已归约并需原样保留；NPZ为ZIP_STORED，stage回执绑定原文件SHA | 复用标准库zipfile逐成员无损编码；样本按原ZIP元数据和ZIP64重建，核对原文件SHA，不重写数组或部署第二套参数计算 |
 | `cancel_phase_prescreen_output.start_parquet_stream` | uncertainty当前SNAPPY、字典编码；24列、float64 | 有界比较Zstd与字节流分离，保持schema、行序、原值和NaN位；不降浮点精度 |
 
 ## Task 1: 核验并清理机械118日历史副本
@@ -75,3 +74,11 @@ F40 来源事实和 uncertainty 优先验证无损优化；不能仅凭现行模
 2. 代码使用 `scripts/run_windows_pytest.py --log <本次独立日志> --timeout 300 -- <相关测试> -v --tb=short` 验证；Linux在guard内验证。禁止触碰共享控制台信号。
 3. 每项完整改动仅暂存本项文件，检查暂存diff与所有待推送提交，及时commit/push；执行前核对服务器main与已发布SHA及运行引用。
 4. 报告分别列原始容量、候选上限、实测净释放、已完成/未实施项和保留原因。主会话与研究代理运行记录核对gpt-6.1-sol/xhigh。
+
+## 执行验收
+
+- 机械118日副本和precheck 14个CSV完整去重，删除12,905,970,926及761,965,316字节；保留源最终完整SHA通过。
+- 601日成功进度到期完成，删除15,451,530,285字节；4,207个保留文件及最终runtime/封存身份通过后验收。合计3,695对象、29,119,466,527字节。
+- uncertainty两日无损样本减少17.39%–19.26%；支持NPZ两日四阶段8份样本减少51.18%，8份均能恢复原文件SHA。正式唯一材料未替换。
+- 大清单/telemetry、stage audit和53日episode仍有现行恢复或验收依赖，本轮没有绕过；事实和逐股误差内容继续保留。未实施项的理由和下一步合同见最终报告。
+- 为隔离活跃主检出，在服务器使用了本任务临时detached检出。运行凭证已归档并核验，临时检出已通过Git移除；未创建分支或推送临时refs。

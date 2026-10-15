@@ -1,0 +1,12 @@
+{
+  "schema": "mechanical-copy-cleanup-completion-v1",
+  "revision": "c1b6250b0b0883018b0f7967f99a9a487434d253",
+  "complete": true,
+  "removed_objects": 3080,
+  "removed_bytes": 12905970926,
+  "retained_controls_unchanged": true,
+  "all_retained_source_sha256_verified": true,
+  "wall_seconds": 1879.3384983371943,
+  "plan_sha256": "f20b1dcb25de25fd11f3776d63fefe82f60569922075d5b1c0b3772fe0c5bbc0",
+  "used_doris": false
+}

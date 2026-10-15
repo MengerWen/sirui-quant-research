@@ -1,6 +1,6 @@
 # 2026-10-15 wangly 补充保留审查
 
-**12.906 GB 机械撤单旧日包可以按完整内容去重处理，优先保留最终历史根内的自包含副本。另有约 0.762 GB 的旧分析对照导出，可作为下一批较小的字节去重集合。** 两项都须在删除时完整回读目标与保留来源，不能仅凭本轮元数据检查删除。本笔记只记录审查结果和实施条件，没有执行删除、SQL、业务计算、代码修改或 Git 操作。
+**12.906 GB 机械撤单旧日包有最终根内的自包含副本，另有约0.762 GB旧分析对照CSV属于相同副本。** 以下记录读者、恢复关系和安全条件。两组已按完整双源SHA实施去重并通过保留源后验收，执行明细见[本轮清理报告](2026-10-15-wangly-retention-optimization.md)；静态元数据只用于筛选。
 
 盘点口径沿用 [完整对象清单证据包](2026-10-15-wangly-s3-inventory-cleanup-evidence/metadata.tar.gz) 内的 `analysis/objects.json`：193,538 个对象，成员 SHA-256 为 `38951fecde6aba9d235b359a21761fda4ba43cba6d1dbdd3f0720bebb16df1e5`。本轮在内存中按用途重新分组，并读取明确指定的服务器小型控制文件。此清单形成于 10 月 15 日 13:50 前后，原订单释放仍在独立任务中推进；下文容量是分时清单中的逻辑字节，不能当作当前桶用量或已释放空间。
 
@@ -90,7 +90,7 @@ binding regression 的本轮 `binding_summary.json` 明确为 2,889 股票日、
 
 性能任务在 10 月 14、15 日已按逐项规则删过日桶和重复副本，历史删除量不能再次计入。现有基线、r12 最佳完整结果及仍用于四分钟诊断的材料有明确用途；其他试验可保留比较与资源摘要后到期，但应先核对 [此前保留政策](2026-10-14-szse-model328-benchmark-storage-cleanup.md) 与全部恢复来源。该根剩余 6.162 GB 不是一个可直接删除预算。
 
-另外要更正上轮的一个统计名称：**4,415,283,405 字节为 old256 下全部 1,095 个 JSONL，其中包括调度 manifest；真正 `.progress.jsonl` 是 274 个、3,276,050,335 字节。** 调度 manifest 和进度事件不能一起笼统列为 progress 到期。[现有调度包装器](../../因子/algobench/src/algobench/formal_panel.py#L154) 分别保存 manifest 与 progress；本轮没有变更它们。
+按实际文件类型统计：**4,415,283,405 字节为 old256 下全部 1,095 个 JSONL，其中包括调度 manifest；真正 `.progress.jsonl` 是 274 个、3,276,050,335 字节。** 调度 manifest 和进度事件不能一起笼统列为 progress 到期。[现有调度包装器](../../因子/algobench/src/algobench/formal_panel.py#L154) 分别保存 manifest 与 progress；本轮没有变更它们。
 
 旧 `published/open5m-cancel-phase-directions` 的大头为因子 838,684,643 字节和 diagnostics 121,676,978 字节，telemetry 约 0.344 MB；这与当前四来源的 0.820 GB 单边遥测是两组材料。两份旧 label_alignment 文件的同元数据冗余合计 67,741 字节，收益不足以优先修改封存合同。旧 depth telemetry 的 0.884 GB 则属于真实逐股诊断；[transfer 验证器](../../scripts/result_transfer_contract.py#L340) 会核对全部文件集合及哈希，删掉它们需要单独保留策略。
 

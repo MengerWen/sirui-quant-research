@@ -1,0 +1,72 @@
+[
+  {
+    "target_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_parallel/tables/stock_errors.csv",
+    "retained_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/stock_errors.csv",
+    "bytes": 92992644
+  },
+  {
+    "target_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_parallel/tables/cell_support.csv",
+    "retained_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/cell_support.csv",
+    "bytes": 15859544
+  },
+  {
+    "target_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/reference/tables/stock_errors.csv",
+    "retained_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/stock_errors.csv",
+    "bytes": 92992644
+  },
+  {
+    "target_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/reference/tables/cell_support.csv",
+    "retained_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/cell_support.csv",
+    "bytes": 15859544
+  },
+  {
+    "target_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/optimized/tables/stock_errors.csv",
+    "retained_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/stock_errors.csv",
+    "bytes": 92992644
+  },
+  {
+    "target_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-accepted-20261009T110100Z/optimized/tables/cell_support.csv",
+    "retained_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/cell_support.csv",
+    "bytes": 15859544
+  },
+  {
+    "target_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-benchmark-20261009T110500Z/reference/tables/stock_errors.csv",
+    "retained_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/stock_errors.csv",
+    "bytes": 92992644
+  },
+  {
+    "target_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-benchmark-20261009T110500Z/reference/tables/cell_support.csv",
+    "retained_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/cell_support.csv",
+    "bytes": 15859544
+  },
+  {
+    "target_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-benchmark-20261009T110500Z/optimized/tables/stock_errors.csv",
+    "retained_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/stock_errors.csv",
+    "bytes": 92992644
+  },
+  {
+    "target_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-benchmark-20261009T110500Z/optimized/tables/cell_support.csv",
+    "retained_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/cell_support.csv",
+    "bytes": 15859544
+  },
+  {
+    "target_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-validation-20261009T110000Z/reference/tables/stock_errors.csv",
+    "retained_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/stock_errors.csv",
+    "bytes": 92992644
+  },
+  {
+    "target_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-validation-20261009T110000Z/reference/tables/cell_support.csv",
+    "retained_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/cell_support.csv",
+    "bytes": 15859544
+  },
+  {
+    "target_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-validation-20261009T110000Z/optimized/tables/stock_errors.csv",
+    "retained_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/stock_errors.csv",
+    "bytes": 92992644
+  },
+  {
+    "target_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/performance/analysis-speedup-validation-20261009T110000Z/optimized/tables/cell_support.csv",
+    "retained_key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/canary_serial/tables/cell_support.csv",
+    "bytes": 15859544
+  }
+]

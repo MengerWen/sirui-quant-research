@@ -1,0 +1,15 @@
+{
+  "schema": "calibration-progress-retirement-verification-v1",
+  "complete": true,
+  "removed_count": 601,
+  "removed_bytes": 15451530285,
+  "retained_full_hashes_verified": 4207,
+  "terminal": {
+    "run_root": "/home/wangly/hdd-store/outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z",
+    "seal_sha256": "783289276023960a4340d9f584592fb57d5fc063f4d41b45010137afbd9a41a2",
+    "runtime_sha256": "b9571e893fe92a514731dcfbd73c2ac9a976391122b62a63777d59959fcd5461"
+  },
+  "plan_sha256": "7c2b5ac3c710142f8e585808fc9f52f610498491248fa20fe7129e8e73cb61e7",
+  "completed_utc": "2026-10-15T08:27:11.691749+00:00",
+  "revision": "4bbb83873a3092f726e405d1bd3be82998e10671"
+}

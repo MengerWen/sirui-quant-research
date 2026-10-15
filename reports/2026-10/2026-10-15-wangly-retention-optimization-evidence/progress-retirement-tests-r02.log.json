@@ -1,0 +1,25 @@
+{
+  "started_at": "2026-10-15T08:05:05.372909+00:00",
+  "command": [
+    "C:\\Python313\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "scripts/tests/test_retire_completed_calibration_progress.py",
+    "scripts/tests/test_cleanup_wangly_s3.py",
+    "scripts/tests/test_release_model328_order_audits.py",
+    "--basetemp",
+    ".artifacts/retention-second-audit-20261015/pytest-temp-r02",
+    "-v",
+    "--tb=short"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 300.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 38784,
+  "exit_code": 0,
+  "wall_seconds": 9.338023799999064
+}

@@ -1,0 +1,231 @@
+{
+  "argv": [
+    "python3",
+    "-I",
+    "-u",
+    "-c",
+    "import base64,sys;exec(base64.b64decode(sys.argv[1]))",
+    "CmltcG9ydCBzeXMsanNvbixoYXNobGliLHN1YnByb2Nlc3MKZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCmZyb20gY29uY3VycmVudC5mdXR1cmVzIGltcG9ydCBUaHJlYWRQb29sRXhlY3V0b3IKd29yaz1QYXRoKCcvaG9tZS93YW5nbHkvc3JjLy50YXNrLWNhbGlicmF0aW9uLXByb2dyZXNzLXJldGlyZW1lbnQtMjAyNjEwMTUnKQpmb3IgdGVzdCBpbiBbJ3Rlc3RfcmV0aXJlX2NvbXBsZXRlZF9jYWxpYnJhdGlvbl9wcm9ncmVzcy5weScsJ3Rlc3RfY2xlYW51cF93YW5nbHlfczMucHknXToKIHN1YnByb2Nlc3MucnVuKFsncHl0aG9uMycsJy1JJywnLUInLHN0cih3b3JrLydzY3JpcHRzL3Rlc3RzJy90ZXN0KSwnLXYnXSxjaGVjaz1UcnVlKQpzeXMucGF0aC5pbnNlcnQoMCxzdHIod29yay8nc2NyaXB0cycpKQppbXBvcnQgcmV0aXJlX2NvbXBsZXRlZF9jYWxpYnJhdGlvbl9wcm9ncmVzcyBhcyBtCmJhc2U9UGF0aCgnL2hvbWUvd2FuZ2x5Ly5jYWNoZS9zaXJ1aS1yZXRlbnRpb24tc2Vjb25kLWF1ZGl0LTIwMjYxMDE1JykKcmF3PShiYXNlLydjYWxpYnJhdGlvbi1wcm9ncmVzcy5rZXlzLmpzb24nKS5yZWFkX2J5dGVzKCkKYXNzZXJ0IGhhc2hsaWIuc2hhMjU2KHJhdykuaGV4ZGlnZXN0KCk9PSdhYTFiNGNmMTFjOTBlZTM5YmVjY2QzMjU0MWVjZTFmOTUyOGVlZjdjZmI4MTE3ZDNiMjU2N2YxZWFmNTBlODcyJwprZXlzPWpzb24ubG9hZHMocmF3KTtvYmplY3RzPW0uVmVyc2lvbmluZ09iamVjdHMoKQp3aXRoIFRocmVhZFBvb2xFeGVjdXRvcihtYXhfd29ya2Vycz00KSBhcyBwb29sOnRhcmdldHM9bGlzdChwb29sLm1hcChvYmplY3RzLmhlYWQsa2V5cykpCnBsYW49bS5tYWtlX3BsYW4ob2JqZWN0cyx0YXJnZXRzKQpwYXRoPWJhc2UvJ2NhbGlicmF0aW9uLXByb2dyZXNzLXJldGlyZW1lbnQucGxhbi5qc29uJzthc3NlcnQgbm90IHBhdGguZXhpc3RzKCkKbS5kdXJhYmxlX2pzb24ocGF0aCxwbGFuKQpwcmludChqc29uLmR1bXBzKGRpY3Qoc3RhZ2U9J3BsYW5fdmVyaWZpZWQnLGVudHJpZXM9bGVuKHBsYW5bJ2VudHJpZXMnXSksYnl0ZXM9cGxhblsnbWF4X2RlbGV0ZV9ieXRlcyddLHNoYTI1Nj1tLmRpZ2VzdChwYXRoKSkpLGZsdXNoPVRydWUpCg=="
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 385.2695592036471,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "python3",
+      "-I",
+      "-u",
+      "-c",
+      "import base64,sys;exec(base64.b64decode(sys.argv[1]))",
+      "CmltcG9ydCBzeXMsanNvbixoYXNobGliLHN1YnByb2Nlc3MKZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCmZyb20gY29uY3VycmVudC5mdXR1cmVzIGltcG9ydCBUaHJlYWRQb29sRXhlY3V0b3IKd29yaz1QYXRoKCcvaG9tZS93YW5nbHkvc3JjLy50YXNrLWNhbGlicmF0aW9uLXByb2dyZXNzLXJldGlyZW1lbnQtMjAyNjEwMTUnKQpmb3IgdGVzdCBpbiBbJ3Rlc3RfcmV0aXJlX2NvbXBsZXRlZF9jYWxpYnJhdGlvbl9wcm9ncmVzcy5weScsJ3Rlc3RfY2xlYW51cF93YW5nbHlfczMucHknXToKIHN1YnByb2Nlc3MucnVuKFsncHl0aG9uMycsJy1JJywnLUInLHN0cih3b3JrLydzY3JpcHRzL3Rlc3RzJy90ZXN0KSwnLXYnXSxjaGVjaz1UcnVlKQpzeXMucGF0aC5pbnNlcnQoMCxzdHIod29yay8nc2NyaXB0cycpKQppbXBvcnQgcmV0aXJlX2NvbXBsZXRlZF9jYWxpYnJhdGlvbl9wcm9ncmVzcyBhcyBtCmJhc2U9UGF0aCgnL2hvbWUvd2FuZ2x5Ly5jYWNoZS9zaXJ1aS1yZXRlbnRpb24tc2Vjb25kLWF1ZGl0LTIwMjYxMDE1JykKcmF3PShiYXNlLydjYWxpYnJhdGlvbi1wcm9ncmVzcy5rZXlzLmpzb24nKS5yZWFkX2J5dGVzKCkKYXNzZXJ0IGhhc2hsaWIuc2hhMjU2KHJhdykuaGV4ZGlnZXN0KCk9PSdhYTFiNGNmMTFjOTBlZTM5YmVjY2QzMjU0MWVjZTFmOTUyOGVlZjdjZmI4MTE3ZDNiMjU2N2YxZWFmNTBlODcyJwprZXlzPWpzb24ubG9hZHMocmF3KTtvYmplY3RzPW0uVmVyc2lvbmluZ09iamVjdHMoKQp3aXRoIFRocmVhZFBvb2xFeGVjdXRvcihtYXhfd29ya2Vycz00KSBhcyBwb29sOnRhcmdldHM9bGlzdChwb29sLm1hcChvYmplY3RzLmhlYWQsa2V5cykpCnBsYW49bS5tYWtlX3BsYW4ob2JqZWN0cyx0YXJnZXRzKQpwYXRoPWJhc2UvJ2NhbGlicmF0aW9uLXByb2dyZXNzLXJldGlyZW1lbnQucGxhbi5qc29uJzthc3NlcnQgbm90IHBhdGguZXhpc3RzKCkKbS5kdXJhYmxlX2pzb24ocGF0aCxwbGFuKQpwcmludChqc29uLmR1bXBzKGRpY3Qoc3RhZ2U9J3BsYW5fdmVyaWZpZWQnLGVudHJpZXM9bGVuKHBsYW5bJ2VudHJpZXMnXSksYnl0ZXM9cGxhblsnbWF4X2RlbGV0ZV9ieXRlcyddLHNoYTI1Nj1tLmRpZ2VzdChwYXRoKSkpLGZsdXNoPVRydWUpCg=="
+    ],
+    "end_epoch": 1792052365.8400092,
+    "exit_code": 0,
+    "raw_wall_seconds": 385.269544724375,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1792051980.5704632
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "400%",
+  "end_ts": "2026-10-15T08:19:26.184284Z",
+  "exit_code": 0,
+  "git_revision": "4bbb83873a3092f726e405d1bd3be82998e10671",
+  "guard_error": null,
+  "hostname": "dataserver-2",
+  "killed_by_guard": false,
+  "lock_name": "retention-calibration-progress-plan",
+  "memory_high": null,
+  "memory_max": "4G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "calibration-progress-plan",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+    "peak_bytes": 17725431808
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.00 avg60=0.00 avg300=0.04 total=51823216168\nfull avg10=0.00 avg60=0.00 avg300=0.04 total=51504504719",
+    "start": "some avg10=0.00 avg60=0.01 avg300=0.19 total=51822618091\nfull avg10=0.00 avg60=0.01 avg300=0.19 total=51503906862"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.33135633725578145,
+    "cpu_system_seconds": 12.773043,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 127.741234,
+    "cpu_user_seconds": 114.96819,
+    "io_read_bytes": 802816,
+    "io_read_operations": 4133,
+    "io_write_bytes": 11124736,
+    "io_write_operations": 407,
+    "memory_current_end_bytes": 36737024,
+    "memory_peak_bytes": 129916928,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 385.51015821192414
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 129916928,
+  "scope_unit": "guard-calibration-progress-plan-49ab0dc2.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-10-15T08:13:00.468925Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 385.51015821192414,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-10-15T08:57:00+08:00",
+        "missing_started": "2026-10-15T08:52:00+08:00",
+        "thaw": "2026-10-15T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/run/user/1007/sirui-trading-events/guard-calibration-progress-plan-49ab0dc2.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.000194,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 60.0,
+    "cpu_progress": {
+      "enabled": false,
+      "last_observed_delta_usec": null,
+      "marks": 0,
+      "min_delta_usec": null,
+      "usage_baseline_usec": null
+    },
+    "enabled": true,
+    "idle_seconds": 0.3853519018739462,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-10-15T08:19:25.785170Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 600.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}
