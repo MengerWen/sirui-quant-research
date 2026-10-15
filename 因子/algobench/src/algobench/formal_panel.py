@@ -3426,6 +3426,7 @@ def resolve_day_manifest(record: Mapping[str, object], *, object_publication=Non
         return record
     reference = record["manifest_reference"]
     path = Path(reference["path"])
+    from .formal_accepted_detail_retention import record as summary_record, matches_identity
     if object_publication is None:
         payload = path.read_bytes()
     else:
@@ -3435,10 +3436,15 @@ def resolve_day_manifest(record: Mapping[str, object], *, object_publication=Non
         Path(staging_root).mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(prefix="day-manifest-readback-", dir=staging_root) as temporary:
             local = Path(temporary) / path.name
-            object_publication.stage_verified(path, local, expected_sha256=reference["sha256"],
+            expected = reference["sha256"]
+            if summary_record(path):
+                expected = object_publication.readback_sha256(path)
+                if not matches_identity(path, reference["sha256"], expected):
+                    raise ValueError("committed day summary differs from its accepted identity")
+            object_publication.stage_verified(path, local, expected_sha256=expected,
                                               maximum_bytes=512 * 1024**2)
             payload = local.read_bytes()
-    if hashlib.sha256(payload).hexdigest() != reference["sha256"]:
+    if not matches_identity(path, reference["sha256"], hashlib.sha256(payload).hexdigest()):
         raise ValueError("committed day manifest hash differs from its reference")
     if reference.get("compression") == "gzip":
         payload = gzip.decompress(payload)

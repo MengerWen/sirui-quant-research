@@ -125,7 +125,8 @@ class ReceiptStore:
         paths = []
         for item in artifacts:
             path = Path(os.path.abspath(item["path"])) if self.publisher else Path(item["path"]).resolve()
-            if self.root not in path.parents or self._hash(path) != item["sha256"]:
+            from .formal_accepted_detail_retention import matches_identity
+            if self.root not in path.parents or not matches_identity(path, item["sha256"], self._hash(path)):
                 raise ValueError("source artifact path/hash differs")
             paths.append(path)
         if len(paths) != len(set(paths)):

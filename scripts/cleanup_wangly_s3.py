@@ -83,12 +83,12 @@ class Objects:
             raise ValueError("对象别名需要没有用户信息或路径的 HTTP 端点")
         self.access, self.secret, self.timeout = alias["accessKey"], alias["secretKey"], timeout
 
-    def request(self, method, path, *, params=None, headers=None):
+    def request(self, method, path, *, params=None, headers=None, data=None):
         now = datetime.now(timezone.utc)
         stamp, day = now.strftime("%Y%m%dT%H%M%SZ"), now.strftime("%Y%m%d")
         uri = urllib.parse.quote(path, safe="/~")
         query = urllib.parse.urlencode(sorted((params or {}).items()), quote_via=urllib.parse.quote)
-        payload = hashlib.sha256(b"").hexdigest()
+        payload = hashlib.sha256(data or b"").hexdigest()
         signed = {"host": urllib.parse.urlsplit(self.endpoint).netloc,
                   "x-amz-content-sha256": payload, "x-amz-date": stamp,
                   **{k.lower(): str(v).strip() for k, v in (headers or {}).items()}}
@@ -104,7 +104,7 @@ class Objects:
         signed["Authorization"] = (f"AWS4-HMAC-SHA256 Credential={self.access}/{scope}, "
                                     f"SignedHeaders={names}, Signature={signature}")
         request = urllib.request.Request(self.endpoint + uri + ("?" + query if query else ""),
-                                         method=method, headers=signed)
+                                         method=method, headers=signed, data=data)
         try:
             return urllib.request.urlopen(request, timeout=self.timeout)
         except urllib.error.HTTPError as error:

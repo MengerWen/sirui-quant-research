@@ -23,7 +23,9 @@
 | result_transfer_contract.verify | 原始_SUCCESS、manifest及严格文件集合/SHA | 对已声明到期的包提供明确拒绝，保留严格默认语义；保留文件验收另记录范围，不伪称原包完整 |
 | formal_order_audit_retention.release_record/released_day_matches | ext4 fallback、不可变内容身份、释放后保留文件复核 | 到期凭证沿用相同持久化原则；控制精简须迁移其绑定，不能直接绕过原SHA |
 | formal_panel._read_json/resolve_day_manifest、formal_day_manifest_codec | JSON/gzip统一读取和manifest字段编码 | 先完整评核消费者，再在共同读取层兼容摘要，不新增各入口平行解析器 |
-| run_cancel_phase_prescreen.materialize_day / run_day | uncertainty及bootstrap目前固定生成，输出列表固定 | 增加明确配置控制，默认不生成无消费者大误差表；不删除因子点值、标签、收益和必要质量检查 |
+| run_cancel_phase_prescreen.main / 历史研究合同 | 整套旧研究固定生成bootstrap、uncertainty及配套明细；正式冻结评分使用独立入口 | 标记这项已完成研究的生命周期终点，在取数及计算前拒绝重复生成；因子点值、标签、收益与质量结果继续保留 |
+| Objects.request | 标准S3签名、错误脱敏、条件读取与删除 | 复用签名能力增加正文SHA与If-Match PUT；摘要迁移先持久凭证，再条件替换，最后完整回读 |
+| release_model328_order_audits._release_day_locked | 完整验收后逐日释放及终态记录 | 在完成日边界自动摘要化；原acceptance、来源receipt和COMMIT保留原字节，校验同时绑定原身份与摘要物理SHA |
 
 ## 分批实施与验收
 
