@@ -114,8 +114,12 @@ class ChannelSequenceIndex:
         if self.clock == EQUITY_CLOCK and not np.isin(a, self.observed).all():
             raise ValueError("equity sequence endpoint is not an observed source position")
         base = np.searchsorted(self.observed, a, side="right") if self.clock == EQUITY_CLOCK else a
-        return (base + np.searchsorted(self.births, a, side="right")
-                - np.searchsorted(self.residuals, a, side="right"))
+        offset = (np.searchsorted(self.births, a, side="right")
+                  - np.searchsorted(self.residuals, a, side="right"))
+        positive = offset > 0
+        if np.any(base[positive] > np.iinfo(np.int64).max - offset[positive]):
+            raise ValueError("reconstructed sequence would overflow the int64 range")
+        return base + offset
 
     @cached_property
     def _array_identities(self):
@@ -165,8 +169,9 @@ def build_channel_index(trade, order, cancel, *, day, channel_no,
                         input_sha256=None, code_version=None, cutoff="09:35:00", clock=CLOCK):
     """Build once from all securities of one channel, including pre-open context.
 
-    Cancel rows without timestamps must already carry the gateway's exclusive
-    cutoff. Native gaps retain positions of messages absent from the three tables.
+    Source timestamps establish the exclusive cutoff in every nonempty table.
+    The native-gap clock retains positions absent from the three tables;
+    Q_equity ranks only the observed stock messages.
     Active identity follows reconstruction: bid_id for B, ask_id for S; only an
     active trade before an order's published A produces a birth.
     """

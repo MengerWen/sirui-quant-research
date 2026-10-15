@@ -186,3 +186,11 @@ def test_one_published_add_per_order_identity_is_required():
                       [(5, "09:30:00", 10, 2, "B", 600, 10.)])
     with pytest.raises(ValueError, match="duplicate.*order|multiple.*add"):
         build_channel_index(t, o, c, day=DAY, channel_no=5, clock=EQUITY_CLOCK)
+
+
+def test_native_gap_mapping_rejects_int64_overflow_when_adding_entry_slots():
+    maximum = np.iinfo(np.int64).max
+    value = ChannelSequenceIndex(DAY, 5, np.array([maximum]), np.array([], dtype=np.int64),
+                                 np.array([maximum]), {}, 'source', 'code', clock=CLOCK)
+    with pytest.raises(ValueError, match='overflow|range'):
+        value.map_sequence(np.array([maximum]))
