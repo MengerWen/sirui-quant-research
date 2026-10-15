@@ -1,0 +1,106 @@
+{
+  "order-release-tests": {
+    "git_revision": "14de5d97b17efc535196b2d487e79db16fe30a77",
+    "exit_code": 0,
+    "sentinel_exit_code": 0,
+    "guard_error": null,
+    "resource_usage": {
+      "average_effective_cores": 0.9642268879807526,
+      "cpu_system_seconds": 0.389839,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 6.768112,
+      "cpu_user_seconds": 6.378273,
+      "io_read_bytes": 8798208,
+      "io_read_operations": 78144,
+      "io_write_bytes": 0,
+      "io_write_operations": 5942,
+      "memory_current_end_bytes": 54157312,
+      "memory_peak_bytes": 282243072,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 7.019211022183299
+    },
+    "business_command_timing": {
+      "active_wall_seconds": 6.791226172819734,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "pytest",
+        "scripts/tests/test_release_model328_order_audits.py",
+        "因子/algobench/tests/test_szse_model328_factor_recompute.py",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "--basetemp=/tmp/wangly-order-release-tests-20261015"
+      ],
+      "end_epoch": 1792041106.132234,
+      "exit_code": 0,
+      "raw_wall_seconds": 6.7912008026614785,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1792041099.3410308
+    },
+    "scope_unit": "guard-order-release-tests-a8655e12.scope",
+    "archived_guard": {
+      "path": "/home/wangly/.cache/sirui-audit-retention-20261015/order-release-guard-evidence/order-release-tests_20261015T051139Z_24c3307087b34e8fa5fb91a3b45db8c3.json",
+      "sha256": "e3db0686ae9135f93a1ac552440f920990c6a28723bc72bd083310749146f90a"
+    }
+  },
+  "order-release-canary": {
+    "git_revision": "14de5d97b17efc535196b2d487e79db16fe30a77",
+    "exit_code": 0,
+    "sentinel_exit_code": 0,
+    "guard_error": null,
+    "resource_usage": {
+      "average_effective_cores": 0.22584025888641276,
+      "cpu_system_seconds": 6.839161,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 15.044569,
+      "cpu_user_seconds": 8.205408,
+      "io_read_bytes": 5922816,
+      "io_read_operations": 203166,
+      "io_write_bytes": 39223296,
+      "io_write_operations": 12171,
+      "memory_current_end_bytes": 30752768,
+      "memory_peak_bytes": 451301376,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 66.61597482301295
+    },
+    "business_command_timing": {
+      "active_wall_seconds": 66.29144884366542,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "python3",
+        "-B",
+        "scripts/release_model328_order_audits.py",
+        "--root",
+        "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank",
+        "--feature-manifest",
+        "因子/algobench/configs/szse_model328_feature_manifest_v1.json",
+        "--date",
+        "2024-01-02",
+        "--allow-local-certificate"
+      ],
+      "end_epoch": 1792041183.2442627,
+      "exit_code": 0,
+      "raw_wall_seconds": 66.29142483323812,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1792041116.9528363
+    },
+    "scope_unit": "guard-order-release-canary-36b8d38f.scope",
+    "archived_guard": {
+      "path": "/home/wangly/.cache/sirui-audit-retention-20261015/order-release-guard-evidence/order-release-canary_20261015T051156Z_1c0d87b862424523961b6c74015ce22c.json",
+      "sha256": "0e7ffa683335db7fc8081aeb901e71060b8f938be148094e4142cccda52fe696"
+    }
+  },
+  "schema": "accepted-order-audit-release-canary-v1",
+  "date": "2024-01-02",
+  "objects": 256,
+  "bytes": 959512402,
+  "complete": true,
+  "s3_certificate": false,
+  "retained_files": 40,
+  "certificate_content_sha256": "295ed7ed399adb9cd09f265dc3016ca0315e9a50b0094190656bd709aca3058b",
+  "certificate_path": "/home/wangly/.local/state/sirui/order-audit-releases/4d30d0ef2f794f890e24a52a643ca56b954f9e15f03c73c97b9f57225a66351d/ORDER_AUDIT_RELEASE.json",
+  "journal_path": "/home/wangly/.local/state/sirui/order-audit-releases/4d30d0ef2f794f890e24a52a643ca56b954f9e15f03c73c97b9f57225a66351d/progress.json"
+}

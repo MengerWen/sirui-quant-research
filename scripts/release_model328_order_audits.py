@@ -11,6 +11,7 @@ from pathlib import Path, PurePosixPath
 import re
 import stat
 import sys
+from threading import RLock
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "因子/algobench/src"))
@@ -26,6 +27,22 @@ from cleanup_wangly_s3 import utc
 MOUNT = Path("/home/wangly/hdd-store")
 KINDS = {"raw_consensus_orders", "f63_scale_comparison", "response_template_winners", "f40_matching_edges"}
 NAME = re.compile(r"(" + "|".join(sorted(KINDS)) + r")__(\d{3})")
+CONTROL_LOCK = RLock()
+
+
+class SerializedPublication(ObjectPublication):
+    """多日期共享 mc 控制通道，引用扫描期间没有本任务的 mc 子进程。"""
+    def readback_sha256(self, path):
+        with CONTROL_LOCK:
+            return super().readback_sha256(path)
+
+    def read_json(self, path, **kwargs):
+        with CONTROL_LOCK:
+            return super().read_json(path, **kwargs)
+
+    def upload(self, source, target):
+        with CONTROL_LOCK:
+            return super().upload(source, target)
 
 
 def key(path):
@@ -52,7 +69,8 @@ def references(raw_root):
     paths = [prefix + key(root) for root in (raw_root, bank)
              for prefix in (str(MOUNT) + "/", "sirui-wangly/wangly/")]
     # 祖先启动参数含本任务路径；其 fd、maps、cwd 与 exe 仍完整检查。
-    no_references(paths, ignored_command_pids=ancestors)
+    with CONTROL_LOCK:
+        no_references(paths, ignored_command_pids=ancestors)
 
 
 def prepare_day(store, day, objects):
@@ -280,8 +298,10 @@ def main():
     parser.add_argument("--accepted-accounting", type=Path)
     parser.add_argument("--accounting-sha256")
     parser.add_argument("--allow-local-certificate", action="store_true")
+    parser.add_argument("--day-workers", type=int, choices=(1, 2, 4), default=1)
+    parser.add_argument("--verify-only", action="store_true")
     args = parser.parse_args()
-    publisher = ObjectPublication(str(MOUNT), "sirui-wangly/wangly")
+    publisher = SerializedPublication(str(MOUNT), "sirui-wangly/wangly")
     identity = publisher.read_json(args.root / "run_identity.json")
     store = ReceiptStore(args.root, Path.home() / ".cache/sirui-order-release-control", identity,
         load_feature_manifest(args.feature_manifest), publisher=publisher)
@@ -296,8 +316,62 @@ def main():
         dates = [row["date"] for row in accounting["rows"]]
     if not dates or len(set(dates)) != len(dates):
         raise ValueError("释放日期为空或重复")
-    for day in dates:
-        print(json.dumps(release_day(store, day, allow_local_certificate=args.allow_local_certificate)), flush=True)
+    if args.verify_only:
+        for day in dates:
+            print(json.dumps(verify_released_day(store, day)), flush=True)
+        return
+    for result in release_dates(store, dates, day_workers=args.day_workers,
+                                allow_local_certificate=args.allow_local_certificate):
+        print(json.dumps(result), flush=True)
+
+
+def release_dates(store, dates, *, day_workers=1, allow_local_certificate=False):
+    """最多四个独立日期；每日日志与删除串行，总组件读取最多四路。"""
+    if day_workers not in (1, 2, 4) or len(dates) != len(set(dates)):
+        raise ValueError("日期并发或唯一性不符")
+    pending, iterator = deque(), iter(dates)
+    with ThreadPoolExecutor(max_workers=day_workers) as pool:
+        def submit():
+            day = next(iterator, None)
+            if day is not None:
+                pending.append(pool.submit(release_day, store, day,
+                    allow_local_certificate=allow_local_certificate, workers=4 // day_workers))
+        for _ in range(day_workers): submit()
+        while pending:
+            yield pending.popleft().result()
+            submit()
+
+
+def verify_released_day(store, day):
+    """独立验证已释放日及旧 runner 的正常续跑，不重算也不读取订单。"""
+    from algobench.formal_day_buckets import formal_day_bucket_root
+    from algobench.formal_order_audit_retention import released_day_matches
+    from algobench.formal_panel import _completed_day_matches, _read_json
+    from algobench.paths import formal_l2_availability_path, formal_l2_availability_manifest_path
+    old = store.load(day, "old")
+    if old is None or store.load(day, "model328") is None:
+        raise ValueError("释放日的来源或合并因子签收缺失")
+    raw = store.root / "old256/runs" / day / old["attempt"]
+    bucket = formal_day_bucket_root(raw, day, window_token="win_0930_0935")
+    record = release_record(bucket, publisher=store.publisher)
+    if record is None or not released_day_matches(raw, date=day, window_token="win_0930_0935", publisher=store.publisher):
+        raise ValueError("释放凭证或保留依赖不完整")
+    objects = VersioningObjects()
+    if any(not objects.absent(row["identity"]["key"]) for row in record["targets"]):
+        raise ValueError("释放后的订单组件重新出现")
+    acceptance = store.publisher.read_json(Path(record["original_acceptance"]["path"]))
+    shard = Path(acceptance["factor_files"][0]["path"])
+    telemetry_path = Path(acceptance["factor_manifest_files"][0]["path"])
+    telemetry = _read_json(telemetry_path)
+    fingerprint = dict(date=day, fingerprint=telemetry["fingerprint"], factor_window_token="win_0930_0935",
+        train_artifact_mode="sufficient", derived_bucket_count=telemetry["derived_bucket_count"])
+    if not _completed_day_matches(shard, telemetry_path,
+            formal_l2_availability_path(raw, day, window_token="win_0930_0935"),
+            formal_l2_availability_manifest_path(raw, day, window_token="win_0930_0935"),
+            fingerprint=fingerprint, expected_codes=telemetry["expected_codes"], formal_columns=telemetry["formal_columns"]):
+        raise ValueError("释放日的旧 runner 续跑验证未通过")
+    return dict(date=day, status="verified", old_runner_resume=True, source_and_model_receipts=True,
+        order_objects_absent=len(record["targets"]), certificate_sha256=record["content_sha256"])
 
 
 def finalize_accepted_day(store, day):

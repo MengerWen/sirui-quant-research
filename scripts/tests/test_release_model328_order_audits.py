@@ -186,3 +186,24 @@ def test_legacy_resume_stops_instead_of_recomputing_if_released_files_are_missin
     with pytest.raises(retention.OrderAuditReleasedError):
         _completed_day_matches(shard, tmp_path / "telemetry", tmp_path / "availability", tmp_path / "manifest",
             fingerprint={"date": "2024-01-02", "factor_window_token": "win_0930_0935"}, expected_codes=[], formal_columns=[])
+
+
+def test_date_pipeline_bounds_io_and_joins_started_work_on_close(monkeypatch):
+    from threading import Lock
+    from time import sleep
+    lock, started, active, peak = Lock(), [], [0], [0]
+    def fake_release(store, day, *, allow_local_certificate, workers):
+        assert workers == 1
+        with lock:
+            started.append(day)
+            active[0] += 1
+            peak[0] = max(peak[0], active[0])
+        sleep(.03)
+        with lock: active[0] -= 1
+        return day
+    monkeypatch.setattr(release, "release_day", fake_release)
+    pipeline = release.release_dates(None, list(range(20)), day_workers=4)
+    assert next(pipeline) == 0
+    pipeline.close()
+    assert set(started) == {0, 1, 2, 3} and len(started) == 4
+    assert active[0] == 0 and 1 < peak[0] <= 4
