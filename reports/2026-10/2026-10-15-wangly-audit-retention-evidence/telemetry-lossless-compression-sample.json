@@ -1,0 +1,57 @@
+{
+  "schema": "lossless-telemetry-compression-sample-v1",
+  "source": {
+    "key": "outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/old256/runs/2024-02-27/production-r02/panel_win0930_0935/shards/date=2024-02-27.telemetry.json.gz",
+    "bytes": 157721034,
+    "etag": "\"063a3db41df77581be89ee9ac157147c-1\"",
+    "modified": "Mon, 12 Oct 2026 20:59:18 GMT",
+    "uid": "1007",
+    "mode": "33204"
+  },
+  "source_sha256": "68e972da88593b905405b98526622ca8bc95c087278b12cb3287578aac16ad7a",
+  "date": "2024-02-27",
+  "samples": [
+    {
+      "codec": "gzip6",
+      "level": 6,
+      "bytes": 120359465,
+      "input_plaintext_bytes": 947477815,
+      "input_plaintext_sha256": "6cba665fb1f5b7915f6f6097c7560882e7989a49e31c41a21920fc2063ca8b46",
+      "restored_sha256": "6cba665fb1f5b7915f6f6097c7560882e7989a49e31c41a21920fc2063ca8b46",
+      "encode_wall_seconds": 10.876504039391875,
+      "encode_thread_cpu_seconds": 10.868603142000001,
+      "full_readback_exact": true,
+      "saved_fraction": 0.23688387054322757
+    },
+    {
+      "codec": "zstd1",
+      "level": 1,
+      "bytes": 88157915,
+      "input_plaintext_bytes": 947477815,
+      "input_plaintext_sha256": "6cba665fb1f5b7915f6f6097c7560882e7989a49e31c41a21920fc2063ca8b46",
+      "restored_sha256": "6cba665fb1f5b7915f6f6097c7560882e7989a49e31c41a21920fc2063ca8b46",
+      "encode_wall_seconds": 2.6472001960501075,
+      "encode_thread_cpu_seconds": 2.641674838,
+      "full_readback_exact": true,
+      "saved_fraction": 0.441051629169512
+    },
+    {
+      "codec": "zstd3",
+      "level": 3,
+      "bytes": 83438945,
+      "input_plaintext_bytes": 947477815,
+      "input_plaintext_sha256": "6cba665fb1f5b7915f6f6097c7560882e7989a49e31c41a21920fc2063ca8b46",
+      "restored_sha256": "6cba665fb1f5b7915f6f6097c7560882e7989a49e31c41a21920fc2063ca8b46",
+      "encode_wall_seconds": 3.063910426571965,
+      "encode_thread_cpu_seconds": 3.059175186,
+      "full_readback_exact": true,
+      "saved_fraction": 0.4709713543977907
+    }
+  ],
+  "source_changed": false,
+  "source_deleted": false,
+  "used_doris": false,
+  "scope": "one normal production telemetry; encode times share a four-core guard and concurrent encoding",
+  "wall_seconds": 13.001416218467057,
+  "temporary_files_removed_on_exit": true
+}
