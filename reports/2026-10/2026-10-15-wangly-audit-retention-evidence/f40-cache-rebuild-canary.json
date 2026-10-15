@@ -1,0 +1,37 @@
+{
+  "utc": "2026-10-15T03:44:35.137520+00:00",
+  "date": "2024-01-02",
+  "runtime_revision": "420c8a11a5d12335e7c7c528313681a52ef9bec1",
+  "source_count": 2834,
+  "prepared_manifest_identity_equal": true,
+  "all_member_metadata_and_sha256_exact": true,
+  "archive_identity_exact": true,
+  "original_archive": {
+    "bytes": 140513280,
+    "file": "episodes.tar",
+    "sha256": "5e30f945561d084b788c2891a8511b390b1dd45f070df11d772307747a6e8beb"
+  },
+  "reconstructed_archive": {
+    "file": "episodes.tar",
+    "sha256": "5e30f945561d084b788c2891a8511b390b1dd45f070df11d772307747a6e8beb",
+    "bytes": 140513280
+  },
+  "wall_seconds": 18.813163736835122,
+  "used_doris": false,
+  "temporary_data_removed_on_exit": true,
+  "retained_raw_archive": {
+    "key": "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/daily_supports/date=2024-01-02/f40_sources.tar",
+    "bytes": 174520320,
+    "etag": "\"02322d4dae3090bc902f003b1fd3b98e-1\"",
+    "modified": "Sat, 10 Oct 2026 13:26:37 GMT",
+    "uid": "1007",
+    "mode": "33204"
+  },
+  "retained_raw_sha256": "c265774e8d36ec82ca9551c0a3207947da776924515114afaf7e68076211797d",
+  "versions": {
+    "pandas": "2.3.3",
+    "pyarrow": "25.0.0",
+    "numpy": "2.4.6",
+    "python": "3.14.4"
+  }
+}

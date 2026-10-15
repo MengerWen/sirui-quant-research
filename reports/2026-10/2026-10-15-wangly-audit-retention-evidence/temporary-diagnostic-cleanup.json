@@ -1,0 +1,3411 @@
+{
+  "complete": true,
+  "plan_sha256": "0e64d53c0126fe8be58b5d2994d99dca2d57687738b4893e2aff7486566249c2",
+  "scientific_comparison_git_commit": "303a3be1ae37b8fe1148d32d56ce9a6fd67423e6",
+  "removed": [
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/resource_history.json",
+      "bytes": 138,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986803152804209,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "f081b96086912081ad3412a1ca170b0ab31829fe868d21023f4e1badf7f4ccd9"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/BENCHMARK_BUSINESS_RESULT.json",
+      "bytes": 190213,
+      "allocated_bytes": 192512,
+      "mtime_ns": 1791986803151819355,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "a71a4efe1a332a11614a91f0fe722ed0caf9cef0cae40cbdc45ff713191bd721"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/benchmark_progress.json",
+      "bytes": 85,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986802893175812,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "00405d7f8eef1c5e98a6b622df2d7c0de644215925a0831dcb6e7a5c00ffd4af"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/benchmark_startup.json",
+      "bytes": 658965,
+      "allocated_bytes": 659456,
+      "mtime_ns": 1791986491308160869,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "cc37bb456fdefd7acb65ab289e21dfbfbc244d63b204c6a5c3acd78fabe5219b"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/run_identity.json",
+      "bytes": 188768,
+      "allocated_bytes": 192512,
+      "mtime_ns": 1791986491300527366,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "0d6378cb39d51f3804ad26a2e75144cff0ab750e4ba6e17c6370234437228403"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/model328/manifests/2025-11-18.json",
+      "bytes": 883,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986803115290002,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "8cadd35488cee9f58621741878255605a55951e9f0899d6ac8f9827c82c1da8a"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/model328/audits/2025-11-18.json",
+      "bytes": 26465,
+      "allocated_bytes": 28672,
+      "mtime_ns": 1791986803114902512,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "fa3b78a0ad442d517b662742c7f2a18294f2cd77c94efeb262b0cc0199bcc219"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/model328/shards/date=2025-11-18.parquet",
+      "bytes": 8921041,
+      "allocated_bytes": 8921088,
+      "mtime_ns": 1791986803108309756,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "d9f9f85015310f7776683b44502a1eada6531203a3a812f2cc710c54a1d5ab49"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/depth24/days/2025-11-18/temporary-full-day-r15/manifest.json",
+      "bytes": 2216,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986768821354063,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "605aaba3f98695d6e642b093281eed2b41274f6915c5deb0bc1201e2378d37a4"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/depth24/days/2025-11-18/temporary-full-day-r15/acceptance.json",
+      "bytes": 43,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986768819055158,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "811417809576c2a70de349060e159aca53ca05cc0ece329c5f68463129f4b985"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/depth24/days/2025-11-18/temporary-full-day-r15/telemetry.json",
+      "bytes": 2440157,
+      "allocated_bytes": 2441216,
+      "mtime_ns": 1791986768761165953,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "c536bc729dddb1683ef67e6f2b1c36471a1fed0b71fcad4ba2e3442955e14852"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/depth24/days/2025-11-18/temporary-full-day-r15/audit.parquet",
+      "bytes": 615853,
+      "allocated_bytes": 618496,
+      "mtime_ns": 1791986768754675039,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "78a9961d2559066b43f0d885a80aa1ef7196ac36549a7623fdbba8682d63b040"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/depth24/days/2025-11-18/temporary-full-day-r15/factors.parquet",
+      "bytes": 538597,
+      "allocated_bytes": 540672,
+      "mtime_ns": 1791986768753687054,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "b3351829cea2b6932c6744050a42192b48910c44e0f87b278cdff34f37b8c51c"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/cancel-buy24/days/2025-11-18/temporary-full-day-r15/manifest.json",
+      "bytes": 4892,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1791986768751305344,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "20134636bfc3c24415613043484a3f318e19e7109afb5a2bdff3421877ed089a"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/cancel-buy24/days/2025-11-18/temporary-full-day-r15/acceptance.json",
+      "bytes": 54,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986768741793624,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "4474de0ed7aafc248b90e31bc263ac9267aa1ef0e3f7fa69a05cc1cde8110319"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/cancel-buy24/days/2025-11-18/temporary-full-day-r15/telemetry.json",
+      "bytes": 3044789,
+      "allocated_bytes": 3047424,
+      "mtime_ns": 1791986768681050109,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "9f84dca280d8ed3f12b65f8f7095438ed9b7c06fbdaa39d4c28df26a71dff735"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/cancel-buy24/days/2025-11-18/temporary-full-day-r15/audit.parquet",
+      "bytes": 104090,
+      "allocated_bytes": 106496,
+      "mtime_ns": 1791986768678226038,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "9f871417e866eced495df5cf64a3f1abb15b036a672f37f366b1147601c50469"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/cancel-buy24/days/2025-11-18/temporary-full-day-r15/factors.parquet",
+      "bytes": 701619,
+      "allocated_bytes": 704512,
+      "mtime_ns": 1791986768677080689,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "abdd883dc0540473798b100cf9003b34de542deb5233038b01eed08275657bbf"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/cancel-sell24/days/2025-11-18/temporary-full-day-r15/manifest.json",
+      "bytes": 4897,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1791986768751857178,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "1860659fe0c145ab167199793ea69ed264d4341f9ef15e5c986b3afe6b15f2bf"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/cancel-sell24/days/2025-11-18/temporary-full-day-r15/acceptance.json",
+      "bytes": 54,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986768741948748,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "dbe89184150550a362119e88905f726491e6709af797f049fb37fe04720f782a"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/cancel-sell24/days/2025-11-18/temporary-full-day-r15/telemetry.json",
+      "bytes": 3044789,
+      "allocated_bytes": 3047424,
+      "mtime_ns": 1791986768681050109,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "9f84dca280d8ed3f12b65f8f7095438ed9b7c06fbdaa39d4c28df26a71dff735"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/cancel-sell24/days/2025-11-18/temporary-full-day-r15/audit.parquet",
+      "bytes": 105564,
+      "allocated_bytes": 106496,
+      "mtime_ns": 1791986768678049999,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "1b1a00ae009294bef3cb625b26058ca281b92b3ad67f7273ae9c30892a16b732"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/cancel-sell24/days/2025-11-18/temporary-full-day-r15/factors.parquet",
+      "bytes": 704582,
+      "allocated_bytes": 708608,
+      "mtime_ns": 1791986768677080689,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "c83e8317b47642c63cd3d810e1a69729af2c20ab75b293bdda165f75a5c331c5"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/days/2025-11-18/temporary-full-day-r15/manifest.json",
+      "bytes": 27492,
+      "allocated_bytes": 28672,
+      "mtime_ns": 1791986802675421363,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "048bc70305f4cf55ea0cea18f092a87c63ad595c37036c4413e29ac42e60eaad"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/days/2025-11-18/temporary-full-day-r15/factors.parquet",
+      "bytes": 7012494,
+      "allocated_bytes": 7016448,
+      "mtime_ns": 1791986802669293693,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "79642dee7362529b2144c3b53b0ca0c6559afdb1443cc9200c679ee349405fee"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/days/2025-11-18/temporary-full-day-r15/telemetry.json",
+      "bytes": 110742,
+      "allocated_bytes": 114688,
+      "mtime_ns": 1791986802665387269,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "c5531e7a2cea0ecae40dab4d61e9384d4a68912d13e3ae25f2eb1786d93dda73"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/days/2025-11-18/temporary-full-day-r15/acceptance.json",
+      "bytes": 8777,
+      "allocated_bytes": 12288,
+      "mtime_ns": 1791986802665314257,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "1a6d3c36ce750f4b3a0662e42c3f368149f2042cb10b83c1cf0dcbd878d44d6c"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/days/2025-11-18/temporary-full-day-r15/audit.parquet",
+      "bytes": 19804,
+      "allocated_bytes": 20480,
+      "mtime_ns": 1791986802665237686,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "f6e24a280f2825c71f51e00b3dc24ab611bff08d6307e6f00404a507e5504936"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/FACTOR_BANK_RESULT.json",
+      "bytes": 8777,
+      "allocated_bytes": 12288,
+      "mtime_ns": 1791986801471342103,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "1a6d3c36ce750f4b3a0662e42c3f368149f2042cb10b83c1cf0dcbd878d44d6c"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/panel_invariants.parquet",
+      "bytes": 5450,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1791986801470711677,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "d495ae63a08d37ef5ebc67a644708353f0ae5329d7e79844a8d5f4eafd501a35"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/stage_metrics.parquet",
+      "bytes": 2528,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986801469878726,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "0073ec7deda1ba3d54c7cddba855e9b7c52ddd03282eeb6a43ad36da4a3d4c42"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/universe_accounting.parquet",
+      "bytes": 3697,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986801468938072,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "b00938f46d9eaf3dbfea7ffd314bbdd85c82a1b78d15d4af48da1d355844147b"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/progress.json",
+      "bytes": 54,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986767502415472,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "7688deced460c5afd8ac1242ae02cfbcaab1e878f4caaf489e29b84540062580"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/result.json",
+      "bytes": 110742,
+      "allocated_bytes": 114688,
+      "mtime_ns": 1791986767502235858,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "c5531e7a2cea0ecae40dab4d61e9384d4a68912d13e3ae25f2eb1786d93dda73"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/effective_config.json",
+      "bytes": 138470,
+      "allocated_bytes": 139264,
+      "mtime_ns": 1791986493327647906,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "d9096108276f1115816e1338129733978b09b73ffad4812027822ec00e792142"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/run_identity.json",
+      "bytes": 110894,
+      "allocated_bytes": 114688,
+      "mtime_ns": 1791986493321997213,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "f42cd9958e48405fb4545cceafdeeb1d879fb4d0b9d44436cdf0bbaf83ed83d0"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/panel_win0930_0935/l2_availability/date=2025-11-18/availability.manifest.json",
+      "bytes": 1854,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986739862581348,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "65d59ee1b0388836c910df7a7a169bddc6243f3f88b3a00a9644771495c90ff3"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/panel_win0930_0935/l2_availability/date=2025-11-18/availability.parquet",
+      "bytes": 18771,
+      "allocated_bytes": 20480,
+      "mtime_ns": 1791986739857298485,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "3e36e228299e20953083c97e176b2e45b75a82d5e5154598dde7117d08967ea3"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/panel_win0930_0935/factor_blocks/date=2025-11-18/manifest.json",
+      "bytes": 22271,
+      "allocated_bytes": 24576,
+      "mtime_ns": 1791986739853364246,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "661e472dbe5ea3849804510b4c9396bbca7fda5a454bfef7cdf0406e9e26d360"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/panel_win0930_0935/factor_blocks/date=2025-11-18/generations/ca0f917f7c29/.committed",
+      "bytes": 13,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986739853408407,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "03cf8dc464cd2261b8ae696c7ac5f48c0a23fc604fa95c95994f0283f603931d"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/panel_win0930_0935/factor_blocks/date=2025-11-18/generations/ca0f917f7c29/block_003.parquet",
+      "bytes": 1767426,
+      "allocated_bytes": 1769472,
+      "mtime_ns": 1791986739850995256,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "ac402aa39bf2aeda3d8c818edc6bb29d5661a65f92361b323328cae1e10952b2"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/panel_win0930_0935/factor_blocks/date=2025-11-18/generations/ca0f917f7c29/block_002.parquet",
+      "bytes": 1827133,
+      "allocated_bytes": 1830912,
+      "mtime_ns": 1791986739840994890,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "c6475c269666121d76bdfbd90efc0c2a194f4b015366a34f2eb4c029dfa13618"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/panel_win0930_0935/factor_blocks/date=2025-11-18/generations/ca0f917f7c29/block_001.parquet",
+      "bytes": 1801059,
+      "allocated_bytes": 1802240,
+      "mtime_ns": 1791986739829994488,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "c614d77e5ac22cebb530975ceda6af264a7a9a4777500cd28232118f336d2e8a"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/panel_win0930_0935/factor_blocks/date=2025-11-18/generations/ca0f917f7c29/block_000.parquet",
+      "bytes": 1673741,
+      "allocated_bytes": 1675264,
+      "mtime_ns": 1791986739817994049,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "d955f07c8f9280f8007ef21b771c82e7355a875a36ae88229134b1ba078170ce"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/panel_win0930_0935/shards/date=2025-11-18.telemetry.json.gz",
+      "bytes": 113937927,
+      "allocated_bytes": 113938432,
+      "mtime_ns": 1791986756198800951,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "3f125017fe49f7bcc06c9b209f61325c84af86410c6842a937018fb24e1ae63a"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/panel_win0930_0935/shards/date=2025-11-18.parquet",
+      "bytes": 8569763,
+      "allocated_bytes": 8572928,
+      "mtime_ns": 1791986739788992988,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "2c3a50999d9fb8dccaa96db6ae0ec2853a9a9aae11dc50b5fa07185a6176ca32"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/manifest.json",
+      "bytes": 3876069,
+      "allocated_bytes": 3878912,
+      "mtime_ns": 1791986737493909014,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "d1f271b6f5e4c705611724a308d36d099b58a2822fa368e76aa2d625ff5d859d"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/.committed",
+      "bytes": 13,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986737495520236,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "0eea693bc51ffca07675647f202f4b495221d71d7f8d3d1e687807f32e8835b6"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/f40_matching_edges/bucket=003.parquet",
+      "bytes": 7501623,
+      "allocated_bytes": 7503872,
+      "mtime_ns": 1791986734724807696,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "a75f9e76279fc14971b85fe1a4082def671f8ebbf8bd49ad1cbf4f23429b0bbf"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/f40_matching_edges/bucket=002.parquet",
+      "bytes": 7935915,
+      "allocated_bytes": 7938048,
+      "mtime_ns": 1791986734707807074,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "44ca6a77a91e776e7f65e04d875cc9fb9d52611c45cf57935c08b81fdc2e3bc7"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/f40_matching_edges/bucket=006.parquet",
+      "bytes": 8628026,
+      "allocated_bytes": 8630272,
+      "mtime_ns": 1791986734670805720,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "adeee5cd3b2a7e8d424a595cfc759c8efaf76a04cc86478cb1b25078340d2e53"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/f40_matching_edges/bucket=000.parquet",
+      "bytes": 8545551,
+      "allocated_bytes": 8548352,
+      "mtime_ns": 1791986734645804805,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "ef1fb59f5138653126e2f7e8d0fb26b54396e3a57717b6726b406723086bbf38"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/f40_matching_edges/bucket=007.parquet",
+      "bytes": 9127526,
+      "allocated_bytes": 9129984,
+      "mtime_ns": 1791986734599803122,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "a201c4518ba6eced6f1725b0db0c2190817522ef6e1bddeb94e8417cf8dbb73e"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/f40_matching_edges/bucket=004.parquet",
+      "bytes": 9704498,
+      "allocated_bytes": 9707520,
+      "mtime_ns": 1791986734598803086,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "85081679fc8e04eb13ccb741f6cab42c81a0680f554ade6d0056eb6997382343"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/f40_matching_edges/bucket=005.parquet",
+      "bytes": 10144627,
+      "allocated_bytes": 10145792,
+      "mtime_ns": 1791986734556801549,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "a7de57a8b34bcf9151759fec6e73bc70709188211d1b04cb38743e30d73e9c08"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/f40_matching_edges/bucket=001.parquet",
+      "bytes": 11047680,
+      "allocated_bytes": 11051008,
+      "mtime_ns": 1791986734394677042,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "d1d47c06026c5456d1bfda0d6e4c33a0bce8a06f7b19057c74560041626282f3"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/f63_scale_comparison/bucket=000.parquet",
+      "bytes": 17928364,
+      "allocated_bytes": 17932288,
+      "mtime_ns": 1791986734567801951,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "27fc47fe23c5a336023023ccf171706cb1710be81d40c597353a7398225c7dfa"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/f63_scale_comparison/bucket=003.parquet",
+      "bytes": 15616678,
+      "allocated_bytes": 15618048,
+      "mtime_ns": 1791986734488799061,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "e690da10ec7626215e9d2fa42b0edf67ac3a8fd4d4c3a215baa3d57385c4f7e7"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/f63_scale_comparison/bucket=002.parquet",
+      "bytes": 16560821,
+      "allocated_bytes": 16564224,
+      "mtime_ns": 1791986734479798732,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "a0904ae650414a8756f01f777a152ac133e1549b595b11143409dbeee7e7d2e2"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/f63_scale_comparison/bucket=004.parquet",
+      "bytes": 20229581,
+      "allocated_bytes": 20230144,
+      "mtime_ns": 1791986734386795329,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "3071602060c0f97571bd9fcff159c2bf29e256a7026afa8492c4b8e93e18ce79"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/f63_scale_comparison/bucket=006.parquet",
+      "bytes": 17791346,
+      "allocated_bytes": 17793024,
+      "mtime_ns": 1791986734366794597,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "f0816b85d2e29b77f94cb1cb467c89a85964d478adee3d5ccd56e77970f3dc4d"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/f63_scale_comparison/bucket=007.parquet",
+      "bytes": 19254695,
+      "allocated_bytes": 19255296,
+      "mtime_ns": 1791986734268791011,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "2a47f6f0d84959f08e36ecdd0bc5157cb1e36bdef95a49e0dd736387668f18aa"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/f63_scale_comparison/bucket=001.parquet",
+      "bytes": 22775784,
+      "allocated_bytes": 22777856,
+      "mtime_ns": 1791986733622767374,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "4a4f223c6b6d5becfaee00f07766af8b7bf48399ac1ec381eaa09495349deb92"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/f63_scale_comparison/bucket=005.parquet",
+      "bytes": 21137833,
+      "allocated_bytes": 21139456,
+      "mtime_ns": 1791986732797737187,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "55fff46fe08ac5f20424297d4e9717ca2d081654079db4c71c2eea0ab84aaeab"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/response_template_winners/bucket=005.parquet",
+      "bytes": 150020089,
+      "allocated_bytes": 150020096,
+      "mtime_ns": 1791986736969889841,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "a515490ae87464c6cd4824de3a7db587087f3d480c54373c62abaee537237e86"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/response_template_winners/bucket=001.parquet",
+      "bytes": 145425279,
+      "allocated_bytes": 145428480,
+      "mtime_ns": 1791986736670878900,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "7c33662f1f1a57ab29a4feff9faa83585504bebc296c4c3ed56c4aee91e89103"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/response_template_winners/bucket=004.parquet",
+      "bytes": 118005282,
+      "allocated_bytes": 118005760,
+      "mtime_ns": 1791986736341866862,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "8bf834f74859e577fefd9e7e2df4a0e558eebb12cffa7bd3160ae053dece3ea6"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/response_template_winners/bucket=007.parquet",
+      "bytes": 111609326,
+      "allocated_bytes": 111611904,
+      "mtime_ns": 1791986735982853726,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "5ea63003102a85b0c6403214b9a895419dbbfb8c57cc9236142ef329b469fe91"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/response_template_winners/bucket=000.parquet",
+      "bytes": 99644125,
+      "allocated_bytes": 99647488,
+      "mtime_ns": 1791986735841848567,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "2271ffc8c850d37076bbae0fd91c52fcf73b37d76b2bf0705aa57637e25359fc"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/response_template_winners/bucket=006.parquet",
+      "bytes": 108081633,
+      "allocated_bytes": 108085248,
+      "mtime_ns": 1791986735465834809,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "23e6c708230f2a160c12512274a2093bb30ddcfd7ae0de847b39f25406d5fa2b"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/response_template_winners/bucket=002.parquet",
+      "bytes": 96176922,
+      "allocated_bytes": 96178176,
+      "mtime_ns": 1791986735264827455,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "d418f933958ef34f87394be8e25307ef0ee2cb2361388704d9ffa49ec4c85113"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/response_template_winners/bucket=003.parquet",
+      "bytes": 89996679,
+      "allocated_bytes": 89997312,
+      "mtime_ns": 1791986735142822991,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "8c28e23546c57702262163e42c99627603ad1b6111f9813cc86965c3d171eec3"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/raw_consensus_orders/bucket=001.parquet",
+      "bytes": 58915679,
+      "allocated_bytes": 58916864,
+      "mtime_ns": 1791986734815507771,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "2f528cc2404d3ab61ef767f4cad5db3ee6dd845abbaeba65977444f6391751d0"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/raw_consensus_orders/bucket=000.parquet",
+      "bytes": 42984520,
+      "allocated_bytes": 42987520,
+      "mtime_ns": 1791986734122785669,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "86909520a87241c566cc4bb87ca781af9d727f338f61e8ccf9ccb274e6cad6c3"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/raw_consensus_orders/bucket=004.parquet",
+      "bytes": 49939353,
+      "allocated_bytes": 49942528,
+      "mtime_ns": 1791986734026782156,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "85ddee608f3e30ca04a9c4124f26f0f81d715273535338c30725998039b5d6c9"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/raw_consensus_orders/bucket=005.parquet",
+      "bytes": 55545933,
+      "allocated_bytes": 55549952,
+      "mtime_ns": 1791986733955779558,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "0f5981295dd480738e24acf18b357170cb79eff59189d54ab7e1e264c3d508b5"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/raw_consensus_orders/bucket=006.parquet",
+      "bytes": 44987784,
+      "allocated_bytes": 44990464,
+      "mtime_ns": 1791986733538764300,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "00c4398d44f29e7fe47790c82699c5f7f0ae380a64f58f13566218538f10e0de"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/raw_consensus_orders/bucket=002.parquet",
+      "bytes": 40357242,
+      "allocated_bytes": 40357888,
+      "mtime_ns": 1791986732188714904,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "cd67ca170c13b1c8b01cece1ce697f58a5e783a13dc51b39a823a8c5d1fe2ad0"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/raw_consensus_orders/bucket=007.parquet",
+      "bytes": 48492575,
+      "allocated_bytes": 48496640,
+      "mtime_ns": 1791986729688623429,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "cadcf5c1e0f70b65aae248f6c41983f887055d72840c045b596406ef7e82a21f"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/1b3ddcb3ab44/raw_consensus_orders/bucket=003.parquet",
+      "bytes": 38190166,
+      "allocated_bytes": 38191104,
+      "mtime_ns": 1791986729409613221,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "fdee26be505a8f28bbf41601d851793dea25d8ca99cf60cd93825768267c1b24"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/performance/query_telemetry.jsonl",
+      "bytes": 3527,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986513166389539,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "39e3a5822162d257617e5e2c3686c3e2c28e8abdb37d26126b7ebb8652e43677"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_references/3c/3ce8a7daada68779978fe059e820d2d860d795564071532a2b9ae92934231d38.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986647742934579,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "e2411281bf0351857dd6d7c8447d6c9ab44227a87749c6340bb5a885f4bb6825"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_references/c7/c709c7d4ac47cbe1944dba0bb2dfa392d2c1cc71e84bba9f5ef617eb01024479.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986534445304850,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "8cda06f38367e5244a7b4eb70ee3637592f10a9b7fbaf58dde35f831b5c7ad24"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_references/a3/a30c1f59f7a7f86754f2c05b1723c2a3e3293a1fafd0795765066eaee213ab23.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986533682404334,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "046838ed149aa6f2bcfc03434d1ab28d3cabe82542019fa4f385793b07887826"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_references/66/661af1c398d9d5464fd2ff840f30635e1abe7e689f381e78991e975618f6cbb9.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986532281833546,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "fa000edcd4ea9dd80c193f622cdb0d961ee77d77b7b010a4882ea190dc6b6429"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_references/ec/ec1d305f520a9bcb287b04da8278ff4b9220be5d717fa49b04d39a5e0b608932.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986529903711942,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "022a8b30910874e77d8cf4a9cb03f313b05ce86814713f27d2ea43fb2a78c023"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_references/cb/cb8286fa7c1277b4d28a6d80972cfc3b1f5bafdfe4536936f19f45c80324b978.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986527156172029,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "9cc16dbe5574be9ee337d355898cd4f0fd2a9331a9a45082f693cc5b48c099fb"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_references/93/939d43e2c8749fe873480829c84c295868fdfc94c911e0cbe137a06f71957746.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986523457598550,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "8ffa631b7b93c4effa85e81bbd7253ad5bfabfdd91ad5dfcaa6702f7cf806fe3"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_references/a5/a56a5f73f47811eea5b9222eceec486b7033e3c81144b60673b8a8272dddb39e.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986521581561365,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "90f2768fd0e13e9cde29ef448e4c1f3949f1ec8cc7e8048a1662ce060c4ebf90"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_references/3e/3e419ebfd47b297ff8b2e8f02af97c1474372091134f5dd7bde95d6c9fa24eb6.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986519917061932,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "7a4ce46f026d17a80fa6fb99dc7799e177ce377e4581cd27f0993103f3f71091"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_references/e0/e0d29d0fda0904944b4afd61747e6a26925256ee969189302386c0df0a3826ee.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986518740975032,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "67d18a16450466191c3e4a4f60c10bc66c9181ec8fdb952420829392ef081e68"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_references/c4/c4c3bdcf2b55548d164b2ae16c0cc9dda488e0499b777cc9ff43dcf296a6cff1.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986518289940273,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "5176226e80d3880167e02d2e6e59bf080da4ceacb376d63e23742c60b5a8241b"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_references/a1/a1bcd755f21eaaa5dc766b475afe4a57e8311d613719a70f349ab76ad21594b7.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986516959729721,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "05426c52191f0b7eacf0d71e46453c8a4b2ab60472917c9286c6c9a421b0fe1c"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_references/b7/b7df037b64aba6633b9c06f465047b16762b2e11d489fac593db3e899620491c.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986512821685464,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "929445d9ab9b7130a2d8e4ce0d4f608d056c01ec603981edc659acf5caf0daba"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/formal_multiwindow/formal_multiwindow_runner_v2/complete_2025-11-18_2025-11-18.json",
+      "bytes": 1034,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986758618642116,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "215a7f3a213cd9acc80cae7c25be1e2f073e56add8d5c103f1cdc09f64337f59"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.jsonl",
+      "bytes": 4215105,
+      "allocated_bytes": 4218880,
+      "mtime_ns": 1791986757850933187,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "944b2339b3be977ed576366ed04bf4578080ceddf0e489c77385d1b0916a5fb3"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.progress.checkpoint.json",
+      "bytes": 595,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986757762844942,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "61df21aebae213a0a3f835c29f18d5a150dc6b2231f635e23cb5e66533153801"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.progress.jsonl",
+      "bytes": 12100900,
+      "allocated_bytes": 12103680,
+      "mtime_ns": 1791986757761650583,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "7c7a985622b1a3591d93a4ed6008738f8a9a7a3bb1651dba79f96d66fb258040"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.failures.jsonl",
+      "bytes": 0,
+      "allocated_bytes": 0,
+      "mtime_ns": 1791986494052002169,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/e1/e17f7610a7dd6405a73b213d11f88c67f0f957db57e14b917d7947aa4c99ec9d.json",
+      "bytes": 226062,
+      "allocated_bytes": 229376,
+      "mtime_ns": 1791986647742386065,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "5e9931b33811e26bb1168b7e259eaec7624c41e60ea13f273c28616ce44a9016"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/e1/e17f7610a7dd6405a73b213d11f88c67f0f957db57e14b917d7947aa4c99ec9d.parquet",
+      "bytes": 1050020,
+      "allocated_bytes": 1052672,
+      "mtime_ns": 1791986647728624623,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "adc4e196be6c2db6af6b2a1b6863b8a66a8c198fdee4916d0fbc7631e755a2dc"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/47/4735ade56bf7a6e39b38f11533367cec72ce2d095683fb2d0abe7ce18ec467e2.json",
+      "bytes": 128539,
+      "allocated_bytes": 131072,
+      "mtime_ns": 1791986534444784677,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "6ae650a182304922418b932b2ad315579565789ade2a50bc0d635793ab4444b4"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/47/4735ade56bf7a6e39b38f11533367cec72ce2d095683fb2d0abe7ce18ec467e2.parquet",
+      "bytes": 933884,
+      "allocated_bytes": 933888,
+      "mtime_ns": 1791986534436479662,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "e6d58f1def2baed9029098efc62777a869efc961d9afb11eb9db1a43c24b1cd8"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/59/5974de0f85d56ebf361b029a678875df37ea6e27814f5822cd3546a3222d9d6b.json",
+      "bytes": 180732,
+      "allocated_bytes": 184320,
+      "mtime_ns": 1791986533681901722,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "c7e74197037a0ea454012c9d08722994b5143d7004c20595c5d49bbb0ed70785"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/59/5974de0f85d56ebf361b029a678875df37ea6e27814f5822cd3546a3222d9d6b.parquet",
+      "bytes": 1095844,
+      "allocated_bytes": 1097728,
+      "mtime_ns": 1791986533670451636,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "6b0ab22284bfc7edd26f41f53e0ae8dbab3dd971694d101399b2ddca81c9f794"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/48/4898dd5b98391f2f6d52d9f336f5181330a6efffd58c0cbb4e8760feab2b4298.json",
+      "bytes": 141471,
+      "allocated_bytes": 143360,
+      "mtime_ns": 1791986532281327803,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "ad381b55cc9ca820ec2eab13036ba78b703bfed044e15eefc06b1d394c4f232b"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/48/4898dd5b98391f2f6d52d9f336f5181330a6efffd58c0cbb4e8760feab2b4298.parquet",
+      "bytes": 1056116,
+      "allocated_bytes": 1056768,
+      "mtime_ns": 1791986532271400451,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "01f9872495d1fbe10ab5669a81ad892bfe29a5681e9adad9951e6e8c237a9346"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/b8/b89ebd173a94e8638d27adbc0b23179e1cb12cc0a6d03c10a399335fe3aae282.json",
+      "bytes": 70607,
+      "allocated_bytes": 73728,
+      "mtime_ns": 1791986529903373894,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "a896c4e668bf32a8342be23cef2d103f63c2b89a215f8a6ff427d7878a0eb7f4"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/b8/b89ebd173a94e8638d27adbc0b23179e1cb12cc0a6d03c10a399335fe3aae282.parquet",
+      "bytes": 423705,
+      "allocated_bytes": 425984,
+      "mtime_ns": 1791986529898313630,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "da6d77c6df21f852150049c01c6cd344c2a5400e313727f8e9ef4a0d32d9d309"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/35/35563ff8b1aa163203189a36eff83d5f52f1f7c67f3c2fed1046fb61717e1240.json",
+      "bytes": 73079,
+      "allocated_bytes": 73728,
+      "mtime_ns": 1791986527155777189,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "9efba2509d63aca2fe6592bbff50f2aa1f6e8c3ec2d257bd98efcd1387cf27dc"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/35/35563ff8b1aa163203189a36eff83d5f52f1f7c67f3c2fed1046fb61717e1240.parquet",
+      "bytes": 505718,
+      "allocated_bytes": 507904,
+      "mtime_ns": 1791986527149213052,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "22fdc686884abfd1ef1e57cea4be48f140360c33aae15ac3176d314029ff02dc"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/7e/7ea9fb3c79e9541f69317cde123e526d07cf233850b0b5d7bdd71f2a9bfc1f94.json",
+      "bytes": 78372,
+      "allocated_bytes": 81920,
+      "mtime_ns": 1791986523457246721,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "e3a54c5c6e4bd29392f11698a62773516bd457a43f52555d0fefbee6f01880c5"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/7e/7ea9fb3c79e9541f69317cde123e526d07cf233850b0b5d7bdd71f2a9bfc1f94.parquet",
+      "bytes": 460722,
+      "allocated_bytes": 462848,
+      "mtime_ns": 1791986523452077790,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "f8541347252d1859e65fc711b81b83173e2be4bda46509a6b8df3cc9a4ca7111"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/ce/ce2dc3a1e6aca0c34f4c9925650c7289be2062f8fa01a81a62bfcef678963cc2.json",
+      "bytes": 71397,
+      "allocated_bytes": 73728,
+      "mtime_ns": 1791986521581197466,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "6f90213db25e6c4b5f4e4a4708064f2cefec552ed28d7e0a8d320b3eeb542de6"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/ce/ce2dc3a1e6aca0c34f4c9925650c7289be2062f8fa01a81a62bfcef678963cc2.parquet",
+      "bytes": 430731,
+      "allocated_bytes": 434176,
+      "mtime_ns": 1791986521576009153,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "6be2c5ab2b52e9465c8798b70cc697bcce5c13a7a7ba4074ad0ca35d457f88fa"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/46/46d9b9a7ddc710f68ba913f9b0785624fb7b2b148f9133af8cd262eacaa7ad12.json",
+      "bytes": 112041,
+      "allocated_bytes": 114688,
+      "mtime_ns": 1791986519916695873,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "9028606b96a31b95ae1b65d23934e85fb004690f05cda2b7619df62566df4a82"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/46/46d9b9a7ddc710f68ba913f9b0785624fb7b2b148f9133af8cd262eacaa7ad12.parquet",
+      "bytes": 599595,
+      "allocated_bytes": 602112,
+      "mtime_ns": 1791986519909948199,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "2b6d56d23c0b628be35b4baa86600e17f8f09b17f35f0e4119449e671485c9ad"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/61/613036c011fdfd807a8eaec29ac131112b2869a65731c25309f45dfbbd4f3e74.json",
+      "bytes": 98110,
+      "allocated_bytes": 98304,
+      "mtime_ns": 1791986518740527801,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "7c18e422817cb43ec16e381428043a023a85eeff8dc56c7bb0b2b3864078d5db"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/61/613036c011fdfd807a8eaec29ac131112b2869a65731c25309f45dfbbd4f3e74.parquet",
+      "bytes": 643883,
+      "allocated_bytes": 647168,
+      "mtime_ns": 1791986518733905173,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "308997e4487a8cbe53310ffe4002103d7ee3de3d2b4ab1e5118cda1768df6959"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/0e/0e87105d8c77688aaea1fde10b7d35b6d900c21e9e02b517df56520565eb557b.json",
+      "bytes": 162368,
+      "allocated_bytes": 163840,
+      "mtime_ns": 1791986518289434280,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "2798ea0ea46b807a422405f617f932b4408e28a1b8987d5f52876474b0d78431"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/0e/0e87105d8c77688aaea1fde10b7d35b6d900c21e9e02b517df56520565eb557b.parquet",
+      "bytes": 408389,
+      "allocated_bytes": 409600,
+      "mtime_ns": 1791986518279888562,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "7eb6de39166dd10eff5370e88bfaefd013148ae0c01500351a7d3d2616263a7a"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/08/083a0cb926f947c2f85181da8fc8c8c9552f8989ee1c76d760a02bbb4b61a561.json",
+      "bytes": 110989,
+      "allocated_bytes": 114688,
+      "mtime_ns": 1791986516959335401,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "b724cd6449af40d8094752dfee9b7b6d64c0126877d24c3596d91fcd94c54050"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/08/083a0cb926f947c2f85181da8fc8c8c9552f8989ee1c76d760a02bbb4b61a561.parquet",
+      "bytes": 1049405,
+      "allocated_bytes": 1052672,
+      "mtime_ns": 1791986516947839828,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "aebbbba24bdc8299b09d60112bbac2d39314a020398a22c7156713e37d746c24"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/f4/f4981654e5231aed80aa5417803e023b39a6b79cba59c61365e379043715ed22.json",
+      "bytes": 77849,
+      "allocated_bytes": 81920,
+      "mtime_ns": 1791986512821226673,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "c9ad6ae27fbdef1a55c5cecf49099656e4691899f04c879ab45be4b14db7a159"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/old256/runs/2025-11-18/temporary-full-day-r15/f40_matches/f4/f4981654e5231aed80aa5417803e023b39a6b79cba59c61365e379043715ed22.parquet",
+      "bytes": 584884,
+      "allocated_bytes": 585728,
+      "mtime_ns": 1791986512815688651,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "3552e0c16acbaa7b91a2b4c45e1968c316574457f10f1321a8953beaabee4621"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/day_receipts/2025-11-18/model328/completion_timing.json",
+      "bytes": 495,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986803133055141,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "dc5d4b2491a1797820bc79ee263ba0c41ae10bc1305693afe0fa2f36773c7a62"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/day_receipts/2025-11-18/model328/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986803132735743,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "b28ecf04a9971186783cf0a4bc6f7b4561fee5b543b8adb15166f189976091ec"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/day_receipts/2025-11-18/model328/receipt.json",
+      "bytes": 28069,
+      "allocated_bytes": 28672,
+      "mtime_ns": 1791986803132575438,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "fe8e0eb2c69d8332163c53e5f8e6a442ac5f9e8f64124f7e0ebb6a058d0a5c4f"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/day_receipts/2025-11-18/depth/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986768824827621,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "01be61bc9f472bbc5bdb08322b2df8da5631a3cfae355b3f52738609cd809c61"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/day_receipts/2025-11-18/depth/receipt.json",
+      "bytes": 2566,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986768824683097,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "6baf5a716fc9da6e9a58e183c97110210d5c21ad6da9befc7739a079c222e1ed"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/day_receipts/2025-11-18/cancel_buy/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986768761165953,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "f97ce98ba2453daa216d0fb1c2c54620e5733e3d847808a55de5bdf38f5838e9"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/day_receipts/2025-11-18/cancel_buy/receipt.json",
+      "bytes": 5236,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1791986768756659529,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "8ba694e4efb64c5fb6fb2588da0e668980121dd683b01d080d1b7d494fa9bc82"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/day_receipts/2025-11-18/cancel_sell/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986768761165953,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "158c3045e004d6d50421b11330cc07e8a8bf2d06c17c56ec2a8c533e8eb05c34"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/day_receipts/2025-11-18/cancel_sell/receipt.json",
+      "bytes": 5242,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1791986768756410503,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "b3e9368ffbce36aa9b1abd221a41e8b0d1a4f11511a30c73466541f9674f50cd"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/day_receipts/2025-11-18/old/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986802884619476,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "0826239559b08dffd7bc33b5db657c5665ee3883a99b27c726f82998100841fa"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/day_receipts/2025-11-18/old/receipt.json",
+      "bytes": 19107,
+      "allocated_bytes": 20480,
+      "mtime_ns": 1791986802884469142,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "5db42d0ba7d6130c9502c570f27d344f5e26ee77ff8780535d43d22ae4fbf643"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/day_receipts/2025-11-18/old/state.json",
+      "bytes": 181,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986802879410135,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "8fa5c2c6ec1b4655c78623159d212ac8b47665a69a4c06cc701eb438f1357469"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/attempts/temporary-full-day-r15/source_states/2025-11-18/model328.json",
+      "bytes": 270,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986803132883416,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "80460abdcac6b062e309c028ba5409727483515a9c651b9fbfe311a2933b1b9c"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/attempts/temporary-full-day-r15/source_states/2025-11-18/depth.json",
+      "bytes": 267,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986768824983115,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "63425868decc670f816c29631121a31c1250b78dab4536ba7c41decb08c4e78b"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/attempts/temporary-full-day-r15/source_states/2025-11-18/cancel_sell.json",
+      "bytes": 273,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986768820055195,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "ba25e48bfee8f4982d05e7e6dc8a551f8b3b7a43d08e53240919de771c47e3e0"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/attempts/temporary-full-day-r15/source_states/2025-11-18/cancel_buy.json",
+      "bytes": 272,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986768816055049,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "e20c2461d1384d9377f4ac76ec2037bf6d9aeaa9dddb6958e2ea44c01734c9e0"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business/attempts/temporary-full-day-r15/source_states/2025-11-18/old.json",
+      "bytes": 265,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986802884773990,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/business",
+      "sha256": "87d8ade9f0c450c944bc7e29f2e438e4b08b3b33593b83964e9d96001b450346"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/resource_history.json",
+      "bytes": 138,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986803152731428,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "f081b96086912081ad3412a1ca170b0ab31829fe868d21023f4e1badf7f4ccd9"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/BENCHMARK_BUSINESS_RESULT.json",
+      "bytes": 190213,
+      "allocated_bytes": 192512,
+      "mtime_ns": 1791986803151512197,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "a71a4efe1a332a11614a91f0fe722ed0caf9cef0cae40cbdc45ff713191bd721"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/benchmark_progress.json",
+      "bytes": 85,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986802893100050,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "00405d7f8eef1c5e98a6b622df2d7c0de644215925a0831dcb6e7a5c00ffd4af"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/benchmark_startup.json",
+      "bytes": 658965,
+      "allocated_bytes": 659456,
+      "mtime_ns": 1791986491307232115,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "cc37bb456fdefd7acb65ab289e21dfbfbc244d63b204c6a5c3acd78fabe5219b"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/run_identity.json",
+      "bytes": 188768,
+      "allocated_bytes": 192512,
+      "mtime_ns": 1791986491300161807,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "0d6378cb39d51f3804ad26a2e75144cff0ab750e4ba6e17c6370234437228403"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/model328/manifests/2025-11-18.json",
+      "bytes": 883,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986803115209690,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "8cadd35488cee9f58621741878255605a55951e9f0899d6ac8f9827c82c1da8a"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/model328/audits/2025-11-18.json",
+      "bytes": 26465,
+      "allocated_bytes": 28672,
+      "mtime_ns": 1791986803114764199,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "fa3b78a0ad442d517b662742c7f2a18294f2cd77c94efeb262b0cc0199bcc219"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/depth24/days/2025-11-18/temporary-full-day-r15/manifest.json",
+      "bytes": 2216,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986768821170428,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "605aaba3f98695d6e642b093281eed2b41274f6915c5deb0bc1201e2378d37a4"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/cancel-buy24/days/2025-11-18/temporary-full-day-r15/manifest.json",
+      "bytes": 4892,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1791986768742899042,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "20134636bfc3c24415613043484a3f318e19e7109afb5a2bdff3421877ed089a"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/cancel-sell24/days/2025-11-18/temporary-full-day-r15/manifest.json",
+      "bytes": 4897,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1791986768743325342,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "1860659fe0c145ab167199793ea69ed264d4341f9ef15e5c986b3afe6b15f2bf"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/old256/days/2025-11-18/temporary-full-day-r15/manifest.json",
+      "bytes": 27492,
+      "allocated_bytes": 28672,
+      "mtime_ns": 1791986802675271289,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "048bc70305f4cf55ea0cea18f092a87c63ad595c37036c4413e29ac42e60eaad"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/day_receipts/2025-11-18/model328/completion_timing.json",
+      "bytes": 495,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986803132993159,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "dc5d4b2491a1797820bc79ee263ba0c41ae10bc1305693afe0fa2f36773c7a62"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/day_receipts/2025-11-18/model328/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986803132670451,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "b28ecf04a9971186783cf0a4bc6f7b4561fee5b543b8adb15166f189976091ec"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/day_receipts/2025-11-18/model328/receipt.json",
+      "bytes": 28069,
+      "allocated_bytes": 28672,
+      "mtime_ns": 1791986803132456895,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "fe8e0eb2c69d8332163c53e5f8e6a442ac5f9e8f64124f7e0ebb6a058d0a5c4f"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/day_receipts/2025-11-18/depth/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986768824757459,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "01be61bc9f472bbc5bdb08322b2df8da5631a3cfae355b3f52738609cd809c61"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/day_receipts/2025-11-18/depth/receipt.json",
+      "bytes": 2566,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986768824580035,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "6baf5a716fc9da6e9a58e183c97110210d5c21ad6da9befc7739a079c222e1ed"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/day_receipts/2025-11-18/cancel_buy/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986768756998248,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "f97ce98ba2453daa216d0fb1c2c54620e5733e3d847808a55de5bdf38f5838e9"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/day_receipts/2025-11-18/cancel_buy/receipt.json",
+      "bytes": 5236,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1791986768756200887,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "8ba694e4efb64c5fb6fb2588da0e668980121dd683b01d080d1b7d494fa9bc82"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/day_receipts/2025-11-18/cancel_sell/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986768756715811,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "158c3045e004d6d50421b11330cc07e8a8bf2d06c17c56ec2a8c533e8eb05c34"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/day_receipts/2025-11-18/cancel_sell/receipt.json",
+      "bytes": 5242,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1791986768755706115,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "b3e9368ffbce36aa9b1abd221a41e8b0d1a4f11511a30c73466541f9674f50cd"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/day_receipts/2025-11-18/old/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986802884554085,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "0826239559b08dffd7bc33b5db657c5665ee3883a99b27c726f82998100841fa"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/day_receipts/2025-11-18/old/receipt.json",
+      "bytes": 19107,
+      "allocated_bytes": 20480,
+      "mtime_ns": 1791986802884351729,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "5db42d0ba7d6130c9502c570f27d344f5e26ee77ff8780535d43d22ae4fbf643"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/day_receipts/2025-11-18/old/state.json",
+      "bytes": 181,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986802879238520,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "8fa5c2c6ec1b4655c78623159d212ac8b47665a69a4c06cc701eb438f1357469"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/attempts/temporary-full-day-r15/source_states/2025-11-18/model328.json",
+      "bytes": 270,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986803132817455,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "80460abdcac6b062e309c028ba5409727483515a9c651b9fbfe311a2933b1b9c"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/attempts/temporary-full-day-r15/source_states/2025-11-18/old.json",
+      "bytes": 265,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986802884699388,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "87d8ade9f0c450c944bc7e29f2e438e4b08b3b33593b83964e9d96001b450346"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/attempts/temporary-full-day-r15/source_states/2025-11-18/depth.json",
+      "bytes": 267,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986768824911853,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "63425868decc670f816c29631121a31c1250b78dab4536ba7c41decb08c4e78b"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/attempts/temporary-full-day-r15/source_states/2025-11-18/cancel_sell.json",
+      "bytes": 273,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986768807054719,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "ba25e48bfee8f4982d05e7e6dc8a551f8b3b7a43d08e53240919de771c47e3e0"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work/attempts/temporary-full-day-r15/source_states/2025-11-18/cancel_buy.json",
+      "bytes": 272,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791986768781053768,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r15/work",
+      "sha256": "e20c2461d1384d9377f4ac76ec2037bf6d9aeaa9dddb6958e2ea44c01734c9e0"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/resource_history.json",
+      "bytes": 138,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990947318938895,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "8810fb64fb3cde7ea7cab497f0fe3b7f42d21909a996e6f5e625015af265b9d3"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/BENCHMARK_BUSINESS_RESULT.json",
+      "bytes": 190340,
+      "allocated_bytes": 192512,
+      "mtime_ns": 1791990947318096534,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "c039c0e25b5c8ae93525f4ad9ed5a7ea0371d82550fda68a64d8c4c1d21b63d9"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/benchmark_progress.json",
+      "bytes": 85,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990947036416117,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "00405d7f8eef1c5e98a6b622df2d7c0de644215925a0831dcb6e7a5c00ffd4af"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/benchmark_startup.json",
+      "bytes": 659097,
+      "allocated_bytes": 659456,
+      "mtime_ns": 1791990627618375677,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "e16faa2a81d32144cf7998b15df5b28a6b067ea7e5d3491e50cbe2c275bae7b3"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/run_identity.json",
+      "bytes": 188898,
+      "allocated_bytes": 192512,
+      "mtime_ns": 1791990627610859657,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "20358cc325be56f71d6dba3c5d18d646aa7bac5bf330edabf88d15177da87dab"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/model328/manifests/2025-11-18.json",
+      "bytes": 883,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990947280332771,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "e3783578f6fa404ccea465faff3b38e45040e87f8698b40af42bc576ef4da6c0"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/model328/audits/2025-11-18.json",
+      "bytes": 26465,
+      "allocated_bytes": 28672,
+      "mtime_ns": 1791990947279939241,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "8ad22e295a62ff5d0b8de7dca10efc4e905b62d1f7a2e54af8c89dc1e4fa37de"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/model328/shards/date=2025-11-18.parquet",
+      "bytes": 8921041,
+      "allocated_bytes": 8921088,
+      "mtime_ns": 1791990947272925155,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "d9f9f85015310f7776683b44502a1eada6531203a3a812f2cc710c54a1d5ab49"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/depth24/days/2025-11-18/temporary-full-day-r16/manifest.json",
+      "bytes": 2216,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990931457770944,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "04392231641946578fcd6679fd143bfe908df5c7e5944999fa9c5b9b8499853d"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/depth24/days/2025-11-18/temporary-full-day-r16/acceptance.json",
+      "bytes": 43,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990931457187840,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "811417809576c2a70de349060e159aca53ca05cc0ece329c5f68463129f4b985"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/depth24/days/2025-11-18/temporary-full-day-r16/telemetry.json",
+      "bytes": 2443037,
+      "allocated_bytes": 2445312,
+      "mtime_ns": 1791990931455231480,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "68f49641ddf70a0fb4fb4aece77af57e7f9967f785b857ffddd8947bb4e54c67"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/depth24/days/2025-11-18/temporary-full-day-r16/audit.parquet",
+      "bytes": 615853,
+      "allocated_bytes": 618496,
+      "mtime_ns": 1791990931453196309,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "78a9961d2559066b43f0d885a80aa1ef7196ac36549a7623fdbba8682d63b040"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/depth24/days/2025-11-18/temporary-full-day-r16/factors.parquet",
+      "bytes": 538597,
+      "allocated_bytes": 540672,
+      "mtime_ns": 1791990931442371826,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "b3351829cea2b6932c6744050a42192b48910c44e0f87b278cdff34f37b8c51c"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/cancel-sell24/days/2025-11-18/temporary-full-day-r16/manifest.json",
+      "bytes": 4897,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1791990931439591316,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "48dbd79f38e4b99c939e8a5bb6286e6d273eef850e881c2446fbacf41711b97b"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/cancel-sell24/days/2025-11-18/temporary-full-day-r16/acceptance.json",
+      "bytes": 54,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990931364780658,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "dbe89184150550a362119e88905f726491e6709af797f049fb37fe04720f782a"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/cancel-sell24/days/2025-11-18/temporary-full-day-r16/telemetry.json",
+      "bytes": 3044972,
+      "allocated_bytes": 3047424,
+      "mtime_ns": 1791990931362186193,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "e806dd5eb09af6cdf370dd3c4cac1e33fb3d88ff489583ef3b2a0d843b6faff4"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/cancel-sell24/days/2025-11-18/temporary-full-day-r16/audit.parquet",
+      "bytes": 105564,
+      "allocated_bytes": 106496,
+      "mtime_ns": 1791990931359476914,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "1b1a00ae009294bef3cb625b26058ca281b92b3ad67f7273ae9c30892a16b732"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/cancel-sell24/days/2025-11-18/temporary-full-day-r16/factors.parquet",
+      "bytes": 704582,
+      "allocated_bytes": 708608,
+      "mtime_ns": 1791990931358678584,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "c83e8317b47642c63cd3d810e1a69729af2c20ab75b293bdda165f75a5c331c5"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/cancel-buy24/days/2025-11-18/temporary-full-day-r16/manifest.json",
+      "bytes": 4892,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1791990931364324627,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "180718734e17014d749f78ff94997703d934ea7a961e2848957c4b3e7fd75667"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/cancel-buy24/days/2025-11-18/temporary-full-day-r16/acceptance.json",
+      "bytes": 54,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990931363609799,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "4474de0ed7aafc248b90e31bc263ac9267aa1ef0e3f7fa69a05cc1cde8110319"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/cancel-buy24/days/2025-11-18/temporary-full-day-r16/telemetry.json",
+      "bytes": 3044972,
+      "allocated_bytes": 3047424,
+      "mtime_ns": 1791990931361205228,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "e806dd5eb09af6cdf370dd3c4cac1e33fb3d88ff489583ef3b2a0d843b6faff4"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/cancel-buy24/days/2025-11-18/temporary-full-day-r16/audit.parquet",
+      "bytes": 104090,
+      "allocated_bytes": 106496,
+      "mtime_ns": 1791990931359044283,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "9f871417e866eced495df5cf64a3f1abb15b036a672f37f366b1147601c50469"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/cancel-buy24/days/2025-11-18/temporary-full-day-r16/factors.parquet",
+      "bytes": 701619,
+      "allocated_bytes": 704512,
+      "mtime_ns": 1791990931358260644,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "abdd883dc0540473798b100cf9003b34de542deb5233038b01eed08275657bbf"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/days/2025-11-18/temporary-full-day-r16/manifest.json",
+      "bytes": 27533,
+      "allocated_bytes": 28672,
+      "mtime_ns": 1791990946825628418,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "a58ba3984c967bc52b72d9b04ce3c64e4feade7593bbe834bb0478eb74601527"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/days/2025-11-18/temporary-full-day-r16/factors.parquet",
+      "bytes": 7012494,
+      "allocated_bytes": 7016448,
+      "mtime_ns": 1791990946819908591,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "79642dee7362529b2144c3b53b0ca0c6559afdb1443cc9200c679ee349405fee"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/days/2025-11-18/temporary-full-day-r16/acceptance.json",
+      "bytes": 8818,
+      "allocated_bytes": 12288,
+      "mtime_ns": 1791990946814739533,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "91e544971fc9406f24f74ddbe52bbdbad8ec55208e28ae88d226aa4cf743dc70"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/days/2025-11-18/temporary-full-day-r16/audit.parquet",
+      "bytes": 19804,
+      "allocated_bytes": 20480,
+      "mtime_ns": 1791990946814739533,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "4ee091e1ed51ee42b833bbce059f6507d42c00e8d902e7fde42e3bffbc632d0f"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/days/2025-11-18/temporary-full-day-r16/telemetry.json",
+      "bytes": 110741,
+      "allocated_bytes": 114688,
+      "mtime_ns": 1791990946814681222,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "25663afead37e2718c5111881f9f6f73d3fe1172fffadb6a53f687d216b04b93"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/FACTOR_BANK_RESULT.json",
+      "bytes": 8818,
+      "allocated_bytes": 12288,
+      "mtime_ns": 1791990945367219340,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "91e544971fc9406f24f74ddbe52bbdbad8ec55208e28ae88d226aa4cf743dc70"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/panel_invariants.parquet",
+      "bytes": 5450,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1791990945366411290,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "d495ae63a08d37ef5ebc67a644708353f0ae5329d7e79844a8d5f4eafd501a35"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/stage_metrics.parquet",
+      "bytes": 2531,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990945365539588,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "a3330a48d7315e2e205a69c12f4871ede9460fc3d6d4f992a87d255ac3a7933a"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/universe_accounting.parquet",
+      "bytes": 3697,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990945363855351,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "b00938f46d9eaf3dbfea7ffd314bbdd85c82a1b78d15d4af48da1d355844147b"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/progress.json",
+      "bytes": 54,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990922891793653,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "f0f32818a5e3c7b9edaf0c1089441c43c519397187cad408ee10ae20fadcdbad"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/result.json",
+      "bytes": 110741,
+      "allocated_bytes": 114688,
+      "mtime_ns": 1791990922891619538,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "25663afead37e2718c5111881f9f6f73d3fe1172fffadb6a53f687d216b04b93"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/effective_config.json",
+      "bytes": 138470,
+      "allocated_bytes": 139264,
+      "mtime_ns": 1791990629491613809,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "de48b24f058ad8bdac6b0b72117eec8158d1d40a36ffe7fe7ad2f15196a695e8"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/run_identity.json",
+      "bytes": 110894,
+      "allocated_bytes": 114688,
+      "mtime_ns": 1791990629485929245,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "ba7115b1bc6b1699d6e61ce0ad431b64adf013dccf2a33abde57e75accd8148d"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/panel_win0930_0935/l2_availability/date=2025-11-18/availability.manifest.json",
+      "bytes": 1854,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990882245580679,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "97278dc4cdff2dfa713181df3ee56444ea194a4619112653437a9192d7ad58d7"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/panel_win0930_0935/l2_availability/date=2025-11-18/availability.parquet",
+      "bytes": 18771,
+      "allocated_bytes": 20480,
+      "mtime_ns": 1791990882239686381,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "3e36e228299e20953083c97e176b2e45b75a82d5e5154598dde7117d08967ea3"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/panel_win0930_0935/factor_blocks/date=2025-11-18/manifest.json",
+      "bytes": 22271,
+      "allocated_bytes": 24576,
+      "mtime_ns": 1791990882234547068,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "aefa62ee087b40a3fb8208f9ec4cd87b7f0c8971b8781d18622a0c1c19e2cf95"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/panel_win0930_0935/factor_blocks/date=2025-11-18/generations/f314ee739673/.committed",
+      "bytes": 13,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990882235182597,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "c2b00f4570c1e013e77a7b1aeb3705f65972ae21252c3bc5dd8f4883d3e4d9b2"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/panel_win0930_0935/factor_blocks/date=2025-11-18/generations/f314ee739673/block_003.parquet",
+      "bytes": 1767426,
+      "allocated_bytes": 1769472,
+      "mtime_ns": 1791990882232546994,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "ac402aa39bf2aeda3d8c818edc6bb29d5661a65f92361b323328cae1e10952b2"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/panel_win0930_0935/factor_blocks/date=2025-11-18/generations/f314ee739673/block_002.parquet",
+      "bytes": 1827133,
+      "allocated_bytes": 1830912,
+      "mtime_ns": 1791990882221546592,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "c6475c269666121d76bdfbd90efc0c2a194f4b015366a34f2eb4c029dfa13618"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/panel_win0930_0935/factor_blocks/date=2025-11-18/generations/f314ee739673/block_001.parquet",
+      "bytes": 1801059,
+      "allocated_bytes": 1802240,
+      "mtime_ns": 1791990882209546153,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "c614d77e5ac22cebb530975ceda6af264a7a9a4777500cd28232118f336d2e8a"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/panel_win0930_0935/factor_blocks/date=2025-11-18/generations/f314ee739673/block_000.parquet",
+      "bytes": 1673741,
+      "allocated_bytes": 1675264,
+      "mtime_ns": 1791990882197545715,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "d955f07c8f9280f8007ef21b771c82e7355a875a36ae88229134b1ba078170ce"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/panel_win0930_0935/shards/date=2025-11-18.telemetry.json.gz",
+      "bytes": 113939149,
+      "allocated_bytes": 113942528,
+      "mtime_ns": 1791990908374502859,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "8e22cc5a97d9bbf7f2b394d411707614e2ceea4928265f6c935a17401ff0bbe0"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/panel_win0930_0935/shards/date=2025-11-18.parquet",
+      "bytes": 8569763,
+      "allocated_bytes": 8572928,
+      "mtime_ns": 1791990882153544106,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "2c3a50999d9fb8dccaa96db6ae0ec2853a9a9aae11dc50b5fa07185a6176ca32"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/manifest.json",
+      "bytes": 3876067,
+      "allocated_bytes": 3878912,
+      "mtime_ns": 1791990879674453459,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "6cfbe3eed2089786321c86ea90fc91a7c726d1148178ab2e80f4e35d250ce57a"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/.committed",
+      "bytes": 13,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990879676676182,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "32836f5044dcc9d8894a21dee2952c8b74e28cbf5409274a514b979c9e7fad60"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/f40_matching_edges/bucket=002.parquet",
+      "bytes": 7935915,
+      "allocated_bytes": 7938048,
+      "mtime_ns": 1791990876186325918,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "44ca6a77a91e776e7f65e04d875cc9fb9d52611c45cf57935c08b81fdc2e3bc7"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/f40_matching_edges/bucket=006.parquet",
+      "bytes": 8628026,
+      "allocated_bytes": 8630272,
+      "mtime_ns": 1791990876183325808,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "adeee5cd3b2a7e8d424a595cfc759c8efaf76a04cc86478cb1b25078340d2e53"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/f40_matching_edges/bucket=003.parquet",
+      "bytes": 7501623,
+      "allocated_bytes": 7503872,
+      "mtime_ns": 1791990876160324967,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "a75f9e76279fc14971b85fe1a4082def671f8ebbf8bd49ad1cbf4f23429b0bbf"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/f40_matching_edges/bucket=007.parquet",
+      "bytes": 9127526,
+      "allocated_bytes": 9129984,
+      "mtime_ns": 1791990876156324821,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "a201c4518ba6eced6f1725b0db0c2190817522ef6e1bddeb94e8417cf8dbb73e"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/f40_matching_edges/bucket=000.parquet",
+      "bytes": 8545551,
+      "allocated_bytes": 8548352,
+      "mtime_ns": 1791990876131323906,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "ef1fb59f5138653126e2f7e8d0fb26b54396e3a57717b6726b406723086bbf38"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/f40_matching_edges/bucket=004.parquet",
+      "bytes": 9704498,
+      "allocated_bytes": 9707520,
+      "mtime_ns": 1791990875963317764,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "85081679fc8e04eb13ccb741f6cab42c81a0680f554ade6d0056eb6997382343"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/f40_matching_edges/bucket=001.parquet",
+      "bytes": 11047680,
+      "allocated_bytes": 11051008,
+      "mtime_ns": 1791990875939316886,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "d1d47c06026c5456d1bfda0d6e4c33a0bce8a06f7b19057c74560041626282f3"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/f40_matching_edges/bucket=005.parquet",
+      "bytes": 10144627,
+      "allocated_bytes": 10145792,
+      "mtime_ns": 1791990875921316228,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "a7de57a8b34bcf9151759fec6e73bc70709188211d1b04cb38743e30d73e9c08"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/f63_scale_comparison/bucket=006.parquet",
+      "bytes": 17791346,
+      "allocated_bytes": 17793024,
+      "mtime_ns": 1791990876215326978,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "f0816b85d2e29b77f94cb1cb467c89a85964d478adee3d5ccd56e77970f3dc4d"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/f63_scale_comparison/bucket=003.parquet",
+      "bytes": 15616678,
+      "allocated_bytes": 15618048,
+      "mtime_ns": 1791990876122323577,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "e690da10ec7626215e9d2fa42b0edf67ac3a8fd4d4c3a215baa3d57385c4f7e7"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/f63_scale_comparison/bucket=002.parquet",
+      "bytes": 16560821,
+      "allocated_bytes": 16564224,
+      "mtime_ns": 1791990875973318129,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "a0904ae650414a8756f01f777a152ac133e1549b595b11143409dbeee7e7d2e2"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/f63_scale_comparison/bucket=004.parquet",
+      "bytes": 20229581,
+      "allocated_bytes": 20230144,
+      "mtime_ns": 1791990875875314546,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "3071602060c0f97571bd9fcff159c2bf29e256a7026afa8492c4b8e93e18ce79"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/f63_scale_comparison/bucket=001.parquet",
+      "bytes": 22775784,
+      "allocated_bytes": 22777856,
+      "mtime_ns": 1791990875722308951,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "4a4f223c6b6d5becfaee00f07766af8b7bf48399ac1ec381eaa09495349deb92"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/f63_scale_comparison/bucket=005.parquet",
+      "bytes": 21137833,
+      "allocated_bytes": 21139456,
+      "mtime_ns": 1791990875685307598,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "55fff46fe08ac5f20424297d4e9717ca2d081654079db4c71c2eea0ab84aaeab"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/f63_scale_comparison/bucket=007.parquet",
+      "bytes": 19254695,
+      "allocated_bytes": 19255296,
+      "mtime_ns": 1791990875471299773,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "2a47f6f0d84959f08e36ecdd0bc5157cb1e36bdef95a49e0dd736387668f18aa"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/f63_scale_comparison/bucket=000.parquet",
+      "bytes": 17928364,
+      "allocated_bytes": 17932288,
+      "mtime_ns": 1791990875409297506,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "27fc47fe23c5a336023023ccf171706cb1710be81d40c597353a7398225c7dfa"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/response_template_winners/bucket=001.parquet",
+      "bytes": 145425279,
+      "allocated_bytes": 145428480,
+      "mtime_ns": 1791990879130433568,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "7c33662f1f1a57ab29a4feff9faa83585504bebc296c4c3ed56c4aee91e89103"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/response_template_winners/bucket=005.parquet",
+      "bytes": 150020089,
+      "allocated_bytes": 150020096,
+      "mtime_ns": 1791990878848423256,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "a515490ae87464c6cd4824de3a7db587087f3d480c54373c62abaee537237e86"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/response_template_winners/bucket=006.parquet",
+      "bytes": 108081633,
+      "allocated_bytes": 108085248,
+      "mtime_ns": 1791990877802385008,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "23e6c708230f2a160c12512274a2093bb30ddcfd7ae0de847b39f25406d5fa2b"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/response_template_winners/bucket=004.parquet",
+      "bytes": 118005282,
+      "allocated_bytes": 118005760,
+      "mtime_ns": 1791990877410370675,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "8bf834f74859e577fefd9e7e2df4a0e558eebb12cffa7bd3160ae053dece3ea6"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/response_template_winners/bucket=000.parquet",
+      "bytes": 99644125,
+      "allocated_bytes": 99647488,
+      "mtime_ns": 1791990877325367566,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "2271ffc8c850d37076bbae0fd91c52fcf73b37d76b2bf0705aa57637e25359fc"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/response_template_winners/bucket=003.parquet",
+      "bytes": 89996679,
+      "allocated_bytes": 89997312,
+      "mtime_ns": 1791990877076358462,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "8c28e23546c57702262163e42c99627603ad1b6111f9813cc86965c3d171eec3"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/response_template_winners/bucket=007.parquet",
+      "bytes": 111609326,
+      "allocated_bytes": 111611904,
+      "mtime_ns": 1791990876835349649,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "5ea63003102a85b0c6403214b9a895419dbbfb8c57cc9236142ef329b469fe91"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/response_template_winners/bucket=002.parquet",
+      "bytes": 96176922,
+      "allocated_bytes": 96178176,
+      "mtime_ns": 1791990876829349429,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "d418f933958ef34f87394be8e25307ef0ee2cb2361388704d9ffa49ec4c85113"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/raw_consensus_orders/bucket=004.parquet",
+      "bytes": 49939353,
+      "allocated_bytes": 49942528,
+      "mtime_ns": 1791990875839313229,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "85ddee608f3e30ca04a9c4124f26f0f81d715273535338c30725998039b5d6c9"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/raw_consensus_orders/bucket=005.parquet",
+      "bytes": 55545933,
+      "allocated_bytes": 55549952,
+      "mtime_ns": 1791990875638305880,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "0f5981295dd480738e24acf18b357170cb79eff59189d54ab7e1e264c3d508b5"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/raw_consensus_orders/bucket=001.parquet",
+      "bytes": 58915679,
+      "allocated_bytes": 58916864,
+      "mtime_ns": 1791990875604304636,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "2f528cc2404d3ab61ef767f4cad5db3ee6dd845abbaeba65977444f6391751d0"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/raw_consensus_orders/bucket=007.parquet",
+      "bytes": 48492575,
+      "allocated_bytes": 48496640,
+      "mtime_ns": 1791990874477263427,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "cadcf5c1e0f70b65aae248f6c41983f887055d72840c045b596406ef7e82a21f"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/raw_consensus_orders/bucket=006.parquet",
+      "bytes": 44987784,
+      "allocated_bytes": 44990464,
+      "mtime_ns": 1791990873317221011,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "00c4398d44f29e7fe47790c82699c5f7f0ae380a64f58f13566218538f10e0de"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/raw_consensus_orders/bucket=000.parquet",
+      "bytes": 42984520,
+      "allocated_bytes": 42987520,
+      "mtime_ns": 1791990873154215051,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "86909520a87241c566cc4bb87ca781af9d727f338f61e8ccf9ccb274e6cad6c3"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/raw_consensus_orders/bucket=003.parquet",
+      "bytes": 38190166,
+      "allocated_bytes": 38191104,
+      "mtime_ns": 1791990873129214137,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "fdee26be505a8f28bbf41601d851793dea25d8ca99cf60cd93825768267c1b24"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2025-11-18/generations/b667e4eec1fe/raw_consensus_orders/bucket=002.parquet",
+      "bytes": 40357242,
+      "allocated_bytes": 40357888,
+      "mtime_ns": 1791990873092212783,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "cd67ca170c13b1c8b01cece1ce697f58a5e783a13dc51b39a823a8c5d1fe2ad0"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/performance/query_telemetry.jsonl",
+      "bytes": 3529,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990649562032137,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "44871b7aeb4dfd2cc0212b5b98b57a46cd92a3728bd58a066a36ff189ad30c3c"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_references/3c/3ce8a7daada68779978fe059e820d2d860d795564071532a2b9ae92934231d38.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990785879371408,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "f73fc07c242ff5553e8138e3bc6c0092dbb61c87e48d28be274ddeea5059bdba"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_references/a3/a30c1f59f7a7f86754f2c05b1723c2a3e3293a1fafd0795765066eaee213ab23.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990672210328436,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "f0440b42334ab0334a773e415d409402f2ab27fd1e2373a7846e1501a65bb316"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_references/c7/c709c7d4ac47cbe1944dba0bb2dfa392d2c1cc71e84bba9f5ef617eb01024479.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990670291651737,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "77d537eb1ca6723c29917c974b21c9f17e005aac8965787fb541252816a062e1"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_references/66/661af1c398d9d5464fd2ff840f30635e1abe7e689f381e78991e975618f6cbb9.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990669989491139,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "ef6ab940f7635d5fabe5ad37420357282a37296e5aea0ad95a35e562ed190c36"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_references/ec/ec1d305f520a9bcb287b04da8278ff4b9220be5d717fa49b04d39a5e0b608932.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990665907803673,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "eae9e0caee9aaffad91d55a7f819040ab06d95027f11a9c76ffff65e78f047f1"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_references/cb/cb8286fa7c1277b4d28a6d80972cfc3b1f5bafdfe4536936f19f45c80324b978.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990659706561376,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "627a1e91d6a57e2f93f28f86ecdafdc2871fb99e81d50dd73e100c2073685584"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_references/93/939d43e2c8749fe873480829c84c295868fdfc94c911e0cbe137a06f71957746.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990659191786200,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "684609a9549cc3b7ee291fba5a9cfab51eee72c5feebf90e32ff3032068ed98a"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_references/a5/a56a5f73f47811eea5b9222eceec486b7033e3c81144b60673b8a8272dddb39e.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990658239554090,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "e587d443b8e36ce8882dcb54dcd23d7703fa092e3ff35e4ca8fa2c620995462f"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_references/3e/3e419ebfd47b297ff8b2e8f02af97c1474372091134f5dd7bde95d6c9fa24eb6.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990658211067831,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "eeecf69dc0c3949326021b7ae9a24dc0225ebc3692f66a02be62cf8d5e951d4f"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_references/c4/c4c3bdcf2b55548d164b2ae16c0cc9dda488e0499b777cc9ff43dcf296a6cff1.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990656150484089,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "029325406f35abf4a30c742e4379a7170feb4f2b375144d78efb63fe77422d6c"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_references/e0/e0d29d0fda0904944b4afd61747e6a26925256ee969189302386c0df0a3826ee.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990655076604578,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "5fb0469ab441674d5dd0a730098c3d6e9488d0aa21e3cfabda34eb8c4708c6be"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_references/a1/a1bcd755f21eaaa5dc766b475afe4a57e8311d613719a70f349ab76ad21594b7.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990653996806698,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "354ae338e85c562619e1f2534b87cdb9ec116d6ccc7d25a014eff9d70f3070c9"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_references/b7/b7df037b64aba6633b9c06f465047b16762b2e11d489fac593db3e899620491c.json",
+      "bytes": 464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990648415480791,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "7ba9309dc79bcc814ba2215c69d6d78e3996a3c78a94b25525e64d9a1cdf4ae2"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/formal_multiwindow/formal_multiwindow_runner_v2/complete_2025-11-18_2025-11-18.json",
+      "bytes": 1034,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990911722625281,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "9ca30a8d3456bee3c9fd396ee3410bdcc628e33e7855f1d854d58705b69719fb"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.jsonl",
+      "bytes": 4215185,
+      "allocated_bytes": 4218880,
+      "mtime_ns": 1791990911380011154,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "25c23530946290295ab13468636d3eb742a03dfb17912ffe6f45fc4e46d17c2b"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.progress.checkpoint.json",
+      "bytes": 595,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990911280710298,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "4ce2b226dd9cb6ce8457d492d5de91600042ceb4650da9593a8b1b0e07a4f001"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.progress.jsonl",
+      "bytes": 12129193,
+      "allocated_bytes": 12132352,
+      "mtime_ns": 1791990911279609083,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "6cc91d1e0b2f0a5a405afacfee629f29f9d7f5dcadf4f561dfd90d4142997e73"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.failures.jsonl",
+      "bytes": 0,
+      "allocated_bytes": 0,
+      "mtime_ns": 1791990630236331011,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/e1/e17f7610a7dd6405a73b213d11f88c67f0f957db57e14b917d7947aa4c99ec9d.json",
+      "bytes": 226062,
+      "allocated_bytes": 229376,
+      "mtime_ns": 1791990785878765753,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "72af3b352566192fd006a5c79ae40b4dd21ee07ab7f302eca99fbcff5dc20963"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/e1/e17f7610a7dd6405a73b213d11f88c67f0f957db57e14b917d7947aa4c99ec9d.parquet",
+      "bytes": 1050020,
+      "allocated_bytes": 1052672,
+      "mtime_ns": 1791990785866023412,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "adc4e196be6c2db6af6b2a1b6863b8a66a8c198fdee4916d0fbc7631e755a2dc"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/59/5974de0f85d56ebf361b029a678875df37ea6e27814f5822cd3546a3222d9d6b.json",
+      "bytes": 180732,
+      "allocated_bytes": 184320,
+      "mtime_ns": 1791990672209823694,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "3c5c1646aca20de6eeab3b2fe1ecfe7a0e11df6336f307c6e81a08e41c7ae184"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/59/5974de0f85d56ebf361b029a678875df37ea6e27814f5822cd3546a3222d9d6b.parquet",
+      "bytes": 1095844,
+      "allocated_bytes": 1097728,
+      "mtime_ns": 1791990672198865956,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "6b0ab22284bfc7edd26f41f53e0ae8dbab3dd971694d101399b2ddca81c9f794"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/47/4735ade56bf7a6e39b38f11533367cec72ce2d095683fb2d0abe7ce18ec467e2.json",
+      "bytes": 128539,
+      "allocated_bytes": 131072,
+      "mtime_ns": 1791990670291194166,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "cbc2bb2456293a3def22a21788c3f755ec4c1fb189096b2639f03b45a2c8b64d"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/47/4735ade56bf7a6e39b38f11533367cec72ce2d095683fb2d0abe7ce18ec467e2.parquet",
+      "bytes": 933884,
+      "allocated_bytes": 933888,
+      "mtime_ns": 1791990670282795869,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "e6d58f1def2baed9029098efc62777a869efc961d9afb11eb9db1a43c24b1cd8"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/48/4898dd5b98391f2f6d52d9f336f5181330a6efffd58c0cbb4e8760feab2b4298.json",
+      "bytes": 141471,
+      "allocated_bytes": 143360,
+      "mtime_ns": 1791990669989035198,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "394965c8507da02a12f8f0b279fb17b2f7acc96ca108601b6f1773686da165be"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/48/4898dd5b98391f2f6d52d9f336f5181330a6efffd58c0cbb4e8760feab2b4298.parquet",
+      "bytes": 1056116,
+      "allocated_bytes": 1056768,
+      "mtime_ns": 1791990669979784785,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "01f9872495d1fbe10ab5669a81ad892bfe29a5681e9adad9951e6e8c237a9346"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/b8/b89ebd173a94e8638d27adbc0b23179e1cb12cc0a6d03c10a399335fe3aae282.json",
+      "bytes": 70607,
+      "allocated_bytes": 73728,
+      "mtime_ns": 1791990665907491485,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "a1bc0729eb3f2972603b9dbd85c78318b76ca7d9499d4c5a1372eb93a3c551e5"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/b8/b89ebd173a94e8638d27adbc0b23179e1cb12cc0a6d03c10a399335fe3aae282.parquet",
+      "bytes": 423705,
+      "allocated_bytes": 425984,
+      "mtime_ns": 1791990665902635647,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "da6d77c6df21f852150049c01c6cd344c2a5400e313727f8e9ef4a0d32d9d309"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/35/35563ff8b1aa163203189a36eff83d5f52f1f7c67f3c2fed1046fb61717e1240.json",
+      "bytes": 73079,
+      "allocated_bytes": 73728,
+      "mtime_ns": 1791990659706207457,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "c988889d8ce117407329c1d2bb2db36e07023c373dc857fada2cd8dfbcab8822"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/35/35563ff8b1aa163203189a36eff83d5f52f1f7c67f3c2fed1046fb61717e1240.parquet",
+      "bytes": 505718,
+      "allocated_bytes": 507904,
+      "mtime_ns": 1791990659700408776,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "22fdc686884abfd1ef1e57cea4be48f140360c33aae15ac3176d314029ff02dc"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/7e/7ea9fb3c79e9541f69317cde123e526d07cf233850b0b5d7bdd71f2a9bfc1f94.json",
+      "bytes": 78372,
+      "allocated_bytes": 81920,
+      "mtime_ns": 1791990659191463682,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "820ff5b35ff7ca9746513b71ce0d1b962fcee3fad65fb94e1e957392e84fc1bc"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/7e/7ea9fb3c79e9541f69317cde123e526d07cf233850b0b5d7bdd71f2a9bfc1f94.parquet",
+      "bytes": 460722,
+      "allocated_bytes": 462848,
+      "mtime_ns": 1791990659186389974,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "f8541347252d1859e65fc711b81b83173e2be4bda46509a6b8df3cc9a4ca7111"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/ce/ce2dc3a1e6aca0c34f4c9925650c7289be2062f8fa01a81a62bfcef678963cc2.json",
+      "bytes": 71397,
+      "allocated_bytes": 73728,
+      "mtime_ns": 1791990658239177540,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "f948feccef4bde727f0b6f933bfa1f7b22d61d8deaf882002a85c8e55c6fcc3a"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/ce/ce2dc3a1e6aca0c34f4c9925650c7289be2062f8fa01a81a62bfcef678963cc2.parquet",
+      "bytes": 430731,
+      "allocated_bytes": 434176,
+      "mtime_ns": 1791990658233355113,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "6be2c5ab2b52e9465c8798b70cc697bcce5c13a7a7ba4074ad0ca35d457f88fa"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/46/46d9b9a7ddc710f68ba913f9b0785624fb7b2b148f9133af8cd262eacaa7ad12.json",
+      "bytes": 112041,
+      "allocated_bytes": 114688,
+      "mtime_ns": 1791990658210607679,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "482f0034c4e96b836b29a32ff2c19f735b8486df7dcf457b9195ed090144d945"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/46/46d9b9a7ddc710f68ba913f9b0785624fb7b2b148f9133af8cd262eacaa7ad12.parquet",
+      "bytes": 599595,
+      "allocated_bytes": 602112,
+      "mtime_ns": 1791990658202353979,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "2b6d56d23c0b628be35b4baa86600e17f8f09b17f35f0e4119449e671485c9ad"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/0e/0e87105d8c77688aaea1fde10b7d35b6d900c21e9e02b517df56520565eb557b.json",
+      "bytes": 162368,
+      "allocated_bytes": 163840,
+      "mtime_ns": 1791990656149929875,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "af6c9457b2d46ff82311205ff78dd70ed13e870b15f57080a05b7b4ae2cc3185"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/0e/0e87105d8c77688aaea1fde10b7d35b6d900c21e9e02b517df56520565eb557b.parquet",
+      "bytes": 408389,
+      "allocated_bytes": 409600,
+      "mtime_ns": 1791990656139278514,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "7eb6de39166dd10eff5370e88bfaefd013148ae0c01500351a7d3d2616263a7a"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/61/613036c011fdfd807a8eaec29ac131112b2869a65731c25309f45dfbbd4f3e74.json",
+      "bytes": 98110,
+      "allocated_bytes": 98304,
+      "mtime_ns": 1791990655075239592,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "65bad20a63677f3abd4aea91476d520da06f43f503a5a87360f640bf7f4011e7"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/61/613036c011fdfd807a8eaec29ac131112b2869a65731c25309f45dfbbd4f3e74.parquet",
+      "bytes": 643883,
+      "allocated_bytes": 647168,
+      "mtime_ns": 1791990655068239336,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "308997e4487a8cbe53310ffe4002103d7ee3de3d2b4ab1e5118cda1768df6959"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/08/083a0cb926f947c2f85181da8fc8c8c9552f8989ee1c76d760a02bbb4b61a561.json",
+      "bytes": 110989,
+      "allocated_bytes": 114688,
+      "mtime_ns": 1791990653996367276,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "892055bbac2c8b52bb377de2d0353cfb3f4dc2f8f8b2250baa5d98354f8f9229"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/08/083a0cb926f947c2f85181da8fc8c8c9552f8989ee1c76d760a02bbb4b61a561.parquet",
+      "bytes": 1049405,
+      "allocated_bytes": 1052672,
+      "mtime_ns": 1791990653988199829,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "aebbbba24bdc8299b09d60112bbac2d39314a020398a22c7156713e37d746c24"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/f4/f4981654e5231aed80aa5417803e023b39a6b79cba59c61365e379043715ed22.json",
+      "bytes": 77849,
+      "allocated_bytes": 81920,
+      "mtime_ns": 1791990648415097001,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "53b812b96cbbcfc2735d5e17ef93779c5857c75a2b1dd09eaaf42857a1f7a1cc"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/old256/runs/2025-11-18/temporary-full-day-r16/f40_matches/f4/f4981654e5231aed80aa5417803e023b39a6b79cba59c61365e379043715ed22.parquet",
+      "bytes": 584884,
+      "allocated_bytes": 585728,
+      "mtime_ns": 1791990648409995785,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "3552e0c16acbaa7b91a2b4c45e1968c316574457f10f1321a8953beaabee4621"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/day_receipts/2025-11-18/model328/completion_timing.json",
+      "bytes": 493,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990947298608792,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "09c2260a90afea67d3dfae1333c5b85d2cf4f45f65e5966ba6b673ee6720eb55"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/day_receipts/2025-11-18/model328/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990947298276954,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "3a7f271ad7368d1d3396c5185f96fc3f145603977699cb89bfc4838747fa25eb"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/day_receipts/2025-11-18/model328/receipt.json",
+      "bytes": 28070,
+      "allocated_bytes": 28672,
+      "mtime_ns": 1791990947298093209,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "0acb59d41bd6e5dcf526e671f5075eb43d97da90a8450613e7c93c862ceb9469"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/day_receipts/2025-11-18/depth/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990931460456832,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "106876c443319cbd7a2550ca5d95e272ca5e75472a72dd602a12cf4b388792b0"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/day_receipts/2025-11-18/depth/receipt.json",
+      "bytes": 2566,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990931460322929,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "e140d4b56142f4e28de13191a81d43a81dbc6ee12a2a81cce7e82d85cf441250"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/day_receipts/2025-11-18/cancel_sell/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990931453196309,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "a98792584314e3583045a6793d31c09d531be14213297ddf99a886301206de31"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/day_receipts/2025-11-18/cancel_sell/receipt.json",
+      "bytes": 5242,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1791990931452341297,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "364225a222d6ce5edfffb2f91d2d155d1b34452f569c19d2db959c1d7c37811c"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/day_receipts/2025-11-18/cancel_buy/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990931440589671,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "7d69221ac93332025a3dfc0dc8a46371d85fa2bc0bcf2d0e30e91e12069add20"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/day_receipts/2025-11-18/cancel_buy/receipt.json",
+      "bytes": 5236,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1791990931440343685,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "fd766c6a503f6a011ae39696d4987ba15de28582f1d6046cab1963e6652a760e"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/day_receipts/2025-11-18/old/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990947027913662,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "32868e9ad65a86a88969126c44325fa889f99da6bf2c6b009f27f6d91ac785b3"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/day_receipts/2025-11-18/old/receipt.json",
+      "bytes": 19107,
+      "allocated_bytes": 20480,
+      "mtime_ns": 1791990947027751118,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "8a207da09f37afb6bb5ee757869ae8506c6f9002b7ca1bef0a512ff355b586c2"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/day_receipts/2025-11-18/old/state.json",
+      "bytes": 181,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990947022280930,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "2dc1031554d2cb1d5e16773b64ea3d6dbd82f231d18b33a7a33e43e2f8c7fc98"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/attempts/temporary-full-day-r16/source_states/2025-11-18/model328.json",
+      "bytes": 270,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990947298426898,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "1038a036dfc70d1aff600dcd2fbdbf80ed58cded8d32d04b06fa0c8c3c42a754"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/attempts/temporary-full-day-r16/source_states/2025-11-18/depth.json",
+      "bytes": 267,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990931460603146,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "ea63a15fe6a7f6b74461537dc1d857d470e4ac5c135d17ca3296a46e7ba9103b"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/attempts/temporary-full-day-r16/source_states/2025-11-18/cancel_sell.json",
+      "bytes": 273,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990931453439405,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "acc1f06600c14d885da24d67129ca4f69d6139c31676c85198e95780a6cf8a56"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/attempts/temporary-full-day-r16/source_states/2025-11-18/cancel_buy.json",
+      "bytes": 272,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990931440792706,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "239aaae4adbed1016ba8ca4f2c2d0d6982e2bfc25884742f9d38e5803f3f2743"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business/attempts/temporary-full-day-r16/source_states/2025-11-18/old.json",
+      "bytes": 265,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990947028087546,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/business",
+      "sha256": "6d02c7e0dd6e6708a032eb879ce42c132d6137c3ae80ec437a7c189e28e5f19f"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/resource_history.json",
+      "bytes": 138,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990947318861153,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "8810fb64fb3cde7ea7cab497f0fe3b7f42d21909a996e6f5e625015af265b9d3"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/BENCHMARK_BUSINESS_RESULT.json",
+      "bytes": 190340,
+      "allocated_bytes": 192512,
+      "mtime_ns": 1791990947317759035,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "c039c0e25b5c8ae93525f4ad9ed5a7ea0371d82550fda68a64d8c4c1d21b63d9"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/benchmark_progress.json",
+      "bytes": 85,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990947036339525,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "00405d7f8eef1c5e98a6b622df2d7c0de644215925a0831dcb6e7a5c00ffd4af"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/benchmark_startup.json",
+      "bytes": 659097,
+      "allocated_bytes": 659456,
+      "mtime_ns": 1791990627617506825,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "e16faa2a81d32144cf7998b15df5b28a6b067ea7e5d3491e50cbe2c275bae7b3"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/run_identity.json",
+      "bytes": 188898,
+      "allocated_bytes": 192512,
+      "mtime_ns": 1791990627610438196,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "20358cc325be56f71d6dba3c5d18d646aa7bac5bf330edabf88d15177da87dab"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/model328/manifests/2025-11-18.json",
+      "bytes": 883,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990947280253969,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "e3783578f6fa404ccea465faff3b38e45040e87f8698b40af42bc576ef4da6c0"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/model328/audits/2025-11-18.json",
+      "bytes": 26465,
+      "allocated_bytes": 28672,
+      "mtime_ns": 1791990947279786647,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "8ad22e295a62ff5d0b8de7dca10efc4e905b62d1f7a2e54af8c89dc1e4fa37de"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/cancel-sell24/days/2025-11-18/temporary-full-day-r16/manifest.json",
+      "bytes": 4897,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1791990931369343651,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "48dbd79f38e4b99c939e8a5bb6286e6d273eef850e881c2446fbacf41711b97b"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/depth24/days/2025-11-18/temporary-full-day-r16/manifest.json",
+      "bytes": 2216,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990931457652151,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "04392231641946578fcd6679fd143bfe908df5c7e5944999fa9c5b9b8499853d"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/cancel-buy24/days/2025-11-18/temporary-full-day-r16/manifest.json",
+      "bytes": 4892,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1791990931364171503,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "180718734e17014d749f78ff94997703d934ea7a961e2848957c4b3e7fd75667"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/old256/days/2025-11-18/temporary-full-day-r16/manifest.json",
+      "bytes": 27533,
+      "allocated_bytes": 28672,
+      "mtime_ns": 1791990946825466814,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "a58ba3984c967bc52b72d9b04ce3c64e4feade7593bbe834bb0478eb74601527"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/day_receipts/2025-11-18/model328/completion_timing.json",
+      "bytes": 493,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990947298546071,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "09c2260a90afea67d3dfae1333c5b85d2cf4f45f65e5966ba6b673ee6720eb55"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/day_receipts/2025-11-18/model328/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990947298204462,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "3a7f271ad7368d1d3396c5185f96fc3f145603977699cb89bfc4838747fa25eb"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/day_receipts/2025-11-18/model328/receipt.json",
+      "bytes": 28070,
+      "allocated_bytes": 28672,
+      "mtime_ns": 1791990947297967176,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "0acb59d41bd6e5dcf526e671f5075eb43d97da90a8450613e7c93c862ceb9469"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/day_receipts/2025-11-18/depth/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990931460393920,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "106876c443319cbd7a2550ca5d95e272ca5e75472a72dd602a12cf4b388792b0"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/day_receipts/2025-11-18/depth/receipt.json",
+      "bytes": 2566,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990931460229006,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "e140d4b56142f4e28de13191a81d43a81dbc6ee12a2a81cce7e82d85cf441250"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/day_receipts/2025-11-18/cancel_sell/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990931453075666,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "a98792584314e3583045a6793d31c09d531be14213297ddf99a886301206de31"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/day_receipts/2025-11-18/cancel_sell/receipt.json",
+      "bytes": 5242,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1791990931442885969,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "364225a222d6ce5edfffb2f91d2d155d1b34452f569c19d2db959c1d7c37811c"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/day_receipts/2025-11-18/cancel_buy/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990931440493438,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "7d69221ac93332025a3dfc0dc8a46371d85fa2bc0bcf2d0e30e91e12069add20"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/day_receipts/2025-11-18/cancel_buy/receipt.json",
+      "bytes": 5236,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1791990931440231422,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "fd766c6a503f6a011ae39696d4987ba15de28582f1d6046cab1963e6652a760e"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/day_receipts/2025-11-18/old/COMMIT.json",
+      "bytes": 175,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990947027840860,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "32868e9ad65a86a88969126c44325fa889f99da6bf2c6b009f27f6d91ac785b3"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/day_receipts/2025-11-18/old/receipt.json",
+      "bytes": 19107,
+      "allocated_bytes": 20480,
+      "mtime_ns": 1791990947027629015,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "8a207da09f37afb6bb5ee757869ae8506c6f9002b7ca1bef0a512ff355b586c2"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/day_receipts/2025-11-18/old/state.json",
+      "bytes": 181,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990947022187118,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "2dc1031554d2cb1d5e16773b64ea3d6dbd82f231d18b33a7a33e43e2f8c7fc98"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/attempts/temporary-full-day-r16/source_states/2025-11-18/model328.json",
+      "bytes": 270,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990947298359906,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "1038a036dfc70d1aff600dcd2fbdbf80ed58cded8d32d04b06fa0c8c3c42a754"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/attempts/temporary-full-day-r16/source_states/2025-11-18/old.json",
+      "bytes": 265,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990947028001024,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "6d02c7e0dd6e6708a032eb879ce42c132d6137c3ae80ec437a7c189e28e5f19f"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/attempts/temporary-full-day-r16/source_states/2025-11-18/depth.json",
+      "bytes": 267,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990931460534754,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "ea63a15fe6a7f6b74461537dc1d857d470e4ac5c135d17ca3296a46e7ba9103b"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/attempts/temporary-full-day-r16/source_states/2025-11-18/cancel_sell.json",
+      "bytes": 273,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990931453345423,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "acc1f06600c14d885da24d67129ca4f69d6139c31676c85198e95780a6cf8a56"
+    },
+    {
+      "path": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work/attempts/temporary-full-day-r16/source_states/2025-11-18/cancel_buy.json",
+      "bytes": 272,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1791990931440716514,
+      "uid": 1007,
+      "dev": 36,
+      "root": "/tmp/wangly-szse-model328-perf-20251118-20261014T0235Z/temporary-full-day-r16/work",
+      "sha256": "239aaae4adbed1016ba8ca4f2c2d0d6982e2bfc25884742f9d38e5803f3f2743"
+    }
+  ],
+  "removed_files": 340,
+  "logical_bytes": 3426015392,
+  "allocated_bytes": 3426930688,
+  "retained_root_metadata": true
+}
