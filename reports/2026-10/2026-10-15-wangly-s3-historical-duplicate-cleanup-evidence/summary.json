@@ -1,0 +1,17 @@
+{
+  "deleted_objects": 489,
+  "deleted_bytes": 1357623928,
+  "retained_sources": 138,
+  "all_targets_absent_and_sources_rehashed": true,
+  "completed_utc": "2026-10-15T04:13:35.825413+00:00",
+  "plan": {
+    "plan_sha256": "59ef127f5529c957fbc252aad4f64b2c2a6ded371ac3aafc2f59f87b86eefcd7",
+    "objects": 489,
+    "bytes": 1357623928,
+    "revision": "5b21adb01f446143ae0cda0349ffee968de49e28"
+  },
+  "cumulative_objects": 1963,
+  "cumulative_bytes": 12460006868,
+  "excluded_objects": 1,
+  "excluded_bytes": 730
+}
