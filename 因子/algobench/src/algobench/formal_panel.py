@@ -5861,6 +5861,12 @@ def _completed_day_matches_impl(
         window_token=str(telemetry["factor_window_token"])):
         return False
     query_contract = {table: 1 for table in L2_TABLES}
+    if released_matches:
+        query_contract = telemetry.get("l2_queries_per_table", {})
+        if (set(query_contract) != set(L2_TABLES) or
+                any(type(count) is not int or count < 1 for count in query_contract.values())):
+            raise OrderAuditReleasedError("订单释放日缺少完整的逐表分页查询计数")
+    query_count = sum(query_contract.values())
     artifact_contract_ok = True
     if telemetry.get("artifact_commit_schema") == COMMIT_SCHEMA_VERSION:
         artifact_contract_ok = _durable_artifacts_committed(
@@ -5898,7 +5904,7 @@ def _completed_day_matches_impl(
         and telemetry.get("source_gateway") == L2_SOURCE_GATEWAY
         and telemetry.get("l2_query_status") == "success"
         and telemetry.get("l2_queries_per_table") == query_contract
-        and telemetry.get("l2_query_count") == len(L2_TABLES)
+        and telemetry.get("l2_query_count") == query_count
         and telemetry.get("l2_replay_count") == 0
         and artifact_contract_ok
         and telemetry.get("table_rows")
@@ -5933,7 +5939,7 @@ def _completed_day_matches_impl(
         and availability_manifest.get("no_evidence_codes_hash")
         == _codes_hash(actual_no_evidence)
         and availability_manifest.get("l2_queries_per_table") == query_contract
-        and availability_manifest.get("l2_query_count") == len(L2_TABLES)
+        and availability_manifest.get("l2_query_count") == query_count
         and availability_manifest.get("l2_replay_count") == 0
         and availability_manifest.get("parquet_sha256")
         == availability_sha256

@@ -207,3 +207,43 @@ def test_date_pipeline_bounds_io_and_joins_started_work_on_close(monkeypatch):
     pipeline.close()
     assert set(started) == {0, 1, 2, 3} and len(started) == 4
     assert active[0] == 0 and 1 < peak[0] <= 4
+
+
+def test_released_legacy_resume_preserves_real_range_page_query_accounting(tmp_path, monkeypatch):
+    import pandas as pd
+    from algobench import formal_panel as panel
+    day, codes = "2024-01-02", ["000001"]
+    root = tmp_path / "raw"
+    shard = root / "panel_win0930_0935/shards/date=2024-01-02.parquet"
+    shard.parent.mkdir(parents=True)
+    pd.DataFrame(dict(date=[day], code=codes, f1=[.1])).to_parquet(shard, index=False)
+    availability = root / "availability.parquet"
+    pd.DataFrame(dict(code=codes, date=[day], provider=[panel.L2_PROVIDER],
+        schema_version=[panel.FORMAL_L2_AVAILABILITY_SCHEMA_VERSION])).to_parquet(availability, index=False)
+    digest = panel._sha256_file(availability)
+    queries = {"cancel": 14, "order": 16, "trade": 14}
+    table_rows = {name: 10 for name in queries}
+    shared = dict(status="success", provider=panel.L2_PROVIDER, database="l2", source_gateway=panel.L2_SOURCE_GATEWAY,
+        l2_queries_per_table=queries, l2_query_count=44, l2_replay_count=0, table_rows=table_rows)
+    telemetry = dict(shared, schema_version=panel.FORMAL_PANEL_RUNNER_SCHEMA_VERSION,
+        fingerprint="accepted-science", formal_columns=["f1"], expected_codes=codes, output_rows=1,
+        available_codes=codes, available_codes_hash=panel._codes_hash(codes), no_evidence_codes=[],
+        no_evidence_codes_hash=panel._codes_hash([]), l2_query_status="success", raw_bank_audit_required=True,
+        factor_window_token="win_0930_0935", derived_bucket_count=64,
+        availability_schema_version=panel.FORMAL_L2_AVAILABILITY_SCHEMA_VERSION, availability_parquet_sha256=digest)
+    accounting = dict(shared, schema_version=panel.FORMAL_L2_AVAILABILITY_SCHEMA_VERSION, date=day,
+        code_scope="explicit formal L1 eligible universe", candidate_code_count=1, candidate_codes_hash=panel._codes_hash(codes),
+        available_code_count=1, available_codes_hash=panel._codes_hash(codes), no_evidence_code_count=0,
+        no_evidence_codes_hash=panel._codes_hash([]), parquet_sha256=digest)
+    telemetry_path, accounting_path = root / "telemetry.json", root / "availability.json"
+    telemetry_path.write_text(json.dumps(telemetry))
+    accounting_path.write_text(json.dumps(accounting))
+    monkeypatch.setattr(retention, "release_record", lambda *a, **k: {"accepted": True})
+    monkeypatch.setattr(retention, "released_day_matches", lambda *a, **k: True)
+    args = dict(fingerprint=dict(date=day, fingerprint="accepted-science", factor_window_token="win_0930_0935"),
+        expected_codes=codes, formal_columns=["f1"])
+    assert panel._completed_day_matches(shard, telemetry_path, availability, accounting_path, **args)
+    accounting["l2_query_count"] = 3
+    accounting_path.write_text(json.dumps(accounting))
+    with pytest.raises(retention.OrderAuditReleasedError):
+        panel._completed_day_matches(shard, telemetry_path, availability, accounting_path, **args)
