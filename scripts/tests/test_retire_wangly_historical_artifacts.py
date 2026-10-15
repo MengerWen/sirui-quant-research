@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import retire_wangly_historical_artifacts as m
 from test_cleanup_wangly_s3 import Fake, identity
 
