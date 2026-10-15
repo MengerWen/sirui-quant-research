@@ -69,8 +69,10 @@ def test_put_request_signs_body_and_conditional_identity(monkeypatch):
 
 
 @pytest.mark.parametrize("crash_after_put",[False,True])
-def test_complete_day_replacement_preserves_values_and_resumes_after_put(tmp_path,monkeypatch,crash_after_put):
+@pytest.mark.parametrize("storage",["s3","ext4"])
+def test_complete_day_replacement_preserves_values_and_resumes_after_put(tmp_path,monkeypatch,crash_after_put,storage):
     monkeypatch.setattr(os,"getgid",lambda:1007,raising=False)
+    monkeypatch.setattr(Path,"home",classmethod(lambda cls:tmp_path))
     sys.path.insert(0,str(Path(__file__).resolve().parent))
     from test_release_model328_order_audits import certificate
     import release_model328_order_audits as release_module
@@ -106,6 +108,13 @@ def test_complete_day_replacement_preserves_values_and_resumes_after_put(tmp_pat
         def hash(self,identity):
             assert self.head(identity["key"])==identity
             return hashlib.sha256(contents[operation.MOUNT+identity["key"]]).hexdigest()
+        def absent(self,key):return operation.MOUNT+key not in contents
+        def delete(self,identity):
+            assert self.head(identity["key"])==identity
+            name=operation.MOUNT+identity["key"]
+            assert hashlib.sha256(m.summary_payload(name)).hexdigest()==m.record(name)["summary_sha256"]
+            del contents[name]
+            if crash_after_put and not self.crashed:self.crashed=True;raise RuntimeError("crash after conditional DELETE")
         def request(self,method,path,headers,data=None):
             name=operation.MOUNT+path.removeprefix("/wangly/")
             assert headers["If-Match"]==self.head(path.removeprefix("/wangly/"))["etag"]
@@ -117,13 +126,15 @@ def test_complete_day_replacement_preserves_values_and_resumes_after_put(tmp_pat
             return BytesIO(contents[name])
     client=Client()
     if crash_after_put:
-        with pytest.raises(RuntimeError):operation.compact_day(release,client,tmp_path/"scratch",check_references=False)
-    receipt=operation.compact_day(release,client,tmp_path/"scratch",check_references=False)
+        with pytest.raises(RuntimeError):operation.compact_day(release,client,tmp_path/"scratch",check_references=False,storage=storage)
+    receipt=operation.compact_day(release,client,tmp_path/"scratch",check_references=False,storage=storage)
     assert receipt["complete"] and receipt["preserved_verified"]==3
     assert contents[m.BANK+"accepted.parquet"]==original[m.BANK+"accepted.parquet"]
     for row in receipt["artifacts"]:
         assert row["original_sha256"]==hashlib.sha256(original[row["path"]]).hexdigest()
-        assert len(contents[row["path"]])<len(original[row["path"]])
+        payload=m.summary_payload(row["path"]) if storage=="ext4" else contents[row["path"]]
+        assert len(payload)<len(original[row["path"]])
+        if storage=="ext4":assert row["path"] not in contents
     from algobench.formal_panel import resolve_day_manifest
     class Publisher:
         def readback_sha256(self,path):return hashlib.sha256(contents[str(path).replace("\\","/")]).hexdigest()
@@ -135,5 +146,6 @@ def test_complete_day_replacement_preserves_values_and_resumes_after_put(tmp_pat
         sha256=hashlib.sha256(original[telemetry_path]).hexdigest(),compression="gzip"))
     resolved=resolve_day_manifest(reference,object_publication=Publisher(),staging_root=tmp_path/"reader")
     assert resolved["expected_codes"]==["000001"] and resolved["detail_retention"]["schema"]==m.SCHEMA
-    contents[telemetry_path]+=b"tampering"
+    if storage=="ext4":m.payload_path(telemetry_path).write_bytes(m.summary_payload(telemetry_path)+b"tampering")
+    else:contents[telemetry_path]+=b"tampering"
     with pytest.raises(ValueError):resolve_day_manifest(reference,object_publication=Publisher(),staging_root=tmp_path/"reader")

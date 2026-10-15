@@ -27,7 +27,7 @@ def key(path):
     return str(path).removeprefix(MOUNT)
 
 
-def compact_day(release, objects, scratch, *, check_references=True):
+def compact_day(release, objects, scratch, *, check_references=True, storage="ext4"):
     from release_model328_order_audits import local_release_root, validate_completion, references
     from algobench.formal_order_audit_retention import validate_release_record, release_record
     validate_release_record(release)
@@ -38,6 +38,12 @@ def compact_day(release, objects, scratch, *, check_references=True):
     if not str(release["factor_bank_root"]).startswith(policy.BANK.rstrip("/")):
         raise ValueError("摘要日不属于已批准因子库")
     if check_references:references(Path(release["raw_root"]))
+    if storage == "ext4" and os.name != "nt":
+        registry = policy.control_path(release["bucket_root"]+"/manifest.json").parent
+        registry.mkdir(parents=True,exist_ok=True)
+        if (Path.home() not in registry.resolve().parents or registry.is_symlink()
+                or registry.stat().st_dev != Path.home().stat().st_dev or registry.stat().st_uid != os.getuid()):
+            raise ValueError("摘要必须保存在本账户持久home文件系统")
     rows = []
     for row in release["retained"]:
         try:kind = policy.category(row["path"])
@@ -46,8 +52,18 @@ def compact_day(release, objects, scratch, *, check_references=True):
     if sorted(kind for kind,row in rows) != ["manifest","telemetry"]:raise ValueError("日摘要对象覆盖不同")
     results = []
     for kind,row in rows:
-        path = row["path"];name = key(path);identity = objects.head(name)
+        path = row["path"];name = key(path)
         certificate = policy.record(path)
+        if certificate and certificate.get("storage") == "ext4":
+            if certificate["original_sha256"] != row["sha256"]:raise ValueError("摘要断点与原验收不同")
+            policy.summary_payload(path)
+            if not objects.absent(name):
+                identity = objects.head(name)
+                if objects.hash(identity) != row["sha256"]:raise ValueError("待释放正文身份不同")
+                if check_references:references(Path(release["raw_root"]))
+                objects.delete(identity)
+            results.append(certificate);continue
+        identity = objects.head(name)
         actual = objects.hash(identity)
         if certificate and actual == certificate["summary_sha256"]:
             if certificate["original_sha256"] != row["sha256"]:raise ValueError("摘要断点与旧验收不一致")
@@ -76,26 +92,34 @@ def compact_day(release, objects, scratch, *, check_references=True):
             del value
             raw = (json.dumps(summary,ensure_ascii=False,separators=(",",":"))+"\n").encode()
             if kind == "telemetry":raw = gzip.compress(raw,compresslevel=6,mtime=0)
-            certificate = policy.publish_record(dict(schema=policy.SCHEMA,path=path,category=kind,
+            if len(raw) > 8*1024**2:raise ValueError("单对象摘要超过8MiB元数据预算")
+            if storage == "ext4":policy.persist_payload(path,raw)
+            certificate = policy.publish_record(dict(schema=policy.SCHEMA,path=path,category=kind,storage=storage,
                 date=release["date"],original_sha256=row["sha256"],original_bytes=identity["bytes"],
                 summary_sha256=hashlib.sha256(raw).hexdigest(),summary_bytes=len(raw),
                 release_sha256=release["content_sha256"],acceptance_sha256=release["original_acceptance"]["sha256"]))
             if check_references:references(Path(release["raw_root"]))
             if objects.head(name) != identity:raise ValueError("替换摘要前原对象改变")
-            with objects.request("PUT","/wangly/"+name,data=raw,headers={"If-Match":identity["etag"],
-                "Content-Type":"application/gzip" if kind == "telemetry" else "application/json",
-                "x-amz-meta-uid":"1007","x-amz-meta-gid":str(os.getgid()),
-                "x-amz-meta-mode":identity["mode"]}) as response:response.read()
-            new = objects.head(name)
-            if new["bytes"] != len(raw) or objects.hash(new) != certificate["summary_sha256"]:
-                raise ValueError("日摘要持久回读失败")
+            if storage == "ext4":
+                policy.summary_payload(path)
+                objects.delete(identity)
+            else:
+                with objects.request("PUT","/wangly/"+name,data=raw,headers={"If-Match":identity["etag"],
+                    "Content-Type":"application/gzip" if kind == "telemetry" else "application/json",
+                    "x-amz-meta-uid":"1007","x-amz-meta-gid":str(os.getgid()),
+                    "x-amz-meta-mode":identity["mode"]}) as response:response.read()
+                new = objects.head(name)
+                if new["bytes"] != len(raw) or objects.hash(new) != certificate["summary_sha256"]:
+                    raise ValueError("日摘要持久回读失败")
             results.append(certificate)
             emit("accepted_detail_compacted",date=release["date"],category=kind,
                  original_bytes=identity["bytes"],summary_bytes=len(raw))
     # 原始验收记录保持原字节；每项当前载荷按迁移凭证重新验证。
     for row in release["retained"]:
         name = str(row["path"]).removeprefix(MOUNT)
-        if not policy.matches_identity(row["path"],row["sha256"],objects.hash(objects.head(name))):
+        payload = policy.summary_payload(row["path"])
+        actual = hashlib.sha256(payload).hexdigest() if payload is not None else objects.hash(objects.head(name))
+        if not policy.matches_identity(row["path"],row["sha256"],actual):
             raise ValueError("摘要后保留的验收或因子结果改变")
     receipt = dict(schema=policy.SCHEMA,date=release["date"],complete=True,artifacts=results,
                    preserved_verified=len(release["retained"]))
@@ -104,9 +128,9 @@ def compact_day(release, objects, scratch, *, check_references=True):
 
 
 def run_day(args):
-    release_path,scratch = args
+    release_path,scratch,storage = args
     release = json.loads(Path(release_path).read_text())
-    return compact_day(release,VersioningObjects(),scratch)
+    return compact_day(release,VersioningObjects(),scratch,storage=storage)
 
 
 def main():
@@ -115,6 +139,7 @@ def main():
     parser.add_argument("--receipt",type=Path,required=True)
     parser.add_argument("--workers",type=int,choices=(1,2,3,4),default=4)
     parser.add_argument("--limit",type=int)
+    parser.add_argument("--storage",choices=("ext4","s3"),default="ext4")
     args = parser.parse_args()
     if os.getuid() != 1007:raise ValueError("仅允许wangly执行")
     status = VersioningObjects().account()["details"]
@@ -124,7 +149,7 @@ def main():
     if args.limit:paths=paths[:args.limit]
     rows = []
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        for row in pool.map(run_day,[(str(p),str(args.scratch)) for p in paths]):
+        for row in pool.map(run_day,[(str(p),str(args.scratch),args.storage) for p in paths]):
             rows.append(row);durable_json(args.receipt,dict(complete=False,days=rows))
     durable_json(args.receipt,dict(complete=True,days=rows,
         original_bytes=sum(v["original_bytes"] for r in rows for v in r["artifacts"]),

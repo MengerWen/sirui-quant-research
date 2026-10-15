@@ -10,7 +10,7 @@ import posixpath
 import re
 import stat
 
-from .durable_control import durable_json
+from .durable_control import durable_json, durable_bytes
 
 SCHEMA = "accepted-day-detail-summary-v1"
 BANK = "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/"
@@ -51,6 +51,8 @@ def validate_record(value):
                    ("original_sha256", "summary_sha256", "release_sha256", "acceptance_sha256"))
             or value.get("summary_bytes", -1) < 0 or value.get("original_bytes", 0) <= value.get("summary_bytes", 0)):
         raise ValueError("日摘要的身份或完整性不符")
+    if value.get("storage", "s3") not in ("s3", "ext4"):
+        raise ValueError("日摘要存储类型不符")
     return value
 
 
@@ -95,6 +97,44 @@ def readback_hash(path, expected):
     if value is None:return expected
     if expected != value["original_sha256"]:raise ValueError("日摘要与原始引用不符")
     return value["summary_sha256"]
+
+
+def payload_path(path):
+    return control_path(path).with_suffix(".payload")
+
+
+def persist_payload(path, raw):
+    target = payload_path(path)
+    if target.is_symlink():raise ValueError("日摘要载荷不能是符号链接")
+    if target.exists():
+        if target.read_bytes() != raw:raise ValueError("已有日摘要载荷不同")
+    else:durable_bytes(target, raw)
+    return target
+
+
+def summary_payload(path):
+    value = record(path)
+    if value is None or value.get("storage", "s3") != "ext4":return None
+    target = payload_path(path);info = target.lstat()
+    if target.is_symlink() or not stat.S_ISREG(info.st_mode) or hasattr(os,"getuid") and info.st_uid != os.getuid():
+        raise ValueError("日摘要载荷归属不符")
+    if info.st_size != value["summary_bytes"] or info.st_size > 8*1024**2:raise ValueError("日摘要载荷大小越界")
+    raw = target.read_bytes()
+    if len(raw) != value["summary_bytes"] or hashlib.sha256(raw).hexdigest() != value["summary_sha256"]:
+        raise ValueError("日摘要载荷大小或完整SHA不符")
+    return raw
+
+
+def current_hash(path, publisher=None):
+    raw = summary_payload(path)
+    if raw is not None:return hashlib.sha256(raw).hexdigest()
+    if publisher:return publisher.readback_sha256(path)
+    from .ml.artifacts import sha256_file
+    return sha256_file(Path(path))
+
+
+def retained_exists(path):
+    return summary_payload(path) is not None or Path(path).exists()
 
 
 def summarize(value, kind, *, original_sha256):

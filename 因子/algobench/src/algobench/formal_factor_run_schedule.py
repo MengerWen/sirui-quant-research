@@ -70,7 +70,8 @@ class ReceiptStore:
         self.identity_hash = content_hash(identity)
 
     def _hash(self, path):
-        return self.publisher.readback_sha256(path) if self.publisher else sha256_file(Path(path))
+        from .formal_accepted_detail_retention import current_hash
+        return current_hash(path, self.publisher)
 
     def read_json(self, relative, *, optional=False):
         path = self.root / relative

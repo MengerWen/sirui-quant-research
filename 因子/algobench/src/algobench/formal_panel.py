@@ -3426,8 +3426,11 @@ def resolve_day_manifest(record: Mapping[str, object], *, object_publication=Non
         return record
     reference = record["manifest_reference"]
     path = Path(reference["path"])
-    from .formal_accepted_detail_retention import record as summary_record, matches_identity
-    if object_publication is None:
+    from .formal_accepted_detail_retention import record as summary_record, matches_identity, summary_payload
+    payload = summary_payload(path)
+    if payload is not None:
+        pass
+    elif object_publication is None:
         payload = path.read_bytes()
     else:
         from tempfile import TemporaryDirectory
@@ -3460,8 +3463,9 @@ def resolve_day_manifest(record: Mapping[str, object], *, object_publication=Non
 def _day_manifest_record(manifest, path, retain_full, *, file_sha256=None):
     if retain_full:
         return manifest
+    from .formal_accepted_detail_retention import current_hash
     return {"date": manifest["date"], "manifest_reference": {
-        "path": str(Path(path).resolve()), "sha256": file_sha256 or _sha256_file(Path(path)),
+        "path": str(Path(path).resolve()), "sha256": file_sha256 or current_hash(Path(path)),
         **({"compression": "gzip"} if Path(path).suffix == ".gz" else {})}}
 
 
@@ -5829,8 +5833,9 @@ def _completed_day_matches_impl(
     bucket = formal_day_bucket_root(shard.parents[2], str(fingerprint["date"]),
         window_token=str(fingerprint.get("factor_window_token", "win_0930_1030")))
     released = release_record(bucket) is not None
+    from .formal_accepted_detail_retention import retained_exists
     if not all(
-        path.exists()
+        retained_exists(path)
         for path in (
             shard,
             telemetry_path,
@@ -6373,7 +6378,9 @@ def _atomic_write_json(payload: Mapping[str, object], path: Path, *, object_publ
 
 
 def _read_json(path: Path, *, restore_content=True) -> dict[str, object]:
-    payload = path.read_bytes()
+    from .formal_accepted_detail_retention import summary_payload
+    payload = summary_payload(path)
+    if payload is None:payload = path.read_bytes()
     from .formal_day_manifest_codec import restore_day_manifest
     value = json.loads(gzip.decompress(payload) if path.suffix == ".gz" else payload)
     if restore_content:

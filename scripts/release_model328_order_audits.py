@@ -24,7 +24,7 @@ from algobench.formal_model328_manifest import content_hash, load_feature_manife
 from algobench.formal_order_audit_retention import (
     RELEASE_NAME, SCHEMA, durable_json, local_release_root, release_record, validate_release_record)
 from algobench.prescreen_runtime import ObjectPublication, publish_file
-from algobench.formal_accepted_detail_retention import matches_identity
+from algobench.formal_accepted_detail_retention import matches_identity, summary_payload
 from cleanup_calibration_storage import no_references, UnverifiedProcessReferences
 from cleanup_precheck_prediction_exports import VersioningObjects, read_document
 from cleanup_wangly_s3 import utc, StorageError
@@ -73,6 +73,11 @@ def read_path(objects, path):
     identity = objects.head(key(path))
     document, digest = read_document(objects, identity)
     return document, dict(path=str(path), sha256=digest)
+
+
+def retained_hash(objects, path):
+    payload = summary_payload(path)
+    return hashlib.sha256(payload).hexdigest() if payload is not None else objects.hash(objects.head(key(path)))
 
 
 def references(raw_root):
@@ -386,7 +391,7 @@ def _release_day_locked(store, day, *, objects=None, allow_local_certificate=Fal
     if not objects.absent(key(Path(record["raw_root"]) / "KEEP_ORDER_AUDITS.json")):
         raise ValueError("该日已有研究保留标记")
     for row in record["retained"]:
-        if not matches_identity(row["path"], row["sha256"], objects.hash(objects.head(key(row["path"])))):
+        if not matches_identity(row["path"], row["sha256"], retained_hash(objects, row["path"])):
             raise ValueError("订单释放前保留结果改变")
     removed = set(progress["removed"])
     if len(removed) != len(progress["removed"]) or not removed <= {r["identity"]["key"] for r in record["targets"]}:
@@ -414,7 +419,7 @@ def _release_day_locked(store, day, *, objects=None, allow_local_certificate=Fal
             raise ValueError("完成回查发现已释放组件重新出现")
     # 回执提交前再次检查 retained，避免把删除成功等同于结果保全。
     for row in record["retained"]:
-        if not matches_identity(row["path"], row["sha256"], objects.hash(objects.head(key(row["path"])))):
+        if not matches_identity(row["path"], row["sha256"], retained_hash(objects, row["path"])):
             raise ValueError("订单释放后保留结果改变")
     progress.update(complete=True, removed_bytes=record["max_delete_bytes"])
     progress.setdefault("finished_utc", utc())

@@ -166,8 +166,8 @@ def released_day_matches(output_root, *, date, window_token, publisher=None):
         path = Path(row["path"])
         if base not in path.parents:
             raise ValueError("释放凭证的保留文件越界")
-        actual = publisher.readback_sha256(path) if publisher else sha256_file(path)
-        from .formal_accepted_detail_retention import matches_identity
+        from .formal_accepted_detail_retention import matches_identity, current_hash
+        actual = current_hash(path, publisher)
         if not matches_identity(path, row["sha256"], actual):
             raise ValueError("订单释放后的保留验收或因子文件发生变化")
     return True
