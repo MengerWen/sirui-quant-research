@@ -1,0 +1,119 @@
+{
+  "phase": "verified-duplicates-r01",
+  "objects": 1131,
+  "logical_bytes": 9454923200,
+  "retained_sources": 311,
+  "runs": {
+    "optimized-20260422-0da3fc24-r01": {
+      "objects": 263,
+      "bytes": 1949154632
+    },
+    "full-601d-20261012T1345Z": {
+      "objects": 268,
+      "bytes": 1956598489
+    },
+    "optimized-20260422-6266e270-r01": {
+      "objects": 263,
+      "bytes": 1949154632
+    },
+    "optimized-20260422-815945eb-r01": {
+      "objects": 261,
+      "bytes": 1933162842
+    },
+    "optimized-20260422-bb09717e-r01": {
+      "objects": 11,
+      "bytes": 36450693
+    },
+    "optimized-20260422-8a188a19-r01": {
+      "objects": 11,
+      "bytes": 36450693
+    },
+    "perf-20251118-20261014T0235Z/optimized-r13": {
+      "objects": 43,
+      "bytes": 1558127177
+    },
+    "perf-20251118-20261014T0235Z/optimized-r09": {
+      "objects": 11,
+      "bytes": 35824042
+    }
+  },
+  "complete": true,
+  "guard_exit": 0,
+  "source_revision": "c730756bc56c44a3a89fac661ecdd574a4a1ddd6",
+  "resource_usage": {
+    "average_effective_cores": 0.1931528552438474,
+    "cpu_system_seconds": 22.188659,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 59.086448,
+    "cpu_user_seconds": 36.897789,
+    "io_read_bytes": 40960,
+    "io_read_operations": 191000,
+    "io_write_bytes": 3282366464,
+    "io_write_operations": 6791,
+    "memory_current_end_bytes": 27414528,
+    "memory_peak_bytes": 63086592,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 305.9051233045757
+  },
+  "started_utc": "2026-10-15T01:51:02.297444+00:00",
+  "completed_utc": "2026-10-15T01:56:07.491177+00:00",
+  "bucket_after": {
+    "name": "wangly",
+    "size": 877770272859,
+    "objects": 251792,
+    "objectHistogram": {
+      "BETWEEN_1024B_AND_1_MB": 91527,
+      "BETWEEN_1024_B_AND_64_KB": 54157,
+      "BETWEEN_10_MB_AND_64_MB": 9724,
+      "BETWEEN_128_MB_AND_512_MB": 1403,
+      "BETWEEN_1_MB_AND_10_MB": 66582,
+      "BETWEEN_256_KB_AND_512_KB": 3942,
+      "BETWEEN_512_KB_AND_1_MB": 20342,
+      "BETWEEN_64_KB_AND_256_KB": 13086,
+      "BETWEEN_64_MB_AND_128_MB": 1247,
+      "GREATER_THAN_512_MB": 4,
+      "LESS_THAN_1024_B": 81305
+    },
+    "objectsVersionsHistogram": {
+      "BETWEEN_1000_AND_10000": 0,
+      "BETWEEN_100_AND_1000": 0,
+      "BETWEEN_10_AND_100": 0,
+      "BETWEEN_2_AND_10": 0,
+      "GREATER_THAN_10000": 0,
+      "SINGLE_VERSION": 0,
+      "UNVERSIONED": 251792
+    },
+    "details": {
+      "versioning": false,
+      "versioningSuspended": false,
+      "locking": false,
+      "replication": false,
+      "tags": null,
+      "quota": {
+        "quota": 500000000000,
+        "size": 0,
+        "rate": 0,
+        "requests": 0,
+        "quotatype": "hard"
+      }
+    },
+    "prefixUsage": {
+      ".venvs": 5701454722,
+      ".venvs/": 0,
+      "_write_test": 0,
+      "build_snapshot_100ms.py": 16623,
+      "home": 0,
+      "home/": 0,
+      "outputs": 872051011058,
+      "outputs/": 0,
+      "read_day_parquet.py": 5896,
+      "scratch": 17784560,
+      "scratch/": 0
+    },
+    "created": "2026-07-13T10:39:32.326832512Z",
+    "access": {
+      "read": true,
+      "write": true
+    }
+  }
+}
