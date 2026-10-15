@@ -1,0 +1,77 @@
+{
+  "schema": "precheck-prediction-exports-proof-v1",
+  "utc": "2026-10-15T03:18:04.603117+00:00",
+  "complete": true,
+  "identities": {
+    "canonical": {
+      "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/analysis_checkpoints/predictions/predictions.parquet",
+      "bytes": 400052535,
+      "etag": "\"23e923b0b3a6fb63032d35f1939c6f24-1\"",
+      "modified": "Fri, 09 Oct 2026 11:33:20 GMT",
+      "uid": "1007",
+      "mode": "33204"
+    },
+    "parquet": {
+      "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/tables/predictions.parquet",
+      "bytes": 400052535,
+      "etag": "\"570b71378d90be8e6a2aa29c0281a52c-38\"",
+      "modified": "Fri, 09 Oct 2026 11:54:51 GMT",
+      "uid": "1007",
+      "mode": "33204"
+    },
+    "csv": {
+      "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/tables/predictions.csv",
+      "bytes": 2731295277,
+      "etag": "\"e342bc7bff67d3699f4206d608d065fc-260\"",
+      "modified": "Fri, 09 Oct 2026 11:56:14 GMT",
+      "uid": "1007",
+      "mode": "33204"
+    },
+    "manifest": {
+      "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/analysis_checkpoints/predictions/manifest.json",
+      "bytes": 3698,
+      "etag": "\"509b10226c3473c1105ab1b4fc42d79e\"",
+      "modified": "Fri, 09 Oct 2026 11:33:19 GMT",
+      "uid": "1007",
+      "mode": "33204"
+    },
+    "result": {
+      "key": "outputs/sirui/published/grouped-calibration-precheck/szse-601d-01c7e85b-p8-20261008T174326Z/RESULT.json",
+      "bytes": 87607,
+      "etag": "\"9c5b5d31c2dd52ec34c021ca059ab9fd\"",
+      "modified": "Fri, 09 Oct 2026 11:56:59 GMT",
+      "uid": "1007",
+      "mode": "33204"
+    }
+  },
+  "sha256": {
+    "canonical": "83ffd3bbb27c79cde70577d80b866845889eb5be494da0b70f3ee7321ee52f6d",
+    "parquet": "83ffd3bbb27c79cde70577d80b866845889eb5be494da0b70f3ee7321ee52f6d",
+    "csv": "581b68eaed891dcdb804de46136b73bc76e95d85f6ac0e5749868f78c01e062e",
+    "manifest": "d15d810ad0f89e1b2c565945382b01d7c220046d01d90f65955a3c0d8c613365",
+    "result": "b23d957b53f2d5c23b7a53bf3042dbfd4f3140e0754a3081dc64d116db4c678c"
+  },
+  "regenerated_csv": {
+    "bytes": 2731295277,
+    "sha256": "581b68eaed891dcdb804de46136b73bc76e95d85f6ac0e5749868f78c01e062e",
+    "rows": 42990300,
+    "columns": [
+      "date",
+      "code",
+      "prediction",
+      "kernel",
+      "model",
+      "alpha"
+    ]
+  },
+  "versions": {
+    "pandas": "2.3.3",
+    "pyarrow": "25.0.0"
+  },
+  "reconstruction": {
+    "batch_size": 65536,
+    "index": false,
+    "encoding": "utf-8",
+    "lineterminator": "\n"
+  }
+}
