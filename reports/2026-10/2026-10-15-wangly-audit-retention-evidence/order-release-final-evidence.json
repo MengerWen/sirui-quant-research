@@ -1,0 +1,686 @@
+{
+  "schema": "order-audit-release-final-delivery-v1",
+  "utc": "2026-10-15T07:50:58.433544+00:00",
+  "scope": "wangly historical accepted-order lifecycle; production remains paused",
+  "released_days": 271,
+  "released_objects": 69376,
+  "released_bytes": 300064813550,
+  "protected_dates": [
+    {
+      "date": "2024-04-02",
+      "excluded_from_targets": true
+    },
+    {
+      "date": "2025-02-17",
+      "excluded_from_targets": true
+    }
+  ],
+  "all_target_keys_absent": true,
+  "retained_keys_present": 10570,
+  "source_and_model_receipts_verified": 271,
+  "s3_certificates_published": 0,
+  "s3_completion_records_published": 0,
+  "final_verification": {
+    "path": "/home/wangly/.cache/sirui-audit-retention-20261015/order-release-final-verification.json",
+    "sha256": "ea0d54890d06b01fb10ff3f72b45ef8591e0c3dfb4ea11cf090d30919ffaf9d6"
+  },
+  "write_probe": {
+    "path": "/home/wangly/.cache/sirui-audit-retention-20261015/order-release-write-response-final.json",
+    "sha256": "f9269cfa7c58b3e852c998f0e63614f6ff6e8b1e7a25d724e97c652f3af5c3cd",
+    "schema": "order-release-ordinary-put-response-v1",
+    "result": {
+      "utc": "2026-10-15T07:44:27.259198+00:00",
+      "key": "outputs/sirui/published/szse-model328-factor-bank/retention-health-20261015/factor-bank/retention_probes/5b59254985e44febbbedf518ebd6aa0d.bin",
+      "bytes": 1024,
+      "write": false,
+      "readback": false,
+      "absent": true,
+      "error_type": "RuntimeError",
+      "available": false
+    },
+    "responses": [
+      {
+        "return_code": 1,
+        "stdout_sha256": "fbdff942f12b17dda9eaa549aee214e5133c00e9c139d06110368e949421311c",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "structured_errors": [],
+        "error_codes": [
+          "XMinioAdminBucketQuotaExceeded"
+        ]
+      }
+    ]
+  },
+  "legacy_resume": [
+    {
+      "date": "2024-01-02",
+      "status": "verified",
+      "old_runner_resume": true,
+      "source_and_model_receipts": true,
+      "order_objects_absent": 256,
+      "certificate_sha256": "295ed7ed399adb9cd09f265dc3016ca0315e9a50b0094190656bd709aca3058b"
+    },
+    {
+      "date": "2024-12-30",
+      "status": "verified",
+      "old_runner_resume": true,
+      "source_and_model_receipts": true,
+      "order_objects_absent": 256,
+      "certificate_sha256": "3a66869eca196624546821d1c2b274dcd6b8e3abc8fce1d3fa85ede33103c013"
+    },
+    {
+      "date": "2025-02-14",
+      "status": "verified",
+      "old_runner_resume": true,
+      "source_and_model_receipts": true,
+      "order_objects_absent": 256,
+      "certificate_sha256": "6ee68589ae5545cdb7c1718efc99b4ba26b2a92cc125434a5649d965d44ecb4a"
+    },
+    {
+      "date": "2026-01-13",
+      "status": "verified",
+      "old_runner_resume": true,
+      "source_and_model_receipts": true,
+      "order_objects_absent": 256,
+      "certificate_sha256": "3af24b780d345d9ab84f5067457fe5f6593f48ad080cb15ed75631909b1ac016"
+    }
+  ],
+  "guards": [
+    {
+      "name": "order-release-history-resume-02",
+      "path": "/home/wangly/.cache/sirui-audit-retention-20261015/order-release-guard-evidence/order-release-history-resume-02_20261015T062010Z_a16c171b918946a2a948f5fa26b2d0da.json",
+      "sha256": "a9fd0c3c05dac7b087a9ea2c73ccfc985e089313b823209ff902a73556e55405",
+      "git_revision": "2053570fbf74ceb33696c11fb8ff7ceed689c849",
+      "exit_code": 0,
+      "sentinel_exit_code": 0,
+      "guard_error": null,
+      "scope_unit": "guard-order-release-history-resume-02-2bec9f92.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.3209120761811033,
+        "cpu_system_seconds": 606.287967,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1541.591668,
+        "cpu_user_seconds": 935.303702,
+        "io_read_bytes": 63348736,
+        "io_read_operations": 8000120,
+        "io_write_bytes": 7576961024,
+        "io_write_operations": 216920,
+        "memory_current_end_bytes": 116158464,
+        "memory_peak_bytes": 1166725120,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 4803.78204006888
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "start_ts": "2026-10-15T06:20:10.184317Z",
+      "end_ts": "2026-10-15T07:40:14.099908Z",
+      "business_command_timing": {
+        "active_wall_seconds": 4803.478911491111,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "python3",
+          "-B",
+          "scripts/release_model328_order_audits.py",
+          "--root",
+          "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank",
+          "--feature-manifest",
+          "因子/algobench/configs/szse_model328_feature_manifest_v1.json",
+          "--accepted-accounting",
+          "/home/wangly/.cache/sirui-audit-retention-20261015/accepted-audit-accounting.json",
+          "--accounting-sha256",
+          "0abcdfb902af1acf2b31183bbc1aab9c2d14e42e3b37c41094aaf4bea601ee0e",
+          "--day-workers",
+          "4",
+          "--allow-local-certificate"
+        ],
+        "end_epoch": 1792050013.7671185,
+        "exit_code": 0,
+        "raw_wall_seconds": 4803.478888221085,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1792045210.2882202
+      }
+    },
+    {
+      "name": "order-release-final-verification",
+      "path": "/home/wangly/.cache/sirui-audit-retention-20261015/order-release-guard-evidence/order-release-final-verification_20261015T074047Z_a9e7491afde34a5ab730c811325ae2f9.json",
+      "sha256": "1f5bb03e7c34954c601ddedd65fb072a1dbe7b8fee39c7e68b0a56f96f810f8c",
+      "git_revision": "c1b6250b0b0883018b0f7967f99a9a487434d253",
+      "exit_code": 1,
+      "sentinel_exit_code": 1,
+      "guard_error": null,
+      "scope_unit": "guard-order-release-final-verification-69512c89.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.060478645072922915,
+        "cpu_system_seconds": 0.069941,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.969364,
+        "cpu_user_seconds": 1.899423,
+        "io_read_bytes": 72073216,
+        "io_read_operations": 4574,
+        "io_write_bytes": 8192,
+        "io_write_operations": 10,
+        "memory_current_end_bytes": 56119296,
+        "memory_peak_bytes": 123920384,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 32.562964954413474
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "start_ts": "2026-10-15T07:40:47.842541Z",
+      "end_ts": "2026-10-15T07:41:20.690423Z",
+      "business_command_timing": {
+        "active_wall_seconds": 32.08825120422989,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "python3",
+          "-B",
+          "-c",
+          "\nfrom pathlib import Path\nfrom concurrent.futures import ThreadPoolExecutor\nfrom datetime import datetime,timezone\nimport json,hashlib,time,subprocess\nfrom release_model328_order_audits import (CleanupPublication,VersioningObjects,MOUNT,key,validate_completion)\nfrom cleanup_wangly_s3 import inventory\nfrom algobench.formal_order_audit_retention import local_release_root,release_record,RELEASE_NAME,durable_json\nfrom algobench.formal_factor_run_schedule import ReceiptStore\nfrom algobench.formal_model328_manifest import load_feature_manifest,content_hash\ncache=Path.home()/\".cache/sirui-audit-retention-20261015\"\nraw=(cache/\"accepted-audit-accounting.json\").read_bytes()\naccounting_sha=hashlib.sha256(raw).hexdigest()\nassert accounting_sha==\"0abcdfb902af1acf2b31183bbc1aab9c2d14e42e3b37c41094aaf4bea601ee0e\"\na=json.loads(raw);assert a[\"complete\"] is True and len(a[\"rows\"])==271\nroot=MOUNT/Path(a[\"run_identity\"][\"identity\"][\"key\"]).parent\nobjects=VersioningObjects()\nassert objects.hash(objects.head(a[\"run_identity\"][\"identity\"][\"key\"]))==a[\"run_identity\"][\"sha256\"]\npublisher=CleanupPublication(str(MOUNT),\"sirui-wangly/wangly\",objects)\nidentity=publisher.read_json(root/\"run_identity.json\")\nmanifest=load_feature_manifest(Path.cwd()/\"因子/algobench/configs/szse_model328_feature_manifest_v1.json\")\nstore=ReceiptStore(root,cache/\"postcheck-hot\",identity,manifest,publisher=publisher)\nassert store.identity_hash==a[\"run_identity_sha256\"]\nstarted=time.monotonic();targets=set();retained=set();days=[]\nfor row in a[\"rows\"]:\n day=row[\"date\"];bucket=Path(row[\"audit_manifest\"][\"path\"]).parent\n record=release_record(bucket,publisher=publisher)\n assert record and record[\"factor_bank_root\"]==str(root) and record[\"date\"]==day\n assert record[\"run_identity_sha256\"]==store.identity_hash\n assert record[\"original_full_order_validation\"][\"row_counts\"]==row[\"audit_row_counts\"]\n assert record[\"max_delete_bytes\"]==row[\"recorded_audit_bytes\"] and len(record[\"targets\"])==row[\"audit_component_count\"]==256\n assert record[\"original_acceptance\"]==dict(path=str(MOUNT/row[\"source_acceptance\"][\"identity\"][\"key\"]),sha256=row[\"source_acceptance\"][\"sha256\"])\n retained_by_path={r[\"path\"]:r[\"sha256\"] for r in record[\"retained\"]}\n assert retained_by_path[row[\"audit_manifest\"][\"path\"]]==row[\"audit_manifest\"][\"file_sha256\"]\n for r in row[\"model_artifacts\"]+row[\"old_artifacts\"]: assert retained_by_path[r[\"path\"]]==r[\"sha256\"]\n for name in (\"old_receipt\",\"model_receipt\"):\n  r=row[name];assert retained_by_path[str(MOUNT/r[\"identity\"][\"key\"])]==r[\"sha256\"]\n state=local_release_root(bucket)\n progress_raw=(state/\"progress.json\").read_bytes();progress=json.loads(progress_raw)\n validate_completion(record,progress)\n names={r[\"identity\"][\"key\"] for r in record[\"targets\"]}\n assert not targets.intersection(names)\n targets.update(names);retained.update(key(r[\"path\"]) for r in record[\"retained\"])\n days.append(dict(date=day,objects=len(names),bytes=record[\"max_delete_bytes\"],certificate_sha256=record[\"content_sha256\"],certificate_file_sha256=hashlib.sha256((state/RELEASE_NAME).read_bytes()).hexdigest(),progress_sha256=hashlib.sha256(progress_raw).hexdigest(),retained_objects=len(record[\"retained\"]),s3_certificate=progress[\"s3_certificate\"],s3_completion=progress.get(\"s3_completion\",False)))\nassert len(targets)==69376 and sum(r[\"bytes\"] for r in days)==300064813550\nprotected=[r[\"date\"] for r in a[\"skipped\"]]\nassert not set(protected).intersection(r[\"date\"] for r in days)\nprefix=key(root)+\"/\"\nlisting=cache/(\"order-release-postcheck-inventory-\"+datetime.now(timezone.utc).strftime(\"%Y%m%dT%H%M%SZ\"))\nassert not listing.exists()\nstatus=inventory(objects,prefix,listing,max_pages=1000,seconds=1800)\nassert status[\"complete\"] is True and not status.get(\"error\")\ncurrent={}\nfor p in sorted(listing.glob(\"page-*.json\")):\n for row in json.loads(p.read_text())[\"rows\"]:\n  assert row[\"key\"] not in current;current[row[\"key\"]]=row\nassert len(current)==status[\"objects\"] and not targets.intersection(current) and retained<=current.keys()\nprint(json.dumps(dict(stage=\"inventory_verified\",deleted_targets_absent=len(targets),retained_present=len(retained),pages=status[\"pages\"],remaining_objects=len(current))),flush=True)\ndef verify(row):\n day=row[\"date\"]\n for name in (\"old_receipt\",\"model_receipt\"):\n  expected=row[name]\n  assert objects.hash(objects.head(expected[\"identity\"][\"key\"]))==expected[\"sha256\"]\n receipt=store.load(day,\"model328\")\n assert receipt is not None and receipt[\"attempt\"]==row[\"attempt\"]\n return day\nverified=[]\nwith ThreadPoolExecutor(max_workers=4) as pool:\n for offset in range(0,len(a[\"rows\"]),4):\n  verified.extend(pool.map(verify,a[\"rows\"][offset:offset+4]))\n  print(json.dumps(dict(stage=\"source_model_readback\",verified=len(verified),total=271)),flush=True)\nassert verified==[r[\"date\"] for r in a[\"rows\"]]\nprotected_counts=[]\nfor day in protected:\n rows=[r for k,r in current.items() if k.startswith(prefix+\"old256/runs/\"+day+\"/\")]\n protected_counts.append(dict(date=day,old_run_objects=len(rows),old_run_bytes=sum(r[\"bytes\"] for r in rows)))\nproof=dict(schema=\"order-audit-release-final-verification-v1\",utc=datetime.now(timezone.utc).isoformat(),revision=subprocess.check_output([\"git\",\"rev-parse\",\"HEAD\"],text=True).strip(),accounting_sha256=accounting_sha,run_identity_sha256=store.identity_hash,factor_bank_root=str(root),complete=True,released_days=len(days),released_objects=len(targets),released_bytes=sum(r[\"bytes\"] for r in days),all_target_keys_absent=True,retained_keys_present=len(retained),source_and_model_receipts_verified=len(verified),protected_dates=protected_counts,inventory=dict(path=str(listing),progress_sha256=hashlib.sha256((listing/\"progress.json\").read_bytes()).hexdigest(),**status),wall_seconds=time.monotonic()-started,days=days)\nout=cache/\"order-release-final-verification.json\";durable_json(out,proof)\nprint(json.dumps(dict(stage=\"final_verification_complete\",path=str(out),sha256=hashlib.sha256(out.read_bytes()).hexdigest(),released_days=len(days),released_objects=len(targets),released_bytes=proof[\"released_bytes\"],retained_keys_present=len(retained),source_and_model_receipts_verified=len(verified),protected_dates=protected_counts,inventory={k:status[k] for k in (\"prefix\",\"pages\",\"objects\",\"logical_bytes\",\"complete\")},wall_seconds=proof[\"wall_seconds\"])),flush=True)"
+        ],
+        "end_epoch": 1792050080.1400323,
+        "exit_code": 1,
+        "raw_wall_seconds": 32.08823844511062,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1792050048.0517926
+      }
+    },
+    {
+      "name": "order-release-final-key-verification",
+      "path": "/home/wangly/.cache/sirui-audit-retention-20261015/order-release-guard-evidence/order-release-final-key-verification_20261015T074317Z_ec6a4d62c4c54161b7101ce8a913c27f.json",
+      "sha256": "deaec97855e01ae2d19e00dbdeb8ce6958f5d3c66bcaeffe363bc34f2f740eb4",
+      "git_revision": "c1b6250b0b0883018b0f7967f99a9a487434d253",
+      "exit_code": 0,
+      "sentinel_exit_code": 0,
+      "guard_error": null,
+      "scope_unit": "guard-order-release-final-key-verification-bff19aa0.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.8446817947164562,
+        "cpu_system_seconds": 10.694603,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 59.638238,
+        "cpu_user_seconds": 48.943634,
+        "io_read_bytes": 180740096,
+        "io_read_operations": 4624,
+        "io_write_bytes": 262144,
+        "io_write_operations": 184,
+        "memory_current_end_bytes": 114352128,
+        "memory_peak_bytes": 201125888,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 70.60438424628228
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "start_ts": "2026-10-15T07:43:17.054182Z",
+      "end_ts": "2026-10-15T07:44:27.804834Z",
+      "business_command_timing": {
+        "active_wall_seconds": 70.09596642665565,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "python3",
+          "-B",
+          "-c",
+          "\nfrom pathlib import Path\nfrom concurrent.futures import ThreadPoolExecutor\nfrom datetime import datetime,timezone\nimport json,hashlib,time,subprocess\nfrom release_model328_order_audits import (CleanupPublication,VersioningObjects,MOUNT,key,validate_completion)\nfrom cleanup_wangly_s3 import inventory\nfrom algobench.formal_order_audit_retention import local_release_root,release_record,RELEASE_NAME,durable_json\nfrom algobench.formal_factor_run_schedule import ReceiptStore\nfrom algobench.formal_model328_manifest import load_feature_manifest,content_hash\ncache=Path.home()/\".cache/sirui-audit-retention-20261015\"\nraw=(cache/\"accepted-audit-accounting.json\").read_bytes()\naccounting_sha=hashlib.sha256(raw).hexdigest()\nassert accounting_sha==\"0abcdfb902af1acf2b31183bbc1aab9c2d14e42e3b37c41094aaf4bea601ee0e\"\na=json.loads(raw);assert a[\"complete\"] is True and len(a[\"rows\"])==271\nroot=MOUNT/Path(a[\"run_identity\"][\"identity\"][\"key\"]).parent\nobjects=VersioningObjects()\nassert objects.hash(objects.head(a[\"run_identity\"][\"identity\"][\"key\"]))==a[\"run_identity\"][\"sha256\"]\npublisher=CleanupPublication(str(MOUNT),\"sirui-wangly/wangly\",objects)\nidentity=publisher.read_json(root/\"run_identity.json\")\nmanifest=load_feature_manifest(Path.cwd()/\"因子/algobench/configs/szse_model328_feature_manifest_v1.json\")\nstore=ReceiptStore(root,cache/\"postcheck-hot\",identity,manifest,publisher=publisher)\nassert store.identity_hash==a[\"run_identity_sha256\"]\nstarted=time.monotonic();targets=set();retained=set();days=[]\nfor row in a[\"rows\"]:\n day=row[\"date\"];bucket=Path(row[\"audit_manifest\"][\"path\"]).parent\n record=release_record(bucket,publisher=publisher)\n assert record and record[\"factor_bank_root\"]==str(root) and record[\"date\"]==day\n assert record[\"run_identity_sha256\"]==store.identity_hash\n assert record[\"original_full_order_validation\"][\"row_counts\"]==row[\"audit_row_counts\"]\n assert record[\"max_delete_bytes\"]==row[\"recorded_audit_bytes\"] and len(record[\"targets\"])==row[\"audit_component_count\"]==256\n assert record[\"original_acceptance\"]==dict(path=str(MOUNT/row[\"source_acceptance\"][\"identity\"][\"key\"]),sha256=row[\"source_acceptance\"][\"sha256\"])\n retained_by_path={r[\"path\"]:r[\"sha256\"] for r in record[\"retained\"]}\n assert retained_by_path[row[\"audit_manifest\"][\"path\"]]==row[\"audit_manifest\"][\"file_sha256\"]\n for r in row[\"model_artifacts\"]+row[\"old_artifacts\"]: assert retained_by_path[r[\"path\"]]==r[\"sha256\"]\n for name in (\"old_receipt\",\"model_receipt\"):\n  r=row[name];assert retained_by_path[str(MOUNT/r[\"identity\"][\"key\"])]==r[\"sha256\"]\n state=local_release_root(bucket)\n progress_raw=(state/\"progress.json\").read_bytes();progress=json.loads(progress_raw)\n validate_completion(record,progress)\n names={r[\"identity\"][\"key\"] for r in record[\"targets\"]}\n assert not targets.intersection(names)\n targets.update(names);retained.update(key(r[\"path\"]) for r in record[\"retained\"])\n days.append(dict(date=day,objects=len(names),bytes=record[\"max_delete_bytes\"],certificate_sha256=record[\"content_sha256\"],certificate_file_sha256=hashlib.sha256((state/RELEASE_NAME).read_bytes()).hexdigest(),progress_sha256=hashlib.sha256(progress_raw).hexdigest(),retained_objects=len(record[\"retained\"]),s3_certificate=progress[\"s3_certificate\"],s3_completion=progress.get(\"s3_completion\",False)))\nassert len(targets)==69376 and sum(r[\"bytes\"] for r in days)==300064813550\nprotected=[r[\"date\"] for r in a[\"skipped\"]]\nassert not set(protected).intersection(r[\"date\"] for r in days)\nprefix=key(root)+\"/\"\nfailed_lists=[]\nfor p in sorted(cache.glob(\"order-release-postcheck-inventory-*/progress.json\")):\n doc=json.loads(p.read_text())\n if doc.get(\"prefix\")==prefix:\n  failed_lists.append(dict(path=str(p),sha256=hashlib.sha256(p.read_bytes()).hexdigest(),complete=doc[\"complete\"],pages=doc[\"pages\"],error=doc.get(\"error\")))\nnames=sorted(targets)\nwith ThreadPoolExecutor(max_workers=4) as pool:\n for offset in range(0,len(names),256):\n  assert all(pool.map(objects.absent,names[offset:offset+256]))\n  if offset%4096==0 or offset+256>=len(names):\n   print(json.dumps(dict(stage=\"target_head_absence\",verified=min(offset+256,len(names)),total=len(names))),flush=True)\n retained_names=sorted(retained)\n for offset in range(0,len(retained_names),256):\n  assert all(not value for value in pool.map(objects.absent,retained_names[offset:offset+256]))\nstatus=dict(collector=\"fixed-object-key-head\",complete=True,target_keys_absent=len(targets),retained_keys_present=len(retained),prior_prefix_list_attempts=failed_lists)\nprint(json.dumps(dict(stage=\"target_and_retained_keys_verified\",target_keys_absent=len(targets),retained_keys_present=len(retained))),flush=True)\ndef verify(row):\n day=row[\"date\"]\n for name in (\"old_receipt\",\"model_receipt\"):\n  expected=row[name]\n  assert objects.hash(objects.head(expected[\"identity\"][\"key\"]))==expected[\"sha256\"]\n receipt=store.load(day,\"model328\")\n assert receipt is not None and receipt[\"attempt\"]==row[\"attempt\"]\n return day\nverified=[]\nwith ThreadPoolExecutor(max_workers=4) as pool:\n for offset in range(0,len(a[\"rows\"]),4):\n  verified.extend(pool.map(verify,a[\"rows\"][offset:offset+4]))\n  print(json.dumps(dict(stage=\"source_model_readback\",verified=len(verified),total=271)),flush=True)\nassert verified==[r[\"date\"] for r in a[\"rows\"]]\nprotected_counts=[dict(date=day,excluded_from_targets=True) for day in protected]\nproof=dict(schema=\"order-audit-release-final-verification-v1\",utc=datetime.now(timezone.utc).isoformat(),revision=subprocess.check_output([\"git\",\"rev-parse\",\"HEAD\"],text=True).strip(),accounting_sha256=accounting_sha,run_identity_sha256=store.identity_hash,factor_bank_root=str(root),complete=True,released_days=len(days),released_objects=len(targets),released_bytes=sum(r[\"bytes\"] for r in days),all_target_keys_absent=True,retained_keys_present=len(retained),source_and_model_receipts_verified=len(verified),protected_dates=protected_counts,object_verification=status,wall_seconds=time.monotonic()-started,days=days)\nout=cache/\"order-release-final-verification.json\";durable_json(out,proof)\nprint(json.dumps(dict(stage=\"final_verification_complete\",path=str(out),sha256=hashlib.sha256(out.read_bytes()).hexdigest(),released_days=len(days),released_objects=len(targets),released_bytes=proof[\"released_bytes\"],retained_keys_present=len(retained),source_and_model_receipts_verified=len(verified),protected_dates=protected_counts,object_verification=status,wall_seconds=proof[\"wall_seconds\"])),flush=True)"
+        ],
+        "end_epoch": 1792050267.2588484,
+        "exit_code": 0,
+        "raw_wall_seconds": 70.09593766741455,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1792050197.1629097
+      }
+    },
+    {
+      "name": "order-release-write-probe-final",
+      "path": "/home/wangly/.cache/sirui-audit-retention-20261015/order-release-guard-evidence/order-release-write-probe-final_20261015T074124Z_94c5dbdb203b45d5ad480270f3eab685.json",
+      "sha256": "f24acfa469c01f98a6d6e6eb86b49de59555b515c8c8ff190b2be4b957e2057a",
+      "git_revision": "c1b6250b0b0883018b0f7967f99a9a487434d253",
+      "exit_code": 0,
+      "sentinel_exit_code": 0,
+      "guard_error": null,
+      "scope_unit": "guard-order-release-write-probe-final-3725f6c5.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.892135961997115,
+        "cpu_system_seconds": 0.038808,
+        "cpu_throttled_seconds": 0.028473,
+        "cpu_usage_seconds": 0.456072,
+        "cpu_user_seconds": 0.417265,
+        "io_read_bytes": 3256320,
+        "io_read_operations": 976,
+        "io_write_bytes": 4096,
+        "io_write_operations": 16,
+        "memory_current_end_bytes": 19374080,
+        "memory_peak_bytes": 64552960,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 0.5112135587260127
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "start_ts": "2026-10-15T07:41:24.442302Z",
+      "end_ts": "2026-10-15T07:41:25.174193Z",
+      "business_command_timing": {
+        "active_wall_seconds": 0.4786753663793206,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "python3",
+          "-B",
+          "scripts/release_model328_order_audits.py",
+          "--root",
+          "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/retention-health-20261015/factor-bank",
+          "--feature-manifest",
+          "因子/algobench/configs/szse_model328_feature_manifest_v1.json",
+          "--probe-write"
+        ],
+        "end_epoch": 1792050085.036616,
+        "exit_code": 0,
+        "raw_wall_seconds": 0.47864731680601835,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1792050084.557968
+      }
+    },
+    {
+      "name": "order-release-write-response-final",
+      "path": "/home/wangly/.cache/sirui-audit-retention-20261015/order-release-guard-evidence/order-release-write-response-final_20261015T074426Z_bf1f7e4c1e7a43ea869cce4ddf2ec500.json",
+      "sha256": "9bb3cb91b6636cd6c2be50feba60456c4a0468d7468a01185225f18d1ad41e93",
+      "git_revision": "c1b6250b0b0883018b0f7967f99a9a487434d253",
+      "exit_code": 0,
+      "sentinel_exit_code": 0,
+      "guard_error": null,
+      "scope_unit": "guard-order-release-write-response-final-74c30869.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.903501416594148,
+        "cpu_system_seconds": 0.051179,
+        "cpu_throttled_seconds": 0.034424,
+        "cpu_usage_seconds": 0.462961,
+        "cpu_user_seconds": 0.411782,
+        "io_read_bytes": 753664,
+        "io_read_operations": 969,
+        "io_write_bytes": 8192,
+        "io_write_operations": 16,
+        "memory_current_end_bytes": 15339520,
+        "memory_peak_bytes": 60248064,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 0.5124076083302498
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "start_ts": "2026-10-15T07:44:26.796529Z",
+      "end_ts": "2026-10-15T07:44:27.502095Z",
+      "business_command_timing": {
+        "active_wall_seconds": 0.4751730700954795,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "python3",
+          "-B",
+          "-c",
+          "from pathlib import Path\nimport json,subprocess,stat,os,hashlib,re\nfrom release_model328_order_audits import (CleanupPublication,VersioningObjects,MOUNT,ReceiptStore,probe_write,durable_json)\nresponses=[]\ndef captured_upload(self,source,target):\n attrs=f\"uid={os.getuid()};gid={os.getgid()};mode={stat.S_IFREG|0o600}\"\n p=subprocess.run([self.executable,\"cp\",\"--json\",\"--quiet\",\"--attr\",attrs,str(Path(source).absolute()),self.target(target)],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45)\n combined=p.stdout+p.stderr\n try: output=json.loads(combined)\n except ValueError: output=None\n errors=[]\n def walk(value):\n  if isinstance(value,dict):\n   for k,v in value.items():\n    if k.lower() in (\"code\",\"message\",\"status\",\"type\") and isinstance(v,(str,int)):\n     errors.append(dict(field=k,value=str(v)[:500]))\n    elif isinstance(v,(dict,list)):walk(v)\n  elif isinstance(value,list):\n   for v in value:walk(v)\n walk(output)\n responses.append(dict(return_code=p.returncode,stdout_sha256=hashlib.sha256(p.stdout).hexdigest(),stderr_sha256=hashlib.sha256(p.stderr).hexdigest(),structured_errors=errors,error_codes=sorted(set(x.decode() for x in re.findall(rb\"XMinio[A-Za-z]+|AccessDenied|SignatureDoesNotMatch|NoSuchBucket|InvalidAccessKeyId\",combined)))))\n if p.returncode:raise RuntimeError(\"ordinary object write rejected\")\nCleanupPublication.upload=captured_upload\npublisher=CleanupPublication(str(MOUNT),\"sirui-wangly/wangly\",VersioningObjects())\nstore=ReceiptStore(MOUNT/\"outputs/sirui/published/szse-model328-factor-bank/retention-health-20261015/factor-bank\",Path.home()/\".cache/sirui-order-release-control\",{},{},publisher=publisher)\nresult=probe_write(store)\nproof=dict(schema=\"order-release-ordinary-put-response-v1\",result=result,responses=responses)\nout=Path.home()/\".cache/sirui-audit-retention-20261015/order-release-write-response-final.json\"\ndurable_json(out,proof)\nprint(json.dumps(proof),flush=True)"
+        ],
+        "end_epoch": 1792050267.358594,
+        "exit_code": 0,
+        "raw_wall_seconds": 0.47512396797537804,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1792050266.8834693
+      }
+    },
+    {
+      "name": "order-release-legacy-resume-final",
+      "path": "/home/wangly/.cache/sirui-audit-retention-20261015/order-release-guard-evidence/order-release-legacy-resume-final_20261015T074515Z_ef771793322042d8bba7dd3a7c07ab52.json",
+      "sha256": "039436c8d6abc7506aa537283095ccd4494f54d8de370072f3dc81649c0b0a3b",
+      "git_revision": "c1b6250b0b0883018b0f7967f99a9a487434d253",
+      "exit_code": 0,
+      "sentinel_exit_code": 0,
+      "guard_error": null,
+      "scope_unit": "guard-order-release-legacy-resume-final-0d3cd5c6.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.8084390244885011,
+        "cpu_system_seconds": 14.324096,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 80.976936,
+        "cpu_user_seconds": 66.652841,
+        "io_read_bytes": 12697600,
+        "io_read_operations": 9174,
+        "io_write_bytes": 0,
+        "io_write_operations": 11,
+        "memory_current_end_bytes": 1182810112,
+        "memory_peak_bytes": 6779731968,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 100.16455607302487
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "start_ts": "2026-10-15T07:45:15.895207Z",
+      "end_ts": "2026-10-15T07:46:56.270516Z",
+      "business_command_timing": {
+        "active_wall_seconds": 100.10987071320415,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "python3",
+          "-B",
+          "scripts/release_model328_order_audits.py",
+          "--root",
+          "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank",
+          "--feature-manifest",
+          "因子/algobench/configs/szse_model328_feature_manifest_v1.json",
+          "--date",
+          "2024-01-02",
+          "--date",
+          "2024-12-30",
+          "--date",
+          "2025-02-14",
+          "--date",
+          "2026-01-13",
+          "--verify-only"
+        ],
+        "end_epoch": 1792050416.1108186,
+        "exit_code": 0,
+        "raw_wall_seconds": 100.109843082726,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1792050316.0009735
+      }
+    }
+  ],
+  "removed_runtime_roots": [
+    {
+      "path": "/tmp/wangly-order-release-control-guard-20261015",
+      "absent": true
+    },
+    {
+      "path": "/tmp/wangly-order-release-final-verification-guard-20261015",
+      "absent": true
+    }
+  ],
+  "ignored_cache_cleanup": {
+    "root": "/home/wangly/src/.task-order-release-control-20261015",
+    "files": [
+      {
+        "path": ".local-output/scratch/locks/order-audit-control.lock",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "uid": 1007,
+        "dev": 2178
+      },
+      {
+        "path": ".local-output/scratch/locks/order-audit-release.lock",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "uid": 1007,
+        "dev": 2178
+      },
+      {
+        "path": "因子/algobench/.pytest_cache/.gitignore",
+        "bytes": 37,
+        "sha256": "3ed731b65d06150c138e2dadb0be0697550888a6b47eb8c45ecc9adba8b8e9bd",
+        "uid": 1007,
+        "dev": 2178
+      },
+      {
+        "path": "因子/algobench/.pytest_cache/CACHEDIR.TAG",
+        "bytes": 191,
+        "sha256": "37dc88ef9a0abeddbe81053a6dd8fdfb13afb613045ea1eb4a5c815a74a3bde4",
+        "uid": 1007,
+        "dev": 2178
+      },
+      {
+        "path": "因子/algobench/.pytest_cache/README.md",
+        "bytes": 302,
+        "sha256": "73fd6fccdd802c419a6b2d983d6c3173b7da97558ac4b589edec2dfe443db9ad",
+        "uid": 1007,
+        "dev": 2178
+      },
+      {
+        "path": "因子/algobench/.pytest_cache/v/cache/nodeids",
+        "bytes": 9234,
+        "sha256": "2a0cf6c16acb831a4e35558de0bd7d0fa36b0202b6790ba68ccf5739a315e1dd",
+        "uid": 1007,
+        "dev": 2178
+      },
+      {
+        "path": "因子/algobench/src/algobench/__pycache__/formal_f40_streaming._top_two_edges-216.py314.1.nbc",
+        "bytes": 27710,
+        "sha256": "4d4fdaaefc2ccde02b5a27c9dc28e8027f43b505eadecee3f48288fb194a0a2f",
+        "uid": 1007,
+        "dev": 2178
+      },
+      {
+        "path": "因子/algobench/src/algobench/__pycache__/formal_f40_streaming._top_two_edges-216.py314.nbi",
+        "bytes": 1664,
+        "sha256": "d8c9adcc3f647bbb75d1c1e3bdbb5e1c51b5d7f3eb742cdb2af2729ce2e10153",
+        "uid": 1007,
+        "dev": 2178
+      },
+      {
+        "path": "因子/algobench/src/algobench/__pycache__/formal_numeric_hash._hash_numeric-30.py314.1.nbc",
+        "bytes": 33057,
+        "sha256": "0dc76d7be77a8c47a362b43c3d3d3148d91e2c61ca7db2b86453532130d93d30",
+        "uid": 1007,
+        "dev": 2178
+      },
+      {
+        "path": "因子/algobench/src/algobench/__pycache__/formal_numeric_hash._hash_numeric-30.py314.2.nbc",
+        "bytes": 33258,
+        "sha256": "1c386d4d9bfaa786442b76267a7db738d1e5865435a5cf8e75c0086e2bbafe1d",
+        "uid": 1007,
+        "dev": 2178
+      },
+      {
+        "path": "因子/algobench/src/algobench/__pycache__/formal_numeric_hash._hash_numeric-30.py314.3.nbc",
+        "bytes": 33272,
+        "sha256": "53fb93ff1b2f0cbaae9ef5176b90a370be2f9b54460c800e712346fb7d018f3b",
+        "uid": 1007,
+        "dev": 2178
+      },
+      {
+        "path": "因子/algobench/src/algobench/__pycache__/formal_numeric_hash._hash_numeric-30.py314.nbi",
+        "bytes": 4090,
+        "sha256": "35b0356266bea46c872e9a504278b7bbf67bc6682f46210be551f1bfc3618f0d",
+        "uid": 1007,
+        "dev": 2178
+      },
+      {
+        "path": "因子/algobench/src/algobench/__pycache__/formal_numeric_hash._mix-20.py314.1.nbc",
+        "bytes": 14501,
+        "sha256": "9b8258b7483e2390e0a442ba2962bef5d51b798e71242cb7ea247bb8d696a2c8",
+        "uid": 1007,
+        "dev": 2178
+      },
+      {
+        "path": "因子/algobench/src/algobench/__pycache__/formal_numeric_hash._mix-20.py314.2.nbc",
+        "bytes": 14453,
+        "sha256": "a1a2cca51633b0bf702057f76a588de46bb8ca638ed90da9dddd0446da7e5caa",
+        "uid": 1007,
+        "dev": 2178
+      },
+      {
+        "path": "因子/algobench/src/algobench/__pycache__/formal_numeric_hash._mix-20.py314.3.nbc",
+        "bytes": 14508,
+        "sha256": "766652e865f4a967e808d3ec5563e636e6667a62475dab70ebde8383e3cb3f23",
+        "uid": 1007,
+        "dev": 2178
+      },
+      {
+        "path": "因子/algobench/src/algobench/__pycache__/formal_numeric_hash._mix-20.py314.nbi",
+        "bytes": 3831,
+        "sha256": "68447d6f381c41b4fcf07fe9a67a366c760c4f77aa5186aae979f3ae5f259a4c",
+        "uid": 1007,
+        "dev": 2178
+      }
+    ],
+    "complete": true,
+    "bytes": 190108
+  },
+  "removed_worktree": {
+    "path": "/home/wangly/src/.task-order-release-control-20261015",
+    "revision": "2053570fbf74ceb33696c11fb8ff7ceed689c849",
+    "clean": true,
+    "unique_unpublished_commits": false,
+    "absent": true
+  },
+  "l2_sql_calls": 0,
+  "scoring_calls": 0,
+  "fresh_persistent_four_minute_benchmark_completed": false
+}

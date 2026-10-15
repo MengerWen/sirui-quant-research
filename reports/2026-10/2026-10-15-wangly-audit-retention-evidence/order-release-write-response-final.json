@@ -1,0 +1,24 @@
+{
+  "schema": "order-release-ordinary-put-response-v1",
+  "result": {
+    "utc": "2026-10-15T07:44:27.259198+00:00",
+    "key": "outputs/sirui/published/szse-model328-factor-bank/retention-health-20261015/factor-bank/retention_probes/5b59254985e44febbbedf518ebd6aa0d.bin",
+    "bytes": 1024,
+    "write": false,
+    "readback": false,
+    "absent": true,
+    "error_type": "RuntimeError",
+    "available": false
+  },
+  "responses": [
+    {
+      "return_code": 1,
+      "stdout_sha256": "fbdff942f12b17dda9eaa549aee214e5133c00e9c139d06110368e949421311c",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "structured_errors": [],
+      "error_codes": [
+        "XMinioAdminBucketQuotaExceeded"
+      ]
+    }
+  ]
+}

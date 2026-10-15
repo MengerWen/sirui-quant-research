@@ -1,0 +1,109 @@
+{
+  "schema": "local-test-cleanup-residue-v1",
+  "reason": "automatic approval rejected native Remove-Item: blocked by policy",
+  "rows": [
+    {
+      "path": "D:\\.pt\\order-release-20261015-r01",
+      "bytes": 56859,
+      "files": 20,
+      "symlinks": 0
+    },
+    {
+      "path": "D:\\.pt\\order-release-20261015-r02",
+      "bytes": 3524570,
+      "files": 1638,
+      "symlinks": 0
+    },
+    {
+      "path": "D:\\.pt\\order-release-20261015-r03",
+      "bytes": 2790906,
+      "files": 1298,
+      "symlinks": 0
+    },
+    {
+      "path": "D:\\.pt\\order-release-20261015-r04",
+      "bytes": 3668170,
+      "files": 1691,
+      "symlinks": 0
+    },
+    {
+      "path": "D:\\.pt\\order-release-20261015-r05",
+      "bytes": 3493899,
+      "files": 1625,
+      "symlinks": 0
+    },
+    {
+      "path": "D:\\.pt\\order-release-20261015-r06",
+      "bytes": 24783,
+      "files": 18,
+      "symlinks": 0
+    },
+    {
+      "path": "D:\\.pt\\order-release-20261015-r07",
+      "bytes": 50063,
+      "files": 33,
+      "symlinks": 0
+    },
+    {
+      "path": "D:\\.pt\\order-release-20261015-r08",
+      "bytes": 31626,
+      "files": 22,
+      "symlinks": 0
+    },
+    {
+      "path": "D:\\.pt\\order-release-20261015-r09",
+      "bytes": 54950,
+      "files": 38,
+      "symlinks": 0
+    },
+    {
+      "path": "D:\\.pt\\order-release-20261015-r10",
+      "bytes": 245526,
+      "files": 64,
+      "symlinks": 0
+    },
+    {
+      "path": "D:\\.pt\\order-release-20261015-r11",
+      "bytes": 246016,
+      "files": 65,
+      "symlinks": 0
+    },
+    {
+      "path": "D:\\.pt\\order-release-20261015-r12",
+      "bytes": 246120,
+      "files": 65,
+      "symlinks": 0
+    },
+    {
+      "path": "D:\\.pt\\order-release-20261015-r13",
+      "bytes": 269123,
+      "files": 80,
+      "symlinks": 0
+    },
+    {
+      "path": "D:\\.pt\\order-release-20261015-r14",
+      "bytes": 37370,
+      "files": 27,
+      "symlinks": 0
+    },
+    {
+      "path": "D:\\.pt\\order-release-20261015-r15",
+      "bytes": 37370,
+      "files": 27,
+      "symlinks": 0
+    },
+    {
+      "path": "D:\\.pt\\order-release-20261015-r16",
+      "bytes": 269123,
+      "files": 80,
+      "symlinks": 0
+    },
+    {
+      "path": "D:\\.pt\\model328-publication-overlap-20261015-r01",
+      "bytes": 8486434,
+      "files": 1907,
+      "symlinks": 0
+    }
+  ],
+  "bytes": 23532908
+}

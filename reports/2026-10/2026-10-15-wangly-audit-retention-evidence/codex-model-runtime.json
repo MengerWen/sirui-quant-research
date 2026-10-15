@@ -297,5 +297,42 @@
         }
       ]
     }
-  ]
+  ],
+  "final_runtime_checks": {
+    "checked_utc": "2026-10-15T07:57:24.220135+00:00",
+    "records": [
+      {
+        "path": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\14\\rollout-2026-10-14T10-28-57-01a1383d-d10f-7d62-873f-1369c807184d.jsonl",
+        "timestamp": "2026-10-15T07:18:14.217Z",
+        "turn_id": "01a13de9-2b1b-7c53-8ddd-230e8afc27aa",
+        "raw_line_sha256_with_newline": "0df782e7be1e05c5fe1e8768218f520f44d05572b904eacf768eedd8b01f8ad3",
+        "model": "gpt-6.1-sol",
+        "effort": "xhigh",
+        "configured_model": "gpt-6.1-sol",
+        "configured_effort": "xhigh"
+      },
+      {
+        "path": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\14\\rollout-2026-10-14T18-23-49-01a139f0-90a8-7171-97cd-349a835285c8.jsonl",
+        "timestamp": "2026-10-15T07:12:59.895Z",
+        "turn_id": "01a13e68-3777-7963-bd91-dd2a003bb078",
+        "raw_line_sha256_with_newline": "b68a4524fa8d19dfb867295a6314ddf16fd79f3462246de469ac4efecc9516d4",
+        "model": "gpt-6.1-sol",
+        "effort": "xhigh",
+        "configured_model": "gpt-6.1-sol",
+        "configured_effort": "xhigh"
+      },
+      {
+        "path": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\14\\rollout-2026-10-14T18-24-13-01a139f0-eed5-7fb1-9af2-48315cac5c29.jsonl",
+        "timestamp": "2026-10-15T07:12:50.244Z",
+        "turn_id": "01a13e68-0fc6-7a83-82ce-be9370508ac3",
+        "raw_line_sha256_with_newline": "ee4c98baa17f5fa87c473f46fc3ab3750d295f3a7f4e0ef75393c452e7e5778e",
+        "model": "gpt-6.1-sol",
+        "effort": "xhigh",
+        "configured_model": "gpt-6.1-sol",
+        "configured_effort": "xhigh"
+      }
+    ],
+    "historic_agent_continuations_after_latest_rule": 0,
+    "internal_context_compaction_model_control": "not exposed by available interfaces"
+  }
 }
