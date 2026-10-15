@@ -1,6 +1,7 @@
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -49,6 +50,12 @@ class Fake:
 
 
 class CleanupTests(unittest.TestCase):
+    def test_entrypoint_runs_in_isolated_base_python(self):
+        result = subprocess.run([sys.executable, "-I", "-B", str(Path(m.__file__)), "--help"],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("inventory", result.stdout)
+
     def apply(self, client, entries, folder):
         plan = dict(schema="wangly-s3-cleanup-v1", bucket="wangly", allowed_prefixes=[PREFIX],
                     entries=entries, max_delete_bytes=sum(r["target"]["bytes"] for r in entries))

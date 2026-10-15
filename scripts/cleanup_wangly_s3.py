@@ -18,6 +18,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cleanup_calibration_storage import digest, no_references
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "因子/algobench/src"))
