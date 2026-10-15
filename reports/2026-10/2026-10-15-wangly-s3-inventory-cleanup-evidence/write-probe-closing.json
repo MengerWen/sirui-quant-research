@@ -1,0 +1,11 @@
+{
+  "utc": "2026-10-15T06:09:02.016023+00:00",
+  "key": "outputs/sirui/diagnostics/cleanup-write-probe-20261015/4fde5d543cc84889b25fd4150194143c.bin",
+  "bytes": 1024,
+  "expected_sha256": "31e55b5656927c3d8805034ecc2cb4a57c2f0c6afa9791d6295e5a2e1da6229f",
+  "write_succeeded": false,
+  "roundtrip_verified": false,
+  "error_code": "XMinioAdminBucketQuotaExceeded",
+  "object_absent_after": true,
+  "local_absent_after": true
+}
