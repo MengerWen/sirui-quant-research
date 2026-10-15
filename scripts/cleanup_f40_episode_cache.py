@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import argparse
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 import hashlib
 import json
@@ -116,7 +118,38 @@ def verify_inputs(objects, row):
         raise ValueError("保留的原始归档完整哈希不同")
 
 
-def retire(objects, plan_path, expected_sha, receipt_path, *, references=no_references, terminal=terminal_proof):
+def verified_rows(objects, entries, prepared, workers):
+    """有界预读完整来源；删除和回执仍由调用者串行执行。"""
+    if workers not in (1, 2, 3, 4):
+        raise ValueError("完整回读并发必须在 1 至 4 内")
+
+    def verify(row):
+        verify_inputs(objects, row)
+        target = row["prepared_archive"]
+        if prepared and prepared["key"] == target["key"] and objects.absent(target["key"]):
+            return prepared, True
+        if objects.hash(target) != row["prepared_archive_sha256"]:
+            raise ValueError("缓存完整哈希不同")
+        return dict(key=target["key"], bytes=target["bytes"], sha256=row["prepared_archive_sha256"],
+                    retained_raw_archive=row["raw_archive"], raw_sha256=row["raw_archive_sha256"]), False
+
+    iterator, pending = iter(entries), deque()
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        def submit():
+            row = next(iterator, None)
+            if row is not None:
+                pending.append((row, pool.submit(verify, row)))
+        for _ in range(workers):
+            submit()
+        while pending:
+            row, future = pending.popleft()
+            proof, absent = future.result()
+            yield row, proof, absent
+            submit()
+
+
+def retire(objects, plan_path, expected_sha, receipt_path, *, references=no_references, terminal=terminal_proof,
+           read_workers=4):
     raw = Path(plan_path).read_bytes()
     if os.getuid() != 1007 or hashlib.sha256(raw).hexdigest() != expected_sha:
         raise ValueError("清理账户或计划 SHA 不符")
@@ -150,24 +183,22 @@ def retire(objects, plan_path, expected_sha, receipt_path, *, references=no_refe
     removed = {row["key"] for row in receipt["removed"]}
     for row in entries:
         target = row["prepared_archive"]
+        if target["key"] in removed and not objects.absent(target["key"]):
+            raise ValueError("已删除缓存重新出现")
+    remaining = [row for row in entries if row["prepared_archive"]["key"] not in removed]
+    for row, prepared, absent in verified_rows(objects, remaining, receipt.get("prepared"), read_workers):
+        target = row["prepared_archive"]
         references(roots)
-        if target["key"] in removed:
+        receipt["prepared"] = prepared
+        save(receipt_path, receipt)
+        references(roots)
+        for name in ("raw_archive", "raw_manifest", "prepared_manifest", "reuse_reference"):
+            if objects.head(row[name]["key"]) != row[name]:
+                raise ValueError("删除前保留来源发生变化")
+        if absent:
             if not objects.absent(target["key"]):
-                raise ValueError("已删除缓存重新出现")
-            continue
-        verify_inputs(objects, row)
-        prepared = receipt.get("prepared")
-        if not (prepared and prepared["key"] == target["key"] and objects.absent(target["key"])):
-            if objects.hash(target) != row["prepared_archive_sha256"]:
-                raise ValueError("缓存完整哈希不同")
-            prepared = dict(key=target["key"], bytes=target["bytes"], sha256=row["prepared_archive_sha256"],
-                            retained_raw_archive=row["raw_archive"], raw_sha256=row["raw_archive_sha256"])
-            receipt["prepared"] = prepared
-            save(receipt_path, receipt)
-            references(roots)
-            for name in ("raw_archive", "raw_manifest", "prepared_manifest", "reuse_reference"):
-                if objects.head(row[name]["key"]) != row[name]:
-                    raise ValueError("删除前保留来源发生变化")
+                raise ValueError("中断恢复项在预取后重新出现")
+        else:
             objects.delete(target)
         receipt["removed"].append(prepared)
         receipt["prepared"] = None
@@ -194,6 +225,7 @@ def main():
     parser.add_argument("--rebuild-proof", type=Path)
     parser.add_argument("--plan", type=Path)
     parser.add_argument("--plan-sha256")
+    parser.add_argument("--read-workers", type=int, choices=(1, 2, 3, 4), default=4)
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
     if args.mode == "plan":
@@ -202,7 +234,8 @@ def main():
         save(args.out, value)
         print(json.dumps(dict(targets=len(value["entries"]), bytes=value["max_delete_bytes"], sha256=digest(args.out))))
     else:
-        value = retire(VersioningObjects(timeout=30), args.plan, args.plan_sha256, args.out)
+        value = retire(VersioningObjects(timeout=30), args.plan, args.plan_sha256, args.out,
+                       read_workers=args.read_workers)
         print(json.dumps(dict(complete=value["complete"], removed_bytes=value["removed_bytes"])))
 
 

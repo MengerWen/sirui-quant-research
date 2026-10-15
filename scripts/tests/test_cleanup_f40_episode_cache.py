@@ -4,6 +4,7 @@ import io
 import json
 from pathlib import Path
 import sys
+import threading
 
 import pytest
 
@@ -184,3 +185,59 @@ def test_whole_source_and_final_runs_are_checked_for_references(example):
 
 def test_formal_normal_day_benchmark_is_protected():
     assert "2026-04-22" in cache.KEEP_DATES
+
+
+def test_full_reads_overlap_with_a_bounded_queue_and_keep_plan_order(monkeypatch):
+    barrier = threading.Barrier(4, timeout=5)
+    lock = threading.Lock()
+    in_flight, peak = 0, 0
+    def verify(objects, row):
+        nonlocal in_flight, peak
+        with lock:
+            in_flight += 1
+            peak = max(peak, in_flight)
+        if row['id'] < 4:
+            barrier.wait()
+        with lock:
+            in_flight -= 1
+    monkeypatch.setattr(cache, 'verify_inputs', verify)
+    class Reader:
+        def hash(self, identity): return 'hash'
+    entries = [dict(id=i, prepared_archive=dict(key=str(i), bytes=1),
+                    prepared_archive_sha256='hash', raw_archive={}, raw_archive_sha256='raw') for i in range(9)]
+    rows = list(cache.verified_rows(Reader(), entries, None, 4))
+    assert [row['id'] for row, _, _ in rows] == list(range(9))
+    assert peak == 4
+
+
+def test_prefetched_source_is_rechecked_before_deletion(example, monkeypatch):
+    obj, row, _, _ = example
+    original = cache.verified_rows
+    def changed(*args):
+        for result in original(*args):
+            obj.bodies[row['raw_archive']['key']] += b'changed after prefetch'
+            yield result
+    monkeypatch.setattr(cache, 'verified_rows', changed)
+    with pytest.raises(ValueError): run(example)
+    assert not obj.deleted
+
+
+def test_resumed_missing_target_is_rechecked_after_prefetch(example, monkeypatch):
+    obj, row, path, receipt = example
+    original_delete = obj.delete
+    def interrupted(identity):
+        original_delete(identity)
+        raise RuntimeError('interrupted after deletion')
+    obj.delete = interrupted
+    with pytest.raises(RuntimeError): run(example)
+    obj.delete = original_delete
+    original = cache.verified_rows
+    def restored(*args):
+        for result in original(*args):
+            assert result[2] is True
+            obj.add(row['prepared_archive']['key'], b'derived episodes')
+            yield result
+    monkeypatch.setattr(cache, 'verified_rows', restored)
+    with pytest.raises(ValueError, match='预取后重新出现'): run(example)
+    assert json.loads(receipt.read_text(encoding='utf-8'))['removed'] == []
+    assert len(obj.deleted) == 1
