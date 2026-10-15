@@ -11,7 +11,7 @@
 
 上述合计不包含其他清理任务的删除，也不把约 3.43 GB tmpfs 诊断副本计入 S3 回收。因子矩阵、冻结参数、原始输入身份、充分统计量、恢复来源及科学凭证继续保留。订单明细承担当次独立核验和排错职责，完整验收且不再使用后释放。
 
-**持久写入仍未恢复。** 2026-10-15 15:44:27（北京时间）的普通 1 KiB PUT 返回 `XMinioAdminBucketQuotaExceeded`，目标已确认缺失，未留下探针对象。该错误来自普通上传响应，本轮没有读取配额或管理员接口。完整释放凭证和逐对象断点均保存在服务器持久 ext4；271 日的 S3 侧车凭证及完成摘要尚待补存。原 601 日生产保持暂停，2025-11-18 的全新持久化四分钟验收尚未完成。
+**持久写入仍未恢复。** 2026-10-15 16:18:21（北京时间）的普通 1 KiB PUT 返回 `XMinioAdminBucketQuotaExceeded`，目标已确认缺失，未留下探针对象。该错误来自普通上传响应，本轮没有读取配额或管理员接口。完整释放凭证和逐对象断点均保存在服务器持久 ext4；271 日的 S3 侧车凭证及完成摘要尚待补存。原 601 日生产保持暂停，2025-11-18 的全新持久化四分钟验收尚未完成。[最新上传响应及探针暂存清理](2026-10-15-wangly-audit-retention-evidence/order-release-closing-evidence.json)已保存。
 
 固定历史清单及 SHA 见[验收清单](2026-10-15-wangly-audit-retention-evidence/accepted-audit-accounting.json)。逐日证书身份、完成断点及独立对象检查见[全量回查](2026-10-15-wangly-audit-retention-evidence/order-release-final-verification.json)；guard、旧续跑及清理结果见[收尾证据](2026-10-15-wangly-audit-retention-evidence/order-release-final-evidence.json)。
 

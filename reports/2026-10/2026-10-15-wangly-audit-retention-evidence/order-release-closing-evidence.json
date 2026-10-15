@@ -1,0 +1,56 @@
+{
+  "schema": "order-audit-release-closing-evidence-v1",
+  "probe": {
+    "schema": "order-release-closing-put-response-v1",
+    "result": {
+      "utc": "2026-10-15T08:18:21.323089+00:00",
+      "key": "outputs/sirui/published/szse-model328-factor-bank/retention-health-20261015/factor-bank/retention_probes/d97ee089f2e1404b8305becc92a3050c.bin",
+      "bytes": 1024,
+      "write": false,
+      "readback": false,
+      "absent": true,
+      "error_type": "RuntimeError",
+      "available": false
+    },
+    "responses": [
+      {
+        "return_code": 1,
+        "stdout_sha256": "1ab3e8b8f627e8e9ccd4ed1273ab6b6010a95afdf93ade9cb29e1886bf9c7b47",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "error_codes": [
+          "XMinioAdminBucketQuotaExceeded"
+        ]
+      }
+    ]
+  },
+  "probe_file_sha256": "13396fba327c38ce48cd7a3c6c2189627e693b2444c410d206b875de18dd5c33",
+  "guard": {
+    "path": "/home/wangly/.cache/sirui-audit-retention-20261015/order-release-guard-evidence/order-release-closing-write-probe_20261015T081820Z_b8f14309d8424e7bbe96ced9f6c9b883.json",
+    "sha256": "5e7b38aaf6614344159aed267a6916f21c4e0947764b8c40bb5e7846daac7224",
+    "git_revision": "c1b6250b0b0883018b0f7967f99a9a487434d253",
+    "exit_code": 0,
+    "sentinel_exit_code": 0,
+    "guard_error": null,
+    "resources": {
+      "average_effective_cores": 0.4718040458347115,
+      "cpu_system_seconds": 0.045571,
+      "cpu_throttled_seconds": 0.034078,
+      "cpu_usage_seconds": 0.477317,
+      "cpu_user_seconds": 0.431747,
+      "io_read_bytes": 5054464,
+      "io_read_operations": 1950,
+      "io_write_bytes": 16384,
+      "io_write_operations": 30,
+      "memory_current_end_bytes": 26288128,
+      "memory_peak_bytes": 70729728,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 1.011684838682413
+    }
+  },
+  "removed_runtime_root": {
+    "path": "/tmp/wangly-order-release-closing-guard-20261015",
+    "bytes": 1824500,
+    "absent": true
+  },
+  "empty_probe_staging_absent": true
+}
