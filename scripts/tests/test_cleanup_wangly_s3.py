@@ -160,6 +160,40 @@ class CleanupTests(unittest.TestCase):
             self.assertFalse(result["complete"])
             self.assertTrue(result["error"])
 
+    def test_tree_inventory_resumes_directory_queue_and_counts_each_object_once(self):
+        class Directories:
+            def __init__(self): self.calls = []
+            def page(self, prefix, token=None, delimiter=None, limit=1000):
+                self.calls.append((prefix, token, delimiter))
+                if prefix == PREFIX:
+                    return dict(rows=[dict(key=PREFIX + "control.json", bytes=2)],
+                                children=[PREFIX + "data/"], complete=True, next_token=None)
+                return dict(rows=[dict(key=prefix + ("a" if token is None else "b"), bytes=3)],
+                            children=[], complete=token is not None, next_token="next" if token is None else None)
+        client = Directories()
+        with tempfile.TemporaryDirectory() as folder:
+            first = m.tree_inventory(client, PREFIX, Path(folder), max_pages=2)
+            self.assertFalse(first["complete"])
+            self.assertEqual(first["pending"], [PREFIX + "data/"])
+            second = m.tree_inventory(client, PREFIX, Path(folder))
+            self.assertTrue(second["complete"])
+            self.assertEqual(second["logical_bytes"], 8)
+            self.assertEqual(second["objects"], 3)
+            self.assertEqual(second["directories_complete"], 2)
+            self.assertEqual(client.calls[-1], (PREFIX + "data/", "next", "/"))
+
+    def test_tree_inventory_rejects_repeated_or_escaped_child_without_advancing(self):
+        class Directories:
+            def __init__(self, children): self.children = children
+            def page(self, prefix, **kwargs):
+                return dict(rows=[], children=self.children, complete=True, next_token=None)
+        for children in ([PREFIX], ["outputs/sirui/other/"], [PREFIX + "a/b/"], [PREFIX + "a/"] * 2):
+            with tempfile.TemporaryDirectory() as folder:
+                result = m.tree_inventory(Directories(children), PREFIX, Path(folder))
+                self.assertEqual(result["pages"], 0)
+                self.assertTrue(result["error"])
+                self.assertFalse(result["complete"])
+
     def test_signing_encodes_object_names_and_binds_delete_condition(self):
         client = object.__new__(m.Objects)
         client.endpoint, client.access, client.secret, client.timeout = "https://example.invalid", "example", "secret", 1

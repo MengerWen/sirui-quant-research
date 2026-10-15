@@ -233,10 +233,14 @@ def inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_size=1
             write_json(progress, state)
             emit("inventory_incomplete", **state)
             break
+    return summarize_inventory(state, out)
+
+
+def summarize_inventory(state, out):
     groups, extensions, largest = defaultdict(int), defaultdict(int), []
     for index in range(1, state["pages"] + 1):
         for row in json.loads((out / f"page-{index:05d}.json").read_text(encoding="utf-8"))["rows"]:
-            relative = row["key"][len(prefix):]
+            relative = row["key"][len(state["prefix"]):]
             groups["/".join(relative.split("/")[:3])] += row["bytes"]
             extensions[PurePosixPath(row["key"]).suffix or "(none)"] += row["bytes"]
             largest.append(row)
@@ -245,6 +249,73 @@ def inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_size=1
                    extensions=dict(extensions), largest=largest)
     write_json(out / "summary.json", summary)
     return summary
+
+
+def tree_inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_size=1000):
+    """在指定任务内逐层发现目录；每页和待查队列一并持久保存。"""
+    task_prefix(prefix)
+    if not 1 <= page_size <= 1000:
+        raise ValueError("对象分页大小必须在 1 至 1000 内")
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    progress = out / "progress.json"
+    state = json.loads(progress.read_text(encoding="utf-8")) if progress.exists() else dict(
+        prefix=prefix, traversal="delimiter", pages=0, objects=0, logical_bytes=0,
+        pending=[prefix], discovered=[prefix], next_token=None, last_key=None,
+        directories_complete=0, complete=False)
+    if state["prefix"] != prefix or state.get("traversal") != "delimiter":
+        raise ValueError("逐层续查目录的身份或模式不符")
+    started = time.monotonic()
+    count = 0
+    while state["pending"] and count < max_pages and time.monotonic() - started < seconds:
+        current = state["pending"][0]
+        page_path = out / f"page-{state['pages'] + 1:05d}.json"
+        try:
+            if page_path.exists():
+                page = json.loads(page_path.read_text(encoding="utf-8"))
+            else:
+                page = objects.page(current, token=state["next_token"], delimiter="/", limit=page_size)
+                page.update(prefix=current, request_token=state["next_token"], request_page_size=page_size)
+                write_json(page_path, page)
+            if page["prefix"] != current or page["request_token"] != state["next_token"]:
+                raise ValueError("逐层分页续查身份不同")
+            last = state["last_key"]
+            for row in page["rows"]:
+                key = object_key(row["key"])
+                if not key.startswith(current) or "/" in key[len(current):] or (last is not None and key <= last):
+                    raise ValueError("逐层对象越界、重复或顺序错误")
+                last = key
+            children = page["children"]
+            for child in children:
+                object_key(child)
+                if (not child.startswith(current) or child == current or not child.endswith("/")
+                        or "/" in child[len(current):-1] or child in state["discovered"]):
+                    raise ValueError("逐层子目录越界或重复")
+            if len(children) != len(set(children)):
+                raise ValueError("逐层子目录重复")
+            if not page["complete"] and page["next_token"] == state["next_token"]:
+                raise ValueError("逐层分页没有前进")
+            pending = state["pending"] + children
+            if page["complete"]:
+                pending = pending[1:]
+            state.update(pages=state["pages"] + 1, objects=state["objects"] + len(page["rows"]),
+                         logical_bytes=state["logical_bytes"] + sum(row["bytes"] for row in page["rows"]),
+                         pending=pending, discovered=state["discovered"] + children,
+                         directories_complete=state["directories_complete"] + int(page["complete"]),
+                         next_token=None if page["complete"] else page["next_token"],
+                         last_key=None if page["complete"] else last, complete=not pending,
+                         error=None, updated_utc=utc())
+            write_json(progress, state)
+            count += 1
+            emit("inventory_directory", prefix=prefix, current=current, pages=state["pages"],
+                 objects=state["objects"], logical_bytes=state["logical_bytes"],
+                 pending=len(pending), complete=state["complete"])
+        except (StorageError, ValueError) as error:
+            state.update(error=str(error), updated_utc=utc())
+            write_json(progress, state)
+            emit("inventory_incomplete", prefix=prefix, current=current, error=str(error))
+            break
+    return summarize_inventory(state, out)
 
 
 def allowed_target(row, plan):
@@ -345,6 +416,7 @@ def main():
     parser.add_argument("--plan-sha256")
     parser.add_argument("--max-pages", type=int, default=1000)
     parser.add_argument("--page-size", type=int, default=1000)
+    parser.add_argument("--tree", action="store_true", help="在限定任务内逐层盘点，保留目录队列断点")
     parser.add_argument("--seconds", type=float, default=3600)
     parser.add_argument("--timeout", type=float, default=30)
     args = parser.parse_args()
@@ -368,7 +440,8 @@ def main():
         emit("discovered", prefix=args.prefix, complete=value["complete"],
              children=[child for page in pages for child in page["children"]])
     elif args.mode == "inventory":
-        inventory(objects, args.prefix, args.out, max_pages=args.max_pages, seconds=args.seconds, page_size=args.page_size)
+        scan = tree_inventory if args.tree else inventory
+        scan(objects, args.prefix, args.out, max_pages=args.max_pages, seconds=args.seconds, page_size=args.page_size)
     elif args.mode == "batch":
         scopes = json.loads(args.scopes.read_text(encoding="utf-8"))
         if len(scopes) != len(set(scopes)):
@@ -377,7 +450,8 @@ def main():
             task_prefix(prefix)
         def scan(prefix):
             folder = args.out / hashlib.sha256(prefix.encode()).hexdigest()[:16]
-            return inventory(objects, prefix, folder, max_pages=args.max_pages, seconds=args.seconds, page_size=args.page_size)
+            function = tree_inventory if args.tree else inventory
+            return function(objects, prefix, folder, max_pages=args.max_pages, seconds=args.seconds, page_size=args.page_size)
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(scan, scopes))
         write_json(args.out / "batch-summary.json", results)
