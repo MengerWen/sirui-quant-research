@@ -1,0 +1,439 @@
+{
+  "snapshot_sha256": "1dcc3187c6bf676ad906d2210184e0cd738ee09879b7db4fad11c344d343308c",
+  "complete": true,
+  "roots": [
+    {
+      "prefix": "outputs/sirui/acceptance/",
+      "complete": true,
+      "observed_objects": 39,
+      "observed_bytes": 13016
+    },
+    {
+      "prefix": "outputs/sirui/algobench/",
+      "complete": true,
+      "observed_objects": 909,
+      "observed_bytes": 186010633
+    },
+    {
+      "prefix": "outputs/sirui/cleanup-archives/",
+      "complete": true,
+      "observed_objects": 72,
+      "observed_bytes": 635705545
+    },
+    {
+      "prefix": "outputs/sirui/code-archives/",
+      "complete": true,
+      "observed_objects": 10,
+      "observed_bytes": 193881999
+    },
+    {
+      "prefix": "outputs/sirui/diagnostics/",
+      "complete": true,
+      "observed_objects": 10,
+      "observed_bytes": 3615
+    },
+    {
+      "prefix": "outputs/sirui/doris-query-shapes-20261009T071158Z/",
+      "complete": true,
+      "observed_objects": 75,
+      "observed_bytes": 240904
+    },
+    {
+      "prefix": "outputs/sirui/environment/",
+      "complete": true,
+      "observed_objects": 30,
+      "observed_bytes": 5001419
+    },
+    {
+      "prefix": "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/",
+      "complete": true,
+      "observed_objects": 18,
+      "observed_bytes": 67196
+    },
+    {
+      "prefix": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/",
+      "complete": true,
+      "observed_objects": 17,
+      "observed_bytes": 67209
+    },
+    {
+      "prefix": "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/",
+      "complete": true,
+      "observed_objects": 18,
+      "observed_bytes": 72074
+    },
+    {
+      "prefix": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/",
+      "complete": true,
+      "observed_objects": 19,
+      "observed_bytes": 204129
+    },
+    {
+      "prefix": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/",
+      "complete": true,
+      "observed_objects": 17,
+      "observed_bytes": 67796
+    },
+    {
+      "prefix": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-b55d89e2d1b3-20260905T113108Z/",
+      "complete": true,
+      "observed_objects": 8,
+      "observed_bytes": 3694
+    },
+    {
+      "prefix": "outputs/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/",
+      "complete": true,
+      "observed_objects": 17,
+      "observed_bytes": 67066
+    },
+    {
+      "prefix": "outputs/sirui/storage-cleanup/",
+      "complete": true,
+      "observed_objects": 14,
+      "observed_bytes": 881453
+    },
+    {
+      "prefix": "outputs/sirui/published/acceptance/",
+      "complete": true,
+      "observed_objects": 1,
+      "observed_bytes": 0
+    },
+    {
+      "prefix": "outputs/sirui/published/c7-exact-depth-pattern/",
+      "complete": true,
+      "observed_objects": 4465,
+      "observed_bytes": 481908917
+    },
+    {
+      "prefix": "outputs/sirui/published/calibration-storage-cleanup/",
+      "complete": true,
+      "observed_objects": 62,
+      "observed_bytes": 2116522
+    },
+    {
+      "prefix": "outputs/sirui/published/grouped-calibration-precheck/",
+      "complete": true,
+      "observed_objects": 6162,
+      "observed_bytes": 8130108687
+    },
+    {
+      "prefix": "outputs/sirui/published/grouped-kernel-calibration/",
+      "complete": true,
+      "observed_objects": 169,
+      "observed_bytes": 565471
+    },
+    {
+      "prefix": "outputs/sirui/published/grouped-kernel-parameter-table/",
+      "complete": true,
+      "observed_objects": 630,
+      "observed_bytes": 24141951
+    },
+    {
+      "prefix": "outputs/sirui/published/label-soft-compression-c/",
+      "complete": true,
+      "observed_objects": 615,
+      "observed_bytes": 298041699
+    },
+    {
+      "prefix": "outputs/sirui/published/mechanical-cancel-prescreen/",
+      "complete": true,
+      "observed_objects": 24200,
+      "observed_bytes": 85827792447
+    },
+    {
+      "prefix": "outputs/sirui/published/old-factor-binding-regression/",
+      "complete": true,
+      "observed_objects": 411,
+      "observed_bytes": 2191414284
+    },
+    {
+      "prefix": "outputs/sirui/published/old-factor-readiness-grouped-v1/",
+      "complete": true,
+      "observed_objects": 1,
+      "observed_bytes": 0
+    },
+    {
+      "prefix": "outputs/sirui/published/open5m-cancel-phase-2024-2026q2/",
+      "complete": true,
+      "observed_objects": 5526,
+      "observed_bytes": 952724350
+    },
+    {
+      "prefix": "outputs/sirui/published/open5m-cancel-phase-directions/",
+      "complete": true,
+      "observed_objects": 7278,
+      "observed_bytes": 1057863124
+    },
+    {
+      "prefix": "outputs/sirui/published/open5m-depth-match/",
+      "complete": true,
+      "observed_objects": 4592,
+      "observed_bytes": 1846633479
+    },
+    {
+      "prefix": "outputs/sirui/published/open5m-order-qty-distribution-canary/",
+      "complete": true,
+      "observed_objects": 24,
+      "observed_bytes": 46049
+    },
+    {
+      "prefix": "outputs/sirui/published/open5m-order-qty-distribution-preflight/",
+      "complete": true,
+      "observed_objects": 7,
+      "observed_bytes": 41283
+    },
+    {
+      "prefix": "outputs/sirui/published/open5m-order-qty-distribution/",
+      "complete": true,
+      "observed_objects": 3040,
+      "observed_bytes": 58627523
+    },
+    {
+      "prefix": "outputs/sirui/published/structural-calibration-grouped-v1/",
+      "complete": true,
+      "observed_objects": 29233,
+      "observed_bytes": 239378929806
+    },
+    {
+      "prefix": "outputs/sirui/published/szse-model328-factor-bank/",
+      "complete": true,
+      "observed_objects": 105151,
+      "observed_bytes": 365275462116
+    },
+    {
+      "prefix": "outputs/sirui/published/c33-cross-stock-prescreen/",
+      "complete": true,
+      "observed_objects": 1,
+      "observed_bytes": 730
+    },
+    {
+      "prefix": "scratch/sirui/c7-exact-depth-pattern/",
+      "complete": true,
+      "observed_objects": 20,
+      "observed_bytes": 0
+    },
+    {
+      "prefix": "scratch/sirui/grouped-kernel-calibration/",
+      "complete": true,
+      "observed_objects": 10,
+      "observed_bytes": 0
+    },
+    {
+      "prefix": "scratch/sirui/grouped-kernel-parameter-table/",
+      "complete": true,
+      "observed_objects": 3,
+      "observed_bytes": 0
+    },
+    {
+      "prefix": "scratch/sirui/guard-tmp/",
+      "complete": true,
+      "observed_objects": 1,
+      "observed_bytes": 0
+    },
+    {
+      "prefix": "scratch/sirui/locks/",
+      "complete": true,
+      "observed_objects": 2,
+      "observed_bytes": 0
+    },
+    {
+      "prefix": "scratch/sirui/mechanical-cancel-prescreen/",
+      "complete": true,
+      "observed_objects": 621,
+      "observed_bytes": 0
+    },
+    {
+      "prefix": "scratch/sirui/old-factor-binding-regression/",
+      "complete": true,
+      "observed_objects": 2,
+      "observed_bytes": 0
+    },
+    {
+      "prefix": "scratch/sirui/open5m-cancel-phase-2024-2026q2-e4f11f940374-20260905T122117Z/",
+      "complete": true,
+      "observed_objects": 1,
+      "observed_bytes": 0
+    },
+    {
+      "prefix": "scratch/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/",
+      "complete": true,
+      "observed_objects": 1,
+      "observed_bytes": 0
+    },
+    {
+      "prefix": "scratch/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/",
+      "complete": true,
+      "observed_objects": 1,
+      "observed_bytes": 0
+    },
+    {
+      "prefix": "scratch/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/",
+      "complete": true,
+      "observed_objects": 1,
+      "observed_bytes": 0
+    },
+    {
+      "prefix": "scratch/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/",
+      "complete": true,
+      "observed_objects": 1,
+      "observed_bytes": 0
+    },
+    {
+      "prefix": "scratch/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/",
+      "complete": true,
+      "observed_objects": 1,
+      "observed_bytes": 0
+    },
+    {
+      "prefix": "scratch/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/",
+      "complete": true,
+      "observed_objects": 1,
+      "observed_bytes": 0
+    },
+    {
+      "prefix": "scratch/sirui/open5m-cancel-phase-directions/",
+      "complete": true,
+      "observed_objects": 2,
+      "observed_bytes": 0
+    },
+    {
+      "prefix": "scratch/sirui/open5m-depth-match/",
+      "complete": true,
+      "observed_objects": 7,
+      "observed_bytes": 0
+    },
+    {
+      "prefix": "scratch/sirui/open5m-order-qty-distribution/",
+      "complete": true,
+      "observed_objects": 7,
+      "observed_bytes": 17784517
+    },
+    {
+      "prefix": "scratch/sirui/structural-calibration-grouped-v1/",
+      "complete": true,
+      "observed_objects": 1,
+      "observed_bytes": 0
+    },
+    {
+      "prefix": "scratch/sirui/szse-model328-factor-bank/",
+      "complete": true,
+      "observed_objects": 14,
+      "observed_bytes": 0
+    }
+  ],
+  "missing_scopes": [],
+  "supplementary_observations": [
+    {
+      "source": "parallel-f40-source-cache-accounting.json",
+      "method": "current HEAD identities; not directory enumeration",
+      "newly_observed_objects": 548
+    }
+  ],
+  "parallel_release_snapshot_utc": "2026-10-15T05:50:16.460404+00:00",
+  "parallel_release_days": 41,
+  "parallel_release_receipt_objects": 10496,
+  "parallel_release_receipt_bytes": 40956156919,
+  "parallel_release_deducted_observed_objects": 10496,
+  "parallel_release_deducted_observed_bytes": 40956156919,
+  "observed_objects": 193538,
+  "observed_bytes": 706566490703,
+  "identity_excluded_keys": [
+    "outputs/sirui/published/c33-cross-stock-prescreen/c33-20260909-r07-144519/DETAIL_RETENTION.json"
+  ],
+  "duplicate_candidates": 0,
+  "duplicate_candidate_bytes": 0,
+  "manifest": {
+    "schema": "wangly-s3-inventory-cleanup-evidence-v1",
+    "utc": "2026-10-15T05:50:16.493665+00:00",
+    "account": "wangly",
+    "bucket": "wangly",
+    "source_revision": "d8145c200e29f05ff8d8800252299f3fbc384144",
+    "original_observation_sha256": "96cd440a2c16d3380b7fdbd0c1c86dd5e8b73b9bad09ca2de65f58400d0a9ad0",
+    "merged_observation_sha256": "1dcc3187c6bf676ad906d2210184e0cd738ee09879b7db4fad11c344d343308c",
+    "own_deleted_objects": 2623,
+    "own_deleted_bytes": 13156618812,
+    "completed_related_deleted_objects": 13669,
+    "completed_related_deleted_bytes": 163589861783,
+    "current_research_observed_objects": 193538,
+    "current_research_observed_bytes": 706566490703,
+    "coverage": "53 disjoint registered research roots complete; runtime environment wholly protected; non-atomic observations",
+    "checksum_file": "SHA256SUMS.json"
+  },
+  "metadata_archive_sha256": "507acf50a56a90c406034cba52e14a6d7ad830dc88a160db6979bfcb8325f42b",
+  "metadata_archive_bytes": 21683366,
+  "checksummed_members": 33376,
+  "write_probe": {
+    "utc": "2026-10-15T05:50:16.460641+00:00",
+    "key": "outputs/sirui/diagnostics/cleanup-write-probe-20261015/8d8e858ac5f74c6d9e89eba5985a8ac4.bin",
+    "bytes": 1024,
+    "expected_sha256": "184ab9286ed22a07258b88ca353283aadb2d78abe148b1f832ed743e31dd8fa9",
+    "write_succeeded": false,
+    "roundtrip_verified": false,
+    "returncode": 1,
+    "quota_code_present": true,
+    "error_code": "XMinioAdminBucketQuotaExceeded",
+    "object_absent_after": true,
+    "local_absent_after": true,
+    "completed_utc": "2026-10-15T05:50:16.493665+00:00"
+  },
+  "bucket_account_observation": {
+    "name": "wangly",
+    "size": 877770272859,
+    "objects": 251792,
+    "objectHistogram": {
+      "BETWEEN_1024B_AND_1_MB": 91527,
+      "BETWEEN_1024_B_AND_64_KB": 54157,
+      "BETWEEN_10_MB_AND_64_MB": 9724,
+      "BETWEEN_128_MB_AND_512_MB": 1403,
+      "BETWEEN_1_MB_AND_10_MB": 66582,
+      "BETWEEN_256_KB_AND_512_KB": 3942,
+      "BETWEEN_512_KB_AND_1_MB": 20342,
+      "BETWEEN_64_KB_AND_256_KB": 13086,
+      "BETWEEN_64_MB_AND_128_MB": 1247,
+      "GREATER_THAN_512_MB": 4,
+      "LESS_THAN_1024_B": 81305
+    },
+    "objectsVersionsHistogram": {
+      "BETWEEN_1000_AND_10000": 0,
+      "BETWEEN_100_AND_1000": 0,
+      "BETWEEN_10_AND_100": 0,
+      "BETWEEN_2_AND_10": 0,
+      "GREATER_THAN_10000": 0,
+      "SINGLE_VERSION": 0,
+      "UNVERSIONED": 251792
+    },
+    "details": {
+      "versioning": false,
+      "versioningSuspended": false,
+      "locking": false,
+      "replication": false,
+      "tags": null,
+      "quota": {
+        "quota": 500000000000,
+        "size": 0,
+        "rate": 0,
+        "requests": 0,
+        "quotatype": "hard"
+      }
+    },
+    "prefixUsage": {
+      ".venvs": 5701454722,
+      ".venvs/": 0,
+      "_write_test": 0,
+      "build_snapshot_100ms.py": 16623,
+      "home": 0,
+      "home/": 0,
+      "outputs": 872051011058,
+      "outputs/": 0,
+      "read_day_parquet.py": 5896,
+      "scratch": 17784560,
+      "scratch/": 0
+    },
+    "created": "2026-07-13T10:39:32.326832512Z",
+    "access": {
+      "read": true,
+      "write": true
+    }
+  },
+  "ext4_quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem   space   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2   4036M   9766M   9766M           91971       0       0        \n"
+}
