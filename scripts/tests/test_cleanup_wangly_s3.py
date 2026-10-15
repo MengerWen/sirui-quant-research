@@ -1,0 +1,166 @@
+import hashlib
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).parents[1]))
+import cleanup_wangly_s3 as m
+
+PREFIX = "outputs/sirui/published/obsolete-benchmark/"
+
+
+def identity(key, body=b"same"):
+    return dict(key=key, bytes=len(body), etag='"etag"', modified="fixed", uid="1007", mode="33152")
+
+
+def row(name="one", *, source=None):
+    value = dict(target=identity(PREFIX + name), classification="obsolete", reason="终止且无恢复用途",
+                 proof="已保存的终止记录与保留集合")
+    if source:
+        value.update(classification="duplicate", retained_source=identity(source))
+    return value
+
+
+class Fake:
+    def __init__(self):
+        self.deleted, self.calls, self.bodies = [], [], {}
+        self.versioning = False
+        self.receipt = None
+
+    def account(self):
+        return {"details": {"versioning": self.versioning, "versioningSuspended": False}}
+
+    def head(self, key):
+        return identity(key, self.bodies.get(key, b"same"))
+
+    def hash(self, value):
+        self.calls.append(("hash", value["key"]))
+        return hashlib.sha256(self.bodies.get(value["key"], b"same")).hexdigest()
+
+    def absent(self, key):
+        return key in self.deleted
+
+    def delete(self, value):
+        assert json.loads(self.receipt.read_text(encoding="utf-8"))["prepared"]["key"] == value["key"]
+        self.deleted.append(value["key"])
+
+
+class CleanupTests(unittest.TestCase):
+    def apply(self, client, entries, folder):
+        plan = dict(schema="wangly-s3-cleanup-v1", bucket="wangly", allowed_prefixes=[PREFIX],
+                    entries=entries, max_delete_bytes=sum(r["target"]["bytes"] for r in entries))
+        path = Path(folder) / "plan.json"
+        m.write_json(path, plan)
+        client.receipt = Path(folder) / "receipt.json"
+        return m.apply(client, path, client.receipt, m.digest(path), reference_check=lambda paths: None)
+
+    def test_root_scans_and_path_escape_are_rejected(self):
+        for value in ("", "outputs/", "outputs/sirui/../", "/outputs/sirui/a/", "another/user/private/"):
+            with self.assertRaises(ValueError):
+                m.task_prefix(value)
+
+    def test_formal_outputs_and_environment_are_always_protected(self):
+        for prefix in m.PROTECTED:
+            value = row()
+            value["target"] = identity(prefix + "data.parquet")
+            with self.assertRaises(ValueError):
+                m.allowed_target(value, {"allowed_prefixes": ["outputs/sirui/"]})
+
+    def test_source_must_be_owned_and_distinct(self):
+        value = row(source=PREFIX + "one")
+        with self.assertRaises(ValueError):
+            m.allowed_target(value, {"allowed_prefixes": [PREFIX]})
+        value = row(source=PREFIX + "retained")
+        value["retained_source"]["uid"] = "1005"
+        with self.assertRaises(ValueError):
+            m.allowed_target(value, {"allowed_prefixes": [PREFIX]})
+
+    def test_content_difference_prevents_any_delete(self):
+        client = Fake()
+        source = PREFIX + "retained"
+        client.bodies[source] = b"else"
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(ValueError):
+                self.apply(client, [row(source=source)], folder)
+        self.assertEqual(client.deleted, [])
+
+    def test_retained_source_cannot_be_another_target(self):
+        client = Fake()
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(ValueError):
+                self.apply(client, [row(source=PREFIX + "two"), row("two")], folder)
+        self.assertFalse(client.deleted)
+
+    def test_versioning_requires_a_separate_policy(self):
+        client = Fake()
+        client.versioning = True
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(ValueError):
+                self.apply(client, [row()], folder)
+        self.assertFalse(client.deleted)
+
+    def test_success_preserves_a_durable_recovery_mapping(self):
+        client = Fake()
+        with tempfile.TemporaryDirectory() as folder:
+            result = self.apply(client, [row(source=PREFIX + "retained")], folder)
+            self.assertTrue(result["complete"])
+            self.assertEqual(result["removed_bytes"], 4)
+            self.assertEqual(result["removed"][0]["retained_source"]["key"], PREFIX + "retained")
+            self.assertEqual(client.calls.count(("hash", PREFIX + "retained")), 2)
+
+    def test_storage_refusal_leaves_prepared_receipt_and_target(self):
+        class Refused(Fake):
+            def delete(self, value):
+                raise m.StorageError(412, "PreconditionFailed")
+        client = Refused()
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(m.StorageError):
+                self.apply(client, [row()], folder)
+            receipt = json.loads(client.receipt.read_text(encoding="utf-8"))
+            self.assertEqual(receipt["prepared"]["key"], PREFIX + "one")
+            self.assertFalse(receipt["removed"])
+        self.assertFalse(client.deleted)
+
+    def test_inventory_resumes_the_persisted_token(self):
+        class Pages:
+            def __init__(self): self.tokens = []
+            def page(self, prefix, token=None):
+                self.tokens.append(token)
+                return dict(rows=[dict(key=PREFIX + ("a" if token is None else "b"), bytes=3)],
+                            children=[], complete=token is not None, next_token="next" if token is None else None)
+        client = Pages()
+        with tempfile.TemporaryDirectory() as folder:
+            first = m.inventory(client, PREFIX, folder, max_pages=1)
+            second = m.inventory(client, PREFIX, folder, max_pages=1)
+            self.assertFalse(first["complete"])
+            self.assertTrue(second["complete"])
+            self.assertEqual(second["logical_bytes"], 6)
+            self.assertEqual(client.tokens, [None, "next"])
+
+    def test_duplicate_key_across_pages_does_not_advance_receipt(self):
+        class Pages:
+            def page(self, prefix, token=None):
+                return dict(rows=[dict(key=PREFIX + "a", bytes=3)], children=[], complete=False,
+                            next_token="next" if token is None else "different")
+        with tempfile.TemporaryDirectory() as folder:
+            result = m.inventory(Pages(), PREFIX, folder, max_pages=2)
+            self.assertEqual(result["objects"], 1)
+            self.assertFalse(result["complete"])
+            self.assertTrue(result["error"])
+
+    def test_signing_encodes_object_names_and_binds_delete_condition(self):
+        client = object.__new__(m.Objects)
+        client.endpoint, client.access, client.secret, client.timeout = "https://example.invalid", "example", "secret", 1
+        with patch.object(m.urllib.request, "urlopen", return_value="response") as opening:
+            self.assertEqual(client.request("DELETE", "/wangly/date=2026-01-01/a b", headers={"If-Match": '"etag"'}), "response")
+        request = opening.call_args.args[0]
+        self.assertTrue(request.full_url.endswith("date%3D2026-01-01/a%20b"))
+        self.assertEqual(request.get_method(), "DELETE")
+        self.assertIn("if-match", request.get_header("Authorization"))
+
+
+if __name__ == "__main__":
+    unittest.main()

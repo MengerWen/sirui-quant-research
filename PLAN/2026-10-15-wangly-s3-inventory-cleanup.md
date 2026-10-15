@@ -1,0 +1,39 @@
+# wangly S3 分批盘点与清理
+
+范围为 wangly 账户的 hdd-store 对象命名空间。逐任务前缀盘点，记录用途、空间、运行依赖、恢复关系和处置结论；只删除已确认无保留用途的终止运行产物与完整内容相同的冗余副本。交易日 08:50–09:35 不执行批量扫描、完整哈希或删除。
+
+函数级复用决定：
+
+| 已有入口 | 实现、验证及限制 | 决定 |
+| --- | --- | --- |
+| cleanup_calibration_storage.no_references | 检查同 UID 的 cmdline、cwd、exe、fd、maps，区分已知 nondumpable 登录与用户管理进程；已有 Linux 打开文件阻止删除测试 | 删除前直接复用 |
+| prescreen_runtime.write_json | 临时文件与 os.replace 原子保存 JSON；只依赖标准库 | 保存进度、计划与回执时直接复用 |
+| cleanup_wangly_model328_storage.Objects | 对象身份、完整 SHA-256、IfMatch 删除及删除后 HEAD；已有越界、来源不同、保护基线测试；范围固定为四个 10 月 14 日运行，且依赖 boto3 | 保持原策略；新工具沿用相同核验顺序，使用标准库对象传输以适配当前未安装 boto3 的基础解释器 |
+| cleanup_wangly_model328_storage.dedup_apply | 删除前保存恢复映射，再核对保留来源、条件删除、复查来源 | 新工具保留这一不变量；支持经评核的显式目标清单 |
+| prescreen_runtime.ObjectPublication | 既有 mc 完整回读与上传；不提供有界分页枚举、条件删除 | 继续用于研究发布；不扩展其研究调用链 |
+
+2026-10-14 实测的对象去重计划、删除及保留来源回读分别约 231、58 秒；平均有效核数低于 0.04 和 0.28，主要等待对象 IO。此次扫描使用小量并发、每页最多 1000 项、有限超时、可续查收据，不用 16 路并发增加共享 HDD 负担；没有 CPU 重计算或 Doris 查询。
+
+执行顺序：
+
+1. 核对 quota -s、账户、规范 main 检出、工作区、现有进程及正式索引；记录当前桶摘要。
+2. 新建标准库传输与分批清理入口，覆盖命名空间、分页断点、来源哈希、保护前缀、条件删除及失败保留测试；单独提交、推送并按精确版本更新服务器。
+3. 09:35 后通过 guard 启动扫描。先浅层发现命名空间，再按明确任务前缀保存完整对象清单、分页覆盖、逻辑字节、最大对象、文件类型及运行分组；超时前缀保留断点，按更细子前缀继续。
+4. 根据配置、结果、正式索引、源码引用、已有报告与恢复映射确定保留集合。正式参数和来源、暂停生产成果、准备输入、恢复包、环境、当前基线与必要诊断继续保留。
+5. 为每批候选固定目标键、UID、mode、etag、大小、mtime、完整 SHA、判定依据及保留来源；先保存清单与恢复记录。重复内容须完整回读比对；用途不明或仍有引用则保留。
+6. 删除前重查进程引用及对象身份，只按显式目标逐项条件删除；写持久回执、确认对象不存在、核对来源不变。每批完成后保存报告并提交、推送。
+7. 复核扫描覆盖、保护对象、剩余原因、桶摘要和小对象写入—回读—删除。对象逻辑字节、MinIO 记账和系统盘配额分别报告；不把删除计划或账面变化当作写入恢复。
+
+固定保护范围：
+
+- outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/
+- outputs/sirui/published/szse-model328-factor-bank/preparation/
+- outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z/
+- outputs/sirui/published/structural-calibration-grouped-v1/full-601d-remaining-20261011T0927Z/calibration/
+- outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/
+- outputs/sirui/published/grouped-kernel-parameter-table/
+- outputs/sirui/published/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z/inputs/
+- outputs/sirui/formal-results/、outputs/sirui/cleanup-archives/、outputs/sirui/code-archives/、outputs/sirui/environment/
+- .venvs/；以及现场发现的正式入口、暂停输入、恢复依赖与保留基线。
+
+不修改配额、scanner、服务或底层 MinIO 文件；不切换账户或桶规避限制；不续算、训练或改变科学合同。不处理本地其他任务的修改。

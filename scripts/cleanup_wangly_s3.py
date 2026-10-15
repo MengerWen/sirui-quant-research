@@ -1,0 +1,388 @@
+"""按任务前缀盘点 wangly 对象，并执行显式核验过的删除清单。"""
+from __future__ import annotations
+
+import argparse
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+import hashlib
+import hmac
+import json
+import os
+from pathlib import Path, PurePosixPath
+import stat
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+
+from cleanup_calibration_storage import digest, no_references
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "因子/algobench/src"))
+from algobench.prescreen_runtime import write_json
+
+BUCKET = "wangly"
+MOUNT = "/home/wangly/hdd-store/"
+PROTECTED = (
+    ".venvs/", "outputs/sirui/formal-results/", "outputs/sirui/cleanup-archives/",
+    "outputs/sirui/code-archives/", "outputs/sirui/environment/",
+    "outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/",
+    "outputs/sirui/published/szse-model328-factor-bank/preparation",
+    "outputs/sirui/published/grouped-kernel-parameter-table/",
+    "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z/",
+    "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-remaining-20261011T0927Z/calibration/",
+    "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/calibration/",
+    "outputs/sirui/published/old-factor-binding-regression/regression-20260422-v2-20261010T0213Z/inputs/",
+)
+
+
+def utc():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def emit(stage, **values):
+    print(json.dumps({"stage": stage, "utc": utc(), **values}, ensure_ascii=False), flush=True)
+
+
+def object_key(key):
+    if not isinstance(key, str) or not key or key.startswith("/"):
+        raise ValueError("对象键必须是非空相对路径")
+    if any(part in ("", ".", "..") for part in key.rstrip("/").split("/")):
+        raise ValueError("对象键包含无效路径段")
+    if "\\" in key or "\x00" in key:
+        raise ValueError("对象键包含无效字符")
+    return key
+
+
+def task_prefix(prefix):
+    object_key(prefix)
+    if not prefix.endswith("/") or len(PurePosixPath(prefix).parts) < 3:
+        raise ValueError("平面盘点必须限定具体任务前缀")
+    if not prefix.startswith(("outputs/sirui/", "scratch/sirui/", "home/wangly/")):
+        raise ValueError("任务前缀不在 wangly 研究命名空间内")
+    return prefix
+
+
+class StorageError(RuntimeError):
+    def __init__(self, status, code):
+        self.status, self.code = status, code
+        super().__init__(f"对象请求失败：HTTP {status}，{code}")
+
+
+class Objects:
+    def __init__(self, *, timeout=30):
+        alias = json.loads((Path.home() / ".mc/config.json").read_text(encoding="utf-8"))["aliases"]["sirui-wangly"]
+        self.endpoint = alias["url"].rstrip("/")
+        parsed = urllib.parse.urlsplit(self.endpoint)
+        if parsed.scheme not in ("http", "https") or parsed.username or parsed.password or parsed.path:
+            raise ValueError("对象别名需要没有用户信息或路径的 HTTP 端点")
+        self.access, self.secret, self.timeout = alias["accessKey"], alias["secretKey"], timeout
+
+    def request(self, method, path, *, params=None, headers=None):
+        now = datetime.now(timezone.utc)
+        stamp, day = now.strftime("%Y%m%dT%H%M%SZ"), now.strftime("%Y%m%d")
+        uri = urllib.parse.quote(path, safe="/~")
+        query = urllib.parse.urlencode(sorted((params or {}).items()), quote_via=urllib.parse.quote)
+        payload = hashlib.sha256(b"").hexdigest()
+        signed = {"host": urllib.parse.urlsplit(self.endpoint).netloc,
+                  "x-amz-content-sha256": payload, "x-amz-date": stamp,
+                  **{k.lower(): str(v).strip() for k, v in (headers or {}).items()}}
+        names = ";".join(sorted(signed))
+        canonical_headers = "".join(f"{key}:{signed[key]}\n" for key in sorted(signed))
+        canonical = "\n".join((method, uri, query, canonical_headers, names, payload))
+        scope = day + "/us-east-1/s3/aws4_request"
+        string = "\n".join(("AWS4-HMAC-SHA256", stamp, scope, hashlib.sha256(canonical.encode()).hexdigest()))
+        key = ("AWS4" + self.secret).encode()
+        for part in (day, "us-east-1", "s3", "aws4_request"):
+            key = hmac.new(key, part.encode(), hashlib.sha256).digest()
+        signature = hmac.new(key, string.encode(), hashlib.sha256).hexdigest()
+        signed["Authorization"] = (f"AWS4-HMAC-SHA256 Credential={self.access}/{scope}, "
+                                    f"SignedHeaders={names}, Signature={signature}")
+        request = urllib.request.Request(self.endpoint + uri + ("?" + query if query else ""),
+                                         method=method, headers=signed)
+        try:
+            return urllib.request.urlopen(request, timeout=self.timeout)
+        except urllib.error.HTTPError as error:
+            raw = error.read(65536)
+            try:
+                code = ET.fromstring(raw).findtext("Code")
+            except (ET.ParseError, ValueError):
+                try:
+                    code = json.loads(raw).get("Code", "HTTPError")
+                except ValueError:
+                    code = "HTTPError"
+            raise StorageError(error.code, code) from None
+        except (OSError, TimeoutError, urllib.error.URLError) as error:
+            raise StorageError(0, type(error).__name__) from None
+
+    def account(self):
+        with self.request("GET", "/minio/admin/v3/accountinfo", params={"prefix-usage": "true"}) as response:
+            value = json.load(response)
+        return next(row for row in value.get("Buckets", value.get("buckets", []))
+                    if row.get("name", row.get("Name")) == BUCKET)
+
+    def page(self, prefix, *, token=None, delimiter=None, limit=1000):
+        if prefix:
+            object_key(prefix)
+        if not 1 <= limit <= 1000:
+            raise ValueError("对象分页大小必须在 1 至 1000 内")
+        params = {"list-type": "2", "prefix": prefix, "max-keys": str(limit)}
+        if token:
+            params["continuation-token"] = token
+        if delimiter:
+            params["delimiter"] = delimiter
+        with self.request("GET", "/" + BUCKET, params=params) as response:
+            root = ET.fromstring(response.read())
+        rows = [dict(key=e.findtext("{*}Key"), bytes=int(e.findtext("{*}Size")),
+                     etag=e.findtext("{*}ETag"), modified=e.findtext("{*}LastModified"))
+                for e in root.findall("{*}Contents")]
+        if any(not row["key"].startswith(prefix) for row in rows):
+            raise ValueError("分页结果越出请求前缀")
+        complete = root.findtext("{*}IsTruncated") == "false"
+        token = root.findtext("{*}NextContinuationToken")
+        if not complete and not token:
+            raise ValueError("不完整分页缺少续查令牌")
+        return dict(rows=rows, children=[e.findtext("{*}Prefix") for e in root.findall("{*}CommonPrefixes")],
+                    complete=complete, next_token=token)
+
+    def head(self, key):
+        object_key(key)
+        with self.request("HEAD", "/" + BUCKET + "/" + key) as response:
+            h = response.headers
+            return dict(key=key, bytes=int(h["Content-Length"]), etag=h["ETag"],
+                        modified=h.get("Last-Modified"), uid=h.get("x-amz-meta-uid"),
+                        mode=h.get("x-amz-meta-mode"))
+
+    def absent(self, key):
+        try:
+            self.head(key)
+        except StorageError as error:
+            if error.status == 404:
+                return True
+            raise
+        return False
+
+    def hash(self, identity):
+        if self.head(identity["key"]) != identity:
+            raise ValueError("哈希前对象身份改变")
+        h, size = hashlib.sha256(), 0
+        with self.request("GET", "/" + BUCKET + "/" + identity["key"],
+                          headers={"If-Match": identity["etag"]}) as response:
+            for block in iter(lambda: response.read(1024 * 1024), b""):
+                size += len(block)
+                if size > identity["bytes"]:
+                    raise ValueError("对象超过已核对大小")
+                h.update(block)
+        if size != identity["bytes"] or self.head(identity["key"]) != identity:
+            raise ValueError("完整回读期间对象身份或大小改变")
+        return h.hexdigest()
+
+    def delete(self, identity):
+        if self.head(identity["key"]) != identity:
+            raise ValueError("删除前对象身份改变")
+        with self.request("DELETE", "/" + BUCKET + "/" + identity["key"],
+                          headers={"If-Match": identity["etag"]}) as response:
+            response.read()
+        if not self.absent(identity["key"]):
+            raise ValueError("删除后对象仍存在")
+
+
+def inventory(objects, prefix, out, *, max_pages=1000, seconds=3600):
+    task_prefix(prefix)
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    progress = out / "progress.json"
+    state = json.loads(progress.read_text(encoding="utf-8")) if progress.exists() else dict(
+        prefix=prefix, pages=0, objects=0, logical_bytes=0, next_token=None, last_key=None, complete=False)
+    if state["prefix"] != prefix:
+        raise ValueError("续查目录属于其他前缀")
+    started = time.monotonic()
+    count = 0
+    while not state["complete"] and count < max_pages and time.monotonic() - started < seconds:
+        page_path = out / f"page-{state['pages'] + 1:05d}.json"
+        try:
+            if page_path.exists():
+                page = json.loads(page_path.read_text(encoding="utf-8"))
+            else:
+                page = objects.page(prefix, token=state["next_token"])
+                page.update(prefix=prefix, request_token=state["next_token"])
+                write_json(page_path, page)
+            if page["prefix"] != prefix or page["request_token"] != state["next_token"]:
+                raise ValueError("分页续查身份不同")
+            last = state["last_key"]
+            for row in page["rows"]:
+                if not row["key"].startswith(prefix) or (last is not None and row["key"] <= last):
+                    raise ValueError("分页键越界、重复或顺序错误")
+                last = row["key"]
+            if not page["complete"] and (not page["next_token"] or page["next_token"] == state["next_token"]):
+                raise ValueError("分页没有前进")
+            state.update(pages=state["pages"] + 1, objects=state["objects"] + len(page["rows"]),
+                         logical_bytes=state["logical_bytes"] + sum(row["bytes"] for row in page["rows"]),
+                         last_key=last, next_token=page["next_token"], complete=page["complete"], error=None,
+                         updated_utc=utc())
+            write_json(progress, state)
+            count += 1
+            emit("inventory_page", **state)
+        except (StorageError, ValueError, OSError) as error:
+            state.update(error=str(error), updated_utc=utc())
+            write_json(progress, state)
+            emit("inventory_incomplete", **state)
+            break
+    groups, extensions, largest = defaultdict(int), defaultdict(int), []
+    for index in range(1, state["pages"] + 1):
+        for row in json.loads((out / f"page-{index:05d}.json").read_text(encoding="utf-8"))["rows"]:
+            relative = row["key"][len(prefix):]
+            groups["/".join(relative.split("/")[:3])] += row["bytes"]
+            extensions[PurePosixPath(row["key"]).suffix or "(none)"] += row["bytes"]
+            largest.append(row)
+        largest = sorted(largest, key=lambda row: row["bytes"], reverse=True)[:30]
+    summary = dict(state, groups=dict(sorted(groups.items(), key=lambda item: -item[1])),
+                   extensions=dict(extensions), largest=largest)
+    write_json(out / "summary.json", summary)
+    return summary
+
+
+def allowed_target(row, plan):
+    key = object_key(row["target"]["key"])
+    if key.endswith("/") or any(key.startswith(prefix) for prefix in (*PROTECTED, *plan.get("protected_prefixes", []))):
+        raise ValueError("删除目标属于保护范围或目录标记")
+    prefixes = [task_prefix(prefix) for prefix in plan["allowed_prefixes"]]
+    if not any(key.startswith(prefix) for prefix in prefixes):
+        raise ValueError("删除目标越出显式任务范围")
+    target = row["target"]
+    if target.get("uid") != "1007" or not stat.S_ISREG(int(target.get("mode") or "0")):
+        raise ValueError("目标没有 wangly 普通文件归属证明")
+    if row.get("classification") not in ("duplicate", "obsolete") or not row.get("reason") or not row.get("proof"):
+        raise ValueError("删除目标缺少用途评核依据")
+    if row["classification"] == "duplicate":
+        source = row.get("retained_source")
+        if not source or source["key"] == key or source["bytes"] != target["bytes"]:
+            raise ValueError("重复副本缺少不同键的等长保留来源")
+        object_key(source["key"])
+        if source.get("uid") != "1007" or not stat.S_ISREG(int(source.get("mode") or "0")):
+            raise ValueError("保留来源没有 wangly 普通文件归属证明")
+
+
+def apply(objects, plan_path, receipt_path, expected_sha256, *, reference_check=no_references):
+    plan_path, receipt_path = Path(plan_path), Path(receipt_path)
+    if digest(plan_path) != expected_sha256:
+        raise ValueError("删除清单 SHA-256 改变")
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    if plan.get("schema") != "wangly-s3-cleanup-v1" or plan.get("bucket") != BUCKET:
+        raise ValueError("删除清单的账户或版本不符")
+    entries = plan["entries"]
+    targets = {row["target"]["key"] for row in entries}
+    if len(targets) != len(entries) or sum(row["target"]["bytes"] for row in entries) != plan["max_delete_bytes"]:
+        raise ValueError("删除目标重复或字节预算不同")
+    for row in entries:
+        allowed_target(row, plan)
+        if row.get("retained_source", {}).get("key") in targets:
+            raise ValueError("保留来源也出现在删除集合中")
+    account = objects.account()
+    if account["details"].get("versioning") or account["details"].get("versioningSuspended"):
+        raise ValueError("版本桶不能使用普通对象删除清单")
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8")) if receipt_path.exists() else dict(
+        plan_sha256=expected_sha256, started_utc=utc(), removed=[], prepared=None, complete=False)
+    if receipt["plan_sha256"] != expected_sha256:
+        raise ValueError("删除回执属于其他清单")
+    roots = [value for prefix in plan["allowed_prefixes"] for value in
+             (MOUNT + prefix, "sirui-wangly/wangly/" + prefix)]
+    reference_check(roots)
+    removed = {row["key"] for row in receipt["removed"]}
+    for row in entries:
+        target = row["target"]
+        if target["key"] in removed:
+            if not objects.absent(target["key"]):
+                raise ValueError("已删除目标重新出现")
+            continue
+        reference_check(roots)
+        prepared = receipt.get("prepared")
+        if prepared and prepared["key"] == target["key"] and objects.absent(target["key"]):
+            verified = prepared
+        else:
+            target_hash = objects.hash(target)
+            if row.get("sha256") and target_hash != row["sha256"]:
+                raise ValueError("目标内容与计划不同")
+            if row["classification"] == "duplicate" and objects.hash(row["retained_source"]) != target_hash:
+                raise ValueError("目标与保留来源完整内容不同")
+            verified = dict(key=target["key"], bytes=target["bytes"], sha256=target_hash,
+                            retained_source=row.get("retained_source"), reason=row["reason"], proof=row["proof"])
+            receipt["prepared"] = verified
+            write_json(receipt_path, receipt)
+            reference_check(roots)
+            if row.get("retained_source") and objects.head(row["retained_source"]["key"]) != row["retained_source"]:
+                raise ValueError("删除前保留来源发生改变")
+            objects.delete(target)
+        receipt["removed"].append(verified)
+        receipt["prepared"] = None
+        receipt["removed_bytes"] = sum(item["bytes"] for item in receipt["removed"])
+        write_json(receipt_path, receipt)
+        emit("deleted", key=target["key"], bytes=target["bytes"], removed_bytes=receipt["removed_bytes"])
+    for row in entries:
+        if not objects.absent(row["target"]["key"]):
+            raise ValueError("最终检查发现目标仍存在")
+        if row["classification"] == "duplicate":
+            expected = next(item["sha256"] for item in receipt["removed"] if item["key"] == row["target"]["key"])
+            if objects.hash(row["retained_source"]) != expected:
+                raise ValueError("最终保留来源发生改变")
+    receipt.update(complete=True, completed_utc=utc())
+    write_json(receipt_path, receipt)
+    return receipt
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=("account", "discover", "inventory", "batch", "apply"))
+    parser.add_argument("--prefix", default="")
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--scopes", type=Path)
+    parser.add_argument("--plan", type=Path)
+    parser.add_argument("--plan-sha256")
+    parser.add_argument("--max-pages", type=int, default=1000)
+    parser.add_argument("--seconds", type=float, default=3600)
+    parser.add_argument("--timeout", type=float, default=30)
+    args = parser.parse_args()
+    objects = Objects(timeout=args.timeout)
+    if args.mode == "account":
+        value = dict(utc=utc(), bucket=objects.account())
+        write_json(args.out, value)
+        emit("account", **value)
+    elif args.mode == "discover":
+        pages, token = [], None
+        for _ in range(args.max_pages):
+            page = objects.page(args.prefix, token=token, delimiter="/")
+            pages.append(page)
+            if page["complete"]:
+                break
+            if page["next_token"] == token:
+                raise ValueError("浅层发现分页没有前进")
+            token = page["next_token"]
+        value = dict(prefix=args.prefix, pages=pages, complete=pages[-1]["complete"])
+        write_json(args.out, value)
+        emit("discovered", prefix=args.prefix, complete=value["complete"],
+             children=[child for page in pages for child in page["children"]])
+    elif args.mode == "inventory":
+        inventory(objects, args.prefix, args.out, max_pages=args.max_pages, seconds=args.seconds)
+    elif args.mode == "batch":
+        scopes = json.loads(args.scopes.read_text(encoding="utf-8"))
+        if len(scopes) != len(set(scopes)):
+            raise ValueError("批次前缀重复")
+        for prefix in scopes:
+            task_prefix(prefix)
+        def scan(prefix):
+            folder = args.out / hashlib.sha256(prefix.encode()).hexdigest()[:16]
+            return inventory(objects, prefix, folder, max_pages=args.max_pages, seconds=args.seconds)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(scan, scopes))
+        write_json(args.out / "batch-summary.json", results)
+        emit("batch_complete", complete=sum(row["complete"] for row in results), total=len(results))
+    else:
+        if os.getuid() != 1007:
+            raise ValueError("删除只能在 wangly UID 1007 执行")
+        apply(objects, args.plan, args.out, args.plan_sha256)
+
+
+if __name__ == "__main__":
+    main()
