@@ -1,3 +1,4 @@
 *.json -text whitespace=cr-at-eol
 *.log -text -diff
 SHA256SUMS -text
+SERVER_SHA256SUMS -text
