@@ -90,3 +90,5 @@ F40 候选内存复用沿用 `_CandidateMemoryReplay` 的完整 float64 候选�
 同次订单验收身份复用 `ObjectPublication.read_json` 的单次 GET 字节，为已解析清单提供同一份字节的 SHA；本地读取也只用一个字节快照。`resolve_artifact_components` 扩展为从已绑定清单快照解析，继续执行原 schema、generation、组件路径及大小检查，避免构造作业时另读到新 generation。验收完成时重查当前清单 SHA，消费验收结果时再次绑定已回读快照；验证期间或之后任何清单变动均拒绝接收。默认公共读取及 legacy 路径保留原合同。
 
 四来源收尾复用 `ModelSources.old` 的订单验收线程池、`publish_shared_day` 的三个辅助来源任务和 `publish_accepted_old` 的 `_order_audit_result`。同一线程池的有效期覆盖辅助来源发布，使其与尚未结束的独立订单验收同时推进；旧来源的科学签收仍先等待订单验收，所有池与任务在返回或失败前结束。并发预算保持 12 个验收进程、3 个单文件发布任务与主线程共 16 核。r15 临时完整日为 313.31 秒，辅助来源封存尚有可重叠等待；同步事件测试要求辅助发布能解除正在等待的验收，并覆盖来源已签收、验收失败和 runner 错误优先级。四分钟成绩仍须由全新持久化完整日实测决定。
+
+版本 `c1b6250b0b0883018b0f7967f99a9a487434d253` 已推送并同步 wangly；相关回归 Windows 101 项通过（45.17 秒），服务器 101 项通过（8.92 秒）。服务器完整 guard 10.02 秒、CPU 9.76 秒、内存峰值 318,504,960 字节、swap 0，guard 与业务退出码均为零；完整记录先归档后清理 24,339,899 字节测试暂存。两名只读审阅代理未发现阻断，其原始运行记录均为 `gpt-6.1-sol / xhigh`。证据见 [发布重叠验证](../reports/2026-10/2026-10-14-szse-model328-four-minute-performance-evidence/publication-overlap-validation.json)。这些结果验证并发关系和既有契约，尚未测得完整日提速。

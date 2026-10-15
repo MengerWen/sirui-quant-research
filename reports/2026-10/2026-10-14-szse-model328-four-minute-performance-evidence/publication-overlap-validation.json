@@ -1,0 +1,264 @@
+{
+  "schema": "model328-publication-overlap-tests-v1",
+  "revision": "c1b6250b0b0883018b0f7967f99a9a487434d253",
+  "windows": {
+    "passed": 101,
+    "seconds": 45.17
+  },
+  "linux": {
+    "passed": 101,
+    "seconds": 8.92
+  },
+  "guard_sha256": "6ddcadcf8f7e52703a12188e19d651c5df241d8b30d4403a8ebbd1780a9b4d2d",
+  "guard_archive": "/home/wangly/.cache/sirui-audit-retention-20261015/order-release-guard-evidence/model328-publication-overlap-tests_20261015T072409Z_2d13e8da5a6f4d7d872f9e172d51a4e1.json",
+  "guard": {
+    "argv": [
+      "python3",
+      "-B",
+      "-m",
+      "pytest",
+      "因子/algobench/tests/test_formal_model328_sources.py",
+      "因子/algobench/tests/test_szse_model328_factor_recompute.py",
+      "-q",
+      "--basetemp=/tmp/wangly-model328-publication-overlap-tests-20261015"
+    ],
+    "business_command_timing": {
+      "active_wall_seconds": 9.728835860267282,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "pytest",
+        "因子/algobench/tests/test_formal_model328_sources.py",
+        "因子/algobench/tests/test_szse_model328_factor_recompute.py",
+        "-q",
+        "--basetemp=/tmp/wangly-model328-publication-overlap-tests-20261015"
+      ],
+      "end_epoch": 1792049059.708491,
+      "exit_code": 0,
+      "raw_wall_seconds": 9.728822080418468,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1792049049.9796667
+    },
+    "cleanup_elapsed_seconds": 0,
+    "cpu_quota": "400%",
+    "end_ts": "2026-10-15T07:24:20.064415Z",
+    "exit_code": 0,
+    "git_revision": "c1b6250b0b0883018b0f7967f99a9a487434d253",
+    "guard_error": null,
+    "hostname": "dataserver-2",
+    "killed_by_guard": false,
+    "lock_name": "model328-unit-tests",
+    "memory_high": null,
+    "memory_max": "8G",
+    "memory_swap_max": "0",
+    "mode": "systemd",
+    "name": "model328-publication-overlap-tests",
+    "parent_slice": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events.local",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "high": 128849018880,
+      "max": 137438953472,
+      "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+      "peak_bytes": 17902059520
+    },
+    "peak_source": "memory.peak",
+    "psi_memory": {
+      "end": "some avg10=0.00 avg60=0.01 avg300=0.00 total=51812119396\nfull avg10=0.00 avg60=0.01 avg300=0.00 total=51493458105",
+      "start": "some avg10=0.00 avg60=0.01 avg300=0.00 total=51812109365\nfull avg10=0.00 avg60=0.01 avg300=0.00 total=51493448075"
+    },
+    "resource_evidence": {
+      "average_effective_cores": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_system_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_throttled_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_usage_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_user_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "io_read_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_read_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "memory_current_end_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "memory_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "swap_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "wall_seconds": {
+        "source": "guard_monotonic_clock",
+        "status": "observed"
+      }
+    },
+    "resource_usage": {
+      "average_effective_cores": 0.9739058664243848,
+      "cpu_system_seconds": 0.519609,
+      "cpu_throttled_seconds": 0,
+      "cpu_usage_seconds": 9.761402,
+      "cpu_user_seconds": 9.241794,
+      "io_read_bytes": 13819904,
+      "io_read_operations": 84778,
+      "io_write_bytes": 352256,
+      "io_write_operations": 45826,
+      "memory_current_end_bytes": 64028672,
+      "memory_peak_bytes": 318504960,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 10.022941987030208
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "scope_cleanup_by_guard": false,
+    "scope_empty_after_cleanup": null,
+    "scope_kill_escalated": false,
+    "scope_memory_peak_bytes": 318504960,
+    "scope_unit": "guard-model328-publication-overlap-tests-76555b5f.scope",
+    "sentinel_exit_code": 0,
+    "start_ts": "2026-10-15T07:24:09.765463Z",
+    "termination_reason": null,
+    "trading_window": {
+      "active_wall_seconds": 10.022941987030208,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-10-15T08:57:00+08:00",
+          "missing_started": "2026-10-15T08:52:00+08:00",
+          "thaw": "2026-10-15T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/tmp/wangly-model328-publication-overlap-guard-20261015/trading-events/guard-model328-publication-overlap-tests-76555b5f.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 0.00013,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    },
+    "watchdog": {
+      "check_interval_seconds": 60,
+      "cpu_progress": {
+        "enabled": false,
+        "last_observed_delta_usec": null,
+        "marks": 0,
+        "min_delta_usec": null,
+        "usage_baseline_usec": null
+      },
+      "enabled": true,
+      "idle_seconds": 0.5660020727664232,
+      "last_progress_source": "guard_log",
+      "last_progress_ts": "2026-10-15T07:24:19.485591Z",
+      "paths": [],
+      "termination_reason": null,
+      "timeout_seconds": 7200,
+      "trigger_ts": null,
+      "triggered": false
+    }
+  },
+  "removed": [
+    {
+      "path": "/tmp/wangly-model328-publication-overlap-tests-20261015",
+      "bytes": 8486622,
+      "absent": true,
+      "internal_fixture_symlinks": 28
+    },
+    {
+      "path": "/tmp/wangly-model328-publication-overlap-guard-20261015",
+      "bytes": 15853277,
+      "absent": true,
+      "internal_fixture_symlinks": 0
+    }
+  ],
+  "fresh_persistent_day_benchmark_completed": false
+}
