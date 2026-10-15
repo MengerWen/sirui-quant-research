@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 
+from .durable_control import durable_json
 from .formal_model328_manifest import content_hash
 from .ml.artifacts import sha256_file
 
@@ -21,27 +22,6 @@ class OrderAuditReleasedError(RuntimeError):
 def local_release_root(bucket_root):
     identity = hashlib.sha256(os.path.abspath(bucket_root).encode("utf-8")).hexdigest()
     return Path.home() / ".local/state/sirui/order-audit-releases" / identity
-
-
-def durable_json(path, document):
-    """先落盘、再原子替换并回读；持久凭证不得放在 tmpfs。"""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    raw = (json.dumps(document, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode("utf-8")
-    temporary = path.with_name(path.name + ".new")
-    with temporary.open("wb") as stream:
-        stream.write(raw)
-        stream.flush()
-        os.fsync(stream.fileno())
-    os.replace(temporary, path)
-    if os.name != "nt":
-        fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(fd)
-        finally:
-            os.close(fd)
-    if path.read_bytes() != raw:
-        raise ValueError("释放凭证持久回读不一致")
 
 
 def release_record(bucket_root, *, publisher=None):

@@ -447,6 +447,14 @@ def allowed_target(row, plan):
     key = object_key(row["target"]["key"])
     if key.endswith("/") or any(key.startswith(prefix) for prefix in (*PROTECTED, *plan.get("protected_prefixes", []))):
         raise ValueError("删除目标属于保护范围或目录标记")
+    validate_target_identity(row, plan)
+
+
+def validate_target_identity(row, plan):
+    """共享路径、归属与用途校验；特殊保留策略须另行限定固定目标。"""
+    key = object_key(row["target"]["key"])
+    if key.endswith("/"):
+        raise ValueError("删除目标是目录标记")
     prefixes = [task_prefix(prefix) for prefix in plan["allowed_prefixes"]]
     if not any(key.startswith(prefix) for prefix in prefixes):
         raise ValueError("删除目标越出显式任务范围")
@@ -464,7 +472,8 @@ def allowed_target(row, plan):
             raise ValueError("保留来源没有 wangly 普通文件归属证明")
 
 
-def apply(objects, plan_path, receipt_path, expected_sha256, *, reference_check=no_references):
+def apply(objects, plan_path, receipt_path, expected_sha256, *, reference_check=no_references,
+          entry_validator=allowed_target, receipt_writer=write_json):
     plan_path, receipt_path = Path(plan_path), Path(receipt_path)
     if digest(plan_path) != expected_sha256:
         raise ValueError("删除清单 SHA-256 改变")
@@ -476,7 +485,7 @@ def apply(objects, plan_path, receipt_path, expected_sha256, *, reference_check=
     if len(targets) != len(entries) or sum(row["target"]["bytes"] for row in entries) != plan["max_delete_bytes"]:
         raise ValueError("删除目标重复或字节预算不同")
     for row in entries:
-        allowed_target(row, plan)
+        entry_validator(row, plan)
         if row.get("retained_source", {}).get("key") in targets:
             raise ValueError("保留来源也出现在删除集合中")
     account = objects.account()
@@ -497,6 +506,7 @@ def apply(objects, plan_path, receipt_path, expected_sha256, *, reference_check=
                 raise ValueError("已删除目标重新出现")
             continue
         reference_check(roots)
+        entry_validator(row, plan)
         prepared = receipt.get("prepared")
         if prepared and prepared["key"] == target["key"] and objects.absent(target["key"]):
             verified = prepared
@@ -509,15 +519,16 @@ def apply(objects, plan_path, receipt_path, expected_sha256, *, reference_check=
             verified = dict(key=target["key"], bytes=target["bytes"], sha256=target_hash,
                             retained_source=row.get("retained_source"), reason=row["reason"], proof=row["proof"])
             receipt["prepared"] = verified
-            write_json(receipt_path, receipt)
+            receipt_writer(receipt_path, receipt)
             reference_check(roots)
+            entry_validator(row, plan)
             if row.get("retained_source") and objects.head(row["retained_source"]["key"]) != row["retained_source"]:
                 raise ValueError("删除前保留来源发生改变")
             objects.delete(target)
         receipt["removed"].append(verified)
         receipt["prepared"] = None
         receipt["removed_bytes"] = sum(item["bytes"] for item in receipt["removed"])
-        write_json(receipt_path, receipt)
+        receipt_writer(receipt_path, receipt)
         emit("deleted", key=target["key"], bytes=target["bytes"], removed_bytes=receipt["removed_bytes"])
     for row in entries:
         if not objects.absent(row["target"]["key"]):
@@ -527,7 +538,7 @@ def apply(objects, plan_path, receipt_path, expected_sha256, *, reference_check=
             if objects.hash(row["retained_source"]) != expected:
                 raise ValueError("最终保留来源发生改变")
     receipt.update(complete=True, completed_utc=utc())
-    write_json(receipt_path, receipt)
+    receipt_writer(receipt_path, receipt)
     return receipt
 
 

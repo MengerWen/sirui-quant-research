@@ -28,6 +28,8 @@ F40 来源事实和 uncertainty 优先验证无损优化；不能仅凭现行模
 | `cleanup_completed_calibration_hot.terminal_proof` | 核对601日验收、封存、runtime 与 guard | 校准清理前后复用，不能只看日期或目录名 |
 | `cleanup_f40_episode_cache.verify_inputs/verified_rows/retire` | 原始事实、prepared清单、复用索引、完整SHA、最多四路预读、原恢复保护集合 | 复用身份与校验；53个保护缓存需先迁移恢复合同，不移除硬保护绕过检查 |
 | `formal_order_audit_retention.durable_json/release_record/released_day_matches` | fsync持久凭证、完整日释放和续跑保留检查 | 控制材料优化须兼容该合同，不能覆盖旧SHA |
+| `durable_json` 与 `prescreen_runtime.write_json` | 前者含文件及目录fsync；后者只有原子替换。订单模块导入会加载数值依赖，不适合基础Python清理入口 | 将既有durable_json原算法移至标准库模块并保留原导入接口；删除器通过内部writer参数复用，不改变其他发布器性能 |
+| `cleanup_wangly_s3.allowed_target/apply` 的固定保护范围 | 默认入口继续保护完整校准根；新到期范围只有601日成功scheduler_progress | 提取共用归属校验，内部策略回调额外限定根、文件名、完整终态和保留集合；不增加CLI绕过保护开关 |
 | `formal_day_manifest_codec.pack_day_manifest` | schema、feature scope和数值摘要的无损结构池 | 优先复用编码，新增读取表示前验证现有reader及旧凭证 |
 | `formal_f40_stages._archive_reader/file_sha256` | 原归档读取、完整原字节SHA、页缓存释放 | 若使用无损归档，扩展统一读取入口并验证恢复，避免并列自定义读取器 |
 | `cancel_phase_prescreen_output.start_parquet_stream` | uncertainty当前SNAPPY、字典编码；24列、float64 | 有界比较Zstd与字节流分离，保持schema、行序、原值和NaN位；不降浮点精度 |
@@ -60,6 +62,12 @@ F40 来源事实和 uncertainty 优先验证无损优化；不能仅凭现行模
 3. 只有新表示已持久回读且恢复/读取合同已验收，才逐项释放旧正文。保持因子面板、参数、来源统计与原验收身份。
 4. 剩余53个episode先验证恢复映射、归档配方和实际benchmark消费者，迁移凭证不得改写旧清理回执。
 5. 对仍被原订单清理任务使用的对象，等待其任务闭合；不能同步修改其被校验文件。
+
+### 已封存校准的成功进度到期
+
+`retire_completed_calibration_progress.py` 在四路IO预核验中完整绑定所有601日的进度、数值day pack、F40来源与调度manifest。逐股启动/完成集合必须一致，且与已验收日总结的有效股票数相符；未知事件、异常或失败、重复/缺失终态均停止。保留日总结、输入和日回执、数值包、来源清单、调度manifest及空失败记录，前后完整SHA核验。只到期中间执行详情，参数归约和普通已完成日复用的输入保持原字节。
+
+该进度文件不被 `_validate_completed_day`、冻结参数归约或F40 stage复用入口读取。校准逐股audit仍参与stage恢复正文SHA，单独保护。删除前prepared回执和事后验收凭证写持久文件系统并fsync；默认通用删除保护不变。
 
 ## Task 4: 新候选与交付
 
