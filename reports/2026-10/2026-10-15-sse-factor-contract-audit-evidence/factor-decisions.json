@@ -20,7 +20,7 @@
   ],
   "input_sha256": {
     "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml": "47218f858d1f67121177aefbd56b74a7979203369434dbc914f4afdb4a182058",
-    "因子/algobench/src/algobench/formal_scorers.py": "3011fa41580b945db1abc906d6411d4b2d1fa030f7227d506b524c1606a760e9",
+    "因子/algobench/src/algobench/formal_scorers.py": "8d903c42f375a7cc0097e231d4215f701f1c91040218586674f2bcb886b60f82",
     "因子/algobench/src/algobench/formal_aggregation.py": "84dae37da48f7b2fbce24888a42dd9cfbcb229deef9000f2d4266c696eb49224",
     "因子/algobench/src/algobench/cancel_phase_factors.py": "cd2be62be6a18ddd16fabc490d5c2389883a7aa025e9c617dd2c3ff093b5d1e4",
     "因子/algobench/src/algobench/depth_match_registry.py": "56121ec0b076d2e68e4b7903bccbf7939a4c3b59ad4a994a050416467dc2a964",

@@ -3006,7 +3006,7 @@ def _build_response_observations(
             continue
         action = actions.iloc[position]
         action_ts = pd.Timestamp(action["ts"])
-        latency = (action_ts - pd.Timestamp(impact.shock_ts)).total_seconds()
+        latency = (action_ts - pd.Timestamp(impact.shock_ts)).value / 1_000_000_000.0
         if latency < 0.0:
             continue
         for strength_column, direction, response_kind in RESPONSE_STRENGTH_RULES:

@@ -18,12 +18,22 @@ from algobench.formal_pairing import build_pair_candidates
 
 from _formal_pairing_reference import (
     REFERENCE_COLUMNS,
-    reference_build_pair_candidates,
+    reference_build_pair_candidates as _frozen_reference_build_pair_candidates,
 )
 
 
 DAY = "2024-01-02"
 RAW_UNITS_PER_TICK = 100
+
+
+def reference_build_pair_candidates(*args, **kwargs):
+    """Use frozen candidate identities with source-precision clock distances."""
+    frame = _frozen_reference_build_pair_candidates(*args, **kwargs)
+    frame["abs_delta_t_seconds"] = (
+        pd.to_datetime(frame["replacement_submit_ts"])
+        - pd.to_datetime(frame["cancel_ts"])
+    ).dt.total_seconds().abs()
+    return frame
 
 
 def _ts(offset_ms: int) -> pd.Timestamp:

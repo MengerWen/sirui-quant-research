@@ -506,7 +506,7 @@ def build_aggressive_clusters(
                     (
                         pd.Timestamp(node["aggressive_first_ts"])
                         - pd.Timestamp(previous["aggressive_first_ts"])
-                    ).total_seconds(),
+                    ).value / 1_000_000_000.0,
                     0.0,
                 )
                 events = max(
@@ -559,7 +559,7 @@ def build_aggressive_clusters(
                 (
                     pd.Timestamp(group[position]["aggressive_first_ts"])
                     - pd.Timestamp(group[position - 1]["aggressive_first_ts"])
-                ).total_seconds(),
+                ).value / 1_000_000_000.0,
                 0.0,
             )
             for position in range(1, len(group))
