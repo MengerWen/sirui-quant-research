@@ -477,13 +477,13 @@
       3435,
       2871431302
     ],
-    "scheduler_progress_jsonl": [
-      1095,
-      4415283405
-    ],
     "raw_old256_panel": [
       273,
       2315057353
+    ],
+    "scheduler_jsonl_all": [
+      1095,
+      4415283405
     ]
   },
   "source_artifact_categories": {
@@ -582,6 +582,20 @@
     "old256/telemetry.json": [
       272,
       30136569
+    ]
+  },
+  "raw_run_scheduler_jsonl_breakdown": {
+    "failure": [
+      274,
+      0
+    ],
+    "other_manifest": [
+      547,
+      1139233070
+    ],
+    "progress": [
+      274,
+      3276050335
     ]
   }
 }

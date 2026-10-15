@@ -1,7 +1,7 @@
 {
   "report": {
     "path": "2026-10-15-wangly-retention-review.md",
-    "sha256": "052bc3e5efebf69fe53b0aeb24c3b9c55705ef875ea46087152d1100eaf0b88e"
+    "sha256": "9e02cf53f9278c98e675fb07470e5032732a1d2f8d53ed7f6dd08358398f66a5"
   },
   "files": [
     {
@@ -31,8 +31,8 @@
     },
     {
       "path": "inventory-accounting.json",
-      "bytes": 13474,
-      "sha256": "6dc47ec405ed55d5653534555771b75f1d1a1ce9801d13a8f568f899edabb04c"
+      "bytes": 13669,
+      "sha256": "8272bebe75808db1e2600dd25b49cafadfb3b73ec61562ef56383050d5fa6542"
     },
     {
       "path": "mechanical-retention-summary.json",
