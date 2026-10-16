@@ -267,11 +267,17 @@ class ModelSources:
                 staging_root=hot / "order-audit-readback" / day if store.publisher else None)
         if not hasattr(self, "order_audit_futures"):
             self.order_audit_futures = {}
+        if not hasattr(self, "validated_day_manifests"):
+            self.validated_day_manifests = {}
+        def validated_manifest(record, manifest):
+            if manifest["date"] != day or (day, attempt) in self.validated_day_manifests:
+                raise SourceFailure("validated day manifest ownership differs or is duplicated")
+            self.validated_day_manifests[(day, attempt)] = (record, manifest)
         try:
             with ThreadPoolExecutor(max_workers=1) as audit_pool:
                 try:
                     old_runner.main(argv, scheduler_factory=scheduler_factory, day_finalizer=finalize_auxiliary,
-                        day_manifest_ready=start_order_audit)
+                        day_manifest_ready=start_order_audit, day_manifest_validated=validated_manifest)
                 except Exception as runner_error:
                     for future in audits.values():
                         try:
@@ -285,6 +291,7 @@ class ModelSources:
                 return self.publish_shared_day(day, attempt, store, auxiliary, root, hot)
         finally:
             self.order_audit_futures.pop((day, attempt), None)
+            self.validated_day_manifests.pop((day, attempt), None)
 
     def publish_shared_day(self, day, attempt, store, auxiliary, root, hot):
         if not hasattr(self, "pending_auxiliary"):
@@ -332,13 +339,15 @@ class ModelSources:
     def publish_accepted_old(self, day, attempt, store, root, hot):
         from build_open5m_raw_bank_acceptance import build as accept_old
         scheduler = self.resources["scheduler"]
-        completed_audits = {date: _order_audit_result(future) for date, future in
-            getattr(self, "order_audit_futures", {}).get((day, attempt), {}).items()}
+        audit_futures = getattr(self, "order_audit_futures", {}).get((day, attempt), {})
+        completed_audits = lambda date: _order_audit_result(audit_futures[date]) if date in audit_futures else None
+        readback = getattr(self, "validated_day_manifests", {}).get((day, attempt))
         acceptance = accept_old(root, active_scope_resources=observe_scope_resources(),
             audit_workers=self.resources.get("order_audit_workers", min(4, scheduler["compute_workers"])),
             object_publication=store.publisher,
             audit_staging_root=hot / "order-audit-readback" if store.publisher else None,
-            completed_order_audits=completed_audits)
+            completed_order_audits=completed_audits,
+            completed_day_manifests={day: readback} if readback is not None else None)
         if not acceptance["passed"] or len(acceptance["factor_files"]) != 1:
             raise SourceFailure("old256 source failed complete scientific acceptance")
         columns = list(source_columns(self.manifest, "old"))

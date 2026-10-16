@@ -355,6 +355,8 @@ def run(args):
             files.append({"path": str(path), "rows": len(frame), "columns": len(registry.factor_ids),
                 "sha256": digest, "finite_values": int(np.isfinite(values).sum())})
             validate_factor_statuses((manifest,))
+            if getattr(args, "_day_manifest_validated", None) is not None:
+                args._day_manifest_validated(record, manifest)
         result["f40_matching_references_checked"] = validate_matching_references(args.output_root / "f40_references")
         result["runner_phase_seconds"]["post_compute_validation"] = time.perf_counter()-phase_started
         result.update(passed=True, output_files=files, processed_dates=list(run_result.processed_dates),
@@ -377,7 +379,8 @@ def run(args):
     return 0
 
 
-def main(argv=None, *, scheduler_factory=None, day_finalizer=None, day_manifest_ready=None):
+def main(argv=None, *, scheduler_factory=None, day_finalizer=None, day_manifest_ready=None,
+         day_manifest_validated=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--feature-manifest", type=Path, help="Frozen 328-input manifest selecting the 256 old outputs")
@@ -453,6 +456,7 @@ def main(argv=None, *, scheduler_factory=None, day_finalizer=None, day_manifest_
     args = parser.parse_args(argv)
     args._scheduler_factory, args._day_finalizer = scheduler_factory, day_finalizer
     args._day_manifest_ready = day_manifest_ready
+    args._day_manifest_validated = day_manifest_validated
     if not 0 <= args.f40_candidate_memory_mib <= 1024:
         parser.error("--f40-candidate-memory-mib must be between zero and 1024")
     if args.worker_reclaim_threshold_mib and not args.release_worker_memory:

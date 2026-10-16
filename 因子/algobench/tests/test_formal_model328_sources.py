@@ -472,6 +472,7 @@ def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, m
     monkeypatch.setattr(formal_raw_bank_startup, "raw_bank_scheduler_factory", lambda: Scheduler)
     instance.resources["measured_range_priority_codes_by_date"] = {DAY: ["000001"]}
     audit_started, encoding_started, auxiliary_started = threading.Event(), threading.Event(), threading.Event()
+    acceptance_started = threading.Event()
     audit_result = {"date": DAY, "verified": True}
     runner_error = SourceFailure("raw bank runner failed", runner_failure) if runner_failure else None
     def verify_audit(output_root, manifest, **options):
@@ -481,11 +482,12 @@ def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, m
         assert encoding_started.wait(timeout=10)
         if runner_error is None:
             assert auxiliary_started.wait(timeout=10)
+            assert acceptance_started.wait(timeout=10)
         if audit_error:
             raise ValueError("independent order evidence failed")
         return audit_result
     monkeypatch.setattr("algobench.formal_raw_bank_diagnostics.verify_published_order_audits", verify_audit)
-    def old_main(argv, *, scheduler_factory, day_finalizer, day_manifest_ready):
+    def old_main(argv, *, scheduler_factory, day_finalizer, day_manifest_ready, day_manifest_validated):
         assert argv[argv.index("--range-priority-code") + 1] == "000001"
         settings = module.resource_settings(resources())
         scheduler_factory(settings, telemetry_sink=lambda row: None)
@@ -510,10 +512,14 @@ def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, m
         assert all(item.payload is None for item in released)
         if runner_error is not None:
             raise runner_error
+        day_manifest_validated({"date": DAY, "manifest_reference": {"sha256": "bound"}}, {"date": DAY})
         return 0
     monkeypatch.setattr(runner, "main", old_main)
     def accept(*a, **k):
-        assert k["completed_order_audits"] == {DAY: audit_result}
+        acceptance_started.set()
+        assert k["completed_order_audits"](DAY) == audit_result
+        assert k["completed_day_manifests"] == {DAY: (
+            {"date": DAY, "manifest_reference": {"sha256": "bound"}}, {"date": DAY})}
         return dict(passed=True, factor_files=[dict(path=str(root / "panel.parquet"))])
     monkeypatch.setattr(acceptance, "build", accept)
     def publish(*args):
@@ -542,6 +548,7 @@ def test_old_source_shares_one_stream_with_missing_auxiliary_sources(tmp_path, m
         return
     instance.old(DAY, "first", store)
     assert not instance.order_audit_futures
+    assert not instance.validated_day_manifests
     assert sorted(sealed) == sorted(set(("cancel_buy", "cancel_sell", "depth")) - set(accepted))
     directions = tuple(side for side in ("buy", "sell") if "cancel_" + side not in accepted)
     assert registrations["cancel_directions"].directions == directions

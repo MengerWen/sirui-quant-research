@@ -83,8 +83,20 @@ def panel_invariants(frame, stock_telemetry=None):
     return rows
 
 
-def factor_diagnostics_identity(root, date, record, *, compression=None, object_publication=None, staging_root=None):
-    manifest = resolve_day_manifest(record, object_publication=object_publication, staging_root=staging_root)
+def factor_diagnostics_identity(root, date, record, *, compression=None, object_publication=None, staging_root=None,
+                                verified_readback=None):
+    if verified_readback is None:
+        manifest = resolve_day_manifest(record, object_publication=object_publication, staging_root=staging_root)
+    else:
+        verified_record, manifest = verified_readback
+        reference = record.get("manifest_reference")
+        if (verified_record != record or reference is None or manifest.get("date") != date
+                or record.get("date") != date):
+            raise ValueError("verified day manifest readback reference differs")
+        path = Path(reference["path"])
+        digest = object_publication.readback_sha256(path) if object_publication else file_identity(path)["file_sha256"]
+        if digest != reference["sha256"]:
+            raise ValueError("committed day manifest hash differs from its verified readback")
     path = formal_panel_telemetry_path(root, date, window_token=manifest["factor_window_token"])
     if compression == "gzip":
         path = path.with_suffix(path.suffix + ".gz")
@@ -110,7 +122,7 @@ def factor_diagnostics_identity(root, date, record, *, compression=None, object_
 
 
 def build(root, *, active_scope_resources=None, audit_workers=1, object_publication=None, audit_staging_root=None,
-          completed_order_audits=None):
+          completed_order_audits=None, completed_day_manifests=None):
     root = Path(os.path.abspath(root)) if object_publication else Path(root).resolve()
     read_json = object_publication.read_json if object_publication else lambda path: json.loads(Path(path).read_text())
     identity_file = (lambda path: dict(path=os.path.abspath(path), file_sha256=object_publication.readback_sha256(path))) if object_publication else file_identity
@@ -194,7 +206,7 @@ def build(root, *, active_scope_resources=None, audit_workers=1, object_publicat
             raise ValueError("invalid shard date identity")
         manifest, manifest_identity = factor_diagnostics_identity(root, days[0], manifests[days[0]],
             compression=config.get("day_manifest_compression"), object_publication=object_publication,
-            staging_root=audit_staging_root)
+            staging_root=audit_staging_root, verified_readback=(completed_day_manifests or {}).get(days[0]))
         manifest_files.append(manifest_identity)
         codes = sorted(frame["code"].astype(str).str.zfill(6))
         from algobench.formal_day_buckets import formal_day_bucket_root
@@ -208,7 +220,8 @@ def build(root, *, active_scope_resources=None, audit_workers=1, object_publicat
             bucket_count=manifest["derived_bucket_count"], window_token=manifest["factor_window_token"],
             object_publication=object_publication):
             raise ValueError("raw-bank order attribution or complete F40 matching edges are missing")
-        completed_audit = (completed_order_audits or {}).get(days[0])
+        completed_audit = (completed_order_audits(days[0]) if callable(completed_order_audits)
+                           else (completed_order_audits or {}).get(days[0]))
         order_audits.append(validate_order_audit_verification(root, manifest, completed_audit,
             object_publication=object_publication) if completed_audit is not None else
             verify_published_order_audits(root, manifest, workers=audit_workers,

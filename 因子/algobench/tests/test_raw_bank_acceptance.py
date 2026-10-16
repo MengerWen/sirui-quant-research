@@ -7,6 +7,42 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 from build_open5m_raw_bank_acceptance import guard_acceptance, panel_invariants
 
 
+@pytest.mark.parametrize("object_mode", [False, True])
+def test_verified_manifest_reuses_parsing_and_rechecks_persistent_bytes(tmp_path, monkeypatch, object_mode):
+    import gzip, hashlib, json
+    import build_open5m_raw_bank_acceptance as acceptance
+    from algobench.paths import formal_panel_telemetry_path
+    date = "2025-11-18"
+    value = dict(date=date, factor_window_token="win_0930_0935", status="success")
+    path = formal_panel_telemetry_path(tmp_path, date, window_token=value["factor_window_token"]).with_suffix(".json.gz")
+    payload = gzip.compress(json.dumps(value).encode(), mtime=0)
+    path.parent.mkdir(parents=True)
+    path.write_bytes(payload)
+    record = dict(date=date, manifest_reference=dict(path=str(path),
+        sha256=hashlib.sha256(payload).hexdigest(), compression="gzip"))
+    calls = []
+    class Publisher:
+        def readback_sha256(self, target):
+            assert target == path
+            calls.append(target)
+            return hashlib.sha256(payload).hexdigest()
+    publisher = Publisher() if object_mode else None
+    monkeypatch.setattr(acceptance, "resolve_day_manifest", lambda *a, **k:
+        pytest.fail("verified content must not be parsed twice"))
+    arguments = dict(compression="gzip", object_publication=publisher, verified_readback=(record, value))
+    assert acceptance.factor_diagnostics_identity(tmp_path, date, record, **arguments)[0] is value
+    assert calls == ([path] if object_mode else [])
+    changed = {**record, "manifest_reference": {**record["manifest_reference"], "sha256": "foreign"}}
+    with pytest.raises(ValueError, match="readback reference differs"):
+        acceptance.factor_diagnostics_identity(tmp_path, date, changed, **arguments)
+    with pytest.raises(ValueError, match="readback reference differs"):
+        acceptance.factor_diagnostics_identity(tmp_path, "2025-11-19", record, **arguments)
+    payload += b"corrupt"
+    path.write_bytes(payload)
+    with pytest.raises(ValueError, match="hash differs"):
+        acceptance.factor_diagnostics_identity(tmp_path, date, record, **arguments)
+
+
 @pytest.mark.parametrize("compression", [None, "gzip"])
 def test_acceptance_binds_diagnostics_path_hash_and_launch_compression(tmp_path, compression):
     import gzip
