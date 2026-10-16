@@ -55,7 +55,7 @@ def recovery_summary(codes, columns, reference, v1_records, v2_records):
         exact1 = original[finite].view(np.uint64) == first[finite].view(np.uint64)
         exact2 = original[finite].view(np.uint64) == second[finite].view(np.uint64)
         row = dict(column=column, stock_days=len(codes), paired_finite=int(finite.sum()),
-            normalized_error_sum_v1=float(e1.sum()), normalized_error_sum_v2=float(e2.sum()),
+            normalized_error_sum_v1=float(e1.sum()) if len(e1) else None, normalized_error_sum_v2=float(e2.sum()) if len(e2) else None,
             recovered_fraction=float(1-e2.sum()/e1.sum()) if e1.sum() else None,
             exactly_restored_stock_days=int(np.count_nonzero(~exact1 & exact2)),
             exactness_lost_stock_days=int(np.count_nonzero(exact1 & ~exact2)),
@@ -205,8 +205,11 @@ def main():
             full_day_timing_v2_estimates_seconds=json.dumps(estimates,sort_keys=True),
             full_day_timing_completed_strata_partial_seconds='',full_day_timing_v2_only_partial_seconds='')
         for version, difference in (('v1',first_differences[column]),('v2',full_differences[column])):
+            row[f'{version}_szse_paired_finite_stock_days'] = difference['paired_finite']
             for suffix, field in (('affected_stock_day_fraction','affected_fraction'),('p99','p99'),('maximum','maximum'),('maximum_code','maximum_code'),('missing_changes','missing_changes'),('scale','scale'),('scale_rule','scale_rule'),('difference_stock_days','observations')):
                 row[f'{version}_szse_{suffix}'] = difference[field]
+        if full_differences[column]['paired_finite'] == 0:
+            row['difference_status'] += '；无有限原值配对，p99和最大值留空，仅报告缺失状态变化'
     if len([row for row in table if row['column'] in definitions]) != 270:
         raise ValueError('v4活跃G1列数不同')
     write_csv(args.output/'factor-decisions-v4.csv',table)
