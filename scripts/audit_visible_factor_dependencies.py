@@ -139,6 +139,7 @@ def main():
     parser.add_argument('--mode', choices=('preflight', 'pilot', 'sample', 'difference'), required=True)
     parser.add_argument('--pilot-receipt', type=Path)
     parser.add_argument('--price-reference', type=Path)
+    parser.add_argument('--runtime-cache', type=Path)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if os.environ.get('USER') != 'wenjie' or os.name != 'posix':
@@ -155,6 +156,18 @@ def main():
         return 0 if result['status'] == 'available' else 2
     if args.price_reference is None:
         parser.error('factor audit requires a certified price reference receipt')
+    if args.runtime_cache is None:
+        parser.error('factor audit requires the existing compiled-runtime identity')
+    import importlib.metadata as packages
+    from algobench.event_prestate_accel import NUMBA_EVENT_PRESTATE_AVAILABLE
+    if not NUMBA_EVENT_PRESTATE_AVAILABLE:
+        raise ValueError('G0 depth audit requires the registered Numba runtime')
+    runtime_manifest = json.loads(args.runtime_cache.read_text())
+    required_packages = ('numpy', 'pandas', 'pyarrow', 'numba', 'llvmlite')
+    runtime_versions = {name: packages.version(name) for name in required_packages}
+    registered_versions = {item['package']: item['version'] for item in runtime_manifest['packages']}
+    if any(runtime_versions[name] != registered_versions[name] for name in required_packages):
+        raise ValueError('compiled runtime versions differ from registered cache')
     price_receipt = json.loads(args.price_reference.read_text())
     if price_receipt['date'] != DAY or price_receipt['status'] != 'passed':
         raise ValueError('daily price reference has not passed existing-price checks')
@@ -173,6 +186,7 @@ def main():
         'engine': '因子/algobench/src/algobench/formal_engine.py',
         'reduction': '因子/algobench/src/algobench/formal_proxy_bank.py'}.items()}
     fingerprint['price_reference_receipt'] = sha(args.price_reference)
+    fingerprint['runtime_cache'] = sha(args.runtime_cache)
     prior = None
     if MODE != 'pilot':
         if args.pilot_receipt is None:
@@ -194,6 +208,19 @@ def main():
     metadata = universe(DAY, 'XSHE').set_index('code').join(
         price_metadata[['prev_close','limit_down','limit_up','band_status']], how='left')
     METADATA = metadata.to_dict('index')
+    risk_exceptions = []
+    for item in price_receipt['ratio_exceptions']:
+        code = item['code']
+        daily_st = METADATA.get(code, {}).get('is_st')
+        daily_st = None if pd.isna(daily_st) else bool(daily_st)
+        matching = []
+        for percent in (5, 10, 20):
+            from algobench.sse_original_order_rules import half_up_ratio
+            previous = int(round(price_metadata.at[code, 'prev_close']*100))
+            if (half_up_ratio(previous,100-percent),half_up_ratio(previous,100+percent)) == (item['actual_down_tick'],item['actual_up_tick']):
+                matching.append(percent)
+        risk_exceptions.append(dict(item, cached_daily_is_st=daily_st, actual_matching_percent=matching,
+            explanation='instrument special_type does not establish the effective daily risk status; retain verified daily_bar bounds'))
     CONFIG = cfg()
     window = load_formal_evaluation_specs(ROOT / '因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml').factor_windows['open5m_v1']
     gate = load_frozen_gate_bundle(PARAMETERS, window_spec=window)
@@ -235,9 +262,9 @@ def main():
     failures = [r for r in records if r['status'] != 'complete']
     mismatches = sorted(set().union(*(set(r['comparison']['mismatched_columns']) for r in complete if r['comparison'])))
     single_scenario_seconds = sum(r['wall_seconds'] - sum(r['scenario_seconds'][1:]) for r in complete)
-    estimate = read_seconds + single_scenario_seconds / max(len(complete), 1) * len(available) / 16
+    estimate = read_seconds + single_scenario_seconds / len(complete) * len(available) / 16 if complete else None
     status = ('stopped_P_dependence' if len(mismatches) > .1 * len(COLUMNS) else
-              'stopped_one_hour' if estimate > 3600 else 'incomplete' if failures else 'passed')
+              'stopped_one_hour' if estimate is not None and estimate > 3600 else 'incomplete' if failures else 'passed')
     metrics = []
     selected_codes = [r['code'] for r in complete]
     values = pd.DataFrame([r['values'] for r in complete], index=selected_codes)
@@ -252,7 +279,9 @@ def main():
         parameters=dict(path=str(PARAMETERS), sha256=sha(PARAMETERS)), new_queries=0, sources=sources,
         price_reference=dict(path=str(args.price_reference), sha256=sha(args.price_reference),
             statuses=price_metadata.band_status.value_counts().to_dict(),
-            excluded_codes=sorted(set(INDICES['order'])-price_qualified)),
+            excluded_codes=sorted(set(INDICES['order'])-price_qualified), risk_exceptions=risk_exceptions),
+        runtime=dict(path=str(args.runtime_cache), sha256=sha(args.runtime_cache), packages=runtime_versions,
+                     numeric_replay_available=NUMBA_EVENT_PRESTATE_AVAILABLE),
         reference_sources=reference_sources, columns=list(COLUMNS), candidate_count=len(COLUMNS),
         static_group_counts=groups.value_counts().to_dict(), mismatched_columns=mismatches,
         failures=failures, records=records, metrics=metrics, requested_stock_days=len(codes),
