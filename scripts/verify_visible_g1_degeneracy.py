@@ -22,6 +22,9 @@ from algobench.visible_order_flow import szse_visible_tables
 from algobench.visible_candidate_policy import VisibleCandidatePolicy
 from algobench.sse_visible_definitions import visible_union_inventory
 from algobench.historical_baselines import load_hist_baseline_bundle
+from algobench.depth_match_panel import project_depth_match_events
+from algobench.depth_match_factors import aggregate_depth_match
+from algobench.visible_depth_match import visible_depth_values
 
 
 def synthetic_tables():
@@ -114,8 +117,15 @@ def main():
         changed_events = events_from_tables(policy.replay_order(visible.order), visible.trade, visible.cancel, cfg,
             continuous_only=False, passthrough_vendor_side=True)
         changed = baseline_engine.run_stock_day(changed_events, date=DAY, code='000001', historical_baselines=baselines)
+    original_depth, _ = aggregate_depth_match(project_depth_match_events(events))
+    changed_depth, _ = visible_depth_values(changed_events, visible)
+    for column, value in changed_depth.items():
+        original.row[column] = original_depth[column]
+        changed.row[column] = value
     reference = pd.read_csv(ROOT/'reports/2026-10/2026-10-16-sse-visible-g1-v2-definitions.csv')
     columns = [c for c in reference.column if c in original.row]
+    if len(columns) != 270:
+        raise ValueError('degeneracy inventory must include all 270 active G1 columns')
     mismatches = [c for c in columns if bit_differences(original.row[c], changed.row[c])]
     # Capture the unaggregated 57 member arrays in a separate existing engine mode.
     members = [name for item in visible_union_inventory().values() for name in item['G1_visible']]
