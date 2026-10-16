@@ -1,0 +1,80 @@
+[
+  {
+    "code": "000750",
+    "member_fingerprints": true,
+    "column_sha256": true,
+    "counts": true
+  },
+  {
+    "code": "001207",
+    "member_fingerprints": true,
+    "column_sha256": true,
+    "counts": true
+  },
+  {
+    "code": "001216",
+    "member_fingerprints": true,
+    "column_sha256": true,
+    "counts": true
+  },
+  {
+    "code": "001255",
+    "member_fingerprints": true,
+    "column_sha256": true,
+    "counts": true
+  },
+  {
+    "code": "002001",
+    "member_fingerprints": true,
+    "column_sha256": true,
+    "counts": true
+  },
+  {
+    "code": "002030",
+    "member_fingerprints": true,
+    "column_sha256": true,
+    "counts": true
+  },
+  {
+    "code": "002162",
+    "member_fingerprints": true,
+    "column_sha256": true,
+    "counts": true
+  },
+  {
+    "code": "002712",
+    "member_fingerprints": true,
+    "column_sha256": true,
+    "counts": true
+  },
+  {
+    "code": "300378",
+    "member_fingerprints": true,
+    "column_sha256": true,
+    "counts": true
+  },
+  {
+    "code": "300457",
+    "member_fingerprints": true,
+    "column_sha256": true,
+    "counts": true
+  },
+  {
+    "code": "300577",
+    "member_fingerprints": true,
+    "column_sha256": true,
+    "counts": true
+  },
+  {
+    "code": "301276",
+    "member_fingerprints": true,
+    "column_sha256": true,
+    "counts": true
+  },
+  {
+    "code": "301630",
+    "member_fingerprints": true,
+    "column_sha256": true,
+    "counts": true
+  }
+]

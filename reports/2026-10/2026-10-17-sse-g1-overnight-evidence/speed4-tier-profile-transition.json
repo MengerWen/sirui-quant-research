@@ -1,0 +1,11 @@
+{
+  "pid": 180016,
+  "cmd": "/usr/bin/python3.14 -S scripts/benchmark_visible_g1.py --workers 4 --price-reference /home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/price-reference.json --sample /home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/G0-sample.json.gz --runtime-cache /tmp/wenjie-sse-sequence-audit-deps/runtime_cache.json --output /home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-overnight-20261017/speed4-tier.json.gz ",
+  "cgroup": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-g1-speed4-tier-acc86ca9.scope",
+  "reason": "transition to per-member profiling after long opaque reference store execution",
+  "resources": {
+    "memory.current": "12545847296\n",
+    "memory.peak": "16589824000\n",
+    "cpu.stat": "usage_usec 746278465\nuser_usec 596419929\nsystem_usec 149858535\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 7030\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n"
+  }
+}
