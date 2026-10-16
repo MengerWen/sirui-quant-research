@@ -52,6 +52,10 @@ def matching_input(frame, expected):
 
 def compare_row(row, reference, columns):
     """分别比较有限值位模式和缺失状态，不用相关系数替代误差。"""
+    if isinstance(row, pd.DataFrame):
+        if len(row) != 1:
+            raise ValueError("单股票日结果必须只有一行")
+        row = row.iloc[0]
     a = reference.loc[columns].to_numpy(dtype=float)
     b = np.asarray([row[c] for c in columns], dtype=float)
     finite_a, finite_b = np.isfinite(a), np.isfinite(b)
