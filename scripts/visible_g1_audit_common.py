@@ -82,11 +82,12 @@ def vector_hash(values, dtype='<f8'):
     return hashlib.sha256(a.tobytes()).hexdigest()
 
 
-def evaluate(code, variant, *, profile=False, scenario=None, audit_truth=False):
+def evaluate(code, variant, *, profile=False, scenario=None, audit_truth=False, tables_override=None):
     """只持久化逐订单数组的SHA；完整正式归约仍由原函数执行。"""
     import algobench.formal_engine as module
     started,cpu=time.perf_counter(),time.process_time()
-    raw=[B.TABLES[t].iloc[B.INDICES[t].get(code,[])] for t in ('order','trade','cancel')]
+    raw=([B.TABLES[t].iloc[B.INDICES[t].get(code,[])] for t in ('order','trade','cancel')]
+         if tables_override is None else tables_override)
     phases={}
     policy=None
     endpoints=None
