@@ -4,10 +4,12 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 import hashlib
+import io
 import json
 import multiprocessing
 import os
 from pathlib import Path
+import subprocess
 import time
 
 import numpy as np
@@ -95,16 +97,28 @@ def stock_worker(payload):
                 cpu_seconds=time.process_time() - cpu)
 
 
+def registered_first_stage(source, expected, cache):
+    """POSIX不可读时从已授权对象入口读入内存，不生成重复的大文件。"""
+    for candidate in (cache, source):
+        try:
+            if candidate.stat().st_size == expected['bytes'] and sha(candidate) == expected['sha256']:
+                return pd.read_parquet(candidate), dict(path=str(candidate), method='verified_file')
+        except (FileNotFoundError, PermissionError):
+            pass
+    relative = source.relative_to('/home/wenjie/hdd-store')
+    raw = subprocess.run(['mc', 'cat', 'quota/wenjie/' + relative.as_posix()],
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=120).stdout
+    if len(raw) != expected['bytes'] or hashlib.sha256(raw).hexdigest() != expected['sha256']:
+        raise ValueError('registered first-appearance bytes differ')
+    return pd.read_parquet(io.BytesIO(raw)), dict(path=str(source), method='verified_object_memory')
+
+
 def all_security_cancel_only(day, root=SOURCE):
     """复核原604身份的全证券范围；不查询、不导出订单身份明细。"""
     registry = {f['path']: f for f in json.loads((root / 'storage.json').read_text())['files']}
     source = root / 'order-ids' / day / 'first-appearance.parquet'
     expected = registry[str(source)]
-    candidates = [HOT / 'order-ids' / day / source.name, source]
-    baseline_path = next((p for p in candidates if p.exists() and sha(p) == expected['sha256']), None)
-    if baseline_path is None:
-        raise ValueError('verified first-appearance evidence unavailable; no implicit recovery')
-    baseline = pd.read_parquet(baseline_path)
+    baseline, source_receipt = registered_first_stage(source, expected, HOT / 'order-ids' / day / source.name)
     narrow = HOT / 'cancel-ids' / day / 'raw'
     cancel = load_raw(narrow, 'cancel', columns=('seq', 'channel_no', 'code', 'data_time', 'order_id'))
     baseline['code'] = baseline.code.astype(str).str.split('.').str[0]
@@ -116,7 +130,7 @@ def all_security_cancel_only(day, root=SOURCE):
     first['time_band'] = pd.to_datetime(first.data_time).dt.floor('30s').dt.strftime('%H:%M:%S')
     stock = first.code.str[:3].isin(('600', '601', '603', '605', '688', '689'))
     identity = hashlib.sha256(first[KEY + ['seq']].to_csv(index=False).encode()).hexdigest()
-    return dict(baseline_path=str(baseline_path), baseline_sha256=expected['sha256'],
+    return dict(baseline_source=source_receipt, baseline_sha256=expected['sha256'],
         baseline_identities=len(baseline), cancel_only_identities=len(first),
         cancel_only_messages=len(missing), stock_cancel_only_identities=int(stock.sum()),
         other_security_cancel_only_identities=int((~stock).sum()), identity_sha256=identity,

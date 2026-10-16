@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import audit_sse_automatic_cancels as audit
 from audit_sse_automatic_cancels import audit_stock
 
 
@@ -76,3 +77,19 @@ def test_exclusive_cutoff_and_identity_contract():
     triple[2]['channel_no'] = 2
     with pytest.raises(ValueError, match='one security'):
         audit_stock(*triple, DAY)
+
+
+def test_registered_object_read_is_verified_in_memory(monkeypatch, tmp_path):
+    import hashlib
+    from types import SimpleNamespace
+    payload = pd.DataFrame({'order_id': [10]}).to_parquet(index=False)
+    expected = dict(bytes=len(payload), sha256=hashlib.sha256(payload).hexdigest())
+    monkeypatch.setattr(audit.subprocess, 'run', lambda *a, **kw: SimpleNamespace(stdout=payload))
+    frame, receipt = audit.registered_first_stage(Path('/home/wenjie/hdd-store/outputs/example.parquet'),
+                                                  expected, tmp_path / 'missing')
+    assert frame.order_id.tolist() == [10]
+    assert receipt['method'] == 'verified_object_memory'
+    expected['sha256'] = '0' * 64
+    with pytest.raises(ValueError, match='bytes differ'):
+        audit.registered_first_stage(Path('/home/wenjie/hdd-store/outputs/example.parquet'),
+                                     expected, tmp_path / 'missing')
