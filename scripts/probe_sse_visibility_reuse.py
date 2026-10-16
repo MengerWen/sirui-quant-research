@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -29,6 +30,14 @@ from algobench.historical_baselines import load_hist_baseline_bundle
 DAY = "2026-06-30"
 LEGACY = Path("/home/wenjie/hdd-store/outputs/sirui/old-factor-sse-visibility-20261007")
 PARAMETERS = Path("/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-b086eab-r19/runtime_parameters.json")
+
+
+class MatchingReferences(dict):
+    """已有重股票引用不匹配时明确失败，避免转入昂贵的隐式重算。"""
+    def get(self, key, default=None):
+        if self and key not in self:
+            raise ValueError(f"F40 matching input identity differs: requested={key}, expected={list(self)}")
+        return super().get(key, default)
 
 
 def matching_input(frame, expected):
@@ -66,6 +75,23 @@ def compare_row(row, reference, columns):
     return dict(all_equal=bool(equal.all()), mismatched_columns=[c for c, ok in zip(columns, equal) if not ok],
                 missing_changes=int(np.sum(finite_a != finite_b)),
                 max_absolute_error=float(np.max(np.abs(a[both]-b[both]))) if both.any() else None)
+
+
+def matching_resources(root, code):
+    """按已签收引用只读复用匹配边，实际消费时还会校验完整输入身份。"""
+    stock = f"{DAY}/{code}"
+    name = hashlib.sha256(stock.encode()).hexdigest()
+    reference = root / "f40_references" / name[:2] / f"{name}.json"
+    entries, receipt = MatchingReferences(), None
+    if reference.exists():
+        value = json.loads(reference.read_text())
+        if value["schema_version"] != "f40-exact-matching-edges-v1" or value["stock"] != stock:
+            raise ValueError("F40 引用身份不符")
+        if sha(value["receipt"]) != value["receipt_sha256"]:
+            raise ValueError("F40 匹配签收哈希不符")
+        entries[value["key"]] = value["receipt"]
+        receipt = dict(reference=str(reference), reference_sha256=sha(reference), **value)
+    return F40Execution(stock=stock, cache_entries=entries), receipt
 
 
 def main():
@@ -131,7 +157,8 @@ def main():
                         gate.gate.limit_price_gate_ticks, gate.gate.response_lookback_seconds, gate.bundle_sha256)
                     baselines = load_hist_baseline_bundle(engine.config.output_root, date=DAY, code=code,
                         window_spec=window, required_kinds=engine.historical_baseline_kinds)
-                    with f40_execution(F40Execution()), pair_batch_execution(PairBatchExecution()):
+                    resources, f40_receipt = matching_resources(LEGACY / f"{variant}-{DAY}", code)
+                    with f40_execution(resources), pair_batch_execution(PairBatchExecution()):
                         result = engine.run_stock_day(events, date=DAY, code=code, historical_baselines=baselines)
                     reference = panels[variant].loc[code]
                     numeric = [c for c in panels[variant].columns if c in result.row
@@ -139,7 +166,10 @@ def main():
                     row_comparison = compare_row(result.row, reference, numeric)
                 record["variants"][variant] = dict(event_identity_equal=event_equal, event_identity=event_identity,
                     expected_event_identity=evidence[variant][code]["factor_events"], row_comparison=row_comparison,
+                    matching_reference=f40_receipt if event_equal else None,
                     mask_stats=stats, wall_seconds=time.perf_counter()-begin)
+                print(json.dumps(dict(code=code, variant=variant, event_identity_equal=event_equal,
+                    row_comparison=row_comparison, wall_seconds=time.perf_counter()-begin)), flush=True)
         records.append(record)
     ok = all(all(v["matched"] for v in r["input"].values()) and len(r["variants"]) == 2
              and all(v["event_identity_equal"] and v["row_comparison"]["all_equal"] for v in r["variants"].values())
