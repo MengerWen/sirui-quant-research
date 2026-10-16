@@ -1,0 +1,155 @@
+{
+  "schema": "sse-visible-g1-v4-delivery-inventory-v2",
+  "status": "stopped_one_hour",
+  "hash_basis": "Git index canonical bytes; normalized text line endings, compressed binary bytes unchanged",
+  "pre_delivery_head": "f5ee25650751f32858664d2ce0a37bd751ced67b",
+  "business_revision": "ef5ae7fe04cee1418aa4bac879df0572023858dd",
+  "counts": {
+    "total_columns": 356,
+    "G0_unchanged": 80,
+    "G1_active": 270,
+    "disabled": 6,
+    "member_degeneracy_passed": 57,
+    "column_degeneracy_passed": 266,
+    "depth_linux_tests_passed": 4,
+    "completed_dual_version_timing_stock_days": 13
+  },
+  "uncompleted": [
+    "270-column joint degeneracy",
+    "per-member three-valued coverage and stock-day counts",
+    "50-stock 270-column perturbation",
+    "per-member truth check and unknown fraction",
+    "full-market v1/v2 definition differences and recovery",
+    "Z/R/A source attribution"
+  ],
+  "full_day_timing_partial_sum_seconds": 12832.102627130924,
+  "v2_timing_partial_sum_seconds": 6926.921524603269,
+  "new_queries": 0,
+  "artifacts": [
+    {
+      "path": "PLAN/2026-10-16-sse-visible-g1-three-valued.md",
+      "bytes": 10227,
+      "sha256": "8792a8200d0421c2da260260ff7af1cff65414ca4bf1041b5b45c7e8bb55d0c3"
+    },
+    {
+      "path": "decisions/2026-10-16-sse-visible-order-factor-contract.md",
+      "bytes": 6002,
+      "sha256": "f7ee25ce5bb0eb4a08a4aebd836a6a90422630ec965cca54f2c705ee91d08053"
+    },
+    {
+      "path": "decisions/2026-10-16-sse-visible-three-valued-g1.md",
+      "bytes": 4170,
+      "sha256": "fe2b4e11003fa63044d9a26e3e8c3ba4ec42d6f4ef7d3eb16640fac6c7f97b03"
+    },
+    {
+      "path": "reports/2026-10/2026-10-16-sse-factor-decisions-v4.csv",
+      "bytes": 424560,
+      "sha256": "88d0c32f328a29fa4066369f768861efb5be474e7e4cf834f5ed39a5249813c3"
+    },
+    {
+      "path": "reports/2026-10/2026-10-16-sse-visible-g1-v2.md",
+      "bytes": 8284,
+      "sha256": "0419ef70c6c89b0e4a9a37510f7ec34d865da6fa27a93d6555c6cb9d89abaa45"
+    },
+    {
+      "path": "reports/2026-10/2026-10-17-sse-g1-mode-fix-evidence/cleanup-preflight.json",
+      "bytes": 787,
+      "sha256": "8f0e24df77cbad05800866aff541bcf4722e6e365352b6273cbc1cda15fa651c"
+    },
+    {
+      "path": "reports/2026-10/2026-10-17-sse-g1-mode-fix-evidence/cleanup.json",
+      "bytes": 841,
+      "sha256": "4aa88012829fedb07bf730fdea570f4f1521e143144610e84db557a24e4b6f2b"
+    },
+    {
+      "path": "reports/2026-10/2026-10-17-sse-g1-mode-fix-evidence/degeneracy-b-20261017.guard.json",
+      "bytes": 6273,
+      "sha256": "0377ffcaf2e985cd655a746467467271c403064af22d368d5655c5645e16dd36"
+    },
+    {
+      "path": "reports/2026-10/2026-10-17-sse-g1-mode-fix-evidence/degeneracy-b-20261017.json.gz",
+      "bytes": 3439,
+      "sha256": "33e1a200e72b917ce5219f005e4cdb42ddeeb4638a9cd85968b11e343f1ff488"
+    },
+    {
+      "path": "reports/2026-10/2026-10-17-sse-g1-mode-fix-evidence/depth-tests-20261017.guard.json",
+      "bytes": 6625,
+      "sha256": "e1385e3803437d691d107d547b48b4c1c60e81a4ee8253f26ce2f4cb09fb05e4"
+    },
+    {
+      "path": "reports/2026-10/2026-10-17-sse-g1-mode-fix-evidence/depth-tests-20261017.xml.gz",
+      "bytes": 595,
+      "sha256": "62cdbaf4ecf1bce479a758b8eb3a52d357b9241d316271a88f88aecebd221366"
+    },
+    {
+      "path": "reports/2026-10/2026-10-17-sse-g1-mode-fix-evidence/engine-base-20261017.guard.json",
+      "bytes": 6541,
+      "sha256": "c6055cb95bf2152fce7e270d3132377f35603e8f97596df2791749da3d824883"
+    },
+    {
+      "path": "reports/2026-10/2026-10-17-sse-g1-mode-fix-evidence/engine-base-20261017.xml.gz",
+      "bytes": 2921,
+      "sha256": "36e7c6b96cae12c376c51465fe1644c580a86d01e9fcff3cdd65aa58a2d1661d"
+    },
+    {
+      "path": "reports/2026-10/2026-10-17-sse-g1-mode-fix-evidence/frozen-files.json",
+      "bytes": 953,
+      "sha256": "86192bc1b94341e60d31425371d7f61ab64995090e450a417072c0049750e747"
+    },
+    {
+      "path": "reports/2026-10/2026-10-17-sse-g1-mode-fix-evidence/linux-comparison.json",
+      "bytes": 1771,
+      "sha256": "3d70f968c9b387de9e34fe37bb8384c6b2e5fa3a842e3e830ff2ba1c91385d73"
+    },
+    {
+      "path": "reports/2026-10/2026-10-17-sse-g1-mode-fix-evidence/mode-tests-b-20261017.guard.json",
+      "bytes": 7308,
+      "sha256": "d2263322160bc7cca77792fd7c9b78b4a01f54a4c17cb524a8e9cb3eeb9340b3"
+    },
+    {
+      "path": "reports/2026-10/2026-10-17-sse-g1-mode-fix-evidence/mode-tests-b-20261017.xml.gz",
+      "bytes": 4160,
+      "sha256": "7127aadaeb891f3216d52751a78d5febce02b18db56c4c7e77191c1a37306730"
+    },
+    {
+      "path": "reports/2026-10/2026-10-17-sse-g1-mode-fix-evidence/pilot-20261017.guard.json",
+      "bytes": 5216,
+      "sha256": "bcb856da7e7e1c558ea998e27912954f0e276000cc3e34369a2b9596f9921d1a"
+    },
+    {
+      "path": "reports/2026-10/2026-10-17-sse-g1-mode-fix-evidence/pilot-20261017.log.gz",
+      "bytes": 1864,
+      "sha256": "71ac246d336ba3ed83c3fc3dbd2b88d650d8ce791b2c593c702f42388103f45d"
+    },
+    {
+      "path": "reports/2026-10/2026-10-17-sse-g1-mode-fix-evidence/scope-stop.json",
+      "bytes": 1200,
+      "sha256": "658f5b7fed72466ddc566a68b5c189f4e9e150ec5ce2427533a56fb6a19cc2e6"
+    },
+    {
+      "path": "reports/2026-10/2026-10-17-sse-g1-mode-fix-evidence/server-storage.json",
+      "bytes": 10514,
+      "sha256": "b4993d130ac58983610d5a545639e441afdc912bbba01c4557d973fa76910169"
+    },
+    {
+      "path": "reports/2026-10/2026-10-17-sse-g1-mode-fix-evidence/speed-gate.json",
+      "bytes": 10217,
+      "sha256": "9e6df851c58e40bc6335eb988f7618ea272d413f3948aa7d7abf3e98e3bb6445"
+    },
+    {
+      "path": "reports/2026-10/2026-10-17-sse-g1-mode-fix-evidence/windows-comparison.json",
+      "bytes": 2545,
+      "sha256": "cb72e7bd4046ea712a6193c1d3cd5f6cb575a0679dd91d95f0c631c1d61e64d3"
+    },
+    {
+      "path": "reports/2026-10/2026-10-17-sse-g1-mode-fix-evidence/windows-tests.xml.gz",
+      "bytes": 3568,
+      "sha256": "d6310b7cd17e326880cce013ec9d3ba8aa1d7627b2da519a71a501c1b1ea27f9"
+    },
+    {
+      "path": "scripts/summarize_visible_g1_timing.py",
+      "bytes": 3988,
+      "sha256": "516a0685e558f35233ea6eece1a830300ae98b18583ab619f300734612f0ca30"
+    }
+  ]
+}

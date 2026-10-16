@@ -1,0 +1,30 @@
+{
+  "deleted": [
+    {
+      "path": "/tmp/wenjie-g1-engine-base-20261017",
+      "logical_bytes": 1563334,
+      "allocated_bytes": 1597440,
+      "files": 11,
+      "filesystem": "tmpfs; counts against memory, not ext4 quota",
+      "missing_confirmed": true
+    },
+    {
+      "path": "/tmp/wenjie-g1-mode-tests-b-20261017",
+      "logical_bytes": 1563332,
+      "allocated_bytes": 1597440,
+      "files": 11,
+      "filesystem": "tmpfs; counts against memory, not ext4 quota",
+      "missing_confirmed": true
+    },
+    {
+      "path": "/tmp/wenjie-g1-depth-tests-20261017",
+      "logical_bytes": 0,
+      "allocated_bytes": 0,
+      "files": 0,
+      "filesystem": "tmpfs; counts against memory, not ext4 quota",
+      "missing_confirmed": true
+    }
+  ],
+  "reference_pids": [],
+  "protected_inputs_and_shared_runtime": "untouched"
+}

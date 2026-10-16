@@ -1,0 +1,215 @@
+{
+  "result_files": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/candidate-tests.guard.json",
+      "bytes": 167,
+      "sha256": "9cc5331370063931383a9d74e72d1b8a27a1185c32211f5e54fb45613ab119b0"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/candidate-tests.log",
+      "bytes": 650,
+      "sha256": "ba75a92df87023286b3e5c6167eeff45e795242ebd23f8975f79edf9145d4f02"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/candidate-tests.xml",
+      "bytes": 5470,
+      "sha256": "dbe457718670ba1b9fdc288f0c5ab153348e38baaf5da9cddd79c4a76dad4731"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/degeneracy-20261017.guard.json",
+      "bytes": 162,
+      "sha256": "53519a57b225e80e81f6c6a1bb5c7a17ba4720d83aae83a8327d9f9e030c0887"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/degeneracy-20261017.log",
+      "bytes": 1409,
+      "sha256": "39568f7585e330dce9cf6dda5463cc1a62a6adc8a22f28fcc1d5199d25986a0a"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/degeneracy-b-20261017.guard.json",
+      "bytes": 164,
+      "sha256": "1394a96d4791242bd096d9e5d0532204fc2dbd2456a430ea1e576662027eeee6"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/degeneracy-b-20261017.json.gz",
+      "bytes": 3439,
+      "sha256": "33e1a200e72b917ce5219f005e4cdb42ddeeb4638a9cd85968b11e343f1ff488"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/degeneracy-b-20261017.log",
+      "bytes": 247,
+      "sha256": "0c8296e5ff54e10a5eca41fa7c011a81c97034423cb3357abe95726ca91a27e7"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/degeneracy.guard.json",
+      "bytes": 162,
+      "sha256": "c986c6e97971b285c420e3079cc305f68db50240627727417ffef6892254cfda"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/degeneracy.log",
+      "bytes": 2139,
+      "sha256": "49efe36b15b104df4f33b75676c93783e85fdb92db3be7ffe069e0471fefaf7e"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/depth-tests-20261017.guard.json",
+      "bytes": 163,
+      "sha256": "5b53a7abbcb1d90c6a18c1bc3d0a33d694cca728ae18bc8c4520910389908d44"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/depth-tests-20261017.log",
+      "bytes": 948,
+      "sha256": "9a58741bc50265d9f98308d735bc27ed12520d8b96a2069ed13d355f37e4a4a1"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/depth-tests-20261017.xml",
+      "bytes": 1959,
+      "sha256": "8a3f302eb064120f569fff273fc27c8a4f0003b07c05d06cc5b4727bcb2c178a"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/engine-base-20261017.guard.json",
+      "bytes": 163,
+      "sha256": "e219c597448e6ecd15b2ad03104583d018d354674cd337aa2e484513676fd593"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/engine-base-20261017.log",
+      "bytes": 16135,
+      "sha256": "3564ed1bc4219ff96bb9f63d5f79790663b348f150eb98f6dee2d2d262a7cd9e"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/engine-base-20261017.xml",
+      "bytes": 22338,
+      "sha256": "23c604f97dbf1339dd61bb67f56cbc99bd8e7cd1dc7547980a25b4f8c19cd7b7"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/mode-tests-20261017.guard.json",
+      "bytes": 162,
+      "sha256": "c54e312d6a90cd8aa3913c4dea225420a2c83633eb85befe0806fd8404789a7e"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/mode-tests-20261017.log",
+      "bytes": 217,
+      "sha256": "78aa0c1c5dede4d2567e50cb49c95bd181f6d01a4f13ab370522e40166b16b8f"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/mode-tests-20261017.xml",
+      "bytes": 238,
+      "sha256": "dbef890bf668388169f93d3606a54854792438327998792270002d85daa44f48"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/mode-tests-b-20261017.guard.json",
+      "bytes": 164,
+      "sha256": "2a3dd1851f337e878961f51146818dcdb66df73a375ae868e42d4bde10503b3e"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/mode-tests-b-20261017.log",
+      "bytes": 16651,
+      "sha256": "04f1c4de82fa2c944d8b48f867182b3324f5bc448f9f6f88c401532141055005"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/mode-tests-b-20261017.xml",
+      "bytes": 27809,
+      "sha256": "bbd66c1902e27943d0dd07bc12af70b7385dd6d343e4ad42402c6f694b70383b"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/pilot-20261017.guard.json",
+      "bytes": 157,
+      "sha256": "1ce7877c63e20da93f858b69c3bede2ad6fe55ce1811998f26e425122f1ba64d"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/pilot-20261017.log",
+      "bytes": 13474,
+      "sha256": "fc309658dfffdb7d30a0fd8dac6195905a6ec61df1fd9b1254329374dbec84d0"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/rule-tests.guard.json",
+      "bytes": 162,
+      "sha256": "b8078120e3ae65f57b1151a5ed70b513d9097b9a6b6da3dee65413be43617b39"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/rule-tests.log",
+      "bytes": 210,
+      "sha256": "b1cc49688b3cb844f389effbb5209835927ebcf2036bccc529ecd3dced1ce7ca"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/rule-tests.xml",
+      "bytes": 4032,
+      "sha256": "20284ea25b89d011ff311e41bf5f4274532c056945df46a4e92efc7ab709bb1e"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/rule-truth.guard.json",
+      "bytes": 162,
+      "sha256": "33ba32e92416855edb4081eed72f68e38ce28f148a2f80cc22ad7990d46ce5aa"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/rule-truth.json.gz",
+      "bytes": 7527,
+      "sha256": "520809ebc3eb75b91e3ad9c6fd2c7e7326027dbb9a7fb8be1a82658f9f866603"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-three-valued-20261016/rule-truth.log",
+      "bytes": 278,
+      "sha256": "3b4e23fbadf1eb2123280105e788aa9ae1c732e6cf36e7384e308df9cacafa72"
+    }
+  ],
+  "canonical_guards": [
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/g1-candidate-tests-20261016_20261016T150012Z_cb7c25b475f3437695bf3edee1e366d4.json",
+      "bytes": 7035,
+      "sha256": "bb0fa555cb1750ff5c4c99a8e03aa4c13ca4968e7fc9d3eb79a593405ce7c82f"
+    },
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/g1-degeneracy-20261017_20261016T163035Z_9948b81a4dfa43dea7f42c1128bb6dff.json",
+      "bytes": 6280,
+      "sha256": "a8424cb188af0bacd2572e3bd20ea907be44bd3367d461331807e3fda057eded"
+    },
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/g1-degeneracy-b-20261017_20261016T163126Z_d3b5a2d272f7491cbc06140bdd8d8908.json",
+      "bytes": 6273,
+      "sha256": "0377ffcaf2e985cd655a746467467271c403064af22d368d5655c5645e16dd36"
+    },
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/g1-degeneracy-20261016_20261016T150036Z_cf2b34fd273049158809e00ceeb66560.json",
+      "bytes": 6266,
+      "sha256": "b0509b8468dce4ba75f6a98526d249d64b8533466dc4a7a4997a54363c0d2403"
+    },
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/g1-depth-tests-20261017_20261016T163524Z_d7f4a6a3ab4945a5840f6ed61f00d29e.json",
+      "bytes": 6625,
+      "sha256": "e1385e3803437d691d107d547b48b4c1c60e81a4ee8253f26ce2f4cb09fb05e4"
+    },
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/g1-engine-base-20261017_20261016T162842Z_794d053d235b4550ba1a8a34bf1a40b4.json",
+      "bytes": 6541,
+      "sha256": "c6055cb95bf2152fce7e270d3132377f35603e8f97596df2791749da3d824883"
+    },
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/g1-mode-tests-20261017_20261016T162953Z_17347346e2b548d8a120f63e88a74270.json",
+      "bytes": 6930,
+      "sha256": "5d4b9d36f81d7f64002f1d45342b4b5b8c30ab53617ea57a2b64f4803f572398"
+    },
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/g1-mode-tests-b-20261017_20261016T163008Z_71eee535749c4ab2bc1c456c1b21522b.json",
+      "bytes": 7308,
+      "sha256": "d2263322160bc7cca77792fd7c9b78b4a01f54a4c17cb524a8e9cb3eeb9340b3"
+    },
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/g1-pilot-20261017_20261016T163812Z_d3c6bd69662b40369323117fedde70ba.json",
+      "bytes": 5216,
+      "sha256": "bcb856da7e7e1c558ea998e27912954f0e276000cc3e34369a2b9596f9921d1a"
+    },
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/g1-rule-tests-20261016_20261016T143110Z_a88d9b44a9134c8faeadb3f0c4da2e04.json",
+      "bytes": 6700,
+      "sha256": "8e2d7bcfa997f560a327b557f2f4496c2e9dfdcbbf9bd4e856ab276307fb6261"
+    },
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/g1-rule-truth-20261016_20261016T143136Z_8ec57e2df0c744d6b8ebf0dcebbeeb58.json",
+      "bytes": 6976,
+      "sha256": "627db1a172593de189fdd0862ea33edf2019131c55c2f5aedeb2e520eee99dd2"
+    }
+  ],
+  "result_logical_bytes": 126958,
+  "canonical_guard_logical_bytes": 72150,
+  "frozen_parameters_sha256": "d7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc",
+  "business_revision": "ef5ae7fe04cee1418aa4bac879df0572023858dd"
+}

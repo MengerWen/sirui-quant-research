@@ -1,0 +1,26 @@
+[
+  {
+    "path": "reports/2026-10/2026-10-16-sse-visible-g1-definitions.csv",
+    "baseline_git_blob": "1995987000836962618ffbb0d9987378a324f709",
+    "current_git_blob": "1995987000836962618ffbb0d9987378a324f709",
+    "unchanged": true
+  },
+  {
+    "path": "reports/2026-10/2026-10-16-sse-visible-union-members.csv",
+    "baseline_git_blob": "0851eb560da5355bbfacc3ffcb974444e06d0697",
+    "current_git_blob": "0851eb560da5355bbfacc3ffcb974444e06d0697",
+    "unchanged": true
+  },
+  {
+    "path": "因子/algobench/src/algobench/sse_visible_definitions.py",
+    "baseline_git_blob": "b85039636583b92672dc989b47a7e3d8f71331d7",
+    "current_git_blob": "b85039636583b92672dc989b47a7e3d8f71331d7",
+    "unchanged": true
+  },
+  {
+    "path": "因子/algobench/tests/test_formal_engine.py",
+    "baseline_git_blob": "d376673b59be6b9785581187dd935278a7f2819b",
+    "current_git_blob": "d376673b59be6b9785581187dd935278a7f2819b",
+    "unchanged": true
+  }
+]

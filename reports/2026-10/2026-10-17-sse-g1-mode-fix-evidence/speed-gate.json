@@ -1,0 +1,421 @@
+{
+  "schema": "visible-g1-completed-strata-speed-gate-v1",
+  "status": "stopped_one_hour",
+  "code_revision": "ef5ae7fe04cee1418aa4bac879df0572023858dd",
+  "full_day_stocks": 2887,
+  "cpu_budget": 16,
+  "output_columns_per_completed_version": 270,
+  "completed_dual_version_stock_days": 13,
+  "strata": [
+    {
+      "code": "300577",
+      "stocks": 181
+    },
+    {
+      "code": "001207",
+      "stocks": 181
+    },
+    {
+      "code": "002162",
+      "stocks": 181
+    },
+    {
+      "code": "301276",
+      "stocks": 181
+    },
+    {
+      "code": "001216",
+      "stocks": 181
+    },
+    {
+      "code": "001255",
+      "stocks": 181
+    },
+    {
+      "code": "002030",
+      "stocks": 181
+    },
+    {
+      "code": "002712",
+      "stocks": 180
+    },
+    {
+      "code": "000750",
+      "stocks": 180
+    },
+    {
+      "code": "301630",
+      "stocks": 180
+    },
+    {
+      "code": "300457",
+      "stocks": 180
+    },
+    {
+      "code": "300378",
+      "stocks": 180
+    },
+    {
+      "code": "002001",
+      "stocks": 180
+    },
+    {
+      "code": "300005",
+      "stocks": 180
+    },
+    {
+      "code": "000756",
+      "stocks": 180
+    },
+    {
+      "code": "000725",
+      "stocks": 180
+    }
+  ],
+  "completed": [
+    {
+      "code": "300577",
+      "stocks": 181,
+      "versions": {
+        "1": {
+          "code": "300577",
+          "version": 1,
+          "stage": "scoring_complete",
+          "engine_seconds": 2.0593060571700335,
+          "depth_seconds": 0.027649911120533943
+        },
+        "2": {
+          "code": "300577",
+          "version": 2,
+          "stage": "scoring_complete",
+          "engine_seconds": 0.7931712288409472,
+          "depth_seconds": 0.011736640706658363
+        }
+      }
+    },
+    {
+      "code": "001207",
+      "stocks": 181,
+      "versions": {
+        "1": {
+          "code": "001207",
+          "version": 1,
+          "stage": "scoring_complete",
+          "engine_seconds": 3.7388876834884286,
+          "depth_seconds": 0.024800272658467293
+        },
+        "2": {
+          "code": "001207",
+          "version": 2,
+          "stage": "scoring_complete",
+          "engine_seconds": 2.276343642733991,
+          "depth_seconds": 0.013150724582374096
+        }
+      }
+    },
+    {
+      "code": "002162",
+      "stocks": 181,
+      "versions": {
+        "1": {
+          "code": "002162",
+          "version": 1,
+          "stage": "scoring_complete",
+          "engine_seconds": 3.412030193954706,
+          "depth_seconds": 0.027542047202587128
+        },
+        "2": {
+          "code": "002162",
+          "version": 2,
+          "stage": "scoring_complete",
+          "engine_seconds": 3.6101827388629317,
+          "depth_seconds": 0.014964898116886616
+        }
+      }
+    },
+    {
+      "code": "301276",
+      "stocks": 181,
+      "versions": {
+        "1": {
+          "code": "301276",
+          "version": 1,
+          "stage": "scoring_complete",
+          "engine_seconds": 8.42009964864701,
+          "depth_seconds": 0.024895545095205307
+        },
+        "2": {
+          "code": "301276",
+          "version": 2,
+          "stage": "scoring_complete",
+          "engine_seconds": 7.522220887243748,
+          "depth_seconds": 0.013679596595466137
+        }
+      }
+    },
+    {
+      "code": "001216",
+      "stocks": 181,
+      "versions": {
+        "1": {
+          "code": "001216",
+          "version": 1,
+          "stage": "scoring_complete",
+          "engine_seconds": 2.9239662950858474,
+          "depth_seconds": 0.028649545274674892
+        },
+        "2": {
+          "code": "001216",
+          "version": 2,
+          "stage": "scoring_complete",
+          "engine_seconds": 2.4901202898472548,
+          "depth_seconds": 0.015354846604168415
+        }
+      }
+    },
+    {
+      "code": "001255",
+      "stocks": 181,
+      "versions": {
+        "1": {
+          "code": "001255",
+          "version": 1,
+          "stage": "scoring_complete",
+          "engine_seconds": 6.981284634210169,
+          "depth_seconds": 0.02962204720824957
+        },
+        "2": {
+          "code": "001255",
+          "version": 2,
+          "stage": "scoring_complete",
+          "engine_seconds": 6.857661430723965,
+          "depth_seconds": 0.01950234640389681
+        }
+      }
+    },
+    {
+      "code": "002030",
+      "stocks": 181,
+      "versions": {
+        "1": {
+          "code": "002030",
+          "version": 1,
+          "stage": "scoring_complete",
+          "engine_seconds": 2.9096620827913284,
+          "depth_seconds": 0.034667328000068665
+        },
+        "2": {
+          "code": "002030",
+          "version": 2,
+          "stage": "scoring_complete",
+          "engine_seconds": 1.9469358315691352,
+          "depth_seconds": 0.017521968111395836
+        }
+      }
+    },
+    {
+      "code": "002712",
+      "stocks": 180,
+      "versions": {
+        "1": {
+          "code": "002712",
+          "version": 1,
+          "stage": "scoring_complete",
+          "engine_seconds": 6.521628743037581,
+          "depth_seconds": 0.037501705810427666
+        },
+        "2": {
+          "code": "002712",
+          "version": 2,
+          "stage": "scoring_complete",
+          "engine_seconds": 6.110409568995237,
+          "depth_seconds": 0.01812812313437462
+        }
+      }
+    },
+    {
+      "code": "000750",
+      "stocks": 180,
+      "versions": {
+        "1": {
+          "code": "000750",
+          "version": 1,
+          "stage": "scoring_complete",
+          "engine_seconds": 4.126177194528282,
+          "depth_seconds": 0.06860800925642252
+        },
+        "2": {
+          "code": "000750",
+          "version": 2,
+          "stage": "scoring_complete",
+          "engine_seconds": 5.598448568955064,
+          "depth_seconds": 0.03882425744086504
+        }
+      }
+    },
+    {
+      "code": "301630",
+      "stocks": 180,
+      "versions": {
+        "1": {
+          "code": "301630",
+          "version": 1,
+          "stage": "scoring_complete",
+          "engine_seconds": 159.18362760264426,
+          "depth_seconds": 0.03377556707710028
+        },
+        "2": {
+          "code": "301630",
+          "version": 2,
+          "stage": "scoring_complete",
+          "engine_seconds": 181.02157520409673,
+          "depth_seconds": 0.02410849556326866
+        }
+      }
+    },
+    {
+      "code": "300457",
+      "stocks": 180,
+      "versions": {
+        "1": {
+          "code": "300457",
+          "version": 1,
+          "stage": "scoring_complete",
+          "engine_seconds": 84.84717660397291,
+          "depth_seconds": 0.04275994095951319
+        },
+        "2": {
+          "code": "300457",
+          "version": 2,
+          "stage": "scoring_complete",
+          "engine_seconds": 104.52195293828845,
+          "depth_seconds": 0.037093386985361576
+        }
+      }
+    },
+    {
+      "code": "300378",
+      "stocks": 180,
+      "versions": {
+        "1": {
+          "code": "300378",
+          "version": 1,
+          "stage": "scoring_complete",
+          "engine_seconds": 90.93284766189754,
+          "depth_seconds": 0.04036739468574524
+        },
+        "2": {
+          "code": "300378",
+          "version": 2,
+          "stage": "scoring_complete",
+          "engine_seconds": 119.27952229045331,
+          "depth_seconds": 0.028544262051582336
+        }
+      }
+    },
+    {
+      "code": "002001",
+      "stocks": 180,
+      "versions": {
+        "1": {
+          "code": "002001",
+          "version": 1,
+          "stage": "scoring_complete",
+          "engine_seconds": 148.6791522866115,
+          "depth_seconds": 0.04932625778019428
+        },
+        "2": {
+          "code": "002001",
+          "version": 2,
+          "stage": "scoring_complete",
+          "engine_seconds": 173.55616514384747,
+          "depth_seconds": 0.04211247619241476
+        }
+      }
+    }
+  ],
+  "incomplete_codes": [
+    "300005",
+    "000756",
+    "000725"
+  ],
+  "completed_strata_contributions_seconds": {
+    "1": 5905.181102527655,
+    "2": 6926.921524603269
+  },
+  "full_day_estimate_partial_sum_seconds": 12832.102627130924,
+  "estimate_formula": "sum(completed stratum representative v1/v2 engine_seconds * stratum_stocks)/16",
+  "estimate_scope": "分层外推中的已完成层贡献；不是全市场实测时间下界。未完成层和所有引擎外成本取0。",
+  "heavy_stock_weight_note": "000725位于未完成层；本次超时判定不包含该层贡献",
+  "policy_construction_seconds": {
+    "300577": {
+      "1": 0.004498827271163464,
+      "2": 0.004605169408023357
+    },
+    "001207": {
+      "1": 0.006928025744855404,
+      "2": 0.0069537656381726265
+    },
+    "002162": {
+      "1": 0.007592861540615559,
+      "2": 0.008112854324281216
+    },
+    "301276": {
+      "1": 0.010696225799620152,
+      "2": 0.010480220429599285
+    },
+    "001255": {
+      "1": 0.014723671600222588,
+      "2": 0.014878534711897373
+    },
+    "002030": {
+      "1": 0.019397983327507973,
+      "2": 0.01568788569420576
+    },
+    "002712": {
+      "1": 0.020444098860025406,
+      "2": 0.02255842834711075
+    },
+    "001216": {
+      "1": 0.013567093759775162,
+      "2": 0.038320984691381454
+    },
+    "000750": {
+      "1": 0.02030518464744091,
+      "2": 0.01980867236852646
+    },
+    "301630": {
+      "1": 0.024406783282756805,
+      "2": 0.021277567371726036
+    },
+    "300457": {
+      "1": 0.03293824661523104,
+      "2": 0.032370733097195625
+    },
+    "300378": {
+      "1": 0.039126504212617874,
+      "2": 0.03511770907789469
+    },
+    "002001": {
+      "1": 0.061805096454918385,
+      "2": 0.048629431053996086
+    },
+    "300005": {
+      "1": 0.07777307834476233
+    },
+    "000756": {
+      "1": 0.13117304351180792
+    },
+    "000725": {
+      "1": 3.5363232232630253
+    }
+  },
+  "log_sha256": "fc309658dfffdb7d30a0fd8dac6195905a6ec61df1fd9b1254329374dbec84d0",
+  "universe_receipt_sha256": "20c7dc203483307985c00905759a6db84dca99962c24edcd404b0e981d1f3510",
+  "activity_sha256": "a62b5eabac0efc90f1f36fdc31c20c2afec670d87c10dc61d7474fa08c57686f",
+  "member_truth_acceptance": false,
+  "perturbation_acceptance": false,
+  "full_day_difference_computed": false,
+  "new_queries": 0,
+  "persisted_detail_rows": 0
+}

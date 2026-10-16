@@ -1,0 +1,34 @@
+{
+  "temporary": [
+    {
+      "path": "/tmp/wenjie-g1-engine-base-20261017",
+      "resolved": "/tmp/wenjie-g1-engine-base-20261017",
+      "owner": 1005,
+      "device": 37,
+      "symlink": false,
+      "files": 11,
+      "bytes": 1563334
+    },
+    {
+      "path": "/tmp/wenjie-g1-mode-tests-b-20261017",
+      "resolved": "/tmp/wenjie-g1-mode-tests-b-20261017",
+      "owner": 1005,
+      "device": 37,
+      "symlink": false,
+      "files": 11,
+      "bytes": 1563332
+    },
+    {
+      "path": "/tmp/wenjie-g1-depth-tests-20261017",
+      "resolved": "/tmp/wenjie-g1-depth-tests-20261017",
+      "owner": 1005,
+      "device": 37,
+      "symlink": false,
+      "files": 0,
+      "bytes": 0
+    }
+  ],
+  "guard_leftovers": [],
+  "business_processes": [],
+  "scope_exists": false
+}

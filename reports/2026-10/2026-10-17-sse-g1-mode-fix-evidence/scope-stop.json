@@ -1,0 +1,20 @@
+{
+  "schema": "visible-g1-speed-stop-v1",
+  "reason": "completed stratified timing contributions exceed one hour",
+  "scope": "guard-g1-pilot-20261017-326912f6.scope",
+  "business_revision": "ef5ae7fe04cee1418aa4bac879df0572023858dd",
+  "action": "verified business PID and cgroup, then wrote 1 to that scope cgroup.kill",
+  "business_processes_after": [],
+  "scope_exists_after": false,
+  "cpu_usage_seconds_before_stop": 1900.056582,
+  "memory_peak_bytes_before_stop": 8446357504,
+  "guard_start_to_end_wall_seconds": 364.968536,
+  "approximate_average_cores": 5.206083249872258,
+  "resource_scope_note": "CPU与memory.peak来自终止前cgroup现场读取；平均核数以guard首尾墙钟近似，含启动、IO及清理。不是guard最终资源字段。",
+  "guard_exit_code": 4,
+  "guard_error": "missing cgroup events file: /sys/fs/cgroup/user.slice/user-1005.slice/user@1005.service/app.slice/guard-g1-pilot-20261017-326912f6.scope/memory.events",
+  "guard_note": "主动终止后scope被系统回收，guard最终资源读取失败；保留原始exit4，不作为数值或回归失败。",
+  "new_queries": 0,
+  "persisted_company_order_rows": 0,
+  "persisted_company_candidate_rows": 0
+}
