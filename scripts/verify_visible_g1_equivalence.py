@@ -22,6 +22,8 @@ def main():
     records = []
     for name in names:
         left,right = [read_receipt(path/name) for path in (args.reference,args.current)]
+        if any(row['status'] != 'complete' or len(row['member_fingerprints']['members']) != 57 or len(row['values']) != 270 for row in (left,right)):
+            raise ValueError('股票收据未完整覆盖57成员和270列：'+name)
         checks = {key:left[key] == right[key] for key in ('member_fingerprints','column_sha256','counts')}
         records.append(dict(code=left['code'],checks=checks,passed=all(checks.values())))
     trees = [subprocess.check_output(['git','rev-parse',row['code_revision']+':因子/algobench/src/algobench'],text=True).strip() for row in inputs]
