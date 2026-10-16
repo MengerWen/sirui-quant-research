@@ -135,7 +135,7 @@ def main():
         member_count=len(members), members=members, columns=columns, column_count=len(columns),
         member_mismatches=member_mismatches, missing_members=missing_members, column_mismatches=mismatches,
         source_telemetry=[dict(specification_id=t.specification_id,status=t.status) for t in changed.telemetry],
-        phase_seconds=dict(original=original.phase_seconds, visible=changed.phase_seconds),
+        phase_seconds=dict(original=dict(original.phase_seconds), visible=dict(changed.phase_seconds)),
         elapsed_seconds=time.perf_counter()-started, new_queries=0, persisted_detail_rows=0)
     for r in (original,changed,left,right):
         if r.pair_candidates is not None:
