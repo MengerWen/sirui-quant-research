@@ -15,6 +15,90 @@ from test_formal_quote_tick_daily_validation import _bars
 DAY = "2026-03-25"
 
 
+def _object_quote_inputs(tmp_path):
+    import hashlib
+    from datetime import date, timedelta
+    from algobench.formal_quote_tick_evidence import HISTORY_CALENDAR_DAYS
+    from algobench.prescreen_runtime import ObjectPublication
+    root = tmp_path / "mount" / "quote-validation"
+    namespace = ObjectPublication(str(tmp_path / "mount"), "alias/bucket")
+    first = date(2024, 1, 2)
+    days = [first - timedelta(days=offset) for offset in range(HISTORY_CALENDAR_DAYS, 0, -1)]
+    days = [day.isoformat() for day in days if day.weekday() < 5] + [first.isoformat()]
+    payloads = {}
+    artifacts = []
+    for day in days:
+        for name in ("bars.parquet", "query.json"):
+            path = root / "l1-bars" / day / name
+            raw = (day + name).encode()
+            payloads[namespace.target(path)] = raw
+            artifacts.append(dict(path=str(path), sha256=hashlib.sha256(raw).hexdigest()))
+    def put(path, value):
+        raw = json.dumps(value).encode()
+        payloads[namespace.target(path)] = raw
+        return hashlib.sha256(raw).hexdigest()
+    manifest = root / "collection_manifest.json"
+    digest = put(manifest, dict(dates=days, artifacts=artifacts))
+    put(root / "source-proof.json", dict(status="accepted", policy="single-date-code-range-v1",
+        date_count=len(days), collection_manifest=dict(path=str(manifest), sha256=digest)))
+    class Reader:
+        target = namespace.target
+        def read_json(self, path, *, optional=False, with_sha256=False):
+            raw = payloads.get(self.target(path))
+            if raw is None and optional:
+                return None
+            result = json.loads(raw)
+            return (result, hashlib.sha256(raw).hexdigest()) if with_sha256 else result
+        def readback_sha256(self, path):
+            return hashlib.sha256(payloads[self.target(path)]).hexdigest()
+    return root, Reader(), payloads, put, artifacts
+
+
+def test_complete_object_quote_preflight_checks_all_bytes_without_mount_calls(tmp_path, monkeypatch):
+    import threading
+    root, reader, payloads, _, artifacts = _object_quote_inputs(tmp_path)
+    barrier, lock, visited = threading.Barrier(4), threading.Lock(), set()
+    original = reader.readback_sha256
+    def overlapping(path):
+        with lock:
+            visited.add(str(path))
+        barrier.wait(timeout=5)
+        return original(path)
+    reader.readback_sha256 = overlapping
+    def unavailable(*args, **kwargs):
+        pytest.fail("对象预检不应访问挂载文件系统")
+    monkeypatch.setattr(Path, "resolve", unavailable)
+    monkeypatch.setattr(Path, "is_file", unavailable)
+    monkeypatch.setattr(Path, "read_bytes", unavailable)
+    result = validate_szse_quote_reference_inputs(root, canonical_dates=["2024-01-02"], object_publication=reader)
+    assert visited == {row["path"] for row in artifacts}
+    assert result["raw_input_file_count"] == len(artifacts)
+    assert result["path"] == str(root / "source-proof.json")
+
+
+@pytest.mark.parametrize("failure", ["bytes", "duplicate", "outside", "manifest_hash", "missing_proof"])
+def test_complete_object_quote_preflight_rejects_changed_or_incomplete_sources(tmp_path, failure):
+    root, reader, payloads, put, artifacts = _object_quote_inputs(tmp_path)
+    manifest = root / "collection_manifest.json"
+    proof_path = root / "source-proof.json"
+    if failure == "bytes":
+        payloads[reader.target(artifacts[0]["path"])] = b"changed"
+    elif failure in ("duplicate", "outside"):
+        document = reader.read_json(manifest)
+        document["artifacts"][0] = dict(document["artifacts"][1]) if failure == "duplicate" else dict(
+            path=str(tmp_path / "outside"), sha256="a" * 64)
+        digest = put(manifest, document)
+        proof = reader.read_json(proof_path)
+        proof["collection_manifest"]["sha256"] = digest
+        put(proof_path, proof)
+    elif failure == "manifest_hash":
+        payloads[reader.target(manifest)] += b" "
+    else:
+        del payloads[reader.target(proof_path)]
+    with pytest.raises(ValueError):
+        validate_szse_quote_reference_inputs(root, canonical_dates=["2024-01-02"], object_publication=reader)
+
+
 def test_complete_quote_source_hashes_use_bounded_parallel_reads(tmp_path, monkeypatch):
     import threading
     artifacts = []

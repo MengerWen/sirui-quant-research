@@ -55,7 +55,7 @@ def verify_input_days(table, universe, dates, quote_root, *, workers=4):
 
 def build_input_preflight(*, config, feature_manifest, dates_file, runtime_parameters,
                           quote_tick_validation_root, revision, python_runtime_manifest=None,
-                          runtime_cache_manifest=None, dependency_lock=None):
+                          runtime_cache_manifest=None, dependency_lock=None, object_publication=None):
     cfg = load_config(config)
     manifest = load_feature_manifest(feature_manifest)
     identities = {"dates": file_identity(dates_file), "runtime": file_identity(runtime_parameters)}
@@ -77,7 +77,8 @@ def build_input_preflight(*, config, feature_manifest, dates_file, runtime_param
         raise ValueError("601-date canonical input coverage differs")
     if table.manifest["stock_days"] != 1719612:
         raise ValueError("full parameter table stock-day coverage differs")
-    quote_input_identity = validate_szse_quote_reference_inputs(quote_tick_validation_root, canonical_dates=dates)
+    quote_input_identity = validate_szse_quote_reference_inputs(quote_tick_validation_root, canonical_dates=dates,
+        **({"object_publication": object_publication} if object_publication is not None else {}))
     full_universe = load_formal_universe(cfg, dates)
     if len(full_universe) != 1719612 or full_universe.duplicated(["date", "code"]).any():
         raise ValueError("complete accepted L1 stock-day coverage differs")

@@ -98,18 +98,26 @@ def _load_szse_reference_validation(path, selected, day):
     return result
 
 
-def validate_szse_quote_reference_inputs(root, *, canonical_dates=None):
+def validate_szse_quote_reference_inputs(root, *, canonical_dates=None, object_publication=None):
     """Check the complete raw L1 evidence once during full input preflight."""
     proof_path = Path(root) / 'source-proof.json'
-    if not proof_path.is_file():
+    if object_publication is not None:
+        bound = object_publication.read_json(proof_path, optional=True, with_sha256=True)
+    else:
+        raw = proof_path.read_bytes() if proof_path.is_file() else None
+        bound = (json.loads(raw), hashlib.sha256(raw).hexdigest()) if raw is not None else None
+    if bound is None:
         if canonical_dates is not None: raise ValueError('complete XSHE quote source proof is absent')
         return None
-    proof = json.loads(proof_path.read_text())
+    proof, proof_sha256 = bound
     manifest_path = Path(proof['collection_manifest']['path'])
-    raw = manifest_path.read_bytes()
-    if proof.get('status') != 'accepted' or hashlib.sha256(raw).hexdigest() != proof['collection_manifest']['sha256']:
+    if object_publication is not None:
+        collection, manifest_sha256 = object_publication.read_json(manifest_path, with_sha256=True)
+    else:
+        raw = manifest_path.read_bytes()
+        collection, manifest_sha256 = json.loads(raw), hashlib.sha256(raw).hexdigest()
+    if proof.get('status') != 'accepted' or manifest_sha256 != proof['collection_manifest']['sha256']:
         raise ValueError('quote source collection manifest hash/status differs')
-    collection = json.loads(raw)
     if canonical_dates is not None:
         from datetime import date, timedelta
         from .formal_quote_tick_evidence import HISTORY_CALENDAR_DAYS
@@ -120,20 +128,23 @@ def validate_szse_quote_reference_inputs(root, *, canonical_dates=None):
             if prior.weekday() < 5: context.append(prior.isoformat())
             prior += timedelta(days=1)
         dates = context + list(canonical_dates)
-        expected = {str((Path(root) / 'l1-bars' / day / name).resolve()) for day in dates
+        identity = object_publication.target if object_publication is not None else lambda path: str(Path(path).resolve())
+        expected = {identity(Path(root) / 'l1-bars' / day / name) for day in dates
                     for name in ('bars.parquet', 'query.json')}
-        paths = [str(Path(item['path']).resolve()) for item in collection['artifacts']]
+        paths = [identity(item['path']) for item in collection['artifacts']]
         if (proof.get('policy') != 'single-date-code-range-v1' or proof.get('date_count') != len(dates) or
                 collection.get('dates') != dates or len(paths) != len(expected) or set(paths) != expected or
-                manifest_path.resolve() != (Path(root) / 'collection_manifest.json').resolve()):
+                identity(manifest_path) != identity(Path(root) / 'collection_manifest.json')):
             raise ValueError('complete XSHE quote raw source dates/paths/coverage differs')
     def verify(item):
-        if hashlib.sha256(Path(item['path']).read_bytes()).hexdigest() != item['sha256']:
+        actual = (object_publication.readback_sha256(item['path']) if object_publication is not None else
+                  hashlib.sha256(Path(item['path']).read_bytes()).hexdigest())
+        if actual != item['sha256']:
             raise ValueError('quote raw L1 evidence file changed')
     with ThreadPoolExecutor(max_workers=4) as pool:
         for _ in pool.map(verify, collection['artifacts']):
             pass
-    return dict(path=str(proof_path), sha256=hashlib.sha256(proof_path.read_bytes()).hexdigest(),
+    return dict(path=str(proof_path), sha256=proof_sha256,
                 raw_input_file_count=len(collection['artifacts']), collection_manifest_sha256=proof['collection_manifest']['sha256'])
 
 
