@@ -64,6 +64,8 @@ class VisibleCandidatePolicy:
             self.certificates[oid] = (Truth.UNKNOWN if c.opposite_best is None else decide(marketable(o.side, c.opposite_best), f))
         if set(self.entry_times) != set(self.pure_ids):
             raise ValueError('pure order lacks a public first execution')
+        self._pure_index = pd.Index(sorted(self.pure_ids), dtype='int64')
+        self._certificate_array = np.array([int(self.certificates[int(oid)]) for oid in self._pure_index], dtype=np.int8)
 
     @contextmanager
     def activate(self):
@@ -123,8 +125,9 @@ class VisibleCandidatePolicy:
             counts['requires_A_excluded'] += int(pure.sum())
             counts['FALSE'] += int(pure.sum())
             return frame.loc[~pure].copy()
-        decisions = np.array([int(self.certificates[int(oid)]) if is_pure else 1
-            for oid,is_pure in zip(frame.replacement_order_id, pure, strict=True)], dtype=np.int8)
+        decisions = np.ones(len(frame), dtype=np.int8)
+        positions = self._pure_index.get_indexer(frame.replacement_order_id.to_numpy()[pure])
+        decisions[pure] = self._certificate_array[positions]
         for result in Truth:
             counts[result.name] += int(np.count_nonzero(pure & (decisions == int(result))))
         return frame.loc[decisions == int(Truth.TRUE)].copy()

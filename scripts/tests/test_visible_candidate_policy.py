@@ -98,6 +98,22 @@ def test_amount_qualification_precedes_pair_competition():
     assert rules.counts['f14_pricesave_c']['requires_A_excluded'] == 1
 
 
+def test_vector_qualification_matches_scalar_decisions_and_occurrence_counts():
+    from algobench.visible_order_predicates import Truth
+    visible, rules = policy(inputs(True))
+    # 重复候选保留原行序和按出现次数计数，未知资格与假资格均排除。
+    rules.pure_ids = frozenset((20, 21, 22))
+    rules.certificates = {20: Truth.TRUE, 21: Truth.FALSE, 22: Truth.UNKNOWN}
+    rules._pure_index = pd.Index([20, 21, 22], dtype='int64')
+    rules._certificate_array = np.array([1, 0, -1], dtype=np.int8)
+    frame = pd.DataFrame(dict(replacement_order_id=[22, 20, 3, 21, 20, 22], score=[1., 2., 3., 4., 5., 6.]))
+    expected = frame.loc[[False, True, True, False, True, False]].copy()
+    with rules.scorer('f19_c2mkt_c', 'cancel_to_marketable'):
+        selected = rules.filter_pairs(frame)
+    pd.testing.assert_frame_equal(selected, expected, check_exact=True)
+    assert rules.counts['f19_c2mkt_c'] == dict(TRUE=2, FALSE=1, UNKNOWN=2)
+
+
 def test_memory_sink_rejects_budget_overrun_without_spill():
     import pyarrow as pa
     sink = MemoryPairCandidateSink(maximum_bytes=1)
