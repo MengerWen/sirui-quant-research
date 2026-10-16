@@ -1,0 +1,82 @@
+{
+  "schema": "server-storage-retrospective-accounting-v1",
+  "date": "2026-10-16",
+  "scope": "2026-10-15 completed wangly S3 batches; deleted original logical bytes, not net quota recovery",
+  "groups": [
+    {
+      "name": "S3 inventory cleanup",
+      "objects": 2623,
+      "deleted_bytes": 13156618812
+    },
+    {
+      "name": "prediction exports",
+      "objects": 2,
+      "deleted_bytes": 3131347812
+    },
+    {
+      "name": "consumed F40 episodes",
+      "objects": 548,
+      "deleted_bytes": 106345738240
+    },
+    {
+      "name": "accepted order audits",
+      "objects": 69376,
+      "deleted_bytes": 300064813550
+    },
+    {
+      "name": "mechanical-copy-cleanup.summary.json",
+      "objects": 3080,
+      "deleted_bytes": 12905970926
+    },
+    {
+      "name": "precheck-csv-cleanup.summary.json",
+      "objects": 14,
+      "deleted_bytes": 761965316
+    },
+    {
+      "name": "calibration-progress-retirement.summary.json",
+      "objects": 601,
+      "deleted_bytes": 15451530285
+    },
+    {
+      "name": "uncertainty",
+      "objects": 601,
+      "deleted_bytes": 57313848325
+    },
+    {
+      "name": "f40_facts",
+      "objects": 601,
+      "deleted_bytes": 147503298560
+    },
+    {
+      "name": "f40_episode",
+      "objects": 53,
+      "deleted_bytes": 10524733440
+    },
+    {
+      "name": "calibration_audit",
+      "objects": 2404,
+      "deleted_bytes": 18354914308
+    },
+    {
+      "name": "manifest",
+      "objects": 271,
+      "deleted_bytes": 27690380812
+    },
+    {
+      "name": "telemetry",
+      "objects": 271,
+      "deleted_bytes": 42564174674
+    }
+  ],
+  "deleted_objects": 80445,
+  "deleted_original_bytes": 755769335060,
+  "new_persistent_ext4_summary_bytes": 476302076,
+  "known_material_accounting_bytes": 120088472148,
+  "known_material_accounting_is_live_bucket_usage": false,
+  "probe_original_path": "/home/wangly/.cache/sirui-wangly-write-check-20261016T031534Z/result.json",
+  "probe_original_sha256": "4b93349d60ec2f08ca31bc05b1064f777e563595f18408191254ceaeba93dcfa",
+  "probe_observed_utc": "2026-10-16T03:15:34.869316+00:00",
+  "new_cleanup_or_business_runs": 0,
+  "production_resume_performed": false
+}

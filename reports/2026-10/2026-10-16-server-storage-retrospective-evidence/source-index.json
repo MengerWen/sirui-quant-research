@@ -1,0 +1,215 @@
+{
+  "schema": "server-storage-retrospective-source-index-v1",
+  "sources": [
+    {
+      "path": "reports/2026-09/2026-09-09-r17-storage-incident.md",
+      "sha256": "e0fbd903a1580982809bdcb888aeee387c04987123411497651cf0e0bfbebbb9",
+      "bytes": 3255,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-09/2026-09-09-calibration-storage-cleanup.md",
+      "sha256": "d1ad6e518baace93f8dc2a28a13c471ec28f8819866713573c0da7f0cc88f931",
+      "bytes": 3022,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-09/2026-09-10-calibration-storage-cleanup.md",
+      "sha256": "cc8559ea25cfc79f060f72fca048ad2f8eaae4709a88c26cfaca9a6b95008968",
+      "bytes": 3873,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-09/2026-09-11-server-storage-cleanup.md",
+      "sha256": "f680fc9d7e27b6c4b7d8fda8e76911344b691aa1fb59a8568a467d7829b9dad5",
+      "bytes": 11294,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-09/2026-09-11-old-factor-storage-cleanup.md",
+      "sha256": "65e8419d3e0a5907dfe9f1e9285f0fcd696283cc316500e093d53b43435d01d4",
+      "bytes": 5699,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-09/2026-09-29-wenjie-local-disk-cleanup-result.md",
+      "sha256": "84e19d5d601cd26bec8cb7655b352d91af2f47c95f84f67bd239421fb73a0d29",
+      "bytes": 2975,
+      "tracked_at_audit": false,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-10/2026-10-09-grouped-calibration-cleanup.md",
+      "sha256": "833cd8b91a3465a4c984f0b34a79e9491bf1b826074759ba16668c9bed98baa4",
+      "bytes": 3039,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-10/2026-10-10-calibration-storage-cleanup.md",
+      "sha256": "d82dbbb4f4ddbe2ef1fb81f45a26ab59c3fc0607791f770aa6841908f5c9bb32",
+      "bytes": 13188,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-10/2026-10-12-calibration-storage-cleanup.md",
+      "sha256": "f6fe9cbcaaab7dcb41699a633d54d75bee252f14d32f8cacdbe5f6e07d28d095",
+      "bytes": 12706,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-10/2026-10-14-wangly-storage-cleanup.md",
+      "sha256": "997a1db1a550865073867f371bc25187aa2bb05afd8049a1b8b0d04c82473d24",
+      "bytes": 8045,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-10/2026-10-14-szse-model328-benchmark-storage-cleanup.md",
+      "sha256": "b962d69e212ffad7a08c625f62d00d78bb72f4a77812b9ee4e708612cf2ef392",
+      "bytes": 2473,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-10/2026-10-14-sse-v2-cleanup.md",
+      "sha256": "7e80f0e5419c92581a8ca73e9d93f70a9d8075c02444e2988a21dad01dd4e585",
+      "bytes": 6394,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-10/2026-10-14-wangly-bucket-quota-cause.md",
+      "sha256": "a3797b2ff7afaa4da20e3cb1beb115bb0bf677a2a29d16c02fa42c632a8daa40",
+      "bytes": 10390,
+      "tracked_at_audit": false,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-10/2026-10-15-wangly-s3-inventory-cleanup.md",
+      "sha256": "76653bc64f1be7e3feacedd7e3e3aadf216e845483085bf891988d520807551c",
+      "bytes": 12198,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-10/2026-10-15-wangly-audit-retention.md",
+      "sha256": "4cc81c00c56c9497340559f5e4e7cbfe387b87a6178419053e1ca21b80dd110b",
+      "bytes": 24849,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-10/2026-10-15-wangly-retention-optimization.md",
+      "sha256": "67c1a246c5337973c15fe3a6b5c6da50c91fa931fb313bc388ff7e0adf255b82",
+      "bytes": 12473,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-10/2026-10-15-wangly-final-artifact-retirement.md",
+      "sha256": "124259f7ab574d3afcaa0563f93dcde9c6160c3ac54677d3a252895b0c919799",
+      "bytes": 7735,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-10/2026-10-15-wenjie-storage-audit.md",
+      "sha256": "aeae701988f2fc74428695e639a2451f93d1b886c40fe9e576a7d5a0aa5c1e9b",
+      "bytes": 13644,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-10/2026-10-15-wenjie-ide-cleanup.md",
+      "sha256": "43166416d7115ad03807f3e98b74d3cf64a09f0b6df1a8317a283448a7a6d6e1",
+      "bytes": 5288,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-10/2026-10-15-wangly-storage-status.md",
+      "sha256": "14c157d578a5510ecf46224234f53dd5db0d996054d6e0d02351d60603b4b30f",
+      "bytes": 3742,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-10/2026-10-15-wangly-s3-inventory-cleanup-evidence/summary.json",
+      "sha256": "ded8bed33b5c7031f5259f312fea10da773d6704aad51579fd899e99943eba12",
+      "bytes": 13807,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-10/2026-10-15-wangly-audit-retention-evidence/order-release-final-verification.json",
+      "sha256": "ea0d54890d06b01fb10ff3f72b45ef8591e0c3dfb4ea11cf090d30919ffaf9d6",
+      "bytes": 128723,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-10/2026-10-15-wangly-final-artifact-retirement-evidence/completion-summary.json",
+      "sha256": "b95d6c05d77ecd1962dcfd001adf99e4645873cda99d561de0b93e39cb3f5cb8",
+      "bytes": 5798,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-10/2026-10-15-wangly-audit-retention-evidence/storage-status-20261015T0836Z.json",
+      "sha256": "62c582f35a4fed1a695f9ec2682e93e64a3d10021ba1004285933ee91e15ef7d",
+      "bytes": 5452,
+      "tracked_at_audit": true,
+      "read_from": "existing workspace report or completion receipt"
+    },
+    {
+      "path": "reports/2026-10/2026-10-15-wangly-audit-retention-evidence/prediction-exports-cleanup.json",
+      "sha256": "86eec5e02e4b4693aa3f0d742501a1a57ed922dbb9dc1b7cf9b5ba01878b95e2",
+      "bytes": 3769,
+      "tracked_at_audit": true,
+      "read_from": "completed per-object receipts or receipt archive"
+    },
+    {
+      "path": "reports/2026-10/2026-10-15-wangly-audit-retention-evidence/f40-cache-cleanup.json",
+      "sha256": "29f6e99be53476244a935b73e9c8ade4c278a2c8ce42bcc43b33737b42a14b67",
+      "bytes": 449569,
+      "tracked_at_audit": true,
+      "read_from": "completed per-object receipts or receipt archive"
+    },
+    {
+      "path": "reports/2026-10/2026-10-15-wangly-s3-inventory-cleanup-evidence/metadata.tar.gz",
+      "sha256": "507acf50a56a90c406034cba52e14a6d7ad830dc88a160db6979bfcb8325f42b",
+      "bytes": 21683366,
+      "tracked_at_audit": true,
+      "read_from": "completed per-object receipts or receipt archive"
+    }
+  ],
+  "current_turn": {
+    "turn_id": "01a142b9-5952-7583-8ee1-1d6e3d23000c",
+    "model": "gpt-6.1-sol",
+    "effort": "xhigh"
+  },
+  "model_api_calls_added": 0,
+  "subagents_spawned": 0,
+  "server_probe_retrieval": "read original result only; no new upload",
+  "untracked_report_facts": {
+    "2026-09-29-wenjie-local-disk-cleanup-result.md": {
+      "quota_before_kib": 10000000,
+      "quota_after_kib": 7685436,
+      "released_allocated_bytes": 2370113536,
+      "targets": 10
+    },
+    "2026-10-14-wangly-bucket-quota-cause.md": {
+      "historical_hard_quota_bytes": 500000000000,
+      "historical_accounted_usage_gb_approx": 869.78,
+      "error": "XMinioAdminBucketQuotaExceeded"
+    }
+  }
+}

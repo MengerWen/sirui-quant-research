@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-16T03:15:34.869316+00:00",
+  "key": "outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/factor-bank/retention_probes/1bedc45c060c4d3981ebc60b49417dec.bin",
+  "bytes": 1024,
+  "write": true,
+  "readback": true,
+  "absent": true,
+  "available": true,
+  "revision": "f50a2df7e2308f625948d2a36d5fa1e979c5dc6b"
+}
