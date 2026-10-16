@@ -29,3 +29,9 @@ def test_zero_median_scale_has_explicit_fallback(original, expected, rule):
     assert summary["scale_rule"] == rule
     assert summary["equal_fraction"] == 1
     assert summary["maximum"] == 0
+
+
+def test_partial_comparison_retains_the_full_day_scale():
+    summary = probe.error_summary([0., 2.], [1., 3.], scale_reference=[0., 2., 4., 6., 8.])
+    assert summary["scale"] == 4.
+    assert summary["maximum"] == .25

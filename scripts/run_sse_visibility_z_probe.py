@@ -33,12 +33,13 @@ WINDOW = None
 GATE = None
 
 
-def error_summary(original, changed):
+def error_summary(original, changed, *, scale_reference=None):
     """按当日原值截面尺度比较，缺失变化与有限值误差分别计数。"""
     a, b = np.asarray(original, float), np.asarray(changed, float)
     finite_a, finite_b = np.isfinite(a), np.isfinite(b)
     both = finite_a & finite_b
-    absolute = np.abs(a[finite_a])
+    scale_values = a if scale_reference is None else np.asarray(scale_reference, float)
+    absolute = np.abs(scale_values[np.isfinite(scale_values)])
     scale = float(np.median(absolute)) if len(absolute) else 1.0
     scale_rule = "median_abs_finite_original"
     if scale == 0:
