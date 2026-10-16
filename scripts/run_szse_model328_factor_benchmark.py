@@ -18,7 +18,7 @@ from algobench.formal_factor_run_schedule import ReceiptStore, SOURCES, business
 from algobench.formal_model328_manifest import load_feature_manifest, content_hash
 from algobench.formal_model328_sources import source_adapters, merge_day
 from algobench.formal_factor_resources import observe_scope_resources
-from algobench.formal_raw_bank_startup import object_publication_settings, native_allocation_environment
+from algobench.formal_raw_bank_startup import object_publication_settings, native_allocation_environment, profiling_active
 from algobench.ml.artifacts import sha256_file
 
 
@@ -65,7 +65,7 @@ def run(args):
         store.root.mkdir(parents=True, exist_ok=False)
     header = dict(schema_version="szse-model328-benchmark-startup-v1", identity=identity, dates=[args.date],
         attempt=args.attempt, role=args.role, fresh_process=True, process_pid=os.getpid(),
-        cache_identity=cache_identity(), profile_instrumented=sys.getprofile() is not None,
+        cache_identity=cache_identity(), profile_instrumented=profiling_active(),
         cpu_affinity=sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None,
         source_reuse=False, precomputed_inputs=False,
         numpy_allocation_environment={"NUMPY_MADVISE_HUGEPAGE": os.environ["NUMPY_MADVISE_HUGEPAGE"]},
@@ -91,7 +91,8 @@ def run(args):
     completed = store.accept_completed_day(receipt, started=started, fresh_sources=True, finalize=finalize_accepted_day)
     phases.append(dict(source="merge_acceptance", wall_seconds=business_clock()-phase))
     result = dict(status="accepted", identity=identity, date=args.date, role=args.role, attempt=args.attempt,
-        business_correctness_passed=True, sources=list(SOURCES), phase_wall_seconds=phases,
+        business_correctness_passed=True, profile_instrumented=header["profile_instrumented"],
+        sources=list(SOURCES), phase_wall_seconds=phases,
         continuous_day_wall_seconds=completed["business_wall_seconds"],
         scope_resource_observation=observe_scope_resources(), final_command_clock_source="guard sentinel command timing")
     store.write_json("BENCHMARK_BUSINESS_RESULT.json", result)

@@ -57,7 +57,7 @@ F40 继续复用 `match_f40_sources/_match_f40_sources`、`F40Execution`、`cach
 
 清单验收复用原 `resolve_day_manifest`、`validate_factor_statuses` 和 `factor_diagnostics_identity`。`optimized-r02` 的完整遥测解压后为 495,012,977 字节；原 runner 的完整持久回读、解压解析及股票校验完成后，通过进程内回调交给同一次来源验收。后续仍完整读取持久文件并核对原 SHA、日期、路径、压缩方式及原 reference，只复用已完成的解压解析结果；该复用不跨进程或尝试，来源结束即清除。独立订单审计仍绑定完整科学身份及日桶 SHA，但在验收真正使用审计结果时等待，让清单读回与审计重叠。直接调用的离线验收继续完整读取并解析原文件；没有提供已验证内容时沿用原路径。回归同时覆盖审计延后等待、全局失败、参考或日期变化及持久字节损坏。
 
-主进程诊断复用标准 `cProfile`、完整 benchmark 和原 guard，不引入另一个计算入口。启动记录用 `sys.getprofile()` 识别主进程插桩，并记录实际 CPU affinity；插桩运行继续完成科学验收和清理，但完整性能样本拒绝使用该成绩。Windows 回归及真实诊断同时核对该拒绝合同。
+主进程诊断复用标准 `cProfile`、完整 benchmark 和原 guard，不引入另一个计算入口。启动记录同时检查传统 `getprofile/gettrace` 回调和 CPython monitoring 工具注册表，并记录实际 CPU affinity；插桩运行继续完成科学验收和清理，但完整性能样本拒绝使用该成绩，guard 命令中的 `-m cProfile/profile/trace` 也独立拒绝。依据当前 Python 3.14.4 的 `_lsprof.c` 和现场启停对照，cProfile 使用 monitoring ID 2，不依赖 `sys.getprofile()`。依据：[Python monitoring](https://docs.python.org/3.14/library/sys.monitoring.html)、[CPython 3.14.4 profiler](https://github.com/python/cpython/blob/v3.14.4/Modules/_lsprof.c)。Windows 和 Linux 使用真实 cProfile 启停核对判定；历史运行原记录保留，通过绑定 guard 命令、原记录及 profile SHA 的补充凭证标记诊断资格。
 
 1. 运行正常发布路径的 1 KiB 小探针，确认上传、完整回读、条件删除及缺失；保存时间、身份和退出状态。
 2. 在已发布 main 上重新生成预检，以新进程、新输出、新 scratch、新 hot、新 attempt 执行现有完整日 benchmark。记录 guard 原始命令、有效/原始墙钟、阶段 CPU、有效核数、吞吐、内存峰值、I/O 和清理成本。

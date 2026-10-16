@@ -29,7 +29,7 @@ from algobench.ml.artifacts import atomic_write_json
 from algobench.formal_f40_execution import F40Execution, f40_execution
 from algobench.formal_pair_batch_execution import PairBatchExecution, pair_batch_execution
 from algobench.formal_f40_cache import index_matching_cache, validate_matching_references
-from algobench.formal_raw_bank_startup import startup_record, raw_bank_scheduler_factory, raw_bank_settings_factory, object_publication_settings
+from algobench.formal_raw_bank_startup import startup_record, raw_bank_scheduler_factory, raw_bank_settings_factory, object_publication_settings, profiling_active
 
 
 def validate_sse_runtime(runtime, codes):
@@ -306,7 +306,7 @@ def run(args):
         "registry_sha256": hashlib.sha256(registry_path.read_bytes()).hexdigest(), "full_factor_bank_benchmark": bool(args.date and not args.diagnostic_stock),
         "diagnostic_stock": args.diagnostic_stock, "profile_stock": getattr(args, "profile_stock", None),
         "profile_instrumented": bool(args.diagnostic_stock or getattr(args, "profile_stock", None)
-                                     or sys.getprofile() is not None),
+                                     or profiling_active()),
         "execution_variant": variant,
         "benchmark_parameters": runtime["structural_benchmark_only"], "formal_column_count": len(registry.formal_factor_ids),
         "diagnostic_column_count": len(registry.diagnostic_factor_ids),

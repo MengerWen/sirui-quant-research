@@ -115,7 +115,7 @@ def test_document_commit_preserves_gate_only_with_identical_business_code_and_in
     assert gate_execution_contract(identity) != gate_execution_contract(docs)
 
 
-@pytest.mark.parametrize("fault", [None, "process", "date", "source_reuse", "precomputed", "profile"])
+@pytest.mark.parametrize("fault", [None, "process", "date", "source_reuse", "precomputed", "profile", "profile_command"])
 def test_complete_sample_binds_fresh_four_source_commit_and_guard_exit(setup, tmp_path, fault, monkeypatch):
     store = setup[0]
     controller(setup, [], seconds=10.).run(repair_dates=[DATES[0]])
@@ -129,6 +129,9 @@ def test_complete_sample_binds_fresh_four_source_commit_and_guard_exit(setup, tm
     elif fault == "precomputed": header["precomputed_inputs"] = True
     elif fault == "profile": header["profile_instrumented"] = True
     document = guard(600.)
+    if fault == "profile_command":
+        document["argv"] = ["python", "-m", "cProfile", "business.py"]
+        document["business_command_timing"]["command"] = document["argv"]
     document["git_revision"] = store.identity["revision"]
     document["resource_usage"]["wall_seconds"] = 601.
     path = tmp_path / "guard.json"

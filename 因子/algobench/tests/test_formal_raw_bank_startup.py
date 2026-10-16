@@ -363,3 +363,20 @@ def test_runtime_receipt_binds_actual_interpreter_prefix_version_and_file(tmp_pa
         path.write_text(json.dumps({**receipt, **change}), encoding="utf-8")
         with pytest.raises(ValueError, match="Python runtime"):
             python_runtime_identity(path)
+def test_active_cprofile_is_excluded_from_performance_samples():
+    import cProfile
+    from algobench.formal_raw_bank_startup import profiling_active
+    profiler = cProfile.Profile()
+    assert profiler.runcall(profiling_active) is True
+
+
+def test_monitoring_tool_is_excluded_even_without_legacy_profile(monkeypatch):
+    from types import SimpleNamespace
+    from algobench import formal_raw_bank_startup as startup
+    monkeypatch.setattr(startup.sys, "getprofile", lambda: None)
+    monkeypatch.setattr(startup.sys, "gettrace", lambda: None)
+    monkeypatch.setattr(startup.sys, "monitoring", SimpleNamespace(
+        get_tool=lambda tool: "cProfile" if tool == 2 else None), raising=False)
+    assert startup.profiling_active() is True
+    monkeypatch.setattr(startup.sys.monitoring, "get_tool", lambda tool: None)
+    assert startup.profiling_active() is False

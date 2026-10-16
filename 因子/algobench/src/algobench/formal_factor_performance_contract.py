@@ -45,10 +45,13 @@ def guard_business_acceptance(guard, identity):
 
 def complete_process_sample(store, day, header, guard, *, guard_path):
     merged = store.load(day, "model328")
+    command = guard.get("argv", ())
+    profile_command = any(command[index] == "-m" and command[index + 1] in {"cProfile", "profile", "trace"}
+                          for index in range(len(command) - 1))
     if (merged is None or not merged.get("complete_business_timing") or not header.get("fresh_process") or
             header.get("dates") != [day] or header.get("identity") != store.identity or
             header.get("profile_instrumented") is not False or not header.get("cache_identity") or
-            header.get("source_reuse") or header.get("precomputed_inputs")):
+            header.get("source_reuse") or header.get("precomputed_inputs") or profile_command):
         raise ValueError("performance sample requires a fresh complete four-source day")
     seconds = guard_business_acceptance(guard, store.identity)
     history = store.read_json("resource_history.json")

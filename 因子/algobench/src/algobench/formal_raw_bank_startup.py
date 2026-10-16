@@ -99,6 +99,13 @@ def python_runtime_identity(manifest=None):
     return result
 
 
+def profiling_active():
+    """兼容传统回调和 CPython monitoring 的插桩判定。"""
+    monitoring = getattr(sys, "monitoring", None)
+    return bool(sys.getprofile() is not None or sys.gettrace() is not None or
+        monitoring is not None and any(monitoring.get_tool(tool) is not None for tool in range(6)))
+
+
 def native_allocation_environment(*, require_no_thp=False):
     import os
     import pyarrow as pa
@@ -232,7 +239,9 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
            if getattr(args,'sse_profiles',{}) else {}),
         "profiling": {"stock": args.diagnostic_stock or getattr(args, "profile_stock", None),
             "limits_universe": bool(args.diagnostic_stock),
-            "eligible_for_performance_gate": not bool(args.diagnostic_stock or getattr(args, "profile_stock", None))},
+            "process_instrumented": profiling_active(),
+            "eligible_for_performance_gate": not bool(args.diagnostic_stock or getattr(args, "profile_stock", None)
+                                                       or profiling_active())},
         "python_runtime": python_runtime_identity(getattr(args, "python_runtime_manifest", None)),
         "native_allocation_environment": native_allocation_environment(),
         "window_config": {**file_identity(specs_path),
