@@ -65,3 +65,5 @@ W3先顺序计时000001、000636、300750，覆盖Z重股及创业板；按单�
 用户明确新增授权的上述一条L1单日查询不触发停止；更多查询仍执行停止条件。
 
 W3数值入口要求既有Numba运行时，核对`/tmp/wenjie-sse-sequence-audit-deps/runtime_cache.json`的身份及numpy/pandas/pyarrow/numba/llvmlite实际版本，使用已部署的`site-packages`与既有编译缓存。模块导入与JIT准备计入guard业务时间，不安装、复制或清理共享依赖。缺少编译器时在读取三表前明确失败；完整因子场景覆盖为0时不提供耗时外推。
+
+相位登记另用`audit_visible_cancel_ages.age_summary`复用`szse_initial_processing`，只核对原进场到自动R撤销的年龄，不把末笔初始成交到C的时间差当作年龄；Z年龄0由零成交与相邻同刻条件直接推出。使用同一天既有三表、16进程，仅保留R股票聚合与计时，新增结果上限64KiB；不运行因子或R/P独立开关。合成反例覆盖初始撮合跨毫秒、C与末笔成交同刻而与进场不同刻。
