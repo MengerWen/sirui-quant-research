@@ -10,7 +10,16 @@ from compact_visible_g1_logs import ROOT
 
 
 TEMP_NAMES = ('vector-tests-temp', 'array-tests-temp', 'stream-tests-temp',
-              'f63-context-tests-temp', 'delivery-tests-temp')
+              'f63-context-tests-temp', 'delivery-tests-temp', 'storage-tests-temp')
+
+
+def owned_pytest_alias(path, root):
+    info = path.lstat()
+    target = path.resolve()
+    if (not path.name.endswith('current') or info.st_uid != os.getuid()
+            or info.st_dev != root.stat().st_dev or not target.is_relative_to(root) or not target.is_dir()):
+        raise ValueError('pytest链接不在自有暂存边界')
+    return dict(path=str(path),target=os.readlink(path),bytes=info.st_size)
 
 
 def main():
@@ -23,7 +32,7 @@ def main():
     if ROOT.is_symlink() or ROOT.resolve() != ROOT:
         raise ValueError('结果根目录身份不同')
     no_references(roots, login_user='wenjie')
-    removed = []
+    removed, aliases = [], []
     for root in roots:
         if not root.exists():
             continue
@@ -31,13 +40,23 @@ def main():
             raise ValueError('合成测试目录不在本任务范围')
         entries = list(root.rglob('*'))
         files = []
+        links = []
         for path in entries:
-            if path.is_symlink() or not path.resolve().is_relative_to(root):
+            if path.is_symlink():
+                links.append(owned_pytest_alias(path,root))
+                continue
+            if not path.resolve().is_relative_to(root):
                 raise ValueError('合成测试暂存含外部路径')
             if path.is_file():
                 files.append(dict(path=str(path),sha256=digest(path),**checked_stat(path,root)))
         removed.extend(files)
-        save_receipt(args.output,dict(status='cleaning',synthetic_files=removed))
+        aliases.extend(links)
+        save_receipt(args.output,dict(status='cleaning',synthetic_files=removed,synthetic_aliases=aliases))
+        for row in links:
+            path = Path(row['path'])
+            if owned_pytest_alias(path,root) != row:
+                raise ValueError('pytest链接在核对后改变')
+            path.unlink()
         for row in files:
             path = Path(row['path'])
             if digest(path) != row['sha256'] or checked_stat(path,root)['mtime_ns'] != row['mtime_ns']:
@@ -54,7 +73,7 @@ def main():
             key = path.relative_to(ROOT).parts[0] if path.parent != ROOT else '[root]'
             sizes[key] += path.stat().st_size
             counts[key] += 1
-    save_receipt(args.output,dict(status='passed',synthetic_files=removed,
+    save_receipt(args.output,dict(status='passed',synthetic_files=removed,synthetic_aliases=aliases,
         synthetic_removed_bytes=sum(r['bytes'] for r in removed),retained_bytes=sum(sizes.values()),
         retained_files=sum(counts.values()),prefix_bytes=dict(sizes),prefix_files=dict(counts),
         retained_budget_bytes=64*2**20,within_retained_budget=sum(sizes.values()) <= 64*2**20,
