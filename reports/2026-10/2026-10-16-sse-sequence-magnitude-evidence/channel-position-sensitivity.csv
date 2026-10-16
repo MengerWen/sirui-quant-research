@@ -1,0 +1,7 @@
+date,channel_no,Q_equity_open5m_positions,zero_order_actual_count,hidden_remainder_actual_count,zero_order_one_event_percent,remainder_one_event_percent,source,json_pointer
+2026-06-30,1,3444319,,,5.80666308782665e-05,2.903331543913325e-05,aggregate-evidence.json,/equity/6
+2026-06-30,2,3489709,,,5.731136894222412e-05,2.865568447111206e-05,aggregate-evidence.json,/equity/7
+2026-06-30,3,3695798,,,5.4115511724396194e-05,2.7057755862198097e-05,aggregate-evidence.json,/equity/8
+2026-06-30,4,1892569,,,0.00010567646410778154,5.283823205389077e-05,aggregate-evidence.json,/equity/9
+2026-06-30,5,3597748,,,5.5590330395569676e-05,2.7795165197784838e-05,aggregate-evidence.json,/equity/10
+2026-06-30,6,3531171,,,5.6638435238621974e-05,2.8319217619310987e-05,aggregate-evidence.json,/equity/11
