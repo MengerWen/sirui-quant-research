@@ -38,6 +38,8 @@ run_visible_g1_acceptance复用visible_g1_audit_common.evaluate、legal_price_sc
 
 ## 优化1：正式响应批执行
 
+v1对照按原登记的m_v=I(E>0)执行，覆盖逐单marketability、上下文x15及响应动作主动性增量；v2及策略为空仍使用冻结连续marketability。这属于对照定义接入，不计作执行优化，不把v1→v2的变化全归因于纯成交参与。v1登记文件保持原样；局部公开事实/连续值及响应列式与标量一致测试通过，Windows默认引擎13项失败集合与先前相同。Linux、v2逐位及业务对照在分发后核对。
+
 第二项执行复用：内存候选的build_pair_stream_transform对已有列式变换，改用build_pair_stream_array_transform与ScoredPairArrays；资格、local-best、候选数量及三值计数入口不变。逐条_time_kernel和查前态的参考变换可由reference_pair_transforms保留用于对照。局部六类变换精确相等；13层、冻结退化及Linux集合仍须按当前版本验收。000725原定义实测216.26秒，F40约74.00秒；可见参考路径在f11的逐边变换处继续剖析，不能以未完成计时宣称达标。
 
 阶段1已定位：301630可见v2参考响应变换418.86/422.62秒，时间核12,438,927次；候选17,809条/8.9MB，内存上限未触发。原定义同框架stream约1.3秒，F40约0.05–0.07秒。

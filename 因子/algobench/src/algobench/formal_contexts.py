@@ -293,6 +293,11 @@ def build_order_context_matrix(
         tick,
         marketability_scale,
     )
+    from .visible_candidate_policy import active_policy
+    visibility = active_policy()
+    if visibility is not None and getattr(visibility, 'version', 2) == 1:
+        marketable = visibility.v1_marketability(order_ids)
+        marketable_coverage = np.isfinite(marketable) & (side != 0)
     effective_price = np.where(ord_type == "U", same_best, price) if contract_v2 else price
     near_touch = (
         np.isfinite(effective_price)
@@ -310,6 +315,8 @@ def build_order_context_matrix(
     if contract_v2:
         old_marketable, old_observed = _marketability_vector(
             side, ord_type, price, opponent_best, same_best, tick, 1.0)
+        if visibility is not None and getattr(visibility, 'version', 2) == 1:
+            old_marketable, old_observed = marketable.copy(), marketable_coverage.copy()
         if not np.array_equal(old_observed, marketable_coverage):
             raise ValueError("marketability scale changes order coverage")
         reference_near = np.isfinite(price) & np.isfinite(same_best) & (np.abs(price-same_best) <= tick+EPSILON) & np.isin(ord_type,("L","U"))

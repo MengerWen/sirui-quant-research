@@ -33,6 +33,9 @@ class VisibleCandidatePolicy:
         if version not in (1, 2):
             raise ValueError('visible candidate version must be 1 or 2')
         self.version, self.day, self.code = version, day, code
+        self._v1_active = (dict(zip(visible.classifications.order_id.astype('int64'),
+                                   visible.classifications.initial_quantity.gt(0).astype(float)))
+                           if version == 1 else None)
         # 极重股票独占较大的候选额度；常规股票保留2GiB上界。
         self.candidate_memory_budget = (8 if len(visible.order) > 200000 else 2) * 1024**3
         self.pure_ids = frozenset(int(v) for v in visible.order.loc[~visible.order.visible_has_add, 'order_id'])
@@ -87,6 +90,13 @@ class VisibleCandidatePolicy:
     @property
     def cache_group(self):
         return 'A' if self.version == 1 or self.logic in _A_PAIR_LOGICS else 'three-valued'
+
+    def v1_marketability(self, order_ids):
+        """登记的v1采用I(初始公开主动成交量>0)。"""
+        if self.version != 1:
+            raise ValueError('binary public marketability belongs to visible v1')
+        return np.fromiter((self._v1_active.get(int(oid), np.nan) for oid in order_ids),
+                           dtype=np.float64, count=len(order_ids))
 
     def replay_order(self, order):
         """M/0仅为不入公开簿的回放指令；生命周期对因子隔离这些字段。"""

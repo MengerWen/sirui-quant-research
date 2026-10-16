@@ -3188,6 +3188,10 @@ def _marketability_by_order(
 
     def build() -> dict[int, float]:
         lifecycle = artifacts.lifecycle
+        from .visible_candidate_policy import active_policy
+        visibility = active_policy()
+        if visibility is not None and getattr(visibility, 'version', 2) == 1:
+            return dict(zip(lifecycle.order_id.astype('int64'), visibility.v1_marketability(lifecycle.order_id)))
         context = artifacts.pair_stock_context
         if not isinstance(context, PairStockContext):
             return {
@@ -7008,6 +7012,10 @@ def _marketability_for_order(
     row: object,
     params: ScoreParameters,
 ) -> float:
+    from .visible_candidate_policy import active_policy
+    visibility = active_policy()
+    if visibility is not None and getattr(visibility, 'version', 2) == 1:
+        return float(visibility.v1_marketability([int(row.order_id)])[0])
     prestate = _prestate_for_order(artifacts, int(row.order_id))
     if prestate is None:
         return math.nan

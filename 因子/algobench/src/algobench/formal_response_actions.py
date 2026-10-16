@@ -201,6 +201,13 @@ def encoded_response_actions(lifecycle, prestate, edges, *, theta_wall_seconds, 
         directed, prices[old_position], prices[new_position],
         bbo, edge_side == "B", market, float(theta_wall_seconds), float(theta_events), float(theta_qty),
         THETA_PRICE_TICKS, THETA_MARKETABILITY_TICKS)
+    from .visible_candidate_policy import active_policy
+    visibility = active_policy()
+    if visibility is not None and getattr(visibility, 'version', 2) == 1:
+        active = np.clip(visibility.v1_marketability(ids[new_position])-visibility.v1_marketability(ids[old_position]), 0., 1.)
+        features[2] = active
+        reason_codes[2] = 0
+        features[3] = np.maximum(features[1], active)
     def numeric_tail(values, prefix=np.nan):
         return np.concatenate((np.full(n_cancel, prefix), values))
     reasons = np.asarray(cancel_reasons + [_action_reason(int(a), int(b), int(c))

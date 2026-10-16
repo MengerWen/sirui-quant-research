@@ -1173,6 +1173,11 @@ def _build_response_action_table_reference(lifecycle, order_prestate, pair_edges
             side_sign=1 if side == "B" else -1,
             new_is_market=str(getattr(new, "ord_type", "")).upper() in ("M", "V"),
         )
+        from .visible_candidate_policy import active_policy
+        visibility = active_policy()
+        if visibility is not None and getattr(visibility, 'version', 2) == 1:
+            new_m, old_m = visibility.v1_marketability([int(edge.replacement_order_id), int(edge.cancel_order_id)])
+            active = ResponseValue.observed_value(new_m-old_m)
         active_priority = observed_max((chase, active))
         observed = pair.observed and chase.observed and retreat.observed and active_priority.observed
         reasons = sorted(
