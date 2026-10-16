@@ -30,3 +30,10 @@
 规范结果根为/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-overnight-20261017。最终汇总预算64MiB，写入回读及重试峰值128MiB；单个压缩收据≤5MiB，完整日按有界股票批保存，可复用已验收成功批。系统盘额外峰值30MiB，原wenjie配额约5650/9766MiB、留有约4GiB；S3仅做指定前缀核验，桶实时剩余量未知，不以df推断。原有任务无业务进程，其他任务待写入预算未发现，保留至少3GiB系统盘余量。
 
 热暂存仅使用现有共享编译依赖和guard本身的小型目录，受100G限制；不复制原始页，不创建磁盘候选溢出。输入及共享环境保护。成功股票摘要即刻持久保存并回读；本阶段无消费者的自有临时材料清理后保存凭证。结束时核对实际保留量、无残留业务进程、五项版本状态。
+
+
+## 优化1：正式响应批执行
+
+阶段1已定位：301630可见v2参考响应变换418.86/422.62秒，时间核12,438,927次；候选17,809条/8.9MB，内存上限未触发。原定义同框架stream约1.3秒，F40约0.05–0.07秒。
+
+函数级决定：formal_scorers._build_response_pair_transform在可见策略存在时复用formal_response_engine.ResponseBatchEvaluator，直接传入既有PairScoreSignature、ResponseKernelSignature和原rules；禁用跨边/自适应裁剪以保留完整逐边结果，原local-best不改。原函数参考分支保留作科学等价审计；默认深市策略为空时不改调用行为。批量action profile对纯成交的queue分支仍为0，匹配前资格和已有计数调用不改。局部6种正/零贡献对照逐位通过，Windows13项失败集合不变。Linux及13层基准对照在分发后执行，未通过前不登记为优化验收完成。

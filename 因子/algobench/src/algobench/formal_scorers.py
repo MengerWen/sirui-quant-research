@@ -5625,6 +5625,11 @@ def _build_response_pair_transform(
     *,
     rules: tuple[tuple[str, str, str], ...],
 ) -> Callable[[pd.DataFrame], pd.DataFrame]:
+    from .visible_candidate_policy import active_policy
+    visibility = active_policy()
+    if visibility is not None and not getattr(visibility, 'reference_response', False):
+        from .visible_response_execution import build_visible_response_transform
+        return build_visible_response_transform(artifacts, params, rules=rules, policy=visibility)
     lifecycle = _lifecycle_by_order(artifacts)
     cancel_rows = _cancel_prestate_map(artifacts)
 
