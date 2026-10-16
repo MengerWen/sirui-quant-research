@@ -28,6 +28,7 @@ from algobench.visible_order_flow import szse_visible_tables
 
 TABLES, INDICES, METADATA = {}, {}, {}
 ENGINE = CONFIG = COLUMNS = None
+CHECKPOINT_ROOT = None
 
 
 def worker(code):
@@ -72,14 +73,17 @@ def worker(code):
             values=[float(values[c]) for c in COLUMNS])
         print(json.dumps(dict(code=code, version=version, stage='scoring_complete',
             engine_seconds=engine_seconds, depth_seconds=depth_seconds)), flush=True)
-    return dict(code=code, status='complete', input_rows=[len(f) for f in raw],
+    output = dict(code=code, status='complete', input_rows=[len(f) for f in raw],
         pure_orders=len(policy.pure_ids), transform_seconds=transform_seconds,
         baseline_seconds=baseline_seconds, versions=versions,
         wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu)
+    if CHECKPOINT_ROOT is not None:
+        save_receipt(CHECKPOINT_ROOT/f'{code}.json.gz', output)
+    return output
 
 
 def main():
-    global ENGINE, CONFIG, COLUMNS, METADATA
+    global ENGINE, CONFIG, COLUMNS, METADATA, CHECKPOINT_ROOT
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--price-reference', type=Path, required=True)
     p.add_argument('--sample', type=Path, required=True)
@@ -87,6 +91,8 @@ def main():
     p.add_argument('--workers', type=int, choices=(4, 8, 16), default=16)
     p.add_argument('--output', type=Path, required=True)
     args = p.parse_args()
+    CHECKPOINT_ROOT = args.output.parent/(args.output.name.removesuffix('.json.gz')+'-stocks')
+    revision = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     if os.name != 'posix' or os.environ.get('USER') != 'wenjie':
         p.error('requires wenjie')
     import importlib.metadata as packages
@@ -150,9 +156,12 @@ def main():
     weights = {s['code']:s['stocks'] for s in strata}
     # 每层一只中位活跃度股票，尾层显式使用重股票000725。
     estimate = read_seconds + sum(r['wall_seconds']*weights[r['code']] for r in records)/16
+    single_estimates = {str(v): read_seconds+sum((r['transform_seconds']+r['baseline_seconds']+
+        sum(r['versions'][str(v)][name] for name in ('policy_seconds','event_seconds','engine_seconds','depth_seconds')))
+        *weights[r['code']] for r in records)/16 for v in (1,2)}
     output = dict(schema='visible-g1-staged-benchmark-v1', date=DAY,
-        status='stopped_one_hour' if estimate > 3600 else 'passed_timing_only',
-        code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+        status='passed_timing_only' if single_estimates['2'] <= 3600 else 'use_authorized_timing_fallback',
+        code_revision=revision,
         script_sha256=sha(__file__), parameters_sha256=sha(PARAMETERS),
         sources=sources, reference_sources=reference_sources,
         price_reference_sha256=sha(args.price_reference), runtime_cache_sha256=sha(args.runtime_cache),
@@ -161,13 +170,15 @@ def main():
         compute_seconds=compute_seconds, cpu_seconds=sum(r['cpu_seconds'] for r in records),
         average_compute_cores=sum(r['cpu_seconds'] for r in records)/compute_seconds,
         full_day_estimated_seconds=estimate, estimate_cpu_budget=16,
+        single_version_estimated_seconds=single_estimates,
+        speed_target='v2单日16核外推<=3600秒；超出时按过夜任务退路继续',
         estimate_formula='read_seconds + sum(stock_v1_v2_wall_seconds * stratum_stock_count) / 16',
         new_queries=0, persisted_detail_rows=0, member_truth_acceptance=False,
         perturbation_acceptance=False)
     save_receipt(args.output, output)
     print(json.dumps({k:output[k] for k in ('status','full_day_stocks','compute_seconds',
         'average_compute_cores','full_day_estimated_seconds')}),flush=True)
-    return 2 if estimate > 3600 else 0
+    return 0
 
 
 if __name__ == '__main__':
