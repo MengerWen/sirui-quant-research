@@ -23,6 +23,7 @@
 |formal_scorers.build_pair_stream_transform / build_formal_scorer_registry|f19复用时间/数量边质量、marketability及成交速度；f14/f15等读取连续价差；f16读取队列幅度|保留原核，按分支限制资格；不得以成交价计算委托价差|
 |formal_chains.build_order_chains / formal_simple_paths|重建匹配图、路径、严格时序及链归约|复用合法候选图，禁止删旧赢家替代重算|
 |formal_response_templates.build_response_action_table / score_response_factor_bank|chase/retreat读连续价差，active分支读marketability gain，targetrepair读目标距离|分别限制幅度、类型及可判定条件；保留ownership与事件窗|
+|depth_match_panel.project_depth_match_events / depth_match_factors.aggregate_depth_match|两档公开盘口、初始主动执行、主动撤余及分母N；需要Numba投影|复用；dm09用实际两档执行证明R2，dm10只允许已发布A余量及保留C，新增入口只替换公开资格字段|
 |formal_proxy_bank.build_formal_proxy_bank / reduce_source_projections|63成员四族、union、上层列及原分母；长轴逐位测试已通过|复用原归约，不另写评分引擎|
 |audit_visible_factor_dependencies.reference_values / save_receipt / error_summary|原冻结值只读；误差abs(v-o)/max(abs(o),s)，s为原当日有限绝对值中位数、零时正绝对值中位数、全零1|复用来源核验、摘要、位模式比较|
 
