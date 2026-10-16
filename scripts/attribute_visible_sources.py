@@ -23,6 +23,7 @@ from sse_stage1_common import ROOT
 
 OUTPUT = MODE = V2_RESULTS = None
 COLUMNS = ()
+IDENTITY = V2_IDENTITY = None
 
 
 def source_tables(raw, visible, switches):
@@ -84,10 +85,10 @@ def worker(code):
         outputs['v2'] = [float(final[c]) for c in COLUMNS]
     else:
         final = read_receipt(V2_RESULTS/f'{code}.json.gz')
-        if final['code'] != code or final['status'] != 'complete':
+        if final['code'] != code or final['status'] != 'complete' or final['identity_sha256'] != V2_IDENTITY:
             raise ValueError('requires completed v2 stock receipt')
         outputs['v2'] = final['values']
-    result = dict(code=code, status='complete', values=outputs, phases=phases,
+    result = dict(code=code, status='complete', identity_sha256=IDENTITY, values=outputs, phases=phases,
                   transform_seconds=transform_seconds, wall_seconds=time.perf_counter()-start,
                   cpu_seconds=time.process_time()-cpu, new_queries=0, persisted_detail_rows=0)
     save_receipt(OUTPUT/f'{code}.json.gz', result)
@@ -132,7 +133,7 @@ def attribution_summary(records, reference):
 
 
 def main():
-    global OUTPUT, MODE, V2_RESULTS, COLUMNS
+    global OUTPUT, MODE, V2_RESULTS, COLUMNS, IDENTITY, V2_IDENTITY
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--mode', choices=('depth','g1'), required=True)
     p.add_argument('--workers', type=int, choices=(4,8,16), default=16)
@@ -160,18 +161,45 @@ def main():
     available = sorted((set(activity.code) & set(price.index[price.band_status.eq('known')]) & set(reference.index))-{'302132'})
     codes = available if MODE == 'depth' else [r['code'] for r in read_receipt(args.sample)['records']]
     identity = prepare(codes,price_reference=args.price_reference,sample=args.sample,runtime_cache=args.runtime_cache)
-    identity.update(mode=MODE,columns=COLUMNS,codes=codes,reference_sources=sources,
+    identity.update(mode=MODE,columns=COLUMNS,codes=sorted(codes),reference_sources=sources,
                     script_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
-    save_receipt(OUTPUT/'inputs.json.gz',identity)
+    identity['algorithm_tree_sha256'] = subprocess.check_output(['git','rev-parse','HEAD:因子/algobench/src/algobench'],text=True).strip()
+    if MODE == 'g1':
+        accepted = read_receipt(V2_RESULTS/'complete.json.gz')
+        if accepted['status'] != 'passed' or accepted['mode'] != 'v2' or tuple(accepted['identity']['columns']) != COLUMNS:
+            raise ValueError('requires accepted 270-column v2 results')
+        for key in ('sources','parameters_sha256','price_reference_sha256','runtime_cache_sha256','algorithm_tree_sha256'):
+            if accepted['identity'][key] != identity[key]:
+                raise ValueError('v2 and source attribution identities differ: '+key)
+        V2_IDENTITY = identity['v2_identity_sha256'] = accepted['identity_sha256']
+    stable = {key:value for key,value in identity.items() if key not in ('read_seconds','code_revision')}
+    IDENTITY = hashlib.sha256(json.dumps(stable,sort_keys=True).encode()).hexdigest()
+    save_receipt(OUTPUT/'inputs.json.gz',dict(identity_sha256=IDENTITY,**identity))
     counts = activity.set_index('code').N
     codes.sort(key=lambda c:int(counts[c]),reverse=True)
+    pending = []
+    for code in codes:
+        path = OUTPUT/f'{code}.json.gz'
+        if path.exists():
+            prior = read_receipt(path)
+            if prior.get('identity_sha256') != IDENTITY or prior['status'] != 'complete':
+                raise ValueError('source attribution resume identity differs: '+code)
+        else:
+            pending.append(code)
     start = time.perf_counter()
     with ProcessPoolExecutor(max_workers=args.workers,mp_context=multiprocessing.get_context('fork')) as pool:
-        futures = [pool.submit(worker,code) for code in codes]
+        futures = {pool.submit(worker,code):code for code in pending}
         for future in as_completed(futures):
-            future.result()
+            try:
+                future.result()
+            except Exception as error:
+                print(json.dumps(dict(code=futures[future],status='runtime_error',error_type=type(error).__name__,error=str(error))),flush=True)
+                for task in futures:
+                    task.cancel()
+                raise
     records = [read_receipt(OUTPUT/f'{code}.json.gz') for code in codes]
     summary = dict(status='complete',mode=MODE,identity=identity,stock_days=len(codes),columns=COLUMNS,
+        identity_sha256=IDENTITY,resumed_stock_days=len(codes)-len(pending),
         attribution=attribution_summary(records,reference),compute_seconds=time.perf_counter()-start,
         cpu_seconds=sum(r['cpu_seconds'] for r in records),new_queries=0,persisted_detail_rows=0,
         method='Z/R/A八种组合；三个来源的有符号Shapley增量取六个开关顺序的均值；纯成交定义和公开进场时点记入单独残差；原值截面尺度沿用G0')

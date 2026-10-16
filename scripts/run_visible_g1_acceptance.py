@@ -189,9 +189,15 @@ def main():
     pending.sort(key=lambda c: int(counts[c]), reverse=True)
     begin = time.perf_counter()
     with ProcessPoolExecutor(max_workers=args.workers, mp_context=multiprocessing.get_context('fork')) as pool:
-        futures = [pool.submit(worker, code) for code in pending]
+        futures = {pool.submit(worker, code):code for code in pending}
         for future in as_completed(futures):
-            result = future.result()
+            try:
+                result = future.result()
+            except Exception as error:
+                print(json.dumps(dict(code=futures[future],status='runtime_error',error_type=type(error).__name__,error=str(error))),flush=True)
+                for task in futures:
+                    task.cancel()
+                raise
             if result['status'].startswith('stopped_'):
                 for task in futures:
                     task.cancel()

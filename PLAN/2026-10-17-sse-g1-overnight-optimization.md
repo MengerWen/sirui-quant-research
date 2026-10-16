@@ -35,6 +35,8 @@ run_visible_g1_acceptance复用visible_g1_audit_common.evaluate、legal_price_sc
 
 来源拆分复用szse_visible_tables.classifications中的Z、R_a/R_b及公开A事实，既有Z探针不能独立切换R和A，故新增source_tables只构造八种输入组合。G1全部评分和270列沿用evaluate，深度沿用project_depth_match_events/aggregate_depth_match；源面板只读。Z/R/A的有符号贡献按六种开关顺序取Shapley均值，交互平均分配；纯成交/公开进场残差及当前原定义实现与冻结面板的基准残差分别保留。G1最终v2直接复用已完成的股票收据，避免再次计算；只保存股票日值和计时。
 
+来源拆分逐股恢复绑定科学源码树、调度脚本SHA、输入/参数、股票/列集合及v2验收身份；只跳过身份一致的完整八组合股票收据。G1读取的每股v2还须匹配已通过的完整验收身份。缺失值不能作为连续贡献归零：有限值幅度汇总与无法归因数量、000→v2总缺失变化分别列出。
+
 summarize_visible_g1_acceptance复用reference_values与G0的error_summary，只读取已验收收据及原始因子面板，汇总v4、270列定义差、59成员真值和来源结果。恢复比例在同一50股上取1−Σe_v2/Σe_v1，误差和为0时留空；另报逐位找回/失去、变近/变远的股票数。CSV使用标准csv保持股票前导零、定义SHA及未测空值，不套用Excel格式化流程。上下层三值字段明确为成员条件计数；上层提供union57全域摘要，不声称是该列独立判定次数。可见变换的原有diagnostics按股票日保留，供数量守恒、Z/R标签和截止状态汇总，不保存订单标签。
 
 公司三表仅内存。逐订单判断、候选和匹配明细不持久化；只保留每股/策略270列、57成员哈希及三值计数、函数聚合剖析、阶段计时、运行身份和guard。接收方为优化等价校验、v4登记和最终审阅。
