@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 from time import perf_counter
 
@@ -128,7 +129,6 @@ def prepare(args):
 
 
 def run(args):
-    import resource
     source_root, target_root = args.fixture.resolve(), args.output_root.resolve()
     if source_root in target_root.parents or target_root in source_root.parents:
         raise ValueError("诊断输入和输出必须分离")
@@ -147,14 +147,20 @@ def run(args):
         target.parent.mkdir(parents=True, exist_ok=True)
         os.link(source, target)
         fragments.append(replace(original, path=str(target)))
-    before = resource.getrusage(resource.RUSAGE_SELF), resource.getrusage(resource.RUSAGE_CHILDREN)
+    from algobench.formal_factor_resources import observe_scope_resources
+    scope = Path(observe_scope_resources()["scope"])
+    # forkserver 工作进程是孙进程，资源必须取整个 guard scope。
+    def cpu_stat():
+        return {k: int(v)/1e6 for k,v in (row.split() for row in (scope / "cpu.stat").read_text().splitlines())
+            if k in ("usage_usec", "user_usec", "system_usec")}
+    before = cpu_stat()
     started = perf_counter()
     committed = merge_day_fragments(fragments, output_root=root / "published", scratch_root=scratch,
         date=fixture["date"], window_token=fixture["window_token"], bucket_count=args.bucket_count,
         publication_workers=args.workers, publication_executor=args.executor, scratch_hard_limit_bytes=LIMIT)
     seconds = perf_counter()-started
-    after = resource.getrusage(resource.RUSAGE_SELF), resource.getrusage(resource.RUSAGE_CHILDREN)
-    cpu = sum((b.ru_utime+b.ru_stime)-(a.ru_utime+a.ru_stime) for a,b in zip(before,after))
+    after = cpu_stat()
+    cpu = after["usage_usec"] - before["usage_usec"]
     manifest = json.loads(committed.manifest_path.read_bytes())
     hashes = manifest["metadata"]["component_file_sha256"]
     output_bytes = sum(row["byte_size"] for row in manifest["components"])
@@ -162,9 +168,16 @@ def run(args):
     if published.parent != root:
         raise ValueError("诊断清理越出本次新建目录")
     shutil.rmtree(published)
+    import pyarrow as pa
     result = dict(schema_version="formal-publication-diagnostic-v1", diagnostic_only=True,
+        business_revision=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+        allocation_environment={name: os.environ.get(name) for name in
+            ("NUMPY_MADVISE_HUGEPAGE", "MIMALLOC_ALLOW_THP", "ARROW_DEFAULT_MEMORY_POOL")},
+        arrow_memory_pool=pa.default_memory_pool().backend_name,
         source_sha256=fixture["source_sha256"], executor=args.executor, workers=args.workers,
         bucket_count=args.bucket_count, wall_seconds=seconds, cpu_seconds=cpu, average_effective_cores=cpu/seconds,
+        cpu_user_seconds=after["user_usec"]-before["user_usec"],
+        cpu_system_seconds=after["system_usec"]-before["system_usec"],
         rows=committed.row_count, rows_per_second=committed.row_count/seconds,
         input_fragment_bytes=fixture["bytes"], output_bytes=output_bytes,
         output_components_released=True,
