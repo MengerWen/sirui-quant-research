@@ -14,17 +14,17 @@ from algobench.cancel_phase_factors import compute_cancel_phase_bank
 from algobench.cancel_phase_registry import expand_cancel_phase_specs
 
 
-@pytest.mark.parametrize('offset_ns', [400, -400, 1000000400, -1000000400])
-def test_vector_hybrid_preserves_the_same_source_time_precision_as_scalar(offset_ns):
-    start = pd.Timestamp('2026-06-30 09:31:00.123456789')
+@pytest.mark.parametrize('offset_ns', [1_000_000, -1_000_000, 1_118_000_000, -1_118_000_000])
+def test_millisecond_wall_distance_matches_frozen_scalar_contract(offset_ns):
+    start = pd.Timestamp('2026-06-30 09:31:00.123')
     end = start + pd.Timedelta(offset_ns, unit='ns')
     params = ScoreParameters(theta_wall_seconds=2., theta_events=4.)
     actual = _hybrid_kernel_values(pd.Series([start]), pd.Series([end]),
                                    pd.Series([10]), pd.Series([13]), params)[0]
     expected = _hybrid_kernel(start, end, 10, 13, params)
     assert actual == pytest.approx(expected, rel=1e-14, abs=0.)
-    assert wall_time_distance(start, end) == abs(offset_ns) / 1e9
-    assert wall_time_distance(end, start) == abs(offset_ns) / 1e9
+    assert wall_time_distance(start, end) == abs((end - start).total_seconds())
+    assert wall_time_distance(end, start) == abs((start - end).total_seconds())
 
 
 def test_vector_hybrid_subtracts_integer_endpoints_before_float_conversion():
@@ -48,32 +48,34 @@ def test_response_action_gap_and_ordinary_kernel_keep_their_distinct_endpoints()
     assert response == pytest.approx(math.exp(-.375))
 
 
-@pytest.mark.parametrize('offset_ns', [400, -400, 1000000400, -1000000400])
-def test_pair_distance_uses_the_same_nanosecond_difference_as_the_scalar_kernel(offset_ns):
-    assert _timedelta_total_seconds_abs(np.array([offset_ns]))[0] == abs(offset_ns)/1e9
+def test_pair_millisecond_distances_match_total_seconds_bitwise():
+    offsets = np.arange(-600_000, 600_001, dtype=np.int64) * 1_000_000
+    expected = np.array([abs(pd.Timedelta(int(v), unit='ns').total_seconds()) for v in offsets])
+    actual = _timedelta_total_seconds_abs(offsets)
+    np.testing.assert_array_equal(actual.view(np.uint64), expected.view(np.uint64))
 
 
-def test_activity_distance_keeps_submicrosecond_source_precision_with_both_rate_forms():
+def test_activity_distance_matches_total_seconds_with_both_rate_forms():
     from datetime import time
-    start = pd.Timestamp('2026-06-30 09:31:00.123456789')
-    end = start + pd.Timedelta(400, unit='ns')
+    start = pd.Timestamp('2026-06-30 09:31:00.123')
+    end = start + pd.Timedelta(milliseconds=1118)
     schedule = [ActivityRateBucket(time(9, 30), time(10, 30), 3.)]
     for rate in (3., schedule):
-        assert activity_time_distance(start, end, historical_activity_rate=rate) == pytest.approx(1.2e-6, rel=1e-14, abs=0.)
+        assert activity_time_distance(start, end, historical_activity_rate=rate) == (end - start).total_seconds() * 3.
 
 
-def test_historical_response_latency_preserves_positive_submicrosecond_events():
+def test_historical_response_latency_matches_total_seconds():
     from algobench.historical_baselines import _build_response_observations
     from algobench.cancel_phase_panel import WINDOW
-    start = pd.Timestamp('2026-06-30 09:31:00.123456789')
+    start = pd.Timestamp('2026-06-30 09:31:00.123')
     events = pd.DataFrame([dict(date='2026-06-30', code='600000', action_side='B', seq=11,
-                                ts=start+pd.Timedelta(400, unit='ns'), action_order_id=1,
+                                ts=start+pd.Timedelta(milliseconds=1118), action_order_id=1,
                                 intraday_bucket=1, spread_ticks_pre=1., qty=100., price_tick=100.,
                                 best_bid_tick_pre=99., best_ask_tick_pre=100.)])
     impacts = pd.DataFrame([dict(date='2026-06-30', code='600000', shock_seq=10,
                                  shock_ts=start, response_side='B', own_bbo_aggressive_strength=.5)])
     result = _build_response_observations(impacts, events, window_spec=WINDOW)
-    assert result.response_latency_seconds.tolist() == [4e-7]
+    assert result.response_latency_seconds.tolist() == [pd.Timedelta(milliseconds=1118).total_seconds()]
 
 
 def test_an_unobserved_zero_age_order_changes_only_the_all_order_phase_denominator():

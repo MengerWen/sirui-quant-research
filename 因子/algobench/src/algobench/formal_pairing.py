@@ -2623,10 +2623,22 @@ def derive_pair_candidate_columns(
 
 
 def _timedelta_total_seconds_abs(delta_ns: np.ndarray) -> np.ndarray:
-    """Convert signed source nanoseconds to symmetric absolute seconds."""
+    """Vectorize ``abs(pd.Timedelta(...).total_seconds())`` bit-for-bit."""
 
     values = np.asarray(delta_ns, dtype=np.int64)
-    return np.abs(values) / 1_000_000_000.0
+    day_ns = 86_400_000_000_000
+    days = values // day_ns
+    remainder = values % day_ns
+    seconds = remainder // 1_000_000_000
+    subsecond = remainder % 1_000_000_000
+    microseconds = subsecond // 1_000
+    nanoseconds = subsecond % 1_000
+    return np.abs(
+        days.astype(np.float64) * 86_400.0
+        + seconds.astype(np.float64)
+        + microseconds.astype(np.float64) / 1_000_000.0
+        + nanoseconds.astype(np.float64) / 1_000_000_000.0
+    )
 
 
 @dataclass(frozen=True)

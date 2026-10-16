@@ -1555,7 +1555,7 @@ def score_reactive_nonperiodic_run(
             if int(order_id) in lifecycle
         ]
         intervals = [
-            max((timestamps[index] - timestamps[index - 1]).value / 1_000_000_000.0, 0.0)
+            max((timestamps[index] - timestamps[index - 1]).total_seconds(), 0.0)
             for index in range(1, len(timestamps))
         ]
         nonperiodicity = _interval_nonperiodicity(intervals)
@@ -6058,7 +6058,7 @@ def _response_candidates_for_edge(
                     "shock_ts": shock_ts,
                     "action_seq": int(action_seq),
                     "action_ts": action_ts,
-                    "latency_seconds": max((action_ts - shock_ts).value / 1_000_000_000.0, 0.0),
+                    "latency_seconds": max((action_ts - shock_ts).total_seconds(), 0.0),
                 }
             )
     return candidates
@@ -7147,7 +7147,7 @@ def _is_frozen_baseline(frame: pd.DataFrame) -> bool:
 def _intraday_minute_bucket(value: object) -> int:
     timestamp = pd.Timestamp(value)
     start = timestamp.normalize() + pd.Timedelta(hours=9, minutes=30)
-    bucket = int((timestamp - start).value // 60_000_000_000)
+    bucket = int((timestamp - start).total_seconds() // 60)
     if not 0 <= bucket < 60:
         raise ValueError("cancel timestamp is outside the formal evidence window")
     return bucket

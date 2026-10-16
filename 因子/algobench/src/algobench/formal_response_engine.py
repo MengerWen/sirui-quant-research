@@ -2554,7 +2554,12 @@ def _response_time_kernel_hybrid_exact(
     ):
         return 0.0
     delta_ns = action_timestamp - shock_timestamp
-    wall_distance = abs(delta_ns) / 1_000_000_000.0
+    # Timedelta.total_seconds adds whole seconds and the microsecond fraction.
+    # Preserve that rounding order, including a negative interval's remainder.
+    wall_distance = abs(
+        float(delta_ns // 1_000_000_000)
+        + float((delta_ns % 1_000_000_000) // 1_000) / 1_000_000.0
+    )
     event_distance = float(
         max(abs(int(action_seq) - int(shock_seq)) - 1, 0)
     )

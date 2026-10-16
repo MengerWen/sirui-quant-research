@@ -1,0 +1,951 @@
+{
+  "schema": "source-business-timestamp-resolution-v1",
+  "column": "data_time",
+  "sources": [
+    {
+      "market": "XSHG",
+      "table": "order",
+      "date": "2026-06-30",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/order-complete.json",
+      "sha256": "b660b22001d0c255a4c884bec4dc006f2edcd17a9f5becd213587055939d7d57",
+      "files": 13
+    },
+    {
+      "market": "XSHG",
+      "table": "trade",
+      "date": "2026-06-30",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/trade-complete.json",
+      "sha256": "f0355e6eb93c48a9b0dee1a8817ffdc7805bfbde06e8d84764b36936911270e1",
+      "files": 10
+    },
+    {
+      "market": "XSHG",
+      "table": "cancel",
+      "date": "2026-06-30",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/cancel-complete.json",
+      "sha256": "97d0be59f6ccb5b6d2204d34150cb56bb0ba0720c5691c918509b0f568731910",
+      "files": 6
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "date": "2026-06-30",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-complete.json",
+      "sha256": "acafb2038af4eb71b79c211d7530953d8803def41a6891fca1abf75b717365f1",
+      "files": 32
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "date": "2026-06-30",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-complete.json",
+      "sha256": "f42a99e3fe5f4a6825160e01efa07e262ea561f3754a8d757ab19fd4c2acf3a6",
+      "files": 21
+    },
+    {
+      "market": "XSHE",
+      "table": "cancel",
+      "date": "2026-06-30",
+      "manifest": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-complete.json",
+      "sha256": "e82df34be70beab98573576957aa3726e609d6bfba1a850c1f9126393d234dce",
+      "files": 7
+    }
+  ],
+  "files": [
+    {
+      "market": "XSHG",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/order-page-0000.parquet",
+      "sha256": "9fd7f5a15bd39710ffa55eba53c62148783b1e7fe551d4baebcd75d26fb14f5b",
+      "rows": 447287,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/order-page-0001.parquet",
+      "sha256": "4e06a06726a179e1854c9d897809cb74008b69caf078ce5693c3540c20cc5ea2",
+      "rows": 827503,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/order-page-0002.parquet",
+      "sha256": "3a87b281d35970b9a4b75e9cbb789c0db3987e2648daaedff5bb07bc5d085e96",
+      "rows": 925273,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/order-page-0003.parquet",
+      "sha256": "8df0227cf26644bdc27fd1ef94f4dcbffdbb2fb4e07fe719ca2a30c6d3344ceb",
+      "rows": 703636,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/order-page-0004.parquet",
+      "sha256": "17fe54ed863e23a0feafb107a3d76993f19b0ea1332e9b9474f95d0bdc060fd1",
+      "rows": 569134,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/order-page-0005.parquet",
+      "sha256": "087e25b3672ee373bde4b06e68ebb72a294e34580e7167f577dd4e93cc574274",
+      "rows": 766598,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/order-page-0006.parquet",
+      "sha256": "25bc6375c0020ccf52e9bf1de7622f7d0302e3756d4f157dcc620a80895e5c66",
+      "rows": 1217680,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/order-page-0007.parquet",
+      "sha256": "429c6d8e7b41041dae34721a6d911134b4de6a2f776d1c988fe3291e2ceb5e9b",
+      "rows": 169018,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/order-page-0008.parquet",
+      "sha256": "06319f8a1e060de3cba7fd9cdeb01c18cab4f5e0a077d3487b645e855b36fcd7",
+      "rows": 623833,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/order-page-0009.parquet",
+      "sha256": "fbd79c8ce516e2447887b087d12fd3d10bac6080389618cd8f788aae6e49f704",
+      "rows": 988921,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/order-page-0010.parquet",
+      "sha256": "4c11f09d9ecb640962c762cbbbc223572cb4d356f8c8ae37209fc4fd499d09a5",
+      "rows": 830023,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/order-page-0011.parquet",
+      "sha256": "3e67559fe166ced99019cf956d0d0425a96d8a11496cebeb5b6c25e4a40ee95b",
+      "rows": 613577,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/order-page-0012.parquet",
+      "sha256": "1038d25f78dc2c1e5f18981005cedc822a3ea1bcc7a6f2bc8efb27e750b8f863",
+      "rows": 813298,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/trade-page-0000.parquet",
+      "sha256": "1694f0973b12e285080489977ec7ae36351ff860bf9981218fbf1d10747ff491",
+      "rows": 224566,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/trade-page-0001.parquet",
+      "sha256": "450520c5bc10c5638a534e3ac1009574cd450aa5a132c043ebb7f2d6ab45ab48",
+      "rows": 1225346,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/trade-page-0002.parquet",
+      "sha256": "d651b587be662ccdea78094422cfde301efb3cf6b446efdc67054c32582a72d0",
+      "rows": 437259,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/trade-page-0003.parquet",
+      "sha256": "d3620844887e082a52b50074c8f87faa1f8b00ddd81e19748b2104fbaf40d758",
+      "rows": 471481,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/trade-page-0004.parquet",
+      "sha256": "26064b02520999c7c1f25229871c986e617d448f222b9e5deef1454fa0c86b84",
+      "rows": 1011729,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/trade-page-0005.parquet",
+      "sha256": "de7b84f7d7d335444d65da72e0ceb1e162fea250621c12f8ee7457943feb8256",
+      "rows": 327742,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/trade-page-0006.parquet",
+      "sha256": "879eb37d460d6060f4f4b0ae61c857c5e29e125f79785226e2ee8dd581f61bce",
+      "rows": 620996,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/trade-page-0007.parquet",
+      "sha256": "7bc3800d3e1b9c65d8f38ba0ccf54787c8a1e534e342b881aaadf13c68227001",
+      "rows": 938130,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/trade-page-0008.parquet",
+      "sha256": "19c98aeff0b2293e5e73c6f19183e2287f6d44e584465642b1a190e04968ee82",
+      "rows": 688328,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/trade-page-0009.parquet",
+      "sha256": "f6691ddc6d8ba1da87e0f40f8db41c3d77b573429cd45cf2f6c83520da3680ea",
+      "rows": 357132,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "cancel",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/cancel-page-0000.parquet",
+      "sha256": "8b1719786957789848a13c2680761ec27cb7de421bda52126ba43df08486575b",
+      "rows": 112782,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "cancel",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/cancel-page-0001.parquet",
+      "sha256": "9fa42ee491ba677a1e3f7c4004f03a66a94b7ab5868348f7b24f677ffd1775c0",
+      "rows": 944699,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "cancel",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/cancel-page-0002.parquet",
+      "sha256": "0059e71736c9af2c18b55a756b6ceda6ac83e56fe333bd029021d05668c99b5b",
+      "rows": 600576,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "cancel",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/cancel-page-0003.parquet",
+      "sha256": "85933dfc02a34506bde07c786659b360677d706d643edb6c9c3aa39e53a1bad0",
+      "rows": 613580,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "cancel",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/cancel-page-0004.parquet",
+      "sha256": "b6714779aef28f4e735f1fbf3d32bd71d7c4beea2dee520ce25f45f0b654fc56",
+      "rows": 650876,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHG",
+      "table": "cancel",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/sse-input-2026-06-30/cancel-page-0005.parquet",
+      "sha256": "b3d681f427177a1ba6025c886ea62c5cc770147ca22925e2969ec035fa1bf252",
+      "rows": 284281,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0000.parquet",
+      "sha256": "4e3bb663be1138a01aa88daf487e3cfdd17c87093b81b343baf3c0f8ed9df646",
+      "rows": 699325,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0001.parquet",
+      "sha256": "76b903182dad59ff2b7a875dcd9f5a0f63aab93cc63faf507360e91853704884",
+      "rows": 256388,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0002.parquet",
+      "sha256": "6f6700918f86c978d4466bbfc7e7cf18b1f0957c5f05e23265cac372920333b2",
+      "rows": 1170631,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0003.parquet",
+      "sha256": "eb77a738adab9d3bff86243e2aecdce88411154db19a10d2c5a9e3ef58eea47e",
+      "rows": 158736,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0004.parquet",
+      "sha256": "ea58015dd19dcf66309d594594a9a5ae05b369bef061024fe2bd2fc328fcf677",
+      "rows": 362767,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0005.parquet",
+      "sha256": "70de8c58ea955191705f8ea7d5099413abbc5022ef330093caac0fa20bfa326d",
+      "rows": 651674,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0006.parquet",
+      "sha256": "24fa9d0549e2462e7f679aaa77e73a99fb775aa782ad53926fd5d366b7a62a60",
+      "rows": 620997,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0007.parquet",
+      "sha256": "b6c1c8ae83ece92b73ffdf9f8f17d3b3175b9fea5c9d12a521e6eaa559f29bef",
+      "rows": 505220,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0008.parquet",
+      "sha256": "579b4ec5a6e41d93da14456082c2185626f272178a8d886dd6f05f5baac7f5ad",
+      "rows": 878677,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0009.parquet",
+      "sha256": "04598e1de3ed10992e44d6d4172e4087c9176a23f3081e17cb766d246a01f3e9",
+      "rows": 186060,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0010.parquet",
+      "sha256": "95ee76834d317bd4479126ee3b8b8883dc573c0244042b414f6e3032c81fa563",
+      "rows": 513762,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0011.parquet",
+      "sha256": "1ab9fa1c5567b46a1611a947dcc8e835172f3b72c6fdef84d4120bbf08390fdf",
+      "rows": 761566,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0012.parquet",
+      "sha256": "9a870c675b64a55b8676858a152b66835f2539931f18b114d59c486cd3160b7f",
+      "rows": 341761,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0013.parquet",
+      "sha256": "afa50f6d3f755830e84a5fc441568a2e24115f03d0a5c1e848194bc9b22948b5",
+      "rows": 283247,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0014.parquet",
+      "sha256": "e7d308321aea62736302a7aeda327b10c3144c67c35030c82a8554a75a96dadb",
+      "rows": 700787,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0015.parquet",
+      "sha256": "c8e5dfe4c647e3a1eb9e6f6f5e5f851086e48417c5220061e0b4a9df2b73bfb0",
+      "rows": 331566,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0016.parquet",
+      "sha256": "be6752d6a20c15cf8ae547e7bca20292c43cbfedaba3bcb6f29679b25bfcc2f0",
+      "rows": 510305,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0017.parquet",
+      "sha256": "55d447901d8ad658290d005442900d1cb206bab8cd8a8b24ed08a6f6f7715d4b",
+      "rows": 475526,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0018.parquet",
+      "sha256": "10d6889e5f518d91f142debd16d8ff2cb32b83bba2abde10121a035ee98cfc84",
+      "rows": 645036,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0019.parquet",
+      "sha256": "0e55d4ba759ad0b54238cfe538034babaad4b9ca744d5496cb67790ca339be8b",
+      "rows": 654905,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0020.parquet",
+      "sha256": "eced7a7eee5c3f23fb5926112ad434d64c8b3256b59892ec4c8cc4606718d5ab",
+      "rows": 416036,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0021.parquet",
+      "sha256": "d569ae3317df6aef48edc4ae12c9df6eeda801516c862580726c1e7692540c4d",
+      "rows": 714613,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0022.parquet",
+      "sha256": "1a3a2118c94472b01fb8aeeaa584ea0bce305a9fc12c1bca52339bcb940e2877",
+      "rows": 308695,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0023.parquet",
+      "sha256": "01f528f7fc4f108e32b280eb0d9b7a90f75b520abe66ffcaf2c20bef0da583f6",
+      "rows": 445716,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0024.parquet",
+      "sha256": "4590d698de49950c4082b408cb98ef7085503f944375ca6a77413e8341a4286f",
+      "rows": 343150,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0025.parquet",
+      "sha256": "197c5b32616f8c90d2d9cd9d8e8f81ffd486031d015a1d9becc5dde350ce7352",
+      "rows": 662882,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0026.parquet",
+      "sha256": "8c92bfe02f129fc3994279abf36ec15d1b6fd5a0bc8564bde081df8d6b8f9bf0",
+      "rows": 542627,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0027.parquet",
+      "sha256": "531230f64495864521aef6ae126a8c5d2f265a171d21e3b6ee61af86c3fcc3ff",
+      "rows": 300663,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0028.parquet",
+      "sha256": "5b0cdd08f0eed83c565fe5cf743fc4d97b3d964f55eb4ee58495e9e6ceeb869c",
+      "rows": 469647,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0029.parquet",
+      "sha256": "0dc08d8f37903d77fd62c004d5769d49e7bfde65ae37ea30fc644b1ff32da430",
+      "rows": 586957,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0030.parquet",
+      "sha256": "3bb562357ac10c15f287cc835ad36f3c49d80ef0feed4f130a50518aad2cf1fd",
+      "rows": 675001,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "order",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-page-0031.parquet",
+      "sha256": "1bfb7652813fbd14e2f3575efcb713401ab19e285784122f3a5af0e4651cd1e2",
+      "rows": 205488,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0000.parquet",
+      "sha256": "943de000e3c3dd6fcb4e0d9798473cd8abbc55f8c0e5a4d0dbaab46322722bbe",
+      "rows": 400212,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0001.parquet",
+      "sha256": "0f5886d7dac2639c6ee3eac1cdd2a8e81713032e23e5fdf30c6a00c0be529ae1",
+      "rows": 263875,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0002.parquet",
+      "sha256": "cbcf7b1075b58b11dc74d60214e30754e8a846376a9413e896c284b5a585035c",
+      "rows": 830908,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0003.parquet",
+      "sha256": "94251d87e524970f6004c390cab532aa6fafb979200b97518a83737516c231cd",
+      "rows": 242371,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0004.parquet",
+      "sha256": "d9172655e3b3a7094ca558a4a35863935882b49bf0eca5c7289a6a1ea07614ec",
+      "rows": 333851,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0005.parquet",
+      "sha256": "a3b851b0d27f1188fe8931cb1a2ed6cd48672c2991f4cb2f470da6370e2e7d52",
+      "rows": 825191,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0006.parquet",
+      "sha256": "c0f11588350884fc91b2fdbce049cd7dde1d51f678ec6f4e0aa9391524d21f0b",
+      "rows": 224117,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0007.parquet",
+      "sha256": "6aaf06efa10d3e9c7f3f1da4edc107fe8fb54b15ced34124dad968521c3fd4b1",
+      "rows": 672903,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0008.parquet",
+      "sha256": "01a47e7738c04ac28a1d56530ef3d0519fc463298e63104ff8cd9f770b074319",
+      "rows": 279752,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0009.parquet",
+      "sha256": "3a4295c5ce5492edd0d0b106f44a877822558dd38fa0efdce01d1ec50affce5c",
+      "rows": 360201,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0010.parquet",
+      "sha256": "bf65fea89c4ca41a8189c69e348ed8bb7adb4fedb20d3d179877a945ce7b88e6",
+      "rows": 431022,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0011.parquet",
+      "sha256": "048eefe2d1db5433ce2e7feff945417d23407d92b174f853fe58b87f5bb913a6",
+      "rows": 324855,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0012.parquet",
+      "sha256": "d8522e74ec6284dd017c290d2a3cbf2301348a97d1b75466c47a51f6e39a2f13",
+      "rows": 684602,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0013.parquet",
+      "sha256": "ed8ec8037f48db56f7e9ed712c521aea23a767477e7578aae4099142c692549b",
+      "rows": 271801,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0014.parquet",
+      "sha256": "c8d3866794cac364bf24073616ba673c0d5b595c34e3e85eb6deb5590e124d32",
+      "rows": 597759,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0015.parquet",
+      "sha256": "e088375c9341cc9dff1635c9525a7145cb09c0c0b20c73afbce7e31f587e8062",
+      "rows": 405272,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0016.parquet",
+      "sha256": "5561c57a47f2a1d10bf1921091ce7d61e3278b705bd6bc52efd126afa233bd9d",
+      "rows": 475481,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0017.parquet",
+      "sha256": "c38be97fd4437c72df1d46d15ffc7912050e105a2a55dbf1c190ddf7ad407554",
+      "rows": 420369,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0018.parquet",
+      "sha256": "0b58d417c15920bbdbed296238dfb2e1f262e1823b401c43bd5752f689a73735",
+      "rows": 283274,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0019.parquet",
+      "sha256": "c2e98305c7cf62c4b01539753813643c1a868301931f7b950b79f4694319db7c",
+      "rows": 655541,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "trade",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-page-0020.parquet",
+      "sha256": "1c9024f26d19643bd6a08649832780dd85369de50104bf7dc84d5a57525958fb",
+      "rows": 77128,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "cancel",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-page-0000.parquet",
+      "sha256": "1a0711ca635086eec63bb4a22e720136c88b3db43a67020f05577f570e662e29",
+      "rows": 121130,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "cancel",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-page-0001.parquet",
+      "sha256": "b70e40be3a9d82d2d3d8e4e718ebe933534d85f6de8fb1af231c3a231a7dc762",
+      "rows": 446744,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "cancel",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-page-0002.parquet",
+      "sha256": "3f9aac482af549a686bcc050ce343963bcd519d9525ad0d20ec70c397dd97c11",
+      "rows": 723513,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "cancel",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-page-0003.parquet",
+      "sha256": "c1aa417368a2b74441e74a1a5b42c782aabe861383e82ce48f485a9618b87728",
+      "rows": 473942,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "cancel",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-page-0004.parquet",
+      "sha256": "a792bb65f2e53251ab610e4fdf14e0f09ab8d92b92595943e35e0bebdd710d3f",
+      "rows": 590465,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "cancel",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-page-0005.parquet",
+      "sha256": "fbaaa003c1e7ad4d65ed77c6ff1d669e9ceddd23f05f0cdce49f7d893c676779",
+      "rows": 540352,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    },
+    {
+      "market": "XSHE",
+      "table": "cancel",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-page-0006.parquet",
+      "sha256": "7c50e89456f6f06979a8144c29402f3024ba0d6bf6d465e87d86977df8328d03",
+      "rows": 438009,
+      "nulls": 0,
+      "submicrosecond": 0,
+      "submillisecond": 0
+    }
+  ],
+  "rows": 47780335,
+  "submicrosecond": 0,
+  "submillisecond": 0,
+  "wall_seconds": 19.675407707691193,
+  "new_queries": 0
+}

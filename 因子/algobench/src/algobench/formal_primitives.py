@@ -151,7 +151,7 @@ def wall_time_distance(
         window_spec=window_spec,
     ):
         return math.inf
-    return abs((pd.Timestamp(end) - pd.Timestamp(start)).value) / 1_000_000_000.0
+    return abs((pd.Timestamp(end) - pd.Timestamp(start)).total_seconds())
 
 
 def event_time_distance(seq_start: int, seq_end: int, *, same_boundary: bool = True) -> float:
@@ -186,7 +186,7 @@ def activity_time_distance(
     start_ts = pd.Timestamp(start)
     end_ts = pd.Timestamp(end)
     left, right = sorted((start_ts, end_ts))
-    wall_seconds = (right - left).value / 1_000_000_000.0
+    wall_seconds = (right - left).total_seconds()
     if isinstance(historical_activity_rate, Real):
         return wall_seconds * _non_negative(
             historical_activity_rate, "historical_activity_rate"
@@ -221,7 +221,7 @@ def activity_time_distance(
             raise ValueError("historical activity schedule does not cover the full interval")
         if overlap_start < cursor:
             raise ValueError("historical activity schedule contains overlapping buckets")
-        total += (overlap_end - overlap_start).value / 1_000_000_000.0 * rate
+        total += (overlap_end - overlap_start).total_seconds() * rate
         cursor = overlap_end
     if cursor < right:
         raise ValueError("historical activity schedule does not cover the full interval")

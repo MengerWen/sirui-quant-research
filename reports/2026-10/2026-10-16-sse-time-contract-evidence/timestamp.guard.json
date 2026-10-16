@@ -1,0 +1,227 @@
+{
+  "argv": [
+    "/usr/bin/python3.14",
+    "-S",
+    "-c",
+    "import json,pathlib,hashlib,time,concurrent.futures,numpy as np,pyarrow.parquet as pq\nbase=pathlib.Path('/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010')\nstarted=time.monotonic(); jobs=[]; sources=[]\nfor market,d in [('XSHG','sse-input-2026-06-30'),('XSHE','szse-input')]:\n for table in ['order','trade','cancel']:\n  p=base/d/(table+'-complete.json'); raw=p.read_bytes(); m=json.loads(raw)\n  sources.append(dict(market=market,table=table,date=m.get('date'),manifest=str(p),sha256=hashlib.sha256(raw).hexdigest(),files=len(m['files'])))\n  jobs.extend((market,table,f) for f in m['files'])\ndef check(job):\n market,table,f=job; p=pathlib.Path(f['path'])\n with p.open('rb') as s: digest=hashlib.file_digest(s,'sha256').hexdigest()\n if digest!=f['sha256']: raise ValueError('source hash mismatch')\n a=pq.read_table(p,columns=['data_time'])['data_time'].combine_chunks()\n if str(a.type)!='timestamp[ns]': raise ValueError(str(a.type))\n v=a.cast('int64').to_numpy(zero_copy_only=False); valid=v!=np.iinfo(np.int64).min\n return dict(market=market,table=table,path=str(p),sha256=digest,rows=len(v),nulls=int((~valid).sum()),submicrosecond=int(((v[valid]%1000)!=0).sum()),submillisecond=int(((v[valid]%1000000)!=0).sum()))\nwith concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool: rows=list(pool.map(check,jobs))\nresult=dict(schema='source-business-timestamp-resolution-v1',column='data_time',sources=sources,files=rows,rows=sum(r['rows'] for r in rows),submicrosecond=sum(r['submicrosecond'] for r in rows),submillisecond=sum(r['submillisecond'] for r in rows),wall_seconds=time.monotonic()-started,new_queries=0)\np=pathlib.Path('/home/wenjie/hdd-store/outputs/sirui/sse-factor-error-audit-20261016/timestamp-resolution.json'); p.write_text(json.dumps(result,indent=2)+'\\n')\nprint(json.dumps({k:v for k,v in result.items() if k not in ('files','sources')}),flush=True)\nraise SystemExit(2 if result['submicrosecond'] else 0)\n"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 20.046836308203638,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "/usr/bin/python3.14",
+      "-S",
+      "-c",
+      "import json,pathlib,hashlib,time,concurrent.futures,numpy as np,pyarrow.parquet as pq\nbase=pathlib.Path('/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010')\nstarted=time.monotonic(); jobs=[]; sources=[]\nfor market,d in [('XSHG','sse-input-2026-06-30'),('XSHE','szse-input')]:\n for table in ['order','trade','cancel']:\n  p=base/d/(table+'-complete.json'); raw=p.read_bytes(); m=json.loads(raw)\n  sources.append(dict(market=market,table=table,date=m.get('date'),manifest=str(p),sha256=hashlib.sha256(raw).hexdigest(),files=len(m['files'])))\n  jobs.extend((market,table,f) for f in m['files'])\ndef check(job):\n market,table,f=job; p=pathlib.Path(f['path'])\n with p.open('rb') as s: digest=hashlib.file_digest(s,'sha256').hexdigest()\n if digest!=f['sha256']: raise ValueError('source hash mismatch')\n a=pq.read_table(p,columns=['data_time'])['data_time'].combine_chunks()\n if str(a.type)!='timestamp[ns]': raise ValueError(str(a.type))\n v=a.cast('int64').to_numpy(zero_copy_only=False); valid=v!=np.iinfo(np.int64).min\n return dict(market=market,table=table,path=str(p),sha256=digest,rows=len(v),nulls=int((~valid).sum()),submicrosecond=int(((v[valid]%1000)!=0).sum()),submillisecond=int(((v[valid]%1000000)!=0).sum()))\nwith concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool: rows=list(pool.map(check,jobs))\nresult=dict(schema='source-business-timestamp-resolution-v1',column='data_time',sources=sources,files=rows,rows=sum(r['rows'] for r in rows),submicrosecond=sum(r['submicrosecond'] for r in rows),submillisecond=sum(r['submillisecond'] for r in rows),wall_seconds=time.monotonic()-started,new_queries=0)\np=pathlib.Path('/home/wenjie/hdd-store/outputs/sirui/sse-factor-error-audit-20261016/timestamp-resolution.json'); p.write_text(json.dumps(result,indent=2)+'\\n')\nprint(json.dumps({k:v for k,v in result.items() if k not in ('files','sources')}),flush=True)\nraise SystemExit(2 if result['submicrosecond'] else 0)\n"
+    ],
+    "end_epoch": 1792120222.2779286,
+    "exit_code": 0,
+    "raw_wall_seconds": 20.0468162689358,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1792120202.2311115
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-10-16T03:10:23.256591Z",
+  "exit_code": 0,
+  "git_revision": "7d03aaa3a347c9dc12a5b09f288fec9f64ab4328",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "sse-timestamp-resolution-20261016",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 22051498,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 22051498,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 29736878080
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=12389619510\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=12219894421",
+    "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=12389584784\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=12219860230"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.15399702597015125,
+    "cpu_system_seconds": 1.571373,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 3.257602,
+    "cpu_user_seconds": 1.686229,
+    "io_read_bytes": 8192,
+    "io_read_operations": 9048,
+    "io_write_bytes": 68644,
+    "io_write_operations": 576,
+    "memory_current_end_bytes": 130842624,
+    "memory_peak_bytes": 396898304,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 21.153668257407844
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 396898304,
+  "scope_unit": "guard-sse-timestamp-resolution-20261016-146be122.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-10-16T03:10:01.171137Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 21.153668257407844,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-10-16T08:57:00+08:00",
+        "missing_started": "2026-10-16T08:52:00+08:00",
+        "thaw": "2026-10-16T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/tmp/wenjie-sse-factor-error-audit-20261016-runtime/trading-events/guard-sse-timestamp-resolution-20261016-146be122.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.000245,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 60.0,
+    "cpu_progress": {
+      "enabled": false,
+      "last_observed_delta_usec": null,
+      "marks": 0,
+      "min_delta_usec": null,
+      "usage_baseline_usec": null
+    },
+    "enabled": true,
+    "idle_seconds": 1.021960262209177,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-10-16T03:10:22.223140Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 300.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}
