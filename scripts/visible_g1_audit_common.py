@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import ExitStack
+from dataclasses import replace
 import cProfile
 import hashlib
 import json
@@ -81,20 +82,34 @@ def vector_hash(values, dtype='<f8'):
     return hashlib.sha256(a.tobytes()).hexdigest()
 
 
-def evaluate(code, variant, *, profile=False):
+def evaluate(code, variant, *, profile=False, scenario=None, audit_truth=False):
     """只持久化逐订单数组的SHA；完整正式归约仍由原函数执行。"""
     import algobench.formal_engine as module
     started,cpu=time.perf_counter(),time.process_time()
     raw=[B.TABLES[t].iloc[B.INDICES[t].get(code,[])] for t in ('order','trade','cancel')]
     phases={}
     policy=None
+    endpoints=None
+    auditor=None
     begin=time.perf_counter()
     if variant != 'original':
         visible=B.szse_visible_tables(*raw,day=DAY,capture_price_context=True)
+        if scenario is not None:
+            from algobench.visible_factor_contract import legal_price_scenarios
+            variants,endpoints=legal_price_scenarios(visible,day=DAY,code=code,metadata=B.METADATA[code])
+            visible=replace(visible,order=variants[scenario])
         phases['visible_transform']=time.perf_counter()-begin
         begin=time.perf_counter()
         policy=B.VisibleCandidatePolicy(visible,day=DAY,code=code,metadata=B.METADATA[code],version=int(variant[-1]))
         phases['policy_construction']=time.perf_counter()-begin
+        if audit_truth:
+            from visible_g1_truth_audit import MemberTruthAudit
+            begin=time.perf_counter()
+            logics={B.ENGINE._count_proxy_alias_by_specification[s.specification_id]:s.base_logic
+                    for s in B.ENGINE.specifications
+                    if s.specification_id in B.ENGINE._count_proxy_alias_by_specification}
+            auditor=MemberTruthAudit(policy,visible,raw[0],MEMBERS,logics)
+            phases['truth_setup']=time.perf_counter()-begin
         tables=(policy.replay_order(visible.order),visible.trade,visible.cancel)
     else:
         tables=raw
@@ -126,6 +141,8 @@ def evaluate(code, variant, *, profile=False):
         stack.enter_context(patch.object(module,'_emit_formal_progress',emit))
         if policy is not None:
             stack.enter_context(policy.activate())
+        if auditor is not None:
+            stack.enter_context(auditor.activate())
         if profiler is not None:
             profiler.enable()
         try:
@@ -141,8 +158,16 @@ def evaluate(code, variant, *, profile=False):
     if candidates is not None:
         candidates.close()
     begin=time.perf_counter()
-    depth,_=(B.visible_depth_values(events,visible,version=int(variant[-1])) if policy is not None
-             else aggregate_depth_match(project_depth_match_events(events)))
+    with ExitStack() as stack:
+        if auditor is not None:
+            import algobench.visible_depth_match as depth_module
+            original_depth_reduce=depth_module.aggregate_depth_match
+            def depth_reduce(projected):
+                auditor.audit_depth(projected)
+                return original_depth_reduce(projected)
+            stack.enter_context(patch.object(depth_module,'aggregate_depth_match',depth_reduce))
+        depth,_=(B.visible_depth_values(events,visible,version=int(variant[-1])) if policy is not None
+                 else aggregate_depth_match(project_depth_match_events(events)))
     values.update(depth)
     phases['depth']=time.perf_counter()-begin
     numbers=np.asarray([float(values[c]) for c in B.COLUMNS],dtype='<f8')
@@ -153,7 +178,10 @@ def evaluate(code, variant, *, profile=False):
     if profiler is not None:
         for (file,line,name),(cc,nc,tt,ct,callers) in sorted(pstats.Stats(profiler).stats.items(),key=lambda x:x[1][3],reverse=True)[:100]:
             stats.append(dict(file=file,line=line,function=name,primitive_calls=cc,calls=nc,self_seconds=tt,cumulative_seconds=ct))
-    return dict(code=code,variant=variant,status='complete',profiled=profile,phases=phases,
+    truth=auditor.summary() if auditor else None
+    return dict(code=code,variant=variant,scenario=scenario,endpoints=endpoints,
+        status='stopped_truth_conflict' if truth and truth['contradictions'] else 'complete',
+        truth=truth,profiled=profile,phases=phases,
         engine_phases=dict(result.phase_seconds),scorer_phases=dict(result.scorer_phase_seconds),
         member_seconds=dict(telemetry.get('scorer_execution_seconds',{})),f40=f40,
         candidates=candidate_counts,counts=policy.summaries(MEMBERS) if policy else {},

@@ -25,6 +25,8 @@
 
 ## 存储、恢复与清理
 
+run_visible_g1_acceptance复用visible_g1_audit_common.evaluate、legal_price_scenarios、error_summary和reference_values；新增部分只安排股票、比较哈希、保存汇总和恢复身份。MemberTruthAudit复用feasible_set结果、decide/native_truth及登记分支，不另写评分。每成员每纯成交订单的公开资格/共同类型及可成交性证书各计一次，链上价格比较按实际匹配边计；这些计数不是正分订单数，也不是未经资格过滤的候选数。公开时序/数量/事件分支不新增原始属性条件，仍由原评分器执行；需要具体幅度的分支以公开A资格为审计对象。确定结论与原生类型、限价及数量逐一核对，原生可行集之外或真值无法核对均作为矛盾，不能当作通过。
+
 公司三表仅内存。逐订单判断、候选和匹配明细不持久化；只保留每股/策略270列、57成员哈希及三值计数、函数聚合剖析、阶段计时、运行身份和guard。接收方为优化等价校验、v4登记和最终审阅。
 
 规范结果根为/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-overnight-20261017。最终汇总预算64MiB，写入回读及重试峰值128MiB；单个压缩收据≤5MiB，完整日按有界股票批保存，可复用已验收成功批。系统盘额外峰值30MiB，原wenjie配额约5650/9766MiB、留有约4GiB；S3仅做指定前缀核验，桶实时剩余量未知，不以df推断。原有任务无业务进程，其他任务待写入预算未发现，保留至少3GiB系统盘余量。
