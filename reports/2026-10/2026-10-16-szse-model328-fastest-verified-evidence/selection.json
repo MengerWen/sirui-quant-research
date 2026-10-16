@@ -1,0 +1,364 @@
+{
+  "attempt": "optimized-r02",
+  "benchmark_policy": "record_only",
+  "business_code_sha256": "b55c0ad32a84b5124c818df556ea99119121fe770658184677022c518d69a14f",
+  "business_correctness_passed": true,
+  "business_wall_seconds": 337.62206395249814,
+  "cache_identity_sha256": {
+    "NUMBA_CACHE_DIR": "a61110b37817a7ce6e270f8f363ce3681598a125a6aec981dc967fc21272d0fc",
+    "PYTHONPYCACHEPREFIX": "6de10df7a8ff14d3bb9abdfabe8ea40d3f040b0d24919d04479934493a48804d"
+  },
+  "code_revision": "af7a83e8d225986b57f99b66c92398ffa66ea20a",
+  "comparison_samples": [
+    {
+      "attempt": "optimized-r01",
+      "resources": {
+        "average_effective_cores": 10.136982819665496,
+        "cpu_system_seconds": 826.348245,
+        "cpu_throttled_seconds": 3.703705,
+        "cpu_usage_seconds": 4332.602398,
+        "cpu_user_seconds": 3506.254154,
+        "io_read_bytes": 26988544,
+        "io_read_operations": 2692612,
+        "io_write_bytes": 47996914,
+        "io_write_operations": 5543668,
+        "memory_current_end_bytes": 45629440,
+        "memory_peak_bytes": 38507769856,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 427.4055184936151
+      },
+      "revision": "f8b85b11a7891f91c5f4a96e2d49f0a90d02c66e",
+      "sample_sha256": "ae1453473bd39b00e37816c363e2fd825d807b60bda16928b2e1075b06782b2a",
+      "seconds": 427.246108035557
+    },
+    {
+      "attempt": "optimized-r02",
+      "resources": {
+        "average_effective_cores": 10.596450066187737,
+        "cpu_system_seconds": 99.9278,
+        "cpu_throttled_seconds": 0.952307,
+        "cpu_usage_seconds": 3580.394768,
+        "cpu_user_seconds": 3480.466968,
+        "io_read_bytes": 30236672,
+        "io_read_operations": 2678536,
+        "io_write_bytes": 33814056,
+        "io_write_operations": 5538821,
+        "memory_current_end_bytes": 60055552,
+        "memory_peak_bytes": 38237196288,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 337.8862492283806
+      },
+      "revision": "af7a83e8d225986b57f99b66c92398ffa66ea20a",
+      "sample_sha256": "1c3ec4cfa8b7eeed8e1791c14798cf38407cede536dbf97d0f1dd33930a449eb",
+      "seconds": 337.62206395249814
+    },
+    {
+      "attempt": "optimized-r03",
+      "resources": {
+        "average_effective_cores": 10.485304380856023,
+        "cpu_system_seconds": 96.848791,
+        "cpu_throttled_seconds": 2.033487,
+        "cpu_usage_seconds": 3568.888038,
+        "cpu_user_seconds": 3472.039248,
+        "io_read_bytes": 32333824,
+        "io_read_operations": 2674678,
+        "io_write_bytes": 33809776,
+        "io_write_operations": 5526744,
+        "memory_current_end_bytes": 61345792,
+        "memory_peak_bytes": 38236745728,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 340.37047551199794
+      },
+      "revision": "d433021d06a4eb6eb4218f5e00af4b759eb536d9",
+      "sample_sha256": "4f1acb638f6251dcbfa365c20193c220bf3caf347d2c29cb75b82b1aa436fdf2",
+      "seconds": 339.92251201253384
+    },
+    {
+      "attempt": "optimized-r04",
+      "resources": {
+        "average_effective_cores": 10.163390371348529,
+        "cpu_system_seconds": 95.484991,
+        "cpu_throttled_seconds": 3.752698,
+        "cpu_usage_seconds": 3551.360684,
+        "cpu_user_seconds": 3455.875693,
+        "io_read_bytes": 31526912,
+        "io_read_operations": 2668684,
+        "io_write_bytes": 33813264,
+        "io_write_operations": 5511331,
+        "memory_current_end_bytes": 61579264,
+        "memory_peak_bytes": 37728845824,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 349.4267714060843
+      },
+      "revision": "afc348001c97781a593437f77a48f851a167aab4",
+      "sample_sha256": "8b40dd756b567744f232d93509cd43d06a20eef922e4e9549440163480323252",
+      "seconds": 349.14491588808596
+    },
+    {
+      "attempt": "optimized-r06",
+      "resources": {
+        "average_effective_cores": 10.21378068421998,
+        "cpu_system_seconds": 89.0484,
+        "cpu_throttled_seconds": 3.407048,
+        "cpu_usage_seconds": 3563.55684,
+        "cpu_user_seconds": 3474.50844,
+        "io_read_bytes": 31174656,
+        "io_read_operations": 1983181,
+        "io_write_bytes": 33812190,
+        "io_write_operations": 5394601,
+        "memory_current_end_bytes": 57794560,
+        "memory_peak_bytes": 37699121152,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 348.89694131631404
+      },
+      "revision": "6a3c90421064f67288612e41fb7479d8f50f54ea",
+      "sample_sha256": "604407c5e8ec53214ec692b061778de23f9da9c0d193b160ea7c152c1bc6ecf7",
+      "seconds": 348.5617196056992
+    },
+    {
+      "attempt": "optimized-r07",
+      "resources": {
+        "average_effective_cores": 10.37169050477559,
+        "cpu_system_seconds": 92.286994,
+        "cpu_throttled_seconds": 2.748168,
+        "cpu_usage_seconds": 3603.437018,
+        "cpu_user_seconds": 3511.150024,
+        "io_read_bytes": 31715328,
+        "io_read_operations": 2211851,
+        "io_write_bytes": 33587376,
+        "io_write_operations": 5826695,
+        "memory_current_end_bytes": 60538880,
+        "memory_peak_bytes": 36067811328,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 347.43005649279803
+      },
+      "revision": "5d004f8f7681a4b14a956c02eb9c82f9179b91e4",
+      "sample_sha256": "cc9d74009ee4ae817e95f3db723f2618cfca81f937295c2a024c6ddb30cba53c",
+      "seconds": 347.3422890631482
+    }
+  ],
+  "complete_business_timing": true,
+  "current_wangly_revision": "5d004f8f7681a4b14a956c02eb9c82f9179b91e4",
+  "date": "2025-11-18",
+  "fresh_process": true,
+  "guard": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/optimized-r02/benchmark_guard.json",
+    "sha256": "5a886b1cd20171a6a9bcce0f56c4fd8fcc7ef8b15630730e2a601732b4e15186"
+  },
+  "guard_revalidated": true,
+  "payload_retirement": {
+    "deletion_verified": true,
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/optimized-r02/ARCHIVED_ATTEMPT.json",
+    "resume_allowed": false,
+    "retired_bytes": 152200726,
+    "sha256": "4694e5d19947e95e2942d6f94b3c80559fd6a934ff7f5d93b07d099258752bb3"
+  },
+  "profile_instrumented": false,
+  "python_runtime": {
+    "executable": "/usr/bin/python3.14",
+    "lock": {
+      "file_sha256": "ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44",
+      "path": "/home/wangly/src/sirui-quant-research/requirements/server-py314.lock"
+    },
+    "package_versions": {
+      "PyYAML": "6.0.3",
+      "Pygments": "2.20.0",
+      "iniconfig": "2.3.0",
+      "joblib": "1.5.3",
+      "llvmlite": "0.48.0",
+      "numba": "0.66.0",
+      "numpy": "2.4.6",
+      "packaging": "26.3",
+      "pandas": "2.3.3",
+      "pluggy": "1.6.0",
+      "psutil": "7.2.2",
+      "pyarrow": "25.0.0",
+      "pytest": "9.1.1",
+      "python-dateutil": "2.9.0.post0",
+      "pytz": "2026.3.post1",
+      "scipy": "1.18.0",
+      "setuptools": "83.0.0",
+      "six": "1.17.0",
+      "threadpoolctl": "3.6.0",
+      "tzdata": "2026.3"
+    },
+    "prefix": "/usr",
+    "runtime_cache": {
+      "file_sha256": "82de6b429988d1267d73e8a2393459784c16b3826906df31ac1f9c4bbea15ac2",
+      "path": "/tmp/wangly-szse-model328-preparation-20261012T0328Z/runtime_cache.json"
+    },
+    "runtime_cache_destination": "/tmp/wangly-szse-model328-preparation-20261012T0328Z/site-packages",
+    "version": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]"
+  },
+  "resource_config": {
+    "compress_day_manifests": true,
+    "cpu_cores": 16,
+    "date_slots": 1,
+    "derived_bucket_count": 8,
+    "f40_candidate_memory_mib": 1024,
+    "f40_candidate_spool": false,
+    "hot_derived_limit_bytes": 8589934592,
+    "measured_range_priority_codes_by_date": {
+      "2025-11-18": [
+        "301638"
+      ]
+    },
+    "memory_gib": 100,
+    "mimalloc_allow_thp": false,
+    "numpy_madvise_hugepage": false,
+    "order_audit_workers": 12,
+    "pair_batch_workers": 1,
+    "persist_f40_matching_cache": false,
+    "release_worker_memory": true,
+    "scheduler": {
+      "compute_queue_depth": 24,
+      "compute_workers": 12,
+      "derived_publication_workers": 16,
+      "extract_workers": 1,
+      "materialized_day_limit": 1,
+      "parser_threads_per_stream": 4,
+      "streaming_compute_workers_after_extraction": 16,
+      "streaming_memory_budget_bytes": 85899345920,
+      "streaming_memory_bytes_per_input_row": 20000,
+      "worker_internal_threads": 1
+    },
+    "schema_version": "szse-model328-resources-v1",
+    "watchdog_check_seconds": 30,
+    "watchdog_idle_seconds": 600,
+    "worker_reclaim_threshold_mib": 1536
+  },
+  "resource_history": {
+    "hot_staging_limit_bytes": 8589934592,
+    "hot_staging_peak_bytes": 3038946030,
+    "samples": 156,
+    "sampling_interval_seconds": 2.0,
+    "violation": null
+  },
+  "resources": {
+    "average_effective_cores": 10.596450066187737,
+    "cpu_system_seconds": 99.9278,
+    "cpu_throttled_seconds": 0.952307,
+    "cpu_usage_seconds": 3580.394768,
+    "cpu_user_seconds": 3480.466968,
+    "io_read_bytes": 30236672,
+    "io_read_operations": 2678536,
+    "io_write_bytes": 33814056,
+    "io_write_operations": 5538821,
+    "memory_current_end_bytes": 60055552,
+    "memory_peak_bytes": 38237196288,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 337.8862492283806
+  },
+  "retention_review_date": "2026-10-23",
+  "runner_phase_seconds": {
+    "compute_panel": 272.7035344913602,
+    "post_compute_validation": 9.317209584638476,
+    "startup_validation": 1.7447558362036943
+  },
+  "runner_resources": {
+    "compute_memory_budget_gib": 80,
+    "compute_memory_bytes_per_input_row": 20000,
+    "compute_queue_depth": 24,
+    "compute_workers": 12,
+    "compute_workers_after_extraction": 16,
+    "derived_bucket_count": 8,
+    "extract_workers": 1,
+    "materialized_day_limit": 1,
+    "parser_threads": 4,
+    "publication_workers": 16,
+    "release_worker_memory": true,
+    "streaming_dispatch_after_extraction": false,
+    "worker_reclaim_threshold_mib": 1536
+  },
+  "runtime_content_sha256": "aad67bc31b68cc580408913526bbdb9209bc08138263c0b372b9e29bcd11db29",
+  "sample": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/optimized-r02/complete_process_sample.json",
+    "sha256": "1c3ec4cfa8b7eeed8e1791c14798cf38407cede536dbf97d0f1dd33930a449eb"
+  },
+  "schema_version": "szse-model328-fastest-verified-selection-v1",
+  "scientific_comparison": {
+    "path": "/tmp/wangly-szse-model328-perf-continuation-20261016/optimized-r02-scientific-comparison.json",
+    "result": {
+      "compared_columns": 328,
+      "date": "2025-11-18",
+      "nan_positions_exact": true,
+      "old_scientific_evidence_sha256": "c7cfbce2ad359680d97ec5a390bb0a6e6cf31b35141f62069848747ef61e6335",
+      "rows": 2875,
+      "status": "accepted",
+      "values_exact": true
+    },
+    "sha256": "b7b8f593ee97c505d5e640e32eed20e2a26ce03f19db7fa81ae9b5d46451a65e"
+  },
+  "selected_at": "2026-10-16T12:40:44.216923+00:00",
+  "startup_record": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/optimized-r02/old256/runs/2025-11-18/optimized-r02/effective_config.json",
+    "settings": {
+      "compute_process": {
+        "preload_modules": [
+          "algobench.formal_raw_bank_worker_startup"
+        ],
+        "preload_start": "business_scheduler_factory_before_extraction",
+        "preparation_timing": "inside business guard wall time",
+        "release_worker_memory": true,
+        "start_method": "forkserver",
+        "worker_reclaim_threshold_bytes": 1610612736
+      },
+      "day_bucket_publication": {
+        "object_publication": {
+          "client": {
+            "file_sha256": "01f866e9c5f9b87c2b09116fa5d7c06695b106242d829a8bb32990c00312e891",
+            "path": "/usr/local/bin/mc"
+          },
+          "mapping_reference": {
+            "file_sha256": "1ba31d0b9337236c0b21de668c64197f411ac3b56fa749da2ee11e5034209d3d",
+            "path": "/home/wangly/hdd-store/outputs/sirui/algobench/anchors/raw/reference/batch_manifest.jsonl"
+          },
+          "remote_mapping_verified": true,
+          "settings": {
+            "executable": "/usr/local/bin/mc",
+            "mount_root": "/home/wangly/hdd-store",
+            "prefix": "sirui-wangly/wangly"
+          }
+        },
+        "readback_sha256": true,
+        "staging_root": "effective_derived_scratch_root",
+        "workers": 16
+      },
+      "native_allocation_environment": {
+        "arrow_memory_pool": "mimalloc",
+        "environment": {
+          "ARROW_DEFAULT_MEMORY_POOL": null,
+          "MIMALLOC_ALLOW_THP": "0",
+          "NUMPY_MADVISE_HUGEPAGE": "0"
+        },
+        "process_thp_enabled": 0
+      },
+      "profiling": {
+        "eligible_for_performance_gate": true,
+        "limits_universe": false,
+        "stock": null
+      },
+      "scheduler_settings": {
+        "compute_queue_depth": 24,
+        "compute_workers": 12,
+        "derived_publication_workers": 16,
+        "estimated_day_gib": 12.5,
+        "extract_workers": 1,
+        "materialized_day_limit": 1,
+        "parser_threads_per_stream": 4,
+        "pure_extract": false,
+        "quota": {
+          "cpu_cores": 16,
+          "memory_gib": 100
+        },
+        "streaming_compute_workers_after_extraction": 16,
+        "streaming_dispatch_after_extraction": false,
+        "streaming_memory_budget_bytes": 85899345920,
+        "streaming_memory_bytes_per_input_row": 20000,
+        "streaming_priority_lookahead": 1,
+        "worker_internal_threads": 1
+      }
+    },
+    "sha256": "e87dc77f9d50f1918ad33d6a836c83fa7072ff2d9ada527eb4a6b6c01c031f28"
+  }
+}

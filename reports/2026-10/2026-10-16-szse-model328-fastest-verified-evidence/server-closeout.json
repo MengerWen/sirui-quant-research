@@ -1,0 +1,56 @@
+{
+  "account": "wangly",
+  "branch": "main",
+  "dirty": false,
+  "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 5304684  10000000 10000000          101544       0       0",
+  "remaining_hot_bytes": 53373918,
+  "retained_comparison": "optimized-r07",
+  "retired_payload_bytes": 913177989,
+  "retired_payloads": [
+    {
+      "attempt": "optimized-r01",
+      "bytes": 152192779,
+      "deletion_verified": true,
+      "sha256": "302b9d0bc59a2f571fd44a9873181a10a45045cf5b685260af5d55068f55a13c"
+    },
+    {
+      "attempt": "optimized-r02",
+      "bytes": 152200726,
+      "deletion_verified": true,
+      "sha256": "4694e5d19947e95e2942d6f94b3c80559fd6a934ff7f5d93b07d099258752bb3"
+    },
+    {
+      "attempt": "optimized-r03",
+      "bytes": 152196754,
+      "deletion_verified": true,
+      "sha256": "1abcf479f8b9adf5d2a8655f4a514e46ff30d9c141a508d7d695e34fbb84b3f1"
+    },
+    {
+      "attempt": "optimized-r04",
+      "bytes": 152194665,
+      "deletion_verified": true,
+      "sha256": "cf18cfcf0710edf327ef74a016af17e825e73dff483e8955e5d641d1aeebd3c5"
+    },
+    {
+      "attempt": "optimized-r06",
+      "bytes": 152195453,
+      "deletion_verified": true,
+      "sha256": "54116a92492da8c98a25ae452123a08d116090e83d870c736ee1fd26a4a259bc"
+    },
+    {
+      "attempt": "profile-main-r01",
+      "bytes": 152197612,
+      "deletion_verified": true,
+      "sha256": "db9ac70230e379417a242183d5f6226c5ba705617f0c7cd05e57c9b6a1e6ac54"
+    }
+  ],
+  "revision": "5d004f8f7681a4b14a956c02eb9c82f9179b91e4",
+  "running_references": "none",
+  "temporary_cleanup": {
+    "absence_verified": true,
+    "files": 11526,
+    "logical_bytes": 2603381695,
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/selection/temporary-payload-cleanup.json",
+    "sha256": "914e8820e5e7ed5e4ae6180b811d7cfa0b78827a5fcc5f142ebc2013cfcbcd8c"
+  }
+}
