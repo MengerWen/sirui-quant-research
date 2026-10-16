@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from contextlib import contextmanager
 from time import perf_counter
 from uuid import uuid4
+from functools import lru_cache
 
 
 def sha256(path: Path) -> str:
@@ -43,6 +44,7 @@ class ObjectPublication:
     prefix: str
     executable: str = "mc"
     single_put_max_bytes: int = 512 * 1024**2
+    native_control_reads: bool = False
 
     def __post_init__(self):
         if not Path(self.mount_root).is_absolute() or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*", self.prefix):
@@ -50,6 +52,17 @@ class ObjectPublication:
         if (type(self.single_put_max_bytes) is not int
                 or not 0 <= self.single_put_max_bytes <= 5 * 1024**3):
             raise ValueError("single PUT byte limit must be between zero and five GiB")
+        if type(self.native_control_reads) is not bool:
+            raise ValueError("native object control reads must be a boolean")
+
+    @lru_cache(maxsize=8)
+    def _native_reader(self):
+        if (os.name != "posix" or self.mount_root != "/home/wangly/hdd-store"
+                or self.prefix != "sirui-wangly/wangly"):
+            raise ValueError("native object reads require the canonical wangly mount and bucket")
+        from cleanup_precheck_prediction_exports import VersioningObjects
+        from release_model328_order_audits import CleanupPublication
+        return CleanupPublication(self.mount_root, self.prefix, VersioningObjects())
 
     def target(self, path):
         # 这里的路径标识对象键；命名空间校验不读取挂载缓存中的目录或符号链接。
@@ -60,6 +73,8 @@ class ObjectPublication:
         return self.prefix + "/" + relative.as_posix()
 
     def readback_sha256(self, path):
+        if self.native_control_reads:
+            return self._native_reader().readback_sha256(path)
         digest = hashlib.sha256()
         # stderr is discarded here: a client error can include configured
         # endpoint credentials; callers receive only the exit status and path.
@@ -104,6 +119,8 @@ class ObjectPublication:
 
     def read_json(self, path, *, optional=False, with_sha256=False):
         """Read small control records directly, independent of mount caching."""
+        if self.native_control_reads:
+            return self._native_reader().read_json(path, optional=optional, with_sha256=with_sha256)
         result = subprocess.run([self.executable, "cat", self.target(path)], stdout=subprocess.PIPE,
                                 stderr=subprocess.DEVNULL)
         if result.returncode:

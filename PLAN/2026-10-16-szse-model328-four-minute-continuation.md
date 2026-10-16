@@ -61,6 +61,8 @@ F40 继续复用 `match_f40_sources/_match_f40_sources`、`F40Execution`、`cach
 
 共享定义复用 `dependency_inventory/scoped_registry`、`PreregisterCatalog.from_path` 和已有清单内容池。实测 `optimized-r03` 的完整 `stock_proxy_bank_telemetry.feature_scope` 重复展开 308,849,184 字节；内容已由父子引擎各自读取的同一冻结清单确定。引擎构建时计算一次定义 SHA，股票 IPC 仅携带该 SHA，日级归约核对父引擎的定义身份后复原同一个完整对象；原 JSON 继续写内容池，公开读取默认恢复相互独立的完整定义。当前业务内部的只读回读可显式共享已校验内容池中的定义，避免逐股重复解析；日清单、公式、审计、科学比较及持久 SHA 验证保持完整。未知引用、同时提供正文与引用、父定义缺失或不符均失败，未限定特征作用域的旧入口继续原传递合同。
 
+对象控制读取复用 `CleanupPublication.read_json/readback_sha256`、`VersioningObjects.head/hash` 及 `read_document` 的既有签名 HTTP 读取。相同已签收日的 old/model328 两次读取及侧车核对，mc 为 1.592 秒，原生读取为 0.314 秒。`ObjectPublication` 以显式、可序列化的布尔设置选择读取适配器，仅 wangly 的规范挂载与桶映射允许启用；设置随原身份及样本传递。适配器读取前后核对 HEAD，GET 使用 If-Match，继续完整 SHA 和字节数验证；不存在只按 404 解释，网络失败继续传播。上传和大组件有界暂存沿用原公共能力及并发，不经过历史清理上传锁。客户端复用只存在进程内，凭据不进入配置、repr 或数据记录；不调用账户或管理员接口。
+
 1. 运行正常发布路径的 1 KiB 小探针，确认上传、完整回读、条件删除及缺失；保存时间、身份和退出状态。
 2. 在已发布 main 上重新生成预检，以新进程、新输出、新 scratch、新 hot、新 attempt 执行现有完整日 benchmark。记录 guard 原始命令、有效/原始墙钟、阶段 CPU、有效核数、吞吐、内存峰值、I/O 和清理成本。
 3. 以完整耗时大于 240 秒为失败反馈。复用旧 profile 缩小热点，在实测基础上提出可证伪假设；必要诊断不计作完整日成绩。

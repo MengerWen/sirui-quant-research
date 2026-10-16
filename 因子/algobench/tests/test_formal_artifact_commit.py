@@ -37,6 +37,38 @@ def test_object_upload_uses_bounded_single_put(tmp_path, monkeypatch, limit, siz
     assert source.read_bytes() == b"x" * size
 
 
+def test_native_controls_preserve_reader_contract_and_serializable_publication_settings(tmp_path, monkeypatch):
+    from dataclasses import asdict
+    from algobench.prescreen_runtime import ObjectPublication
+    calls = []
+    class Reader:
+        def readback_sha256(self, path):
+            calls.append(("hash", path))
+            return "digest"
+        def read_json(self, path, **options):
+            calls.append(("json", path, options))
+            return None if options["optional"] else ({"accepted": True}, "digest")
+    publisher = ObjectPublication(str(tmp_path), "company/bucket", native_control_reads=True)
+    monkeypatch.setattr(ObjectPublication, "_native_reader", lambda self: Reader())
+    path = tmp_path / "record.json"
+    assert publisher.readback_sha256(path) == "digest"
+    assert publisher.read_json(path, with_sha256=True) == ({"accepted": True}, "digest")
+    assert publisher.read_json(path, optional=True) is None
+    assert calls == [("hash", path), ("json", path, dict(optional=False, with_sha256=True)),
+                     ("json", path, dict(optional=True, with_sha256=False))]
+    assert ObjectPublication(**asdict(publisher)) == publisher
+    assert set(asdict(publisher)) == {"mount_root", "prefix", "executable", "single_put_max_bytes", "native_control_reads"}
+
+
+def test_native_controls_reject_foreign_namespace_before_client_access(tmp_path):
+    from algobench.prescreen_runtime import ObjectPublication
+    publisher = ObjectPublication(str(tmp_path), "company/bucket", native_control_reads=True)
+    with pytest.raises(ValueError, match="canonical wangly"):
+        publisher.read_json(tmp_path / "record.json")
+    with pytest.raises(ValueError, match="boolean"):
+        ObjectPublication(str(tmp_path), "company/bucket", native_control_reads="true")
+
+
 @pytest.mark.parametrize("limit", [-1, True, 5 * 1024**3 + 1, 1.5])
 def test_object_upload_rejects_invalid_single_put_limit(tmp_path, limit):
     from algobench.prescreen_runtime import ObjectPublication

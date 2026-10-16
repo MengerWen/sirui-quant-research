@@ -72,7 +72,9 @@ def object_publication_settings(args):
     executable = shutil.which("mc")
     if not executable or sys.platform != "linux":
         raise ValueError("direct object publication requires the company Linux mc client")
-    return ObjectPublication(str(Path(mount).resolve()), prefix, str(Path(executable).resolve()))
+    resolved_mount = str(Path(mount).resolve())
+    return ObjectPublication(resolved_mount, prefix, str(Path(executable).resolve()),
+        native_control_reads=resolved_mount == "/home/wangly/hdd-store" and prefix == "sirui-wangly/wangly")
 
 
 def object_publication_identity(cfg, args):
