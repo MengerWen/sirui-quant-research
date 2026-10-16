@@ -1,6 +1,6 @@
 # G1可见口径过夜提速与270列验收
 
-2026-10-17。当前完成阶段1热点定位；优化、速度和验收按过夜计划继续。
+2026-10-17。提速、13层逐位对照、270列联合退化及50股扰动已完成。全市场v2定义差与逐成员真值、50股v1及来源拆分继续执行。
 
 ## 热点剖析
 
@@ -80,3 +80,11 @@
 已通过的双端点股票可在严格等价证据下恢复：代码差异只允许规定的五行审计元数据写入，并核对输入、参数、列和股票集合、评分及真值入口SHA。每股保留原执行commit、旧身份、源收据SHA和等价证据链接，不把恢复操作记为重新计算。未形成通过收据的股票继续运行。
 
 [13层逐位证据](2026-10-17-sse-g1-overnight-evidence/f63-audit-equivalence.json.gz)、[联合退化](2026-10-17-sse-g1-overnight-evidence/f63-audit-degen.json.gz)、[Linux失败集合](2026-10-17-sse-g1-overnight-evidence/f63-context-linux-failure-comparison.json)、[Windows失败集合](2026-10-17-sse-g1-overnight-evidence/f63-context-windows-failure-comparison.json)。
+
+## 50股合法端点扰动
+
+认证50股的270列、57成员逐订单评分/可观测标记哈希和既有三值计数全部逐位一致。两组合法赋值改变257,935个纯成交订单的限价、257,934个订单的类型；第二组包括243,336个对手方最优、14,460个五档IOC、138个全额成交或撤销，以及1个只能取L的订单。它们只作为测试中的隐藏属性赋值，不进入正式因子输入。
+
+50股中34股复用通过收据，16股补算；恢复会话计算219.97秒，所覆盖有效股票执行累计CPU963.67秒。该CPU合计包含复用股票的原执行，不能除以恢复会话墙钟当作核利用率。各会话的实际核数、端到端及峰值见对应guard。
+
+[完整验收](2026-10-17-sse-g1-overnight-evidence/perturbation50-verified/complete.json.gz)、[恢复会话guard](2026-10-17-sse-g1-overnight-evidence/perturbation50-verified.guard.json)、[原执行guard](2026-10-17-sse-g1-overnight-evidence/perturbation50.guard.json)。每股收据中的reused_execution保留真实执行来源。
