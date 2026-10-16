@@ -8,7 +8,13 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'因子/algobench/src'))
 sys.path.insert(0, str(ROOT/'scripts'))
-from summarize_visible_g1_acceptance import recovery_summary
+from summarize_visible_g1_acceptance import recovery_summary, write_csv
+
+
+def test_delivery_csv_keeps_identifiers_empty_fields_and_repository_newlines(tmp_path):
+    path = tmp_path/'delivery.csv'
+    write_csv(path,[dict(code='000001',maximum=None)])
+    assert path.read_bytes().decode('utf-8-sig') == 'code,maximum\n000001,\n'
 
 
 def test_recovery_uses_same_finite_stock_pairs_and_full_reference_scale():

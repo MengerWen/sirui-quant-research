@@ -24,7 +24,7 @@ def write_csv(path, rows):
         return
     keys = tuple(dict.fromkeys(key for row in rows for key in row))
     with path.open('w', encoding='utf-8-sig', newline='') as stream:
-        writer = csv.DictWriter(stream, fieldnames=keys)
+        writer = csv.DictWriter(stream, fieldnames=keys, lineterminator='\n')
         writer.writeheader()
         writer.writerows({key: '' if value is None else value for key,value in row.items()} for row in rows)
 

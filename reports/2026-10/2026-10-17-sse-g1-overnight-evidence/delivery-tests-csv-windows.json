@@ -1,0 +1,6 @@
+{
+  "status": "passed",
+  "tests": 8,
+  "scope": "同股恢复、不可测幅度及CSV空字段与换行",
+  "xml_sha256": "ec3f9715abdee8abeb2d0c7a3e2f7e2d2d4955d54a0358d920c657409d44a3d2"
+}
