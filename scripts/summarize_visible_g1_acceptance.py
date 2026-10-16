@@ -150,6 +150,9 @@ def main():
     for name, directory in (('depth',args.depth_attribution),('g1',args.g1_attribution)):
         if directory is not None:
             result = load_complete(directory,name)
+            expected_codes = codes if name == 'depth' else sample_codes
+            if set(result['identity']['codes']) != set(expected_codes):
+                raise ValueError('来源拆分股票范围不同：'+name)
             attribution[name] = dict(stock_days=result['stock_days'],identity=result['identity'])
             write_csv(args.output/f'attribution-{name}.csv',result['attribution'])
     definitions_path = ROOT/'reports/2026-10/2026-10-16-sse-visible-g1-v2-definitions.csv'
@@ -169,6 +172,8 @@ def main():
             for key in ('v1_szse_maximum_code','v2_szse_maximum_code'):
                 if row[key]:
                     row[key] = str(int(float(row[key]))).zfill(6)
+            if row['bank'] == 'depth_match' and 'depth' in attribution:
+                row['evidence'] += ';'+evidence+'/attribution-depth.csv'
             continue
         column = row['column']
         definition = definitions[column]
@@ -194,7 +199,7 @@ def main():
             recovered_fraction=recovery_by_column[column]['recovered_fraction'],
             recovered_fraction_definition='同一50股：1-sum(e_v2)/sum(e_v1)，e=abs(visible-native)/max(abs(native),G0_scale)；v1误差和为0则空',
             recovered_comparison_scope='v1→v2同时包含纯成交参与与A连续可成交性变化，不能解释为纯成交单独因果效应',
-            evidence=';'.join([evidence+'/delivery-summary.json.gz',evidence+'/differences-v2.csv',evidence+'/recovery50.csv',evidence+'/members59.csv',evidence+'/f63-audit-degen.json.gz',evidence+'/'+args.perturbation.name+'/complete.json.gz',evidence+'/'+args.v2.name+'/complete.json.gz']),
+            evidence=';'.join([evidence+'/delivery-summary.json.gz',evidence+'/differences-v2.csv',evidence+'/recovery50.csv',evidence+'/members59.csv',evidence+'/f63-audit-degen.json.gz',evidence+'/'+args.perturbation.name+'/complete.json.gz',evidence+'/'+args.v2.name+'/complete.json.gz']+[evidence+'/attribution-'+name+'.csv' for name in attribution]),
             degeneracy_bitwise_status='passed_bitwise_57_members_and_270_columns',perturbation_50_status='passed_bitwise_270_columns_50_stocks',
             full_day_timing_status='passed_timing_only' if estimates.get('16',min(estimates.values())) <= 3600 else 'authorized_fallback',
             full_day_timing_v2_estimates_seconds=json.dumps(estimates,sort_keys=True),
