@@ -1,0 +1,11 @@
+{
+  "pid": 296462,
+  "cmd": "/usr/bin/python3.14 -S scripts/profile_visible_g1.py --codes 000725 --variants original v2 --profile-code 000725 --workers 2 --price-reference /home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/price-reference.json --sample /home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/G0-sample.json.gz --runtime-cache /tmp/wenjie-sse-sequence-audit-deps/runtime_cache.json --output /home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-overnight-20261017/heavy-profile ",
+  "cgroup": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-g1-heavy-profile-d1dcd1ad.scope",
+  "reason": "use the existing production array transform after isolating the scalar urgent repost stage; original case completed",
+  "resources": {
+    "memory.current": "14840107008\n",
+    "memory.peak": "21343375360\n",
+    "cpu.stat": "usage_usec 514012878\nuser_usec 403111024\nsystem_usec 110901853\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 2985\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n"
+  }
+}

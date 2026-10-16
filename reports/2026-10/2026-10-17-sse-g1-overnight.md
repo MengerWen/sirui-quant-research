@@ -38,3 +38,11 @@
 000725在容量调整后的首轮不透明store计时中仍未完成，改用逐成员计时和cProfile继续定位；该轮scope峰值16,589,824,000 B、CPU746.28秒，未触及100G，未产生候选落盘。其余最活跃代表股300005和000756已完成两版计算。该轮不用于宣称速度达标；最终速度、4/8/16并发和全市场验收仍待后续收据。
 
 [数组资格逐位证据](2026-10-17-sse-g1-overnight-evidence/vector-equivalence.json)、[联合退化](2026-10-17-sse-g1-overnight-evidence/vector-degen.json.gz)、[Linux失败集合](2026-10-17-sse-g1-overnight-evidence/vector-linux-failure-comparison.json)、[极重股票资源](2026-10-17-sse-g1-overnight-evidence/speed4-tier-profile-transition.json)。
+
+## 逐边列式变换及重股票计时
+
+内存候选的紧急重挂、同价刷新、节约/激进重挂、排队改善及撤后可成交变换复用正式列式核。13层57成员评分/可观测哈希、270列及既有计数全部逐位一致，联合退化通过；Linux73项通过，默认引擎仍为同样11项失败。独立局部六类变换逐帧精确相等。
+
+4进程16层计时全部完成，包含300005、000756及000725。v2引擎分别为3.66、3.09及569.27秒；000725的v1为474.32秒。两版计算墙钟1074.40秒，CPU1106.49秒，平均1.03核，极重股票的串行尾部占主导。沿用每层代表股权重的保守外推，v2为6818.51秒，尚未达到3600秒目标；未更改外推权重或放宽门槛。后续优化按候选批资格域接入正式在线归约，继续核对逐位结果；必要时按用户授权退路运行全市场。
+
+[列式逐位对照](2026-10-17-sse-g1-overnight-evidence/array-equivalence.json)、[联合退化](2026-10-17-sse-g1-overnight-evidence/array-degen.json.gz)、[Linux失败集合](2026-10-17-sse-g1-overnight-evidence/array-linux-failure-comparison.json)、[16层计时](2026-10-17-sse-g1-overnight-evidence/speed4-array.json.gz)。
