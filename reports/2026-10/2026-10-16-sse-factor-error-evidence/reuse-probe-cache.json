@@ -1,0 +1,939 @@
+{
+  "schema": "sse-visibility-reuse-probe-v1",
+  "passed": true,
+  "date": "2026-06-30",
+  "records": [
+    {
+      "code": "000001",
+      "input": {
+        "order": {
+          "matched": true,
+          "representation": "text",
+          "identity": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 11302,
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "order_id",
+              "ord_type"
+            ],
+            "dtypes": {
+              "seq": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "qty": "int64",
+              "price": "float64",
+              "data_time": "datetime64[ns]",
+              "side": "object",
+              "order_id": "int64",
+              "ord_type": "object"
+            },
+            "values_sha256": "8c6beac55d67f416dd14211d8e5d14c7ed65fcccb92af5aad2e8568696b3aa56",
+            "null_mask_sha256": "19dfe26b0f56bae744e72ec1cb66aacb26c7bca6344f4be26c9769491280d7be"
+          }
+        },
+        "trade": {
+          "matched": true,
+          "representation": "text",
+          "identity": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 3240,
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "bid_id",
+              "ask_id"
+            ],
+            "dtypes": {
+              "seq": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "qty": "int64",
+              "price": "float64",
+              "data_time": "datetime64[ns]",
+              "side": "object",
+              "bid_id": "int64",
+              "ask_id": "int64"
+            },
+            "values_sha256": "303cdb73591b21dd62d45d7bed226bdb5fd2ca4d435be835e887a5585246c840",
+            "null_mask_sha256": "a915f929352f857350a659a57c5b9aaaf373152c33754d630419b24e82ad319c"
+          }
+        },
+        "cancel": {
+          "matched": true,
+          "representation": "text",
+          "identity": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 2395,
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "data_time",
+              "side",
+              "order_id"
+            ],
+            "dtypes": {
+              "seq": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "qty": "int64",
+              "data_time": "datetime64[ns]",
+              "side": "object",
+              "order_id": "int64"
+            },
+            "values_sha256": "d26363ec62d83415c089dc3feca4dccce045d284977efbc6c493710b06e64314",
+            "null_mask_sha256": "dde5d7a7c45f65896e579a3ae80978a6048843bf1c1bb69bb83e4bd7d85a6da2"
+          }
+        }
+      },
+      "variants": {
+        "orig": {
+          "event_identity_equal": true,
+          "event_identity": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 16937,
+            "columns": [
+              "etype",
+              "seq",
+              "channel_no",
+              "code",
+              "ts",
+              "qty",
+              "price_tick",
+              "side",
+              "order_id",
+              "ord_type",
+              "bid_id",
+              "ask_id",
+              "vendor_aggressor_side_raw",
+              "vendor_cancel_side_raw",
+              "phase",
+              "event_pos"
+            ],
+            "dtypes": {
+              "etype": "object",
+              "seq": "int64",
+              "channel_no": "int64",
+              "code": "object",
+              "ts": "datetime64[ns]",
+              "qty": "int64",
+              "price_tick": "int64",
+              "side": "object",
+              "order_id": "int64",
+              "ord_type": "object",
+              "bid_id": "int64",
+              "ask_id": "int64",
+              "vendor_aggressor_side_raw": "object",
+              "vendor_cancel_side_raw": "object",
+              "phase": "object",
+              "event_pos": "int64"
+            },
+            "values_sha256": "5ddceb6c5f8ebc3275e172ca4b3efe5f9d1408c6ce212f0d5e82df93cc44efdc",
+            "null_mask_sha256": "4585a260228032a9bfa82d5732d51a2a0ec93a275c38f8482a7e2ed70776284e"
+          },
+          "expected_event_identity": {
+            "columns": [
+              "etype",
+              "seq",
+              "channel_no",
+              "code",
+              "ts",
+              "qty",
+              "price_tick",
+              "side",
+              "order_id",
+              "ord_type",
+              "bid_id",
+              "ask_id",
+              "vendor_aggressor_side_raw",
+              "vendor_cancel_side_raw",
+              "phase",
+              "event_pos"
+            ],
+            "dtypes": {
+              "ask_id": "int64",
+              "bid_id": "int64",
+              "channel_no": "int64",
+              "code": "object",
+              "etype": "object",
+              "event_pos": "int64",
+              "ord_type": "object",
+              "order_id": "int64",
+              "phase": "object",
+              "price_tick": "int64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object",
+              "ts": "datetime64[ns]",
+              "vendor_aggressor_side_raw": "object",
+              "vendor_cancel_side_raw": "object"
+            },
+            "null_mask_sha256": "4585a260228032a9bfa82d5732d51a2a0ec93a275c38f8482a7e2ed70776284e",
+            "rows": 16937,
+            "schema_version": "formal-exactness-identity-v1",
+            "values_sha256": "5ddceb6c5f8ebc3275e172ca4b3efe5f9d1408c6ce212f0d5e82df93cc44efdc"
+          },
+          "row_comparison": {
+            "all_equal": true,
+            "mismatched_columns": [],
+            "missing_changes": 0,
+            "max_absolute_error": 0.0
+          },
+          "matching_reference": null,
+          "mask_stats": null,
+          "wall_seconds": 1.1876155519858003
+        },
+        "masked": {
+          "event_identity_equal": true,
+          "event_identity": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 16937,
+            "columns": [
+              "etype",
+              "seq",
+              "channel_no",
+              "code",
+              "ts",
+              "qty",
+              "price_tick",
+              "side",
+              "order_id",
+              "ord_type",
+              "bid_id",
+              "ask_id",
+              "vendor_aggressor_side_raw",
+              "vendor_cancel_side_raw",
+              "phase",
+              "event_pos"
+            ],
+            "dtypes": {
+              "etype": "object",
+              "seq": "int64",
+              "channel_no": "int64",
+              "code": "object",
+              "ts": "datetime64[ns]",
+              "qty": "int64",
+              "price_tick": "int64",
+              "side": "object",
+              "order_id": "int64",
+              "ord_type": "object",
+              "bid_id": "int64",
+              "ask_id": "int64",
+              "vendor_aggressor_side_raw": "object",
+              "vendor_cancel_side_raw": "object",
+              "phase": "object",
+              "event_pos": "int64"
+            },
+            "values_sha256": "e78bf209aa8b3f022ddb0de670b3f70c0c7b90c218ad0ca9e0d93a5cb34775b2",
+            "null_mask_sha256": "4585a260228032a9bfa82d5732d51a2a0ec93a275c38f8482a7e2ed70776284e"
+          },
+          "expected_event_identity": {
+            "columns": [
+              "etype",
+              "seq",
+              "channel_no",
+              "code",
+              "ts",
+              "qty",
+              "price_tick",
+              "side",
+              "order_id",
+              "ord_type",
+              "bid_id",
+              "ask_id",
+              "vendor_aggressor_side_raw",
+              "vendor_cancel_side_raw",
+              "phase",
+              "event_pos"
+            ],
+            "dtypes": {
+              "ask_id": "int64",
+              "bid_id": "int64",
+              "channel_no": "int64",
+              "code": "object",
+              "etype": "object",
+              "event_pos": "int64",
+              "ord_type": "object",
+              "order_id": "int64",
+              "phase": "object",
+              "price_tick": "int64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object",
+              "ts": "datetime64[ns]",
+              "vendor_aggressor_side_raw": "object",
+              "vendor_cancel_side_raw": "object"
+            },
+            "null_mask_sha256": "4585a260228032a9bfa82d5732d51a2a0ec93a275c38f8482a7e2ed70776284e",
+            "rows": 16937,
+            "schema_version": "formal-exactness-identity-v1",
+            "values_sha256": "e78bf209aa8b3f022ddb0de670b3f70c0c7b90c218ad0ca9e0d93a5cb34775b2"
+          },
+          "row_comparison": {
+            "all_equal": true,
+            "mismatched_columns": [],
+            "missing_changes": 0,
+            "max_absolute_error": 0.0
+          },
+          "matching_reference": null,
+          "mask_stats": {
+            "orders": 11302,
+            "aggressive": 1513,
+            "execution_only": 1469,
+            "execution_only_attribute_changed": 697,
+            "hidden_remainder": 0,
+            "unpublished_zero_fill": 0,
+            "type_changed": 38
+          },
+          "wall_seconds": 1.1124437917023897
+        }
+      }
+    },
+    {
+      "code": "000725",
+      "input": {
+        "order": {
+          "matched": true,
+          "representation": "text",
+          "identity": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 411780,
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "order_id",
+              "ord_type"
+            ],
+            "dtypes": {
+              "seq": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "qty": "int64",
+              "price": "float64",
+              "data_time": "datetime64[ns]",
+              "side": "object",
+              "order_id": "int64",
+              "ord_type": "object"
+            },
+            "values_sha256": "f270e1d8ef76a5f0d39e2d1963b402ec88ef8e513f6029f7ca4528edcce01da0",
+            "null_mask_sha256": "f0f0d5d0709b28dacf5b60cc98156c61455ce17cb15ca8aeccd4f3d19a2247ab"
+          }
+        },
+        "trade": {
+          "matched": true,
+          "representation": "text",
+          "identity": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 271784,
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "bid_id",
+              "ask_id"
+            ],
+            "dtypes": {
+              "seq": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "qty": "int64",
+              "price": "float64",
+              "data_time": "datetime64[ns]",
+              "side": "object",
+              "bid_id": "int64",
+              "ask_id": "int64"
+            },
+            "values_sha256": "774be4d48ecfd0ab38a8d60000f56fc6c73192b00e24717b2e64edfc6b6c53b4",
+            "null_mask_sha256": "421002679660516eec992aa3904cdb5468ea62d0bd817d4f6695af98766ca963"
+          }
+        },
+        "cancel": {
+          "matched": true,
+          "representation": "text",
+          "identity": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 49772,
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "data_time",
+              "side",
+              "order_id"
+            ],
+            "dtypes": {
+              "seq": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "qty": "int64",
+              "data_time": "datetime64[ns]",
+              "side": "object",
+              "order_id": "int64"
+            },
+            "values_sha256": "231a47f781019a80a213d740b26b727cf01daf2ed7385ac7115c7fe319767352",
+            "null_mask_sha256": "4e0c79acfa3def456fc04c1bdd3fb968771cb390ba4bd4499b649f76e55ad593"
+          }
+        }
+      },
+      "variants": {
+        "orig": {
+          "event_identity_equal": true,
+          "event_identity": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 733336,
+            "columns": [
+              "etype",
+              "seq",
+              "channel_no",
+              "code",
+              "ts",
+              "qty",
+              "price_tick",
+              "side",
+              "order_id",
+              "ord_type",
+              "bid_id",
+              "ask_id",
+              "vendor_aggressor_side_raw",
+              "vendor_cancel_side_raw",
+              "phase",
+              "event_pos"
+            ],
+            "dtypes": {
+              "etype": "object",
+              "seq": "int64",
+              "channel_no": "int64",
+              "code": "object",
+              "ts": "datetime64[ns]",
+              "qty": "int64",
+              "price_tick": "int64",
+              "side": "object",
+              "order_id": "int64",
+              "ord_type": "object",
+              "bid_id": "int64",
+              "ask_id": "int64",
+              "vendor_aggressor_side_raw": "object",
+              "vendor_cancel_side_raw": "object",
+              "phase": "object",
+              "event_pos": "int64"
+            },
+            "values_sha256": "ea649b8c04e62af3371a499e39c85982be466ec77167fb9ca8d9e1316acfd0ab",
+            "null_mask_sha256": "766ae9bfaaf0a2d3f2b8cd0cf8cd5d78ba1e56357a3f07a621949854a5f3c4f2"
+          },
+          "expected_event_identity": {
+            "columns": [
+              "etype",
+              "seq",
+              "channel_no",
+              "code",
+              "ts",
+              "qty",
+              "price_tick",
+              "side",
+              "order_id",
+              "ord_type",
+              "bid_id",
+              "ask_id",
+              "vendor_aggressor_side_raw",
+              "vendor_cancel_side_raw",
+              "phase",
+              "event_pos"
+            ],
+            "dtypes": {
+              "ask_id": "int64",
+              "bid_id": "int64",
+              "channel_no": "int64",
+              "code": "object",
+              "etype": "object",
+              "event_pos": "int64",
+              "ord_type": "object",
+              "order_id": "int64",
+              "phase": "object",
+              "price_tick": "int64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object",
+              "ts": "datetime64[ns]",
+              "vendor_aggressor_side_raw": "object",
+              "vendor_cancel_side_raw": "object"
+            },
+            "null_mask_sha256": "766ae9bfaaf0a2d3f2b8cd0cf8cd5d78ba1e56357a3f07a621949854a5f3c4f2",
+            "rows": 733336,
+            "schema_version": "formal-exactness-identity-v1",
+            "values_sha256": "ea649b8c04e62af3371a499e39c85982be466ec77167fb9ca8d9e1316acfd0ab"
+          },
+          "row_comparison": {
+            "all_equal": true,
+            "mismatched_columns": [],
+            "missing_changes": 0,
+            "max_absolute_error": 0.0
+          },
+          "matching_reference": {
+            "reference": "/home/wenjie/hdd-store/outputs/sirui/old-factor-sse-visibility-20261007/orig-2026-06-30/f40_references/e3/e33cd071e23b4d452961bada0f0ba4b4c00d70b28bedbf63ff067c3ce2289db4.json",
+            "reference_sha256": "b7b0a8157931a81576c2fcac984f81a779927b3dbc158acb9a37b6d4ee3c977f",
+            "key": "ee3be51ec2b1787b655106583f50769605b89a2b9cb978657e20c7087decf23a",
+            "receipt": "/home/wenjie/hdd-store/outputs/sirui/old-factor-sse-visibility-20261007/orig-2026-06-30/f40_matches/ee/ee3be51ec2b1787b655106583f50769605b89a2b9cb978657e20c7087decf23a.json",
+            "receipt_sha256": "7759844cdd9b44908a55834e12b8f6626c63601e03a99e39fbf0a39e675fc4f4",
+            "schema_version": "f40-exact-matching-edges-v1",
+            "stock": "2026-06-30/000725"
+          },
+          "mask_stats": null,
+          "wall_seconds": 184.80227349791676
+        },
+        "masked": {
+          "event_identity_equal": true,
+          "event_identity": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 733336,
+            "columns": [
+              "etype",
+              "seq",
+              "channel_no",
+              "code",
+              "ts",
+              "qty",
+              "price_tick",
+              "side",
+              "order_id",
+              "ord_type",
+              "bid_id",
+              "ask_id",
+              "vendor_aggressor_side_raw",
+              "vendor_cancel_side_raw",
+              "phase",
+              "event_pos"
+            ],
+            "dtypes": {
+              "etype": "object",
+              "seq": "int64",
+              "channel_no": "int64",
+              "code": "object",
+              "ts": "datetime64[ns]",
+              "qty": "int64",
+              "price_tick": "int64",
+              "side": "object",
+              "order_id": "int64",
+              "ord_type": "object",
+              "bid_id": "int64",
+              "ask_id": "int64",
+              "vendor_aggressor_side_raw": "object",
+              "vendor_cancel_side_raw": "object",
+              "phase": "object",
+              "event_pos": "int64"
+            },
+            "values_sha256": "19a92dbd6c66ae6bcb093c0ef192cc995ca606c5d60b4e69a65828a4974ea4a2",
+            "null_mask_sha256": "766ae9bfaaf0a2d3f2b8cd0cf8cd5d78ba1e56357a3f07a621949854a5f3c4f2"
+          },
+          "expected_event_identity": {
+            "columns": [
+              "etype",
+              "seq",
+              "channel_no",
+              "code",
+              "ts",
+              "qty",
+              "price_tick",
+              "side",
+              "order_id",
+              "ord_type",
+              "bid_id",
+              "ask_id",
+              "vendor_aggressor_side_raw",
+              "vendor_cancel_side_raw",
+              "phase",
+              "event_pos"
+            ],
+            "dtypes": {
+              "ask_id": "int64",
+              "bid_id": "int64",
+              "channel_no": "int64",
+              "code": "object",
+              "etype": "object",
+              "event_pos": "int64",
+              "ord_type": "object",
+              "order_id": "int64",
+              "phase": "object",
+              "price_tick": "int64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object",
+              "ts": "datetime64[ns]",
+              "vendor_aggressor_side_raw": "object",
+              "vendor_cancel_side_raw": "object"
+            },
+            "null_mask_sha256": "766ae9bfaaf0a2d3f2b8cd0cf8cd5d78ba1e56357a3f07a621949854a5f3c4f2",
+            "rows": 733336,
+            "schema_version": "formal-exactness-identity-v1",
+            "values_sha256": "19a92dbd6c66ae6bcb093c0ef192cc995ca606c5d60b4e69a65828a4974ea4a2"
+          },
+          "row_comparison": {
+            "all_equal": true,
+            "mismatched_columns": [],
+            "missing_changes": 0,
+            "max_absolute_error": 0.0
+          },
+          "matching_reference": {
+            "reference": "/home/wenjie/hdd-store/outputs/sirui/old-factor-sse-visibility-20261007/masked-2026-06-30/f40_references/e3/e33cd071e23b4d452961bada0f0ba4b4c00d70b28bedbf63ff067c3ce2289db4.json",
+            "reference_sha256": "c3347b74890582592dcfbfaabe529afd1d41f54e5a1fcb24efaaa5112ed0b389",
+            "key": "42f5c5fc386b78977a781ebaba86b57db21c059ce06b2b84a6f1f562c6066987",
+            "receipt": "/home/wenjie/hdd-store/outputs/sirui/old-factor-sse-visibility-20261007/masked-2026-06-30/f40_matches/42/42f5c5fc386b78977a781ebaba86b57db21c059ce06b2b84a6f1f562c6066987.json",
+            "receipt_sha256": "55e087dcb856f5bec6773f225ca52ded332f73ac9bafcbe7c5b69ac70b27c05c",
+            "schema_version": "f40-exact-matching-edges-v1",
+            "stock": "2026-06-30/000725"
+          },
+          "mask_stats": {
+            "orders": 411780,
+            "aggressive": 121250,
+            "execution_only": 118673,
+            "execution_only_attribute_changed": 80674,
+            "hidden_remainder": 0,
+            "unpublished_zero_fill": 0,
+            "type_changed": 918
+          },
+          "wall_seconds": 107.75233678519726
+        }
+      }
+    },
+    {
+      "code": "300750",
+      "input": {
+        "order": {
+          "matched": true,
+          "representation": "text",
+          "identity": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 39944,
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "order_id",
+              "ord_type"
+            ],
+            "dtypes": {
+              "seq": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "qty": "int64",
+              "price": "float64",
+              "data_time": "datetime64[ns]",
+              "side": "object",
+              "order_id": "int64",
+              "ord_type": "object"
+            },
+            "values_sha256": "cdb827d9d679b894478688b9de8e6904f9634ae6dee4a47e1ca55b144176cc13",
+            "null_mask_sha256": "d31368b8eeb27bba79e9511ea5367693d27ab4a6480b56eb91a16b914f9a71e9"
+          }
+        },
+        "trade": {
+          "matched": true,
+          "representation": "text",
+          "identity": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 16646,
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "price",
+              "data_time",
+              "side",
+              "bid_id",
+              "ask_id"
+            ],
+            "dtypes": {
+              "seq": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "qty": "int64",
+              "price": "float64",
+              "data_time": "datetime64[ns]",
+              "side": "object",
+              "bid_id": "int64",
+              "ask_id": "int64"
+            },
+            "values_sha256": "9e1833d9eec86f2aa836eb44b5a5b2e6908791c16a33b30e3a00df37273f9078",
+            "null_mask_sha256": "5952c803e5e4dcb5bad596d46582477353d4ad8c49bc0f8f968892ccd6a73d5d"
+          }
+        },
+        "cancel": {
+          "matched": true,
+          "representation": "text",
+          "identity": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 8545,
+            "columns": [
+              "seq",
+              "channel_no",
+              "code",
+              "qty",
+              "data_time",
+              "side",
+              "order_id"
+            ],
+            "dtypes": {
+              "seq": "int64",
+              "channel_no": "int32",
+              "code": "string",
+              "qty": "int64",
+              "data_time": "datetime64[ns]",
+              "side": "object",
+              "order_id": "int64"
+            },
+            "values_sha256": "0b18267812429783858f7785d0f1a49e1b95a773ce875a8489bc30878d8112a4",
+            "null_mask_sha256": "1c9894c9e72bcd11c619447c7224e726bad87ba613b752d530a6ef8004009dc6"
+          }
+        }
+      },
+      "variants": {
+        "orig": {
+          "event_identity_equal": true,
+          "event_identity": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 65135,
+            "columns": [
+              "etype",
+              "seq",
+              "channel_no",
+              "code",
+              "ts",
+              "qty",
+              "price_tick",
+              "side",
+              "order_id",
+              "ord_type",
+              "bid_id",
+              "ask_id",
+              "vendor_aggressor_side_raw",
+              "vendor_cancel_side_raw",
+              "phase",
+              "event_pos"
+            ],
+            "dtypes": {
+              "etype": "object",
+              "seq": "int64",
+              "channel_no": "int64",
+              "code": "object",
+              "ts": "datetime64[ns]",
+              "qty": "int64",
+              "price_tick": "int64",
+              "side": "object",
+              "order_id": "int64",
+              "ord_type": "object",
+              "bid_id": "int64",
+              "ask_id": "int64",
+              "vendor_aggressor_side_raw": "object",
+              "vendor_cancel_side_raw": "object",
+              "phase": "object",
+              "event_pos": "int64"
+            },
+            "values_sha256": "7d4cab91cdd34a58b0a6b6ce118c1e6e138a813ff942eb5319343e37e5797d21",
+            "null_mask_sha256": "3470f8e75ba9d78943381ca1a1b0b2cea5bb89efaf86ccf9e64d8b4c13b72b65"
+          },
+          "expected_event_identity": {
+            "columns": [
+              "etype",
+              "seq",
+              "channel_no",
+              "code",
+              "ts",
+              "qty",
+              "price_tick",
+              "side",
+              "order_id",
+              "ord_type",
+              "bid_id",
+              "ask_id",
+              "vendor_aggressor_side_raw",
+              "vendor_cancel_side_raw",
+              "phase",
+              "event_pos"
+            ],
+            "dtypes": {
+              "ask_id": "int64",
+              "bid_id": "int64",
+              "channel_no": "int64",
+              "code": "object",
+              "etype": "object",
+              "event_pos": "int64",
+              "ord_type": "object",
+              "order_id": "int64",
+              "phase": "object",
+              "price_tick": "int64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object",
+              "ts": "datetime64[ns]",
+              "vendor_aggressor_side_raw": "object",
+              "vendor_cancel_side_raw": "object"
+            },
+            "null_mask_sha256": "3470f8e75ba9d78943381ca1a1b0b2cea5bb89efaf86ccf9e64d8b4c13b72b65",
+            "rows": 65135,
+            "schema_version": "formal-exactness-identity-v1",
+            "values_sha256": "7d4cab91cdd34a58b0a6b6ce118c1e6e138a813ff942eb5319343e37e5797d21"
+          },
+          "row_comparison": {
+            "all_equal": true,
+            "mismatched_columns": [],
+            "missing_changes": 0,
+            "max_absolute_error": 0.0
+          },
+          "matching_reference": null,
+          "mask_stats": null,
+          "wall_seconds": 7.187491553835571
+        },
+        "masked": {
+          "event_identity_equal": true,
+          "event_identity": {
+            "schema_version": "formal-exactness-identity-v1",
+            "rows": 65135,
+            "columns": [
+              "etype",
+              "seq",
+              "channel_no",
+              "code",
+              "ts",
+              "qty",
+              "price_tick",
+              "side",
+              "order_id",
+              "ord_type",
+              "bid_id",
+              "ask_id",
+              "vendor_aggressor_side_raw",
+              "vendor_cancel_side_raw",
+              "phase",
+              "event_pos"
+            ],
+            "dtypes": {
+              "etype": "object",
+              "seq": "int64",
+              "channel_no": "int64",
+              "code": "object",
+              "ts": "datetime64[ns]",
+              "qty": "int64",
+              "price_tick": "int64",
+              "side": "object",
+              "order_id": "int64",
+              "ord_type": "object",
+              "bid_id": "int64",
+              "ask_id": "int64",
+              "vendor_aggressor_side_raw": "object",
+              "vendor_cancel_side_raw": "object",
+              "phase": "object",
+              "event_pos": "int64"
+            },
+            "values_sha256": "26f9f49a0cf2895689005e2625bb10f12d4961839b3584e8a64430f9cb2c0315",
+            "null_mask_sha256": "3470f8e75ba9d78943381ca1a1b0b2cea5bb89efaf86ccf9e64d8b4c13b72b65"
+          },
+          "expected_event_identity": {
+            "columns": [
+              "etype",
+              "seq",
+              "channel_no",
+              "code",
+              "ts",
+              "qty",
+              "price_tick",
+              "side",
+              "order_id",
+              "ord_type",
+              "bid_id",
+              "ask_id",
+              "vendor_aggressor_side_raw",
+              "vendor_cancel_side_raw",
+              "phase",
+              "event_pos"
+            ],
+            "dtypes": {
+              "ask_id": "int64",
+              "bid_id": "int64",
+              "channel_no": "int64",
+              "code": "object",
+              "etype": "object",
+              "event_pos": "int64",
+              "ord_type": "object",
+              "order_id": "int64",
+              "phase": "object",
+              "price_tick": "int64",
+              "qty": "int64",
+              "seq": "int64",
+              "side": "object",
+              "ts": "datetime64[ns]",
+              "vendor_aggressor_side_raw": "object",
+              "vendor_cancel_side_raw": "object"
+            },
+            "null_mask_sha256": "3470f8e75ba9d78943381ca1a1b0b2cea5bb89efaf86ccf9e64d8b4c13b72b65",
+            "rows": 65135,
+            "schema_version": "formal-exactness-identity-v1",
+            "values_sha256": "26f9f49a0cf2895689005e2625bb10f12d4961839b3584e8a64430f9cb2c0315"
+          },
+          "row_comparison": {
+            "all_equal": true,
+            "mismatched_columns": [],
+            "missing_changes": 0,
+            "max_absolute_error": 0.0
+          },
+          "matching_reference": null,
+          "mask_stats": {
+            "orders": 39944,
+            "aggressive": 8806,
+            "execution_only": 8395,
+            "execution_only_attribute_changed": 6290,
+            "hidden_remainder": 0,
+            "unpublished_zero_fill": 0,
+            "type_changed": 41
+          },
+          "wall_seconds": 7.459035014733672
+        }
+      }
+    }
+  ],
+  "legacy": {
+    "orig": {
+      "panel_sha256": "ede059d87e4c6411fd76df2a6fa655d0547dce2cadd5531e1c25b3c1d180e4fc",
+      "manifest_sha256": "46bf7f57dbe0a1aa3c72c52d3d5f3eafc858ee394d376256f67b95170850223f",
+      "business_revision": "240d5736cc79ed7c0dc962acae21dab3273a2c89",
+      "fingerprint": "aef029d20820e207af0363097100a423c202a92d6e2625efbcac8d0bd6d79971"
+    },
+    "masked": {
+      "panel_sha256": "404b8266aefa55ef37e7d4f108265d91463ec75a9aaaef02df832435fcafaa4e",
+      "manifest_sha256": "725148893dee4f70f46ba66db40540878fddad11e6c5aa9019d90076819fb5ed",
+      "business_revision": "240d5736cc79ed7c0dc962acae21dab3273a2c89",
+      "fingerprint": "aef029d20820e207af0363097100a423c202a92d6e2625efbcac8d0bd6d79971"
+    }
+  },
+  "new_queries": 0,
+  "raw_read_seconds": 0.9666687678545713,
+  "wall_seconds": 329.22955252602696,
+  "mask_sha256": "0ea3e610ecae79255acb3950134b55887d7b111b3a461ca293713d85a0862741",
+  "script_sha256": "fc2350239e28c541c60e424d1a992c7e749400b62f3596f46d3a6016ecb0c1cd"
+}

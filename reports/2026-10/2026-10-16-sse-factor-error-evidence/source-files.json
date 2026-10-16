@@ -1,0 +1,114 @@
+[
+  {
+    "local": "reuse-probe-cache.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-error-audit-20261016/reuse-probe-cache.json",
+    "source_sha256": "c179cad32ed8c0109bfa442a601c186f745153aa588b8790dece0d943b661a83",
+    "source_bytes": 31650,
+    "stored_sha256": "c179cad32ed8c0109bfa442a601c186f745153aa588b8790dece0d943b661a83"
+  },
+  {
+    "local": "reuse-probe-cache.log",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-error-audit-20261016/reuse-probe-cache.log",
+    "source_sha256": "1adfa9714dcdd30011bacf608aa01bdc31dbcfc533a1a7deb92819ed7778e72a",
+    "source_bytes": 1561,
+    "stored_sha256": "1adfa9714dcdd30011bacf608aa01bdc31dbcfc533a1a7deb92819ed7778e72a"
+  },
+  {
+    "local": "reuse-probe-cache.guard.path",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-error-audit-20261016/reuse-probe-cache.guard.path",
+    "source_sha256": "2a04731e0d69d1855a4b515015febf8a07da3605cf8f5bddb080d21d65e574ed",
+    "source_bytes": 143,
+    "stored_sha256": "2a04731e0d69d1855a4b515015febf8a07da3605cf8f5bddb080d21d65e574ed"
+  },
+  {
+    "local": "reuse-probe-cache.guard.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-visibility-reuse-cache_20261016T034312Z_5175299840fc499ea41aa0fc1145d76f.json",
+    "source_sha256": "f22877f5cf9d72b464448719b8a02db3eb3f85b64b7963bc7fb05b7bbee2f14c",
+    "source_bytes": 6316,
+    "stored_sha256": "f22877f5cf9d72b464448719b8a02db3eb3f85b64b7963bc7fb05b7bbee2f14c"
+  },
+  {
+    "local": "cached-input-certified.json.gz",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-error-audit-20261016/cached-input-certified.json",
+    "source_sha256": "112a9e146284ecaa9a7bda01ef6ef6ce1a5f79e5279349182e3ba15e1062c187",
+    "source_bytes": 2735481,
+    "stored_sha256": "91a860cb46421848d0f28e2c5d40f52ebb62a6f3538717dadaba918fb3414053"
+  },
+  {
+    "local": "cached-input-certified.log",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-error-audit-20261016/cached-input-certified.log",
+    "source_sha256": "1f92d1318dce87d8e54705a2a3e81fb005fc32b79ea8d63a102672b9f6da68b0",
+    "source_bytes": 288,
+    "stored_sha256": "1f92d1318dce87d8e54705a2a3e81fb005fc32b79ea8d63a102672b9f6da68b0"
+  },
+  {
+    "local": "cached-input-certified.guard.path",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-error-audit-20261016/cached-input-certified.guard.path",
+    "source_sha256": "fdba215b1425c5dbab79e74fb724f31208d1e3f43e3c6e456fa16dfeaee5e255",
+    "source_bytes": 139,
+    "stored_sha256": "fdba215b1425c5dbab79e74fb724f31208d1e3f43e3c6e456fa16dfeaee5e255"
+  },
+  {
+    "local": "cached-input-certified.guard.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/cached-input-certified_20261016T035402Z_487a76cb284a4295a4477896505f6c38.json",
+    "source_sha256": "c8aba31bb9623ce545e73a782bded1db04eae0f502df7236368ab923b45518f8",
+    "source_bytes": 6385,
+    "stored_sha256": "c8aba31bb9623ce545e73a782bded1db04eae0f502df7236368ab923b45518f8"
+  },
+  {
+    "local": "Z-factor-certified.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-error-audit-20261016/Z-factor-certified.json",
+    "source_sha256": "0e128a32d69c37dfca03abe58af4076b18a4635b38fb735ff622d6042b84b8e6",
+    "source_bytes": 441974,
+    "stored_sha256": "0e128a32d69c37dfca03abe58af4076b18a4635b38fb735ff622d6042b84b8e6"
+  },
+  {
+    "local": "Z-factor-certified.log",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-error-audit-20261016/Z-factor-certified.log",
+    "source_sha256": "ecb5d9747f062245af2f864af56eb7c06e511b905e28be5f163f46271c778da9",
+    "source_bytes": 406,
+    "stored_sha256": "ecb5d9747f062245af2f864af56eb7c06e511b905e28be5f163f46271c778da9"
+  },
+  {
+    "local": "Z-factor-certified.guard.path",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-error-audit-20261016/Z-factor-certified.guard.path",
+    "source_sha256": "83412bec39002a57306774e96e8675dc4707e62e4227c1dd089c8dd28e45480c",
+    "source_bytes": 135,
+    "stored_sha256": "83412bec39002a57306774e96e8675dc4707e62e4227c1dd089c8dd28e45480c"
+  },
+  {
+    "local": "Z-factor-certified.guard.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/Z-factor-certified_20261016T040201Z_3d8fcaaf6e6048b9b10dd48e40b2457b.json",
+    "source_sha256": "4b77c5c9fb97af18eeee6cfde4329e40f2fd8c07c6402cecb23a63f2577bb46e",
+    "source_bytes": 6637,
+    "stored_sha256": "4b77c5c9fb97af18eeee6cfde4329e40f2fd8c07c6402cecb23a63f2577bb46e"
+  },
+  {
+    "local": "Z-existing-summary.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-error-audit-20261016/Z-existing-summary.json",
+    "source_sha256": "dafefe69663da1bbacec32cc5ae580505bf45839ad6c6a2765e78a04649bf17c",
+    "source_bytes": 149120,
+    "stored_sha256": "dafefe69663da1bbacec32cc5ae580505bf45839ad6c6a2765e78a04649bf17c"
+  },
+  {
+    "local": "Z-existing-summary.log",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-error-audit-20261016/Z-existing-summary.log",
+    "source_sha256": "86fdd40f28ee5e5836e5ff3f2d228600f089b70fdddb5cc873787843283b3bb0",
+    "source_bytes": 654,
+    "stored_sha256": "86fdd40f28ee5e5836e5ff3f2d228600f089b70fdddb5cc873787843283b3bb0"
+  },
+  {
+    "local": "Z-existing-summary.guard.path",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-error-audit-20261016/Z-existing-summary.guard.path",
+    "source_sha256": "cea76fed503b2165d028d0f2cfe4dd7d4dbed09488b271e6e4ae702ff3298add",
+    "source_bytes": 135,
+    "stored_sha256": "cea76fed503b2165d028d0f2cfe4dd7d4dbed09488b271e6e4ae702ff3298add"
+  },
+  {
+    "local": "Z-existing-summary.guard.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/Z-existing-summary_20261016T040630Z_d68d6c2681f640cba90f353f5212b207.json",
+    "source_sha256": "22755e22b1558557e9b7ef1a136b7412490ec19502f0fe9a45df97405658adaa",
+    "source_bytes": 6508,
+    "stored_sha256": "22755e22b1558557e9b7ef1a136b7412490ec19502f0fe9a45df97405658adaa"
+  }
+]

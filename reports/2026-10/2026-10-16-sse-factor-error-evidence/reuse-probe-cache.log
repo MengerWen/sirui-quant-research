@@ -1,0 +1,8 @@
+Running as unit: guard-sse-visibility-reuse-cache-1f74dfb8.scope; invocation ID: dadb4efd348e465288e7fb4ad9eea41b
+{"code": "000001", "variant": "orig", "event_identity_equal": true, "row_comparison": {"all_equal": true, "mismatched_columns": [], "missing_changes": 0, "max_absolute_error": 0.0}, "wall_seconds": 1.1876187026500702}
+{"code": "000001", "variant": "masked", "event_identity_equal": true, "row_comparison": {"all_equal": true, "mismatched_columns": [], "missing_changes": 0, "max_absolute_error": 0.0}, "wall_seconds": 1.1124471612274647}
+{"code": "000725", "variant": "orig", "event_identity_equal": true, "row_comparison": {"all_equal": true, "mismatched_columns": [], "missing_changes": 0, "max_absolute_error": 0.0}, "wall_seconds": 184.80227794777602}
+{"code": "000725", "variant": "masked", "event_identity_equal": true, "row_comparison": {"all_equal": true, "mismatched_columns": [], "missing_changes": 0, "max_absolute_error": 0.0}, "wall_seconds": 107.7523401947692}
+{"code": "300750", "variant": "orig", "event_identity_equal": true, "row_comparison": {"all_equal": true, "mismatched_columns": [], "missing_changes": 0, "max_absolute_error": 0.0}, "wall_seconds": 7.187494993209839}
+{"code": "300750", "variant": "masked", "event_identity_equal": true, "row_comparison": {"all_equal": true, "mismatched_columns": [], "missing_changes": 0, "max_absolute_error": 0.0}, "wall_seconds": 7.459037834778428}
+{"passed": true, "records": 3, "output": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-error-audit-20261016/reuse-probe-cache.json"}

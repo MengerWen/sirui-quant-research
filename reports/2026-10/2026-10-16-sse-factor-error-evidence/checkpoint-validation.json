@@ -1,0 +1,16 @@
+{
+  "rows": 356,
+  "unique_columns": 356,
+  "banks": {
+    "old": 284,
+    "cancel_phase": 48,
+    "depth_match": 24
+  },
+  "source_line_references": 153,
+  "source_files": 27,
+  "accepted_input_stock_days": 2889,
+  "Z_covered_stock_days": 2888,
+  "Z_completed_affected": 17,
+  "final_C_classification_completed": false,
+  "checks": "coverage, per-field presence, source line ranges, source identities, raw receipt hashes, partial metric coverage, local report links"
+}

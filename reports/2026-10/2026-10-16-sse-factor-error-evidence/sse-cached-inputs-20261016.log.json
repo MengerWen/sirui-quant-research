@@ -1,0 +1,21 @@
+{
+  "started_at": "2026-10-16T03:51:51.484728+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "scripts/tests/test_sse_visibility_cached_inputs.py",
+    "scripts/tests/test_probe_sse_visibility_reuse.py",
+    "-q"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 300.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 66036,
+  "exit_code": 0,
+  "wall_seconds": 5.453000000001339
+}

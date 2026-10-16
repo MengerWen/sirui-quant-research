@@ -1,0 +1,32 @@
+{
+  "controlled_calls": [
+    {
+      "thread": "01a142aa-ecab-70d3-9ddb-d4eca74debda",
+      "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\16\\rollout-2026-10-16T11-04-20-01a142aa-ecab-70d3-9ddb-d4eca74debda.jsonl",
+      "verified_turn_context": {
+        "timestamp": "2026-10-16T03:46:54.218Z",
+        "model": "gpt-6.1-sol",
+        "effort": "xhigh"
+      }
+    },
+    {
+      "thread": "01a142c7-77a0-7850-920b-37d623cb6087",
+      "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\16\\rollout-2026-10-16T11-35-31-01a142c7-77a0-7850-920b-37d623cb6087.jsonl",
+      "verified_turn_context": {
+        "timestamp": "2026-10-16T03:35:35.873Z",
+        "model": "gpt-6.1-sol",
+        "effort": "xhigh"
+      }
+    },
+    {
+      "thread": "01a142c9-52b9-7f91-b34f-96ff324f15fe",
+      "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\16\\rollout-2026-10-16T11-37-32-01a142c9-52b9-7f91-b34f-96ff324f15fe.jsonl",
+      "verified_turn_context": {
+        "timestamp": "2026-10-16T03:37:37.336Z",
+        "model": "gpt-6.1-sol",
+        "effort": "xhigh"
+      }
+    }
+  ],
+  "scope": "Main chat and two explicit research agents; does not certify invisible app auxiliary requests"
+}

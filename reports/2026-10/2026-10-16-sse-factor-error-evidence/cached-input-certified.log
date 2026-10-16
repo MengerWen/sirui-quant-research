@@ -1,0 +1,2 @@
+Running as unit: guard-cached-input-certified-8fed9cee.scope; invocation ID: ea17f14d1fcd4cc9a2c8e5e438fb8474
+{"passed": true, "stocks": 2889, "output": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-error-audit-20261016/cached-input-certified.json", "wall_seconds": 94.04349540360272}
