@@ -201,7 +201,9 @@ def main():
             recovered_comparison_scope='v1→v2同时包含纯成交参与与A连续可成交性变化，不能解释为纯成交单独因果效应',
             evidence=';'.join([evidence+'/delivery-summary.json.gz',evidence+'/differences-v2.csv',evidence+'/recovery50.csv',evidence+'/members59.csv',evidence+'/f63-audit-degen.json.gz',evidence+'/'+args.perturbation.name+'/complete.json.gz',evidence+'/'+args.v2.name+'/complete.json.gz']+[evidence+'/attribution-'+name+'.csv' for name in attribution]),
             degeneracy_bitwise_status='passed_bitwise_57_members_and_270_columns',perturbation_50_status='passed_bitwise_270_columns_50_stocks',
-            full_day_timing_status='passed_timing_only' if estimates.get('16',min(estimates.values())) <= 3600 else 'authorized_fallback',
+            full_day_timing_status='passed_measured_full_v2' if full['identity']['universe'] == 'full' and full['wall_seconds'] <= 3600 else 'authorized_fallback',
+            full_day_v2_actual_wall_seconds=full['wall_seconds'],full_day_v2_actual_compute_seconds=full['compute_seconds'],
+            full_day_v2_stock_cpu_seconds=full['cpu_seconds'],
             full_day_timing_v2_estimates_seconds=json.dumps(estimates,sort_keys=True),
             full_day_timing_completed_strata_partial_seconds='',full_day_timing_v2_only_partial_seconds='')
         for version, difference in (('v1',first_differences[column]),('v2',full_differences[column])):
