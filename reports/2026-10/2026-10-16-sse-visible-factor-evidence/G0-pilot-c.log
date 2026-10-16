@@ -1,0 +1,5 @@
+Running as unit: guard-visible-g0-pilot-20261016c-7dc902d2.scope; invocation ID: fa9e2ffba89c4b6297686cdc35f98fd9
+{"code": "000001", "status": "complete", "wall_seconds": 1.4524953849613667}
+{"code": "000636", "status": "complete", "wall_seconds": 9.954182014800608}
+{"code": "300750", "status": "complete", "wall_seconds": 6.2966381991282105}
+{"status": "passed", "mismatched_columns": [], "failures": [], "complete_stock_days": 3, "read_seconds": 19.708405716344714, "compute_seconds": 17.855084490962327, "full_day_estimated_seconds": 721.3525741170743}

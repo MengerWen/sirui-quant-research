@@ -1,0 +1,2 @@
+Running as unit: guard-visible-cancel-ages-20261016a-0f70c9c7.scope; invocation ID: f3dc6d5418f249e1928586903889e510
+{'stocks': 2888, 'totals': {'R_a': 150, 'zero_age': 150, 'positive_below_1s': 0, 'age_at_least_1s': 0}, 'read_seconds': 22.838142776861787, 'compute_seconds': 4.4858574932441115}

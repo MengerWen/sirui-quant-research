@@ -1,0 +1,19 @@
+Running as unit: guard-visible-g0-pilot-20261016a-5f3357f4.scope; invocation ID: 6e7aa1dc646c4ea58d1c81a1fc590ed5
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/scripts/audit_visible_factor_dependencies.py", line 224, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/audit_visible_factor_dependencies.py", line 151, in main
+    metadata = universe(DAY, 'XSHE').set_index('code')
+               ~~~~~~~~^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/sse_stage1_common.py", line 52, in universe
+    return load_formal_universe(cfg(), [day], exchanges=(market,))
+                                ~~~^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/sse_stage1_common.py", line 49, in cfg
+    return load_config(ROOT / '因子/algobench/configs/formal_scoring_open5m_raw_bank_v1.yaml')
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/config.py", line 48, in load_config
+    output_root = resolve_path(paths.get("output_root", DEFAULT_OUTPUT_ROOT), base=ALGOBENCH_ROOT)
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/paths.py", line 45, in resolve_path
+    raise ValueError(f"unresolved Sirui environment variable in path: {value}")
+ValueError: unresolved Sirui environment variable in path: ${SIRUI_OUTPUT_ROOT}/algobench

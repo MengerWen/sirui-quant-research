@@ -28,6 +28,24 @@ def test_subset_source_reduction_is_bitwise_equal_to_complete_bank():
         np.array([complete.factor_values[k] for k in subset]).view(np.uint64))
 
 
+def test_source_reduction_keeps_bank_bits_for_a_long_order_axis():
+    from dataclasses import replace
+    from test_formal_proxy_bank import _aggregation_context
+    registry, _, _, contexts, states, purposes = _inputs()
+    count = 16384
+    context = _aggregation_context(tuple('B' if i % 3 else 'S' for i in range(count)))
+    rng = np.random.default_rng(723)
+    scores = {name:rng.random(count) for name in (*registry.scorers,*registry.diagnostics)}
+    contexts = replace(contexts, order_ids=context.order_id,
+        values=rng.random((count,len(contexts.ids))), coverage=np.ones((count,len(contexts.ids)),bool))
+    complete = build_formal_proxy_bank(registry=registry, aggregation_context=context,
+        scorer_scores=scores, order_contexts=contexts, window_states=states, purpose_values=purposes)
+    selected = {name:scores[name] for name in ('f04_fastcancel_1s_c','f26_aggburst_c','f02_cfrac_c')}
+    subset = reduce_source_projections(registry=registry, aggregation_context=context, scorer_scores=selected)
+    assert np.array_equal(np.array(list(subset.values())).view(np.uint64),
+        np.array([complete.factor_values[k] for k in subset]).view(np.uint64))
+
+
 def test_legal_endpoints_preserve_visible_quantity_and_published_attributes():
     raw = frames([(1, 1, 'S', 200, 10., 'L', '09:29:00'),
                   (2, 2, 'B', 100, 9.99, 'L', '09:29:00'),

@@ -1,0 +1,272 @@
+{
+  "schema": "visible-P-price-reference-v1",
+  "date": "2026-06-30",
+  "status": "passed",
+  "query_count": 1,
+  "cache_check": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/open5m-330-lightgbm",
+    "status": "absent"
+  },
+  "sql": "SELECT i.code, i.board_type, i.special_type, i.listed_date,\n       b.prev_close, b.limit_up, b.limit_down\nFROM l1.instrument_daily i\nLEFT JOIN l1.daily_bar b ON b.code = i.code\n  AND b.date = '2026-06-30' AND b.exchange = 'XSHE'\nWHERE i.date = '2026-06-30' AND i.exchange = 'XSHE'\n",
+  "sql_sha256": "b095eed10d14da6787ca26165a97a0796058ed7b214d19255aec64f14e21425b",
+  "query_rows": 2894,
+  "query_memory_bytes": 1117803,
+  "query_seconds": 1.1445055017247796,
+  "reference": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/price-reference.parquet",
+    "sha256": "57eb9c0bd5adc51690c441bcd7c344ec1a00eaf9cad3b6d24da3004bab799c8f",
+    "rows": 2894,
+    "bytes": 64468
+  },
+  "source_manifests": {
+    "order": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-complete.json",
+      "sha256": "acafb2038af4eb71b79c211d7530953d8803def41a6891fca1abf75b717365f1"
+    },
+    "trade": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-complete.json",
+      "sha256": "f42a99e3fe5f4a6825160e01efa07e262ea561f3754a8d757ab19fd4c2acf3a6"
+    }
+  },
+  "price_checks": {
+    "order": {
+      "rows": 16343515,
+      "checked_rows": 16250550,
+      "outside_rows": 0,
+      "no_certified_band_rows": 92965
+    },
+    "trade": {
+      "rows": 9060485,
+      "checked_rows": 9021091,
+      "outside_rows": 0,
+      "no_certified_band_rows": 39394
+    }
+  },
+  "violations": [],
+  "ratio_exceptions": [
+    {
+      "code": "002211",
+      "board_type": "MainBoard",
+      "special_type": "Other",
+      "listing_session": 1571,
+      "expected_percent": 10,
+      "expected_down_tick": 356,
+      "expected_up_tick": 435,
+      "actual_down_tick": 375,
+      "actual_up_tick": 415,
+      "reason": "requires_reference_explanation"
+    },
+    {
+      "code": "002717",
+      "board_type": "MainBoard",
+      "special_type": "Other",
+      "listing_session": 1571,
+      "expected_percent": 10,
+      "expected_down_tick": 82,
+      "expected_up_tick": 100,
+      "actual_down_tick": 86,
+      "actual_up_tick": 96,
+      "reason": "requires_reference_explanation"
+    },
+    {
+      "code": "000669",
+      "board_type": "MainBoard",
+      "special_type": "Other",
+      "listing_session": 1571,
+      "expected_percent": 10,
+      "expected_down_tick": 311,
+      "expected_up_tick": 380,
+      "actual_down_tick": 328,
+      "actual_up_tick": 362,
+      "reason": "requires_reference_explanation"
+    },
+    {
+      "code": "000752",
+      "board_type": "MainBoard",
+      "special_type": "Other",
+      "listing_session": 1571,
+      "expected_percent": 10,
+      "expected_down_tick": 686,
+      "expected_up_tick": 838,
+      "actual_down_tick": 724,
+      "actual_up_tick": 800,
+      "reason": "requires_reference_explanation"
+    },
+    {
+      "code": "000595",
+      "board_type": "MainBoard",
+      "special_type": "Normal",
+      "listing_session": 1571,
+      "expected_percent": 10,
+      "expected_down_tick": 488,
+      "expected_up_tick": 596,
+      "actual_down_tick": 515,
+      "actual_up_tick": 569,
+      "reason": "requires_reference_explanation"
+    },
+    {
+      "code": "002055",
+      "board_type": "MainBoard",
+      "special_type": "Other",
+      "listing_session": 1571,
+      "expected_percent": 10,
+      "expected_down_tick": 540,
+      "expected_up_tick": 660,
+      "actual_down_tick": 570,
+      "actual_up_tick": 630,
+      "reason": "requires_reference_explanation"
+    },
+    {
+      "code": "002759",
+      "board_type": "MainBoard",
+      "special_type": "ST",
+      "listing_session": 1571,
+      "expected_percent": 5,
+      "expected_down_tick": 2282,
+      "expected_up_tick": 2522,
+      "actual_down_tick": 2162,
+      "actual_up_tick": 2642,
+      "reason": "requires_reference_explanation"
+    },
+    {
+      "code": "000793",
+      "board_type": "MainBoard",
+      "special_type": "Other",
+      "listing_session": 1571,
+      "expected_percent": 10,
+      "expected_down_tick": 218,
+      "expected_up_tick": 266,
+      "actual_down_tick": 230,
+      "actual_up_tick": 254,
+      "reason": "requires_reference_explanation"
+    },
+    {
+      "code": "000615",
+      "board_type": "MainBoard",
+      "special_type": "Other",
+      "listing_session": 1571,
+      "expected_percent": 10,
+      "expected_down_tick": 275,
+      "expected_up_tick": 337,
+      "actual_down_tick": 291,
+      "actual_up_tick": 321,
+      "reason": "requires_reference_explanation"
+    },
+    {
+      "code": "000632",
+      "board_type": "MainBoard",
+      "special_type": "Other",
+      "listing_session": 1571,
+      "expected_percent": 10,
+      "expected_down_tick": 264,
+      "expected_up_tick": 322,
+      "actual_down_tick": 278,
+      "actual_up_tick": 308,
+      "reason": "requires_reference_explanation"
+    },
+    {
+      "code": "002598",
+      "board_type": "MainBoard",
+      "special_type": "Other",
+      "listing_session": 1571,
+      "expected_percent": 10,
+      "expected_down_tick": 563,
+      "expected_up_tick": 688,
+      "actual_down_tick": 594,
+      "actual_up_tick": 656,
+      "reason": "requires_reference_explanation"
+    },
+    {
+      "code": "000488",
+      "board_type": "MainBoard",
+      "special_type": "Other",
+      "listing_session": 1571,
+      "expected_percent": 10,
+      "expected_down_tick": 174,
+      "expected_up_tick": 212,
+      "actual_down_tick": 183,
+      "actual_up_tick": 203,
+      "reason": "requires_reference_explanation"
+    },
+    {
+      "code": "002005",
+      "board_type": "MainBoard",
+      "special_type": "Normal",
+      "listing_session": 1571,
+      "expected_percent": 10,
+      "expected_down_tick": 201,
+      "expected_up_tick": 245,
+      "actual_down_tick": 212,
+      "actual_up_tick": 234,
+      "reason": "requires_reference_explanation"
+    },
+    {
+      "code": "002872",
+      "board_type": "MainBoard",
+      "special_type": "Other",
+      "listing_session": 1571,
+      "expected_percent": 10,
+      "expected_down_tick": 402,
+      "expected_up_tick": 492,
+      "actual_down_tick": 425,
+      "actual_up_tick": 469,
+      "reason": "requires_reference_explanation"
+    },
+    {
+      "code": "000903",
+      "board_type": "MainBoard",
+      "special_type": "Other",
+      "listing_session": 1571,
+      "expected_percent": 10,
+      "expected_down_tick": 159,
+      "expected_up_tick": 195,
+      "actual_down_tick": 168,
+      "actual_up_tick": 186,
+      "reason": "requires_reference_explanation"
+    },
+    {
+      "code": "000656",
+      "board_type": "MainBoard",
+      "special_type": "Normal",
+      "listing_session": 1571,
+      "expected_percent": 10,
+      "expected_down_tick": 98,
+      "expected_up_tick": 120,
+      "actual_down_tick": 104,
+      "actual_up_tick": 114,
+      "reason": "requires_reference_explanation"
+    },
+    {
+      "code": "002713",
+      "board_type": "MainBoard",
+      "special_type": "Other",
+      "listing_session": 1571,
+      "expected_percent": 10,
+      "expected_down_tick": 1094,
+      "expected_up_tick": 1337,
+      "actual_down_tick": 1154,
+      "actual_up_tick": 1276,
+      "reason": "requires_reference_explanation"
+    },
+    {
+      "code": "002024",
+      "board_type": "MainBoard",
+      "special_type": "Other",
+      "listing_session": 1571,
+      "expected_percent": 10,
+      "expected_down_tick": 104,
+      "expected_up_tick": 127,
+      "actual_down_tick": 109,
+      "actual_up_tick": 121,
+      "reason": "requires_reference_explanation"
+    }
+  ],
+  "band_status_counts": {
+    "known": 2893,
+    "no_daily_band": 1
+  },
+  "growth_risk_rule": "ChiNext risk-warning stocks retain the 20 percent board band",
+  "code_revision": "0fde913229af0a700b960611c6c70a32d0a0be2f",
+  "script_sha256": "e4fe9e9e43f7a2a20b4f1882f78536dde291d69fca1cfaff4a9987694513b65d",
+  "wall_seconds": 21.631665975786746
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "sse-visible-g0-registration-validation-v1",
+  "columns": 80,
+  "groups": {
+    "G1": 276,
+    "G0": 80
+  },
+  "static_sha256": "68a0376438a1e1f0550cd081d15b181f35e703eb1e48e0d23fd2a74cfc96d53e",
+  "register_sha256": "05cee9a9623ff7462c3bc1d0905a0435b4ac5bb1ac065a9ed827b4d09806b8ef",
+  "static_groups_sha256": "d05db4fdef02d121e373a3232c9e6b5b05e4776d4d4fd6ea5ae35994ed2a46bf",
+  "sample_sha256": "2ad072c5eba3f086233a9373e5c8cfededc82393c3a0254c4f58f65f4f2b1794",
+  "difference_sha256": "20c7dc203483307985c00905759a6db84dca99962c24edcd404b0e981d1f3510",
+  "ages_sha256": "f2048a737a5f24bc11cb494d82c41cfeefedc8d20436c481cd3f7379ac1029ec",
+  "perturbation_counts": {
+    "changed_price": 257935,
+    "changed_type": 257934,
+    "endpoint_0:L": 257935,
+    "endpoint_1:opposite_best": 243336,
+    "pure_orders": 257935,
+    "endpoint_1:five_ioc": 14460,
+    "endpoint_1:fill_or_kill": 138,
+    "endpoint_1:L": 1
+  },
+  "unique_registration_identities": 80,
+  "frozen_szse_panels_modified": false,
+  "sse_production_enabled": false,
+  "evidence_code_revision": "061412d64e5a15c583f8d0c09706b54f2f4ca4c2"
+}

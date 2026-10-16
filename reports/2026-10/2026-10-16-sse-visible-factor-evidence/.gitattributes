@@ -1,3 +1,4 @@
 *.json -text
+*.xml -text
 *.log -text
 SHA256SUMS -text
