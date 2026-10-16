@@ -105,3 +105,32 @@ def test_memory_sink_rejects_budget_overrun_without_spill():
         sink.consume(pa.record_batch([pa.array([1])], names=['value']))
     sink.abort(RuntimeError('budget'))
     assert not sink.batches
+
+
+@pytest.mark.parametrize('pure', [False, True])
+def test_stock_day_memory_source_uses_store_scoring_for_stream_configuration(tmp_path, pure):
+    from algobench.formal_engine import EngineConfig, FormalFactorEngine, PreregisterCatalog
+    from algobench.formal_scorers import build_formal_scorer_registry
+    from test_formal_engine import _synthetically_calibrated_document
+
+    document = _synthetically_calibrated_document()
+    document['records'] = [r for r in document['records'] if r['base_logic'] == 'soft_repost']
+    catalog = PreregisterCatalog.from_document(document)
+    results = {}
+    for mode in ('store', 'stream'):
+        visible, rules = policy(inputs(pure))
+        engine = FormalFactorEngine(catalog=catalog,
+            scorer_registry=build_formal_scorer_registry(),
+            config=EngineConfig(phase='score', pair_scoring_mode=mode, output_root=tmp_path/mode))
+        with rules.activate():
+            events = events_from_tables(rules.replay_order(visible.order), visible.trade,
+                visible.cancel, CONFIG, continuous_only=False, passthrough_vendor_side=True)
+            results[mode] = engine.run_stock_day(events, date=DAY, code='000001')
+        assert isinstance(results[mode].pair_candidates, MemoryPairCandidateStore)
+        assert results[mode].pair_candidates._pair_scoring_mode == 'store'
+    columns = [c for c in results['store'].row if c != 'config_hash']
+    pd.testing.assert_frame_equal(results['store'].row[columns],
+        results['stream'].row[columns], check_exact=True)
+    assert results['store'].telemetry == results['stream'].telemetry
+    for result in results.values():
+        result.pair_candidates.close()

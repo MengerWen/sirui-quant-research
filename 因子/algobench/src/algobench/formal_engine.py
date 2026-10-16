@@ -2628,8 +2628,10 @@ class FormalFactorEngine:
                 raise ValueError("benchmark parameters cannot run outside their benchmark date")
             artifacts = replace(artifacts, structural_parameters=self.structural_parameters)
         if artifacts.pair_candidates is not None:
+            from .formal_memory_pairs import MemoryPairCandidateStore
             artifacts.pair_candidates._pair_scoring_mode = (
-                self.config.pair_scoring_mode
+                "store" if isinstance(artifacts.pair_candidates, MemoryPairCandidateStore)
+                else self.config.pair_scoring_mode
             )
         phase_seconds.update(
             {

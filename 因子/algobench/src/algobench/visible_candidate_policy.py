@@ -90,7 +90,8 @@ class VisibleCandidatePolicy:
         pure = result.order_id.isin(self.pure_ids)
         result.loc[pure, 'ord_type'] = 'M'
         result.loc[pure, 'price'] = 0.0
-        result.loc[pure, 'data_time'] = result.loc[pure, 'order_id'].map(self.entry_times)
+        if pure.any():
+            result.loc[pure, 'data_time'] = result.loc[pure, 'order_id'].map(self.entry_times)
         result.attrs['visible_replay_only'] = True
         return result
 
