@@ -156,8 +156,7 @@ def main():
             raise ValueError('v2定义SHA不同：'+column)
         if row['v2_definition_sha256'] != definition['definition_sha256']:
             raise ValueError('v4与v2定义SHA不同：'+column)
-        body = json.loads(definition['definition_json'])
-        member = body['source_record_id'].removesuffix('_count') if row['family'] == 'base_scorer_projection' else row['logical_factor'] if row['bank'] == 'depth_match' else None
+        member = column.split('__')[0] if row['family'] == 'base_scorer_projection' else row['logical_factor'] if row['bank'] == 'depth_match' else None
         selected = [member] if member else list(candidate_counts)
         combined = Counter()
         for name in selected:
