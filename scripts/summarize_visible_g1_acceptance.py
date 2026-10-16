@@ -154,6 +154,21 @@ def main():
             if set(result['identity']['codes']) != set(expected_codes):
                 raise ValueError('来源拆分股票范围不同：'+name)
             attribution[name] = dict(stock_days=result['stock_days'],identity=result['identity'])
+            if name == 'depth':
+                shared = [column for column in result['columns'] if column in columns]
+                positions = [columns.index(column) for column in shared]
+                source_positions = [result['columns'].index(column) for column in shared]
+                for code in codes:
+                    source = read_receipt(directory/f'{code}.json.gz')
+                    if source['identity_sha256'] != result['identity_sha256']:
+                        raise ValueError('深度来源股票身份不同：'+code)
+                    left = np.asarray(by_code[code]['values'],dtype='<f8')[positions].copy()
+                    right = np.asarray(source['values']['v2'],dtype='<f8')[source_positions].copy()
+                    left[np.isnan(left)] = np.nan
+                    right[np.isnan(right)] = np.nan
+                    if not np.array_equal(left.view(np.uint64),right.view(np.uint64)):
+                        raise ValueError('深度来源终值与270列验收不同：'+code)
+                attribution[name]['final_v2_bitwise_consistency'] = dict(status='passed',columns=shared,stock_days=len(codes))
             write_csv(args.output/f'attribution-{name}.csv',result['attribution'])
     definitions_path = ROOT/'reports/2026-10/2026-10-16-sse-visible-g1-v2-definitions.csv'
     with definitions_path.open(encoding='utf-8-sig',newline='') as stream:
