@@ -1,0 +1,201 @@
+"""从已验收股票日收据生成v4表、定义差、成员真值及来源拆分汇总。"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import csv
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+
+import numpy as np
+
+from audit_visible_factor_dependencies import read_receipt, save_receipt, reference_values
+from run_sse_visibility_z_probe import error_summary
+from sse_stage1_common import ROOT
+
+
+def write_csv(path, rows):
+    rows = list(rows)
+    if not rows:
+        return
+    keys = tuple(dict.fromkeys(key for row in rows for key in row))
+    with path.open('w', encoding='utf-8-sig', newline='') as stream:
+        writer = csv.DictWriter(stream, fieldnames=keys)
+        writer.writeheader()
+        writer.writerows({key: '' if value is None else value for key,value in row.items()} for row in rows)
+
+
+def load_complete(directory, mode, stocks=None):
+    result = read_receipt(directory/'complete.json.gz')
+    if result['status'] not in ('passed','complete') or result['mode'] != mode:
+        raise ValueError('需要已完成验收的收据：'+str(directory))
+    if stocks is not None and result['stock_days'] != stocks:
+        raise ValueError('验收股票数不同：'+str(directory))
+    return result
+
+
+def normalized_error(original, changed, scale):
+    return np.abs(changed-original)/np.maximum(np.abs(original),scale)
+
+
+def recovery_summary(codes, columns, reference, v1_records, v2_records):
+    output = []
+    for position, column in enumerate(columns):
+        original = reference.loc[codes,column].to_numpy(float)
+        first = np.array([record['values'][position] for record in v1_records],float)
+        second = np.array([record['values'][position] for record in v2_records],float)
+        stats = [error_summary(original, values, scale_reference=reference[column]) for values in (first,second)]
+        finite = np.isfinite(original) & np.isfinite(first) & np.isfinite(second)
+        e1 = normalized_error(original[finite], first[finite], stats[0]['scale'])
+        e2 = normalized_error(original[finite], second[finite], stats[0]['scale'])
+        exact1 = original[finite].view(np.uint64) == first[finite].view(np.uint64)
+        exact2 = original[finite].view(np.uint64) == second[finite].view(np.uint64)
+        row = dict(column=column, stock_days=len(codes), paired_finite=int(finite.sum()),
+            normalized_error_sum_v1=float(e1.sum()), normalized_error_sum_v2=float(e2.sum()),
+            recovered_fraction=float(1-e2.sum()/e1.sum()) if e1.sum() else None,
+            exactly_restored_stock_days=int(np.count_nonzero(~exact1 & exact2)),
+            exactness_lost_stock_days=int(np.count_nonzero(exact1 & ~exact2)),
+            closer_stock_days=int(np.count_nonzero(e2 < e1)), farther_stock_days=int(np.count_nonzero(e2 > e1)))
+        for version, summary in zip(('v1','v2'),stats):
+            maximum = summary.pop('maximum_position')
+            row.update({version+'_'+key:value for key,value in summary.items()})
+            row[version+'_maximum_code'] = codes[maximum] if maximum is not None else None
+        output.append(row)
+    return output
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--v2',type=Path,required=True)
+    parser.add_argument('--v1',type=Path,required=True)
+    parser.add_argument('--perturbation',type=Path,required=True)
+    parser.add_argument('--degeneracy',type=Path,required=True)
+    parser.add_argument('--timing',type=Path,nargs='+',required=True)
+    parser.add_argument('--depth-attribution',type=Path)
+    parser.add_argument('--g1-attribution',type=Path)
+    parser.add_argument('--output',type=Path,required=True)
+    args = parser.parse_args()
+    if os.name != 'posix' or os.environ.get('USER') != 'wenjie':
+        parser.error('requires wenjie')
+    args.output.mkdir(parents=True,exist_ok=True)
+    full, first, perturb = load_complete(args.v2,'v2'), load_complete(args.v1,'v1',50), load_complete(args.perturbation,'perturbation',50)
+    degen = read_receipt(args.degeneracy)
+    if degen['status'] != 'passed' or degen['column_count'] != 270 or degen['member_count'] != 57:
+        raise ValueError('联合退化未通过')
+    if full['truth']['contradictions']:
+        raise ValueError('逐成员真值存在矛盾')
+    columns = full['identity']['columns']
+    codes, sample_codes = full['identity']['codes'], first['identity']['codes']
+    if len(columns) != 270 or set(sample_codes) != set(perturb['identity']['codes']) or not set(sample_codes).issubset(codes):
+        raise ValueError('列或50股验收范围不同')
+    for field in ('parameters_sha256','sources','price_reference_sha256','runtime_cache_sha256','algorithm_tree_sha256'):
+        if first['identity'][field] != full['identity'][field] or perturb['identity'][field] != full['identity'][field]:
+            raise ValueError('科学输入身份不同：'+field)
+    reference, reference_sources = reference_values(columns)
+    records = [read_receipt(args.v2/f'{code}.json.gz') for code in codes]
+    by_code = {record['code']:record for record in records}
+    sample_v1 = [read_receipt(args.v1/f'{code}.json.gz') for code in sample_codes]
+    sample_v2 = [by_code[code] for code in sample_codes]
+    if any(record['status'] != 'complete' for record in records+sample_v1):
+        raise ValueError('包含未完成股票')
+    recovery = recovery_summary(sample_codes,columns,reference,sample_v1,sample_v2)
+    write_csv(args.output/'recovery50.csv',recovery)
+    write_csv(args.output/'differences-v2.csv',full['differences'])
+    truth_members = full['truth']['members']
+    if len(truth_members) != 59:
+        raise ValueError('需要57成员和dm09/dm10的真值证据')
+    candidate_counts, public_scores = {}, {}
+    visible_totals, label_counts = Counter(), Counter()
+    for record in records:
+        for member, counts in record['counts'].items():
+            candidate_counts.setdefault(member,Counter()).update(counts)
+        for member, counts in record['member_public_statistics']['members'].items():
+            public_scores.setdefault(member,Counter()).update(counts)
+        diagnostics = record.get('visible_diagnostics',{})
+        visible_totals.update({key:value for key,value in diagnostics.items() if isinstance(value,int)})
+        label_counts.update(diagnostics.get('counts',{}))
+    member_rows = []
+    for member, truth in truth_members.items():
+        condition, qualification = truth['condition_counts'],truth['qualification']
+        member_rows.append(dict(member=member, **{name:int(condition.get(name,0)) for name in ('TRUE','FALSE','UNKNOWN')},
+            unknown_fraction=truth['unknown_fraction'], contradictions=truth['contradictions'],
+            **{'qualification_'+name:int(qualification.get(name,0)) for name in ('TRUE','FALSE','UNKNOWN')},
+            **public_scores.get(member,{})))
+    write_csv(args.output/'members59.csv',member_rows)
+    write_csv(args.output/'runtime-candidate-counts57.csv',[dict(member=member,**counts) for member,counts in candidate_counts.items()])
+    attribution = {}
+    for name, directory in (('depth',args.depth_attribution),('g1',args.g1_attribution)):
+        if directory is not None:
+            result = load_complete(directory,name)
+            attribution[name] = dict(stock_days=result['stock_days'],identity=result['identity'])
+            write_csv(args.output/f'attribution-{name}.csv',result['attribution'])
+    definitions_path = ROOT/'reports/2026-10/2026-10-16-sse-visible-g1-v2-definitions.csv'
+    with definitions_path.open(encoding='utf-8-sig',newline='') as stream:
+        definitions = {row['column']:row for row in csv.DictReader(stream)}
+    template = ROOT/'reports/2026-10/2026-10-16-sse-factor-decisions-v4.csv'
+    with template.open(encoding='utf-8-sig',newline='') as stream:
+        table = list(csv.DictReader(stream))
+    full_differences = {row['column']:row for row in full['differences']}
+    first_differences = {row['column']:row for row in first['differences']}
+    recovery_by_column = {row['column']:row for row in recovery}
+    timing = [read_receipt(path) for path in args.timing]
+    estimates = {str(row['workers']):row['single_version_estimated_seconds']['2'] for row in timing}
+    evidence = '2026-10-17-sse-g1-overnight-evidence'
+    for row in table:
+        if row['column'] not in definitions:
+            for key in ('v1_szse_maximum_code','v2_szse_maximum_code'):
+                if row[key]:
+                    row[key] = str(int(float(row[key]))).zfill(6)
+            continue
+        column = row['column']
+        definition = definitions[column]
+        if hashlib.sha256(definition['definition_json'].encode()).hexdigest() != definition['definition_sha256']:
+            raise ValueError('v2定义SHA不同：'+column)
+        if row['v2_definition_sha256'] != definition['definition_sha256']:
+            raise ValueError('v4与v2定义SHA不同：'+column)
+        body = json.loads(definition['definition_json'])
+        member = body['source_record_id'].removesuffix('_count') if row['family'] == 'base_scorer_projection' else row['logical_factor'] if row['bank'] == 'depth_match' else None
+        selected = [member] if member else list(candidate_counts)
+        combined = Counter()
+        for name in selected:
+            combined.update(truth_members[name]['condition_counts'])
+        total = sum(combined.values())
+        row.update(implementation_status='已实现并完成270列验收；未启用沪市生产',
+            validation_status='57成员及270列冻结退化、50股扰动逐位通过；逐成员真值矛盾0',
+            three_valued_counts_status='股票日汇总已验收；详见members59.csv及完整分支收据',
+            three_valued_true=combined['TRUE'],three_valued_false=combined['FALSE'],three_valued_unknown=combined['UNKNOWN'],
+            three_valued_unknown_fraction=combined['UNKNOWN']/total if total else None,
+            three_valued_count_unit='成员条件计数（上下层可重复），非正分订单数或候选数',
+            three_valued_count_scope=member if member else 'union57全域审计汇总，非本列独立计数',
+            member_truth_conflicts=sum(truth_members[name]['contradictions'] for name in selected),
+            difference_status=f'v1为认证50股；v2为{len(codes)}股单日；定义差只记录，不作沪市准入门槛',
+            recovered_fraction=recovery_by_column[column]['recovered_fraction'],
+            recovered_fraction_definition='同一50股：1-sum(e_v2)/sum(e_v1)，e=abs(visible-native)/max(abs(native),G0_scale)；v1误差和为0则空',
+            recovered_comparison_scope='v1→v2同时包含纯成交参与与A连续可成交性变化，不能解释为纯成交单独因果效应',
+            evidence=';'.join([evidence+'/delivery-summary.json.gz',evidence+'/differences-v2.csv',evidence+'/recovery50.csv',evidence+'/members59.csv',evidence+'/stream-degen.json.gz',evidence+'/perturbation50/complete.json.gz',evidence+'/v2-full/complete.json.gz']),
+            degeneracy_bitwise_status='passed_bitwise_57_members_and_270_columns',perturbation_50_status='passed_bitwise_270_columns_50_stocks',
+            full_day_timing_status='passed_timing_only' if min(estimates.values()) <= 3600 else 'authorized_fallback',
+            full_day_timing_v2_estimates_seconds=json.dumps(estimates,sort_keys=True),
+            full_day_timing_completed_strata_partial_seconds='',full_day_timing_v2_only_partial_seconds='')
+        for version, difference in (('v1',first_differences[column]),('v2',full_differences[column])):
+            for suffix, field in (('affected_stock_day_fraction','affected_fraction'),('p99','p99'),('maximum','maximum'),('maximum_code','maximum_code'),('missing_changes','missing_changes'),('scale','scale'),('scale_rule','scale_rule'),('difference_stock_days','observations')):
+                row[f'{version}_szse_{suffix}'] = difference[field]
+    if len([row for row in table if row['column'] in definitions]) != 270:
+        raise ValueError('v4活跃G1列数不同')
+    write_csv(args.output/'factor-decisions-v4.csv',table)
+    result = dict(status='passed',date='2026-06-30',column_count=270,stock_days=len(codes),v1_stock_days=50,
+        perturbation_stock_days=50,truth=full['truth'],visible_totals=dict(visible_totals),visible_label_counts=dict(label_counts),
+        recovery=recovery,attribution=attribution,timing_estimates_seconds=estimates,
+        v2_identity=full['identity'],v1_identity=first['identity'],reference_sources=reference_sources,
+        code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+        recovery_interpretation='v1与v2混合纯成交参与及有A订单二值/连续marketability两项变化；纯成交正分股票日汇总另见members59.csv',
+        new_queries=0,persisted_detail_rows=0)
+    save_receipt(args.output/'delivery-summary.json.gz',result)
+    print(json.dumps({key:result[key] for key in ('status','column_count','stock_days','v1_stock_days')}),flush=True)
+
+
+if __name__ == '__main__':
+    main()
