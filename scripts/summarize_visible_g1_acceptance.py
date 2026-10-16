@@ -11,6 +11,7 @@ from pathlib import Path
 import subprocess
 
 import numpy as np
+import pandas as pd
 
 from audit_visible_factor_dependencies import read_receipt, save_receipt, reference_values
 from run_sse_visibility_z_probe import error_summary
@@ -74,6 +75,7 @@ def main():
     parser.add_argument('--perturbation',type=Path,required=True)
     parser.add_argument('--degeneracy',type=Path,required=True)
     parser.add_argument('--timing',type=Path,nargs='+',required=True)
+    parser.add_argument('--price-reference',type=Path,required=True)
     parser.add_argument('--depth-attribution',type=Path)
     parser.add_argument('--g1-attribution',type=Path)
     parser.add_argument('--output',type=Path,required=True)
@@ -95,6 +97,24 @@ def main():
         if first['identity'][field] != full['identity'][field] or perturb['identity'][field] != full['identity'][field]:
             raise ValueError('科学输入身份不同：'+field)
     reference, reference_sources = reference_values(columns)
+    if hashlib.sha256(args.price_reference.read_bytes()).hexdigest() != full['identity']['price_reference_sha256']:
+        raise ValueError('价格参考收据与v2验收不同')
+    price_reference = json.loads(args.price_reference.read_text())
+    price_source = price_reference['reference']
+    if hashlib.sha256(Path(price_source['path']).read_bytes()).hexdigest() != price_source['sha256']:
+        raise ValueError('价格参考表SHA不同')
+    prices = pd.read_parquet(price_source['path']).set_index('code')
+    with (ROOT/'reports/2026-10/2026-10-16-sse-factor-error-evidence/Z-stock-day-counts.csv').open(encoding='utf-8-sig',newline='') as stream:
+        activity_codes = {row['code'] for row in csv.DictReader(stream)}
+    known_price_codes = set(prices.index[prices.band_status.eq('known')])
+    expected = (activity_codes & known_price_codes & set(reference.index))-{'302132'}
+    if full['identity']['universe'] == 'full' and set(codes) != expected:
+        raise ValueError('全市场验收未覆盖认证可用股票集合')
+    universe = dict(price_reference_stocks=len(prices),activity_stocks=len(activity_codes),qualified_stock_days=len(codes),
+        absent_from_certified_activity=sorted(set(prices.index)-activity_codes),
+        no_certified_daily_band=sorted(activity_codes-known_price_codes),
+        missing_original_factor_reference=sorted(activity_codes & known_price_codes-set(reference.index)),
+        prior_input_reference_exclusion=['302132'])
     records = [read_receipt(args.v2/f'{code}.json.gz') for code in codes]
     by_code = {record['code']:record for record in records}
     sample_v1 = [read_receipt(args.v1/f'{code}.json.gz') for code in sample_codes]
@@ -215,7 +235,7 @@ def main():
     result = dict(status='passed',date='2026-06-30',column_count=270,stock_days=len(codes),v1_stock_days=50,
         perturbation_stock_days=50,truth=full['truth'],visible_totals=dict(visible_totals),visible_label_counts=dict(label_counts),
         recovery=recovery,attribution=attribution,timing_estimates_seconds=estimates,panels=panels,
-        v2_identity=full['identity'],v1_identity=first['identity'],reference_sources=reference_sources,
+        v2_identity=full['identity'],v1_identity=first['identity'],reference_sources=reference_sources,universe=universe,
         code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
         recovery_interpretation='v1与v2混合纯成交参与及有A订单二值/连续marketability两项变化；纯成交正分股票日汇总另见members59.csv',
         new_queries=0,persisted_detail_rows=0)
