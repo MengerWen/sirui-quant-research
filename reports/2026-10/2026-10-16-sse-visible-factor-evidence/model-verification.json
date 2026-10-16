@@ -1,0 +1,11 @@
+{
+  "session_id": "01a14443-2616-75e1-babb-270c8306a5b5",
+  "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\16\\rollout-2026-10-16T18-30-13-01a14443-2616-75e1-babb-270c8306a5b5.jsonl",
+  "turn_contexts": [
+    {
+      "timestamp": "2026-10-16T10:30:17.411Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    }
+  ]
+}
