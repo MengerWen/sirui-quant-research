@@ -44,7 +44,8 @@ DAY = "2024-01-02"
 
 
 @pytest.mark.parametrize("publication_workers", [4, 8, 16])
-def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(short_tmp_path, publication_workers, monkeypatch):
+@pytest.mark.parametrize("publication_executor", ["thread", "process"])
+def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(short_tmp_path, publication_workers, publication_executor, monkeypatch):
     from test_formal_f63_scale_audit import example as scale_example
     scale_frame, scale_audit = scale_example("U")
     from test_formal_response_audit import example as response_example
@@ -93,7 +94,8 @@ def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(
         second.extend(write_raw_bank_audit_fragments(scratch, run_id="second-run", date=DAY,
             code=code, tables=tables, metadata=metadata))
     merge_day_fragments(second, output_root=second_root, scratch_root=scratch, date=DAY,
-        bucket_count=1, window_token="win_0930_0935", publication_workers=publication_workers)
+        bucket_count=1, window_token="win_0930_0935", publication_workers=publication_workers,
+        publication_executor=publication_executor)
     identities = []
     for output in (root, second_root):
         components = resolve_artifact_components(formal_day_bucket_root(output, DAY, window_token="win_0930_0935"),
@@ -336,8 +338,10 @@ def test_scratch_root_is_explicit_separate_and_never_raw_l2(tmp_path: Path) -> N
     assert descriptor["kind"] == CALIBRATION_KIND
 
 
+@pytest.mark.parametrize("publication_executor", ["thread", "process"])
 def test_day_merge_publishes_one_manifest_and_cleans_only_owned_fragments(
     short_tmp_path: Path,
+    publication_executor,
 ) -> None:
     short_root = short_tmp_path
     scratch = short_root / "s"
@@ -356,6 +360,7 @@ def test_day_merge_publishes_one_manifest_and_cleans_only_owned_fragments(
         scratch_root=scratch,
         date=DAY,
         bucket_count=4,
+        publication_executor=publication_executor,
     )
 
     assert committed.component_count <= len(DERIVED_FRAGMENT_KINDS) * 4
@@ -387,8 +392,10 @@ def test_day_merge_publishes_one_manifest_and_cleans_only_owned_fragments(
     assert metadata["code"] == "000002"
 
 
+@pytest.mark.parametrize("publication_executor", ["thread", "process"])
 def test_bucket_failure_keeps_previous_day_visible_and_failed_fragments(
     short_tmp_path: Path,
+    publication_executor,
 ) -> None:
     short_root = short_tmp_path
     scratch = short_root / "s"
@@ -414,6 +421,7 @@ def test_bucket_failure_keeps_previous_day_visible_and_failed_fragments(
             date=DAY,
             bucket_count=4,
             fail_after_components=0,
+            publication_executor=publication_executor,
         )
 
     after, _ = read_day_bucket_table(

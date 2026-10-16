@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from copy import deepcopy
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
+from functools import partial
+from multiprocessing import get_context
+import sys
 import hashlib
 import json
 from pathlib import Path
@@ -38,6 +41,46 @@ from .prescreen_runtime import publish_file
 DEFAULT_DERIVED_BUCKET_COUNT = 64
 DAY_BUCKET_SCHEMA_VERSION = "formal_derived_day_buckets_v1"
 ENTRY_METADATA_ENCODING = "sha256-deduplicated-v1"
+
+
+def _publish_day_component(job, *, generation, staged_root, fail_after_components):
+    started = perf_counter()
+    index, ((kind, bucket), values) = job
+    if fail_after_components is not None and index > int(fail_after_components):
+        raise RuntimeError("synthetic day bucket write failure")
+    tables = [read_derived_fragment(value.path, dictionary_strings=kind in RAW_BANK_AUDIT_SCHEMAS)
+        for value in values]
+    table = pa.concat_tables(tables, promote_options="default") if tables else pa.table({})
+    if table.num_rows != sum(value.row_count for value in values):
+        raise ValueError(f"fragment row count mismatch for {kind}/{bucket}")
+    if kind in RAW_BANK_AUDIT_SCHEMAS:
+        table = table.replace_schema_metadata({b"raw_bank_audit_schema": f"{kind}_v1".encode()})
+    read_finished = perf_counter()
+    relative = f"{kind}/bucket={bucket:03d}.parquet"
+    target = generation.component_path(relative, new_object=generation.object_publication is not None)
+    if kind == GATE_CALIBRATION_KIND:
+        source_identities = {value.code: dict(value.metadata or {}) for value in values}
+        table = table.replace_schema_metadata({**dict(table.schema.metadata or {}),
+            b"sirui_gate_source_identities": json.dumps(source_identities, ensure_ascii=False,
+                sort_keys=True, separators=(",", ":")).encode("utf-8")})
+    staged = staged_root / relative
+    staged.parent.mkdir(parents=True, exist_ok=True)
+    pq.write_table(table, staged, compression="zstd", store_schema=kind not in RAW_BANK_AUDIT_SCHEMAS)
+    encoded_bytes = staged.stat().st_size
+    encoded = perf_counter()
+    timings = dict(fragment_read_concat_seconds=read_finished-started,
+        encode_seconds=encoded-read_finished)
+    digest = publish_file(staged, target, prepare_parent=False, timings=timings,
+        object_publication=generation.object_publication)
+    logical_fingerprint = hashlib.sha256(json.dumps([
+        dict(code=value.code, fingerprint=value.logical_fingerprint, rows=value.row_count)
+        for value in values], sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+    component = ArtifactComponent(name=f"{kind}__{bucket:03d}", relative_path=relative,
+        row_count=table.num_rows, byte_size=encoded_bytes, logical_fingerprint=logical_fingerprint)
+    timings.update(rows=table.num_rows, bytes=component.byte_size, total_seconds=perf_counter()-started)
+    # 完整回读后释放组件暂存；全部日桶提交前保留原片段。
+    staged.unlink()
+    return component, digest, staged, timings
 
 
 def _metadata_digest(value):
@@ -188,6 +231,7 @@ def merge_day_fragments(
     window_id: str | None = None,
     window_spec_hash: str | None = None,
     publication_workers: int = 1,
+    publication_executor: str = "thread",
     object_publication=None,
     scratch_hard_limit_bytes: int | None = None,
 ) -> DayBucketCommit:
@@ -198,6 +242,8 @@ def merge_day_fragments(
     workers = int(publication_workers)
     if workers < 1 or workers > 16:
         raise ValueError("publication_workers must be between one and sixteen")
+    if publication_executor not in ("thread", "process"):
+        raise ValueError("publication_executor must be thread or process")
     scratch = validate_derived_scratch_root(
         scratch_root, output_root=output_root
     )
@@ -249,91 +295,25 @@ def merge_day_fragments(
         }
 
     staged_root = scratch / "day-bucket-publication" / generation.generation_id
-    publication_timings = {}
-    def publish_component(job):
-        started = perf_counter()
-        index, ((kind, bucket), values) = job
-        if fail_after_components is not None and index > int(
-            fail_after_components
-        ):
-            raise RuntimeError("synthetic day bucket write failure")
-        tables = [read_derived_fragment(value.path, dictionary_strings=kind in RAW_BANK_AUDIT_SCHEMAS) for value in values]
-        expected_rows = sum(value.row_count for value in values)
-        table = (
-            pa.concat_tables(tables, promote_options="default")
-            if tables
-            else pa.table({})
-        )
-        if table.num_rows != expected_rows:
-            raise ValueError(
-                f"fragment row count mismatch for {kind}/{bucket}"
-            )
-        if kind in RAW_BANK_AUDIT_SCHEMAS:
-            table = table.replace_schema_metadata({b"raw_bank_audit_schema": f"{kind}_v1".encode()})
-        read_finished = perf_counter()
-        relative = f"{kind}/bucket={bucket:03d}.parquet"
-        target = generation.component_path(relative, new_object=object_publication is not None)
-        if kind == GATE_CALIBRATION_KIND:
-            source_identities = {
-                value.code: dict(value.metadata or {})
-                for value in values
-            }
-            table = table.replace_schema_metadata(
-                {
-                    **dict(table.schema.metadata or {}),
-                    b"sirui_gate_source_identities": json.dumps(
-                        source_identities,
-                        ensure_ascii=False,
-                        sort_keys=True,
-                        separators=(",", ":"),
-                    ).encode("utf-8"),
-                }
-            )
-        staged = staged_root / relative
-        staged.parent.mkdir(parents=True, exist_ok=True)
-        pq.write_table(table, staged, compression="zstd", store_schema=kind not in RAW_BANK_AUDIT_SCHEMAS)
-        encoded_bytes = staged.stat().st_size
-        encoded = perf_counter()
-        timings = dict(fragment_read_concat_seconds=read_finished-started,
-            encode_seconds=encoded-read_finished)
-        digest = publish_file(staged, target, prepare_parent=False, timings=timings,
-            object_publication=object_publication)
-        logical_fingerprint = hashlib.sha256(
-            json.dumps(
-                [
-                    {
-                        "code": value.code,
-                        "fingerprint": value.logical_fingerprint,
-                        "rows": value.row_count,
-                    }
-                    for value in values
-                ],
-                sort_keys=True,
-                separators=(",", ":"),
-            ).encode("utf-8")
-        ).hexdigest()
-        component = (
-            ArtifactComponent(
-                name=f"{kind}__{bucket:03d}",
-                relative_path=relative,
-                row_count=table.num_rows,
-                byte_size=encoded_bytes,
-                logical_fingerprint=logical_fingerprint,
-            )
-        )
-        publication_timings[component.name] = dict(timings, rows=table.num_rows,
-            bytes=component.byte_size, total_seconds=perf_counter()-started)
-        # The target has already passed byte-for-byte readback. Source
-        # fragments remain available until the complete day manifest commits.
-        staged.unlink()
-        return component, digest, staged
+    publish_component = partial(_publish_day_component, generation=generation,
+        staged_root=staged_root, fail_after_components=fail_after_components)
 
     try:
         jobs = list(enumerate(sorted(grouped.items(), key=lambda item:
             (-sum(fragment_bytes[value.path] for value in item[1]), item[0])), start=1))
-        with ThreadPoolExecutor(max_workers=workers) as pool:
+        if publication_executor == "process":
+            from dataclasses import replace
+            # 非 gate 组件不消费 entry metadata；完整内容只在主进程清单中保留。
+            jobs = [(index, (key, [replace(value, metadata={}) if key[0] != GATE_CALIBRATION_KIND
+                else value for value in values])) for index, (key, values) in jobs]
+            pool_factory = partial(ProcessPoolExecutor,
+                mp_context=get_context("forkserver" if sys.platform == "linux" else "spawn"))
+        else:
+            pool_factory = ThreadPoolExecutor
+        with pool_factory(max_workers=workers) as pool:
             published = list(pool.map(publish_component, jobs))
-        components = sorted((component for component, _, _ in published), key=lambda item: item.name)
+        components = sorted((row[0] for row in published), key=lambda item: item.name)
+        publication_timings = {component.name: timings for component, _, _, timings in published}
         total_rows = sum(component.row_count for component in components)
         packed_entries, metadata_pool = _pack_entry_metadata(entries)
         manifest = generation.commit(
@@ -359,23 +339,24 @@ def merge_day_fragments(
                 "source_fragment_count": len(ordered),
                 "source_fragment_bytes": scratch_fragment_bytes,
                 "publication_workers": workers,
+                "publication_executor": publication_executor,
                 "publication_component_timings": publication_timings,
                 "component_file_sha256": {component.name: digest
-                    for component, digest, _ in published},
+                    for component, digest, _, _ in published},
                 "entries": packed_entries,
                 "entry_metadata_encoding": ENTRY_METADATA_ENCODING,
                 "entry_metadata_pool": metadata_pool,
             },
             verified_components={component.name: dict(byte_size=component.byte_size, sha256=digest)
-                for component, digest, _ in published} if object_publication else None,
+                for component, digest, _, _ in published} if object_publication else None,
         )
     except BaseException:
         # Preserve the exact owned generation and all fragments for diagnosis.
         raise
 
-    for _, _, staged in published:
+    for _, _, staged, _ in published:
         staged.unlink(missing_ok=True)
-    for directory in sorted({staged.parent for _, _, staged in published}):
+    for directory in sorted({row[2].parent for row in published}):
         directory.rmdir()
     if published:
         staged_root.rmdir()

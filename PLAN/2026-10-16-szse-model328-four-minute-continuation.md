@@ -47,6 +47,8 @@ F40 继续复用 `match_f40_sources/_match_f40_sources`、`F40Execution`、`cach
 
 因子块发布继续复用 `formal_artifact_commit.write_factor_block_generation`、`begin_artifact_generation`、`ArtifactGeneration.commit` 和 `publish_file`。完整样本 `optimized-r01` 的面板与因子块阶段为 12.82 秒；四个 64 列因子块仍直接经 S3FS 写入、回读和检查目录，其余面板已使用对象发布。为既有因子块入口补齐相同的对象参数与本地暂存，沿用原 Parquet 编码、块列序、元数据及完整上传回读 SHA，再用既有已验证组件合同提交 manifest。默认文件系统行为保持兼容；对象回读失败不能提交新 manifest，保留失败暂存。该扩展避免新增同类发布器，也不减少因子块或独立验收。
 
+日桶发布复用 `merge_day_fragments` 的原组件编码、`read_derived_fragment`、`publish_file` 和 generation 提交，将组件函数改为可序列化的模块级入口；线程与进程执行器消费完全相同的任务，主进程仍独占最终 manifest 提交及成功后的原片段清理。`optimized-r01` 的 32 桶合计读取拼接 340.53 个任务秒、编码 165.87 个任务秒，实际合并发布 57.72 秒。先比较 4/8/16 个进程与线程的有界实测，检验 Python 容器及 IPC 读取是否受共享解释器限制；不把累计任务墙钟当 CPU 秒。工作项只投影组件实际读取的片段字段，完整 entry metadata 保留在父进程清单。Linux 复用股票阶段已启动的 forkserver，其他平台使用 spawn；每个工作进程原生线程为 1，发布仅在评分任务结束后开始。进程数、执行器、阶段吞吐及全部 Parquet 字节一致性记录在验收证据中，最终是否启用由实测决定。
+
 1. 运行正常发布路径的 1 KiB 小探针，确认上传、完整回读、条件删除及缺失；保存时间、身份和退出状态。
 2. 在已发布 main 上重新生成预检，以新进程、新输出、新 scratch、新 hot、新 attempt 执行现有完整日 benchmark。记录 guard 原始命令、有效/原始墙钟、阶段 CPU、有效核数、吞吐、内存峰值、I/O 和清理成本。
 3. 以完整耗时大于 240 秒为失败反馈。复用旧 profile 缩小热点，在实测基础上提出可证伪假设；必要诊断不计作完整日成绩。
