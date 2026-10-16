@@ -162,20 +162,27 @@ def main():
                 raise ValueError('来源拆分股票范围不同：'+name)
             attribution[name] = dict(stock_days=result['stock_days'],identity=result['identity'])
             if name == 'depth':
-                shared = [column for column in result['columns'] if column in columns]
-                positions = [columns.index(column) for column in shared]
+                old_g0 = read_receipt(ROOT/'reports/2026-10/2026-10-16-sse-visible-factor-evidence/G0-difference.json.gz')
+                if (old_g0['status'] != 'passed' or old_g0['sources'] != full['identity']['sources']
+                        or old_g0['parameters']['sha256'] != full['identity']['parameters_sha256']):
+                    raise ValueError('深度来源与既有G0认证输入不同')
+                old_by_code = {record['code']:dict(zip(old_g0['columns'],record['values'])) for record in old_g0['records']}
+                shared = list(result['columns'])
                 source_positions = [result['columns'].index(column) for column in shared]
                 for code in codes:
                     source = read_receipt(directory/f'{code}.json.gz')
                     if source['identity_sha256'] != result['identity_sha256']:
                         raise ValueError('深度来源股票身份不同：'+code)
-                    left = np.asarray(by_code[code]['values'],dtype='<f8')[positions].copy()
+                    accepted = {**old_by_code[code],**dict(zip(columns,by_code[code]['values']))}
+                    left = np.asarray([accepted[column] for column in shared],dtype='<f8')
                     right = np.asarray(source['values']['v2'],dtype='<f8')[source_positions].copy()
                     left[np.isnan(left)] = np.nan
                     right[np.isnan(right)] = np.nan
                     if not np.array_equal(left.view(np.uint64),right.view(np.uint64)):
                         raise ValueError('深度来源终值与270列验收不同：'+code)
-                attribution[name]['final_v2_bitwise_consistency'] = dict(status='passed',columns=shared,stock_days=len(codes))
+                g0_path = ROOT/'reports/2026-10/2026-10-16-sse-visible-factor-evidence/G0-difference.json.gz'
+                attribution[name]['final_v2_bitwise_consistency'] = dict(status='passed',columns=shared,stock_days=len(codes),
+                    g0_reference=dict(path=str(g0_path),sha256=hashlib.sha256(g0_path.read_bytes()).hexdigest()))
             write_csv(args.output/f'attribution-{name}.csv',result['attribution'])
     definitions_path = ROOT/'reports/2026-10/2026-10-16-sse-visible-g1-v2-definitions.csv'
     with definitions_path.open(encoding='utf-8-sig',newline='') as stream:
@@ -195,6 +202,8 @@ def main():
                 if row[key]:
                     row[key] = str(int(float(row[key]))).zfill(6)
             if row['bank'] == 'depth_match' and 'depth' in attribution:
+                if row['P_group'] == 'G0':
+                    row['implementation_status'] = '沿用v3已验收G0实现；本轮补充单日深度来源拆分'
                 row['evidence'] += ';'+evidence+'/attribution-depth.csv'
             continue
         column = row['column']
