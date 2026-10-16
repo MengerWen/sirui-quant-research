@@ -130,7 +130,8 @@ def main():
                     with f40_execution(F40Execution()), pair_batch_execution(PairBatchExecution()):
                         result = engine.run_stock_day(events, date=DAY, code=code, historical_baselines=baselines)
                     reference = panels[variant].loc[code]
-                    numeric = [c for c in panels[variant].columns if c in result.row and c not in ("date", "code")]
+                    numeric = [c for c in panels[variant].columns if c in result.row
+                               and pd.api.types.is_numeric_dtype(panels[variant][c])]
                     row_comparison = compare_row(result.row, reference, numeric)
                 record["variants"][variant] = dict(event_identity_equal=event_equal, event_identity=event_identity,
                     expected_event_identity=evidence[variant][code]["factor_events"], row_comparison=row_comparison,
