@@ -149,6 +149,7 @@ def main():
         member_rows.append(dict(member=member, **{name:int(condition.get(name,0)) for name in ('TRUE','FALSE','UNKNOWN')},
             unknown_fraction=truth['unknown_fraction'], contradictions=truth['contradictions'],
             **{'qualification_'+name:int(qualification.get(name,0)) for name in ('TRUE','FALSE','UNKNOWN')},
+            qualification_unknown_fraction=qualification.get('UNKNOWN',0)/sum(qualification.values()) if sum(qualification.values()) else None,
             **public_scores.get(member,{})))
     write_csv(args.output/'members59.csv',member_rows)
     write_csv(args.output/'runtime-candidate-counts57.csv',[dict(member=member,**counts) for member,counts in candidate_counts.items()])
