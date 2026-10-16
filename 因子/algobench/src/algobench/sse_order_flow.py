@@ -4,13 +4,11 @@ The old raw-bank reads SZSE company tables, where every order publishes an
 entry message before its executions. SSE publishes executions first and only
 a resting residual afterwards. This adapter rebuilds one entry row per
 logical order from ``reconstruct_sse_orders`` and fills the attributes SSE
-does not publish with the registered convention ``sse-visible-v1``:
+does not publish with the registered contract ``sse-visible-v2``:
 
-- quantity: the identified original quantity; otherwise executions plus the
-  published residual (an unpublished IOC remainder is treated as absent);
-- price: the residual's resting price when it rests; otherwise the least
-  favourable execution price;
-- type: ``L``, because SSE publishes only resting residuals.
+- quantity: initial executions plus the published residual;
+- price/type: the residual's resting price and L when an A exists; otherwise
+  unknown. Original attributes of execution-only orders are not imputed.
 
 Formal SSE distances use Q_equity: observed stock messages of the whole
 channel, plus reconstructed entry slots and minus merged residual A slots.
@@ -29,7 +27,7 @@ from .paths import ensure_reuse_paths
 from .sse_reconstruction import reconstruct_sse_orders
 from .sse_channel_sequence import CLOCK as RECONSTRUCTED_CLOCK, EQUITY_CLOCK, ChannelSequenceIndex
 
-CONVENTION = "sse-visible-v1"
+CONVENTION = "sse-visible-v2"
 PRICE_SCALE = 10000
 
 
@@ -177,20 +175,19 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
                 merged_residuals.add(o.native_add_seq)
                 price = o.resting_price
             else:
-                prices = [t[3] for t in o.initial_trades]
-                price = max(prices) if o.side == "B" else min(prices)
-            qty = o.original_qty
-            if qty is None:
-                qty = executed + (o.native_add_qty if o.native_add_seq is not None else 0)
+                price = np.nan
+            qty = executed + (o.native_add_qty if o.native_add_seq is not None else 0)
+            if o.original_qty is None:
                 lower_bound += 1
             rows.append((new_seq[first_seq] - 1, o.submit_ts if o.submit_ts is not None else o.first_ts,
-                         o.side, o.order_id, qty, price))
+                         o.side, o.order_id, qty, price, o.native_add_seq is not None))
         else:
             rows.append((new_seq[o.native_add_seq], o.native_add_ts,
-                         o.side, o.order_id, o.native_add_qty, o.resting_price))
-    orders = pd.DataFrame(rows, columns=["seq", "data_time", "side", "order_id", "qty", "price_tick"])
-    orders = orders.assign(channel_no=channel, code=code, ord_type="L",
-                           price=orders.price_tick / PRICE_SCALE).drop(columns="price_tick")
+                         o.side, o.order_id, o.native_add_qty, o.resting_price, True))
+    orders = pd.DataFrame(rows, columns=["seq", "data_time", "side", "order_id", "qty", "price_tick", "has_add"])
+    orders['ord_type'] = pd.array(np.where(orders.has_add, 'L', None), dtype='string')
+    orders = orders.assign(channel_no=channel, code=code,
+                           price=orders.price_tick / PRICE_SCALE).drop(columns=["price_tick", "has_add"])
 
     def native(kind, columns):
         part = frame.loc[frame.etype.eq(kind)]
@@ -220,11 +217,14 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
             table["price"] = table["price"].astype("float64")
         table["data_time"] = pd.to_datetime(table["data_time"])
         table.attrs[SEMANTICS_KEY] = SSE_ADAPTED
+        table.attrs['visible_contract'] = 'visible-orders-v2'
         table.attrs['sse_clock_identity'] = clock_identity
     every = np.concatenate([orders.seq.to_numpy(), trades.seq.to_numpy(), cancels.seq.to_numpy()])
     if len(np.unique(every)) != len(every):
         raise ValueError("equivalent sequence is not unique")
     diagnostics = dict(convention=CONVENTION, clock_scale=float(clock_scale),
+                       unknown_original_price_orders=int(orders.price.isna().sum()),
+                       unknown_original_type_orders=int(orders.ord_type.isna().sum()),
                        phase_seconds=dict(source_event_preparation=reconstruction_started-started,
                                           reconstruction=reconstruction_seconds,sequence_mapping=mapping_seconds,
                                           table_adaptation=time.perf_counter()-emission_started),

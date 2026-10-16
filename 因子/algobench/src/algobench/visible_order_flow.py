@@ -3,6 +3,18 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from dataclasses import dataclass
+
+VISIBLE_CONTRACT = 'visible-orders-v2'
+
+
+@dataclass(frozen=True)
+class VisibleTables:
+    order: pd.DataFrame
+    trade: pd.DataFrame
+    cancel: pd.DataFrame
+    classifications: pd.DataFrame
+    diagnostics: dict
 
 
 def szse_initial_processing(order, trade, cancel, *, day):
@@ -44,9 +56,10 @@ def szse_initial_processing(order, trade, cancel, *, day):
         runs = pd.DataFrame(columns=['initial_quantity', 'initial_levels', 'initial_messages',
                                      'initial_end_seq', 'initial_end_time'])
         runs.index.name = 'order_id'
+    runs['initial_end_seq'] = pd.array(runs.initial_end_seq, dtype='Int64')
     result = orders.merge(runs, on='order_id', how='left', validate='one_to_one')
     for field in ('initial_quantity', 'initial_levels', 'initial_messages'):
-        result[field] = result[field].fillna(0).astype('int64')
+        result[field] = pd.array(result[field], dtype='Int64').fillna(0).astype('int64')
     result['initial_end_seq'] = result.initial_end_seq.fillna(result.seq).astype('int64')
     result['initial_end_time'] = pd.to_datetime(result.initial_end_time).fillna(pd.to_datetime(result.data_time))
     result['initial_block_contiguous'] = result.initial_end_seq.sub(result.seq).eq(result.initial_messages)
@@ -90,3 +103,163 @@ def szse_cancel_adjacency(order, trade, cancel, *, day):
         unknown_cancel_references=int(c.ord_type.isna().sum()),
         unknown_trade_references=initial.attrs['trade_messages_with_unknown_order_reference'],
         multi_level_M=distribution(multi), L=distribution(limits))
+
+
+def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', anomalies='raise'):
+    """按通道处理块和盘口约束变换，b类与异常的情景开关独立登记。"""
+    if ambiguous not in ('automatic', 'manual') or anomalies not in ('raise', 'automatic', 'manual'):
+        raise ValueError('explicit automatic/manual scenario or fail-closed anomalies required')
+    from .paths import ensure_reuse_paths
+    ensure_reuse_paths()
+    from snapshot.events import build_event_stream
+    from snapshot.orderbook import OrderBook
+
+    summary = szse_initial_processing(order, trade, cancel, day=day)
+    if summary.attrs['trade_messages_with_unknown_order_reference']:
+        raise ValueError('initial processing has unknown order references')
+    first = cancel.sort_values('seq', kind='stable').drop_duplicates('order_id').set_index('order_id')
+    last_seq = max(int(f.seq.max()) for f in (order, trade, cancel) if len(f))
+    rows = {int(r.order_id): r for r in summary.itertuples(index=False)}
+    book = OrderBook(strict=True)
+    classifications = {}
+    pending = None
+
+    def close_pending():
+        nonlocal pending
+        if pending is None:
+            return
+        oid = pending
+        evidence = classifications[oid]
+        state = book.orders[oid]
+        if state.remaining and not evidence['automatic'] and evidence['has_visible_add']:
+            price = evidence['resting_price_tick']
+            if price <= 0:
+                raise ValueError('published residual price unavailable')
+            book.apply_order(oid, state.side, price, state.remaining, 'L')
+        pending = None
+
+    events = build_event_stream(order, trade, cancel)
+    events = events.sort_values('seq', kind='stable')
+    for e in events.itertuples(index=False):
+        if pending is not None and int(e.seq) > rows[pending].initial_end_seq:
+            close_pending()
+        if e.evtype == 'order':
+            oid = int(e.order_id)
+            r = rows[oid]
+            kind = r.ord_type
+            own = book.best_price(e.side) if kind == 'U' else None
+            opposite = 'S' if e.side == 'B' else 'B'
+            prices, quantities = book.depth(opposite) if kind == 'M' else ([], [])
+            remaining = int(r.qty - r.initial_quantity)
+            if remaining < 0:
+                raise ValueError('initial executions exceed submitted quantity')
+            hit = first.loc[oid] if oid in first.index else None
+            adjacent = bool(hit is not None and r.initial_block_contiguous
+                and int(hit.seq) == int(r.initial_end_seq) + 1
+                and pd.Timestamp(hit.data_time) == r.initial_end_time)
+            full = bool(hit is not None and int(hit.qty) == remaining)
+            label, automatic, uncertain = 'published', False, False
+            resting_price = int(e.price_i)
+            if kind == 'U':
+                resting_price = int(own or 0)
+                if own is None:
+                    if not r.initial_quantity and adjacent and full:
+                        label, automatic = 'Z', True
+                    else:
+                        label, uncertain = 'U_missing_own_quote', True
+                elif hit is not None:
+                    label = 'active_cancel'
+            elif kind == 'M':
+                resting_price = int(prices[0]) if prices else 0
+                if not r.initial_quantity:
+                    if adjacent and full:
+                        label, automatic = 'Z', True
+                    else:
+                        label, uncertain = 'M_zero_fill_unclassified', True
+                elif hit is not None:
+                    if adjacent:
+                        if not full:
+                            label, uncertain = 'partial_remainder_exception', True
+                        elif r.initial_levels >= 2:
+                            label, automatic = 'R_a', True
+                        elif len(prices) == 1 and int(r.initial_quantity) == quantities[0]:
+                            label = 'R_b'
+                            automatic = ambiguous == 'automatic'
+                        else:
+                            label, uncertain = 'R_c', True
+                    elif r.initial_levels >= 2:
+                        label, uncertain = 'R_d', True
+                    else:
+                        label = 'active_cancel'
+                elif remaining and r.initial_levels >= 2 and int(r.initial_end_seq) != last_seq:
+                    label, uncertain = 'M_multilevel_missing_cancel', True
+                if remaining and not automatic and resting_price <= 0:
+                    label, uncertain = 'M_missing_opposite_quote', True
+            elif kind != 'L':
+                raise ValueError('unknown source order type')
+            elif hit is not None:
+                label = 'active_cancel'
+            if uncertain:
+                if anomalies == 'raise':
+                    raise ValueError(f'unclassified cancellation: {label}, order_id={oid}')
+                automatic = anomalies == 'automatic'
+            # A partially observed matching block cannot publish a residual at
+            # the cutoff. Keep only its observed executions and mark quality.
+            terminal = bool(r.initial_quantity and remaining and int(r.initial_end_seq) == last_seq and hit is None)
+            has_add = bool(remaining > 0 and not automatic and not terminal)
+            if not r.initial_quantity and not automatic:
+                has_add = True
+            classifications[oid] = dict(order_id=oid, label=label, automatic=automatic,
+                uncertain=uncertain, ambiguous=label == 'R_b', initial_quantity=int(r.initial_quantity),
+                original_quantity=int(r.qty), published_remainder=remaining if has_add else 0,
+                visible_quantity=int(r.initial_quantity) + (remaining if has_add else 0),
+                has_visible_add=has_add, resting_price_tick=resting_price,
+                terminal_incomplete=terminal, removed_cancel_seq=int(hit.seq) if automatic and hit is not None else None)
+            if kind == 'M':
+                book.apply_order(oid, e.side, int(e.price_i), e.qty, 'M')
+                pending = oid
+            elif kind == 'U' and own is None:
+                book.apply_order(oid, e.side, 0, e.qty, 'M')
+            else:
+                book.apply_order(oid, e.side, resting_price, e.qty, 'L')
+        elif e.evtype == 'trade':
+            book.apply_trade(e.bid_id, e.ask_id, e.qty)
+        else:
+            book.apply_cancel(e.order_id, e.qty)
+    close_pending()
+    records = list(classifications.values())
+    evidence = pd.DataFrame([{k: v for k, v in r.items() if k != 'removed_cancel_seq'} for r in records])
+    evidence['removed_cancel_seq'] = pd.array([r['removed_cancel_seq'] for r in records], dtype='Int64')
+    evidence = evidence.set_index('order_id')
+    visible = order.copy()
+    values = evidence.reindex(visible.order_id)
+    visible['qty'] = values.visible_quantity.to_numpy(np.int64)
+    visible['price'] = np.where(values.has_visible_add, values.resting_price_tick / 10000, np.nan)
+    visible['ord_type'] = pd.array(np.where(values.has_visible_add, 'L', None), dtype='string')
+    visible['visible_has_add'] = values.has_visible_add.to_numpy(bool)
+    visible['visible_initial_complete'] = ~values.terminal_incomplete.to_numpy(bool)
+    z = set(evidence.index[evidence.label.eq('Z') & evidence.automatic])
+    visible = visible.loc[~visible.order_id.isin(z)].copy()
+    if visible.qty.le(0).any():
+        raise ValueError('unclassified zero visible quantity cannot enter factor orders')
+    removed = set(evidence.removed_cancel_seq.dropna().astype('int64'))
+    c = cancel.loc[~cancel.seq.isin(removed)].copy()
+    diagnostics = dict(contract=VISIBLE_CONTRACT, ambiguous_policy=ambiguous, anomaly_policy=anomalies,
+        counts=evidence.label.value_counts().to_dict(), original_orders=len(order), visible_orders=len(visible),
+        original_quantity=int(order.qty.sum()), visible_quantity=int(visible.qty.sum()),
+        removed_quantity=int(order.qty.sum()) - int(visible.qty.sum()),
+        original_cancel_quantity=int(cancel.qty.sum()), visible_cancel_quantity=int(c.qty.sum()),
+        removed_cancel_quantity=int(cancel.loc[cancel.seq.isin(removed), 'qty'].sum()),
+        original_cancel_messages=len(cancel), visible_cancel_messages=len(c),
+        terminal_incomplete=int(evidence.terminal_incomplete.sum()),
+        unknown_price_orders=int(visible.price.isna().sum()), unknown_type_orders=int(visible.ord_type.isna().sum()))
+    open_ids = cancel.loc[pd.to_datetime(cancel.data_time).ge(day + ' 09:30:00'), 'order_id'].unique()
+    diagnostics['cancel_order_counts_open5m'] = evidence.loc[evidence.index.isin(open_ids), 'label'].value_counts().to_dict()
+    accounted = int((evidence.original_quantity - evidence.visible_quantity).sum())
+    if diagnostics['removed_quantity'] != accounted:
+        raise ValueError('visible order quantity conservation failed')
+    if diagnostics['original_cancel_quantity'] != diagnostics['visible_cancel_quantity'] + diagnostics['removed_cancel_quantity']:
+        raise ValueError('visible cancellation conservation failed')
+    for frame in (visible, c):
+        frame.attrs['visible_contract'] = VISIBLE_CONTRACT
+    return VisibleTables(visible, trade.copy(), c, evidence.reset_index(), diagnostics)

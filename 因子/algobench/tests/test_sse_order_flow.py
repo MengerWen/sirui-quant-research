@@ -44,20 +44,21 @@ def test_residual_merges_into_entry_row_before_first_execution():
     assert out.diagnostics["merged_residuals"] == 1 and out.diagnostics["quantity_lower_bound"] == 0
 
 
-def test_level_emptying_execution_uses_executed_quantity_and_execution_price():
+def test_execution_only_order_has_visible_quantity_and_unknown_original_attributes():
     order, trade, cancel = tables(book(), [(5, "09:30:00", 10, 2, "B", 600, 10.00)])
     out = sse_to_szse_tables(order, trade, cancel, window_spec=WINDOW)
     entry = out.order.set_index("order_id").loc[10]
-    assert (entry.qty, entry.price) == (600, 10.00)
+    assert entry.qty == 600 and pd.isna(entry.price) and pd.isna(entry.ord_type)
     assert out.diagnostics["quantity_lower_bound"] == 1
 
 
-def test_multi_level_execution_is_complete_and_priced_at_the_worst_level():
+def test_multi_level_execution_keeps_unknown_original_price_and_type():
     order, trade, cancel = tables(book(), [(5, "09:30:00", 10, 2, "B", 600, 10.00),
                                            (6, "09:30:00", 10, 3, "B", 500, 10.01)])
     out = sse_to_szse_tables(order, trade, cancel, window_spec=WINDOW)
     entry = out.order.set_index("order_id").loc[10]
-    assert (entry.seq, entry.qty, entry.price) == (5, 1100, 10.01)
+    assert (entry.seq, entry.qty) == (5, 1100)
+    assert pd.isna(entry.price) and pd.isna(entry.ord_type)
     assert out.trade.seq.tolist() == [6, 7]
     assert out.diagnostics["quantity_lower_bound"] == 0
 
@@ -83,9 +84,10 @@ def test_szse_replay_of_adapted_tables_reproduces_the_native_book():
     from snapshot.orderbook import OrderBook
     from snapshot.sse_orderbook import SSEOrderBook
 
-    order, trade, cancel = tables(book() + [(7, "09:30:01", 11, "B", 300, 10.01)],
-                                  [(5, "09:30:00", 10, 2, "B", 600, 10.00), (6, "09:30:01", 11, 3, "B", 2000, 10.01)],
-                                  [(8, "09:30:02", 11, "B", 100)])
+    order, trade, cancel = tables(book() + [(6, "09:30:00", 10, "B", 100, 10.00),
+                                         (8, "09:30:01", 11, "B", 300, 10.01)],
+                                  [(5, "09:30:00", 10, 2, "B", 600, 10.00), (7, "09:30:01", 11, 3, "B", 2000, 10.01)],
+                                  [(9, "09:30:02", 11, "B", 100)])
     native = SSEOrderBook()
     for row in build_event_stream(order, trade, cancel).rename(
             columns={"evtype": "etype", "price_i": "price_tick"}).itertuples(index=False):
@@ -101,6 +103,15 @@ def test_szse_replay_of_adapted_tables_reproduces_the_native_book():
         else:
             szse.apply_cancel(row.order_id, row.qty)
     assert szse.bid_book == native.bid_book and szse.ask_book == native.ask_book
+
+
+def test_factor_event_entry_rejects_unknown_visible_original_attributes():
+    from algobench.data import events_from_tables, build_event_stream_from_tables
+    order, trade, cancel = tables(book(), [(5, '09:30:00', 10, 2, 'B', 600, 10.)])
+    out = sse_to_szse_tables(order, trade, cancel, window_spec=WINDOW)
+    for function in (events_from_tables, build_event_stream_from_tables):
+        with pytest.raises(ValueError, match='original price/type unknown'):
+            function(out.order, out.trade, out.cancel, None)
 
 
 def test_profiled_sequence_integrates_native_boundaries_across_seconds():

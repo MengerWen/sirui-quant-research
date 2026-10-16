@@ -15,6 +15,12 @@ from .paths import ensure_reuse_paths
 DEFAULT_PRICE_SCALE = 10000
 
 
+def _require_visible_attributes(order: pd.DataFrame) -> None:
+    if order.attrs.get('visible_contract') == 'visible-orders-v2':
+        if order.price.isna().any() or order.ord_type.isna().any():
+            raise ValueError('visible-order original price/type unknown; an explicit legal P scenario is required before factor evaluation')
+
+
 def normalize_code(code: str) -> str:
     text = str(code).strip().upper()
     if "." in text:
@@ -77,6 +83,7 @@ def events_from_tables(
     passthrough_vendor_side: bool = False,
 ) -> pd.DataFrame:
     """Build algobench input events from an already-loaded day slice."""
+    _require_visible_attributes(order)
     ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
     from lowlat.events import events_from_tables as _events_from_tables
 
@@ -102,6 +109,8 @@ def build_event_stream_from_tables(
     cfg: BenchConfig,
 ) -> pd.DataFrame:
     """Build the raw merged stream when the caller will canonicalize it once."""
+
+    _require_visible_attributes(order)
 
     ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
     from snapshot.events import build_event_stream

@@ -13,7 +13,7 @@ from algobench.formal_panel import (FORMAL_L2_COLUMNS_BY_TABLE, prepare_formal_i
                                    assert_formal_codes, _validate_l2_query_audit)
 from algobench.exchange_observability import require_original_submissions, OriginalSubmissionUnavailable
 from algobench.sse_clock import channel_rates, calibrate_clock_profiles, save_clock_profiles, load_clock_profiles, fetch_clock_profiles
-from algobench.sse_order_flow import ClockProfile, sse_to_szse_tables
+from algobench.sse_order_flow import CONVENTION, ClockProfile, sse_to_szse_tables
 from algobench.sse_reconstruction import is_sse_frame
 from snapshot.events import build_event_stream
 from snapshot.order_semantics import SEMANTICS_KEY, SSE_ADAPTED, is_adapted_frame
@@ -91,7 +91,7 @@ def test_native_sse_keeps_resting_semantics_and_adapter_requires_complete_marker
 def test_formal_boundary_adapts_once_and_preserves_szse_tables_exactly():
     item = CodeDayInput(DAY, '600000', *source())
     adapted, diagnostic = prepare_formal_input(item, window_spec=WINDOW, profiles={5:equity_index()})
-    assert diagnostic['convention'] == SSE_ADAPTED and adapted.code == '600000'
+    assert diagnostic['convention'] == CONVENTION and adapted.code == '600000'
     again, _ = prepare_formal_input(adapted, window_spec=WINDOW, profiles={})
     assert again is adapted
     with pytest.raises(ValueError, match='SZSE'):
