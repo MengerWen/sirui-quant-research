@@ -1,0 +1,30 @@
+{
+  "schema": "sse-visible-handoff-v1",
+  "observed_time": "2026-10-16T20:43:57.247545+08:00",
+  "account": "wenjie",
+  "source_path": "/home/wenjie/src/sirui-quant-research",
+  "origin": "git@github.com:MengerWen/sirui-quant-research.git",
+  "previous_head": "2ff08ca5bb8718dee14e81d6085c3d51bb2756b6",
+  "head": "2ff08ca5bb8718dee14e81d6085c3d51bb2756b6",
+  "branch": "main",
+  "github_main_observed": "2ff08ca5bb8718dee14e81d6085c3d51bb2756b6",
+  "worktree_clean": true,
+  "instructions": {
+    "AGENT.md": "077eecd5aba8994adbee9d2c2cfdbacfa19ac86fd92ea116751e5c9be49ea9c5",
+    "AGENTS.md": "86f3e71475e168cb350a920da351a9c23fa91a830f4c90387c5418a76f09acb2",
+    "CLAUDE.md": "51428f40a1a16c7eeed65ac5592e7a1f171e0fc57457007b0cc0e9a684e0fdac"
+  },
+  "ignored_files_preserved": true,
+  "ignored_inventory_sha256": "37c459f78e1f148662218ed2fff8de736f99fa33dcb0463ae3a812650106f8cf",
+  "pre_sync_references": [],
+  "infrastructure_processes_with_denied_handles": {
+    "77727": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+    "77729": "(sd-pam) ",
+    "1851028": "sshd-session: wenjie@notty               "
+  },
+  "running_guard_units": "",
+  "evidence_hashes_verified": true,
+  "v3_csv_sha256": "048eea32886dd52a3efae64c8cbe8bf5908de8367371cb62d3dd19d0f75b8c45",
+  "business_run": "W1/W2/W3 and age audit completed under their recorded revisions; G1/v3 definitions only, no new server business run",
+  "scratch_absent": true
+}

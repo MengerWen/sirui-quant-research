@@ -92,3 +92,14 @@ W3单日端到端151.43秒；计算阶段16进程平均15.50核、21.70股票日
 ## 版本与运行状态
 
 本地各工作项分别提交并推送；业务版本均先经GitHub再同步wenjie。W1执行d8d650a5，W2守恒55b15d8a，W3扰动及定义差061412d6，独立年龄核验de281716，均有退出0收据。G1及v3登记在本地构建，不需要新业务运行。最终代码分发状态由Git历史及交付核验确认，不能将文档提交SHA冒充业务执行版本。wangly仅核对版本，没有同步或运行本任务。
+
+v3发布提交为`2ff08ca5bb8718dee14e81d6085c3d51bb2756b6`。2026-10-16 20:43（北京时间）的[交付核验](2026-10-16-sse-visible-factor-evidence/handoff.json)确认wenjie为该版本、main清洁，AGENT/AGENTS/CLAUDE及全部证据哈希与Git一致，CSV SHA为`048eea32886dd52a3efae64c8cbe8bf5908de8367371cb62d3dd19d0f75b8c45`。后续凭据提交不改变此发布定义；最终含凭据的main同步状态在交付时另行核对。
+
+|项目|核验状态|
+|---|---|
+|本地提交|W1–W5已分别提交，v3发布为2ff08ca5|
+|GitHub推送|已确认远端main包含v3发布提交|
+|wenjie同步|已确认发布版本清洁main、指令及证据一致；不据同步启动业务|
+|业务运行|W1/W2/W3及年龄核验完成；G1只登记定义，沪市生产未启动|
+
+wangly的[只读版本收据](2026-10-16-sse-visible-factor-evidence/wangly-version.json)为`5d004f8f7681a4b14a956c02eb9c82f9179b91e4`、main清洁；本任务没有向wangly分发源码或运行计算。
