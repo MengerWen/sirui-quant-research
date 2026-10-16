@@ -71,12 +71,26 @@ def run(args):
     from algobench.formal_factor_performance_contract import business_code_identity
     identity["business_code"] = business_code_identity(ROOT)
     publisher = object_publication_settings(args)
+    execution_identity = identity
     store = ReceiptStore(args.output_root, args.hot_root, identity, manifest, publisher=publisher)
     path = args.output_root / "run_identity.json"
+    continuation = getattr(args, "continuation_gate", None)
+    execution_record = None
     if path.exists():
-        if not args.resume or json.loads(path.read_text(encoding="utf-8")) != identity:
+        original = store.read_json("run_identity.json")
+        if args.resume and continuation:
+            from algobench.formal_factor_continuation import validate_continuation
+            from build_szse_model328_performance_gate import read_reference
+            gate = json.loads(continuation.read_text(encoding="utf-8"))
+            validate_continuation(original, identity, gate, read_receipt=read_reference)
+            execution_record = dict(schema_version="szse-model328-continuation-execution-v1",
+                attempt=args.attempt, receipt_identity_sha256=content_hash(original),
+                execution_identity=identity, performance_gate=gate)
+            identity = original
+            store = ReceiptStore(args.output_root, args.hot_root, identity, manifest, publisher=publisher)
+        elif not args.resume or original != identity:
             raise ValueError("model328 resume scientific/version/configuration identity differs")
-    elif args.resume:
+    elif args.resume or continuation:
         raise ValueError("model328 resume requires an existing run identity")
     elif args.output_root.exists() and any(args.output_root.iterdir()):
         raise ValueError("new model328 run requires a new result directory")
@@ -84,18 +98,26 @@ def run(args):
         # 文件读取方需要本账户的显式目录，先于直接上传产生隐式目录。
         store.root.mkdir(parents=True, exist_ok=True)
     from algobench.formal_model328_sources import source_adapters, merge_day
-    adapters = source_adapters(args, identity, manifest)
+    adapters = source_adapters(args, execution_identity, manifest)
     if set(adapters) != set(SOURCES):
         raise ValueError("all four source adapters must accept the run configuration")
-    store.write_json("run_identity.json", identity)
-    store.write_json("schedule.json", dict(canonical_dates=identity["canonical_dates"], priority_dates=list(priority),
+    prefix = Path("attempts") / args.attempt if execution_record else Path()
+    if execution_record:
+        existing = store.read_json(prefix / "execution_identity.json", optional=True)
+        if existing is not None and existing != execution_record:
+            raise ValueError("continuation attempt already binds another execution")
+        store.write_json(prefix / "execution_identity.json", execution_record)
+    else:
+        store.write_json("run_identity.json", identity)
+    store.write_json(prefix / "schedule.json", dict(canonical_dates=identity["canonical_dates"], priority_dates=list(priority),
         execution_dates=list(ordered_dates(identity["canonical_dates"], priority)), benchmark_dates_sha256=benchmark["content_sha256"]))
-    store.write_json("source_capabilities.json", dict(sources=list(adapters), counts=manifest["source_counts"],
+    store.write_json(prefix / "source_capabilities.json", dict(sources=list(adapters), counts=manifest["source_counts"],
         columns={source: [item["original_column"] for item in manifest["features"] if item["source"] == source] for source in SOURCES},
         factor_only=True, builds_total=False, builds_labels=False, research_query_policy="single-day-code-range-v1",
         effective_resource_config=resources, shared_startup_wall_seconds=time.perf_counter() - started))
     if args.preflight_only:
-        store.write_json("startup_preflight.json", dict(status="accepted", identity=identity,
+        store.write_json(prefix / "startup_preflight.json", dict(status="accepted", identity=identity,
+            execution_identity=execution_identity,
             source_adapters=list(adapters), l2_sql_calls=0, scoring_calls=0))
         return 0
     if args.performance_gate is None:
@@ -108,7 +130,10 @@ def run(args):
     result = FactorController(store, adapters=adapters, merge_day=merge_day(args), attempt=args.attempt,
         performance_gate=gate, read_gate_receipt=read_gate_receipt,
         finalize_day=finalize_accepted_day).run(repair_dates=args.repair_date)
-    store.write_json("resource_history.json", args._model_sources.close())
+    history = args._model_sources.close()
+    store.write_json("resource_history.json", history)
+    if execution_record:
+        store.write_json(prefix / "resource_history.json", history)
     return 0 if result["complete"] else 1
 
 
@@ -122,6 +147,7 @@ def main(argv=None):
     parser.add_argument("--performance-policy", choices=("strict", "record_only"), default="strict")
     parser.add_argument("--preflight-only", action="store_true")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--continuation-gate", type=Path)
     parser.add_argument("--repair-date", action="append", default=[])
     parser.add_argument("--object-publication-prefix")
     parser.add_argument("--object-publication-mount", type=Path)

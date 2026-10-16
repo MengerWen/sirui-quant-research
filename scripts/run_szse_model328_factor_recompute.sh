@@ -29,13 +29,15 @@ export PYTHONPATH="$repo/因子/algobench/src:$repo/lv2_snapshot_workspace/src:$
 export NUMBA_CACHE_DIR="${NUMBA_CACHE_DIR:-$RUNTIME_CACHE_ROOT/numba-cache}"
 export PYTHONPYCACHEPREFIX="${PYTHONPYCACHEPREFIX:-$RUNTIME_CACHE_ROOT/pycache}"
 
-args=(--feature-manifest "$run/inputs/feature-manifest.json"
- --input-preflight "$run/inputs/input-preflight.json" --benchmark-dates "$BENCHMARK_DATES"
+input=${INPUT_ROOT:-$run/inputs}
+args=(--feature-manifest "$input/feature-manifest.json"
+ --input-preflight "$input/input-preflight.json" --benchmark-dates "$BENCHMARK_DATES"
  --priority-dates-file "$BENCHMARK_DATES" --resource-config "$configs/szse_model328_resources_v1.json"
  --output-root "$run/factor-bank" --scratch-root "$scratch" --hot-root "$hot/factor-bank"
  --expected-revision "$EXPECTED_REVISION" --attempt "$attempt"
  --performance-policy "${PERFORMANCE_POLICY:-strict}"
  --object-publication-prefix sirui-wangly/wangly --object-publication-mount /home/wangly/hdd-store)
+if [[ -n ${CONTINUATION_GATE:-} ]]; then args+=(--continuation-gate "$CONTINUATION_GATE"); fi
 guard=(/usr/bin/python3.14 scripts/run_guarded.py --name "model328-$mode"
  --memory-max 100G --cpu-quota 1600% --lock-name heavy_task --trading-window freeze
  --watchdog-timeout 600 --watchdog-check-interval 30 --watchdog-path "$hot" --watchdog-cpu-progress

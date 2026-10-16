@@ -111,7 +111,8 @@ def test_final_attempt_evidence_preserves_failures_and_requires_an_accepted_repa
         guards.append(dict(attempt=attempt,guard=dict(path=str(path),sha256=sha256_file(path)),repair_reason="accepted replacement source"))
     store = SimpleNamespace(root=root,identity=dict(revision="science"),
         load=lambda d,s:dict(attempt="failed" if fault=="unresolved" else "repair"),
-        read_json=lambda path,**kw:json.loads((root/path).read_text()))
+        read_json=lambda path,**kw:(None if kw.get("optional") and not (root/path).exists()
+            else json.loads((root/path).read_text())))
     if fault == "guard_hash":guards[0]["guard"]["sha256"] = "changed"
     if fault == "omitted_attempt":guards.pop(0)
     if fault == "wrong_parameter":store.identity["revision"] = "different"

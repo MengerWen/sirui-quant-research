@@ -109,10 +109,12 @@ def validate_attempts(store, specification):
     result = []
     for row in specification["attempts"]:
         attempt = row["attempt"]
+        from algobench.formal_factor_continuation import attempt_execution
+        execution = attempt_execution(store, attempt, read_receipt=read_reference)
         path = Path(row["guard"]["path"])
         if sha256_file(path) != row["guard"]["sha256"]: raise ValueError("attempt guard hash differs")
         guard = json.loads(path.read_text())
-        if guard.get("end_ts") is None or guard.get("git_revision") != store.identity["revision"]:
+        if guard.get("end_ts") is None or guard.get("git_revision") != execution["revision"]:
             raise ValueError("attempt has not exited or belongs to another revision")
         command = guard.get("argv", [])
         if ("--attempt" not in command or command[command.index("--attempt")+1] != attempt or
@@ -133,14 +135,15 @@ def validate_attempts(store, specification):
                 unresolved.append(failure)
         if unresolved: raise ValueError("production attempt has unresolved source/day failures")
         if guard.get("exit_code") == 0:
-            seconds = guard_business_acceptance(guard, store.identity)
+            seconds = guard_business_acceptance(guard, execution)
         else:
             if not outcome.get("failures") or not row.get("repair_reason"):
                 raise ValueError("failed production command lacks identified and accepted repair")
             seconds = (guard.get("business_command_timing") or {}).get("active_wall_seconds")
         result.append(dict(attempt=attempt, guard=row["guard"], exit_code=guard.get("exit_code"),
             business_wall_seconds=seconds, failures=outcome.get("failures", []), unresolved_failures=[],
-            repair_reason=row.get("repair_reason"), resource_usage=guard.get("resource_usage")))
+            repair_reason=row.get("repair_reason"), resource_usage=guard.get("resource_usage"),
+            execution_identity=execution))
     if not result or not any(row["exit_code"] == 0 for row in result):
         raise ValueError("complete bank requires a normally exited accepted production command")
     return result
@@ -148,8 +151,6 @@ def validate_attempts(store, specification):
 
 def build(args):
     identity = json.loads((args.run_root / "run_identity.json").read_text())
-    if business_code_identity(ROOT) != identity["business_code"]:
-        raise ValueError("final verification business source differs from production")
     manifest = load_feature_manifest(args.feature_manifest)
     if manifest["content_sha256"] != identity["scientific_identity"]["feature_manifest_sha256"]:
         raise ValueError("final feature manifest differs from the production identity")
@@ -157,6 +158,9 @@ def build(args):
     gate = json.loads(args.performance_gate.read_text())
     validate_performance_gate(gate, identity, read_receipt=read_reference)
     attempts = validate_attempts(store, json.loads(args.attempt_spec.read_text()))
+    if not any(row["exit_code"] == 0 and row["execution_identity"]["business_code"] == business_code_identity(ROOT)
+               for row in attempts):
+        raise ValueError("final verification business source differs from qualified production")
     if sha256_file(args.collection_manifest) != "e7e318b74c6a5bc58250e7c47e3d11c626b66fb8d714ad28845f8aa1dffcf3c6":
         raise ValueError("sealed full-period source inventory differs")
     collection = json.loads(args.collection_manifest.read_text())

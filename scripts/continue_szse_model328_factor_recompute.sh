@@ -81,9 +81,10 @@ root,hot=map(Path,sys.argv[1:]);publisher=ObjectPublication('/home/wangly/hdd-st
 for path in sorted((hot/'factor-bank/attempts').iterdir()):
     name=path.name
     guard=Path((root/f'production_{name}_guard.path').read_text().strip())
-    outcome=publisher.read_json(root/f'factor-bank/attempts/{name}/result.json')
-    failures=outcome.get('failures',[])
-    reason=('; '.join(sorted({x['failure_kind'] for x in failures}))+': repaired sources must bind accepted receipts from subsequent attempts') if failures else None
+    outcome=publisher.read_json(root/f'factor-bank/attempts/{name}/result.json',optional=True)
+    failures=(outcome or {}).get('failures',[])
+    reason=('interrupted attempt repaired by subsequent accepted source receipts' if outcome is None else
+        ('; '.join(sorted({x['failure_kind'] for x in failures}))+': repaired sources must bind accepted receipts from subsequent attempts') if failures else None)
     attempts.append(dict(attempt=name,guard=dict(path=str(guard),sha256=hashlib.sha256(guard.read_bytes()).hexdigest()),repair_reason=reason))
 (root/'attempt-spec.json').write_text(json.dumps(dict(attempts=attempts),indent=2)+"\n")
 PY
