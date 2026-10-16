@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import replace
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 import json
 import os
 from pathlib import Path
-import resource
 import shutil
 import sys
 from time import perf_counter
@@ -19,7 +20,7 @@ from algobench.formal_artifact_commit import resolve_artifact_components
 from algobench.formal_day_buckets import DAY_BUCKET_SCHEMA_VERSION, merge_day_fragments, restore_day_bucket_entry
 from algobench.formal_derived_fragments import (
     DerivedFragment, RAW_BANK_AUDIT_SCHEMAS, read_derived_fragment, write_derived_fragment)
-from algobench.formal_exactness import identities_sha256
+from algobench.formal_exactness import identities_sha256, table_exactness_identities
 from algobench.ml.artifacts import atomic_write_json
 from algobench.prescreen_runtime import ObjectPublication
 
@@ -34,6 +35,54 @@ def fresh_root(path):
     return path
 
 
+def same_values(left, right):
+    import pyarrow as pa
+    if not left.schema.equals(right.schema, check_metadata=False) or len(left) != len(right):
+        return False
+    changed = [field.name for field in left.schema if pa.types.is_floating(field.type)
+        or not left[field.name].equals(right[field.name])]
+    if not changed:
+        return True
+    if any(not left[name].is_null().equals(right[name].is_null()) for name in changed):
+        return False
+    # Arrow equals 将同位置 NaN 判为不同；沿用科学合同的完整数值与空值身份。
+    def identity(table):
+        return table_exactness_identities(table.select(changed), {"all": tuple(changed)},
+            arrow_int64_lists=True, arrow_strings=True)[1]
+    return identity(left) == identity(right)
+
+
+def prepare_component(job):
+    root, publisher, kind, name, target, expected, expected_rows, entries, day = job
+    local = root / (name + ".parquet")
+    publisher.stage_verified(target, local, expected_sha256=expected, maximum_bytes=512*1024**2)
+    table = pq.ParquetFile(local).read(use_threads=False)
+    if len(table) != expected_rows:
+        raise ValueError("来源组件行数不符")
+    fragments, seen = [], set()
+    def write(code, stock):
+        if code in seen or code not in entries or len(stock) != entries[code]["row_count"]:
+            raise ValueError("来源股票覆盖或行数不符")
+        seen.add(code)
+        entry = entries[code]
+        fragment = write_derived_fragment(root / "fragments", run_id="fixture", kind=kind,
+            date=day, code=code, table=stock, schema_version=entry["schema_version"],
+            logical_fingerprint=entry["logical_fingerprint"], metadata=entry["metadata"])
+        if not same_values(read_derived_fragment(fragment.path), stock):
+            raise ValueError("重建片段未保留来源完整值")
+        fragments.append(fragment.as_payload())
+    for code, stock in stock_tables(table):
+        write(code, stock.cast(RAW_BANK_AUDIT_SCHEMAS[kind]))
+    import pyarrow as pa
+    for code, entry in entries.items():
+        if code not in seen:
+            if entry["row_count"]:
+                raise ValueError("来源清单存在未交付的非空股票")
+            write(code, pa.Table.from_pylist([], schema=RAW_BANK_AUDIT_SCHEMAS[kind]))
+    local.unlink()
+    return name, fragments, sum(Path(row["path"]).stat().st_size for row in fragments)
+
+
 def prepare(args):
     root = fresh_root(args.fixture)
     publisher = ObjectPublication(args.object_publication_mount, args.object_publication_prefix)
@@ -45,63 +94,41 @@ def prepare(args):
         raise ValueError("诊断仅消费四类已派生订单证据")
     components = resolve_artifact_components(args.source_manifest.parent,
         expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION, object_publication=publisher, manifest_snapshot=manifest)
-    fragments, identities, total, seen = [], {}, 0, set()
+    fragments, identities, total, jobs = [], {}, 0, []
     source_rows = {row["name"]: row for row in manifest["components"]}
     for name, target in components.items():
         kind = name.split("__", 1)[0]
         if kind not in RAW_BANK_AUDIT_SCHEMAS:
             raise ValueError("来源包含非订单组件")
-        local = root / "source.parquet"
         expected = metadata["component_file_sha256"][name]
-        publisher.stage_verified(target, local, expected_sha256=expected, maximum_bytes=512*1024**2)
-        table = pq.ParquetFile(local).read(use_threads=False)
-        if len(table) != source_rows[name]["row_count"]:
-            raise ValueError("来源组件行数不符")
-        for code, stock in stock_tables(table):
-            if (kind, code) in seen:
-                raise ValueError("来源股票重复出现在组件中")
-            seen.add((kind, code))
-            entry = restore_day_bucket_entry(metadata, metadata["entries"][kind][code])
-            stock = stock.cast(RAW_BANK_AUDIT_SCHEMAS[kind])
-            if len(stock) != entry["row_count"]:
-                raise ValueError("来源股票行数不符")
-            fragment = write_derived_fragment(root / "fragments", run_id="fixture", kind=kind,
-                date=metadata["date"], code=code, table=stock, schema_version=entry["schema_version"],
-                logical_fingerprint=entry["logical_fingerprint"], metadata=entry["metadata"])
-            if not read_derived_fragment(fragment.path).equals(stock, check_metadata=False):
-                raise ValueError("重建片段未保留来源完整值")
-            size = Path(fragment.path).stat().st_size
-            total += size
-            if total + local.stat().st_size > LIMIT:
-                raise ValueError("重建派生片段超过 8 GiB 诊断预算")
-            fragments.append(fragment.as_payload())
+        bucket = int(name.split("__", 1)[1])
+        entries = {code: restore_day_bucket_entry(metadata, row)
+            for code, row in metadata["entries"][kind].items() if row["bucket"] == bucket}
+        jobs.append((root, publisher, kind, name, target, expected, source_rows[name]["row_count"],
+            entries, metadata["date"]))
         identities[name] = expected
-        local.unlink()
-        print(json.dumps(dict(component=name, fragments=len(fragments), fragment_bytes=total)), flush=True)
-    import pyarrow as pa
-    for kind, entries in metadata["entries"].items():
-        for code, encoded in entries.items():
-            if (kind, code) in seen:
-                continue
-            entry = restore_day_bucket_entry(metadata, encoded)
-            if entry["row_count"]:
-                raise ValueError("来源清单存在未交付的非空股票")
-            fragment = write_derived_fragment(root / "fragments", run_id="fixture", kind=kind,
-                date=metadata["date"], code=code, table=pa.Table.from_pylist([], schema=RAW_BANK_AUDIT_SCHEMAS[kind]),
-                schema_version=entry["schema_version"], logical_fingerprint=entry["logical_fingerprint"], metadata=entry["metadata"])
-            total += Path(fragment.path).stat().st_size
-            fragments.append(fragment.as_payload())
-    if total > LIMIT:
-        raise ValueError("派生诊断片段超过 8 GiB")
+    from algobench.formal_factor_resources import HotStagingMonitor
+    monitor = HotStagingMonitor(root, LIMIT).start()
+    try:
+        with ProcessPoolExecutor(max_workers=16,
+                mp_context=get_context("forkserver" if sys.platform == "linux" else "spawn")) as pool:
+            for name, rows, size in pool.map(prepare_component, jobs):
+                fragments.extend(rows)
+                total += size
+                print(json.dumps(dict(component=name, fragments=len(fragments), fragment_bytes=total)), flush=True)
+    finally:
+        history = monitor.close()
     if publisher.readback_sha256(args.source_manifest) != digest:
         raise ValueError("重建期间来源清单改变")
     atomic_write_json(root / "fixture.json", dict(schema_version="formal-publication-fixture-v1",
         diagnostic_only=True, source_manifest=str(args.source_manifest), source_sha256=digest,
         source_component_sha256=identities, source_component_identities_sha256=identities_sha256(identities),
-        date=metadata["date"], window_token=metadata["factor_window_token"], fragments=fragments, bytes=total))
+        date=metadata["date"], window_token=metadata["factor_window_token"], fragments=fragments, bytes=total,
+        resource_history=history))
 
 
 def run(args):
+    import resource
     source_root, target_root = args.fixture.resolve(), args.output_root.resolve()
     if source_root in target_root.parents or target_root in source_root.parents:
         raise ValueError("诊断输入和输出必须分离")
