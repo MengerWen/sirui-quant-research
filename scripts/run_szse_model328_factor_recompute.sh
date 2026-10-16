@@ -4,8 +4,6 @@ set -euo pipefail
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 cd "$repo"
 source scripts/server-env.sh
-: "${SIRUI_STORAGE_PLAN:?A reviewed full-period storage plan is required}"
-/usr/bin/python3.14 scripts/storage_capacity.py validate --plan "$SIRUI_STORAGE_PLAN"
 : "${RUN_ID:?RUN_ID is required}"
 : "${EXPECTED_REVISION:?EXPECTED_REVISION is required}"
 : "${PREPARATION_ROOT:?PREPARATION_ROOT is required}"

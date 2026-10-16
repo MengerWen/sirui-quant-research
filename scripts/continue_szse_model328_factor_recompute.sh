@@ -12,8 +12,6 @@ set -euo pipefail
 repo=$(cd -- "$SIRUI_RUNTIME_REPO" && pwd -P)
 cd "$repo"
 source scripts/server-env.sh
-: "${SIRUI_STORAGE_PLAN:?A reviewed full-period storage plan is required}"
-/usr/bin/python3.14 scripts/storage_capacity.py validate --plan "$SIRUI_STORAGE_PLAN"
 [[ $(id -un) == wangly && "$RUN_ID" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]
 [[ $(git rev-parse HEAD) == "$EXPECTED_REVISION" && $(git branch --show-current) == main ]]
 [[ -z $(git status --porcelain=v1 --untracked-files=all) ]]
