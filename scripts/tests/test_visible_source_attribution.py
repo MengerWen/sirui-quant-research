@@ -65,6 +65,7 @@ def test_unobserved_source_amplitudes_keep_missingness_separate(monkeypatch):
     output = module.attribution_summary([dict(code='000001',values=values)],reference)
     for row in output:
         assert row['finite'] == 0
+        assert row['affected_fraction'] is None
         assert row['p99'] is None
         assert row['maximum'] is None
         assert row['unattributable_stock_days'] == 1

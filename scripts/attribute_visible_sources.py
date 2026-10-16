@@ -75,6 +75,8 @@ def worker(code):
             output = dict(zip(B.COLUMNS, evaluate(code, 'original', tables_override=tables)['values']))
         outputs[name] = [float(output[c]) for c in COLUMNS]
         phases[name] = time.perf_counter()-begin
+        if MODE == 'g1':
+            print(json.dumps(dict(code=code,mode=MODE,combination=name,seconds=phases[name])),flush=True)
     if MODE == 'depth':
         policy = B.VisibleCandidatePolicy(visible, day=B.DAY, code=code, metadata=B.METADATA[code])
         tables = policy.replay_order(visible.order), visible.trade, visible.cancel
@@ -123,7 +125,7 @@ def attribution_summary(records, reference):
             positions = np.flatnonzero(finite)
             maximum = int(positions[np.argmax(error)]) if len(error) else None
             output.append(dict(column=column, source=source, stocks=len(codes), finite=int(finite.sum()),
-                affected_fraction=float(np.mean(finite & (delta != 0))), scale=scale,
+                affected_fraction=float(np.mean(finite & (delta != 0))) if finite.any() else None, scale=scale,
                 p99=float(np.quantile(error,.99)) if len(error) else None,
                 maximum=float(error.max()) if len(error) else None,
                 maximum_code=codes[maximum] if maximum is not None else None,
