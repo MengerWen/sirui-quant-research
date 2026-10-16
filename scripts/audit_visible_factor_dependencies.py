@@ -138,6 +138,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mode', choices=('preflight', 'pilot', 'sample', 'difference'), required=True)
     parser.add_argument('--pilot-receipt', type=Path)
+    parser.add_argument('--price-reference', type=Path)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     if os.environ.get('USER') != 'wenjie' or os.name != 'posix':
@@ -152,6 +153,15 @@ def main():
         save_receipt(args.output, result)
         print(json.dumps(result), flush=True)
         return 0 if result['status'] == 'available' else 2
+    if args.price_reference is None:
+        parser.error('factor audit requires a certified price reference receipt')
+    price_receipt = json.loads(args.price_reference.read_text())
+    if price_receipt['date'] != DAY or price_receipt['status'] != 'passed':
+        raise ValueError('daily price reference has not passed existing-price checks')
+    reference_item = price_receipt['reference']
+    if sha(reference_item['path']) != reference_item['sha256']:
+        raise ValueError('daily price reference checksum differs')
+    price_metadata = pd.read_parquet(reference_item['path']).set_index('code')
     source = pd.read_csv(STATIC).fillna('')
     groups = dependency_groups(source)
     candidates = source.loc[groups.eq('G0')]
@@ -162,6 +172,7 @@ def main():
         'contract': '因子/algobench/src/algobench/visible_factor_contract.py',
         'engine': '因子/algobench/src/algobench/formal_engine.py',
         'reduction': '因子/algobench/src/algobench/formal_proxy_bank.py'}.items()}
+    fingerprint['price_reference_receipt'] = sha(args.price_reference)
     prior = None
     if MODE != 'pilot':
         if args.pilot_receipt is None:
@@ -180,7 +191,8 @@ def main():
         sources[table] = dict(path=str(manifest), sha256=sha(manifest))
         TABLES[table] = load_raw(manifest.parent, table)
         INDICES[table] = TABLES[table].groupby('code', sort=False).indices
-    metadata = universe(DAY, 'XSHE').set_index('code')
+    metadata = universe(DAY, 'XSHE').set_index('code').join(
+        price_metadata[['prev_close','limit_down','limit_up','band_status']], how='left')
     METADATA = metadata.to_dict('index')
     CONFIG = cfg()
     window = load_formal_evaluation_specs(ROOT / '因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml').factor_windows['open5m_v1']
@@ -198,18 +210,19 @@ def main():
         raise ValueError('candidate source scope unexpectedly requires historical baselines')
     reference, reference_sources = reference_values(COLUMNS)
     read_seconds = time.perf_counter() - begin
-    available = sorted(set(INDICES['order']) & set(METADATA) & set(reference.index) - {'302132'})
+    price_qualified = set(metadata.index[metadata.band_status.eq('known')])
+    available = sorted((set(INDICES['order']) & price_qualified & set(reference.index)) - {'302132'})
     if MODE == 'pilot':
         codes = ['000001', '000636', '300750']
     elif MODE == 'sample':
         activity = pd.read_csv(ROOT / 'reports/2026-10/2026-10-16-sse-factor-error-evidence/Z-stock-day-counts.csv', dtype={'code':str})
-        codes = set(activity.loc[activity.Z.gt(0), 'code'])
+        codes = set(activity.loc[activity.Z.gt(0) & activity.code.isin(available), 'code'])
         for prefix in ('000', '001', '002', '003', '300', '301', '302'):
             ranked = activity.loc[activity.code.str.startswith(prefix) & activity.code.isin(available)].sort_values(['N', 'code'])
             codes.update(ranked.code.iloc[np.linspace(0, len(ranked)-1, min(5, len(ranked)), dtype=int)])
         ranked = activity.loc[activity.code.isin(available)].sort_values(['N', 'code'])
         codes.update(ranked.code.iloc[np.linspace(0, len(ranked)-1, 20, dtype=int)])
-        required = set(activity.loc[activity.Z.gt(0), 'code'])
+        required = set(activity.loc[activity.Z.gt(0) & activity.code.isin(available), 'code'])
         optional = sorted(codes - required)
         codes = sorted(required | {optional[i] for i in np.linspace(0, len(optional)-1, 50-len(required), dtype=int)})
     else:
@@ -237,6 +250,9 @@ def main():
     output = dict(schema='visible-factor-dependency-audit-v1', date=DAY, mode=MODE, status=status,
         code_revision=subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip(), fingerprint=fingerprint,
         parameters=dict(path=str(PARAMETERS), sha256=sha(PARAMETERS)), new_queries=0, sources=sources,
+        price_reference=dict(path=str(args.price_reference), sha256=sha(args.price_reference),
+            statuses=price_metadata.band_status.value_counts().to_dict(),
+            excluded_codes=sorted(set(INDICES['order'])-price_qualified)),
         reference_sources=reference_sources, columns=list(COLUMNS), candidate_count=len(COLUMNS),
         static_group_counts=groups.value_counts().to_dict(), mismatched_columns=mismatches,
         failures=failures, records=records, metrics=metrics, requested_stock_days=len(codes),
