@@ -1,0 +1,30 @@
+{
+  "status": "passed",
+  "columns": 356,
+  "active_g1": 270,
+  "g0": 80,
+  "disabled": 6,
+  "stock_days": 2887,
+  "panels": 16,
+  "members": 59,
+  "full_day_amplitudes_available": 262,
+  "full_day_amplitudes_unavailable": [
+    "f94_algo_detected_jump_path_share__side_buy__den_all_orders__win_0930_0935",
+    "f94_algo_detected_jump_path_share__side_sell__den_all_orders__win_0930_0935",
+    "f95_algo_trade_count_impact_illiquidity__side_buy__den_all_orders__win_0930_0935",
+    "f95_algo_trade_count_impact_illiquidity__side_sell__den_all_orders__win_0930_0935",
+    "f129_high_algo_illiquid__side_buy__den_all_orders__win_0930_0935",
+    "f129_high_algo_illiquid__side_sell__den_all_orders__win_0930_0935",
+    "f130_low_algo_illiquid__side_buy__den_all_orders__win_0930_0935",
+    "f130_low_algo_illiquid__side_sell__den_all_orders__win_0930_0935"
+  ],
+  "all_panel_hashes_match": true,
+  "depth_endpoint_columns": 20,
+  "definition_sha256_verified": 270,
+  "code_revision": "6847423db11c1fca8c167be63502694770a52a2c",
+  "csv_sha256": "0f041bf0c689c425a64c52e0f1f9e586a47c5c3c9915d0415f648e701967f9ed",
+  "g0_scientific_fields_preserved": 80,
+  "disabled_rows": 6,
+  "v1_definition_identities_preserved": 356,
+  "all_v4_evidence_paths_exist": true
+}

@@ -12,12 +12,12 @@
 |逐成员真值|通过|2887股，57成员加dm09/dm10共59项，矛盾0；条件、资格、正分和候选摘要单位分别登记|
 |W3全市场v2定义差|完成|270列均比较取值或缺失状态；262列有有限值幅度，8列原值全缺失，幅度留空；[原始汇总](2026-10-17-sse-g1-overnight-evidence/v2-full/complete.json.gz)|
 |v1同股对照|完成|仅认证50股；v1→v2混合纯成交参与与A二值/连续可成交性差异；[v1收据](2026-10-17-sse-g1-overnight-evidence/v1-sample50/complete.json.gz)|
-|深度Z/R/A来源|完成|2887股，20列，八组合；[汇总](2026-10-17-sse-g1-overnight-evidence/attribution-depth/complete.json.gz)|
+|深度Z/R/A来源|完成|2887股，20列，八组合，终值与G0/G1收据逐位相同；[汇总](2026-10-17-sse-g1-overnight-evidence/attribution-depth/complete.json.gz)|
 |G1 Z/R/A来源|完成|认证50股、270列，八组合；[完整汇总](2026-10-17-sse-g1-overnight-evidence/attribution-g1/complete.json.gz)|
 |速度与资源|通过|16层4/8/16进程跑完，含最活跃三层；16核外推3210.23秒，全市场实测guard 882.59秒、峰值44.88GB；未启用退路|
 |Linux默认路径|失败集合不变|116项通过，既有11项失败相同；[逐名比较](2026-10-17-sse-g1-overnight-evidence/delivery-linux-failure-comparison.json)|
 |Windows默认路径|失败集合不变|既有13项失败相同；[逐名比较](2026-10-17-sse-g1-overnight-evidence/f63-context-windows-failure-comparison.json)|
-|W4 v4表与有界面板|待汇总|最终v4含定义SHA、实现状态、两版定义差、三值摘要和证据；未测幅度留空|
+|W4 v4表与有界面板|完成|[最终v4](2026-10-16-sse-factor-decisions-v4.csv)、16个有界分片、[交付摘要](2026-10-17-sse-g1-overnight-evidence/delivery-summary.json.gz)、[核验](2026-10-17-sse-g1-overnight-evidence/v4-delivery-validation.json)；未测幅度留空|
 
 详细热点、优化前后耗时、计数口径、来源解释及版本状态见[验收报告](2026-10-17-sse-g1-overnight.md)。[三值决定](../../decisions/2026-10-16-sse-visible-three-valued-g1.md)及[可见口径决定](../../decisions/2026-10-16-sse-visible-order-factor-contract.md)保持沪市生产未启用。
 
