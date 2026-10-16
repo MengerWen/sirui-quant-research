@@ -1262,7 +1262,7 @@ def _produce_pair_candidate_source(
     from .visible_candidate_policy import active_policy
     if active_policy() is not None:
         from .formal_memory_pairs import MemoryPairCandidateSink
-        sinks.append(MemoryPairCandidateSink())
+        sinks.append(MemoryPairCandidateSink(maximum_bytes=active_policy().candidate_memory_budget))
     if execution.create_parquet_sink:
         target = (
             pair_candidate_staging_path

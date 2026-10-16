@@ -33,6 +33,8 @@ class VisibleCandidatePolicy:
         if version not in (1, 2):
             raise ValueError('visible candidate version must be 1 or 2')
         self.version, self.day, self.code = version, day, code
+        # 极重股票独占较大的候选额度；常规股票保留2GiB上界。
+        self.candidate_memory_budget = (8 if len(visible.order) > 200000 else 2) * 1024**3
         self.pure_ids = frozenset(int(v) for v in visible.order.loc[~visible.order.visible_has_add, 'order_id'])
         self.member = ''
         self.logic = ''
