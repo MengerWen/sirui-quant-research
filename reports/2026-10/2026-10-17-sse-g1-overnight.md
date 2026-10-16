@@ -72,3 +72,11 @@
 8/16进程达到一小时门槛，后续全市场使用16进程，不启用约300股退路。代表股计时的平均核利用率低，是因为其他15股很快结束，000725形成长尾；全市场任务将按订单数降序安排独立股票，另报实际吞吐及核利用率。000725策略构造在三组中为3.46–3.70秒，尚非主热点。单股耗时与运行环境存在波动，保留三组原值，不把并发差异解释为单股算法加速。
 
 [并发逐位与资源汇总](2026-10-17-sse-g1-overnight-evidence/stream-concurrency-summary.json)、[8进程](2026-10-17-sse-g1-overnight-evidence/speed8-stream.json.gz)、[16进程](2026-10-17-sse-g1-overnight-evidence/speed16-stream.json.gz)。
+
+## 公开上下文与尺度审计
+
+纯成交订单没有公开A，其近触价贡献确定为0且可观测；F63两种尺度的审计context和coverage同步使用这一公开资格，覆盖V/X及盘口缺失情形。评分values/coverage数组、57成员、270列、冻结参数和策略为空的默认行为均不改变。4项V/X×v1/v2回归通过，Windows相关64项通过、13项既有失败集合相同；Linux72项通过、11项既有失败集合相同。13层57成员、270列及既有计数逐位一致，联合退化再次通过270列。
+
+已通过的双端点股票可在严格等价证据下恢复：代码差异只允许规定的五行审计元数据写入，并核对输入、参数、列和股票集合、评分及真值入口SHA。每股保留原执行commit、旧身份、源收据SHA和等价证据链接，不把恢复操作记为重新计算。未形成通过收据的股票继续运行。
+
+[13层逐位证据](2026-10-17-sse-g1-overnight-evidence/f63-audit-equivalence.json.gz)、[联合退化](2026-10-17-sse-g1-overnight-evidence/f63-audit-degen.json.gz)、[Linux失败集合](2026-10-17-sse-g1-overnight-evidence/f63-context-linux-failure-comparison.json)、[Windows失败集合](2026-10-17-sse-g1-overnight-evidence/f63-context-windows-failure-comparison.json)。
