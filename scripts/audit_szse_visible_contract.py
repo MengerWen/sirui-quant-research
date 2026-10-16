@@ -91,7 +91,8 @@ def main():
     fields = ('original_orders', 'visible_orders', 'original_quantity', 'visible_quantity', 'removed_quantity',
               'original_cancel_quantity', 'visible_cancel_quantity', 'removed_cancel_quantity',
               'original_cancel_messages', 'visible_cancel_messages', 'terminal_incomplete',
-              'unknown_price_orders', 'unknown_type_orders')
+              'unknown_price_orders', 'unknown_type_orders', 'trade_quantity', 'source_live_quantity',
+              'cutoff_unpublished_quantity')
     result = dict(schema='szse-visible-order-contract-audit-v1', date=DAY, new_queries=0,
         scenario='b automatic; unclassified orders retain labels and use automatic sensitivity branch',
         sources=sources, script_sha256=sha(__file__),

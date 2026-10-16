@@ -68,6 +68,9 @@ def test_b_case_has_explicit_automatic_and_manual_visible_contracts():
     assert automatic.classifications.ambiguous.sum() == 1
     pd.testing.assert_frame_equal(automatic.trade, source[1])
     assert automatic.diagnostics['removed_quantity'] == automatic.diagnostics['removed_cancel_quantity'] == 100
+    for out in (automatic, manual):
+        d = out.diagnostics
+        assert d['visible_quantity'] == 2 * d['trade_quantity'] + d['visible_cancel_quantity'] + d['source_live_quantity']
 
 
 def test_multiple_price_auto_remainder_and_c_d_exceptions():
@@ -104,6 +107,7 @@ def test_cutoff_does_not_publish_unfinished_residual_or_accept_late_events():
     out = szse_visible_tables(*source, day=DAY)
     row = out.order.set_index('order_id').loc[10]
     assert row.qty == 100 and not row.visible_initial_complete and pd.isna(row.price)
+    assert out.diagnostics['cutoff_unpublished_quantity'] == 100
     source[1]['data_time'] = pd.Timestamp(DAY + ' 09:35:00')
     with pytest.raises(ValueError, match='exclusive cutoff'):
         szse_visible_tables(*source, day=DAY)

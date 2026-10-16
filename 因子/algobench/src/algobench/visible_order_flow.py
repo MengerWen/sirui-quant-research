@@ -253,6 +253,10 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
         original_cancel_messages=len(cancel), visible_cancel_messages=len(c),
         terminal_incomplete=int(evidence.terminal_incomplete.sum()),
         unknown_price_orders=int(visible.price.isna().sum()), unknown_type_orders=int(visible.ord_type.isna().sum()))
+    diagnostics['trade_quantity'] = int(trade.qty.sum())
+    diagnostics['source_live_quantity'] = sum(int(state.remaining) for state in book.orders.values())
+    diagnostics['cutoff_unpublished_quantity'] = int((evidence.original_quantity - evidence.initial_quantity)
+        .loc[evidence.terminal_incomplete].sum())
     open_ids = cancel.loc[pd.to_datetime(cancel.data_time).ge(day + ' 09:30:00'), 'order_id'].unique()
     diagnostics['cancel_order_counts_open5m'] = evidence.loc[evidence.index.isin(open_ids), 'label'].value_counts().to_dict()
     accounted = int((evidence.original_quantity - evidence.visible_quantity).sum())
@@ -260,6 +264,13 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
         raise ValueError('visible order quantity conservation failed')
     if diagnostics['original_cancel_quantity'] != diagnostics['visible_cancel_quantity'] + diagnostics['removed_cancel_quantity']:
         raise ValueError('visible cancellation conservation failed')
+    filled_legs = 2 * diagnostics['trade_quantity']
+    if diagnostics['original_quantity'] != filled_legs + diagnostics['original_cancel_quantity'] + diagnostics['source_live_quantity']:
+        raise ValueError('native book quantity conservation failed')
+    if diagnostics['visible_quantity'] != filled_legs + diagnostics['visible_cancel_quantity'] + diagnostics['source_live_quantity'] - diagnostics['cutoff_unpublished_quantity']:
+        raise ValueError('visible quantity does not equal executions, cancellations and published live remainder')
+    if diagnostics['removed_quantity'] != diagnostics['removed_cancel_quantity'] + diagnostics['cutoff_unpublished_quantity']:
+        raise ValueError('removed quantity has no automatic-cancel or cutoff explanation')
     for frame in (visible, c):
         frame.attrs['visible_contract'] = VISIBLE_CONTRACT
     return VisibleTables(visible, trade.copy(), c, evidence.reset_index(), diagnostics)
