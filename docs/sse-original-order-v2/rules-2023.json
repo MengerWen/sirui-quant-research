@@ -37,6 +37,9 @@
     "market_only_daily_band_continuous": true,
     "buy_unit": 100,
     "max_quantity": 1000000,
+    "main_max_quantity": 1000000,
+    "chinext_limit_max_quantity": 300000,
+    "chinext_market_max_quantity": 150000,
     "price_limit_ratio": {"main": "0.10", "main_risk_warning": "0.05", "chinext": "0.20"}
   },
   "sources": [
@@ -92,6 +95,11 @@
       "title": "上交所 C3 竞价交易网关接口规范",
       "url": "https://www.sse.com.cn/services/tradingtech/data/c/10800223/files/36886e5e6b7144478c7da9e181dd8c91.pdf",
       "scope": "strict 10000 yuan gateway ceiling and protection price meaning"
+    },
+    {
+      "title": "全面实行注册制丨主板投资入市手册（十五）：主板股票交易机制（三）",
+      "url": "https://investor.szse.cn/institute/rules/t20230706_601604.html",
+      "scope": "主板单笔100万股；创业板限价30万股、市价15万股"
     }
   ]
 }

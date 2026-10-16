@@ -53,10 +53,9 @@ def legal_price_scenarios(visible, *, day, code, metadata):
         endpoints = []
         for kind in feasible.types:
             quantity_lo, quantity_hi = feasible.quantity_by_type[kind]
-            maximum = (300000 if kind == 'L' else 150000) if code.startswith('3') else 1000000
             # Quantity is latent for an IOC. Only the existence of a legal
             # native quantity is required; neither endpoint changes visible Q.
-            if quantity_lo > min(quantity_hi, maximum):
+            if quantity_lo > quantity_hi:
                 continue
             if kind == 'L':
                 if feasible.limit_lower is None or feasible.limit_upper is None:

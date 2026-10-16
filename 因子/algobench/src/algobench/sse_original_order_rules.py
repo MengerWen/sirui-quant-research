@@ -10,7 +10,7 @@ import hashlib
 import json
 from pathlib import Path
 
-RULE_VERSION = "sse-original-order-rules-2023-v1"
+RULE_VERSION = "sse-original-order-rules-2023-v2"
 SSE_TYPES = ("L", "five_ioc", "five_to_limit", "opposite_best", "own_best")
 SZSE_TYPES = ("L", "five_ioc", "all_ioc", "fill_or_kill", "opposite_best", "own_best")
 SSE_MAX_SUBMISSION_PRICE_TICK = 999999
@@ -130,6 +130,17 @@ def price_bounds(context: RuleContext, side: str) -> tuple[int, int | None]:
     return lower, upper
 
 
+def maximum_order_quantity(context: RuleContext, kind: str) -> int:
+    """竞价申报上限；市价子类型共用所在板块的市价上限。"""
+    if kind not in (SSE_TYPES if context.market == "XSHG" else SZSE_TYPES):
+        raise ValueError("unsupported exchange order type")
+    if context.market == "XSHG" and context.board == "star":
+        return 100000 if kind == "L" else 50000
+    if context.market == "XSHE" and context.board == "chinext":
+        return 300000 if kind == "L" else 150000
+    return 1000000
+
+
 def feasible_set(observation: Observation, context: RuleContext,
                  next_opposite_price: int | None = None) -> FeasibleSet:
     o, c = observation, context
@@ -187,7 +198,7 @@ def feasible_set(observation: Observation, context: RuleContext,
         known_qty = observed
     quantity = {}
     for kind in sorted(types):
-        maximum = (100000 if kind == "L" else 50000) if c.market == "XSHG" and c.board == "star" else 1000000
+        maximum = maximum_order_quantity(c, kind)
         minimum = observed
         # A zero-trade unpublished order has an existence uncertainty; this
         # function only describes an identity whose existence was observed.
