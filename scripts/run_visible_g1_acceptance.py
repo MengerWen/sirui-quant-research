@@ -26,6 +26,53 @@ MODE = None
 EXECUTION = 'stream'
 
 
+def reuse_perturbation(source, proof_path, degen_path, current_identity):
+    """审计元数据等价已通过时，复用已完成的双端点检验。"""
+    old = read_receipt(source/'inputs.json.gz')
+    proof,degen = read_receipt(proof_path),read_receipt(degen_path)
+    if MODE != 'perturbation' or old['mode'] != MODE or proof['status'] != 'passed' or proof['stock_days'] != 13:
+        raise ValueError('复用要求13层已验证的扰动执行等价证据')
+    if (proof['member_count'],proof['column_count'],degen['status'],degen['member_count'],degen['column_count']) != (57,270,'passed',57,270):
+        raise ValueError('复用证据未覆盖57成员和270列')
+    if (old['algorithm_tree_sha256'],current_identity['algorithm_tree_sha256']) != (proof['reference_algorithm_tree'],proof['current_algorithm_tree']):
+        raise ValueError('复用代码身份与逐位证据不同')
+    changed = subprocess.check_output(['git','diff','--name-only',proof['reference_algorithm_tree'],proof['current_algorithm_tree']],text=True).splitlines()
+    if changed != ['formal_contexts.py']:
+        raise ValueError('跨版本复用只限已核验的上下文审计元数据同步')
+    bodies = [subprocess.check_output(['git','show',tree+':formal_contexts.py'],text=True,encoding='utf-8')
+              for tree in (proof['reference_algorithm_tree'],proof['current_algorithm_tree'])]
+    marker = '            coverage[pure, column[name]] = True\n'
+    audit_sync = ("        if scale_comparison is not None:\n"
+                  "            # 两种尺度共用公开A资格；缺少A时近触贡献确定为零。\n"
+                  "            for version in ('old','new'):\n"
+                  "                scale_comparison[version+'_context'][pure] = 0.0\n"
+                  "                scale_comparison[version+'_coverage'][pure] = True\n")
+    if bodies[0].count(marker) != 1 or bodies[1] != bodies[0].replace(marker,marker+audit_sync,1):
+        raise ValueError('复用代码差异涉及审计元数据以外的内容')
+    for key in ('mode','execution','universe','codes','columns','sources','packages','parameters_sha256','price_reference_sha256','runtime_cache_sha256','reference_sources'):
+        if old[key] != current_identity[key]:
+            raise ValueError('复用输入或范围不同：'+key)
+    for name in ('visible_g1_audit_common.py','visible_g1_truth_audit.py'):
+        if old['audit_sources'][name] != current_identity['audit_sources'][name]:
+            raise ValueError('复用评分或真值审计入口不同：'+name)
+    reused = 0
+    for code in current_identity['codes']:
+        path = source/f'{code}.json.gz'
+        if not path.exists():
+            continue
+        record = read_receipt(path)
+        if record['status'] != 'passed' or not record['comparison']['passed'] or not all(record['comparison']['checks'].values()):
+            raise ValueError('不能复用未通过的扰动股票：'+code)
+        if record['identity_sha256'] != old['identity_sha256']:
+            raise ValueError('复用股票身份不同：'+code)
+        record['reused_execution'] = dict(source=str(path),source_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+            identity_sha256=old['identity_sha256'],code_revision=old['code_revision'],equivalence=str(proof_path),degeneracy=str(degen_path))
+        record['identity_sha256'] = IDENTITY
+        save_receipt(OUTPUT/path.name,record)
+        reused += 1
+    return reused
+
+
 def compare(left, right):
     checks = {name: left[name] == right[name] for name in
               ('member_fingerprints', 'column_sha256', 'counts')}
@@ -74,6 +121,9 @@ def main():
     p.add_argument('--sample', type=Path, required=True)
     p.add_argument('--runtime-cache', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--reuse-perturbation',type=Path)
+    p.add_argument('--reuse-proof',type=Path)
+    p.add_argument('--reuse-degeneracy',type=Path)
     args = p.parse_args()
     if os.name != 'posix' or os.environ.get('USER') != 'wenjie':
         p.error('requires wenjie')
@@ -119,6 +169,11 @@ def main():
     stable = {k:v for k,v in identity.items() if k not in ('read_seconds','code_revision')}
     IDENTITY = hashlib.sha256(json.dumps(stable, sort_keys=True).encode()).hexdigest()
     save_receipt(OUTPUT/'inputs.json.gz', dict(identity_sha256=IDENTITY, **identity))
+    reused = 0
+    if args.reuse_perturbation is not None:
+        if args.reuse_proof is None or args.reuse_degeneracy is None:
+            p.error('跨版本恢复必须提供逐位和联合退化收据')
+        reused = reuse_perturbation(args.reuse_perturbation,args.reuse_proof,args.reuse_degeneracy,identity)
     pending = []
     for code in codes:
         path = OUTPUT/f'{code}.json.gz'
@@ -150,6 +205,7 @@ def main():
     complete = dict(status='passed', mode=MODE, identity=identity, identity_sha256=IDENTITY,
                     stock_days=len(codes), member_count=len(MEMBERS), column_count=len(B.COLUMNS),
                     strata=strata, differences=summaries, truth=truth, compute_seconds=time.perf_counter()-begin,
+                    reused_stock_days=reused,
                     wall_seconds=time.perf_counter()-start, cpu_seconds=sum(r['cpu_seconds'] for r in records),
                     new_queries=0, persisted_detail_rows=0)
     save_receipt(OUTPUT/'complete.json.gz', complete)
