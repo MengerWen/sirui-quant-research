@@ -30,6 +30,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 
 from .config import BenchConfig
+from .formal_feature_scope import feature_scope_for_transfer, restore_feature_scope_transfer
 from .formal_artifact_commit import (
     COMMIT_SCHEMA_VERSION,
     FACTOR_BLOCK_SCHEMA_VERSION,
@@ -1975,9 +1976,10 @@ class FormalPanelConsumer:
                     getattr(result, "pair_reduction_counts", {})
                 ),
                 "pair_reduction_telemetry": pair_reduction_telemetry,
-                "proxy_bank_telemetry": dict(
-                    getattr(result, "proxy_bank_telemetry", {})
-                ),
+                "proxy_bank_telemetry": feature_scope_for_transfer(
+                    getattr(result, "proxy_bank_telemetry", {}),
+                    scope=getattr(engine, "feature_scope", None),
+                    scope_sha256=getattr(engine, "feature_scope_sha256", None)),
                 "exactness_evidence": exactness_evidence,
                 "retained_bytes_by_cache": dict(
                     getattr(result, "retained_bytes_by_cache", {})
@@ -2935,7 +2937,9 @@ def run_formal_panel(
                 raw_proxy_telemetry = payload.get("proxy_bank_telemetry", {})
                 if isinstance(raw_proxy_telemetry, Mapping) and raw_proxy_telemetry:
                     stock_proxy_bank_telemetry.append(
-                        {"code": code, **dict(raw_proxy_telemetry)}
+                        {"code": code, **restore_feature_scope_transfer(raw_proxy_telemetry,
+                            scope=getattr(current_engine, "feature_scope", None),
+                            scope_sha256=getattr(current_engine, "feature_scope_sha256", None))}
                     )
                 raw_exactness = payload.get("exactness_evidence", {})
                 if isinstance(raw_exactness, Mapping) and raw_exactness:
@@ -3420,7 +3424,8 @@ def run_formal_panel(
     )
 
 
-def resolve_day_manifest(record: Mapping[str, object], *, object_publication=None, staging_root=None) -> Mapping[str, object]:
+def resolve_day_manifest(record: Mapping[str, object], *, object_publication=None, staging_root=None,
+                         share_feature_scopes=False) -> Mapping[str, object]:
     """Read a committed day manifest and verify its bound content identity."""
     if "manifest_reference" not in record:
         return record
@@ -3454,7 +3459,7 @@ def resolve_day_manifest(record: Mapping[str, object], *, object_publication=Non
     elif reference.get("compression") is not None:
         raise ValueError("unsupported day manifest compression")
     from .formal_day_manifest_codec import restore_day_manifest
-    manifest = restore_day_manifest(json.loads(payload), in_place=True)
+    manifest = restore_day_manifest(json.loads(payload), in_place=True, share_feature_scopes=share_feature_scopes)
     if manifest["date"] != record["date"]:
         raise ValueError("committed day manifest date differs from its reference")
     return manifest
@@ -4801,7 +4806,9 @@ def _finalize_formal_day(
             raw_proxy_telemetry = payload.get("proxy_bank_telemetry", {})
             if isinstance(raw_proxy_telemetry, Mapping) and raw_proxy_telemetry:
                 stock_proxy_bank_telemetry.append(
-                    {"code": code, **dict(raw_proxy_telemetry)}
+                    {"code": code, **restore_feature_scope_transfer(raw_proxy_telemetry,
+                        scope=getattr(current_engine, "feature_scope", None),
+                        scope_sha256=getattr(current_engine, "feature_scope_sha256", None))}
                 )
             raw_exactness = payload.get("exactness_evidence", {})
             if isinstance(raw_exactness, Mapping) and raw_exactness:

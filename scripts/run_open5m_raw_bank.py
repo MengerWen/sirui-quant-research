@@ -344,7 +344,7 @@ def run(args):
             raise ValueError("factor panels and day manifests have different coverage")
         publication = publication_options(args)
         for path, record in zip(run_result.shard_paths, run_result.manifests):
-            manifest = resolve_day_manifest(record, **publication)
+            manifest = resolve_day_manifest(record, share_feature_scopes=True, **publication)
             frame, digest = read_factor_panel(path, manifest, **publication)
             if not set(registry.factor_ids).issubset(frame.columns) or frame.duplicated(["date", "code"]).any():
                 raise ValueError("factor panel columns or stock-day identities are invalid")

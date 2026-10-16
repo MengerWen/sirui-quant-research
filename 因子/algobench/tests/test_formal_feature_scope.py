@@ -13,6 +13,30 @@ ROOT = OLD_REGISTRY.parent.parent
 MANIFEST = ROOT / "因子/algobench/configs/szse_model328_feature_manifest_v1.json"
 
 
+def test_stock_scope_transfer_preserves_full_definition_without_repeated_payload():
+    import pickle
+    from algobench.formal_exactness import identities_sha256
+    from algobench.formal_feature_scope import feature_scope_for_transfer, restore_feature_scope_transfer
+    scope = dependency_inventory(load_count_proxy_registry(OLD_REGISTRY), load_feature_manifest(MANIFEST))
+    digest = identities_sha256(scope)
+    original = dict(feature_scope=scope, accepted_orders=31)
+    compact = feature_scope_for_transfer(original, scope=scope, scope_sha256=digest)
+    assert len(pickle.dumps(compact)) < len(pickle.dumps(original)) / 100
+    restored = restore_feature_scope_transfer(pickle.loads(pickle.dumps(compact)), scope=scope, scope_sha256=digest)
+    assert identities_sha256(restored) == identities_sha256(original)
+    assert original["feature_scope"] is scope and "feature_scope_reference" not in original
+    for broken in ({**compact, "feature_scope_reference": "wrong"}, {**compact, "feature_scope": scope}):
+        with pytest.raises(ValueError, match="reference differs"):
+            restore_feature_scope_transfer(broken, scope=scope, scope_sha256=digest)
+    with pytest.raises(ValueError, match="reference differs"):
+        restore_feature_scope_transfer(compact, scope=None, scope_sha256=None)
+    with pytest.raises(ValueError, match="frozen engine"):
+        feature_scope_for_transfer(original, scope=dict(scope), scope_sha256=digest)
+    legacy = dict(accepted_orders=3)
+    assert feature_scope_for_transfer(legacy, scope=None, scope_sha256=None) == legacy
+    assert restore_feature_scope_transfer(legacy, scope=None, scope_sha256=None) == legacy
+
+
 def test_output_dependencies_preserve_shared_scientific_contract():
     registry = load_count_proxy_registry(OLD_REGISTRY)
     manifest = load_feature_manifest(MANIFEST)

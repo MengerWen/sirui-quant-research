@@ -75,8 +75,8 @@ def pack_day_manifest(value):
     return packed
 
 
-def restore_day_manifest(value, *, in_place=False):
-    """Restore complete content; owned parsed objects may reuse their containers."""
+def restore_day_manifest(value, *, in_place=False, share_feature_scopes=False):
+    """Restore full content; internal read-only consumers may share scope definitions."""
     if not isinstance(value, dict):
         return value
     pool = value.get(POOL_KEY)
@@ -129,6 +129,8 @@ def restore_day_manifest(value, *, in_place=False):
                 digest = node[SCOPE_REF]
                 if set(node) != {SCOPE_REF} or digest not in scope_bytes:
                     raise ValueError("day manifest feature scope reference differs")
+                if share_feature_scopes:
+                    return scopes[digest]
                 return json.loads(scope_bytes[digest])
             if in_place:
                 for name, item in node.items():

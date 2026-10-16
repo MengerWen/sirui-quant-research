@@ -5,6 +5,32 @@ from types import MappingProxyType
 from .formal_model328_manifest import content_hash, source_columns, validate_feature_manifest
 
 
+TRANSFER_REFERENCE = "feature_scope_reference"
+
+
+def feature_scope_for_transfer(telemetry, *, scope, scope_sha256):
+    """股票工作项引用冻结定义，日级父引擎拥有其规范正文。"""
+    result = dict(telemetry)
+    if TRANSFER_REFERENCE in result:
+        raise ValueError("stock telemetry already contains a feature scope reference")
+    if "feature_scope" in result:
+        if scope is None or result["feature_scope"] is not scope or not scope_sha256:
+            raise ValueError("stock telemetry feature scope differs from its frozen engine")
+        del result["feature_scope"]
+        result[TRANSFER_REFERENCE] = scope_sha256
+    return result
+
+
+def restore_feature_scope_transfer(telemetry, *, scope, scope_sha256):
+    result = dict(telemetry)
+    if TRANSFER_REFERENCE in result:
+        if (scope is None or not scope_sha256 or "feature_scope" in result
+                or result.pop(TRANSFER_REFERENCE) != scope_sha256):
+            raise ValueError("stock feature scope reference differs from the parent engine")
+        result["feature_scope"] = scope
+    return result
+
+
 def dependency_inventory(registry, manifest):
     selected = set(source_columns(manifest, "old"))
     rows = [dict(item) for item in registry.manifest if item["factor_id"] in selected]

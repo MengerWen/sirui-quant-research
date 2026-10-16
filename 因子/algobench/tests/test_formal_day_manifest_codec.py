@@ -42,6 +42,18 @@ def test_pooled_manifest_preserves_all_scientific_content_and_independent_public
 
 
 @pytest.mark.parametrize("in_place", [False, True])
+def test_internal_readonly_scope_sharing_preserves_complete_scientific_identity(in_place):
+    value = example()
+    packed = json.loads(json.dumps(pack_day_manifest(value)))
+    restored = restore_day_manifest(packed, in_place=in_place, share_feature_scopes=True)
+    assert identities_sha256(restored) == identities_sha256(value)
+    scopes = [row["feature_scope"] for row in restored["stock_proxy_bank_telemetry"]]
+    assert scopes[0] is scopes[1]
+    scope_digest = next(iter(pack_day_manifest(value)[POOL_KEY]["feature_scopes"]))
+    assert identities_sha256(scopes[0]) == scope_digest
+
+
+@pytest.mark.parametrize("in_place", [False, True])
 def test_owned_restore_preserves_full_content_and_independent_header_scope_instances(in_place):
     value = example()
     packed = json.loads(json.dumps(pack_day_manifest(value)))

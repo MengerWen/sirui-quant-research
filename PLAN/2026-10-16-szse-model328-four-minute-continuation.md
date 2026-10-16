@@ -59,6 +59,8 @@ F40 继续复用 `match_f40_sources/_match_f40_sources`、`F40Execution`、`cach
 
 主进程诊断复用标准 `cProfile`、完整 benchmark 和原 guard，不引入另一个计算入口。启动记录同时检查传统 `getprofile/gettrace` 回调和 CPython monitoring 工具注册表，并记录实际 CPU affinity；插桩运行继续完成科学验收和清理，但完整性能样本拒绝使用该成绩，guard 命令中的 `-m cProfile/profile/trace` 也独立拒绝。依据当前 Python 3.14.4 的 `_lsprof.c` 和现场启停对照，cProfile 使用 monitoring ID 2，不依赖 `sys.getprofile()`。依据：[Python monitoring](https://docs.python.org/3.14/library/sys.monitoring.html)、[CPython 3.14.4 profiler](https://github.com/python/cpython/blob/v3.14.4/Modules/_lsprof.c)。Windows 和 Linux 使用真实 cProfile 启停核对判定；历史运行原记录保留，通过绑定 guard 命令、原记录及 profile SHA 的补充凭证标记诊断资格。
 
+共享定义复用 `dependency_inventory/scoped_registry`、`PreregisterCatalog.from_path` 和已有清单内容池。实测 `optimized-r03` 的完整 `stock_proxy_bank_telemetry.feature_scope` 重复展开 308,849,184 字节；内容已由父子引擎各自读取的同一冻结清单确定。引擎构建时计算一次定义 SHA，股票 IPC 仅携带该 SHA，日级归约核对父引擎的定义身份后复原同一个完整对象；原 JSON 继续写内容池，公开读取默认恢复相互独立的完整定义。当前业务内部的只读回读可显式共享已校验内容池中的定义，避免逐股重复解析；日清单、公式、审计、科学比较及持久 SHA 验证保持完整。未知引用、同时提供正文与引用、父定义缺失或不符均失败，未限定特征作用域的旧入口继续原传递合同。
+
 1. 运行正常发布路径的 1 KiB 小探针，确认上传、完整回读、条件删除及缺失；保存时间、身份和退出状态。
 2. 在已发布 main 上重新生成预检，以新进程、新输出、新 scratch、新 hot、新 attempt 执行现有完整日 benchmark。记录 guard 原始命令、有效/原始墙钟、阶段 CPU、有效核数、吞吐、内存峰值、I/O 和清理成本。
 3. 以完整耗时大于 240 秒为失败反馈。复用旧 profile 缩小热点，在实测基础上提出可证伪假设；必要诊断不计作完整日成绩。

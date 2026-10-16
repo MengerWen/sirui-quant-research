@@ -2209,6 +2209,8 @@ class FormalFactorEngine:
             raise TypeError("scorer_registry must be ScorerRegistry")
         self.config = config or EngineConfig()
         self.catalog = catalog.for_window(self.config.window_spec)
+        self.feature_scope = self.catalog._document.get("feature_scope")
+        self.feature_scope_sha256 = identities_sha256(self.feature_scope) if self.feature_scope is not None else None
         self.scorer_registry = scorer_registry
         self.specifications = self.catalog.supported_specifications(scorer_registry)
         if not self.specifications:
