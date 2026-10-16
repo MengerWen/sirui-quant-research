@@ -83,6 +83,39 @@ def test_business_identity_rejects_numpy_allocation_policy_mismatch(monkeypatch,
                                   {}, [], {}, {"numpy_madvise_hugepage": policy}, "same")
 
 
+@pytest.mark.parametrize("entry", ["run_szse_model328_factor_recompute", "run_szse_model328_factor_benchmark"])
+@pytest.mark.parametrize("override", [None, "1"])
+def test_fresh_business_entry_configures_mimalloc_before_native_imports(entry, override):
+    scripts = Path(__file__).resolve().parents[3] / "scripts"
+    environment = dict(os.environ)
+    environment.pop("MIMALLOC_ALLOW_THP", None)
+    if override is not None:
+        environment["MIMALLOC_ALLOW_THP"] = override
+    code = (f"import sys; sys.path.insert(0, {str(scripts)!r}); import {entry}; "
+            "from algobench.formal_raw_bank_startup import native_allocation_environment; "
+            "import json; print(json.dumps(native_allocation_environment()))")
+    completed = subprocess.run([sys.executable, "-c", code], env=environment, text=True,
+                               capture_output=True, check=True, timeout=30)
+    observed = json.loads(completed.stdout)
+    assert observed["environment"]["MIMALLOC_ALLOW_THP"] == (override or "0")
+    if sys.platform == "linux" and override is None:
+        assert observed["process_thp_enabled"] == 0
+
+
+@pytest.mark.parametrize("policy", [True, "0", None])
+def test_business_identity_rejects_mimalloc_allocation_policy_mismatch(monkeypatch, policy):
+    import importlib.util
+    path = Path(__file__).resolve().parents[3] / "scripts/run_szse_model328_factor_recompute.py"
+    spec = importlib.util.spec_from_file_location("model328_native_memory_runner", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setenv("NUMPY_MADVISE_HUGEPAGE", "0")
+    monkeypatch.setenv("MIMALLOC_ALLOW_THP", "0")
+    with pytest.raises(ValueError, match="mimalloc allocation policy"):
+        module.build_run_identity(dict(status="accepted", l2_sql_calls=0, scoring_calls=0, revision="same"),
+                                  {}, [], {}, {"mimalloc_allow_thp": policy}, "same")
+
+
 def test_total_startup_rejects_a_preflight_from_another_revision():
     import importlib.util
     path = Path(__file__).resolve().parents[3] / "scripts/run_szse_model328_factor_recompute.py"

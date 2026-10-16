@@ -5,6 +5,29 @@ import sys
 
 import pytest
 
+
+@pytest.mark.parametrize("thp", [None, 0, 1])
+def test_native_allocation_environment_requires_observed_disabled_thp(monkeypatch, thp):
+    from types import SimpleNamespace
+    import algobench.formal_raw_bank_startup as startup
+    monkeypatch.setattr(startup, "sys", SimpleNamespace(platform="linux"))
+    original = Path.read_text
+    def read_status(path, *args, **kwargs):
+        if path == Path("/proc/self/status"):
+            return "Name:\tpython\n" + ("" if thp is None else f"THP_enabled:\t{thp}\n")
+        return original(path, *args, **kwargs)
+    monkeypatch.setattr(Path, "read_text", read_status)
+    monkeypatch.setenv("MIMALLOC_ALLOW_THP", "0")
+    observed = startup.native_allocation_environment()
+    assert observed["process_thp_enabled"] == thp
+    assert observed["environment"]["MIMALLOC_ALLOW_THP"] == "0"
+    assert observed["arrow_memory_pool"] in ("mimalloc", "jemalloc", "system")
+    if thp == 0:
+        assert startup.native_allocation_environment(require_no_thp=True) == observed
+    else:
+        with pytest.raises(ValueError, match="disabled process transparent huge pages"):
+            startup.native_allocation_environment(require_no_thp=True)
+
 from algobench.config import load_config
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_raw_bank_startup import resolve_scheduler_settings

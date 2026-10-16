@@ -10,10 +10,11 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 os.environ.setdefault("NUMPY_MADVISE_HUGEPAGE", "0")
+os.environ.setdefault("MIMALLOC_ALLOW_THP", "0")
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 from algobench.formal_factor_run_schedule import ReceiptStore, FactorController, SOURCES, ordered_dates, load_priority_dates, performance_required
 from algobench.formal_model328_manifest import content_hash, load_feature_manifest
-from algobench.formal_raw_bank_startup import object_publication_settings
+from algobench.formal_raw_bank_startup import object_publication_settings, native_allocation_environment
 from algobench.ml.artifacts import sha256_file
 
 
@@ -26,6 +27,9 @@ def build_run_identity(preflight, manifest, priority, benchmark, resources, revi
     hugepage = resources.get("numpy_madvise_hugepage", False)
     if type(hugepage) is not bool or os.environ.get("NUMPY_MADVISE_HUGEPAGE") != str(int(hugepage)):
         raise ValueError("model328 NumPy allocation policy differs from its resource configuration")
+    mimalloc_thp = resources.get("mimalloc_allow_thp", False)
+    if type(mimalloc_thp) is not bool or os.environ.get("MIMALLOC_ALLOW_THP") != str(int(mimalloc_thp)):
+        raise ValueError("model328 mimalloc allocation policy differs from its resource configuration")
     if preflight.get("content_sha256") != content_hash({k: v for k, v in preflight.items() if k != "content_sha256"}):
         raise ValueError("input preflight content hash differs")
     canonical = preflight["dates"]
@@ -63,6 +67,7 @@ def run(args):
     resources = json.loads(args.resource_config.read_text(encoding="utf-8"))
     priority = load_priority_dates(args.priority_dates_file)
     identity = build_run_identity(preflight, manifest, priority, benchmark, resources, revision, args.performance_policy)
+    native_allocation_environment(require_no_thp=not resources.get("mimalloc_allow_thp", False))
     from algobench.formal_factor_performance_contract import business_code_identity
     identity["business_code"] = business_code_identity(ROOT)
     publisher = object_publication_settings(args)

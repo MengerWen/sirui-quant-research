@@ -99,6 +99,22 @@ def python_runtime_identity(manifest=None):
     return result
 
 
+def native_allocation_environment(*, require_no_thp=False):
+    import os
+    import pyarrow as pa
+    thp = None
+    if sys.platform == "linux":
+        status = Path("/proc/self/status").read_text()
+        values = [line.split()[1] for line in status.splitlines() if line.startswith("THP_enabled:")]
+        if len(values) == 1:
+            thp = int(values[0])
+    if require_no_thp and sys.platform == "linux" and thp != 0:
+        raise ValueError("model328 requires disabled process transparent huge pages before native imports")
+    return dict(environment={name: os.environ.get(name) for name in
+        ("NUMPY_MADVISE_HUGEPAGE", "MIMALLOC_ALLOW_THP", "ARROW_DEFAULT_MEMORY_POOL")},
+        arrow_memory_pool=pa.default_memory_pool().backend_name, process_thp_enabled=thp)
+
+
 def resolve_scheduler_settings(cfg, args):
     ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
     return _raw_bank_settings_from_env(pair_batch_workers=getattr(args, "pair_batch_workers", 1),
@@ -218,6 +234,7 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
             "limits_universe": bool(args.diagnostic_stock),
             "eligible_for_performance_gate": not bool(args.diagnostic_stock or getattr(args, "profile_stock", None))},
         "python_runtime": python_runtime_identity(getattr(args, "python_runtime_manifest", None)),
+        "native_allocation_environment": native_allocation_environment(),
         "window_config": {**file_identity(specs_path),
             "factor_window_id": binding.factor_window_id, "evaluation_id": binding.evaluation_id,
             "label_family_id": binding.label_family_id},

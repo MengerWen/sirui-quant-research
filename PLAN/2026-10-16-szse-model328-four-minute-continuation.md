@@ -49,6 +49,10 @@ F40 继续复用 `match_f40_sources/_match_f40_sources`、`F40Execution`、`cach
 
 日桶发布复用 `merge_day_fragments` 的原组件编码、`read_derived_fragment`、`publish_file` 和 generation 提交，将组件函数改为可序列化的模块级入口；线程与进程执行器消费完全相同的任务，主进程仍独占最终 manifest 提交及成功后的原片段清理。`optimized-r01` 的 32 桶合计读取拼接 340.53 个任务秒、编码 165.87 个任务秒，实际合并发布 57.72 秒。先比较 4/8/16 个进程与线程的有界实测，检验 Python 容器及 IPC 读取是否受共享解释器限制；不把累计任务墙钟当 CPU 秒。工作项只投影组件实际读取的片段字段，完整 entry metadata 保留在父进程清单。Linux 复用股票阶段已启动的 forkserver，其他平台使用 spawn；每个工作进程原生线程为 1，发布仅在评分任务结束后开始。进程数、执行器、阶段吞吐及全部 Parquet 字节一致性记录在验收证据中，最终是否启用由实测决定。
 
+原生内存配置复用 `run_szse_model328_factor_recompute.build_run_identity` 的 NumPy 环境绑定和 `formal_raw_bank_startup` 的启动身份。服务器 PyArrow 25.0.0 默认使用 mimalloc，系统 THP 为 madvise；只关闭 NumPy 的大页不足以覆盖 Arrow。已验收整日 98,339,665 行重建出的 11,500 个片段为 1,704,964,320 字节，在同一 16 线程编码器、本地发布与完整回读下，默认设置为 22.709 秒、309.664 CPU 秒（内核态 272.415 秒）；`MIMALLOC_ALLOW_THP=0` 为 5.802 秒、44.473 CPU 秒（内核态 6.838 秒），32 个 Parquet 组件逐字节相同。关闭该设置后的 4/8/16 线程分别为 10.839/6.499/5.802 秒；16 个进程为 5.638 秒，完整业务先保留既有线程发布器。两种其他分配器的局部结果为 system 5.683 秒、jemalloc 5.376 秒，不据此更换正式分配器。CPU 从本 scope 的 cpu.stat 取差值，包含 forkserver 孙进程；旧诊断的进程 CPU 只按 guard 全树证据解释。上述均为复用派生输入的诊断，不是完整日成绩。
+
+正式入口在任何 pandas/Arrow 导入前设置 `MIMALLOC_ALLOW_THP=0`，将布尔资源配置与环境值绑定，启动时记录分配器、环境及 Linux `THP_enabled`，要求本进程实际关闭 THP；forkserver 和审计子进程继承。保持系统全局设置及原 NumPy 合同。依据：[Arrow 25 内存管理](https://arrow.apache.org/docs/cpp/memory.html)、[mimalloc 运行选项](https://github.com/microsoft/mimalloc#environment-options)，并已在当前二进制确认 `allow_thp` 选项及进程 `THP_enabled: 0`。完整业务以新输出重新测试，所有科学合同及清理成本照常验收。
+
 1. 运行正常发布路径的 1 KiB 小探针，确认上传、完整回读、条件删除及缺失；保存时间、身份和退出状态。
 2. 在已发布 main 上重新生成预检，以新进程、新输出、新 scratch、新 hot、新 attempt 执行现有完整日 benchmark。记录 guard 原始命令、有效/原始墙钟、阶段 CPU、有效核数、吞吐、内存峰值、I/O 和清理成本。
 3. 以完整耗时大于 240 秒为失败反馈。复用旧 profile 缩小热点，在实测基础上提出可证伪假设；必要诊断不计作完整日成绩。

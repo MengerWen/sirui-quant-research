@@ -3,6 +3,7 @@
   "cpu_cores": 16,
   "memory_gib": 100,
   "numpy_madvise_hugepage": false,
+  "mimalloc_allow_thp": false,
   "measured_range_priority_codes_by_date": {"2025-11-18": ["301638"]},
   "pair_batch_workers": 1,
   "scheduler": {

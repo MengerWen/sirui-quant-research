@@ -18,7 +18,7 @@ from algobench.formal_factor_run_schedule import ReceiptStore, SOURCES, business
 from algobench.formal_model328_manifest import load_feature_manifest, content_hash
 from algobench.formal_model328_sources import source_adapters, merge_day
 from algobench.formal_factor_resources import observe_scope_resources
-from algobench.formal_raw_bank_startup import object_publication_settings
+from algobench.formal_raw_bank_startup import object_publication_settings, native_allocation_environment
 from algobench.ml.artifacts import sha256_file
 
 
@@ -67,6 +67,8 @@ def run(args):
         attempt=args.attempt, role=args.role, fresh_process=True, process_pid=os.getpid(),
         cache_identity=cache_identity(), profile_instrumented=False, source_reuse=False, precomputed_inputs=False,
         numpy_allocation_environment={"NUMPY_MADVISE_HUGEPAGE": os.environ["NUMPY_MADVISE_HUGEPAGE"]},
+        native_allocation_environment=native_allocation_environment(
+            require_no_thp=not resources.get("mimalloc_allow_thp", False)),
         output_root=str(args.output_root), scratch_root=str(args.scratch_root), hot_root=str(args.hot_root))
     store.write_json("run_identity.json", identity)
     store.write_json("benchmark_startup.json", header)
