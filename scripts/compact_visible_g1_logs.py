@@ -11,6 +11,14 @@ from audit_visible_factor_dependencies import save_receipt
 
 ROOT = Path('/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-overnight-20261017')
 GUARDS = Path('/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard')
+REGISTERED_GUARD_NAMES = {
+    'baseline13': 'g1-overnight-baseline13',
+    'degeneracy270': 'g1-overnight-degeneracy270',
+    'optimized13-r1': 'g1-optimized13-r1',
+    'profile-r1': 'g1-overnight-profile-r1',
+    'response-opt-tests': 'g1-response-opt-tests',
+    'speed4': 'g1-overnight-speed4',
+}
 
 
 def digest(stream):
@@ -39,7 +47,7 @@ def main():
         if manifest_path.parent.resolve() != GUARDS.resolve() or manifest_path.suffix != '.json':
             raise ValueError('guard收据路径不在本账户登记目录')
         manifest = json.loads(manifest_path.read_text())
-        if manifest['name'] != 'sse-g1-'+log.stem:
+        if manifest['name'] != REGISTERED_GUARD_NAMES.get(log.stem,'sse-g1-'+log.stem):
             raise ValueError('日志与guard身份不同')
         if not manifest.get('end_ts') or manifest.get('exit_code') is None:
             continue
