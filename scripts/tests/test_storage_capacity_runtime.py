@@ -17,6 +17,13 @@ import algobench.prescreen_runtime as publication
 from test_storage_capacity import plan, refreshed
 
 
+@pytest.mark.parametrize("script", ["storage_capacity.py", "verify_storage_capacity_deployment.py"])
+def test_isolated_base_python_can_start_control_entrypoints(script):
+    result = subprocess.run([sys.executable, "-I", str(ROOT/"scripts"/script), "--help"],
+                            capture_output=True, timeout=15)
+    assert result.returncode == 0, result.stderr
+
+
 def test_missing_budget_refuses_before_any_remote_or_business_call(monkeypatch):
     monkeypatch.setattr(runtime, "installed_policy", lambda: {"account": "wangly"})
     monkeypatch.delenv("SIRUI_STORAGE_PLAN", raising=False)
