@@ -305,7 +305,8 @@ def run(args):
         "dates": dates, "runtime_parameters": str(args.runtime_parameters.resolve()), "runtime_content_sha256": runtime["bundle_content_sha256"],
         "registry_sha256": hashlib.sha256(registry_path.read_bytes()).hexdigest(), "full_factor_bank_benchmark": bool(args.date and not args.diagnostic_stock),
         "diagnostic_stock": args.diagnostic_stock, "profile_stock": getattr(args, "profile_stock", None),
-        "profile_instrumented": bool(args.diagnostic_stock or getattr(args, "profile_stock", None)),
+        "profile_instrumented": bool(args.diagnostic_stock or getattr(args, "profile_stock", None)
+                                     or sys.getprofile() is not None),
         "execution_variant": variant,
         "benchmark_parameters": runtime["structural_benchmark_only"], "formal_column_count": len(registry.formal_factor_ids),
         "diagnostic_column_count": len(registry.diagnostic_factor_ids),

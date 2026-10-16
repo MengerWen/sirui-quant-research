@@ -65,7 +65,9 @@ def run(args):
         store.root.mkdir(parents=True, exist_ok=False)
     header = dict(schema_version="szse-model328-benchmark-startup-v1", identity=identity, dates=[args.date],
         attempt=args.attempt, role=args.role, fresh_process=True, process_pid=os.getpid(),
-        cache_identity=cache_identity(), profile_instrumented=False, source_reuse=False, precomputed_inputs=False,
+        cache_identity=cache_identity(), profile_instrumented=sys.getprofile() is not None,
+        cpu_affinity=sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None,
+        source_reuse=False, precomputed_inputs=False,
         numpy_allocation_environment={"NUMPY_MADVISE_HUGEPAGE": os.environ["NUMPY_MADVISE_HUGEPAGE"]},
         native_allocation_environment=native_allocation_environment(
             require_no_thp=not resources.get("mimalloc_allow_thp", False)),
