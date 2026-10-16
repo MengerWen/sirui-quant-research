@@ -1,0 +1,9 @@
+Running as unit: guard-g1-candidate-tests-20261016-01be45e5.scope; invocation ID: 1c686d86e49446ff8b96f3b2f7c8ffea
+..............................................                           [100%]
+=============================== warnings summary ===============================
+::test_f19_accepts_proved_marketable_pure_replacement_before_local_best
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_pairing.py:2866: RuntimeWarning: invalid value encountered in cast
+    np.asarray(replacement_price_raw, dtype=np.int64)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+46 passed, 1 warning in 1.93s

@@ -1,0 +1,49 @@
+{
+  "schema": "sse-visible-g1-v4-delivery-v1",
+  "status": "stopped_degeneracy_entry_error",
+  "rows": 356,
+  "active_G1_definitions": 270,
+  "accepted_G1_implementations": 0,
+  "unmeasured_metrics_are_null": true,
+  "unchanged_sources": [
+    {
+      "path": "reports/2026-10/2026-10-16-sse-visible-g1-definitions.csv",
+      "git_blob": "1995987000836962618ffbb0d9987378a324f709"
+    },
+    {
+      "path": "reports/2026-10/2026-10-16-sse-visible-union-members.csv",
+      "git_blob": "0851eb560da5355bbfacc3ffcb974444e06d0697"
+    },
+    {
+      "path": "因子/algobench/src/algobench/sse_visible_definitions.py",
+      "git_blob": "b85039636583b92672dc989b47a7e3d8f71331d7"
+    },
+    {
+      "path": "因子/algobench/tests/test_formal_engine.py",
+      "git_blob": "d376673b59be6b9785581187dd935278a7f2819b"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "reports\\2026-10\\2026-10-16-sse-factor-decisions-v4.csv",
+      "bytes": 283093,
+      "sha256": "7c205be1baa41b48b38167d0c41db86b4346fd5aa996a7fe2274cf76dbc2417d"
+    },
+    {
+      "path": "reports\\2026-10\\2026-10-16-sse-visible-g1-v2.md",
+      "bytes": 5757,
+      "sha256": "69e78a95b8e112530633858d4d4fbe19cee4a253ac797b5c0a6b63dbe6f8f2f5"
+    },
+    {
+      "path": "reports\\2026-10\\2026-10-16-sse-visible-g1-v2-definitions.csv",
+      "bytes": 1519290,
+      "sha256": "f814c274930d15ecdf935060cae0503bf32119c8f3e757777c4e9a0812c5b855"
+    },
+    {
+      "path": "reports\\2026-10\\2026-10-16-sse-visible-g1-v2-branches.csv",
+      "bytes": 100144,
+      "sha256": "86a2e7f0e3ae286235dcf402976710a6c894903f4eda1b34df6717c5471fd40b"
+    }
+  ],
+  "source_revision": "28c7e45cbe568ae30831ac813863c521ee82a83e"
+}

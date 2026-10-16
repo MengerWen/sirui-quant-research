@@ -1,0 +1,54 @@
+{
+  "schema": "sse-visible-g1-stop-v1",
+  "status": "stopped_degeneracy_entry_error",
+  "business_revision": "28c7e45cbe568ae30831ac813863c521ee82a83e",
+  "business_exit_code": 1,
+  "trigger": "用户规定：退化检验失败先停下汇报",
+  "exception": "RuntimeError: stream pair scoring requires an online reduction for every scorer",
+  "failed_scorer": "soft_repost",
+  "source": "formal_engine.py:2631 sets memory source scoring mode to stream; formal_scorers.py:2496 rejects absent online reduction",
+  "score_comparison_completed": false,
+  "member_truth_audit_completed": false,
+  "perturbation_270_completed": false,
+  "full_day_difference_completed": false,
+  "full_day_timing_gate_measured": false,
+  "new_doris_queries": 0,
+  "primitive_preflight": {
+    "stock_days": 50,
+    "pure_orders": 257935,
+    "conflicts": 0,
+    "scope": "rule and Boolean primitives; not member-factor acceptance"
+  },
+  "linux_related_tests": {
+    "passed": 46,
+    "failures": 0
+  },
+  "windows_regression": {
+    "baseline_failures": 13,
+    "current_failures": 13,
+    "new_failures": []
+  },
+  "expected_active_G1_columns": 270,
+  "accepted_implemented_G1_columns": 0,
+  "active_business_processes_after_stop": [],
+  "wenjie_execution_head": "28c7e45cbe568ae30831ac813863c521ee82a83e",
+  "wangly_observed_head": "89228db0b10e90900808ce6388a7c35acbcb7d3a",
+  "wangly_action": "read_only_version_check",
+  "server_storage": {
+    "s3_task_prefix_bytes": 20959,
+    "canonical_guard_bytes": 26977,
+    "total_retained_logical_bytes": 47936,
+    "company_order_or_candidate_detail_files": 0
+  },
+  "evidence_sha256": {
+    "candidate-tests.guard.json": "bb0fa555cb1750ff5c4c99a8e03aa4c13ca4968e7fc9d3eb79a593405ce7c82f",
+    "candidate-tests.xml": "dbe457718670ba1b9fdc288f0c5ab153348e38baaf5da9cddd79c4a76dad4731",
+    "degeneracy.guard.json": "b0509b8468dce4ba75f6a98526d249d64b8533466dc4a7a4997a54363c0d2403",
+    "rule-tests.guard.json": "8e2d7bcfa997f560a327b557f2f4496c2e9dfdcbbf9bd4e856ab276307fb6261",
+    "rule-tests.xml": "20284ea25b89d011ff311e41bf5f4274532c056945df46a4e92efc7ab709bb1e",
+    "rule-truth.guard.json": "627db1a172593de189fdd0862ea33edf2019131c55c2f5aedeb2e520eee99dd2",
+    "rule-truth.json.gz": "520809ebc3eb75b91e3ad9c6fd2c7e7326027dbb9a7fb8be1a82658f9f866603",
+    "windows-engine-comparison.json": "589d3d64013e7ffd84f2603b9757f14bdfbba8004b0c706fcdfb74fa5ec8014b",
+    "windows-engine-tests.xml": "7faa7e2d0d8bf939f2302c95e24de25298618cdf380ffb0d1b13ce1d39c87268"
+  }
+}

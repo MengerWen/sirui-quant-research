@@ -1,0 +1,29 @@
+Running as unit: guard-g1-degeneracy-20261016-82404543.scope; invocation ID: cc26dd4c3d844ec7b4bdf98071cd5eda
+/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/visible_candidate_policy.py:93: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with datetime64[ns], please explicitly cast to a compatible dtype first.
+  result.loc[pure, 'data_time'] = result.loc[pure, 'order_id'].map(self.entry_times)
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/scripts/verify_visible_g1_degeneracy.py", line 149, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/verify_visible_g1_degeneracy.py", line 116, in main
+    changed = baseline_engine.run_stock_day(changed_events, date=DAY, code='000001', historical_baselines=baselines)
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py", line 2850, in run_stock_day
+    raw_output = workspace.scorer_output(
+        scorer_cache_plan,
+        scorer_key,
+        compute_scorer_output,
+    )
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_scoring_workspace.py", line 251, in scorer_output
+    return compute()
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py", line 2847, in compute_scorer_output
+    return registration.scorer(artifacts, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_scorers.py", line 533, in score_soft_repost
+    edges = _collect_local_best_pair_edges(
+        artifacts, params, include_price=True
+    )
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_scorers.py", line 2496, in _collect_local_best_pair_edges
+    raise RuntimeError(
+        "stream pair scoring requires an online reduction for every scorer"
+    )
+RuntimeError: stream pair scoring requires an online reduction for every scorer
