@@ -1,0 +1,20 @@
+{
+  "same_failure_names": true,
+  "passed": 116,
+  "failures": [
+    "test_daily_shard_contains_all_stocks_hashes_and_telemetry",
+    "test_daily_shard_with_formal_pending_catalog_writes_skip_telemetry",
+    "test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns",
+    "test_pair_scoring_store_shadow_and_stream_are_output_equivalent",
+    "test_pair_scoring_stream_does_not_reopen_candidate_parquet",
+    "test_pending_and_blocked_specs_are_not_scored_and_are_telemetried",
+    "test_q2_train_builds_only_activity_while_response_scorers_keep_impacts",
+    "test_stock_day_without_evidence_orders_keeps_the_daily_row",
+    "test_sufficient_stream_never_constructs_parquet_sink",
+    "test_train_pending_builds_observations_and_persisted_artifacts_not_aggregation",
+    "test_vendor_trade_side_never_changes_score_v1_outputs"
+  ],
+  "added_failures": [],
+  "removed_failures": [],
+  "source_commit": "a0e5bbed762b135531e1d0b345abd224a0008c6c"
+}
