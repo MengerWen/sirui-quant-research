@@ -47,7 +47,7 @@ class MemoryPairCandidateStore(PairCandidateStore):
 class MemoryPairCandidateSink:
     _pair_sink_kind = 'bounded_memory'
 
-    def __init__(self, maximum_bytes=512 * 1024**2):
+    def __init__(self, maximum_bytes=2 * 1024**3):
         self.maximum_bytes = maximum_bytes
         self.batches, self.byte_count = [], 0
 
