@@ -89,6 +89,13 @@ def compute_stock(code):
                 original_verified=True, wall_seconds=time.perf_counter()-started)
 
 
+def checked_stock(code):
+    try:
+        return compute_stock(code)
+    except Exception as error:
+        return dict(code=code, error_type=type(error).__name__, error=str(error))
+
+
 def main():
     global INPUTS, REFERENCE, COLUMNS, CONFIG, WINDOW, GATE
     parser = argparse.ArgumentParser(description=__doc__)
@@ -136,8 +143,18 @@ def main():
     GATE = load_frozen_gate_bundle(PARAMETERS, window_spec=WINDOW)
     compute_started = time.perf_counter()
     with ProcessPoolExecutor(max_workers=args.workers, mp_context=multiprocessing.get_context("fork")) as pool:
-        records = list(pool.map(compute_stock, codes))
+        records = list(pool.map(checked_stock, codes))
     compute_seconds = time.perf_counter()-compute_started
+    failures = [r for r in records if "error" in r]
+    if failures:
+        write(args.output, dict(schema="sse-visibility-Z-only-v1", passed=False, date=DAY,
+            records=records, failures=failures, metrics=[], new_queries=0,
+            input_receipt=dict(path=str(args.input_receipt), sha256=sha(args.input_receipt)),
+            raw_read_seconds=read_seconds, compute_seconds=compute_seconds,
+            wall_seconds=time.perf_counter()-started, script_sha256=sha(__file__),
+            code_revision=__import__("subprocess").check_output(["git", "rev-parse", "HEAD"], text=True).strip()))
+        print(json.dumps(dict(passed=False, failures=failures, completed=len(records)-len(failures))), flush=True)
+        return 2
     changed = REFERENCE.loc[:, list(COLUMNS)].copy()
     for record in records:
         changed.loc[record["code"]] = pd.Series(record["values"])
@@ -146,7 +163,7 @@ def main():
         summary = error_summary(REFERENCE[column], changed[column])
         position = summary.pop("maximum_position")
         summaries.append(dict(column=column, maximum_code=str(REFERENCE.index[position]) if position is not None else None, **summary))
-    output = dict(schema="sse-visibility-Z-only-v1", date=DAY, workers=args.workers,
+    output = dict(schema="sse-visibility-Z-only-v1", passed=True, date=DAY, workers=args.workers,
         input_receipt=dict(path=str(args.input_receipt), sha256=sha(args.input_receipt)),
         original_panel=panel, records=records, metrics=summaries, total_panel_rows=len(REFERENCE),
         new_queries=0, computed_stock_days=len(records), reused_stock_days=len(REFERENCE)-len(records),

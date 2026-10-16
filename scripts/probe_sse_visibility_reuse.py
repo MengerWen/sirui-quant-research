@@ -65,7 +65,7 @@ def compare_row(row, reference, columns):
         if len(row) != 1:
             raise ValueError("单股票日结果必须只有一行")
         row = row.iloc[0]
-    a = reference.loc[columns].to_numpy(dtype=float)
+    a = reference.loc[list(columns)].to_numpy(dtype=float)
     b = np.asarray([row[c] for c in columns], dtype=float)
     finite_a, finite_b = np.isfinite(a), np.isfinite(b)
     both = finite_a & finite_b

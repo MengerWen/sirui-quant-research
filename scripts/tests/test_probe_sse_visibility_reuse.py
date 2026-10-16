@@ -12,10 +12,11 @@ spec.loader.exec_module(probe)
 
 
 @pytest.mark.parametrize("as_frame", [False, True])
-def test_same_stock_row_and_missing_state(as_frame):
+@pytest.mark.parametrize("columns", [["first", "second"], ("first", "second")])
+def test_same_stock_row_and_missing_state(as_frame, columns):
     row = dict(first=1.118, second=np.nan)
     actual = pd.DataFrame([row]) if as_frame else row
-    result = probe.compare_row(actual, pd.Series(row), ["first", "second"])
+    result = probe.compare_row(actual, pd.Series(row), columns)
     assert result["all_equal"]
     assert result["missing_changes"] == 0
 
