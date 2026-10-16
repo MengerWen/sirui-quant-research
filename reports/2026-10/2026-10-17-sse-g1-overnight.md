@@ -54,3 +54,7 @@
 4进程16层v2计时完成。300005、000756、000725的引擎耗时分别为1.77、2.38、319.10秒。000725公开变换10.41秒、策略构造3.48秒、候选评分派生127.47秒、sink收尾60.68秒，评分器合计88.09秒。总计算342.81秒、CPU353.60秒、平均1.03核，单只极重股票造成串行尾部。guard端到端359.79秒、峰值13,972,533,248 B，未触发限额。沿用原16层权重，v2单日外推3986.29秒；8/16进程计时与后续验收继续执行。
 
 [在线归约逐位对照](2026-10-17-sse-g1-overnight-evidence/stream-equivalence.json)、[联合退化](2026-10-17-sse-g1-overnight-evidence/stream-degen.json.gz)、[Linux失败集合](2026-10-17-sse-g1-overnight-evidence/stream-linux-failure-comparison.json)、[16层计时](2026-10-17-sse-g1-overnight-evidence/speed4-stream.json.gz)、[资源收据](2026-10-17-sse-g1-overnight-evidence/speed4-stream.guard.json)。
+
+![13层耗时与订单、候选规模](2026-10-17-sse-g1-overnight-evidence/timing13.png)
+
+[13层数值](2026-10-17-sse-g1-overnight-evidence/timing13.csv)、[可编辑矢量图](2026-10-17-sse-g1-overnight-evidence/timing13.svg)。第9层至第10层的基准耗时从约6秒跃升至178秒，对应公开订单2,180至2,642笔，候选679至17,809条。在线归约消除了这处跳变。少数低活跃股票包含编译及执行启动成本，图中保留原测量，不作拟合。设计技能已按全局、项目和插件清单核对；科学图采用静态双对数对照、文字加形状区分系列，不引入交互或装饰素材。该选择适合报告导出，也符合用户整夜不在线时自主采用保守方案的要求。

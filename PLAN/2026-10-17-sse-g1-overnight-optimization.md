@@ -14,6 +14,7 @@
 - visible_candidate_policy：复用全部规则证明、候选资格及计数；优化时只改变执行，不改定义、冻结参数或默认深市路径。ef5ae7fe基准用科学模块身份核对，旧版逐位哈希与计数保留。
 - formal_pair_stream / formal_pair_reduction / formal_f40_stages：先以剖析确定实际热点，再优先复用在线归约、优化变体和独立分量入口；优化逐项提交，未满足逐位一致的实现放弃。
 - verify_visible_g1_degeneracy、visible_depth_match、audit_visible_factor_dependencies.reference_values/error_summary：复用合成270列联合比较、公开深度归约、原面板与防零误差尺度。
+- 性能图直接读取既有baseline13/optimized13-stream股票日收据及Z-stock-day-counts.csv；复用标准Matplotlib，不读取公司逐笔数据，也不增加评分路径。函数级归约阶段直接读取FormalStockDayResult.pair_reduction_telemetry，仅在剖析收据中保存既有signature/transform聚合计时。
 
 ## 阶段
 
