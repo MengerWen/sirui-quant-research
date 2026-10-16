@@ -69,6 +69,40 @@ def test_native_controls_reject_foreign_namespace_before_client_access(tmp_path)
         ObjectPublication(str(tmp_path), "company/bucket", native_control_reads="true")
 
 
+def test_native_control_reader_uses_publication_mapping_for_all_bound_inputs(tmp_path, monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    from algobench.prescreen_runtime import ObjectPublication, _ObjectControlReader
+    class StorageError(Exception):
+        def __init__(self, status):
+            self.status = status
+    class Objects:
+        def head(self, key):
+            if key.endswith("missing.json"):
+                raise StorageError(404)
+            if key.endswith("denied.json"):
+                raise StorageError(403)
+            return {"key": key}
+        def hash(self, identity):
+            return "sha:" + identity["key"]
+    monkeypatch.setitem(sys.modules, "cleanup_precheck_prediction_exports", SimpleNamespace(
+        read_document=lambda objects, identity: ({"key": identity["key"]}, "digest")))
+    monkeypatch.setitem(sys.modules, "cleanup_wangly_s3", SimpleNamespace(StorageError=StorageError))
+    publication = ObjectPublication(str(tmp_path), "sirui-wangly/wangly")
+    reader = _ObjectControlReader(publication, Objects())
+    for relative in ("outputs/sirui/published/szse-model328-factor-bank/day/receipt.json",
+                     "outputs/sirui/published/structural-calibration-grouped-v1/calibration/parameters.json"):
+        path = tmp_path / relative
+        assert reader.readback_sha256(path) == "sha:" + relative
+        assert reader.read_json(path, with_sha256=True) == ({"key": relative}, "digest")
+    assert reader.read_json(tmp_path / "missing.json", optional=True) is None
+    with pytest.raises(StorageError) as error:
+        reader.read_json(tmp_path / "denied.json", optional=True)
+    assert error.value.status == 403
+    with pytest.raises(ValueError):
+        reader.read_json(tmp_path.parent / "foreign.json")
+
+
 @pytest.mark.parametrize("limit", [-1, True, 5 * 1024**3 + 1, 1.5])
 def test_object_upload_rejects_invalid_single_put_limit(tmp_path, limit):
     from algobench.prescreen_runtime import ObjectPublication

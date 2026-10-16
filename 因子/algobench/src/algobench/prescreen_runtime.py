@@ -61,8 +61,7 @@ class ObjectPublication:
                 or self.prefix != "sirui-wangly/wangly"):
             raise ValueError("native object reads require the canonical wangly mount and bucket")
         from cleanup_precheck_prediction_exports import VersioningObjects
-        from release_model328_order_audits import CleanupPublication
-        return CleanupPublication(self.mount_root, self.prefix, VersioningObjects())
+        return _ObjectControlReader(self, VersioningObjects())
 
     def target(self, path):
         # 这里的路径标识对象键；命名空间校验不读取挂载缓存中的目录或符号链接。
@@ -155,6 +154,30 @@ class ObjectPublication:
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if result.returncode:
             raise RuntimeError(f"object publication upload failed: {target}")
+
+
+class _ObjectControlReader:
+    """按发布器的桶映射读取，清理器的删除命名空间仍由清理器负责。"""
+    def __init__(self, publication, objects):
+        self.publication, self.objects = publication, objects
+
+    def key(self, path):
+        return self.publication.target(path).split("/", 2)[2]
+
+    def readback_sha256(self, path):
+        return self.objects.hash(self.objects.head(self.key(path)))
+
+    def read_json(self, path, *, optional=False, with_sha256=False):
+        from cleanup_precheck_prediction_exports import read_document
+        from cleanup_wangly_s3 import StorageError
+        try:
+            identity = self.objects.head(self.key(path))
+        except StorageError as error:
+            if optional and error.status == 404:
+                return None
+            raise
+        document, digest = read_document(self.objects, identity)
+        return (document, digest) if with_sha256 else document
 
 
 @contextmanager
