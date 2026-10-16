@@ -5042,6 +5042,8 @@ def _finalize_formal_day(
         panel=panel,
         formal_columns=formal_columns,
         stock_telemetry=stock_proxy_bank_telemetry,
+        object_publication=object_publication,
+        staging_root=derived_scratch_root / "factor-block-publication" if object_publication else None,
     )
     availability = _availability_frame(day, available_codes)
     availability_sha256 = _atomic_write_parquet(availability, context["availability"],
@@ -5392,6 +5394,8 @@ def _write_count_proxy_factor_blocks(
     panel: pd.DataFrame,
     formal_columns: Sequence[str],
     stock_telemetry: Sequence[Mapping[str, object]],
+    object_publication=None,
+    staging_root: Path | None = None,
 ) -> Path | None:
     """Publish the count-proxy panel as immutable 64-factor blocks."""
 
@@ -5439,6 +5443,8 @@ def _write_count_proxy_factor_blocks(
         denominator_schema_hash=denominator_hash,
         context_schema_hash=context_hash,
         block_columns=64,
+        object_publication=object_publication,
+        staging_root=staging_root,
     )
 
 

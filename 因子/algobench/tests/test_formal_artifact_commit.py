@@ -11,7 +11,65 @@ from algobench.formal_artifact_commit import (
     begin_artifact_generation,
     list_uncommitted_generations,
     resolve_artifact_components,
+    write_factor_block_generation,
 )
+
+
+@pytest.mark.parametrize("fail_readback", [False, True])
+def test_factor_blocks_publish_verified_objects_without_mount_access(tmp_path, monkeypatch, fail_readback):
+    import hashlib
+    import io
+    import numpy as np
+    import pandas as pd
+    from algobench.prescreen_runtime import ObjectPublication
+
+    panel = pd.DataFrame(dict(date=["2025-11-18"] * 3, code=["000001", "000002", "000003"],
+        f1=[0., -0., np.nan], f2=[1., .125, -1.], f3=[np.nan, .75, 0.]))
+    arguments = dict(factor_columns=["f1", "f2", "f3"], registry_hash="registry",
+        window_hash="window", denominator_schema_hash="denominator", context_schema_hash="context", block_columns=2)
+    baseline = write_factor_block_generation(tmp_path / "local", panel, **arguments)
+    local_manifest = json.loads(baseline.read_bytes())
+    baseline_bytes = {name: path.read_bytes() for name, path in resolve_artifact_components(baseline.parent).items()}
+    mount, staging = tmp_path / "mount", tmp_path / "staging"
+    publisher = ObjectPublication(str(mount), "company/bucket")
+    root = mount / "factor-blocks"
+    manifest_key = publisher.target(root / "manifest.json")
+    previous = b'{"previous":"generation"}'
+    objects = {manifest_key: previous} if fail_readback else {}
+    monkeypatch.setattr(ObjectPublication, "upload", lambda self, source, target:
+        objects.__setitem__(self.target(target), source.read_bytes()))
+    monkeypatch.setattr(ObjectPublication, "readback_sha256", lambda self, target:
+        "0" * 64 if fail_readback else hashlib.sha256(objects[self.target(target)]).hexdigest())
+    monkeypatch.setattr(ObjectPublication, "read_json", lambda self, target:
+        json.loads(objects[self.target(target)]))
+    for name in ("resolve", "mkdir", "stat", "is_file"):
+        original = getattr(Path, name)
+        def local_only(path, *args, _original=original, **kwargs):
+            if path == mount or mount in path.parents:
+                raise AssertionError("factor blocks require object publication")
+            return _original(path, *args, **kwargs)
+        monkeypatch.setattr(Path, name, local_only)
+    if fail_readback:
+        with pytest.raises(ValueError, match="readback mismatch"):
+            write_factor_block_generation(root, panel, **arguments,
+                object_publication=publisher, staging_root=staging)
+        assert objects[manifest_key] == previous
+        assert len(list(staging.rglob("*.parquet"))) == 1
+        return
+    manifest = write_factor_block_generation(root, panel, **arguments,
+        object_publication=publisher, staging_root=staging)
+    committed = publisher.read_json(manifest)
+    assert committed["components"] == local_manifest["components"]
+    assert {k: v for k, v in committed["metadata"].items() if k != "component_file_sha256"} == local_manifest["metadata"]
+    components = resolve_artifact_components(root, object_publication=publisher)
+    for index, (name, path) in enumerate(components.items()):
+        raw = objects[publisher.target(path)]
+        assert raw == baseline_bytes[name]
+        assert committed["metadata"]["component_file_sha256"][name] == hashlib.sha256(raw).hexdigest()
+        pd.testing.assert_frame_equal(pd.read_parquet(io.BytesIO(raw)),
+            panel[["date", "code", *arguments["factor_columns"][index*2:index*2+2]]], check_exact=True)
+    assert not list(staging.rglob("*.parquet"))
+    assert not list(staging.rglob("*.json"))
 
 
 def _component(generation, name: str = "data.parquet") -> ArtifactComponent:

@@ -353,6 +353,8 @@ def write_factor_block_generation(
     denominator_schema_hash: str,
     context_schema_hash: str,
     block_columns: int = 64,
+    object_publication=None,
+    staging_root: str | Path | None = None,
 ) -> Path:
     """Atomically publish independently readable fixed-width factor blocks."""
 
@@ -365,9 +367,11 @@ def write_factor_block_generation(
     width = int(block_columns)
     if width <= 0:
         raise ValueError("block_columns must be positive")
-    generation = begin_artifact_generation(root)
+    generation = begin_artifact_generation(root, object_publication=object_publication,
+        staging_root=staging_root)
     components: list[ArtifactComponent] = []
     block_manifest: list[dict[str, object]] = []
+    verified = {}
     parquet_metadata = {
         b"artifact_schema_version": FACTOR_BLOCK_SCHEMA_VERSION.encode("utf-8"),
         b"registry_hash": str(registry_hash).encode("utf-8"),
@@ -380,20 +384,30 @@ def write_factor_block_generation(
         block_id = f"block_{block_number:03d}"
         block_factors = columns[start : start + width]
         relative_path = f"{block_id}.parquet"
-        path = generation.component_path(relative_path)
+        target = generation.component_path(relative_path)
+        path = generation.staging_root / relative_path if object_publication else target
+        if object_publication:
+            path.parent.mkdir(parents=True, exist_ok=True)
         frame = panel.loc[:, ["date", "code", *block_factors]]
         table = pa.Table.from_pandas(frame, preserve_index=False)
         table = table.replace_schema_metadata(
             {**(table.schema.metadata or {}), **parquet_metadata}
         )
         pq.write_table(table, path)
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        size = path.stat().st_size
+        if object_publication:
+            from .prescreen_runtime import publish_file
+            digest = publish_file(path, target, object_publication=object_publication,
+                remove_source=True, prepare_parent=False)
+            verified[block_id] = dict(sha256=digest, byte_size=size)
+        else:
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
         components.append(
             ArtifactComponent(
                 name=block_id,
                 relative_path=relative_path,
                 row_count=int(len(frame)),
-                byte_size=int(path.stat().st_size),
+                byte_size=int(size),
                 logical_fingerprint=digest,
             )
         )
@@ -405,7 +419,7 @@ def write_factor_block_generation(
                 "sha256": digest,
             }
         )
-    return generation.commit(
+    manifest = generation.commit(
         artifact_schema_version=FACTOR_BLOCK_SCHEMA_VERSION,
         components=components,
         metadata={
@@ -417,5 +431,11 @@ def write_factor_block_generation(
             "factor_count": len(columns),
             "block_count": len(components),
             "blocks": block_manifest,
+            **({"component_file_sha256": {name: row["sha256"] for name, row in verified.items()}}
+               if object_publication else {}),
         },
+        verified_components=verified if object_publication else None,
     )
+    if object_publication:
+        generation.staging_root.rmdir()
+    return manifest

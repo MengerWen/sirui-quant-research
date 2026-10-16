@@ -45,6 +45,8 @@
 
 F40 继续复用 `match_f40_sources/_match_f40_sources`、`F40Execution`、`cached_f40_matching`、`index_matching_cache` 及完整独立订单审计。当前正式单日新建结果、共享工作区内只计算一次匹配；匹配缓存仅供其他执行复用，已有日级恢复入口不消费尚未签收股票的缓存。本轮基线生成 13 份缓存引用，`post_compute_validation` 为 34.61 秒，部分重股票 scorer 出现约 50 秒等待。新增显式持久缓存设置，深市 328 资源默认关闭新建缓存；保持完整精确匹配、全部科学计数和 F40 审计桶。显式给出的旧缓存仍按原身份完整校验并保留引用；其他旧入口默认保存。资源配置、原入口绑定和结果说明记录该设置，先验收数值及科学证据，再判定完整日实际收益。
 
+因子块发布继续复用 `formal_artifact_commit.write_factor_block_generation`、`begin_artifact_generation`、`ArtifactGeneration.commit` 和 `publish_file`。完整样本 `optimized-r01` 的面板与因子块阶段为 12.82 秒；四个 64 列因子块仍直接经 S3FS 写入、回读和检查目录，其余面板已使用对象发布。为既有因子块入口补齐相同的对象参数与本地暂存，沿用原 Parquet 编码、块列序、元数据及完整上传回读 SHA，再用既有已验证组件合同提交 manifest。默认文件系统行为保持兼容；对象回读失败不能提交新 manifest，保留失败暂存。该扩展避免新增同类发布器，也不减少因子块或独立验收。
+
 1. 运行正常发布路径的 1 KiB 小探针，确认上传、完整回读、条件删除及缺失；保存时间、身份和退出状态。
 2. 在已发布 main 上重新生成预检，以新进程、新输出、新 scratch、新 hot、新 attempt 执行现有完整日 benchmark。记录 guard 原始命令、有效/原始墙钟、阶段 CPU、有效核数、吞吐、内存峰值、I/O 和清理成本。
 3. 以完整耗时大于 240 秒为失败反馈。复用旧 profile 缩小热点，在实测基础上提出可证伪假设；必要诊断不计作完整日成绩。
