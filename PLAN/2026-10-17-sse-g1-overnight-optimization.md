@@ -15,6 +15,7 @@
 - formal_pair_stream / formal_pair_reduction / formal_f40_stages：先以剖析确定实际热点，再优先复用在线归约、优化变体和独立分量入口；优化逐项提交，未满足逐位一致的实现放弃。
 - verify_visible_g1_degeneracy、visible_depth_match、audit_visible_factor_dependencies.reference_values/error_summary：复用合成270列联合比较、公开深度归约、原面板与防零误差尺度。
 - 性能图直接读取既有baseline13/optimized13-stream股票日收据及Z-stock-day-counts.csv；复用标准Matplotlib，不读取公司逐笔数据，也不增加评分路径。函数级归约阶段直接读取FormalStockDayResult.pair_reduction_telemetry，仅在剖析收据中保存既有signature/transform聚合计时。
+- formal_contexts.build_order_context_matrix的可见近触价贡献已按公开A资格写成零且可观测；F63的两种尺度审计须同步引用同一公开资格。只同步scale_comparison的context/coverage元数据，不改变values/coverage评分数组、公式、参数或策略为空的调用。回归覆盖V/X、v1/v2及盘口缺失；复用原build_scale_audit完整校验，保留默认F63及引擎失败集合对照。
 
 ## 阶段
 

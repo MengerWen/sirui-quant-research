@@ -509,6 +509,11 @@ def build_order_context_matrix(
         for name in ('x02_queue_crowded', 'x06_passive_neartouch'):
             values[pure, column[name]] = 0.0
             coverage[pure, column[name]] = True
+        if scale_comparison is not None:
+            # 两种尺度共用公开A资格；缺少A时近触贡献确定为零。
+            for version in ('old','new'):
+                scale_comparison[version+'_context'][pure] = 0.0
+                scale_comparison[version+'_coverage'][pure] = True
     np.clip(values, lower, 1.0, out=values)
     coverage_counts = coverage.sum(axis=0, dtype=np.int64)
     denominator = max(count, 1)
