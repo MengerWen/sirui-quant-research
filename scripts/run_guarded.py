@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 import json
@@ -26,6 +27,8 @@ from sirui_trading_window import (BEIJING, active_monotonic, calendar_expression
                                   event_log_paths, now_beijing, pause_intervals,
                                   seconds_until_allowed, is_trading_day, window_bounds)
 from _trading_window import timer_names, run_action, read_events, append_event
+from sirui_storage_budget import StorageBudgetError, publication_claim, installed_policy
+from _storage_capacity_runtime import prepare_storage
 
 
 GIB = 1024**3
@@ -68,6 +71,7 @@ DEFAULT_SCOPE_KILL_SECONDS = 10.0
 SYSTEMD_RELEASE_WAIT_SECONDS = 5.0
 
 _ACTIVE_STOP: Callable[[], None] | None = None
+_ACTIVE_STORAGE = None
 
 
 class GuardError(RuntimeError):
@@ -299,6 +303,8 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--manifest-out", type=Path, required=True)
     parser.add_argument("--poll-interval", type=_positive_float, default=0.5)
     parser.add_argument("--log", type=Path)
+    parser.add_argument("--storage-plan", type=Path)
+    parser.add_argument("--storage-read-only", action="store_true")
     parser.add_argument("--lock-name", type=_name, default="heavy_task")
     parser.add_argument("--allow-fallback", action="store_true")
     parser.add_argument("--fallback-kill-gib", type=_positive_float, default=90.0)
@@ -882,8 +888,15 @@ def _pump(
         target.write(chunk)
         target.flush()
         with log_lock:
-            log_handle.write(chunk)
-            log_handle.flush()
+            try:
+                with (publication_claim(log_handle.name, log_handle.tell()+len(chunk))
+                      if hasattr(log_handle, "name") else nullcontext()):
+                    log_handle.write(chunk)
+                    log_handle.flush()
+            except StorageBudgetError as error:
+                if _ACTIVE_STORAGE is not None:
+                    _ACTIVE_STORAGE.error = str(error)
+                return
         if on_progress is not None:
             on_progress("guard_log")
 
@@ -1113,8 +1126,9 @@ def _read_optional_int(path: Path) -> int | None:
 def _atomic_write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.parent / f".atomic-{uuid.uuid4().hex[:12]}.tmp"
-    temporary.write_text(text, encoding="utf-8")
-    os.replace(temporary, path)
+    with publication_claim(path, len(text.encode("utf-8"))*2):
+        temporary.write_text(text, encoding="utf-8")
+        os.replace(temporary, path)
 
 
 def _wait_managed_bounded(
@@ -1559,6 +1573,10 @@ def _run_systemd(
         backup = None
         try:
             scope = _scope_cgroup(unit, managed.process)
+            if _ACTIVE_STORAGE is not None:
+                _ACTIVE_STORAGE.scope = scope
+                if _ACTIVE_STORAGE.token:
+                    _ACTIVE_STORAGE.ledger.heartbeat(_ACTIVE_STORAGE.token, scope=str(scope))
             ready_deadline = active_monotonic() + 10.0
             while not ready_file.is_file():
                 if managed.process.poll() is not None:
@@ -1593,6 +1611,12 @@ def _run_systemd(
             previous_high_delta = 0
             consecutive_high_growth = 0
             while True:
+                if _ACTIVE_STORAGE is not None:
+                    try:
+                        _ACTIVE_STORAGE.check()
+                    except StorageBudgetError:
+                        termination_reason = "storage_capacity"
+                        break
                 if backup is not None:
                     backup.tick()
                 watchdog.set_frozen(_is_scope_frozen(scope))
@@ -1661,6 +1685,7 @@ def _run_systemd(
                 "memory_max_guard_cleanup",
                 "memory_high_sustained",
                 "no_progress_watchdog",
+                "storage_capacity",
             }:
                 cleanup = _cleanup_scope(
                     unit,
@@ -1683,7 +1708,7 @@ def _run_systemd(
                 )
                 is_kernel_oom = termination_reason == "cgroup_oom"
                 exit_code = (
-                    WATCHDOG_EXIT_CODE
+                    78 if termination_reason == "storage_capacity" else WATCHDOG_EXIT_CODE
                     if termination_reason == "no_progress_watchdog"
                     else 137
                 )
@@ -1899,6 +1924,8 @@ def _run_fallback(
     fallback_pauses = []
     try:
         while managed.process.poll() is None:
+            if _ACTIVE_STORAGE is not None:
+                _ACTIVE_STORAGE.check()
             should_freeze = _trading_remaining(args) > 0
             if should_freeze != frozen:
                 trading_log.parent.mkdir(parents=True, exist_ok=True)
@@ -2195,6 +2222,7 @@ def _restore_signal_handlers(previous: dict[int, Any]) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    global _ACTIVE_STORAGE
     parser = _build_parser()
     args = parser.parse_args(argv)
     _validate_watchdog_args(parser, args)
@@ -2247,6 +2275,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     output = Path(
         os.environ.get("SIRUI_OUTPUT_ROOT", REPO_ROOT / ".local-output" / "outputs")
     )
+    if installed_policy() is not None:
+        output = Path.home() / ".local/state/sirui/guard-evidence"
+        scratch = Path.home() / ".local/state/sirui/guard-runtime"
     lock_path = scratch / "locks" / f"{args.lock_name}.lock"
     try:
         guard_lock = _acquire_lock(lock_path)
@@ -2272,7 +2303,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.trading_window == "freeze":
                 _trading_helper_python(args)
             _wait_trading_start(args)
+            _ACTIVE_STORAGE = prepare_storage(args)
             systemd_available = _probe_systemd()
+            if _ACTIVE_STORAGE is not None and _ACTIVE_STORAGE.token and not systemd_available:
+                raise StorageBudgetError("容量保护写入任务要求可清理整个子进程树的 systemd scope")
             if not systemd_available and not args.allow_fallback:
                 print(
                     "systemd scope probe failed; refusing to run without --allow-fallback",
@@ -2295,23 +2329,28 @@ def main(argv: Sequence[str] | None = None) -> int:
             manifest["guard_error"] = f"received signal {exc.signum}"
             manifest["mode"] = mode
             manifest["termination_reason"] = "guard_signal"
-        except (OSError, ValueError, GuardError, subprocess.SubprocessError) as exc:
+        except (OSError, ValueError, GuardError, StorageBudgetError, subprocess.SubprocessError) as exc:
             guard_exit_code = 4
             manifest["exit_code"] = 4
             manifest["guard_error"] = str(exc)
             manifest["mode"] = mode
-            manifest["termination_reason"] = "guard_infrastructure_error"
+            manifest["termination_reason"] = "storage_capacity" if isinstance(exc, StorageBudgetError) else "guard_infrastructure_error"
         finally:
             _restore_signal_handlers(previous_handlers)
         manifest["end_ts"] = _utc_now()
         manifest["trading_window"] = _trading_manifest(args, manifest)
+        if _ACTIVE_STORAGE is not None:
+            manifest["storage_capacity"] = _ACTIVE_STORAGE.evidence()
         try:
             _publish_manifest(manifest_path, args.manifest_out, manifest)
-        except (OSError, GuardError) as exc:
+        except (OSError, GuardError, StorageBudgetError) as exc:
             print(f"failed to publish guard manifest: {exc}", file=sys.stderr)
             return 4
         return guard_exit_code
     finally:
+        if _ACTIVE_STORAGE is not None:
+            _ACTIVE_STORAGE.close()
+            _ACTIVE_STORAGE = None
         guard_lock.close()
 
 

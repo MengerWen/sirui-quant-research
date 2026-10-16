@@ -34,6 +34,29 @@ def certificate():
     return record
 
 
+def test_published_certificate_verification_checks_original_bytes_and_completion(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+    record = certificate()
+    progress = dict(complete=True, prepared=None, certificate_sha256=record["content_sha256"],
+        removed=[r["identity"]["key"] for r in record["targets"]], removed_bytes=record["max_delete_bytes"],
+        finished_utc="2026-10-16T00:00:00Z", s3_certificate=True, s3_completion=True)
+    release.durable_json(tmp_path / retention.RELEASE_NAME, record)
+    release.durable_json(tmp_path / "progress.json", progress)
+    release.durable_json(tmp_path / "ORDER_AUDIT_RELEASE_COMPLETE.json", release.completion_record(record, progress))
+    @contextmanager
+    def locked(*args): yield Path(record["bucket_root"]), tmp_path
+    monkeypatch.setattr(release, "release_lock", locked)
+    remote = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+    store = SimpleNamespace(publisher=SimpleNamespace(readback_sha256=lambda p: hashlib.sha256(remote[p.name]).hexdigest()))
+    assert len(release.verify_published_certificate(store, record["date"])["artifacts"]) == 2
+    remote[retention.RELEASE_NAME] += b" "
+    with pytest.raises(ValueError, match="原始字节"):
+        release.verify_published_certificate(store, record["date"])
+    release.durable_json(tmp_path / "ORDER_AUDIT_RELEASE_COMPLETE.json", {})
+    with pytest.raises(ValueError, match="完成凭证"):
+        release.verify_published_certificate(store, record["date"])
+
+
 def test_certificate_limits_targets_to_exact_order_buckets():
     record = certificate()
     retention.validate_release_record(record)

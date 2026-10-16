@@ -83,8 +83,12 @@ def test_uncertain_upload_is_charged_and_cannot_be_silently_retried(tmp_path):
     assert ledger.inspect()["allocated_bytes"] == 250
     with pytest.raises(StorageBudgetError, match="未确认"):
         ledger.begin_write(token, path, 250)
-    ledger.confirm_absent(path)
+    with pytest.raises(StorageBudgetError): ledger.confirm_absent(path)
+    with pytest.raises(StorageBudgetError): ledger.reconcile_absent(path, verify_absent=lambda p: True)
+    ledger.close(token)
+    ledger.reconcile_absent(path, verify_absent=lambda p: True)
     assert ledger.inspect()["allocated_bytes"] == 0
+    token = reserve(ledger)
     assert ledger.begin_write(token, path, 250)
 
 
@@ -114,6 +118,18 @@ def test_expired_heartbeat_keeps_reservation_after_guard_disappears(tmp_path, mo
     with pytest.raises(StorageBudgetError, match="有效空间租约"):
         ledger.begin_write(token, plan().roots[0] / "result", 1)
     with pytest.raises(StorageBudgetError): reserve(ledger, plan("other"))
+
+
+def test_orphan_reconciliation_requires_dead_identity_and_empty_recorded_scope(tmp_path):
+    ledger = refreshed(tmp_path / "db"); token = reserve(ledger)
+    with pytest.raises(StorageBudgetError):
+        ledger.reconcile_dead(token, owner_is_live=lambda *a: False, scope_is_empty=lambda p: True)
+    ledger.heartbeat(token, scope="/sys/fs/cgroup/task")
+    for live, empty in [(True, True), (False, False)]:
+        with pytest.raises(StorageBudgetError):
+            ledger.reconcile_dead(token, owner_is_live=lambda *a: live, scope_is_empty=lambda p: empty)
+    ledger.reconcile_dead(token, owner_is_live=lambda *a: False, scope_is_empty=lambda p: True)
+    assert ledger.inspect()["active_leases"] == 0
 
 
 def test_live_quota_or_system_pressure_blocks_further_publication(tmp_path):

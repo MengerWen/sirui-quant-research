@@ -11,6 +11,10 @@ from dataclasses import dataclass
 from contextlib import contextmanager
 from time import perf_counter
 from uuid import uuid4
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "lv2_snapshot_workspace/src"))
+from sirui_storage_budget import publication_claim, installed_policy, StorageBudgetError
 
 
 def sha256(path: Path) -> str:
@@ -22,13 +26,14 @@ def sha256(path: Path) -> str:
 
 
 def write_json(path: Path, value: object, *, allow_nan=True) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.tmp")
-    temporary.write_text(
-        json.dumps(value, ensure_ascii=False, indent=2, allow_nan=allow_nan) + "\n",
-        encoding="utf-8",
-    )
-    os.replace(temporary, path)
+    with publication_staging(path) as local:
+        local.parent.mkdir(parents=True, exist_ok=True)
+        temporary = local.with_name(f".{local.name}.tmp")
+        temporary.write_text(
+            json.dumps(value, ensure_ascii=False, indent=2, allow_nan=allow_nan) + "\n",
+            encoding="utf-8",
+        )
+        os.replace(temporary, local)
 
 
 def git_revision(repo) -> str:
@@ -125,18 +130,31 @@ class ObjectPublication:
         return (value, hashlib.sha256(result.stdout).hexdigest()) if with_sha256 else value
 
     def upload(self, source, target):
+        policy = installed_policy()
+        if (policy is not None and (self.prefix.split("/")[-1] in {"wenjie", "wangly"}
+                or self.mount_root == f'/home/{policy["account"]}/hdd-store')
+                and (self.mount_root != f'/home/{policy["account"]}/hdd-store'
+                or self.prefix != policy["publication_prefix"])):
+            raise StorageBudgetError("对象发布账户或挂载与已安装容量策略不同")
         attributes = f"uid={os.getuid()};gid={os.getgid()};mode={stat.S_IFREG | 0o600}"
-        result = subprocess.run([self.executable, "cp", "--quiet", "--attr", attributes,
-            str(Path(source).absolute()), self.target(target)],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if result.returncode:
-            raise RuntimeError(f"object publication upload failed: {target}")
+        with publication_claim(target, Path(source).stat().st_size):
+            result = subprocess.run([self.executable, "cp", "--quiet", "--attr", attributes,
+                str(Path(source).absolute()), self.target(target)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if result.returncode:
+                raise RuntimeError(f"object publication upload failed: {target}")
 
 
 @contextmanager
 def publication_staging(target, *, object_publication=None, staging_root=None):
     """为既有文件编码器提供本地暂存；完整持久回读后才释放。"""
     target = Path(target)
+    policy = installed_policy()
+    if policy is not None and object_publication is None:
+        mount = Path("/home") / policy["account"] / "hdd-store"
+        if Path(os.path.abspath(target)).is_relative_to(mount):
+            object_publication = ObjectPublication(str(mount), policy["publication_prefix"])
+            staging_root = staging_root or os.environ.get("SIRUI_STORAGE_STAGING")
     if object_publication is None:
         yield target
         return
@@ -169,7 +187,8 @@ def publish_file(source: Path, target: Path, *, expected_sha256=None, remove_sou
     if prepare_parent:
         target.parent.mkdir(parents=True, exist_ok=True)
     if object_publication is None:
-        shutil.copyfile(source, target)
+        with publication_claim(resolved_target, source.stat().st_size):
+            shutil.copyfile(source, target)
     else:
         object_publication.upload(source, target)
     copied = perf_counter()

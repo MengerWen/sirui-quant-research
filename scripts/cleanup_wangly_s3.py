@@ -75,13 +75,18 @@ class StorageError(RuntimeError):
 
 
 class Objects:
-    def __init__(self, *, timeout=30):
-        alias = json.loads((Path.home() / ".mc/config.json").read_text(encoding="utf-8"))["aliases"]["sirui-wangly"]
-        self.endpoint = alias["url"].rstrip("/")
+    bucket = BUCKET
+
+    def __init__(self, *, timeout=30, alias="sirui-wangly", bucket=BUCKET):
+        if bucket not in {"wangly", "wenjie"}:
+            raise ValueError("对象客户端仅支持已登记账户桶")
+        settings = json.loads((Path.home() / ".mc/config.json").read_text(encoding="utf-8"))["aliases"][alias]
+        self.bucket = bucket
+        self.endpoint = settings["url"].rstrip("/")
         parsed = urllib.parse.urlsplit(self.endpoint)
         if parsed.scheme not in ("http", "https") or parsed.username or parsed.password or parsed.path:
             raise ValueError("对象别名需要没有用户信息或路径的 HTTP 端点")
-        self.access, self.secret, self.timeout = alias["accessKey"], alias["secretKey"], timeout
+        self.access, self.secret, self.timeout = settings["accessKey"], settings["secretKey"], timeout
 
     def request(self, method, path, *, params=None, headers=None, data=None):
         now = datetime.now(timezone.utc)
@@ -124,7 +129,7 @@ class Objects:
         with self.request("GET", "/minio/admin/v3/accountinfo", params={"prefix-usage": "true"}) as response:
             value = json.load(response)
         return next(row for row in value.get("Buckets", value.get("buckets", []))
-                    if row.get("name", row.get("Name")) == BUCKET)
+                    if row.get("name", row.get("Name")) == self.bucket)
 
     def page(self, prefix, *, token=None, delimiter=None, limit=1000, start_after=None):
         if prefix:
@@ -144,7 +149,7 @@ class Objects:
         if delimiter:
             params["delimiter"] = delimiter
         try:
-            with self.request("GET", "/" + BUCKET, params=params) as response:
+            with self.request("GET", "/" + self.bucket, params=params) as response:
                 root = ET.fromstring(response.read())
         except (OSError, TimeoutError) as error:
             raise StorageError(0, type(error).__name__) from None
@@ -168,7 +173,7 @@ class Objects:
 
     def head(self, key):
         object_key(key)
-        with self.request("HEAD", "/" + BUCKET + "/" + key) as response:
+        with self.request("HEAD", "/" + self.bucket + "/" + key) as response:
             h = response.headers
             return dict(key=key, bytes=int(h["Content-Length"]), etag=h["ETag"],
                         modified=h.get("Last-Modified"), uid=h.get("x-amz-meta-uid"),
@@ -187,7 +192,7 @@ class Objects:
         if self.head(identity["key"]) != identity:
             raise ValueError("哈希前对象身份改变")
         h, size = hashlib.sha256(), 0
-        with self.request("GET", "/" + BUCKET + "/" + identity["key"],
+        with self.request("GET", "/" + self.bucket + "/" + identity["key"],
                           headers={"If-Match": identity["etag"]}) as response:
             for block in iter(lambda: response.read(1024 * 1024), b""):
                 size += len(block)
@@ -201,11 +206,13 @@ class Objects:
     def delete(self, identity):
         if self.head(identity["key"]) != identity:
             raise ValueError("删除前对象身份改变")
-        with self.request("DELETE", "/" + BUCKET + "/" + identity["key"],
+        with self.request("DELETE", "/" + self.bucket + "/" + identity["key"],
                           headers={"If-Match": identity["etag"]}) as response:
             response.read()
         if not self.absent(identity["key"]):
             raise ValueError("删除后对象仍存在")
+        from sirui_storage_budget import confirm_deleted
+        confirm_deleted(Path("/home") / self.bucket / "hdd-store" / identity["key"])
 
 
 def inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_size=1000):

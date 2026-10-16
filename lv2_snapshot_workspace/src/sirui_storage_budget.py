@@ -98,7 +98,7 @@ class CapacityLedger:
         for p in (self.path.parent, self.path):
             if p.exists() or p.is_symlink():
                 st = p.lstat()
-                if stat.S_ISLNK(st.st_mode) or (hasattr(os, "getuid") and st.st_uid != os.getuid()):
+                if stat.S_ISLNK(st.st_mode) or (os.name == "posix" and st.st_uid != os.getuid()):
                     raise StorageBudgetError("共享账本归属或链接类型不符")
         with self._transaction() as db:
             statements = """
@@ -268,7 +268,32 @@ class CapacityLedger:
     def confirm_absent(self, path):
         """仅由已经实际确认对象缺失的条件删除入口调用。"""
         with self._transaction() as db:
+            row = db.execute("SELECT pending FROM allocations WHERE path=?", (str(_object_path(path)),)).fetchone()
+            if row is not None and row["pending"]:
+                raise StorageBudgetError("未确认的上传须在运行结束后单独核对缺失")
             db.execute("DELETE FROM allocations WHERE path=?", (str(_object_path(path)),))
+
+    def reconcile_absent(self, path, *, verify_absent):
+        path = str(_object_path(path))
+        with self._transaction() as db:
+            row = db.execute("""SELECT l.status FROM allocations a JOIN leases l ON l.token=a.token
+                WHERE a.path=?""", (path,)).fetchone()
+            if row is None:
+                return
+            if row["status"] != "closed" or not verify_absent(path):
+                raise StorageBudgetError("只能归还已经结束且远端确认缺失的写入")
+            db.execute("DELETE FROM allocations WHERE path=?", (path,))
+
+    def reconcile_dead(self, token, *, owner_is_live, scope_is_empty):
+        with self._transaction() as db:
+            row = db.execute("SELECT * FROM leases WHERE token=?", (token,)).fetchone()
+            if row is None:
+                raise StorageBudgetError("租约不存在")
+            if row["status"] == "closed":
+                return
+            if owner_is_live(row["pid"], row["process_start"]) or not row["scope"] or not scope_is_empty(row["scope"]):
+                raise StorageBudgetError("租约属主或 scope 退出尚未确认")
+            db.execute("UPDATE leases SET status='closed' WHERE token=?", (token,))
 
     def close(self, token):
         with self._transaction() as db:
@@ -290,7 +315,7 @@ def installed_policy():
         return None
     path = Path(account.pw_dir) / ".config/sirui/storage-policy.json"
     if not path.exists():
-        return None
+        raise StorageBudgetError("公司账户容量策略尚未安装，拒绝未保护写入")
     st = path.lstat()
     if stat.S_ISLNK(st.st_mode) or st.st_uid != os.getuid() or st.st_mode & 0o022:
         raise StorageBudgetError("账户容量策略权限不符")
@@ -314,8 +339,8 @@ def publication_claim(path, size):
     if policy is None:
         yield
         return
-    mount = Path("/home") / policy["account"] / "hdd-store"
-    path = _absolute(path)
+    mount = PurePosixPath("/home") / policy["account"] / "hdd-store"
+    path = PurePosixPath(str(path))
     if not path.is_relative_to(mount):
         yield
         return

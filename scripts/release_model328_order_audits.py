@@ -204,14 +204,19 @@ def publish_control(record, publisher, local, target):
         raise ValueError("S3 释放凭证回读不一致")
 
 
-def publish_completion(record, progress, publisher, state_root):
+def completion_record(record, progress):
     validate_completion(record, progress)
-    target = Path(record["bucket_root"]) / "ORDER_AUDIT_RELEASE_COMPLETE.json"
     summary = dict(schema="accepted-order-audit-release-completion-v1", date=record["date"], complete=True,
         certificate_sha256=record["content_sha256"], objects=len(progress["removed"]),
         bytes=record["max_delete_bytes"], removed_keys_sha256=content_hash(progress["removed"]),
         finished_utc=progress["finished_utc"])
     summary["content_sha256"] = content_hash(summary)
+    return summary
+
+
+def publish_completion(record, progress, publisher, state_root):
+    summary = completion_record(record, progress)
+    target = Path(record["bucket_root"]) / "ORDER_AUDIT_RELEASE_COMPLETE.json"
     local = Path(state_root) / target.name
     durable_json(local, summary)
     publish_control(summary, publisher, local, target)
@@ -287,6 +292,28 @@ def publish_completed_certificate(store, day):
         progress["s3_completion"] = True
         durable_json(progress_path, progress)
         return dict(date=day, status="certificate_published", certificate_sha256=record["content_sha256"])
+
+
+def verify_published_certificate(store, day):
+    """独立回读两份原始侧车字节及本地完成断点，不触发发布或删除。"""
+    with release_lock(store, day) as (bucket, state_root):
+        record = json.loads((state_root / RELEASE_NAME).read_bytes())
+        validate_release_record(record)
+        progress = json.loads((state_root / "progress.json").read_bytes())
+        validate_completion(record, progress)
+        if progress.get("s3_certificate") is not True or progress.get("s3_completion") is not True:
+            raise ValueError("本地尚未记录两份 S3 凭证发布完成")
+        if json.loads((state_root / "ORDER_AUDIT_RELEASE_COMPLETE.json").read_bytes()) != completion_record(record, progress):
+            raise ValueError("本地完成凭证与原始释放断点不一致")
+        checks = []
+        for name in (RELEASE_NAME, "ORDER_AUDIT_RELEASE_COMPLETE.json"):
+            local = state_root / name
+            expected = hashlib.sha256(local.read_bytes()).hexdigest()
+            actual = store.publisher.readback_sha256(bucket / name)
+            if actual != expected:
+                raise ValueError("S3 侧车原始字节与持久本地凭证不符")
+            checks.append(dict(name=name, sha256=actual, bytes=local.stat().st_size))
+        return dict(date=day, status="published_bytes_verified", artifacts=checks)
 
 
 def probe_write(store):
@@ -459,6 +486,7 @@ def main():
     operations = parser.add_mutually_exclusive_group()
     operations.add_argument("--verify-only", action="store_true")
     operations.add_argument("--publish-certificates-only", action="store_true")
+    operations.add_argument("--verify-published-certificates", action="store_true")
     operations.add_argument("--probe-write", action="store_true")
     args = parser.parse_args()
     publisher = CleanupPublication(str(MOUNT), "sirui-wangly/wangly", VersioningObjects())
@@ -487,6 +515,10 @@ def main():
     if args.publish_certificates_only:
         for day in dates:
             print(json.dumps(publish_completed_certificate(store, day)), flush=True)
+        return
+    if args.verify_published_certificates:
+        for day in dates:
+            print(json.dumps(verify_published_certificate(store, day)), flush=True)
         return
     for result in release_dates(store, dates, day_workers=args.day_workers,
                                 allow_local_certificate=args.allow_local_certificate):
