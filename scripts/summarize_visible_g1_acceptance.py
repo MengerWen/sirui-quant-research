@@ -116,6 +116,12 @@ def main():
         missing_original_factor_reference=sorted(activity_codes & known_price_codes-set(reference.index)),
         prior_input_reference_exclusion=['302132'])
     records = [read_receipt(args.v2/f'{code}.json.gz') for code in codes]
+    phase_statistics = {}
+    for phase in ('visible_transform','policy_construction','event_conversion','baseline_load','engine','depth'):
+        values = np.array([record['phases'][phase] for record in records],float)
+        phase_statistics[phase] = dict(median=float(np.median(values)),p99=float(np.quantile(values,.99)),
+            maximum=float(values.max()),maximum_code=codes[int(np.argmax(values))],sum=float(values.sum()),
+            unit='stock_phase_wall_seconds; sums include concurrent stocks and are not CPU seconds')
     by_code = {record['code']:record for record in records}
     sample_v1 = [read_receipt(args.v1/f'{code}.json.gz') for code in sample_codes]
     sample_v2 = [by_code[code] for code in sample_codes]
@@ -261,7 +267,7 @@ def main():
         perturbation_stock_days=50,truth=full['truth'],visible_totals=dict(visible_totals),visible_label_counts=dict(label_counts),
         recovery=recovery,attribution=attribution,timing_estimates_seconds=estimates,panels=panels,
         v2_identity=full['identity'],v1_identity=first['identity'],reference_sources=reference_sources,universe=universe,
-        code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+        phase_statistics=phase_statistics,code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
         recovery_interpretation='v1与v2混合纯成交参与及有A订单二值/连续marketability两项变化；纯成交正分股票日汇总另见members59.csv',
         new_queries=0,persisted_detail_rows=0)
     save_receipt(args.output/'delivery-summary.json.gz',result)
