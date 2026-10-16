@@ -1,0 +1,44 @@
+[
+  {
+    "workers": 4,
+    "stocks": 16,
+    "values_bitwise_equal": true,
+    "compute_seconds": 342.8081158120185,
+    "cpu_seconds": 353.60135212399996,
+    "average_compute_cores": 1.0314847747592417,
+    "stocks_per_second": 0.046673340746616755,
+    "v2_day_estimate_seconds": 3986.2881878560293,
+    "heavy_engine_seconds": 319.0967937950045,
+    "heavy_policy_seconds": 3.4783931681886315,
+    "guard_wall_seconds": 359.7882448453456,
+    "peak_bytes": 13972533248
+  },
+  {
+    "workers": 8,
+    "stocks": 16,
+    "values_bitwise_equal": true,
+    "compute_seconds": 288.5090636247769,
+    "cpu_seconds": 300.65265347300004,
+    "average_compute_cores": 1.042090843509917,
+    "stocks_per_second": 0.055457529822386956,
+    "v2_day_estimate_seconds": 3387.4555524033494,
+    "heavy_engine_seconds": 269.2977177519351,
+    "heavy_policy_seconds": 3.697209658101201,
+    "guard_wall_seconds": 295.9210867965594,
+    "peak_bytes": 14670868480
+  },
+  {
+    "workers": 16,
+    "stocks": 16,
+    "values_bitwise_equal": true,
+    "compute_seconds": 266.58052745182067,
+    "cpu_seconds": 284.964444343,
+    "average_compute_cores": 1.0689619645774837,
+    "stocks_per_second": 0.06001938758595822,
+    "v2_day_estimate_seconds": 3210.226631204423,
+    "heavy_engine_seconds": 249.68521961197257,
+    "heavy_policy_seconds": 3.4620507173240185,
+    "guard_wall_seconds": 273.574191769585,
+    "peak_bytes": 15987879936
+  }
+]
