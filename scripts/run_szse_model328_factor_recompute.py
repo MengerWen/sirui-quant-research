@@ -75,6 +75,9 @@ def run(args):
         raise ValueError("model328 resume requires an existing run identity")
     elif args.output_root.exists() and any(args.output_root.iterdir()):
         raise ValueError("new model328 run requires a new result directory")
+    if publisher:
+        # 文件读取方需要本账户的显式目录，先于直接上传产生隐式目录。
+        store.root.mkdir(parents=True, exist_ok=True)
     from algobench.formal_model328_sources import source_adapters, merge_day
     adapters = source_adapters(args, identity, manifest)
     if set(adapters) != set(SOURCES):

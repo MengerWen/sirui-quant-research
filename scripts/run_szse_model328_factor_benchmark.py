@@ -60,6 +60,9 @@ def run(args):
     identity["business_code"] = business_code_identity(ROOT)
     if args.date not in identity["canonical_dates"]: raise ValueError("benchmark date is outside the accepted input calendar")
     store = ReceiptStore(args.output_root, args.hot_root, identity, manifest, publisher=object_publication_settings(args))
+    if store.publisher:
+        # 文件读取方需要本账户的显式目录，先于直接上传产生隐式目录。
+        store.root.mkdir(parents=True, exist_ok=False)
     header = dict(schema_version="szse-model328-benchmark-startup-v1", identity=identity, dates=[args.date],
         attempt=args.attempt, role=args.role, fresh_process=True, process_pid=os.getpid(),
         cache_identity=cache_identity(), profile_instrumented=False, source_reuse=False, precomputed_inputs=False,

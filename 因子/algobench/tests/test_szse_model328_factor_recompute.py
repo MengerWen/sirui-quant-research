@@ -14,6 +14,47 @@ from algobench.ml.artifacts import sha256_file
 
 
 @pytest.mark.parametrize("entry", ["run_szse_model328_factor_recompute", "run_szse_model328_factor_benchmark"])
+def test_business_entry_owns_mounted_namespace_before_first_object_upload(tmp_path, monkeypatch, entry):
+    import importlib
+    from types import SimpleNamespace
+    from algobench import formal_model328_sources, formal_factor_performance_contract
+    from algobench.prescreen_runtime import ObjectPublication
+    module = importlib.import_module(entry)
+    day = "2025-11-18"
+    root = tmp_path / "mount" / "fresh-business"
+    class FirstObjectSeen(Exception):
+        pass
+    class Publisher(ObjectPublication):
+        def upload(self, source, target):
+            assert root.is_dir(), "首次直接上传前，混合文件/对象运行须有本账户创建的目录"
+            assert Path(target).is_relative_to(root)
+            raise FirstObjectSeen
+    publisher = Publisher(str(tmp_path / "mount"), "alias/bucket")
+    paths = {}
+    for name in ("feature_manifest", "input_preflight", "benchmark_dates", "resource_config"):
+        paths[name] = tmp_path / (name + ".json")
+        paths[name].write_text("{}")
+    args = SimpleNamespace(**paths, output_root=root, hot_root=tmp_path / "hot",
+        scratch_root=tmp_path / "scratch", expected_revision="revision", attempt="fresh", date=day,
+        role="optimized", performance_policy="record_only", priority_dates_file=paths["benchmark_dates"], resume=False)
+    monkeypatch.setattr(module.subprocess, "check_output", lambda *a, **k: "revision\n")
+    monkeypatch.setattr(module, "load_feature_manifest", lambda *a: {})
+    monkeypatch.setattr(module, "load_priority_dates", lambda *a: [])
+    monkeypatch.setattr(module, "build_run_identity", lambda *a: dict(canonical_dates=[day], model_columns=[]))
+    monkeypatch.setattr(module, "object_publication_settings", lambda *a: publisher)
+    monkeypatch.setattr(module, "observe_scope_resources", lambda: {}, raising=False)
+    monkeypatch.setattr(module, "cache_identity", lambda: {}, raising=False)
+    monkeypatch.setattr(formal_factor_performance_contract, "business_code_identity", lambda *a: {})
+    monkeypatch.setattr(module, "business_code_identity", lambda *a: {}, raising=False)
+    adapters = lambda *a: dict.fromkeys(SOURCES, object())
+    monkeypatch.setattr(formal_model328_sources, "source_adapters", adapters)
+    monkeypatch.setattr(module, "source_adapters", adapters, raising=False)
+    monkeypatch.setenv("NUMPY_MADVISE_HUGEPAGE", "0")
+    with pytest.raises(FirstObjectSeen):
+        module.run(args)
+
+
+@pytest.mark.parametrize("entry", ["run_szse_model328_factor_recompute", "run_szse_model328_factor_benchmark"])
 @pytest.mark.parametrize("override", [None, "1"])
 def test_fresh_business_entry_configures_numpy_before_import(entry, override):
     scripts = Path(__file__).resolve().parents[3] / "scripts"
