@@ -1,0 +1,3 @@
+*.json -text
+*.log -text
+SHA256SUMS -text
