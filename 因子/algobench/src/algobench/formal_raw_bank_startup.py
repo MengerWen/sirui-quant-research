@@ -243,6 +243,7 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
         "f40_local_temp_root": str(args.local_temp_root.resolve()),
         "local_spool_root": str(args.local_spool_root.resolve()) if getattr(args, "local_spool_root", None) else None,
         "f40_candidate_spool": getattr(args, "f40_candidate_spool", False),
+        "persist_f40_matching_cache": getattr(args, "persist_f40_matching_cache", True),
         "effective_f40_candidate_spool_root": None,
         "local_derived_scratch": getattr(args, "local_derived_scratch", False),
         "effective_derived_scratch_root": None if getattr(args, "local_derived_scratch", False) else str(args.scratch_root.resolve()),

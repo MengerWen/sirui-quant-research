@@ -308,6 +308,7 @@ def test_fixed_resource_config_sets_bounded_admission():
     assert settings.streaming_memory_budget_bytes == 80*1024**3
     assert settings.streaming_memory_bytes_per_input_row == 20000
     assert resources()["f40_candidate_spool"] is False
+    assert resources()["persist_f40_matching_cache"] is False
     config = resources(); config["scheduler"]["compute_workers"] = 16
     config["scheduler"]["streaming_compute_workers_after_extraction"] = 16
     with pytest.raises(ValueError, match="allocation"): module.resource_settings(config)
@@ -326,7 +327,8 @@ def test_derived_bucket_layout_stays_within_declared_physical_bounds(count):
 
 @pytest.mark.parametrize("stage", ["runner", "audit"])
 @pytest.mark.parametrize("spool", [False, True])
-def test_old_source_passes_resource_budgets_to_existing_execution_and_audit(tmp_path, monkeypatch, stage, spool):
+@pytest.mark.parametrize("persist_cache", [False, True])
+def test_old_source_passes_resource_budgets_to_existing_execution_and_audit(tmp_path, monkeypatch, stage, spool, persist_cache):
     instance, store = fixture(tmp_path, monkeypatch)
     instance.args = SimpleNamespace(feature_manifest=tmp_path / "features.json", scratch_root=tmp_path / "scratch")
     instance.preflight = dict(config=dict(path=str(tmp_path / "config.yaml")), python_runtime={})
@@ -334,6 +336,7 @@ def test_old_source_passes_resource_budgets_to_existing_execution_and_audit(tmp_
     instance.identity["revision"] = "a" * 40
     instance.resources["worker_reclaim_threshold_mib"] = 1536
     instance.resources["f40_candidate_spool"] = spool
+    instance.resources["persist_f40_matching_cache"] = persist_cache
     instance.begin = lambda day: None
     import run_open5m_raw_bank
     class CapturedRunner(Exception):
@@ -348,6 +351,7 @@ def test_old_source_passes_resource_budgets_to_existing_execution_and_audit(tmp_
         assert args.derived_bucket_count == instance.resources["derived_bucket_count"]
         assert args.f40_candidate_spool is spool
         assert args.f40_candidate_memory_mib == instance.resources["f40_candidate_memory_mib"]
+        assert args.persist_f40_matching_cache is persist_cache
         if stage == "runner":
             raise CapturedRunner
     import build_open5m_raw_bank_acceptance
@@ -364,6 +368,13 @@ def test_old_source_passes_resource_budgets_to_existing_execution_and_audit(tmp_
 def test_resource_config_requires_boolean_f40_candidate_spool(value):
     config = resources(); config["f40_candidate_spool"] = value
     with pytest.raises(ValueError, match="candidate spool"):
+        module.resource_settings(config)
+
+
+@pytest.mark.parametrize("value", [0, 1, None, "false"])
+def test_resource_config_requires_boolean_persistent_matching_cache(value):
+    config = resources(); config["persist_f40_matching_cache"] = value
+    with pytest.raises(ValueError, match="persistent F40 matching cache"):
         module.resource_settings(config)
 
 

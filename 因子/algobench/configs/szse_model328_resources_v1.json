@@ -26,6 +26,7 @@
   "order_audit_workers": 12,
   "derived_bucket_count": 8,
   "f40_candidate_spool": false,
+  "persist_f40_matching_cache": false,
   "f40_candidate_memory_mib": 1024,
   "compress_day_manifests": true
 }

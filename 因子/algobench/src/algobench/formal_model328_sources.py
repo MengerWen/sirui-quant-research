@@ -67,6 +67,8 @@ def resource_settings(resources):
         raise ValueError("model328 order audit workers must be between one and twelve within the CPU quota")
     if type(resources.get("f40_candidate_spool", True)) is not bool:
         raise ValueError("model328 F40 candidate spool setting must be boolean")
+    if type(resources.get("persist_f40_matching_cache", True)) is not bool:
+        raise ValueError("model328 persistent F40 matching cache setting must be boolean")
     candidate_memory = resources.get("f40_candidate_memory_mib", 16)
     if type(candidate_memory) is not int or not 0 <= candidate_memory <= 1024:
         raise ValueError("model328 F40 candidate memory must be between zero and 1024 MiB")
@@ -190,6 +192,8 @@ class ModelSources:
         if self.resources.get("f40_candidate_spool", True):
             argv.append("--f40-candidate-spool")
         argv.extend(["--f40-candidate-memory-mib", str(self.resources.get("f40_candidate_memory_mib", 16))])
+        if not self.resources.get("persist_f40_matching_cache", True):
+            argv.append("--no-persist-f40-matching-cache")
         argv.extend(["--pair-batch-workers", str(self.resources.get("pair_batch_workers", 1))])
         for code in self.resources.get("measured_range_priority_codes_by_date", {}).get(day, ()):
             argv.extend(["--range-priority-code", code])

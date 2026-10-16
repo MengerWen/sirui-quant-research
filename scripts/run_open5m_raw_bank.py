@@ -79,9 +79,10 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
     variant = getattr(args, "execution_variant", "optimized")
     profile_stock = args.diagnostic_stock or getattr(args, "profile_stock", None)
     reference = variant == "reference"
-    cache = args.output_root / "f40_matches"
-    cache.mkdir(parents=True, exist_ok=True)
-    roots = [cache, *args.f40_reuse_root]
+    cache = args.output_root / "f40_matches" if getattr(args, "persist_f40_matching_cache", True) else None
+    if cache is not None:
+        cache.mkdir(parents=True, exist_ok=True)
+    roots = [*([cache] if cache is not None else []), *args.f40_reuse_root]
     entries = index_matching_cache(roots)
     args.local_temp_root.mkdir(parents=True, exist_ok=True)
     with ExitStack() as stack:
@@ -96,14 +97,17 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
             write_control_json(args, args.output_root / "effective_config.json", {
                 **effective_config, "effective_derived_scratch_root": str(derived_root.resolve()),
                 "effective_f40_candidate_spool_root": str(candidate_root.resolve()) if candidate_root else None})
-        index = Path(local) / "matching-index.json"
-        atomic_write_json(index, entries)
+        index = Path(local) / "matching-index.json" if cache is not None or entries else None
+        if index is not None:
+            atomic_write_json(index, entries)
         resources = F40Execution(matching_lock=str(Path(local) / "matching.lock"),
             candidate_spool_root=str(candidate_root) if candidate_root else None,
             candidate_memory_bytes=getattr(args, "f40_candidate_memory_mib", 16) * 1024**2,
             business_revision=args.expected_revision,
-            cache_root=str(cache.resolve()), reuse_roots=tuple(str(p.resolve()) for p in roots[1:]),
-            reference_root=str((args.output_root / "f40_references").resolve()), cache_index_path=str(index))
+            cache_root=str(cache.resolve()) if cache is not None else None,
+            reuse_roots=tuple(str(p.resolve()) for p in args.f40_reuse_root),
+            reference_root=str((args.output_root / "f40_references").resolve()) if index is not None else None,
+            cache_index_path=str(index) if index is not None else None)
         pair_resources = PairBatchExecution(workers=getattr(args, "pair_batch_workers", 1),
             parallel_lock=str(Path(local) / "pair-batch.lock"))
         with f40_execution(resources), pair_batch_execution(pair_resources):
@@ -278,6 +282,7 @@ def run(args):
         "date_schedule": effective.get("date_schedule"),
         "range_priority_codes": effective.get("range_priority_codes", []),
         "pair_batch_workers": getattr(args, "pair_batch_workers", 1),
+        "persist_f40_matching_cache": getattr(args, "persist_f40_matching_cache", True),
         "config_sha256": hashlib.sha256(args.config.read_bytes()).hexdigest(),
         "resolved_base_config": effective["base_config"],
         "scheduler_settings": effective["scheduler_settings"],
@@ -315,7 +320,8 @@ def run(args):
             "release_worker_memory": getattr(args, "release_worker_memory", False),
             "worker_reclaim_threshold_mib": getattr(args, "worker_reclaim_threshold_mib", 0)},
         "f40_reuse_roots": [str(p.resolve()) for p in args.f40_reuse_root],
-        "f40_matching_cache": str((args.output_root / "f40_matches").resolve())}
+        "f40_matching_cache": (str((args.output_root / "f40_matches").resolve())
+            if getattr(args, "persist_f40_matching_cache", True) else None)}
     args.output_root.mkdir(parents=True, exist_ok=True)
     write_control_json(args, args.output_root / "progress.json", {"phase": "raw_bank_start", "dates": dates})
     phase_started = time.perf_counter()
@@ -438,6 +444,8 @@ def main(argv=None, *, scheduler_factory=None, day_finalizer=None, day_manifest_
         help="Stage derived fragments in a run-owned local temporary directory before daily publication")
     parser.add_argument("--f40-reuse-root", type=Path, action="append", default=[],
         help="Read-only compatible f40_matches directory; may be repeated")
+    parser.add_argument("--persist-f40-matching-cache", action=argparse.BooleanOptionalAction, default=True,
+        help="保存供其他执行复用的 F40 匹配缓存；完整订单审计始终保留")
     parser.add_argument("--f40-candidate-spool", action="store_true",
         help="Replay exact large-graph candidates from run-owned local disk instead of recomputing them")
     parser.add_argument("--f40-candidate-memory-mib", type=int, default=16,

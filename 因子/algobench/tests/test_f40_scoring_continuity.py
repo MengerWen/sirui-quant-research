@@ -184,7 +184,8 @@ def test_interrupted_cache_publication_is_recomputed_before_reuse(tmp_path, monk
 
 @pytest.mark.parametrize("local_scratch", [False, True])
 @pytest.mark.parametrize("variant", ["optimized", "reference", "shadow"])
-def test_runner_carries_resources_without_serializing_cache_inventory(tmp_path, monkeypatch, local_scratch, variant):
+@pytest.mark.parametrize("persist_cache", [False, True])
+def test_runner_carries_resources_without_serializing_cache_inventory(tmp_path, monkeypatch, local_scratch, variant, persist_cache):
     sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
     import run_open5m_raw_bank as runner
     monkeypatch.setattr(runner, 'run', lambda args: args)
@@ -193,12 +194,16 @@ def test_runner_carries_resources_without_serializing_cache_inventory(tmp_path, 
         '--local-temp-root', str(tmp_path/'local'), '--expected-revision', 'revision'])
     args.local_derived_scratch = local_scratch
     args.execution_variant = variant
+    args.persist_f40_matching_cache = persist_cache
     monkeypatch.setattr(runner, 'load_config', lambda path: None)
     observed = []
     def panel(*a, **kwargs):
         settings = current_f40_execution()
         assert settings.cache_entries == {}
-        assert Path(settings.cache_index_path).is_file()
+        assert settings.cache_root == (str((args.output_root / "f40_matches").resolve()) if persist_cache else None)
+        assert (Path(settings.cache_index_path).is_file() if persist_cache else settings.cache_index_path is None)
+        assert (args.output_root / "f40_matches").exists() is persist_cache
+        assert (settings.reference_root is not None) is persist_cache
         assert kwargs['compute_workers'] == 2 and kwargs['compute_queue_depth'] == 4
         assert kwargs['materialized_day_limit'] == 1 and kwargs['workers'] == 1
         assert kwargs['pair_scoring_mode'] == {"optimized": "stream", "reference": "store", "shadow": "shadow"}[variant]
@@ -231,6 +236,39 @@ class ResourceProbeConsumer(FormalPanelConsumer):
             start = time.monotonic()
             time.sleep(.15)
             return start, time.monotonic(), current_f40_execution().matching_lock
+
+
+def test_runner_reuses_explicit_matching_source_with_read_only_cache_policy(tmp_path, monkeypatch):
+    import run_open5m_raw_bank as runner
+    monkeypatch.setattr(cache, "MIN_CACHE_EDGES", 0)
+    episodes, orders, parameters = graph_case(20)
+    source = _settings(tmp_path / "source")
+    Path(source.matching_lock).parent.mkdir()
+    with f40_execution(source):
+        expected, counts = stages.match_f40_sources(episodes, orders, parameters, raw_units_per_tick=1.)
+    preserved = {p: p.read_bytes() for p in Path(source.cache_root).rglob("*") if p.is_file()}
+    monkeypatch.setattr(runner, "run", lambda args: args)
+    args = runner.main(["--config", "config.yaml", "--runtime-parameters", "runtime.json",
+        "--output-root", str(tmp_path / "output"), "--scratch-root", str(tmp_path / "scratch"),
+        "--local-temp-root", str(tmp_path / "local"), "--expected-revision", "revision",
+        "--no-persist-f40-matching-cache", "--f40-reuse-root", source.cache_root])
+    monkeypatch.setattr(runner, "load_config", lambda path: None)
+    monkeypatch.setattr(stages, "_match_f40_sources", lambda *a, **k: pytest.fail("已验收匹配不应重算"))
+    def consume(*args, **kwargs):
+        settings = replace(current_f40_execution(), stock=source.stock)
+        assert settings.cache_root is None and settings.cache_index_path
+        with f40_execution(settings):
+            actual, actual_counts = stages.match_f40_sources(episodes, orders, parameters, raw_units_per_tick=1.)
+        pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+        assert actual_counts == counts
+        return "complete"
+    monkeypatch.setattr(runner, "run_formal_windows", consume)
+    assert runner.compute_panel(args, None, SimpleNamespace(window_id="open5m", output_token="open5m"),
+        ["2024-01-02"], Path("registry.yaml"), SimpleNamespace(gate=None, bundle_sha256="hash"),
+        effective_config={}) == "complete"
+    assert not (args.output_root / "f40_matches").exists()
+    assert cache.validate_matching_references(args.output_root / "f40_references") == 1
+    assert preserved == {p: p.read_bytes() for p in preserved}
 
 
 @pytest.mark.parametrize("method", ["spawn", "forkserver"])
