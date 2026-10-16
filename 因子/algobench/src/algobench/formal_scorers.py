@@ -5404,6 +5404,14 @@ def build_pair_stream_transform(
 ) -> Callable[[pd.DataFrame], pd.DataFrame]:
     """Build the exact scorer transform used by the fused pair reducer."""
 
+    from .visible_candidate_policy import active_policy
+    visibility = active_policy()
+    if visibility is not None and not getattr(visibility, 'reference_pair_transforms', False):
+        from .visible_pair_execution import build_visible_pair_transform
+        transformed = build_visible_pair_transform(artifacts, params, base_logic=base_logic)
+        if transformed is not None:
+            return transformed
+
     if base_logic == "urgent_repost":
         lifecycle = _lifecycle_by_order(artifacts)
 

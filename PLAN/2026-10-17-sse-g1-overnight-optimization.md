@@ -36,6 +36,8 @@ run_visible_g1_acceptance复用visible_g1_audit_common.evaluate、legal_price_sc
 
 ## 优化1：正式响应批执行
 
+第二项执行复用：内存候选的build_pair_stream_transform对已有列式变换，改用build_pair_stream_array_transform与ScoredPairArrays；资格、local-best、候选数量及三值计数入口不变。逐条_time_kernel和查前态的参考变换可由reference_pair_transforms保留用于对照。局部六类变换精确相等；13层、冻结退化及Linux集合仍须按当前版本验收。000725原定义实测216.26秒，F40约74.00秒；可见参考路径在f11的逐边变换处继续剖析，不能以未完成计时宣称达标。
+
 阶段1已定位：301630可见v2参考响应变换418.86/422.62秒，时间核12,438,927次；候选17,809条/8.9MB，内存上限未触发。原定义同框架stream约1.3秒，F40约0.05–0.07秒。
 
 函数级决定：formal_scorers._build_response_pair_transform在可见策略存在时复用formal_response_engine.ResponseBatchEvaluator，直接传入既有PairScoreSignature、ResponseKernelSignature和原rules；禁用跨边/自适应裁剪以保留完整逐边结果，原local-best不改。原函数参考分支保留作科学等价审计；默认深市策略为空时不改调用行为。批量action profile对纯成交的queue分支仍为0，匹配前资格和已有计数调用不改。局部6种正/零贡献对照逐位通过，Windows13项失败集合不变。Linux及13层基准对照在分发后执行，未通过前不登记为优化验收完成。
