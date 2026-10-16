@@ -1,0 +1,8 @@
+{
+  "status": "passed",
+  "tests": 7,
+  "scope": "恢复比例、缺失幅度留空及来源拆分",
+  "log_sha256": "4ec1ad8f414dadaee663e7d5d246c4747631ff25e25c726996c4a54a9f2765f1",
+  "xml_sha256": "ac333a8e74e5cf2bed4881c1f99cbc21fd15a87c93781ce7bafe92effedb339f",
+  "code_revision": "04afca488db82442fa78ffec9a583f1e03f240f4"
+}

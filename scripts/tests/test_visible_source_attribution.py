@@ -2,6 +2,7 @@ from pathlib import Path
 import sys
 
 import pandas as pd
+import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -54,3 +55,17 @@ def test_shapley_allocates_interaction_and_keeps_public_definition_residual_sepa
     assert errors['A'] == pytest.approx(.4)
     assert errors['P_and_public_entry_residual'] == pytest.approx(.3)
     assert errors['native_implementation_baseline_residual'] == 0
+
+
+def test_unobserved_source_amplitudes_keep_missingness_separate(monkeypatch):
+    monkeypatch.setattr(module,'COLUMNS',('factor',))
+    values = {f'{z}{r}{a}':[np.nan] for z in (0,1) for r in (0,1) for a in (0,1)}
+    values['v2'] = [1.]
+    reference = pd.DataFrame({'factor':[np.nan]},index=['000001'])
+    output = module.attribution_summary([dict(code='000001',values=values)],reference)
+    for row in output:
+        assert row['finite'] == 0
+        assert row['p99'] is None
+        assert row['maximum'] is None
+        assert row['unattributable_stock_days'] == 1
+        assert row['total_missing_changes_000_to_v2'] == 1
