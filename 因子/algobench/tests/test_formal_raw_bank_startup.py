@@ -14,6 +14,53 @@ BASE = ROOT / "因子/algobench/configs/formal_scoring_open5m_raw_bank_v1.yaml"
 WINDOWS = ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
 
 
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux 业务 forkserver 生命周期")
+def test_completed_day_closes_owned_idle_forkserver_and_can_start_next_day():
+    import multiprocessing
+    from multiprocessing import forkserver
+    from algobench.formal_raw_bank_startup import close_idle_raw_bank_workers
+    server = forkserver._forkserver
+    previous = list(server._preload_modules)
+    multiprocessing.set_forkserver_preload([])
+    try:
+        for _ in range(2):
+            server.ensure_running()
+            pid = server._forkserver_pid
+            assert (Path("/proc") / str(pid)).exists()
+            assert close_idle_raw_bank_workers() is True
+            assert server._forkserver_pid is None
+            assert not (Path("/proc") / str(pid)).exists()
+        assert close_idle_raw_bank_workers() is False
+    finally:
+        server._stop()
+        multiprocessing.set_forkserver_preload(previous)
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux 业务 forkserver 生命周期")
+def test_worker_runtime_remains_available_while_a_child_is_active():
+    import multiprocessing
+    from multiprocessing import forkserver
+    from algobench.formal_raw_bank_startup import close_idle_raw_bank_workers
+    server = forkserver._forkserver
+    previous = list(server._preload_modules)
+    multiprocessing.set_forkserver_preload([])
+    context = multiprocessing.get_context("forkserver")
+    finished = context.Event()
+    child = context.Process(target=finished.wait)
+    try:
+        child.start()
+        pid = server._forkserver_pid
+        with pytest.raises(RuntimeError, match="仍在运行"):
+            close_idle_raw_bank_workers()
+        assert child.is_alive() and server._forkserver_pid == pid
+    finally:
+        finished.set()
+        child.join(timeout=10)
+        assert not child.is_alive()
+        close_idle_raw_bank_workers()
+        multiprocessing.set_forkserver_preload(previous)
+
+
 @pytest.mark.parametrize("object_mode", [False, True])
 def test_final_factor_panel_reads_its_bound_object_when_mount_is_absent(tmp_path, object_mode):
     import hashlib

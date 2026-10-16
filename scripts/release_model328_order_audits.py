@@ -580,6 +580,8 @@ def finalize_accepted_day(store, day):
     """本地诊断保留输入；wangly 正式对象发布默认在签收后释放。"""
     if store.publisher is None:
         return
+    from algobench.formal_raw_bank_startup import close_idle_raw_bank_workers
+    close_idle_raw_bank_workers()
     return release_day(store, day)
 
 

@@ -16,6 +16,15 @@ from algobench import formal_order_audit_retention as retention
 from algobench.formal_model328_manifest import content_hash
 
 
+def test_day_finalization_closes_its_idle_worker_runtime_before_reference_checks(monkeypatch):
+    from algobench import formal_raw_bank_startup
+    calls = []
+    monkeypatch.setattr(formal_raw_bank_startup, "close_idle_raw_bank_workers", lambda: calls.append("worker_runtime"))
+    monkeypatch.setattr(release, "release_day", lambda *args: calls.append("release") or {"status": "released"})
+    assert release.finalize_accepted_day(SimpleNamespace(publisher=object()), "2025-11-18") == {"status": "released"}
+    assert calls == ["worker_runtime", "release"]
+
+
 def certificate():
     base = "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/test/factor-bank"
     raw = base + "/old256/runs/2024-01-02/attempt"

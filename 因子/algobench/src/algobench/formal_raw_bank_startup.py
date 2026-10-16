@@ -122,6 +122,27 @@ def raw_bank_scheduler_factory():
         ProcessPoolExecutor, mp_context=multiprocessing.get_context("forkserver")))
 
 
+def close_idle_raw_bank_workers():
+    """完整日签收后，退出当前业务进程拥有的空闲 forkserver。"""
+    if sys.platform != "linux":
+        return False
+    import os
+    from multiprocessing import active_children, forkserver
+    server = forkserver._forkserver
+    pid = server._forkserver_pid
+    if pid is None:
+        return False
+    if active_children():
+        raise RuntimeError("股票或审计工作进程仍在运行，不能关闭 forkserver")
+    status = (Path("/proc") / str(pid) / "status").read_text()
+    parent = int(next(line.split()[1] for line in status.splitlines() if line.startswith("PPid:")))
+    if parent != os.getpid():
+        raise RuntimeError("forkserver 不属于当前业务进程")
+    # 已核对 Python 3.14 的停止入口：关闭本进程的存活 fd，并等待直属服务退出。
+    server._stop()
+    return True
+
+
 def frozen_formal_calendar(runtime, selected_date):
     """Keep the accepted full calendar while restricting a binding regression."""
     dates = list(runtime["kernel_calibration"]["dates"])
