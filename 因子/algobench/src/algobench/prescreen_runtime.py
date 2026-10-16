@@ -42,10 +42,14 @@ class ObjectPublication:
     mount_root: str
     prefix: str
     executable: str = "mc"
+    single_put_max_bytes: int = 512 * 1024**2
 
     def __post_init__(self):
         if not Path(self.mount_root).is_absolute() or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*", self.prefix):
             raise ValueError("object publication requires an absolute mount and alias/bucket prefix")
+        if (type(self.single_put_max_bytes) is not int
+                or not 0 <= self.single_put_max_bytes <= 5 * 1024**3):
+            raise ValueError("single PUT byte limit must be between zero and five GiB")
 
     def target(self, path):
         # 这里的路径标识对象键；命名空间校验不读取挂载缓存中的目录或符号链接。
@@ -126,8 +130,11 @@ class ObjectPublication:
 
     def upload(self, source, target):
         attributes = f"uid={os.getuid()};gid={os.getgid()};mode={stat.S_IFREG | 0o600}"
-        result = subprocess.run([self.executable, "cp", "--quiet", "--attr", attributes,
-            str(Path(source).absolute()), self.target(target)],
+        arguments = [self.executable, "cp", "--quiet", "--attr", attributes]
+        # 单日组件已有独立的大小准入及完整 GET/SHA；小对象不需要分片会话。
+        if self.single_put_max_bytes and Path(source).stat().st_size <= self.single_put_max_bytes:
+            arguments.append("--disable-multipart")
+        result = subprocess.run([*arguments, str(Path(source).absolute()), self.target(target)],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if result.returncode:
             raise RuntimeError(f"object publication upload failed: {target}")

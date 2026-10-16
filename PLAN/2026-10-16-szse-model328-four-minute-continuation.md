@@ -53,6 +53,8 @@ F40 继续复用 `match_f40_sources/_match_f40_sources`、`F40Execution`、`cach
 
 正式入口在任何 pandas/Arrow 导入前设置 `MIMALLOC_ALLOW_THP=0`，将布尔资源配置与环境值绑定，启动时记录分配器、环境及 Linux `THP_enabled`，要求本进程实际关闭 THP；forkserver 和审计子进程继承。保持系统全局设置及原 NumPy 合同。依据：[Arrow 25 内存管理](https://arrow.apache.org/docs/cpp/memory.html)、[mimalloc 运行选项](https://github.com/microsoft/mimalloc#environment-options)，并已在当前二进制确认 `allow_thp` 选项及进程 `THP_enabled: 0`。完整业务以新输出重新测试，所有科学合同及清理成本照常验收。
 
+对象传输复用 `ObjectPublication.upload` 和原 `publish_file` 全量 GET/SHA。对同一份 113,943,076 字节遥测，以四个独立键交错测量默认分片和单次 PUT，均核对完整字节、账户属性并条件删除：默认上传 5.872/5.772 秒，单次 PUT 为 4.269/1.716 秒。普通对象发布在 512 MiB 内使用 `mc cp --disable-multipart`，超过上限沿用分片；可显式配置为零关闭，配置身份随原 dataclass 写入运行证据。上限校验为整数且不超过 S3 单次 PUT 的 5 GiB，失败仍保留源暂存，不减少独立回读。
+
 1. 运行正常发布路径的 1 KiB 小探针，确认上传、完整回读、条件删除及缺失；保存时间、身份和退出状态。
 2. 在已发布 main 上重新生成预检，以新进程、新输出、新 scratch、新 hot、新 attempt 执行现有完整日 benchmark。记录 guard 原始命令、有效/原始墙钟、阶段 CPU、有效核数、吞吐、内存峰值、I/O 和清理成本。
 3. 以完整耗时大于 240 秒为失败反馈。复用旧 profile 缩小热点，在实测基础上提出可证伪假设；必要诊断不计作完整日成绩。

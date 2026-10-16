@@ -15,6 +15,35 @@ from algobench.formal_artifact_commit import (
 )
 
 
+@pytest.mark.parametrize("limit,size,single", [(8, 0, True), (8, 8, True), (8, 9, False), (0, 1, False)])
+def test_object_upload_uses_bounded_single_put(tmp_path, monkeypatch, limit, size, single):
+    from types import SimpleNamespace
+    from algobench import prescreen_runtime as runtime
+    source = tmp_path / "source"
+    source.write_bytes(b"x" * size)
+    target = tmp_path / "mount" / "day" / "component"
+    calls = []
+    monkeypatch.setattr(runtime.os, "getuid", lambda: 1007, raising=False)
+    monkeypatch.setattr(runtime.os, "getgid", lambda: 1008, raising=False)
+    monkeypatch.setattr(runtime.subprocess, "run", lambda arguments, **options:
+        calls.append((arguments, options)) or SimpleNamespace(returncode=0))
+    publisher = runtime.ObjectPublication(str(tmp_path / "mount"), "company/bucket", single_put_max_bytes=limit)
+    publisher.upload(source, target)
+    arguments, options = calls[0]
+    assert ("--disable-multipart" in arguments) is single
+    assert arguments[-2:] == [str(source.absolute()), "company/bucket/day/component"]
+    assert "uid=1007;gid=1008;mode=33152" in arguments
+    assert options["stdout"] == options["stderr"] == runtime.subprocess.DEVNULL
+    assert source.read_bytes() == b"x" * size
+
+
+@pytest.mark.parametrize("limit", [-1, True, 5 * 1024**3 + 1, 1.5])
+def test_object_upload_rejects_invalid_single_put_limit(tmp_path, limit):
+    from algobench.prescreen_runtime import ObjectPublication
+    with pytest.raises(ValueError, match="single PUT"):
+        ObjectPublication(str(tmp_path), "company/bucket", single_put_max_bytes=limit)
+
+
 @pytest.mark.parametrize("fail_readback", [False, True])
 def test_factor_blocks_publish_verified_objects_without_mount_access(tmp_path, monkeypatch, fail_readback):
     import hashlib
