@@ -190,9 +190,15 @@ def encoded_response_actions(lifecycle, prestate, edges, *, theta_wall_seconds, 
     event_name = "abs_delta_event_count" if "abs_delta_event_count" in edges else "delta_event_count"
     wall, event_gap = np.abs(_numbers(edges, wall_name, selected)), np.abs(_numbers(edges, event_name, selected))
     quantity, remaining = _numbers(edges, "replacement_submit_qty", selected), _numbers(edges, "cancel_remaining_before", selected)
-    market = order_type[new_position] == "M"
+    visible_pure = order_type[new_position] == "V"
+    market = np.isin(order_type[new_position], ("M", "V"))
+    directed = _numbers(edges, "directed_price_change_ticks", selected)
+    # The price-amplitude branch is ineligible; its zero contribution leaves
+    # the separately proved active branch intact.
+    directed[visible_pure] = 0.0
+    ahead[visible_pure] = np.nan
     features, reason_codes = _replacement_features(wall, event_gap, quantity, remaining,
-        _numbers(edges, "directed_price_change_ticks", selected), prices[old_position], prices[new_position],
+        directed, prices[old_position], prices[new_position],
         bbo, edge_side == "B", market, float(theta_wall_seconds), float(theta_events), float(theta_qty),
         THETA_PRICE_TICKS, THETA_MARKETABILITY_TICKS)
     def numeric_tail(values, prefix=np.nan):

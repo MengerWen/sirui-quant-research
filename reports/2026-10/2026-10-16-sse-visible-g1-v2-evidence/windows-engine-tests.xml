@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="13" skipped="2" tests="67" time="27.032" timestamp="2026-10-16T22:57:23.833780+08:00" hostname="Menger_r9"><testcase classname="tests.test_formal_engine" name="test_shared_row_identities_match_each_independent_artifact[False-False]" time="0.163" /><testcase classname="tests.test_formal_engine" name="test_shared_row_identities_match_each_independent_artifact[False-True]" time="0.075" /><testcase classname="tests.test_formal_engine" name="test_shared_row_identities_match_each_independent_artifact[True-False]" time="0.084" /><testcase classname="tests.test_formal_engine" name="test_shared_row_identities_match_each_independent_artifact[True-True]" time="0.088" /><testcase classname="tests.test_formal_engine" name="test_capture_score_alignment_reuses_exact_order_vector_without_copy" time="0.001" /><testcase classname="tests.test_formal_engine" name="test_capture_score_alignment_preserves_sparse_order_semantics" time="0.001" /><testcase classname="tests.test_formal_engine" name="test_phase_persistence_matrix_is_explicit" time="0.000" /><testcase classname="tests.test_formal_engine" name="test_score_parameters_require_canonical_independent_scales" time="0.000" /><testcase classname="tests.test_formal_engine" name="test_score_parameters_parse_registered_wall_clock_scales[scale_1s-1.0]" time="0.001" /><testcase classname="tests.test_formal_engine" name="test_score_parameters_parse_registered_wall_clock_scales[scale_3s-3.0]" time="0.000" /><testcase classname="tests.test_formal_engine" name="test_score_parameters_parse_registered_wall_clock_scales[scale_50ms-0.05]" time="0.000" /><testcase classname="tests.test_formal_engine" name="test_ambiguous_legacy_scales_require_an_explicit_v1_artifact_reader" time="0.001" /><testcase classname="tests.test_formal_engine" name="test_catalog_groups_yaml_aggregation_families_and_pending_parameters" time="0.697" /><testcase classname="tests.test_formal_engine" name="test_catalog_derives_open3m_columns_by_validated_window_dimension_only" time="0.550" /><testcase classname="tests.test_formal_engine" name="test_engine_config_and_catalog_identity_include_factor_window" time="0.486" /><testcase classname="tests.test_formal_engine" name="test_engine_candidate_and_response_windows_are_frozen_and_hashed" time="0.004" /><testcase classname="tests.test_formal_engine" name="test_engine_carries_exact_calibration_candidate_window_in_nanoseconds" time="0.002" /><testcase classname="tests.test_formal_engine" name="test_engine_builds_observable_unscored_calibration_sink" time="0.022" /><testcase classname="tests.test_formal_engine" name="test_open3m_shared_artifacts_ignore_events_at_or_after_0933" time="0.139" /><testcase classname="tests.test_formal_engine" name="test_catalog_resolves_only_sets_present_in_valid_frozen_overlay" time="0.038" /><testcase classname="tests.test_formal_engine" name="test_catalog_rejects_frozen_theta_from_another_window" time="0.024" /><testcase classname="tests.test_formal_engine" name="test_shared_artifacts_build_lifecycle_and_prestate_once" time="0.077" /><testcase classname="tests.test_formal_engine" name="test_pair_lifecycle_projection_preserves_exact_candidates" time="0.195" /><testcase classname="tests.test_formal_engine" name="test_prepared_pair_lifecycle_preserves_exact_candidates" time="0.164" /><testcase classname="tests.test_formal_engine" name="test_direct_pair_preparation_preserves_exact_candidates" time="0.174" /><testcase classname="tests.test_formal_engine" name="test_direct_pair_preparation_supports_structural_reducer" time="0.132" /><testcase classname="tests.test_formal_engine" name="test_direct_pair_preparation_preserves_structural_supports[1-False]" time="0.094"><failure message="ModuleNotFoundError: No module named 'numba'">D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:736: in test_direct_pair_preparation_preserves_structural_supports
+    expected = collect(direct=False)
+               ^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:726: in collect
+    return collect_structural_calibration_observations(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_structural_calibration.py:1949: in collect_structural_calibration_observations
+    depletion = p03_depletions(event_prestate, market_impacts=getattr(replay, "market_impacts", None), theta_wall=parameters.theta_wall_seconds, theta_events=parameters.theta_events)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_structural_calibration.py:1376: in p03_depletions
+    from .formal_recovery import build_recovery_primitives
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_recovery.py:10: in &lt;module&gt;
+    from numba import njit
+E   ModuleNotFoundError: No module named 'numba'</failure></testcase><testcase classname="tests.test_formal_engine" name="test_direct_pair_preparation_preserves_structural_supports[1-True]" time="0.080"><failure message="ModuleNotFoundError: No module named 'numba'">D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:736: in test_direct_pair_preparation_preserves_structural_supports
+    expected = collect(direct=False)
+               ^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:726: in collect
+    return collect_structural_calibration_observations(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_structural_calibration.py:1949: in collect_structural_calibration_observations
+    depletion = p03_depletions(event_prestate, market_impacts=getattr(replay, "market_impacts", None), theta_wall=parameters.theta_wall_seconds, theta_events=parameters.theta_events)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_structural_calibration.py:1376: in p03_depletions
+    from .formal_recovery import build_recovery_primitives
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_recovery.py:10: in &lt;module&gt;
+    from numba import njit
+E   ModuleNotFoundError: No module named 'numba'</failure></testcase><testcase classname="tests.test_formal_engine" name="test_direct_pair_preparation_preserves_structural_supports[2-False]" time="0.001"><skipped type="pytest.skip" message="structural fork workers require Linux">D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:677: structural fork workers require Linux</skipped></testcase><testcase classname="tests.test_formal_engine" name="test_direct_pair_preparation_preserves_structural_supports[2-True]" time="0.001"><skipped type="pytest.skip" message="structural fork workers require Linux">D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:677: structural fork workers require Linux</skipped></testcase><testcase classname="tests.test_formal_engine" name="test_stock_day_shared_phase_telemetry_is_attributable" time="0.648" /><testcase classname="tests.test_formal_engine" name="test_horizon_anchor_validation_preserves_integer_axis_and_datetime_values[index0]" time="0.001" /><testcase classname="tests.test_formal_engine" name="test_horizon_anchor_validation_preserves_integer_axis_and_datetime_values[index1]" time="0.001" /><testcase classname="tests.test_formal_engine" name="test_horizon_anchor_validation_preserves_integer_axis_and_datetime_values[index2]" time="0.001" /><testcase classname="tests.test_formal_engine" name="test_horizon_anchor_validation_preserves_integer_axis_and_datetime_values[index3]" time="0.001" /><testcase classname="tests.test_formal_engine" name="test_horizon_anchor_validation_preserves_integer_axis_and_datetime_values[index4]" time="0.001" /><testcase classname="tests.test_formal_engine" name="test_pending_and_blocked_specs_are_not_scored_and_are_telemetried" time="0.604"><failure message="IndexError: arrays used as indices must be of integer (or boolean) type">D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:815: in test_pending_and_blocked_specs_are_not_scored_and_are_telemetried
+    result = engine.run_stock_day(_synthetic_events())
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2850: in run_stock_day
+    raw_output = workspace.scorer_output(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scoring_workspace.py:251: in scorer_output
+    return compute()
+           ^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2848: in compute_scorer_output
+    return registration.scorer(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:304: in score_fleeting_unfilled
+    return _v1_score_fleeting_unfilled(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:7258: in _v1_score_fleeting_unfilled
+    kernels = _hybrid_kernel_values(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:6831: in _hybrid_kernel_values
+    result[valid &amp; ~within] = 0.0
+    ^^^^^^^^^^^^^^^^^^^^^^^
+E   IndexError: arrays used as indices must be of integer (or boolean) type</failure></testcase><testcase classname="tests.test_formal_engine" name="test_train_pending_builds_observations_and_persisted_artifacts_not_aggregation" time="0.664"><failure message="AssertionError: assert {'cancel_inte...', 'lifetime'} == {'activity', ...', 'lifetime'}&#10;  &#10;  Extra items in the right set:&#10;  'activity'&#10;  Use -v to get more diff">D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:861: in test_train_pending_builds_observations_and_persisted_artifacts_not_aggregation
+    assert set(observation_frames) == {
+E   AssertionError: assert {'cancel_inte...', 'lifetime'} == {'activity', ...', 'lifetime'}
+E     
+E     Extra items in the right set:
+E     'activity'
+E     Use -v to get more diff</failure></testcase><testcase classname="tests.test_formal_engine" name="test_q2_train_builds_only_activity_while_response_scorers_keep_impacts" time="0.098"><failure message="ValueError: historical baseline kinds cannot be empty">D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:922: in test_q2_train_builds_only_activity_while_response_scorers_keep_impacts
+    result = engine.run_stock_day(_synthetic_events())
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3434: in run_stock_day
+    build_hist_observation_primitives(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\historical_baselines.py:502: in build_hist_observation_primitives
+    selected = _normalise_baseline_kinds(included_kinds)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\historical_baselines.py:51: in _normalise_baseline_kinds
+    raise ValueError("historical baseline kinds cannot be empty")
+E   ValueError: historical baseline kinds cannot be empty</failure></testcase><testcase classname="tests.test_formal_engine" name="test_score_impact_dependency_builds_impacts_without_pairs" time="0.694" /><testcase classname="tests.test_formal_engine" name="test_score_pair_dependency_builds_pairs_without_impacts" time="0.753" /><testcase classname="tests.test_formal_engine" name="test_factor_phase_progress_updates_heartbeat_state_without_sync_appends" time="0.752" /><testcase classname="tests.test_formal_engine" name="test_stream_mode_rejects_uncovered_active_pair_scorer_before_artifacts" time="0.587" /><testcase classname="tests.test_formal_engine" name="test_score_all_static_skip_builds_no_shared_artifacts" time="0.672" /><testcase classname="tests.test_formal_engine" name="test_stock_day_without_evidence_orders_keeps_the_daily_row" time="0.729"><failure message="AssertionError: assert 55 == 62&#10; +  where 55 = len((FactorTelemetry(specification_id='f02_default_v1', base_logic='cancel_fraction', status='skipped', reason='no_evidenc...dence_orders', horizon_anchor_column='submit_ts', horizon_seconds=None, score_na_count=0, right_censored_count=0), ...))&#10; +    where (FactorTelemetry(specification_id='f02_default_v1', base_logic='cancel_fraction', status='skipped', reason='no_evidenc...dence_orders', horizon_anchor_column='submit_ts', horizon_seconds=None, score_na_count=0, right_censored_count=0), ...) = FormalStockDayResult(row=         date  ... diag__f43_formal_v2__horizon_seconds\n0  2024-01-02  ...                   ...ndow_token='win_0930_1030', factor_window_spec_hash='5ddfbcb6c379da6cca818737c95d972689b756dccbb2cdbc9772654fb097bcab').telemetry">D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1138: in test_stock_day_without_evidence_orders_keeps_the_daily_row
+    assert len(result.telemetry) == 62
+E   AssertionError: assert 55 == 62
+E    +  where 55 = len((FactorTelemetry(specification_id='f02_default_v1', base_logic='cancel_fraction', status='skipped', reason='no_evidenc...dence_orders', horizon_anchor_column='submit_ts', horizon_seconds=None, score_na_count=0, right_censored_count=0), ...))
+E    +    where (FactorTelemetry(specification_id='f02_default_v1', base_logic='cancel_fraction', status='skipped', reason='no_evidenc...dence_orders', horizon_anchor_column='submit_ts', horizon_seconds=None, score_na_count=0, right_censored_count=0), ...) = FormalStockDayResult(row=         date  ... diag__f43_formal_v2__horizon_seconds\n0  2024-01-02  ...                   ...ndow_token='win_0930_1030', factor_window_spec_hash='5ddfbcb6c379da6cca818737c95d972689b756dccbb2cdbc9772654fb097bcab').telemetry</failure></testcase><testcase classname="tests.test_formal_engine" name="test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns" time="0.752"><failure message="IndexError: arrays used as indices must be of integer (or boolean) type">D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1147: in test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns
+    result = engine.run_stock_day(_synthetic_events())
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2850: in run_stock_day
+    raw_output = workspace.scorer_output(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scoring_workspace.py:251: in scorer_output
+    return compute()
+           ^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2848: in compute_scorer_output
+    return registration.scorer(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:292: in score_cancel_urgency
+    return _v1_score_cancel_urgency(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:7207: in _v1_score_cancel_urgency
+    kernels = _hybrid_kernel_values(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:6831: in _hybrid_kernel_values
+    result[valid &amp; ~within] = 0.0
+    ^^^^^^^^^^^^^^^^^^^^^^^
+E   IndexError: arrays used as indices must be of integer (or boolean) type</failure></testcase><testcase classname="tests.test_formal_engine" name="test_pair_scoring_store_shadow_and_stream_are_output_equivalent" time="0.790"><failure message="IndexError: arrays used as indices must be of integer (or boolean) type">D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1276: in test_pair_scoring_store_shadow_and_stream_are_output_equivalent
+    results[mode] = engine.run_stock_day(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2850: in run_stock_day
+    raw_output = workspace.scorer_output(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scoring_workspace.py:251: in scorer_output
+    return compute()
+           ^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2848: in compute_scorer_output
+    return registration.scorer(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:292: in score_cancel_urgency
+    return _v1_score_cancel_urgency(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:7207: in _v1_score_cancel_urgency
+    kernels = _hybrid_kernel_values(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:6831: in _hybrid_kernel_values
+    result[valid &amp; ~within] = 0.0
+    ^^^^^^^^^^^^^^^^^^^^^^^
+E   IndexError: arrays used as indices must be of integer (or boolean) type</failure></testcase><testcase classname="tests.test_formal_engine" name="test_sufficient_stream_never_constructs_parquet_sink" time="0.932"><failure message="IndexError: arrays used as indices must be of integer (or boolean) type">D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1339: in test_sufficient_stream_never_constructs_parquet_sink
+    result = engine.run_stock_day(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2850: in run_stock_day
+    raw_output = workspace.scorer_output(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scoring_workspace.py:251: in scorer_output
+    return compute()
+           ^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2848: in compute_scorer_output
+    return registration.scorer(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:292: in score_cancel_urgency
+    return _v1_score_cancel_urgency(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:7207: in _v1_score_cancel_urgency
+    kernels = _hybrid_kernel_values(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:6831: in _hybrid_kernel_values
+    result[valid &amp; ~within] = 0.0
+    ^^^^^^^^^^^^^^^^^^^^^^^
+E   IndexError: arrays used as indices must be of integer (or boolean) type</failure></testcase><testcase classname="tests.test_formal_engine" name="test_empty_sufficient_stream_never_constructs_parquet_sink" time="0.717" /><testcase classname="tests.test_formal_engine" name="test_empty_score_stream_retains_quote_tick_identity_without_parquet" time="0.623" /><testcase classname="tests.test_formal_engine" name="test_invalid_sufficient_store_plan_fails_before_artifact_creation" time="0.692" /><testcase classname="tests.test_formal_engine" name="test_pair_scoring_stream_does_not_reopen_candidate_parquet" time="0.929"><failure message="IndexError: arrays used as indices must be of integer (or boolean) type">D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1492: in test_pair_scoring_stream_does_not_reopen_candidate_parquet
+    result = engine.run_stock_day(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2850: in run_stock_day
+    raw_output = workspace.scorer_output(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scoring_workspace.py:251: in scorer_output
+    return compute()
+           ^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2848: in compute_scorer_output
+    return registration.scorer(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:292: in score_cancel_urgency
+    return _v1_score_cancel_urgency(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:7207: in _v1_score_cancel_urgency
+    kernels = _hybrid_kernel_values(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:6831: in _hybrid_kernel_values
+    result[valid &amp; ~within] = 0.0
+    ^^^^^^^^^^^^^^^^^^^^^^^
+E   IndexError: arrays used as indices must be of integer (or boolean) type</failure></testcase><testcase classname="tests.test_formal_engine" name="test_engine_rejects_nonprior_historical_baseline_versions[2024-01-02]" time="0.839" /><testcase classname="tests.test_formal_engine" name="test_engine_rejects_nonprior_historical_baseline_versions[2024-01-03]" time="0.749" /><testcase classname="tests.test_formal_engine" name="test_vendor_trade_side_never_changes_score_v1_outputs" time="0.655"><failure message="IndexError: arrays used as indices must be of integer (or boolean) type">D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1665: in test_vendor_trade_side_never_changes_score_v1_outputs
+    agrees_result = engine.run_stock_day(agrees)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2850: in run_stock_day
+    raw_output = workspace.scorer_output(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scoring_workspace.py:251: in scorer_output
+    return compute()
+           ^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2848: in compute_scorer_output
+    return registration.scorer(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:292: in score_cancel_urgency
+    return _v1_score_cancel_urgency(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:7207: in _v1_score_cancel_urgency
+    kernels = _hybrid_kernel_values(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:6831: in _hybrid_kernel_values
+    result[valid &amp; ~within] = 0.0
+    ^^^^^^^^^^^^^^^^^^^^^^^
+E   IndexError: arrays used as indices must be of integer (or boolean) type</failure></testcase><testcase classname="tests.test_formal_engine" name="test_daily_shard_contains_all_stocks_hashes_and_telemetry" time="0.798"><failure message="IndexError: arrays used as indices must be of integer (or boolean) type">D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1680: in test_daily_shard_contains_all_stocks_hashes_and_telemetry
+    run = engine.run_day(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3753: in run_day
+    result = self.run_stock_day(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2850: in run_stock_day
+    raw_output = workspace.scorer_output(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scoring_workspace.py:251: in scorer_output
+    return compute()
+           ^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2848: in compute_scorer_output
+    return registration.scorer(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:292: in score_cancel_urgency
+    return _v1_score_cancel_urgency(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:7207: in _v1_score_cancel_urgency
+    kernels = _hybrid_kernel_values(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:6831: in _hybrid_kernel_values
+    result[valid &amp; ~within] = 0.0
+    ^^^^^^^^^^^^^^^^^^^^^^^
+E   IndexError: arrays used as indices must be of integer (or boolean) type</failure></testcase><testcase classname="tests.test_formal_engine" name="test_daily_shard_with_formal_pending_catalog_writes_skip_telemetry" time="1.021"><failure message="assert 55 == 62">D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1722: in test_daily_shard_with_formal_pending_catalog_writes_skip_telemetry
+    assert telemetry["skipped_count"] == 62
+E   assert 55 == 62</failure></testcase><testcase classname="" name="test_replay_fields_are_isolated_from_scorer_lifecycle" time="0.096" /><testcase classname="" name="test_memory_candidates_reuse_canonical_schema_without_pair_files" time="0.317" /><testcase classname="" name="test_f19_accepts_proved_marketable_pure_replacement_before_local_best" time="0.131" /><testcase classname="" name="test_amount_qualification_precedes_pair_competition" time="0.033" /><testcase classname="" name="test_memory_sink_rejects_budget_overrun_without_spill" time="0.001" /><testcase classname="" name="test_subset_source_reduction_is_bitwise_equal_to_complete_bank" time="0.199" /><testcase classname="" name="test_source_reduction_keeps_bank_bits_for_a_long_order_axis" time="0.248" /><testcase classname="" name="test_legal_endpoints_preserve_visible_quantity_and_published_attributes" time="0.035" /><testcase classname="" name="test_indirect_union_complement_is_P_dependent" time="0.033" /><testcase classname="" name="test_source_engine_computes_only_the_selected_registered_projection" time="0.287" /></testsuite></testsuites>

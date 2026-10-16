@@ -1132,6 +1132,8 @@ def _prepare_order_columns(lifecycle: pd.DataFrame) -> _OrderColumns:
             if str(value).strip().upper() == "M"
             else 3
             if str(value).strip().upper() == "U"
+            else 4
+            if str(value).strip().upper() == "V"
             else 0
             for value in ord_type_values
         ),
@@ -2736,7 +2738,7 @@ def _evaluate_candidate_gates_vectorized(
     recognised = (
         (side_code != 0)
         & np.isin(old_kind, (1, 2, 3))
-        & np.isin(new_kind, (1, 2, 3))
+        & np.isin(new_kind, (1, 2, 3, 4))
     )
     raw_units_per_tick = quote_tick_metadata.raw_units_per_tick
     replacement_price_raw = orders.submit_price_tick[replacement]
@@ -2751,7 +2753,8 @@ def _evaluate_candidate_gates_vectorized(
         replacement_price_raw,
         orders.effective_price_tick_pre[replacement],
     )
-    market_order = new_kind == 2
+    # V is a public certificate of M_i=1, not an inferred native market type.
+    market_order = np.isin(new_kind, (2, 4))
     replacement_price = np.full(
         replacement_price_raw.shape, np.nan, dtype=np.float64
     )
@@ -2934,7 +2937,8 @@ def _evaluate_candidate_gates_vectorized(
     ordinary_reconcile_mismatch = 0
     special_reconcile_count = 0
     special_reconcile_mismatch = 0
-    order_types = np.asarray(("", "L", "M", "U"), dtype=object)
+    # The scalar reconciliation uses the M_i=1 branch for a V certificate.
+    order_types = np.asarray(("", "L", "M", "U", "M"), dtype=object)
     side_names = np.asarray(("", "B", "S"), dtype=object)
     for index in range(reconcile_count):
         scalar = evaluate_price_gate(
@@ -3424,7 +3428,7 @@ def _candidate_record_batch(
         )
 
     if requested & {"cancel_ord_type", "replacement_ord_type"}:
-        ord_type_labels = np.asarray(("", "L", "M", "U"), dtype=object)
+        ord_type_labels = np.asarray(("", "L", "M", "U", "V"), dtype=object)
     constant_true = lambda: np.ones(len(cancel_index), dtype=bool)
     factories: Mapping[str, Callable[[], np.ndarray]] = {
         "channel_no": lambda: orders.channel_no[old],

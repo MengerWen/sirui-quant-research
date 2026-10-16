@@ -1157,6 +1157,9 @@ def _build_response_action_table_reference(lifecycle, order_prestate, pair_edges
         directed = getattr(edge, "directed_price_change_ticks", None)
         chase = response_price_action_strength(directed, direction="chase")
         retreat = response_price_action_strength(directed, direction="retreat")
+        visible_pure = str(getattr(new, 'ord_type', '')).upper() == 'V'
+        if visible_pure:
+            chase = retreat = ResponseValue.observed_value(0.0)
         old_price = _finite_number(getattr(old, "effective_price_tick_pre", None))
         new_price = _finite_number(getattr(new, "effective_price_tick_pre", None))
         side = str(edge.side)
@@ -1168,7 +1171,7 @@ def _build_response_action_table_reference(lifecycle, order_prestate, pair_edges
             new_price,
             opponent_bbo,
             side_sign=1 if side == "B" else -1,
-            new_is_market=str(getattr(new, "ord_type", "")).upper() == "M",
+            new_is_market=str(getattr(new, "ord_type", "")).upper() in ("M", "V"),
         )
         active_priority = observed_max((chase, active))
         observed = pair.observed and chase.observed and retreat.observed and active_priority.observed
@@ -1207,9 +1210,9 @@ def _build_response_action_table_reference(lifecycle, order_prestate, pair_edges
                 "old_terminal_seq": _optional_int(getattr(old, "terminal_seq", None)),
                 "old_effective_price": old_price,
                 "new_effective_price": new_price,
-                "new_qty_ahead": _finite_number(getattr(new_pre, "qty_ahead_pre", None)) if new_pre is not None else None,
+                "new_qty_ahead": None if visible_pure else (_finite_number(getattr(new_pre, "qty_ahead_pre", None)) if new_pre is not None else None),
                 "opponent_bbo_action_pre": opponent_bbo,
-                "new_is_market": str(getattr(new, "ord_type", "")).upper() == "M",
+                "new_is_market": str(getattr(new, "ord_type", "")).upper() in ("M", "V"),
             }
         )
     if encoded_only:

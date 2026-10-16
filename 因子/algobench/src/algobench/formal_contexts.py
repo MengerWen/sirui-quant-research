@@ -305,7 +305,7 @@ def build_order_context_matrix(
     )
     coverage[:, column["x06_passive_neartouch"]] = marketable_coverage & np.isfinite(same_best)
     if contract_v2:
-        coverage[:, column["x06_passive_neartouch"]] |= (ord_type == "M") & (side != 0)
+        coverage[:, column["x06_passive_neartouch"]] |= np.isin(ord_type, ("M", "V")) & (side != 0)
     scale_comparison = None
     if contract_v2:
         old_marketable, old_observed = _marketability_vector(
@@ -495,6 +495,13 @@ def build_order_context_matrix(
         coverage[:, column["x28_opponent_best_thickness"]] = valid_best
 
     lower = np.array([-1.0 if name in SIGNED_ORDER_CONTEXT_IDS else 0.0 for name in output_ids])
+    from .visible_candidate_policy import active_policy
+    visibility = active_policy()
+    if visibility is not None:
+        pure = np.isin(order_ids, tuple(visibility.pure_ids))
+        for name in ('x02_queue_crowded', 'x06_passive_neartouch'):
+            values[pure, column[name]] = 0.0
+            coverage[pure, column[name]] = True
     np.clip(values, lower, 1.0, out=values)
     coverage_counts = coverage.sum(axis=0, dtype=np.int64)
     denominator = max(count, 1)
@@ -1066,7 +1073,7 @@ def _marketability_vector(
     scale_ticks: float = 1.0,
 ) -> tuple[np.ndarray, np.ndarray]:
     result = np.zeros(len(side), dtype=np.float64)
-    observed = (side != 0.0) & (ord_type == "M")
+    observed = (side != 0.0) & np.isin(ord_type, ("M", "V"))
     result[observed] = 1.0
     for kind, effective in (("L", submit_price), ("U", same_best)):
         valid = (

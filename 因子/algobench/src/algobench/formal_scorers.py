@@ -351,7 +351,7 @@ def score_near_touch_fleeting(
     marketable = _mapping_values_for_lifecycle(artifacts, _marketability_by_order(artifacts, params))
     joint = valid_distance & np.isfinite(fleeting) & np.isfinite(marketable)
     scores[joint] = fleeting[joint] * (1-marketable[joint]) * np.exp(-distances[joint]/params.theta_bbo_ticks)
-    market_orders = (kinds == "M") & np.isin(sides, ("B", "S")) & np.isfinite(fleeting)
+    market_orders = np.isin(kinds, ("M", "V")) & np.isin(sides, ("B", "S")) & np.isfinite(fleeting)
     scores[market_orders] = 0.
     return _lifecycle_score_series(
         artifacts,
@@ -2431,7 +2431,8 @@ def _iter_scored_pair_edges(
                 time.perf_counter() - score_started,
             )
     for frame in iterator:
-        yield frame
+        from .visible_candidate_policy import filter_visible_pairs
+        yield filter_visible_pairs(frame)
 
 
 def _collect_local_best_pair_edges(
@@ -3231,7 +3232,7 @@ def _marketability_by_order(
         )
         valid_side = np.isin(sides, ("B", "S"))
         result = np.full(len(order_ids), np.nan, dtype=np.float64)
-        market_orders = valid_side & (kinds == "M")
+        market_orders = valid_side & np.isin(kinds, ("M", "V"))
         result[market_orders] = 1.0
         opponent = np.where(sides == "B", asks, bids)
         same_best = np.where(sides == "B", bids, asks)
@@ -5900,6 +5901,10 @@ def _response_action_profile(
         if replacement is not None
         else None
     )
+    from .visible_candidate_policy import active_policy
+    visibility = active_policy()
+    if visibility is not None and int(edge.replacement_order_id) in visibility.pure_ids:
+        new_ahead = None
     queue = _queue_improvement(old_ahead, new_ahead, params)
     return {
         "aggressive": aggressive,
@@ -7011,7 +7016,7 @@ def _marketability_for_order(
     try:
         return marketability(
             side,
-            str(row.ord_type),
+            'M' if str(row.ord_type) == 'V' else str(row.ord_type),
             row.submit_price_tick,
             opponent_best_tick_pre=opponent,
             theta_ticks=params.theta_marketability_ticks,

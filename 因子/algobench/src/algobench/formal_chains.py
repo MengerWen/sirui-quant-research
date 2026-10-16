@@ -266,6 +266,9 @@ def build_order_chains(
         matched,
         "directed_price_change_ticks",
     )
+    from .visible_candidate_policy import active_policy
+    visibility = active_policy()
+    direction_values = directed_values if visibility is None else visibility.price_signs(matched)
     rows: list[dict[str, object]] = []
     for order_ids_set in ordered_components:
         ordered_ids = tuple(
@@ -298,7 +301,8 @@ def build_order_chains(
             log_error = [-math.log(max(value, 1e-300)) for value in quantity_similarity]
         directed = _finite_values(directed_values[positions])
         absolute = [abs(value) for value in directed]
-        nonzero_directed = [value for value in directed if value != 0.0]
+        signed_changes = _finite_values(direction_values[positions])
+        nonzero_directed = [value for value in signed_changes if value != 0.0]
         direction_consistency = (
             abs(sum(math.copysign(1.0, value) for value in nonzero_directed))
             / len(nonzero_directed)

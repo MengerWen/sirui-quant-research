@@ -1259,6 +1259,10 @@ def _produce_pair_candidate_source(
         collect_replacement_order_ids=collect_replacement_order_ids,
     )
     sinks: list[object] = [summary_sink]
+    from .visible_candidate_policy import active_policy
+    if active_policy() is not None:
+        from .formal_memory_pairs import MemoryPairCandidateSink
+        sinks.append(MemoryPairCandidateSink())
     if execution.create_parquet_sink:
         target = (
             pair_candidate_staging_path
@@ -1339,6 +1343,10 @@ def _produce_pair_candidate_source(
             raise RuntimeError("pair execution required a materialized source")
         store._pair_scoring_mode = pair_scoring_mode
         store._pair_reduction_result = reduction_result
+        store._logical_fingerprint = summary.logical_fingerprint
+        return store
+    if store is not None and active_policy() is not None:
+        store._stream_telemetry = outcome.telemetry.as_payload()
         store._logical_fingerprint = summary.logical_fingerprint
         return store
     if store is not None:
@@ -1913,6 +1921,10 @@ def build_shared_artifacts(
         if len(codes) != 1 or len(dates) != 1:
             raise ValueError("shared artifacts require exactly one code and date")
         identity.update(code=codes[0], date=dates[0])
+        from .visible_candidate_policy import active_policy
+        visibility = active_policy()
+        if visibility is not None:
+            value = visibility.lifecycle(value)
         return value
 
     def build_order_prestate(graph: ArtifactGraph) -> pd.DataFrame:
@@ -1935,6 +1947,11 @@ def build_shared_artifacts(
             has_active_pair_specs=True,
         )
     ).require_valid()
+    from .visible_candidate_policy import active_policy
+    if active_policy() is not None:
+        execution = replace(execution, create_parquet_sink=False,
+            create_reducer_sink=False, persist_full_pairs=False,
+            require_exact_shadow_compare=False)
 
     def build_pairs(
         graph: ArtifactGraph,
@@ -2447,6 +2464,12 @@ class FormalFactorEngine:
         pair_execution = self.pair_execution_plan(
             active_specifications=active_specifications
         ).require_valid()
+        from .visible_candidate_policy import active_policy
+        visibility = active_policy()
+        if visibility is not None:
+            pair_execution = replace(pair_execution, create_parquet_sink=False,
+                create_reducer_sink=False, persist_full_pairs=False,
+                require_exact_shadow_compare=False)
         reduction_sink = None
         pair_projected_columns: Sequence[str] | None = None
         if pair_execution.create_reducer_sink:
@@ -2817,6 +2840,11 @@ class FormalFactorEngine:
             try:
                 def compute_scorer_output() -> pd.Series | ScorerOutput:
                     with workspace.activate():
+                        if visibility is not None:
+                            member = self._count_proxy_alias_by_specification.get(
+                                specification.specification_id, specification.specification_id)
+                            with visibility.scorer(member, specification.base_logic):
+                                return registration.scorer(artifacts, params)
                         return registration.scorer(artifacts, params)
 
                 raw_output = workspace.scorer_output(

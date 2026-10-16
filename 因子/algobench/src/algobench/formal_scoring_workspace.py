@@ -49,7 +49,10 @@ def pair_score_key(
 ) -> tuple[object, ...]:
     from .formal_pairing import resolve_pair_quantity_contract
     quantity_component, gate = resolve_pair_quantity_contract(params, quantity_component)
-    return (
+    from .visible_candidate_policy import active_policy
+    visibility = active_policy()
+    scope = () if visibility is None else (visibility.cache_group,)
+    return (*scope,
         str(getattr(params, "sequence")),
         float(getattr(params, "theta_wall_seconds")),
         float(getattr(params, "theta_events")),
