@@ -457,6 +457,28 @@ def _build_calibrated_mechanism_evidence(
     )
 
 
+def reduce_source_projections(*, registry, aggregation_context, scorer_scores):
+    """Reduce an explicit subset of registered base scorers with the bank reducer."""
+    aliases = tuple(name for name in registry.scorers if name in scorer_scores)
+    if not aliases or set(aliases) != set(scorer_scores):
+        raise ValueError('source projection requires a nonempty registered scorer subset')
+    matrix = np.column_stack([_aligned_scores(scorer_scores[name], aggregation_context.order_id)
+                              for name in aliases])
+    projection = reduce_count_directional_matrix(aggregation_context, matrix, minimum=-1.0, maximum=1.0)
+    registered = [str(item['factor_id']) for item in registry.manifest
+                  if item.get('kind') == 'base_scorer_projection']
+    values, position = {}, 0
+    for name in registry.scorers:
+        for direction in registry.source_projections[name]:
+            column = registered[position]
+            position += 1
+            if name in aliases:
+                values[column] = float(getattr(projection, direction)[aliases.index(name)])
+    if position != len(registered):
+        raise ValueError('base scorer projection inventory differs from registry')
+    return values
+
+
 def build_formal_proxy_bank(
     *,
     registry: CountProxyRegistry,

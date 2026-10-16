@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 VISIBLE_CONTRACT = 'visible-orders-v2'
 
@@ -15,6 +15,7 @@ class VisibleTables:
     cancel: pd.DataFrame
     classifications: pd.DataFrame
     diagnostics: dict
+    price_contexts: dict = field(default_factory=dict)
 
 
 def szse_initial_processing(order, trade, cancel, *, day):
@@ -105,7 +106,8 @@ def szse_cancel_adjacency(order, trade, cancel, *, day):
         multi_level_M=distribution(multi), L=distribution(limits))
 
 
-def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', anomalies='raise'):
+def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', anomalies='raise',
+                        capture_price_context=False):
     """按通道处理块和盘口约束变换，b类与异常的情景开关独立登记。"""
     if ambiguous not in ('automatic', 'manual') or anomalies not in ('raise', 'automatic', 'manual'):
         raise ValueError('explicit automatic/manual scenario or fail-closed anomalies required')
@@ -122,6 +124,8 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
     rows = {int(r.order_id): r for r in summary.itertuples(index=False)}
     book = OrderBook(strict=True)
     classifications = {}
+    price_contexts = {}
+    latest_trade = None
     pending = None
 
     def close_pending():
@@ -215,6 +219,13 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
                 visible_quantity=int(r.initial_quantity) + (remaining if has_add else 0),
                 has_visible_add=has_add, resting_price_tick=resting_price,
                 terminal_incomplete=terminal, removed_cancel_seq=int(hit.seq) if automatic and hit is not None else None)
+            if capture_price_context and r.initial_quantity and not has_add:
+                opposite_prices, opposite_quantities = book.depth(opposite, 10)
+                price_contexts[oid] = dict(side=e.side,
+                    opposite_best=int(opposite_prices[0]) // 100 if opposite_prices else None,
+                    own_best=int(book.best_price(e.side)) // 100 if book.best_price(e.side) else None,
+                    latest_trade=latest_trade, execution_prices=[],
+                    episode_complete=not terminal, last_level_exhausted=None, next_opposite_price=None)
             if kind == 'M':
                 book.apply_order(oid, e.side, int(e.price_i), e.qty, 'M')
                 pending = oid
@@ -224,6 +235,15 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
                 book.apply_order(oid, e.side, resting_price, e.qty, 'L')
         elif e.evtype == 'trade':
             book.apply_trade(e.bid_id, e.ask_id, e.qty)
+            if capture_price_context:
+                active = int(e.bid_id) if rows[int(e.bid_id)].seq > rows[int(e.ask_id)].seq else int(e.ask_id)
+                if active in price_contexts:
+                    context = price_contexts[active]
+                    context['execution_prices'].append(int(e.price_i) // 100)
+                    next_price = book.best_price('S' if context['side'] == 'B' else 'B')
+                    context['next_opposite_price'] = int(next_price) // 100 if next_price else None
+                    context['last_level_exhausted'] = next_price != e.price_i
+            latest_trade = int(e.price_i) // 100
         else:
             book.apply_cancel(e.order_id, e.qty)
     close_pending()
@@ -273,4 +293,4 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
         raise ValueError('removed quantity has no automatic-cancel or cutoff explanation')
     for frame in (visible, c):
         frame.attrs['visible_contract'] = VISIBLE_CONTRACT
-    return VisibleTables(visible, trade.copy(), c, evidence.reset_index(), diagnostics)
+    return VisibleTables(visible, trade.copy(), c, evidence.reset_index(), diagnostics, price_contexts)

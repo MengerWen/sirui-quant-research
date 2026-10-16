@@ -2380,15 +2380,20 @@ class FormalFactorEngine:
         historical_baselines: Mapping[str, pd.DataFrame] | None = None,
         pair_candidate_staging_path: str | Path | PairCandidateBuildTarget | None = None,
         pair_candidate_sinks: Sequence[object] = (),
+        source_projections_only: bool = False,
     ) -> FormalStockDayResult:
         if self._kernel_table is not None:
             resolved_code, resolved_date = _stock_day_identity(events, code=code, date=date)
             if self._bound_stock_day is None:
                 return self.bind_stock_day_kernels(resolved_date, resolved_code).run_stock_day(
                     events, code=code, date=date, historical_baselines=historical_baselines,
-                    pair_candidate_staging_path=pair_candidate_staging_path, pair_candidate_sinks=pair_candidate_sinks)
+                    pair_candidate_staging_path=pair_candidate_staging_path, pair_candidate_sinks=pair_candidate_sinks,
+                    source_projections_only=source_projections_only)
             if self._bound_stock_day != (str(resolved_date)[:10], str(resolved_code).zfill(6)):
                 raise ValueError("bound kernel identity differs from replay stock-day")
+        if source_projections_only and (self.count_proxy_registry is None or self.config.capture_order_scores
+                                        or self.config.phase != 'score'):
+            raise ValueError('source projections require a score-phase count-proxy engine')
         phase_seconds = {
             **{name: 0.0 for name in SHARED_ARTIFACT_PHASES},
             "shared_artifact_build_total": 0.0,
@@ -2405,6 +2410,8 @@ class FormalFactorEngine:
             )
             for specification in self.specifications
         }
+        if source_projections_only and any(pre_artifact_skip_reasons.values()):
+            raise ValueError('source projection requires every selected frozen scorer to be available')
         if self.config.capture_order_scores and self.count_proxy_registry is None:
             raise ValueError("order-score capture requires a count-proxy registry")
         captured_member_set = (
@@ -2573,6 +2580,8 @@ class FormalFactorEngine:
                 pair_candidate_projected_columns=pair_projected_columns,
             )
         except NoEvidenceOrders:
+            if source_projections_only:
+                raise ValueError('source projection requires evidence orders') from None
             phase_seconds["shared_artifact_build_total"] = (
                 time.perf_counter() - shared_started
             )
@@ -3052,7 +3061,18 @@ class FormalFactorEngine:
                 ),
             )
 
-        if self.count_proxy_registry is not None and not self.config.capture_order_scores:
+        if source_projections_only:
+            from .formal_proxy_bank import reduce_source_projections
+            started = time.perf_counter()
+            if aggregation_context is None or len(proxy_scores) != len(self.specifications):
+                raise ValueError('source projection scorer subset is incomplete')
+            source_values = reduce_source_projections(registry=self.count_proxy_registry,
+                aggregation_context=aggregation_context, scorer_scores=proxy_scores)
+            row.update(source_values)
+            proxy_bank_telemetry['output_scope'] = 'registered_source_projections'
+            proxy_bank_telemetry['source_aliases'] = list(proxy_scores)
+            phase_seconds['aggregation_total'] += time.perf_counter() - started
+        if self.count_proxy_registry is not None and not self.config.capture_order_scores and not source_projections_only:
             expected_aliases = {
                 *self.count_proxy_registry.scorers,
                 *self.count_proxy_registry.diagnostics,
@@ -3322,7 +3342,7 @@ class FormalFactorEngine:
                 proxy_bank_telemetry["response_template_winners"] = response_audit
             phase_seconds["aggregation_total"] += time.perf_counter() - proxy_started
 
-        formal_columns = self.formal_columns
+        formal_columns = tuple(source_values) if source_projections_only else self.formal_columns
         identity = (
             "date",
             "code",
