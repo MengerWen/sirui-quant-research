@@ -3,6 +3,7 @@ import sys
 
 import numpy as np
 import pandas as pd
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / '因子/algobench/src'))
@@ -44,6 +45,8 @@ def test_legal_endpoints_preserve_visible_quantity_and_published_attributes():
         known = visible.order.visible_has_add
         pd.testing.assert_frame_equal(variant.loc[known], visible.order.loc[known])
     assert pd.isna(visible.order.set_index('order_id').loc[10, 'price'])
+    with pytest.raises(ValueError, match='certified daily price bounds'):
+        legal_price_scenarios(visible, day=DAY, code='000001', metadata={})
 
 
 def test_indirect_union_complement_is_P_dependent():

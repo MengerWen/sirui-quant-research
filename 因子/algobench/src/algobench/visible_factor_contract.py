@@ -31,6 +31,8 @@ def legal_price_scenarios(visible, *, day, code, metadata):
             return None
         return int(round(float(value) * 100))
 
+    if ticks('limit_down') is None or ticks('limit_up') is None:
+        raise ValueError('certified daily price bounds are required for legal P endpoints')
     variants = [visible.order.copy(), visible.order.copy()]
     positions = {int(oid): pos for pos, oid in enumerate(visible.order.order_id)}
     counts = Counter()

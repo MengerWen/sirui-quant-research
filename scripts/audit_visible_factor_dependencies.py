@@ -108,10 +108,35 @@ def reference_values(columns):
     return combined[list(columns)], sources
 
 
+def price_bound_input_audit(config):
+    """只核对已有正式L1与v2目录提供的字段，不恢复或查询新来源。"""
+    import pyarrow.parquet as pq
+    from algobench.paths import rqdata_batch_manifest_path
+    from algobench.sse_order_research import project_stock_day
+    manifest = rqdata_batch_manifest_path(config.output_root)
+    entries = [json.loads(line) for line in manifest.read_text().splitlines() if line.strip()]
+    selected = [r for r in entries if r.get('dataset') == 'daily_price'
+                and r.get('date_min', '') <= DAY <= r.get('date_max', '') and r.get('status') == 'fetched']
+    files = []
+    for record in selected:
+        path = Path(record['path'])
+        files.append(dict(path=str(path), sha256=sha(path), columns=pq.read_schema(path).names,
+                          accepted_content_sha256=record['content_sha256']))
+    frame = universe(DAY, 'XSHE')
+    required = {'limit_down', 'limit_up'}
+    return dict(schema='visible-P-price-bound-preflight-v1', date=DAY, new_queries=0,
+        status='available' if required.issubset(frame) else 'needs_certified_daily_price_bounds',
+        universe_columns=list(frame.columns), universe_rows=len(frame), daily_price_sources=files,
+        manifest=dict(path=str(manifest), sha256=sha(manifest)),
+        v2_projection=dict(path=str(Path(project_stock_day.__code__.co_filename)), sha256=sha(project_stock_day.__code__.co_filename)),
+        missing_columns=sorted(required-set(frame.columns)),
+        rule_qualification='full legal endpoints require time-valid daily bands or an explicit certified absent-band state')
+
+
 def main():
     global TABLES, INDICES, METADATA, CONFIG, ENGINE, COLUMNS, MODE
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mode', choices=('pilot', 'sample', 'difference'), required=True)
+    parser.add_argument('--mode', choices=('preflight', 'pilot', 'sample', 'difference'), required=True)
     parser.add_argument('--pilot-receipt', type=Path)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
@@ -120,6 +145,13 @@ def main():
     if args.output.suffix != '.gz':
         parser.error('derived receipt must use gzip JSON')
     MODE = args.mode
+    if MODE == 'preflight':
+        result = price_bound_input_audit(cfg())
+        result.update(code_revision=subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip(),
+                      script_sha256=sha(__file__))
+        save_receipt(args.output, result)
+        print(json.dumps(result), flush=True)
+        return 0 if result['status'] == 'available' else 2
     source = pd.read_csv(STATIC).fillna('')
     groups = dependency_groups(source)
     candidates = source.loc[groups.eq('G0')]
@@ -189,7 +221,8 @@ def main():
     complete = [r for r in records if r['status'] == 'complete']
     failures = [r for r in records if r['status'] != 'complete']
     mismatches = sorted(set().union(*(set(r['comparison']['mismatched_columns']) for r in complete if r['comparison'])))
-    estimate = read_seconds + (sum(r['scenario_seconds'][0] for r in complete) / max(len(complete), 1)) * len(available) / 16
+    single_scenario_seconds = sum(r['wall_seconds'] - sum(r['scenario_seconds'][1:]) for r in complete)
+    estimate = read_seconds + single_scenario_seconds / max(len(complete), 1) * len(available) / 16
     status = ('stopped_P_dependence' if len(mismatches) > .1 * len(COLUMNS) else
               'stopped_one_hour' if estimate > 3600 else 'incomplete' if failures else 'passed')
     metrics = []
