@@ -25,6 +25,8 @@
 
 ## 存储、恢复与清理
 
+审计归约另保留每成员纯成交正分订单数、分数和、可观察订单数及A正分订单数，均为股票日汇总，不保留逐订单结果。公开对手BBO或深度状态缺失单独计数，不与合法可行集上的逻辑混合混为一类；深度未知时dm09资格为UNKNOWN，dm10可由缺少公开A余量确定为FALSE。
+
 run_visible_g1_acceptance复用visible_g1_audit_common.evaluate、legal_price_scenarios、error_summary和reference_values；新增部分只安排股票、比较哈希、保存汇总和恢复身份。MemberTruthAudit复用feasible_set结果、decide/native_truth及登记分支，不另写评分。每成员每纯成交订单的公开资格/共同类型及可成交性证书各计一次，链上价格比较按实际匹配边计；这些计数不是正分订单数，也不是未经资格过滤的候选数。公开时序/数量/事件分支不新增原始属性条件，仍由原评分器执行；需要具体幅度的分支以公开A资格为审计对象。确定结论与原生类型、限价及数量逐一核对，原生可行集之外或真值无法核对均作为矛盾，不能当作通过。
 
 来源拆分复用szse_visible_tables.classifications中的Z、R_a/R_b及公开A事实，既有Z探针不能独立切换R和A，故新增source_tables只构造八种输入组合。G1全部评分和270列沿用evaluate，深度沿用project_depth_match_events/aggregate_depth_match；源面板只读。Z/R/A的有符号贡献按六种开关顺序取Shapley均值，交互平均分配；纯成交/公开进场残差及当前原定义实现与冻结面板的基准残差分别保留。G1最终v2直接复用已完成的股票收据，避免再次计算；只保存股票日值和计时。

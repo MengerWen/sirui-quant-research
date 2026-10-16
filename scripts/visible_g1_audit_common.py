@@ -123,6 +123,7 @@ def evaluate(code, variant, *, profile=False, scenario=None, audit_truth=False, 
         window_spec=B.ENGINE.config.window_spec,required_kinds=B.ENGINE.historical_baseline_kinds)
     phases['baseline_load']=time.perf_counter()-begin
     capture={}
+    public_scores={}
     original_reduce=module.build_formal_proxy_bank
     def capture_reduce(**kwargs):
         ids=kwargs['aggregation_context'].order_id
@@ -130,6 +131,15 @@ def evaluate(code, variant, *, profile=False, scenario=None, audit_truth=False, 
         capture['orders']=len(ids)
         capture['members']={m:dict(scores=vector_hash(kwargs['scorer_scores'][m]),
             observable=vector_hash(kwargs['scorer_observable'][m],'u1')) for m in MEMBERS}
+        if policy is not None:
+            pure=np.isin(ids,tuple(policy.pure_ids))
+            public_scores['pure_orders_on_axis']=int(pure.sum())
+            public_scores['members']={m:dict(
+                pure_positive_orders=int(np.count_nonzero(pure & (np.asarray(kwargs['scorer_scores'][m]) > 0))),
+                pure_score_sum=float(np.sum(np.asarray(kwargs['scorer_scores'][m])[pure])),
+                pure_observable_orders=int(np.count_nonzero(pure & np.asarray(kwargs['scorer_observable'][m],dtype=bool))),
+                published_positive_orders=int(np.count_nonzero(~pure & (np.asarray(kwargs['scorer_scores'][m]) > 0))))
+                for m in MEMBERS}
         return original_reduce(**kwargs)
     original_emit=module._emit_formal_progress
     def emit(**kwargs):
@@ -188,5 +198,6 @@ def evaluate(code, variant, *, profile=False, scenario=None, audit_truth=False, 
         member_seconds=dict(telemetry.get('scorer_execution_seconds',{})),f40=f40,
         candidates=candidate_counts,counts=policy.summaries(MEMBERS) if policy else {},
         member_fingerprints=capture,column_sha256=vector_hash(numbers),values=numbers.tolist(),
+        member_public_statistics=public_scores,
         profile=stats,wall_seconds=time.perf_counter()-started,cpu_seconds=time.process_time()-cpu,
         new_queries=0,persisted_detail_rows=0)

@@ -57,3 +57,13 @@ def test_chain_audit_preserves_values_and_checks_all_three_relations():
     assert counts['FALSE'] == 1
     assert counts['UNKNOWN'] == 2
     assert summary['contradictions'] == 0
+
+
+def test_unknown_public_depth_does_not_become_a_certain_negative():
+    _, audit = make_audit()
+    projected = pd.DataFrame([dict(order_key='2026-06-30:000001:1:20',A=-1,R2=0,Q=100,D1=0,D2=0,p2=0)])
+    audit.audit_depth(projected)
+    summary = audit.summary()
+    assert summary['members']['dm09']['qualification'] == dict(TRUE=0,FALSE=0,UNKNOWN=1)
+    assert summary['members']['dm10']['qualification'] == dict(TRUE=0,FALSE=1,UNKNOWN=0)
+    assert summary['public_quality']['depth_book_unknown'] == 1
