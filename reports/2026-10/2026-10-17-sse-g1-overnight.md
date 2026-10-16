@@ -46,3 +46,11 @@
 4进程16层计时全部完成，包含300005、000756及000725。v2引擎分别为3.66、3.09及569.27秒；000725的v1为474.32秒。两版计算墙钟1074.40秒，CPU1106.49秒，平均1.03核，极重股票的串行尾部占主导。沿用每层代表股权重的保守外推，v2为6818.51秒，尚未达到3600秒目标；未更改外推权重或放宽门槛。后续优化按候选批资格域接入正式在线归约，继续核对逐位结果；必要时按用户授权退路运行全市场。
 
 [列式逐位对照](2026-10-17-sse-g1-overnight-evidence/array-equivalence.json)、[联合退化](2026-10-17-sse-g1-overnight-evidence/array-degen.json.gz)、[Linux失败集合](2026-10-17-sse-g1-overnight-evidence/array-linux-failure-comparison.json)、[16层计时](2026-10-17-sse-g1-overnight-evidence/speed4-array.json.gz)。
+
+## 公开资格域在线归约
+
+可见候选在进入正式PairReducerSink前按A资格和三值资格分域；每个域继续复用正式评分、local-best和精确匹配。stream执行不保留候选明细，也不经过Parquet。13层的57成员逐订单评分与可观测标记哈希、270列位模式和既有三值计数全部与ef5ae7fe基准一致。270列联合退化通过。Linux相关测试97项通过，默认引擎11项失败的名称集合与基准完全相同。
+
+4进程16层v2计时完成。300005、000756、000725的引擎耗时分别为1.77、2.38、319.10秒。000725公开变换10.41秒、策略构造3.48秒、候选评分派生127.47秒、sink收尾60.68秒，评分器合计88.09秒。总计算342.81秒、CPU353.60秒、平均1.03核，单只极重股票造成串行尾部。guard端到端359.79秒、峰值13,972,533,248 B，未触发限额。沿用原16层权重，v2单日外推3986.29秒；8/16进程计时与后续验收继续执行。
+
+[在线归约逐位对照](2026-10-17-sse-g1-overnight-evidence/stream-equivalence.json)、[联合退化](2026-10-17-sse-g1-overnight-evidence/stream-degen.json.gz)、[Linux失败集合](2026-10-17-sse-g1-overnight-evidence/stream-linux-failure-comparison.json)、[16层计时](2026-10-17-sse-g1-overnight-evidence/speed4-stream.json.gz)、[资源收据](2026-10-17-sse-g1-overnight-evidence/speed4-stream.guard.json)。
