@@ -1,0 +1,41 @@
+{
+  "execution_commit": "8f173c91f1aab94f722df1b15a7446e5d24439f8",
+  "linux_tests": {
+    "passed": 553,
+    "skipped": 1,
+    "files": 29,
+    "pytest_seconds": 32.45
+  },
+  "windows_tests": [
+    {
+      "files": 7,
+      "passed": 99,
+      "pytest_seconds": 15.33
+    },
+    {
+      "files": 1,
+      "passed": 39,
+      "pytest_seconds": 4.6
+    }
+  ],
+  "submicrosecond_business_timestamps": 0,
+  "new_queries": 0,
+  "wangly_read_only_head": "f50a2df7e2308f625948d2a36d5fa1e979c5dc6b",
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "xhigh",
+  "resource_usage": {
+    "average_effective_cores": 0.6693876361791851,
+    "cpu_system_seconds": 1.616625,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 23.67438,
+    "cpu_user_seconds": 22.057754,
+    "io_read_bytes": 4636672,
+    "io_read_operations": 71360,
+    "io_write_bytes": 7060750,
+    "io_write_operations": 49506,
+    "memory_current_end_bytes": 25247744,
+    "memory_peak_bytes": 571944960,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 35.367220307700336
+  }
+}
