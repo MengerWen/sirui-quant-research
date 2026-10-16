@@ -97,7 +97,7 @@ def stock_worker(payload):
                 cpu_seconds=time.process_time() - cpu)
 
 
-def registered_first_stage(source, expected, cache):
+def registered_frame(source, expected, cache):
     """POSIX不可读时从已授权对象入口读入内存，不生成重复的大文件。"""
     for candidate in (cache, source):
         try:
@@ -109,7 +109,7 @@ def registered_first_stage(source, expected, cache):
     raw = subprocess.run(['mc', 'cat', 'quota/wenjie/' + relative.as_posix()],
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=120).stdout
     if len(raw) != expected['bytes'] or hashlib.sha256(raw).hexdigest() != expected['sha256']:
-        raise ValueError('registered first-appearance bytes differ')
+        raise ValueError('registered evidence bytes differ')
     return pd.read_parquet(io.BytesIO(raw)), dict(path=str(source), method='verified_object_memory')
 
 
@@ -118,9 +118,18 @@ def all_security_cancel_only(day, root=SOURCE):
     registry = {f['path']: f for f in json.loads((root / 'storage.json').read_text())['files']}
     source = root / 'order-ids' / day / 'first-appearance.parquet'
     expected = registry[str(source)]
-    baseline, source_receipt = registered_first_stage(source, expected, HOT / 'order-ids' / day / source.name)
-    narrow = HOT / 'cancel-ids' / day / 'raw'
-    cancel = load_raw(narrow, 'cancel', columns=('seq', 'channel_no', 'code', 'data_time', 'order_id'))
+    baseline, source_receipt = registered_frame(source, expected, HOT / 'order-ids' / day / source.name)
+    audit_source = Path(__file__).resolve().parents[1] / 'reports/2026-10/2026-10-14-sse-original-order-number-evidence/cancel-completed.json'
+    record = next(r for r in json.loads(audit_source.read_text())['days'] if r['date'] == day)
+    parts, page_receipts = [], []
+    for number, item in enumerate(record['cancel_pages']):
+        if registry[item['path']]['sha256'] != item['sha256']:
+            raise ValueError('registered cancel source identity differs')
+        cache = HOT / 'cancel-ids' / day / 'raw' / f'cancel-page-{number:04}.parquet'
+        frame, receipt = registered_frame(Path(item['path']), item, cache)
+        parts.append(frame)
+        page_receipts.append(dict(receipt, sha256=item['sha256']))
+    cancel = pd.concat(parts, ignore_index=True)
     baseline['code'] = baseline.code.astype(str).str.split('.').str[0]
     cancel['code'] = cancel.code.astype(str).str.split('.').str[0]
     known = pd.MultiIndex.from_frame(baseline[KEY])
@@ -131,7 +140,7 @@ def all_security_cancel_only(day, root=SOURCE):
     stock = first.code.str[:3].isin(('600', '601', '603', '605', '688', '689'))
     identity = hashlib.sha256(first[KEY + ['seq']].to_csv(index=False).encode()).hexdigest()
     return dict(baseline_source=source_receipt, baseline_sha256=expected['sha256'],
-        baseline_identities=len(baseline), cancel_only_identities=len(first),
+        cancel_sources=page_receipts, baseline_identities=len(baseline), cancel_only_identities=len(first),
         cancel_only_messages=len(missing), stock_cancel_only_identities=int(stock.sum()),
         other_security_cancel_only_identities=int((~stock).sum()), identity_sha256=identity,
         by_prefix=first.groupby('prefix').size().to_dict(),
@@ -157,6 +166,9 @@ def main():
                   workers=args.workers, script_sha256=sha(__file__))
     for day in ('2024-01-02', '2026-06-30'):
         entry = next(r for r in catalog['days'] if r['market'] == 'XSHG' and r['date'] == day)
+        all_security = all_security_cancel_only(day)
+        print(json.dumps(dict(date=day, all_security_cancel_only=all_security['cancel_only_identities'],
+                              stock_cancel_only=all_security['stock_cancel_only_identities'])), flush=True)
         begin = time.perf_counter()
         root = Path(entry['root'])
         manifests = {}
@@ -184,7 +196,7 @@ def main():
             exceptions=[r for r in records if r['cancel_without_prior_a_messages']],
             read_seconds=read_seconds, compute_seconds=compute_seconds,
             compute_cpu_seconds=sum(r['cpu_seconds'] for r in records),
-            all_security=all_security_cancel_only(day))
+            all_security=all_security)
         result['days'].append(record)
         write(args.output, result)
         print(json.dumps({k: record[k] for k in ('date', 'stock_days', 'totals', 'read_seconds', 'compute_seconds')}), flush=True)

@@ -85,11 +85,11 @@ def test_registered_object_read_is_verified_in_memory(monkeypatch, tmp_path):
     payload = pd.DataFrame({'order_id': [10]}).to_parquet(index=False)
     expected = dict(bytes=len(payload), sha256=hashlib.sha256(payload).hexdigest())
     monkeypatch.setattr(audit.subprocess, 'run', lambda *a, **kw: SimpleNamespace(stdout=payload))
-    frame, receipt = audit.registered_first_stage(Path('/home/wenjie/hdd-store/outputs/example.parquet'),
+    frame, receipt = audit.registered_frame(Path('/home/wenjie/hdd-store/outputs/example.parquet'),
                                                   expected, tmp_path / 'missing')
     assert frame.order_id.tolist() == [10]
     assert receipt['method'] == 'verified_object_memory'
     expected['sha256'] = '0' * 64
     with pytest.raises(ValueError, match='bytes differ'):
-        audit.registered_first_stage(Path('/home/wenjie/hdd-store/outputs/example.parquet'),
+        audit.registered_frame(Path('/home/wenjie/hdd-store/outputs/example.parquet'),
                                      expected, tmp_path / 'missing')

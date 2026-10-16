@@ -18,7 +18,7 @@
 |`sse_stage1_common.load_raw/sha/write`|逐页 SHA-256；仅内存拼表和小 JSON 写入，无查询入口|直接复用；原表不重复持久化|
 |`algobench.sse_order_id_audit.first_appearances`|明确 `(channel_no,code,order_id)` 及成交两腿；全量排序不适合重复执行|沿用身份契约；逐股在已核对单通道后按 order_id 连接|
 |`audit_sse_reconstitution_reference.lifecycle_counts`|已有初始成交与 A/C 统计，但单股、全天假设，缺少逐候选事件顺序与只有 C 分组|新增有界审计入口；不改原来的全天合同|
-|`sse_original_v2_cancel_ids.verified_first_stage`|已注册派生产物的字节、哈希和缓存选择；对象恢复会写本地大文件，旧主入口还会发查询|沿用字节/哈希及既有对象服务；`registered_first_stage`只在内存读取派生产物，不调用取数入口|
+|`sse_original_v2_cancel_ids.verified_first_stage`|已注册派生产物的字节、哈希和缓存选择；对象恢复会写本地大文件，旧主入口还会发查询|沿用字节/哈希及既有对象服务；`registered_frame`只在内存读取派生产物或既有原页，不调用取数入口|
 |`audit_sse_visibility_cached_inputs.zero_fill_ids`|已认证 Z 的类型、数量、时间判定；未证明初始撮合顺序|留给 W2 扩展，不把同刻直接当作自动撤单证明|
 |`probe_sse_visibility_reuse.matching_input/compare_row`|旧输入 dtype、行序和因子位模式；三股基线333.64s，存在 F40 补遥测成本|W3 使用其契约；先测代表股，不直接扩大计算|
 
