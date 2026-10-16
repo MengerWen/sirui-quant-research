@@ -126,7 +126,8 @@ def attribution_summary(records, reference):
                 p99=float(np.quantile(error,.99)) if len(error) else None,
                 maximum=float(error.max()) if len(error) else None,
                 maximum_code=codes[maximum] if maximum is not None else None,
-                missing_changes=int(np.count_nonzero(np.isfinite(values['000'][:,i]) != np.isfinite(values['v2'][:,i])))))
+                unattributable_stock_days=int(np.count_nonzero(~finite)),
+                total_missing_changes_000_to_v2=int(np.count_nonzero(np.isfinite(values['000'][:,i]) != np.isfinite(values['v2'][:,i])))))
     return output
 
 

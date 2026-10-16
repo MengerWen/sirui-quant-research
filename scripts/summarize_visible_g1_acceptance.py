@@ -174,9 +174,9 @@ def main():
             recovered_fraction=recovery_by_column[column]['recovered_fraction'],
             recovered_fraction_definition='同一50股：1-sum(e_v2)/sum(e_v1)，e=abs(visible-native)/max(abs(native),G0_scale)；v1误差和为0则空',
             recovered_comparison_scope='v1→v2同时包含纯成交参与与A连续可成交性变化，不能解释为纯成交单独因果效应',
-            evidence=';'.join([evidence+'/delivery-summary.json.gz',evidence+'/differences-v2.csv',evidence+'/recovery50.csv',evidence+'/members59.csv',evidence+'/stream-degen.json.gz',evidence+'/perturbation50/complete.json.gz',evidence+'/v2-full/complete.json.gz']),
+            evidence=';'.join([evidence+'/delivery-summary.json.gz',evidence+'/differences-v2.csv',evidence+'/recovery50.csv',evidence+'/members59.csv',evidence+'/f63-audit-degen.json.gz',evidence+'/'+args.perturbation.name+'/complete.json.gz',evidence+'/'+args.v2.name+'/complete.json.gz']),
             degeneracy_bitwise_status='passed_bitwise_57_members_and_270_columns',perturbation_50_status='passed_bitwise_270_columns_50_stocks',
-            full_day_timing_status='passed_timing_only' if min(estimates.values()) <= 3600 else 'authorized_fallback',
+            full_day_timing_status='passed_timing_only' if estimates.get('16',min(estimates.values())) <= 3600 else 'authorized_fallback',
             full_day_timing_v2_estimates_seconds=json.dumps(estimates,sort_keys=True),
             full_day_timing_completed_strata_partial_seconds='',full_day_timing_v2_only_partial_seconds='')
         for version, difference in (('v1',first_differences[column]),('v2',full_differences[column])):
