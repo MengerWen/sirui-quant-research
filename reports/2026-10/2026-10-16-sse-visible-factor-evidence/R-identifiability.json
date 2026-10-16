@@ -1,0 +1,61 @@
+{
+  "schema": "szse-visible-cancel-identifiability-v1",
+  "kind": "synthetic_legal_alternatives_not_empirical_frequency",
+  "pre_book": {
+    "best_ask": 10.0,
+    "ask_quantity": 100,
+    "other_ask_quantity": 0
+  },
+  "observed": [
+    {
+      "seq": 2,
+      "event": "order",
+      "order_id": 10,
+      "side": "B",
+      "ord_type": "M",
+      "qty": 200,
+      "price": 0.0,
+      "data_time": "2026-06-30 09:30:00.000"
+    },
+    {
+      "seq": 3,
+      "event": "trade",
+      "bid_id": 10,
+      "ask_id": 1,
+      "qty": 100,
+      "price": 10.0,
+      "data_time": "2026-06-30 09:30:00.000"
+    },
+    {
+      "seq": 4,
+      "event": "cancel",
+      "order_id": 10,
+      "side": "B",
+      "qty": 100,
+      "data_time": "2026-06-30 09:30:00.000"
+    }
+  ],
+  "ioc": {
+    "cancel_origin": "exchange_automatic",
+    "visible_quantity": 100,
+    "visible_cancel_messages": 0,
+    "visible_published_remainder": 0,
+    "visible_type": null,
+    "visible_limit_price": null
+  },
+  "opponent_best": {
+    "cancel_origin": "investor_request",
+    "visible_quantity": 200,
+    "visible_cancel_messages": 1,
+    "visible_published_remainder": 100,
+    "visible_type": "L",
+    "visible_limit_price": 10.0
+  },
+  "conclusion": "b has distinct legal economic explanations; task primary treatment and sensitivity are explicit, subject to multi-level M and L adjacency controls",
+  "sources": [
+    "https://www.szse.cn/marketServices/technicalservice/interface/P020230904554302750296.pdf",
+    "https://investor.szse.cn/institute/rules/t20230706_601604.html",
+    "https://investor.szse.cn/institute/video/classroom/operation/t20110128_537453.html"
+  ],
+  "task_treatment": "b: adjacent same-time single exhausted level with no further opposing depth; primary automatic, report ambiguity and bound factor values if material"
+}
