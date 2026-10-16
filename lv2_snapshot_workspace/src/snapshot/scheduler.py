@@ -703,6 +703,7 @@ class DailyScheduler:
         extraction_executor_factory: ExecutorFactory = ThreadPoolExecutor,
         compute_executor_factory: ExecutorFactory = ProcessPoolExecutor,
         telemetry_sink: TelemetrySink | None = None,
+        completed_code_sink=None,
     ) -> None:
         self.settings = settings
         self.loader = loader
@@ -712,6 +713,7 @@ class DailyScheduler:
         self.extraction_executor_factory = extraction_executor_factory
         self.compute_executor_factory = compute_executor_factory
         self.telemetry_sink = telemetry_sink
+        self.completed_code_sink = completed_code_sink
         self._consumers: list[RegisteredConsumer] = []
 
     def register(
@@ -1497,6 +1499,7 @@ class DailyScheduler:
         queue_ramp_seconds = 0.0
         ordinal = 0
         stream_started = time.perf_counter()
+        extraction_finished = False
         first_compute_started: float | None = None
         ramp_started = stream_started
 
@@ -1541,6 +1544,9 @@ class DailyScheduler:
                 )
                 for record in worker_outcome.records
             )
+            if self.completed_code_sink is not None:
+                self.completed_code_sink(tuple(worker_outcome.records), compute_executor,
+                    extraction_finished=extraction_finished)
 
         def harvest_ready() -> None:
             for future in tuple(pending):
@@ -1672,6 +1678,7 @@ class DailyScheduler:
                 if progress_persistence is not None:
                     progress_persistence.publish_checkpoint()
             extraction_seconds = time.perf_counter() - stream_started
+            extraction_finished = True
             max_pending = self.settings.compute_queue_depth
             while buffered or pending:
                 harvest_ready()
@@ -1899,6 +1906,9 @@ class DailyScheduler:
                     )
                     for record in worker_outcome.records
                 )
+                if self.completed_code_sink is not None:
+                    self.completed_code_sink(tuple(worker_outcome.records), compute_executor,
+                        extraction_finished=True)
             fill_pending()
             if progress_persistence is not None:
                 progress_persistence.publish_checkpoint()

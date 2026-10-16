@@ -419,10 +419,14 @@ def test_single_day_stream_prioritizes_heavy_items_within_lookahead(lookahead, a
     assert calls == ["000002", "000003", "000001"]
 
 
-def test_multi_day_stream_reuses_compute_pool_and_commits_each_day() -> None:
+@pytest.mark.parametrize("observe", [False, True])
+def test_multi_day_stream_reuses_compute_pool_and_commits_each_day(observe) -> None:
     stream_calls: list[str] = []
     executor_workers: list[int] = []
     committed: list[tuple[str, tuple[str, ...]]] = []
+    completed = []
+    side_jobs = []
+    shared_executors = []
 
     def frame(code: str) -> pd.DataFrame:
         return pd.DataFrame({"code": [code], "seq": [1]})
@@ -441,7 +445,15 @@ def test_multi_day_stream_reuses_compute_pool_and_commits_each_day() -> None:
 
     def compute_executor_factory(*, max_workers: int):
         executor_workers.append(max_workers)
-        return ThreadPoolExecutor(max_workers=max_workers)
+        pool = ThreadPoolExecutor(max_workers=max_workers)
+        shared_executors.append(pool)
+        return pool
+
+    def receive(records, executor, *, extraction_finished):
+        assert executor is shared_executors[0]
+        assert extraction_finished
+        completed.extend((record.date, record.code, record.payload) for record in records)
+        side_jobs.append(executor.submit(lambda: "published"))
 
     scheduler = DailyScheduler(
         _settings(
@@ -452,6 +464,7 @@ def test_multi_day_stream_reuses_compute_pool_and_commits_each_day() -> None:
         loader=query_plan_module.load_raw_day,
         extraction_executor_factory=ThreadPoolExecutor,
         compute_executor_factory=compute_executor_factory,
+        completed_code_sink=receive if observe else None,
     )
     scheduler.streaming_loader = streaming_loader
     scheduler.register("streaming", _Consumer("streaming"))
@@ -490,6 +503,12 @@ def test_multi_day_stream_reuses_compute_pool_and_commits_each_day() -> None:
     assert result.completed_stock_frames_released == 4
     assert result.compute_payloads_in_flight == 0
     assert all(record.payload is None for record in result.tasks)
+    assert len(completed) == (4 if observe else 0)
+    if observe:
+        assert {(day, code) for day, code, _ in completed} == {
+            (day, code) for day in ("2024-01-02", "2024-01-03") for code in ("000001", "000002")}
+        assert all(payload["private_payload"] == code for _, code, payload in completed)
+        assert [job.result() for job in side_jobs] == ["published"] * 4
 
 
 def test_streaming_memory_admission_overlaps_fitting_stocks_and_releases_failures():

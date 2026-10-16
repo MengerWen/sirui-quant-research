@@ -325,6 +325,17 @@ def test_derived_bucket_layout_stays_within_declared_physical_bounds(count):
         module.resource_settings(config)
 
 
+@pytest.mark.parametrize("size", [-1, True, 1.5, 512 * 1024**2 + 1, 0, 256 * 1024**2])
+def test_streaming_bucket_publication_has_explicit_bounded_bytes(size):
+    config = resources()
+    config["streaming_day_bucket_bytes"] = size
+    if type(size) is not int or not 0 <= size <= 512 * 1024**2:
+        with pytest.raises(ValueError, match="streaming day bucket bytes"):
+            module.resource_settings(config)
+    else:
+        module.resource_settings(config)
+
+
 @pytest.mark.parametrize("stage", ["runner", "audit"])
 @pytest.mark.parametrize("spool", [False, True])
 @pytest.mark.parametrize("persist_cache", [False, True])
@@ -337,6 +348,7 @@ def test_old_source_passes_resource_budgets_to_existing_execution_and_audit(tmp_
     instance.resources["worker_reclaim_threshold_mib"] = 1536
     instance.resources["f40_candidate_spool"] = spool
     instance.resources["persist_f40_matching_cache"] = persist_cache
+    instance.resources["streaming_day_bucket_bytes"] = 256 * 1024**2
     instance.begin = lambda day: None
     import run_open5m_raw_bank
     class CapturedRunner(Exception):
@@ -349,6 +361,7 @@ def test_old_source_passes_resource_budgets_to_existing_execution_and_audit(tmp_
         assert args.worker_reclaim_threshold_mib == 1536
         assert args.publication_workers == 16
         assert args.derived_bucket_count == instance.resources["derived_bucket_count"]
+        assert args.streaming_day_bucket_bytes == instance.resources["streaming_day_bucket_bytes"]
         assert args.f40_candidate_spool is spool
         assert args.f40_candidate_memory_mib == instance.resources["f40_candidate_memory_mib"]
         assert args.persist_f40_matching_cache is persist_cache

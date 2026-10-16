@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import replace
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from contextlib import ExitStack
 from multiprocessing import get_context
 import json
 import os
@@ -18,7 +19,7 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 import pyarrow.parquet as pq
 from algobench.arrow_stocks import stock_tables
 from algobench.formal_artifact_commit import resolve_artifact_components
-from algobench.formal_day_buckets import DAY_BUCKET_SCHEMA_VERSION, merge_day_fragments, restore_day_bucket_entry
+from algobench.formal_day_buckets import DAY_BUCKET_SCHEMA_VERSION, DayBucketPipeline, merge_day_fragments, restore_day_bucket_entry
 from algobench.formal_derived_fragments import (
     DerivedFragment, RAW_BANK_AUDIT_SCHEMAS, read_derived_fragment, write_derived_fragment)
 from algobench.formal_exactness import identities_sha256, table_exactness_identities
@@ -155,9 +156,25 @@ def run(args):
             if k in ("usage_usec", "user_usec", "system_usec")}
     before = cpu_stat()
     started = perf_counter()
-    committed = merge_day_fragments(fragments, output_root=root / "published", scratch_root=scratch,
-        date=fixture["date"], window_token=fixture["window_token"], bucket_count=args.bucket_count,
-        publication_workers=args.workers, publication_executor=args.executor, scratch_hard_limit_bytes=LIMIT)
+    target_bytes = getattr(args, "streaming_target_bytes", 0)
+    with ExitStack() as stack:
+        pipeline = None
+        if target_bytes:
+            pool = stack.enter_context(ProcessPoolExecutor(max_workers=args.workers,
+                mp_context=get_context("forkserver" if sys.platform == "linux" else "spawn"))
+                if args.executor == "process" else ThreadPoolExecutor(max_workers=args.workers))
+            pipeline = DayBucketPipeline(output_root=root / "published", scratch_root=scratch,
+                date=fixture["date"], window_token=fixture["window_token"], bucket_count=args.bucket_count,
+                target_bytes=target_bytes, scratch_hard_limit_bytes=LIMIT)
+            stocks = {}
+            for fragment in fragments:
+                stocks.setdefault(fragment.code, []).append(fragment)
+            for code, values in sorted(stocks.items()):
+                pipeline.observe(values, pool, extraction_finished=True)
+        committed = merge_day_fragments(fragments, output_root=root / "published", scratch_root=scratch,
+            date=fixture["date"], window_token=fixture["window_token"], bucket_count=args.bucket_count,
+            publication_workers=args.workers, publication_executor=args.executor, scratch_hard_limit_bytes=LIMIT,
+            publication_pipeline=pipeline)
     seconds = perf_counter()-started
     after = cpu_stat()
     cpu = after["usage_usec"] - before["usage_usec"]
@@ -176,6 +193,7 @@ def run(args):
         arrow_memory_pool=pa.default_memory_pool().backend_name,
         source_sha256=fixture["source_sha256"], executor=args.executor, workers=args.workers,
         bucket_count=args.bucket_count, wall_seconds=seconds, cpu_seconds=cpu, average_effective_cores=cpu/seconds,
+        streaming_target_bytes=target_bytes, occupied_buckets=manifest["metadata"].get("occupied_buckets"),
         cpu_user_seconds=after["user_usec"]-before["user_usec"],
         cpu_system_seconds=after["system_usec"]-before["system_usec"],
         rows=committed.row_count, rows_per_second=committed.row_count/seconds,
@@ -200,6 +218,7 @@ def main():
     run_parser.add_argument("--workers", type=int, choices=(4,8,16), required=True)
     run_parser.add_argument("--executor", choices=("thread", "process"), required=True)
     run_parser.add_argument("--bucket-count", type=int, default=8)
+    run_parser.add_argument("--streaming-target-bytes", type=int, default=0)
     for command in (prepare_parser, run_parser):
         command.add_argument("--fixture", type=Path, required=True)
     args = parser.parse_args()

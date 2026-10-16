@@ -3534,6 +3534,7 @@ def run_formal_windows(
     frozen_calibration_replay_through_date: str = "",
     derived_scratch_root: str | Path | None = None,
     derived_bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
+    streaming_day_bucket_bytes: int = 0,
     profile_code: str = "",
     profile_date: str = "",
     profile_output: str | Path | None = None,
@@ -3569,6 +3570,10 @@ def run_formal_windows(
         raise ValueError(
             "pass evaluation_ids or evaluation_specs, not both"
         )
+    if streaming_day_bucket_bytes and not research_queries:
+        raise ValueError("streaming day publication requires the bounded research stream")
+    if type(streaming_day_bucket_bytes) is not int or not 0 <= streaming_day_bucket_bytes <= 512 * 1024**2:
+        raise ValueError("streaming day bucket bytes must be an integer within 512 MiB")
     bindings = (
         tuple(evaluation_specs)
         if evaluation_specs is not None
@@ -4207,6 +4212,28 @@ def run_formal_windows(
             worker_internal_threads=worker_internal_threads,
         )
         scheduler = scheduler_factory(settings, telemetry_sink=capture_query_telemetry)
+        bucket_pipelines = {}
+        if streaming_day_bucket_bytes:
+            from .formal_day_buckets import DayBucketPipeline
+            if not hasattr(scheduler, "completed_code_sink") or scheduler.completed_code_sink is not None:
+                raise ValueError("streaming day publication requires an unused scheduler completion sink")
+            def receive_completed_code(records, executor, *, extraction_finished):
+                for task in records:
+                    if task.consumer not in panel_consumer_names or task.status != "done" or not task.payload:
+                        continue
+                    fragments = tuple(DerivedFragment.from_payload(value)
+                        for value in task.payload.get("derived_fragments", ()))
+                    if not fragments:
+                        continue
+                    window = windows[panel_consumer_names.index(task.consumer)]
+                    key = (str(task.date), window.window_id)
+                    if key not in bucket_pipelines:
+                        bucket_pipelines[key] = DayBucketPipeline(output_root=root, scratch_root=scratch_root,
+                            date=task.date, bucket_count=bucket_count, target_bytes=streaming_day_bucket_bytes,
+                            scratch_hard_limit_bytes=_hot_scratch_limits()[1], window_token=window.output_token,
+                            object_publication=object_publication)
+                    bucket_pipelines[key].observe(fragments, executor, extraction_finished=extraction_finished)
+            scheduler.completed_code_sink = receive_completed_code
         for window, consumer_name in zip(windows, panel_consumer_names):
             handler = FormalPanelConsumer(
                 cfg=cfg,
@@ -4345,6 +4372,7 @@ def run_formal_windows(
                     consumer_name=consumer_name,
                     window_spec=window,
                     query_data_time_upper_bound=f"{day} {query_cutoff}",
+                    publication_pipeline=bucket_pipelines.get((day, window_id)),
                     query_data_time_intervals_by_table=_dated_query_intervals(
                         day, query_wall_intervals
                     ),
@@ -4633,6 +4661,7 @@ def _finalize_formal_day(
     derived_bucket_count: int,
     derived_run_id: str,
     object_publication=None,
+    publication_pipeline=None,
     consumer_name: str = FORMAL_PANEL_CONSUMER_NAME,
     window_spec: FactorWindowSpec = default_factor_window_spec(),
     query_data_time_upper_bound: str | None = None,
@@ -5022,6 +5051,7 @@ def _finalize_formal_day(
             publication_workers=int(getattr(scheduler_settings, "derived_publication_workers",
                 min(4, int(getattr(scheduler_settings, "compute_workers", 1))))),
             scratch_hard_limit_bytes=_hot_scratch_limits()[1],
+            publication_pipeline=publication_pipeline,
         )
         day_bucket_seconds = time.perf_counter() - day_bucket_started
     panel = pd.concat(rows, ignore_index=True)

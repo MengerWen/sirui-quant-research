@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
 from functools import partial
@@ -219,6 +219,136 @@ def stock_root_window_token(
     return tokens[0]
 
 
+class DayBucketPipeline:
+    """完整股票成批发布；日末核对覆盖后由原入口提交清单。"""
+    def __init__(self, *, output_root, scratch_root, date, bucket_count, target_bytes,
+                 scratch_hard_limit_bytes, window_token=DEFAULT_FORMAL_WINDOW_TOKEN,
+                 object_publication=None):
+        if type(target_bytes) is not int or not 0 < target_bytes <= 512 * 1024**2:
+            raise ValueError("pipeline target bytes must be within 512 MiB")
+        if type(bucket_count) is not int or not 1 <= bucket_count <= 256:
+            raise ValueError("pipeline bucket count must be between one and 256")
+        if type(scratch_hard_limit_bytes) is not int or scratch_hard_limit_bytes <= 0:
+            raise ValueError("pipeline requires a positive hot scratch byte limit")
+        self.day = pd.Timestamp(date).date().isoformat()
+        self.scratch = validate_derived_scratch_root(scratch_root, output_root=output_root)
+        self.root = formal_day_bucket_root(output_root, self.day, window_token=window_token)
+        self.publisher, self.bucket_count = object_publication, bucket_count
+        self.target_bytes, self.hard_limit = target_bytes, scratch_hard_limit_bytes
+        self.generation = begin_artifact_generation(self.root, object_publication=object_publication,
+            staging_root=self.scratch / "day-bucket-publication" if object_publication else None)
+        self.staged_root = self.scratch / "day-bucket-publication" / self.generation.generation_id
+        self.assignment, self.fragments, self.buffer, self.futures, self.ready = {}, {}, [], [], []
+        self.buffer_bytes = self.total_bytes = self.next_bucket = 0
+        self.executor = None
+        self.extraction_finished = self.closed = False
+        self.started = perf_counter()
+        self.first_submit = None
+
+    def observe(self, fragments, executor, *, extraction_finished):
+        if self.closed:
+            raise ValueError("day bucket pipeline is already closed")
+        if self.executor is not None and self.executor is not executor:
+            raise ValueError("day bucket pipeline changed compute executor")
+        self.executor = executor
+        self.extraction_finished = self.extraction_finished or bool(extraction_finished)
+        if self.extraction_finished:
+            self._submit_ready()
+        values = tuple(fragments)
+        if not values:
+            return
+        codes = {value.code for value in values}
+        if len(codes) != 1 or any(code in self.assignment for code in codes):
+            raise ValueError("day bucket pipeline requires each complete stock exactly once")
+        measured = {}
+        for value in values:
+            if value.date != self.day or value.kind not in DERIVED_FRAGMENT_KINDS:
+                raise ValueError("day bucket pipeline fragment date or kind differs")
+            path = Path(value.path).resolve()
+            path.relative_to((self.scratch / value.run_id).resolve())
+            if not path.is_file() or (value.kind, value.code) in measured:
+                raise ValueError("day bucket pipeline fragment is missing or duplicated")
+            measured[(value.kind, value.code)] = path.stat().st_size
+        size = sum(measured.values())
+        if self.total_bytes + size > self.hard_limit:
+            raise ValueError("derived scratch peak exceeds configured hot scratch hard limit")
+        if self.buffer and self.buffer_bytes + size > self.target_bytes:
+            self._close_buffer()
+        if self.next_bucket >= self.bucket_count:
+            raise ValueError("day bucket pipeline exceeds its bucket count limit")
+        code = next(iter(codes))
+        self.assignment[code] = self.next_bucket
+        self.fragments.update({(value.kind, value.code): value for value in values})
+        self.buffer.extend(values)
+        self.buffer_bytes += size
+        self.total_bytes += size
+        if self.buffer_bytes >= self.target_bytes:
+            self._close_buffer()
+        for future in self.futures:
+            if future.done():
+                future.result()
+
+    def _close_buffer(self):
+        grouped = {}
+        for value in self.buffer:
+            # 非 gate 编码器不消费 metadata，避免重复传输逐股科学证据。
+            item = value if value.kind == GATE_CALIBRATION_KIND else replace(value, metadata={})
+            grouped.setdefault((value.kind, self.next_bucket), []).append(item)
+        self.ready.extend(sorted(grouped.items()))
+        self.buffer, self.buffer_bytes = [], 0
+        self.next_bucket += 1
+        if self.extraction_finished:
+            self._submit_ready()
+
+    def _submit_ready(self):
+        if not self.extraction_finished or self.executor is None:
+            raise ValueError("day bucket publication must follow completed extraction")
+        for key, values in self.ready:
+            job = (len(self.futures) + 1, (key, sorted(values, key=lambda item: (item.code, item.path))))
+            if self.first_submit is None:
+                self.first_submit = perf_counter()
+            self.futures.append(self.executor.submit(_publish_day_component, job,
+                generation=self.generation, staged_root=self.staged_root, fail_after_components=None))
+        self.ready = []
+
+    def validate_context(self, root, scratch, day, count, publisher):
+        if (root != self.root or scratch != self.scratch or day != self.day
+                or count != self.bucket_count or publisher != self.publisher or self.closed):
+            raise ValueError("day bucket pipeline differs from the final publication context")
+
+    def finish(self, fragments):
+        if self.closed or self.executor is None:
+            raise ValueError("day bucket pipeline has no live compute executor")
+        expected = {(value.kind, value.code): value for value in fragments}
+        if expected != self.fragments or len(expected) != len(fragments):
+            raise ValueError("day bucket pipeline differs from the final complete fragment inventory")
+        self.extraction_finished = True
+        if self.buffer:
+            self._close_buffer()
+        self._submit_ready()
+        published = [future.result() for future in self.futures]
+        self.closed = True
+        return published
+
+    def complete_inventory(self, fragments):
+        """日末生成的无证据股票空片段也须进入同一完整清单。"""
+        expected = {(value.kind, value.code): value for value in fragments}
+        if len(expected) != len(fragments) or any(expected.get(key) != value for key, value in self.fragments.items()):
+            raise ValueError("day bucket pipeline fragment inventory changed")
+        missing = {}
+        for key, value in expected.items():
+            if key not in self.fragments:
+                missing.setdefault(value.code, []).append(value)
+        for code, values in sorted(missing.items()):
+            self.observe(values, self.executor, extraction_finished=True)
+
+    def metadata(self):
+        return dict(bucket_assignment="completed-stocks-byte-bounded-v1",
+            bucket_target_bytes=self.target_bytes, occupied_buckets=self.next_bucket,
+            publication_first_submit_seconds=None if self.first_submit is None else self.first_submit-self.started,
+            publication_executor_shared_with_scoring=True, publication_after_extraction=True)
+
+
 def merge_day_fragments(
     fragments: Iterable[DerivedFragment],
     *,
@@ -234,6 +364,7 @@ def merge_day_fragments(
     publication_executor: str = "thread",
     object_publication=None,
     scratch_hard_limit_bytes: int | None = None,
+    publication_pipeline=None,
 ) -> DayBucketCommit:
     day = pd.Timestamp(date).date().isoformat()
     count = int(bucket_count)
@@ -274,8 +405,13 @@ def merge_day_fragments(
         day,
         window_token=window_token,
     )
-    generation = begin_artifact_generation(root, object_publication=object_publication,
-        staging_root=scratch / "day-bucket-publication" if object_publication else None)
+    if publication_pipeline is None:
+        generation = begin_artifact_generation(root, object_publication=object_publication,
+            staging_root=scratch / "day-bucket-publication" if object_publication else None)
+    else:
+        publication_pipeline.validate_context(root, scratch, day, count, object_publication)
+        publication_pipeline.complete_inventory(ordered)
+        generation = publication_pipeline.generation
     components: list[ArtifactComponent] = []
     selected_kinds = tuple(sorted({fragment.kind for fragment in ordered}))
     entries: dict[str, dict[str, object]] = {
@@ -284,7 +420,8 @@ def merge_day_fragments(
     total_rows = 0
     grouped: dict[tuple[str, int], list[DerivedFragment]] = {}
     for fragment in ordered:
-        bucket = artifact_bucket(fragment.code, bucket_count=count)
+        bucket = (publication_pipeline.assignment[fragment.code] if publication_pipeline is not None
+            else artifact_bucket(fragment.code, bucket_count=count))
         grouped.setdefault((fragment.kind, bucket), []).append(fragment)
         entries[fragment.kind][fragment.code] = {
             "bucket": bucket,
@@ -301,8 +438,10 @@ def merge_day_fragments(
     try:
         jobs = list(enumerate(sorted(grouped.items(), key=lambda item:
             (-sum(fragment_bytes[value.path] for value in item[1]), item[0])), start=1))
-        if publication_executor == "process":
-            from dataclasses import replace
+        if publication_pipeline is not None:
+            published = publication_pipeline.finish(ordered)
+            publication_executor = "shared_compute_pool"
+        elif publication_executor == "process":
             # 非 gate 组件不消费 entry metadata；完整内容只在主进程清单中保留。
             jobs = [(index, (key, [replace(value, metadata={}) if key[0] != GATE_CALIBRATION_KIND
                 else value for value in values])) for index, (key, values) in jobs]
@@ -310,8 +449,9 @@ def merge_day_fragments(
                 mp_context=get_context("forkserver" if sys.platform == "linux" else "spawn"))
         else:
             pool_factory = ThreadPoolExecutor
-        with pool_factory(max_workers=workers) as pool:
-            published = list(pool.map(publish_component, jobs))
+        if publication_pipeline is None:
+            with pool_factory(max_workers=workers) as pool:
+                published = list(pool.map(publish_component, jobs))
         components = sorted((row[0] for row in published), key=lambda item: item.name)
         publication_timings = {component.name: timings for component, _, _, timings in published}
         total_rows = sum(component.row_count for component in components)
@@ -340,6 +480,7 @@ def merge_day_fragments(
                 "source_fragment_bytes": scratch_fragment_bytes,
                 "publication_workers": workers,
                 "publication_executor": publication_executor,
+                **(publication_pipeline.metadata() if publication_pipeline is not None else {}),
                 "publication_component_timings": publication_timings,
                 "component_file_sha256": {component.name: digest
                     for component, digest, _, _ in published},

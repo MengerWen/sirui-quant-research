@@ -75,6 +75,9 @@ def resource_settings(resources):
     buckets = resources.get("derived_bucket_count", 64)
     if type(buckets) is not int or not 1 <= buckets <= 64:
         raise ValueError("model328 derived bucket count must be between one and sixty-four")
+    target_bytes = resources.get("streaming_day_bucket_bytes", 0)
+    if type(target_bytes) is not int or not 0 <= target_bytes <= 512 * 1024**2:
+        raise ValueError("model328 streaming day bucket bytes must be an integer within 512 MiB")
     return settings
 
 
@@ -191,6 +194,8 @@ class ModelSources:
                 "--derived-bucket-count", str(self.resources.get("derived_bucket_count", 64))]
         if self.resources.get("f40_candidate_spool", True):
             argv.append("--f40-candidate-spool")
+        if self.resources.get("streaming_day_bucket_bytes", 0):
+            argv.extend(["--streaming-day-bucket-bytes", str(self.resources["streaming_day_bucket_bytes"])])
         argv.extend(["--f40-candidate-memory-mib", str(self.resources.get("f40_candidate_memory_mib", 16))])
         if not self.resources.get("persist_f40_matching_cache", True):
             argv.append("--no-persist-f40-matching-cache")

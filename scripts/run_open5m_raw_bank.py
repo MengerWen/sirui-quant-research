@@ -142,6 +142,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 profile_output=args.output_root / "stock_profile.pstats" if profile_stock else None,
                 derived_scratch_root=derived_root, build_labels=args.build_labels,
                 derived_bucket_count=getattr(args, "derived_bucket_count", 64),
+                streaming_day_bucket_bytes=getattr(args, "streaming_day_bucket_bytes", 0),
                 retain_full_day_manifests=False,
                 object_publication=object_publication_settings(args),
                 compress_day_manifests=getattr(args, "compress_day_manifests", False),
@@ -433,6 +434,8 @@ def main(argv=None, *, scheduler_factory=None, day_finalizer=None, day_manifest_
     parser.add_argument("--object-publication-prefix", help="Verified company mc alias/bucket mapped to the mounted result filesystem")
     parser.add_argument("--object-publication-mount", type=Path, help="Filesystem mount corresponding to the object publication prefix")
     parser.add_argument("--compress-day-manifests", action="store_true", help="Losslessly gzip complete day telemetry; references bind compressed file bytes")
+    parser.add_argument("--streaming-day-bucket-bytes", type=positive_int, default=0,
+        help="已完成提取后，与评分共享计算池，按完整股票和字节预算提前发布日桶")
     parser.add_argument("--release-worker-memory", action="store_true",
         help="Return unused allocator pages after each complete stock task inside business timing")
     parser.add_argument("--worker-reclaim-threshold-mib", type=positive_int, default=0,

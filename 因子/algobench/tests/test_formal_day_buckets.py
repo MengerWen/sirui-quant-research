@@ -43,6 +43,75 @@ from algobench.paths import (
 DAY = "2024-01-02"
 
 
+def _pipeline_fragments(scratch, code):
+    from algobench.formal_derived_fragments import write_raw_bank_audit_fragments
+    matches = pd.DataFrame(dict(episode_id=[7], source_order_id=[1], replacement_order_id=[3],
+        W=[.8], episode_end_seq=[10], replacement_submit_seq=[12]))
+    return write_raw_bank_audit_fragments(scratch, run_id="pipeline", date=DAY, code=code,
+        tables=dict(f40_matching_edges=matches) if code == "000001" else {},
+        metadata=dict(return_labels_read=False))
+
+
+def test_pipeline_publishes_after_extraction_before_day_commit_and_keeps_every_stock(short_tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from algobench.formal_day_buckets import DayBucketPipeline, day_bucket_committed
+    from algobench.formal_derived_fragments import RAW_BANK_AUDIT_SCHEMAS
+    scratch, root = short_tmp_path / "hot", short_tmp_path / "output"
+    first, second, empty = [_pipeline_fragments(scratch, code) for code in ("000001", "000002", "000003")]
+    pipeline = DayBucketPipeline(output_root=root, scratch_root=scratch, date=DAY, bucket_count=8,
+        target_bytes=1, scratch_hard_limit_bytes=1024**2)
+    with ThreadPoolExecutor(max_workers=2) as shared:
+        pipeline.observe(first, shared, extraction_finished=False)
+        assert pipeline.futures == []
+        assert not (pipeline.root / "manifest.json").exists()
+        pipeline.observe((), shared, extraction_finished=True)
+        for future in pipeline.futures:
+            future.result()
+        assert list((pipeline.root / "generations").rglob("*.parquet"))
+        assert all(Path(value.path).exists() for value in first)
+        assert not (pipeline.root / "manifest.json").exists()
+        pipeline.observe(second, shared, extraction_finished=True)
+        result = merge_day_fragments((*first, *second, *empty), output_root=root, scratch_root=scratch,
+            date=DAY, bucket_count=8, publication_pipeline=pipeline, publication_workers=2)
+    saved = json.loads(result.manifest_path.read_text())
+    assert saved["metadata"]["bucket_assignment"] == "completed-stocks-byte-bounded-v1"
+    assert saved["metadata"]["publication_executor"] == "shared_compute_pool"
+    assert saved["metadata"]["occupied_buckets"] == 3
+    assert day_bucket_committed(root, date=DAY, codes=["000001", "000002", "000003"],
+        required_kinds=tuple(RAW_BANK_AUDIT_SCHEMAS), bucket_count=8)
+    for code, expected in (("000001", [.8]), ("000002", []), ("000003", [])):
+        table, entry = read_day_bucket_table(root, kind="f40_matching_edges", date=DAY, code=code)
+        assert table["W"].to_pylist() == expected
+        assert entry["metadata"] == dict(return_labels_read=False)
+    assert not list(scratch.rglob("*.arrow"))
+
+
+@pytest.mark.parametrize("failure", ["publication", "identity", "hot_limit", "bucket_limit"])
+def test_pipeline_failure_preserves_original_fragments_and_has_no_committed_day(short_tmp_path, monkeypatch, failure):
+    from concurrent.futures import ThreadPoolExecutor
+    from dataclasses import replace
+    from algobench import formal_day_buckets as buckets
+    scratch, root = short_tmp_path / "hot", short_tmp_path / "output"
+    first, second = [_pipeline_fragments(scratch, code) for code in ("000001", "000002")]
+    pipeline = buckets.DayBucketPipeline(output_root=root, scratch_root=scratch, date=DAY,
+        bucket_count=1 if failure == "bucket_limit" else 8, target_bytes=1,
+        scratch_hard_limit_bytes=1 if failure == "hot_limit" else 1024**2)
+    if failure == "publication":
+        def fail(*args, **kwargs):
+            raise RuntimeError("component publication failed")
+        monkeypatch.setattr(buckets, "_publish_day_component", fail)
+    with ThreadPoolExecutor(max_workers=2) as shared:
+        with pytest.raises((ValueError, RuntimeError)):
+            pipeline.observe(first, shared, extraction_finished=False)
+            if failure == "identity":
+                first = [replace(value, logical_fingerprint="changed") for value in first]
+            pipeline.observe(second, shared, extraction_finished=False)
+            buckets.merge_day_fragments((*first, *second), output_root=root, scratch_root=scratch,
+                date=DAY, bucket_count=pipeline.bucket_count, publication_pipeline=pipeline)
+    assert not (pipeline.root / "manifest.json").exists()
+    assert all(Path(value.path).exists() for value in (*first, *second))
+
+
 @pytest.mark.parametrize("publication_workers", [4, 8, 16])
 @pytest.mark.parametrize("publication_executor", ["thread", "process"])
 def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(short_tmp_path, publication_workers, publication_executor, monkeypatch):

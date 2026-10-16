@@ -63,6 +63,16 @@ F40 继续复用 `match_f40_sources/_match_f40_sources`、`F40Execution`、`cach
 
 对象控制读取复用 `ObjectPublication.target` 的桶映射、`VersioningObjects.head/hash` 及 `read_document` 的既有签名 HTTP 读取。客户端按发布器的完整已绑定命名空间处理冻结参数、输入证据和结果，不复用订单清理器专用的因子库键限制；订单删除范围仍由原清理器独立校验。相同已签收日的 old/model328 两次读取及侧车核对，mc 为 1.592 秒，原生读取为 0.314 秒。`ObjectPublication` 以显式、可序列化的布尔设置选择读取适配器，仅 wangly 的规范挂载与桶映射允许启用；设置随原身份及样本传递。适配器读取前后核对 HEAD，GET 使用 If-Match，继续完整 SHA 和字节数验证；不存在只按 404 解释，网络失败继续传播。上传和大组件有界暂存沿用原公共能力及并发，不经过历史清理上传锁。客户端复用只存在进程内，凭据不进入配置、repr 或数据记录；不调用账户或管理员接口。
 
+### 已完成股票与日桶发布重叠
+
+当前完整日数学计算稳定约 215 秒，日桶发布另占 20–24 秒，独立订单审计约 21 秒。按完成顺序将完整股票的派生片段组成有界桶，复用 `_publish_day_component` 的原编码、完整持久 GET/SHA 和 generation 提交。发布工作提交给 `DailyScheduler` 已有的计算进程池，只有提取结束后才进入该池；与评分共享最多 16 个进程，各进程原生线程为 1。父进程仅接收完成通知和维护片段清单，不另开 CPU 发布池。科学运算顺序、订单身份、列式数值和股票归约合同保持原样。
+
+`DailyScheduler` 新增完成记录观察入口，在原结果接收、状态与内存记账后通知消费方，并提供当前执行器及提取结束状态；默认入口无观察方。`DayBucketPipeline` 拥有同一日、同一窗口、同一 generation 的分桶与发布状态，按片段实际字节成批，保留完整股票。日末 `merge_day_fragments` 核对全部片段身份与完整覆盖后复用已发布组件，仍由一个主进程提交最终 manifest，随后才清除原片段。发布失败或覆盖不符不提交日清单，保留未提交 generation 与本地恢复输入。
+
+物理桶号按完成批次分配，使用清单中显式的股票到桶映射，科学身份继续绑定股票键及原逻辑指纹。该布局须明确记录分配方式和字节预算，默认历史哈希布局继续兼容。初始目标每批 256 MiB 派生片段，最多 64 桶，整个热暂存仍为 8 GiB，完整尝试峰值与两个样本共存预算沿用上文；桶内原片段在整个日清单提交前保留。验证须覆盖提取期间不提交发布工作、发布早于最后股票完成、共享池资源限制、值与逻辑指纹一致、最终覆盖、异常保留和新旧布局读取。
+
+设计技能按当前全局清单、项目入口和已启用插件核对，已读用户列出的全部设计 SKILL.md，并补读新清单中的 `improve-codebase-architecture`、`setup-ts-deep-modules`、`to-spec`、`wayfinder`、`writing-shape`、`vercel:react-best-practices`、`sites:sites-remix`、Google Docs/Sheets 和 `vercel:create-a-backend`。本次采纳 `architecture-designer` 的资源与失败合同、`codebase-design` 的小接口与公共能力复用，以及 `domain-modeling` 的稳定术语。界面、艺术、演示稿、宠物和网页创建流程没有本任务的适用对象，不创建这些产物；现有 main、授权实施及提交顺序遵从项目规则。架构参考进一步读取 `architecture-patterns.md`、`DEEPENING.md`、`DESIGN-IT-TWICE.md` 和现有对象发布决策；本次不进入用户探索多种接口的分代理流程。
+
 1. 运行正常发布路径的 1 KiB 小探针，确认上传、完整回读、条件删除及缺失；保存时间、身份和退出状态。
 2. 在已发布 main 上重新生成预检，以新进程、新输出、新 scratch、新 hot、新 attempt 执行现有完整日 benchmark。记录 guard 原始命令、有效/原始墙钟、阶段 CPU、有效核数、吞吐、内存峰值、I/O 和清理成本。
 3. 以完整耗时大于 240 秒为失败反馈。复用旧 profile 缩小热点，在实测基础上提出可证伪假设；必要诊断不计作完整日成绩。

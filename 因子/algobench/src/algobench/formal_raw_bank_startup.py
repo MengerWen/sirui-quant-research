@@ -259,6 +259,8 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
         "day_manifest_retention": "verified_disk_reference",
         "day_manifest_compression": "gzip" if getattr(args, "compress_day_manifests", False) else None,
         "day_bucket_publication": {"workers": settings.derived_publication_workers,
+            "streaming_target_bytes": getattr(args, "streaming_day_bucket_bytes", 0),
+            "shared_compute_pool": bool(getattr(args, "streaming_day_bucket_bytes", 0)),
             "staging_root": "effective_derived_scratch_root", "readback_sha256": True,
             "object_publication": object_publication_identity(cfg, args)},
         "cli_resources": scheduler_arguments(args), "scheduler_settings": asdict(settings),
