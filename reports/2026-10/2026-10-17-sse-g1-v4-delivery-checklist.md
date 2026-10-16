@@ -22,3 +22,5 @@
 详细热点、优化前后耗时、计数口径、来源解释及版本状态见[验收报告](2026-10-17-sse-g1-overnight.md)。[三值决定](../../decisions/2026-10-16-sse-visible-three-valued-g1.md)及[可见口径决定](../../decisions/2026-10-16-sse-visible-order-factor-contract.md)保持沪市生产未启用。
 
 8列原值全缺失：f94、f95、f129、f130的买卖双方向。它们的“已实现”不代表已有可测的原值幅度；不以0填补。缺失状态变化与有限值误差分别报告。深度来源和G1来源的幅度为有限配对上的有符号Shapley贡献，再按G0尺度汇总绝对值，分位数与受影响占比不能相加。
+
+存储收尾通过，指定前缀约55.00 MiB/64 MiB，六个服务器合成暂存目录已清理，活动scope与遗留timer均为0。[存储凭据](2026-10-17-sse-g1-overnight-evidence/storage-closeout-final.json.gz)、[版本快照](2026-10-17-sse-g1-overnight-evidence/final-version-snapshot.json)。最终版本与五项状态见验收报告及交付消息。

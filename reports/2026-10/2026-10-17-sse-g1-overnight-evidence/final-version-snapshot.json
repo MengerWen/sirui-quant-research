@@ -1,0 +1,35 @@
+{
+  "status": "passed",
+  "snapshot_scope": "before final report and receipt commit",
+  "local_main": "920cf42c06b509a2b87475b0865a58eef74b4f57",
+  "github_main": "920cf42c06b509a2b87475b0865a58eef74b4f57",
+  "servers": {
+    "wenjie": {
+      "account": "wenjie",
+      "read_only": true,
+      "checked_at_utc": "2026-10-16T20:48:58.074323+00:00",
+      "head": "920cf42c06b509a2b87475b0865a58eef74b4f57",
+      "branch": "main",
+      "status": "",
+      "output_prefix": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-overnight-20261017",
+        "files": 6283,
+        "bytes": 57667059,
+        "budget_bytes": 67108864
+      },
+      "synthetic_directories_remaining": [],
+      "task_scopes_active": [],
+      "task_timers_remaining": [],
+      "quota_stdout": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 5817616  10000000 10000000          112810       0       0        \n",
+      "quota_stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n"
+    },
+    "wangly": {
+      "account": "wangly",
+      "read_only": true,
+      "checked_at_utc": "2026-10-16T20:48:59.417125+00:00",
+      "head": "89228db0b10e90900808ce6388a7c35acbcb7d3a",
+      "branch": "main",
+      "status": ""
+    }
+  }
+}

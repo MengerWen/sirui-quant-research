@@ -1,0 +1,24 @@
+{
+  "status": "passed",
+  "checked_at_utc": "2026-10-16T20:43:00.600831+00:00",
+  "root": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts",
+  "removed_directories": [
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\g1-memory-budget-tests-r1-temp",
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\g1-response-default-regression-r1-temp",
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\stream-default-engine-temp",
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\vector-qualification-temp",
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-context-audit-green-temp",
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-stream-dual-temp",
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-stream-temp",
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-stream-temp-r2",
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-v1-temp",
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-v1-temp-r2",
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\g1-delivery-lf-pytest",
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\g1-delivery-source-pytest"
+  ],
+  "removed_files": 28,
+  "removed_bytes": 3173033,
+  "symlinks_before_cleanup": 0,
+  "method": "Read-only inventory and resolved absolute targets, then native PowerShell Remove-Item with literal paths; no computed deletion targets",
+  "retained": "XML evidence and controller logs; unrelated and prior-task directories preserved"
+}
