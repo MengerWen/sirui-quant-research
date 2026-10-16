@@ -1,0 +1,333 @@
+{
+  "schema": "visible-g1-profile-stage1-v1",
+  "business_revision": "7ccb8461a755ea14a28c53d6dd17fd0d28c9cb19",
+  "scientific_source_identical_to": "ef5ae7fe04cee1418aa4bac879df0572023858dd",
+  "records": [
+    {
+      "code": "002001",
+      "variant": "original",
+      "engine_seconds": 0.9692314434796572,
+      "cpu_seconds": 1.043485862,
+      "orders": 5545,
+      "candidate_rows": 12123,
+      "candidate_bytes": 0,
+      "top_members": [
+        [
+          "f42_bq_own_eventmatch_v1",
+          0.10080306697636843
+        ],
+        [
+          "f40_default_v2",
+          0.05227076821029186
+        ],
+        [
+          "f51_default_v1",
+          0.03266341984272003
+        ],
+        [
+          "f28_default_v1",
+          0.02961768675595522
+        ],
+        [
+          "f26_default_v1",
+          0.025004727765917778
+        ],
+        [
+          "f38_default_v1",
+          0.017915007658302784
+        ]
+      ],
+      "profiled": false
+    },
+    {
+      "code": "002001",
+      "variant": "v1",
+      "engine_seconds": 146.56271337065846,
+      "cpu_seconds": 146.836513214,
+      "orders": 5545,
+      "candidate_rows": 12123,
+      "candidate_bytes": 6059761,
+      "top_members": [
+        [
+          "f44_default_v1",
+          27.185106719844043
+        ],
+        [
+          "f46_default_v1",
+          25.242679855786264
+        ],
+        [
+          "f47_default_v1",
+          23.469160485081375
+        ],
+        [
+          "f45_narrowing_v1",
+          23.40622400213033
+        ],
+        [
+          "f45_widening_v1",
+          23.036540314555168
+        ],
+        [
+          "f43_formal_v2",
+          22.803928456269205
+        ]
+      ],
+      "profiled": false
+    },
+    {
+      "code": "002001",
+      "variant": "v2",
+      "engine_seconds": 173.11290369555354,
+      "cpu_seconds": 173.40713904299997,
+      "orders": 5545,
+      "candidate_rows": 12123,
+      "candidate_bytes": 6059761,
+      "top_members": [
+        [
+          "f44_default_v1",
+          33.1045589344576
+        ],
+        [
+          "f46_default_v1",
+          31.022224012762308
+        ],
+        [
+          "f47_default_v1",
+          28.677426583133638
+        ],
+        [
+          "f45_narrowing_v1",
+          27.960255627520382
+        ],
+        [
+          "f45_widening_v1",
+          27.83984531275928
+        ],
+        [
+          "f43_formal_v2",
+          22.882155270315707
+        ]
+      ],
+      "profiled": false
+    },
+    {
+      "code": "002712",
+      "variant": "original",
+      "engine_seconds": 0.3995732618495822,
+      "cpu_seconds": 0.4343837509999844,
+      "orders": 1871,
+      "candidate_rows": 1179,
+      "candidate_bytes": 0,
+      "top_members": [
+        [
+          "f40_default_v2",
+          0.028690814971923828
+        ],
+        [
+          "f42_bq_own_eventmatch_v1",
+          0.027593529783189297
+        ],
+        [
+          "f26_default_v1",
+          0.01139249186962843
+        ],
+        [
+          "f28_default_v1",
+          0.010531372390687466
+        ],
+        [
+          "f51_default_v1",
+          0.008209495805203915
+        ],
+        [
+          "f38_default_v1",
+          0.007101789116859436
+        ]
+      ],
+      "profiled": false
+    },
+    {
+      "code": "002712",
+      "variant": "v1",
+      "engine_seconds": 4.837074692361057,
+      "cpu_seconds": 4.950636946000003,
+      "orders": 1871,
+      "candidate_rows": 1179,
+      "candidate_bytes": 589995,
+      "top_members": [
+        [
+          "f44_default_v1",
+          0.7967640860006213
+        ],
+        [
+          "f46_default_v1",
+          0.7481959564611316
+        ],
+        [
+          "f47_default_v1",
+          0.6924209035933018
+        ],
+        [
+          "f45_narrowing_v1",
+          0.6771288383752108
+        ],
+        [
+          "f45_widening_v1",
+          0.675456378608942
+        ],
+        [
+          "f43_formal_v2",
+          0.6754505978897214
+        ]
+      ],
+      "profiled": false
+    },
+    {
+      "code": "002712",
+      "variant": "v2",
+      "engine_seconds": 6.003741499967873,
+      "cpu_seconds": 6.112972475000021,
+      "orders": 1871,
+      "candidate_rows": 1179,
+      "candidate_bytes": 589995,
+      "top_members": [
+        [
+          "f44_default_v1",
+          1.0356469294056296
+        ],
+        [
+          "f46_default_v1",
+          0.9910707445815206
+        ],
+        [
+          "f47_default_v1",
+          0.9070243183523417
+        ],
+        [
+          "f45_narrowing_v1",
+          0.8924541100859642
+        ],
+        [
+          "f45_widening_v1",
+          0.8893622262403369
+        ],
+        [
+          "f43_formal_v2",
+          0.6722026504576206
+        ]
+      ],
+      "profiled": false
+    },
+    {
+      "code": "301630",
+      "variant": "original",
+      "engine_seconds": 1.2950725760310888,
+      "cpu_seconds": 1.347226311,
+      "orders": 2642,
+      "candidate_rows": 17809,
+      "candidate_bytes": 0,
+      "top_members": [
+        [
+          "f42_bq_own_eventmatch_v1",
+          0.07166859228163958
+        ],
+        [
+          "f40_default_v2",
+          0.06708845216780901
+        ],
+        [
+          "f51_default_v1",
+          0.02385434042662382
+        ],
+        [
+          "f28_default_v1",
+          0.019944936968386173
+        ],
+        [
+          "f38_default_v1",
+          0.013017221353948116
+        ],
+        [
+          "f26_default_v1",
+          0.012958308681845665
+        ]
+      ],
+      "profiled": false
+    },
+    {
+      "code": "301630",
+      "variant": "v1",
+      "engine_seconds": 150.65973475389183,
+      "cpu_seconds": 150.82331557999998,
+      "orders": 2642,
+      "candidate_rows": 17809,
+      "candidate_bytes": 8904467,
+      "top_members": [
+        [
+          "f44_default_v1",
+          27.226748294197023
+        ],
+        [
+          "f46_default_v1",
+          26.415246926248074
+        ],
+        [
+          "f45_narrowing_v1",
+          24.141350116580725
+        ],
+        [
+          "f47_default_v1",
+          23.931680689565837
+        ],
+        [
+          "f45_widening_v1",
+          23.711382648907602
+        ],
+        [
+          "f43_formal_v2",
+          23.608678231947124
+        ]
+      ],
+      "profiled": false
+    },
+    {
+      "code": "301630",
+      "variant": "v2",
+      "engine_seconds": 422.6246033105999,
+      "cpu_seconds": 422.788531035,
+      "orders": 2642,
+      "candidate_rows": 17809,
+      "candidate_bytes": 8904467,
+      "top_members": [
+        [
+          "f44_default_v1",
+          79.4718772880733
+        ],
+        [
+          "f46_default_v1",
+          79.21666125021875
+        ],
+        [
+          "f47_default_v1",
+          68.90942871943116
+        ],
+        [
+          "f45_narrowing_v1",
+          68.42643942590803
+        ],
+        [
+          "f45_widening_v1",
+          68.39419445674866
+        ],
+        [
+          "f43_formal_v2",
+          54.798599775880575
+        ]
+      ],
+      "profiled": true
+    }
+  ],
+  "conclusion": "可见内存store路径调用参考逐边响应变换；正式原定义stream在线归约使用优化响应评分，候选数远未触及内存硬限。",
+  "new_queries": 0
+}
