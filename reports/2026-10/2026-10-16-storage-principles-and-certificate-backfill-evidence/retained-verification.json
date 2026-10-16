@@ -1,0 +1,87 @@
+{
+  "complete": true,
+  "verification": {
+    "complete": true,
+    "original_certificates_checked": 271,
+    "retained_paths": 10570,
+    "summary_paths": 542,
+    "wall_seconds": 551.7568601416424,
+    "comparison_sha256": "98a07a123b4f8492c5a829b9561d90bc114446757767ad91a7a0e5ea0e6c15fd",
+    "source_accounting_sha256": "0abcdfb902af1acf2b31183bbc1aab9c2d14e42e3b37c41094aaf4bea601ee0e"
+  },
+  "guard": {
+    "git_revision": "25545c3c58eaec59f2edb097339148c16f05029f",
+    "exit_code": 0,
+    "mode": "systemd",
+    "termination_reason": null,
+    "cpu_quota": "400%",
+    "memory_max": "2G",
+    "scope_unit": "guard-storage-retained-final-5929a367.scope",
+    "resource_usage": {
+      "average_effective_cores": 0.05892802259764648,
+      "cpu_system_seconds": 5.695541,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 32.545312,
+      "cpu_user_seconds": 26.849771,
+      "io_read_bytes": 820928512,
+      "io_read_operations": 7024,
+      "io_write_bytes": 12288,
+      "io_write_operations": 26,
+      "memory_current_end_bytes": 411176960,
+      "memory_peak_bytes": 486383616,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 552.289226166904
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "business_command_timing": {
+      "active_wall_seconds": 552.1813911013305,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "end_epoch": 1792138343.910348,
+      "exit_code": 0,
+      "raw_wall_seconds": 552.1813812721521,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1792137791.7289655
+    }
+  },
+  "sources": [
+    {
+      "path": "/home/wangly/.local/state/sirui/storage-principles/retained-final-r01-result.json",
+      "bytes": 11319,
+      "sha256": "6058bd60be1f3ef470f6a1b151cee1839e21f7c1f125f70c25d7b92472bcfd00"
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/storage-principles/retained-final-verification.json",
+      "bytes": 340,
+      "sha256": "35976724a56edee61bbd8d0177b520ea819e015081cb982d25a4b01f21a741c0"
+    }
+  ]
+}

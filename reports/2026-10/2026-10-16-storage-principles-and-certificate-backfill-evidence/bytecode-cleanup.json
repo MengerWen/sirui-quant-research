@@ -1,0 +1,69 @@
+{
+  "local_bytecode": [
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\__pycache__\\storage_capacity.cpython-312.pyc",
+      "bytes": 9367,
+      "sha256": "393028752f3aa86460d45ab07b28e18a82367d017abf4625b15d293638dc9d0c"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\__pycache__\\verify_storage_capacity_deployment.cpython-312.pyc",
+      "bytes": 12379,
+      "sha256": "72680cba909ec68a0e370de04f57fbef5e1ee27ab2b452ad6771552fa47928af"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\__pycache__\\_storage_capacity_runtime.cpython-312.pyc",
+      "bytes": 11134,
+      "sha256": "5d51056f7153c6c214e42f05fe0c22dcc08b9943cac4aae01616502b55d855e9"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\tests\\__pycache__\\test_storage_capacity.cpython-312-pytest-8.4.2.pyc",
+      "bytes": 28690,
+      "sha256": "86f814fc8b5d4e459d74e008dd5643b32fea06a7bfa1f13d28554d948072890a"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\tests\\__pycache__\\test_storage_capacity.cpython-312.pyc",
+      "bytes": 18980,
+      "sha256": "f903c0f72109d52efbb3acf80087bfedfbd793ba9e983e5b3f482a6754782e1e"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\tests\\__pycache__\\test_storage_capacity_runtime.cpython-312-pytest-8.4.2.pyc",
+      "bytes": 31325,
+      "sha256": "ffff2d3c7881dfe8556bbd2b37b183b17e9dbc3b3ac1220c1500267d5308901f"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\lv2_snapshot_workspace\\src\\__pycache__\\sirui_storage_budget.cpython-312.pyc",
+      "bytes": 32540,
+      "sha256": "4515e77e73be225079929968198947fa913e445fa02541a7e57ef8dd83d4a59a"
+    }
+  ],
+  "wangly_bytecode": {
+    "account": "wangly",
+    "rows": [
+      {
+        "path": "/home/wangly/src/sirui-quant-research/scripts/__pycache__/_storage_capacity_runtime.cpython-314.pyc",
+        "bytes": 11430,
+        "sha256": "f00f3fd8e04e388ced565653715cfba6c4992791b03821e8d217ea9e4ee239d0"
+      },
+      {
+        "path": "/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/__pycache__/sirui_storage_budget.cpython-314.pyc",
+        "bytes": 31130,
+        "sha256": "e6cfd794dfe6f5be32084f4b5c0e005d4d0a1b9e30f3fba946903eae3f488e4c"
+      }
+    ]
+  },
+  "wenjie_bytecode": {
+    "account": "wenjie",
+    "rows": [
+      {
+        "path": "/home/wenjie/src/sirui-quant-research/scripts/__pycache__/_storage_capacity_runtime.cpython-314.pyc",
+        "bytes": 11430,
+        "sha256": "a2465a312aec7f3baa40e25ae4fb59f0200b1350efb77c0b6e266eed7347d000"
+      },
+      {
+        "path": "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/__pycache__/sirui_storage_budget.cpython-314.pyc",
+        "bytes": 31130,
+        "sha256": "60f1af0e55a0b4574aafa5733eaf51ebe324c220c9b7dda3f2b59103c5e1e47c"
+      }
+    ]
+  }
+}

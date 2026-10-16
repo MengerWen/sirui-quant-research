@@ -1,0 +1,70 @@
+[
+  {
+    "path": "/home/wangly/.local/state/sirui/storage-principles/regression-wangly-result.json",
+    "bytes": 6183,
+    "sha256": "7cc2461ea3d4099d85b5360616bef41a6010608f1fa263efb66bd4554b31777c",
+    "account": "wangly",
+    "selected_evidence": {
+      "exit_code": 4,
+      "wall_seconds": 91.32619395200163,
+      "manifest": "/home/wangly/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/storage-principles-tests_20261016T074847Z_7202225bedcc4d19b52536c078e646c6.json",
+      "stderr": "Running as unit: guard-storage-principles-tests-8e35e6ed.scope; invocation ID: c26b2106f54346c5897f5e6d1719452d\nGUARD_MANIFEST=/home/wangly/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/storage-principles-tests_20261016T074847Z_7202225bedcc4d19b52536c078e646c6.json\n",
+      "stdout_tail": "",
+      "dependency_errors": [],
+      "guard": {
+        "git_revision": "25545c3c58eaec59f2edb097339148c16f05029f",
+        "exit_code": 4,
+        "mode": "systemd",
+        "guard_error": "systemd-run exited before sentinel recorded the command status",
+        "termination_reason": "guard_infrastructure_error",
+        "scope_unit": null
+      }
+    }
+  },
+  {
+    "path": "/home/wangly/.local/state/sirui/storage-principles/regression-wangly-r02-result.json",
+    "bytes": 16768,
+    "sha256": "05652576bb5cb343f51ae4d09c74a2d94a3fa4cb057948714cb4876db08f3445",
+    "account": "wangly",
+    "selected_evidence": {
+      "exit_code": 1,
+      "wall_seconds": 2.1875140368938446,
+      "manifest": "/home/wangly/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/storage-principles-tests_20261016T075101Z_a123b71ce1f34a518b38f9b5c44548db.json",
+      "stderr": "Running as unit: guard-storage-principles-tests-8122b4a0.scope; invocation ID: 79e630e0df8f40f7921666618b2ce450\nGUARD_MANIFEST=/home/wangly/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/storage-principles-tests_20261016T075101Z_a123b71ce1f34a518b38f9b5c44548db.json\n",
+      "stdout_tail": "/test_formal_object_publication.py:239: in test_mapping_preflight_binds_client_and_existing_reference\n    import algobench.formal_raw_bank_startup as startup\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_raw_bank_startup.py:10: in <module>\n    from .formal_reference import load_formal_dates\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_reference.py:15: in <module>\n    import pandas as pd\nE   ModuleNotFoundError: No module named 'pandas'\n=========================== short test summary info ============================\nFAILED 因子/algobench::test_released_resume_checks_preserved_scientific_telemetry_bytes\nFAILED 因子/algobench::test_legacy_resume_stops_instead_of_recomputing_if_released_files_are_missing\nFAILED 因子/algobench::test_released_legacy_resume_preserves_real_range_page_query_accounting\nFAILED 因子/algobench::test_resume_envelope_read_preserves_header_and_public_scientific_restore\nFAILED 因子/algobench::test_new_order_distribution_research_stops_before_creating_outputs_after_release\nFAILED 因子/algobench/tests/test_formal_object_publication.py::test_existing_encoders_stage_identical_bytes_and_keep_failed_evidence[False-canonical_json]\nFAILED 因子/algobench/tests/test_formal_object_publication.py::test_existing_encoders_stage_identical_bytes_and_keep_failed_evidence[False-panel_json]\nFAILED 因子/algobench/tests/test_formal_object_publication.py::test_existing_encoders_stage_identical_bytes_and_keep_failed_evidence[False-panel_gzip]\nFAILED 因子/algobench/tests/test_formal_object_publication.py::test_existing_encoders_stage_identical_bytes_and_keep_failed_evidence[False-panel_parquet]\nFAILED 因子/algobench/tests/test_formal_object_publication.py::test_existing_encoders_stage_identical_bytes_and_keep_failed_evidence[True-canonical_json]\nFAILED 因子/algobench/tests/test_formal_object_publication.py::test_existing_encoders_stage_identical_bytes_and_keep_failed_evidence[True-panel_json]\nFAILED 因子/algobench/tests/test_formal_object_publication.py::test_existing_encoders_stage_identical_bytes_and_keep_failed_evidence[True-panel_gzip]\nFAILED 因子/algobench/tests/test_formal_object_publication.py::test_existing_encoders_stage_identical_bytes_and_keep_failed_evidence[True-panel_parquet]\nFAILED 因子/algobench/tests/test_formal_object_publication.py::test_mapping_preflight_binds_client_and_existing_reference\n14 failed, 104 passed in 1.49s\n",
+      "dependency_errors": [
+        "E   ModuleNotFoundError: No module named 'pandas'"
+      ],
+      "guard": {
+        "git_revision": "25545c3c58eaec59f2edb097339148c16f05029f",
+        "exit_code": 1,
+        "mode": "systemd",
+        "guard_error": null,
+        "termination_reason": "command_nonzero_exit",
+        "scope_unit": "guard-storage-principles-tests-8122b4a0.scope"
+      }
+    }
+  },
+  {
+    "path": "/home/wenjie/.local/state/sirui/storage-principles/regression-wenjie-r03-result.json",
+    "bytes": 9369,
+    "sha256": "a4271dfffd8364450905faac4d99376b4b0cb1830b1e35777e073cecc27ad5f2",
+    "account": "wenjie",
+    "selected_evidence": {
+      "exit_code": 1,
+      "wall_seconds": 0.6851403815671802,
+      "manifest": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/storage-foundation-tests_20261016T075353Z_130b04e1e50d4498a884aa2955bc18fe.json",
+      "stderr": "Running as unit: guard-storage-foundation-tests-73838d73.scope; invocation ID: a2036b8138a643c0ba1fb83c8ca56a75\n/usr/bin/python3.14: No module named pytest\nGUARD_MANIFEST=/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/storage-foundation-tests_20261016T075353Z_130b04e1e50d4498a884aa2955bc18fe.json\n",
+      "stdout_tail": "",
+      "dependency_errors": [],
+      "guard": {
+        "git_revision": "25545c3c58eaec59f2edb097339148c16f05029f",
+        "exit_code": 1,
+        "mode": "systemd",
+        "guard_error": null,
+        "termination_reason": "command_nonzero_exit",
+        "scope_unit": "guard-storage-foundation-tests-73838d73.scope"
+      }
+    }
+  }
+]

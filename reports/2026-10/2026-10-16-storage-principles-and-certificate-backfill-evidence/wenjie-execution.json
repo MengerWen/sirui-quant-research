@@ -1,0 +1,282 @@
+{
+  "account": "wenjie",
+  "sources": [
+    {
+      "path": "/home/wenjie/.local/state/sirui/storage-principles/2026-10-16-sync.json",
+      "bytes": 782,
+      "sha256": "d4be51f6f63b14f41cf698e43ff83e48dc8ed1b9bb51407e5dacec8f12eecb85",
+      "selected_evidence": {
+        "utc": "2026-10-16T07:47:03.115484+00:00",
+        "account": "wenjie",
+        "before": "0722118f28d9ace40aae9f97a37def6b511eb3d0",
+        "after": "25545c3c58eaec59f2edb097339148c16f05029f",
+        "branch": "main",
+        "clean": true,
+        "no_process_references": true,
+        "leases": 0,
+        "allocations": 0,
+        "removed_unused_configuration": [
+          {
+            "path": "/home/wenjie/.config/sirui/storage-policy.json",
+            "bytes": 241,
+            "sha256": "eca06633e5421362858d232d3e2ed6803146a5b29cdf38025c9e86daed2af94b",
+            "uid": 1005
+          },
+          {
+            "path": "/home/wenjie/.local/state/sirui/storage-capacity/ledger.sqlite3",
+            "bytes": 32768,
+            "sha256": "fc1ad0ea4763c46a8e7055670a955bbeb166fcf3e3d8ac6a7f40a356b50eb66e",
+            "uid": 1005
+          }
+        ],
+        "instruction_bytes_verified": true
+      }
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/storage-principles/capacity-wenjie.json",
+      "bytes": 2294,
+      "sha256": "7a40dcc093663bfa5f3e2c5f92e2d007cc37bc4a1994ad838a421fad5ae109af",
+      "selected_evidence": {
+        "utc": "2026-10-16T07:51:34.142272+00:00",
+        "account": "wenjie",
+        "backend": {
+          "name": "wenjie",
+          "size": 141216279205,
+          "objects": 207053,
+          "objectHistogram": {
+            "BETWEEN_1024B_AND_1_MB": 110183,
+            "BETWEEN_1024_B_AND_64_KB": 79092,
+            "BETWEEN_10_MB_AND_64_MB": 2882,
+            "BETWEEN_128_MB_AND_512_MB": 55,
+            "BETWEEN_1_MB_AND_10_MB": 13567,
+            "BETWEEN_256_KB_AND_512_KB": 4174,
+            "BETWEEN_512_KB_AND_1_MB": 9049,
+            "BETWEEN_64_KB_AND_256_KB": 17868,
+            "BETWEEN_64_MB_AND_128_MB": 79,
+            "GREATER_THAN_512_MB": 4,
+            "LESS_THAN_1024_B": 80283
+          },
+          "objectsVersionsHistogram": {
+            "BETWEEN_1000_AND_10000": 0,
+            "BETWEEN_100_AND_1000": 0,
+            "BETWEEN_10_AND_100": 0,
+            "BETWEEN_2_AND_10": 0,
+            "GREATER_THAN_10000": 0,
+            "SINGLE_VERSION": 0,
+            "UNVERSIONED": 207053
+          },
+          "details": {
+            "versioning": false,
+            "versioningSuspended": false,
+            "locking": false,
+            "replication": false,
+            "tags": null,
+            "quota": {
+              "quota": 644245094400,
+              "size": 0,
+              "rate": 0,
+              "requests": 0,
+              "quotatype": "hard"
+            }
+          },
+          "prefixUsage": {
+            ".cache": 0,
+            ".cache/": 0,
+            ".venvs": 5702372844,
+            ".venvs/": 0,
+            "bin": 66144008,
+            "bin/": 0,
+            "data/": 0,
+            "outputs": 134952644829,
+            "outputs/": 0,
+            "python-envs": 163568796,
+            "python-envs/": 0,
+            "scratch": 59134966,
+            "scratch/": 0,
+            "sirui-quant-research": 190880428,
+            "sirui-quant-research-a4f9d35": 32379764,
+            "sirui-quant-research-a4f9d35/": 0,
+            "sirui-quant-research-zero-pair": 29054485,
+            "sirui-quant-research-zero-pair/": 0,
+            "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085,
+            "sirui-quant-research.git-s3fs-backup-20260716-152902/": 0,
+            "sirui-quant-research/": 0,
+            "tmp/": 0
+          },
+          "created": "2026-07-13T07:29:58.833312257Z",
+          "access": {
+            "read": true,
+            "write": true
+          }
+        },
+        "system_quota": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 5762968  10000000 10000000          110986       0       0        \n",
+        "remaining_owned_mount_reads": []
+      }
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/storage-principles/test-temp-cleanup.json",
+      "bytes": 40,
+      "sha256": "ff8dcfa52266fa85f7662a72b8f218b3ca5e1d8a1cb58676005125578581c277",
+      "selected_evidence": {
+        "account": "wenjie",
+        "rows": []
+      }
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/storage-principles/wenjie-write-check-r01-result.json",
+      "bytes": 10371,
+      "sha256": "ca208a80b17f59f762c82104a7e5c5a78e44fe0e137333155b43c4ce178b4ece",
+      "selected_evidence": {
+        "account": "wenjie",
+        "exit_code": 0,
+        "stdout": "{\"utc\": \"2026-10-16T07:55:05.199493+00:00\", \"account\": \"wenjie\", \"key\": \"outputs/sirui/storage-checks/20261016-0aba15cdcf284e6ebdf99a4c4e6926d7.bin\", \"bytes\": 1024, \"write\": true, \"readback\": true, \"absent\": true, \"sha256\": \"96dec1f571992c87fbebfd0b1249b2c29b1cbfb1d58ee37ba56fa547f6b912ed\"}\n",
+        "stderr": "Running as unit: guard-storage-write-check-eb5f1428.scope; invocation ID: d6f072008a404a83b2e43c0233d9f8e5\nGUARD_MANIFEST=/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/storage-write-check_20261016T075504Z_c73141455e8944debe67d05a849d37e6.json\n",
+        "manifest": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/storage-write-check_20261016T075504Z_c73141455e8944debe67d05a849d37e6.json",
+        "guard": {
+          "git_revision": "25545c3c58eaec59f2edb097339148c16f05029f",
+          "exit_code": 0,
+          "mode": "systemd",
+          "termination_reason": null,
+          "cpu_quota": "100%",
+          "memory_max": "1G",
+          "memory_high": null,
+          "scope_unit": "guard-storage-write-check-eb5f1428.scope",
+          "resource_usage": {
+            "average_effective_cores": 0.15837553018641706,
+            "cpu_system_seconds": 0.032585,
+            "cpu_throttled_seconds": 0.0,
+            "cpu_usage_seconds": 0.160237,
+            "cpu_user_seconds": 0.127652,
+            "io_read_bytes": 1032192,
+            "io_read_operations": 1607,
+            "io_write_bytes": 16384,
+            "io_write_operations": 33,
+            "memory_current_end_bytes": 18759680,
+            "memory_peak_bytes": 48300032,
+            "swap_peak_bytes": 0,
+            "wall_seconds": 1.0117535190656781
+          },
+          "scope": {
+            "events_delta": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_end": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_source": "memory.events",
+            "events_start": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            }
+          },
+          "business_command_timing": {
+            "active_wall_seconds": 0.7644430389627814,
+            "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+            "end_epoch": 1792137305.2119415,
+            "exit_code": 0,
+            "raw_wall_seconds": 0.764422619715333,
+            "schema_version": "guard-business-command-timing-v1",
+            "start_epoch": 1792137304.4475167
+          },
+          "trading_window_policy": "freeze"
+        }
+      }
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/storage-principles/regression-wenjie-r03-result.json",
+      "bytes": 9369,
+      "sha256": "a4271dfffd8364450905faac4d99376b4b0cb1830b1e35777e073cecc27ad5f2",
+      "selected_evidence": {
+        "account": "wenjie",
+        "exit_code": 1,
+        "wall_seconds": 0.6851403815671802,
+        "stdout": "",
+        "stderr": "Running as unit: guard-storage-foundation-tests-73838d73.scope; invocation ID: a2036b8138a643c0ba1fb83c8ca56a75\n/usr/bin/python3.14: No module named pytest\nGUARD_MANIFEST=/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/storage-foundation-tests_20261016T075353Z_130b04e1e50d4498a884aa2955bc18fe.json\n",
+        "manifest": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/storage-foundation-tests_20261016T075353Z_130b04e1e50d4498a884aa2955bc18fe.json",
+        "selection_reason": "Base interpreter lacks pandas; complete dependency-backed suite is verified on Windows.",
+        "guard": {
+          "git_revision": "25545c3c58eaec59f2edb097339148c16f05029f",
+          "exit_code": 1,
+          "mode": "systemd",
+          "termination_reason": "command_nonzero_exit",
+          "cpu_quota": "200%",
+          "memory_max": "4G",
+          "memory_high": "3G",
+          "scope_unit": "guard-storage-foundation-tests-73838d73.scope",
+          "resource_usage": {
+            "average_effective_cores": 0.018493917403041807,
+            "cpu_system_seconds": 0.001865,
+            "cpu_throttled_seconds": 0.0,
+            "cpu_usage_seconds": 0.009424,
+            "cpu_user_seconds": 0.00756,
+            "io_read_bytes": 0,
+            "io_read_operations": 49,
+            "io_write_bytes": 8192,
+            "io_write_operations": 4,
+            "memory_current_end_bytes": 10047488,
+            "memory_peak_bytes": 13668352,
+            "swap_peak_bytes": 0,
+            "wall_seconds": 0.5095729473978281
+          },
+          "scope": {
+            "events_delta": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_end": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            },
+            "events_source": "memory.events",
+            "events_start": {
+              "high": 0,
+              "low": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_group_kill": 0,
+              "oom_kill": 0,
+              "sock_throttled": 0
+            }
+          },
+          "business_command_timing": {
+            "active_wall_seconds": 0.008405990898609161,
+            "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+            "end_epoch": 1792137233.957066,
+            "exit_code": 1,
+            "raw_wall_seconds": 0.008396570570766926,
+            "schema_version": "guard-business-command-timing-v1",
+            "start_epoch": 1792137233.9486694
+          },
+          "trading_window_policy": "freeze"
+        }
+      }
+    }
+  ]
+}
