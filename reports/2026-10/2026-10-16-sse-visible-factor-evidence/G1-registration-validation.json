@@ -1,0 +1,186 @@
+{
+  "schema": "sse-visible-g1-registration-validation-v1",
+  "columns": 276,
+  "decisions": {
+    "重新设计": 270,
+    "停用": 6
+  },
+  "unique_registration_identities": 276,
+  "union_members": 63,
+  "union_families": 4,
+  "union_inventory": {
+    "L": {
+      "retained": [
+        "f03_curg_hybrid_c",
+        "f04_fastcancel_1s_c",
+        "f05_fleet_c",
+        "f06_touchfleet_c",
+        "f07_pfexit_c"
+      ],
+      "removed": [],
+      "G0_retained": [
+        "f03_curg_hybrid_c",
+        "f04_fastcancel_1s_c",
+        "f05_fleet_c",
+        "f07_pfexit_c"
+      ],
+      "G1_visible": [
+        "f06_touchfleet_c"
+      ]
+    },
+    "P": {
+      "retained": [
+        "f10_repost_cf_c",
+        "f10_repost_rf_c",
+        "f10_repost_both_c",
+        "f11_urgentrep_c",
+        "f12_residrep_c",
+        "f13_refresh_c",
+        "f14_pricesave_c",
+        "f15_aggrep_c",
+        "f16_queueimp_same_c",
+        "f16_priceprio_c",
+        "f16_frontkeep_c",
+        "f16_priorityworse_c",
+        "f19_c2mkt_c",
+        "f51_revcycle_c"
+      ],
+      "removed": [],
+      "G0_retained": [],
+      "G1_visible": [
+        "f10_repost_cf_c",
+        "f10_repost_rf_c",
+        "f10_repost_both_c",
+        "f11_urgentrep_c",
+        "f12_residrep_c",
+        "f13_refresh_c",
+        "f14_pricesave_c",
+        "f15_aggrep_c",
+        "f16_queueimp_same_c",
+        "f16_priceprio_c",
+        "f16_frontkeep_c",
+        "f16_priorityworse_c",
+        "f19_c2mkt_c",
+        "f51_revcycle_c"
+      ]
+    },
+    "C": {
+      "retained": [
+        "f26_aggburst_c",
+        "f27_childseq_c",
+        "f28_liqswitch_c",
+        "f29_softrun_c",
+        "f30_longrun_c",
+        "f31_hcrun_c",
+        "f32_reprice_c",
+        "f33_bbofollow_c",
+        "f34_queueopt_c",
+        "f35_costsave_c",
+        "f36_escalate_c",
+        "f37_complete_c",
+        "f38_adaptive_c",
+        "f40_iceberg_c",
+        "f41_reactive_c"
+      ],
+      "removed": [],
+      "G0_retained": [
+        "f26_aggburst_c",
+        "f27_childseq_c"
+      ],
+      "G1_visible": [
+        "f28_liqswitch_c",
+        "f29_softrun_c",
+        "f30_longrun_c",
+        "f31_hcrun_c",
+        "f32_reprice_c",
+        "f33_bbofollow_c",
+        "f34_queueopt_c",
+        "f35_costsave_c",
+        "f36_escalate_c",
+        "f37_complete_c",
+        "f38_adaptive_c",
+        "f40_iceberg_c",
+        "f41_reactive_c"
+      ]
+    },
+    "R": {
+      "retained": [
+        "f42_bq_own_c",
+        "f42_bq_opp_c",
+        "f42_bq_own_eventmatch_c",
+        "f42_bq_opp_eventmatch_c",
+        "f42_bq_own_targetrepair_c",
+        "f42_bq_opp_targetrepair_c",
+        "f43_qdformal_c",
+        "f43_qdformal_eventmatch_c",
+        "f44_deplete_c",
+        "f44_deplete_eventmatch_c",
+        "f45_spread_nar_c",
+        "f45_spread_wid_c",
+        "f45_spread_nar_eventmatch_c",
+        "f45_spread_wid_eventmatch_c",
+        "f46_imbflip_c",
+        "f46_imbflip_eventmatch_c",
+        "f47_voljump_c",
+        "f47_voljump_eventmatch_c",
+        "f81_algo_recent_jump_eventmatch_c",
+        "f66_algo_ofi8_align_eventmatch_c",
+        "f67_algo_ofi8_oppose_eventmatch_c",
+        "f68_algo_ofi32_align_eventmatch_c",
+        "f69_algo_ofi32_oppose_eventmatch_c",
+        "f70_algo_tradeflow8_align_eventmatch_c",
+        "f71_algo_tradeflow8_oppose_eventmatch_c",
+        "f76_algo_trend8_align_eventmatch_c",
+        "f77_algo_trend8_oppose_eventmatch_c",
+        "f78_algo_trend32_align_eventmatch_c",
+        "f79_algo_trend32_oppose_eventmatch_c"
+      ],
+      "removed": [],
+      "G0_retained": [],
+      "G1_visible": [
+        "f42_bq_own_c",
+        "f42_bq_opp_c",
+        "f42_bq_own_eventmatch_c",
+        "f42_bq_opp_eventmatch_c",
+        "f42_bq_own_targetrepair_c",
+        "f42_bq_opp_targetrepair_c",
+        "f43_qdformal_c",
+        "f43_qdformal_eventmatch_c",
+        "f44_deplete_c",
+        "f44_deplete_eventmatch_c",
+        "f45_spread_nar_c",
+        "f45_spread_wid_c",
+        "f45_spread_nar_eventmatch_c",
+        "f45_spread_wid_eventmatch_c",
+        "f46_imbflip_c",
+        "f46_imbflip_eventmatch_c",
+        "f47_voljump_c",
+        "f47_voljump_eventmatch_c",
+        "f81_algo_recent_jump_eventmatch_c",
+        "f66_algo_ofi8_align_eventmatch_c",
+        "f67_algo_ofi8_oppose_eventmatch_c",
+        "f68_algo_ofi32_align_eventmatch_c",
+        "f69_algo_ofi32_oppose_eventmatch_c",
+        "f70_algo_tradeflow8_align_eventmatch_c",
+        "f71_algo_tradeflow8_oppose_eventmatch_c",
+        "f76_algo_trend8_align_eventmatch_c",
+        "f77_algo_trend8_oppose_eventmatch_c",
+        "f78_algo_trend32_align_eventmatch_c",
+        "f79_algo_trend32_oppose_eventmatch_c"
+      ]
+    }
+  },
+  "member_conclusions": {
+    "G0保留": 6,
+    "G1可见版本": 57
+  },
+  "static_sha256": "68a0376438a1e1f0550cd081d15b181f35e703eb1e48e0d23fd2a74cfc96d53e",
+  "g1_sha256": "368c6e7878a25c680d4ed933af8ea73a81b8f38c55cc410c41ce4c4beaf58230",
+  "union_sha256": "65aeaf75beda926dad6bfa044cfa3ced1c54b359445ddf21766c99636319b76c",
+  "definition_module_sha256": "14f7d133538c7f4a0d776b6a7f1b67ffb84ca03ab41605834a35d16c86c0af30",
+  "unresolved_user_decisions": 0,
+  "original_G1_invariance_claimed": false,
+  "G1_numeric_computation": false,
+  "frozen_szse_panels_modified": false,
+  "sse_production_enabled": false
+}
