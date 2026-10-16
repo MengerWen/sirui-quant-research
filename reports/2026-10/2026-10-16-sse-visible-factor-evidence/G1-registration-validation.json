@@ -175,9 +175,9 @@
     "G1可见版本": 57
   },
   "static_sha256": "68a0376438a1e1f0550cd081d15b181f35e703eb1e48e0d23fd2a74cfc96d53e",
-  "g1_sha256": "368c6e7878a25c680d4ed933af8ea73a81b8f38c55cc410c41ce4c4beaf58230",
+  "g1_sha256": "8025f0762447d82678829d6f613a599c99e30a89499a7550dcf9d7f29f2de95d",
   "union_sha256": "65aeaf75beda926dad6bfa044cfa3ced1c54b359445ddf21766c99636319b76c",
-  "definition_module_sha256": "14f7d133538c7f4a0d776b6a7f1b67ffb84ca03ab41605834a35d16c86c0af30",
+  "definition_module_sha256": "04ffe7b34bc92719cf07d630e71687af9f4433dc8859d88a788db3815223a56a",
   "unresolved_user_decisions": 0,
   "original_G1_invariance_claimed": false,
   "G1_numeric_computation": false,

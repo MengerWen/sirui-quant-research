@@ -1,0 +1,43 @@
+{
+  "schema": "sse-factor-decisions-v3-validation-v1",
+  "columns": 356,
+  "P_groups": {
+    "G0": 80,
+    "G1": 276
+  },
+  "decisions": {
+    "可见口径精确": 80,
+    "重新设计": 270,
+    "停用": 6
+  },
+  "unique_registration_identities": 356,
+  "source_order_preserved": true,
+  "G0_perturbation_stock_days": 50,
+  "G0_mismatched_columns": 0,
+  "G0_szse_difference_stock_days": 2887,
+  "G1_original_invariance_claims": 0,
+  "G1_redesigned_definitions": 270,
+  "disabled_columns": [
+    "f91_algo_trade_price_concentration__side_buy__den_all_orders__win_0930_0935",
+    "f91_algo_trade_price_concentration__side_sell__den_all_orders__win_0930_0935",
+    "dm03_price_room_buy",
+    "dm03_price_room_sell",
+    "dm04_price_cap_buy",
+    "dm04_price_cap_sell"
+  ],
+  "union_members": 63,
+  "union_families": 4,
+  "union_member_conclusions": {
+    "G1可见版本": 57,
+    "G0保留": 6
+  },
+  "unresolved_user_decisions": 0,
+  "G1_numeric_computation": false,
+  "sse_production_enabled": false,
+  "frozen_szse_panels_modified": false,
+  "CSV_sha256": "048eea32886dd52a3efae64c8cbe8bf5908de8367371cb62d3dd19d0f75b8c45",
+  "source_static_sha256": "68a0376438a1e1f0550cd081d15b181f35e703eb1e48e0d23fd2a74cfc96d53e",
+  "G0_register_sha256": "05cee9a9623ff7462c3bc1d0905a0435b4ac5bb1ac065a9ed827b4d09806b8ef",
+  "G1_definitions_sha256": "8025f0762447d82678829d6f613a599c99e30a89499a7550dcf9d7f29f2de95d",
+  "union_members_sha256": "65aeaf75beda926dad6bfa044cfa3ced1c54b359445ddf21766c99636319b76c"
+}

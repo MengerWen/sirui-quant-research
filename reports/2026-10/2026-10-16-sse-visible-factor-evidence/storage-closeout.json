@@ -1,0 +1,390 @@
+{
+  "schema": "sse-visible-storage-closeout-v1",
+  "source_head": "de281716c7850279286bc9df9843491efbc68101",
+  "files": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/G0-difference.guard.json",
+      "bytes": 148,
+      "allocated": 512,
+      "sha256": "bd7ebfa7042a27e5ef89fe0af49efe790b5cdf1802e620cf1248812729307bce"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/G0-difference.json.gz",
+      "bytes": 3016773,
+      "allocated": 3017216,
+      "sha256": "20c7dc203483307985c00905759a6db84dca99962c24edcd404b0e981d1f3510"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/G0-difference.log",
+      "bytes": 223423,
+      "allocated": 223744,
+      "sha256": "f6267013d57e9c259bedfb39c6b793e3c489a8a21418d9bf1fd1dbab3ca9e38e"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/G0-pilot-b.guard.json",
+      "bytes": 143,
+      "allocated": 512,
+      "sha256": "dea8c4385e0715ed2a367ecb85e5ec2599ef5614bc45b166265c1f4f0527794e"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/G0-pilot-b.json.gz",
+      "bytes": 2833,
+      "allocated": 3072,
+      "sha256": "88ae3877fb05b24464f089571533ae0ede5d672453f53b43054239853598364d"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/G0-pilot-b.log",
+      "bytes": 1132,
+      "allocated": 1536,
+      "sha256": "65e2e8011811bd9ea2e4036d5b9957053d64465edac62d4058530bf15665780a"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/G0-pilot-c.guard.json",
+      "bytes": 143,
+      "allocated": 512,
+      "sha256": "012dd1d83fac01834dd7845aaf4efae2aabeea22447452ec0b9bb0c75a8c6f58"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/G0-pilot-c.json.gz",
+      "bytes": 9417,
+      "allocated": 9728,
+      "sha256": "2f199982fd4723ca98fb467cf6d6ae5a37dab296ec5fc8cf0239c8f63a0917cc"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/G0-pilot-c.log",
+      "bytes": 557,
+      "allocated": 1024,
+      "sha256": "a5d46edce2572c558e67aa5098591a096b8189683aa5ab1b4d29967c87b2fe81"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/G0-pilot.guard.json",
+      "bytes": 166,
+      "allocated": 512,
+      "sha256": "a2e66fd37ac4bc1138f9e90237085fa7ffd0cf4224d95c09e9da9a6f30c090c5"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/G0-pilot.log",
+      "bytes": 1507,
+      "allocated": 1536,
+      "sha256": "c8e6b1724aa37a5250aefc68ddc09874017d74a919a6237de221844f2dd43d22"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/G0-sample.guard.json",
+      "bytes": 144,
+      "allocated": 512,
+      "sha256": "99873647693e6421ceb811ada6c880023702aac0e84b3db578c44903c34a2cf2"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/G0-sample.json.gz",
+      "bytes": 67320,
+      "allocated": 67584,
+      "sha256": "2ad072c5eba3f086233a9373e5c8cfededc82393c3a0254c4f58f65f4f2b1794"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/G0-sample.log",
+      "bytes": 4179,
+      "allocated": 4608,
+      "sha256": "a0b5e4c686f48afb5a3ecd8e2b4a94dd350e780a81338290bbea3dd82f5137f4"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/P-price-bounds.guard.json",
+      "bytes": 156,
+      "allocated": 512,
+      "sha256": "c02b1c3d7b8f8a76d780a349a56e0bbbd57161893cc50bbece930ef430eae490"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/P-price-bounds.json.gz",
+      "bytes": 870,
+      "allocated": 1024,
+      "sha256": "a575b4132e175a0a5897767232993a8fe41b292edfd0180c71f54390dc9e1386"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/P-price-bounds.log",
+      "bytes": 2196,
+      "allocated": 2560,
+      "sha256": "08ffd8b099a70cddc2b683891e1fe006edfffa33d905418dbcb04bf77d46d3a7"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/W1-publication.guard.json",
+      "bytes": 154,
+      "allocated": 512,
+      "sha256": "62ba5d938c417695c91932deee19ca2d3203cf812667c449d42bf399a469e404"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/W1-publication.log",
+      "bytes": 1506,
+      "allocated": 1536,
+      "sha256": "f406b595fd87f84f994f7f163d47abf66ab81bfc5777d2faaa8a43916cc7e9b6"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/W1-ready.guard.json",
+      "bytes": 154,
+      "allocated": 512,
+      "sha256": "c81afbb6eb50cec878e77062553fe2d31cdb435161330a502481acf617e48c78"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/W1-ready.log",
+      "bytes": 1230,
+      "allocated": 1536,
+      "sha256": "14c13b939cea92c1452b703157dc4153ac1a809f04aeea9f7212e6b854055889"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/W1-verified.guard.json",
+      "bytes": 154,
+      "allocated": 512,
+      "sha256": "5125220a84fb46782c8a98e3a6a57ff39e2d7184604116cfcabf59fc18c19b81"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/W1-verified.log",
+      "bytes": 1378,
+      "allocated": 1536,
+      "sha256": "94c932042684f17f9d1449e35a27fa182a9e6899720702c96a3d40d46fca5bb0"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/W1.guard.json",
+      "bytes": 154,
+      "allocated": 512,
+      "sha256": "eabeb27cdd20ec31db610f24d5e3d158b04c2dfbc14b87830cd12b1c1acd8607"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/W1.json",
+      "bytes": 12931,
+      "allocated": 13312,
+      "sha256": "3a981c4424e6259584c2b00457c434eb7426cf306478337c2913962fbce26842"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/W1.log",
+      "bytes": 1829,
+      "allocated": 2048,
+      "sha256": "a09d243bd7c8f843d61c9742b6884b65518e757e8fc04f6b9f0fda91603a6b96"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/adjacency.guard.json",
+      "bytes": 161,
+      "allocated": 512,
+      "sha256": "a47521ea0799fc8f274c0cfaf88ea00e6d384a462a4b9979542f56bcab965fca"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/adjacency.json",
+      "bytes": 3535174,
+      "allocated": 3535360,
+      "sha256": "87573130f5a4d8d7244d7301cf6b5e91bd78ad24fb7a14073726876ce91df16e"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/adjacency.log",
+      "bytes": 830,
+      "allocated": 1024,
+      "sha256": "de0836a502981489bae0f4345f45d5229afaf635f13e4d45976060e0aab08a1b"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/cancel-ages.guard.json",
+      "bytes": 146,
+      "allocated": 512,
+      "sha256": "ffee4f4dc049fbd28187eb0d9b3b2dc2c64bda9c6c1f0485d0d945f5c42bbd5e"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/cancel-ages.json",
+      "bytes": 28938,
+      "allocated": 29184,
+      "sha256": "f2048a737a5f24bc11cb494d82c41cfeefedc8d20436c481cd3f7379ac1029ec"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/cancel-ages.log",
+      "bytes": 296,
+      "allocated": 512,
+      "sha256": "1afd2d809c9a148f615cd50785268721566734897e33ede5e296a3732f8ef819"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/price-reference.guard.json",
+      "bytes": 150,
+      "allocated": 512,
+      "sha256": "db3484d536f21583cb9cc905ee3bdeb9721d152d280962935fddcf5c977aa45e"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/price-reference.json",
+      "bytes": 8166,
+      "allocated": 8192,
+      "sha256": "0eba0c1c7b46929b60cc72ee88aa179f3a38c2492949f6dac24927aaf25f0a19"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/price-reference.log",
+      "bytes": 6817,
+      "allocated": 7168,
+      "sha256": "00194bed9db216b2d64d5c09c4337098d8b5abaa85a427eb21c0ef47d822513a"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/price-reference.parquet",
+      "bytes": 64468,
+      "allocated": 64512,
+      "sha256": "57eb9c0bd5adc51690c441bcd7c344ec1a00eaf9cad3b6d24da3004bab799c8f"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/visible-conservation.guard.json",
+      "bytes": 165,
+      "allocated": 512,
+      "sha256": "3978beea36a6fd8b3f3cfd8a8179cba146fcf2eb41c2d71ba107da6677514b1a"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/visible-conservation.json.gz",
+      "bytes": 389528,
+      "allocated": 389632,
+      "sha256": "3e6ea23c204893bd5e7d66f2d1d037914a1a9cd7ea566f57710374aacd15ce41"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/visible-conservation.log",
+      "bytes": 1222,
+      "allocated": 1536,
+      "sha256": "633d3966b2ca4d62ae2952ddf29c30c928921e0c0c6efa8b7b5e63e8755fd1e1"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/visible-contract.guard.json",
+      "bytes": 161,
+      "allocated": 512,
+      "sha256": "923558cb8e86c443b11bdb4bcd6fb4abb98c52e222acdc94de387d7929f13ec3"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/visible-contract.json.gz",
+      "bytes": 356686,
+      "allocated": 356864,
+      "sha256": "802f4210016c6cf3c1875e8c982365745a429aacb8ff76117bee2c808041a6b1"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/visible-contract.log",
+      "bytes": 1947,
+      "allocated": 2048,
+      "sha256": "745ffd9a68e0ecca147155599c7020a9303ba23c91387ea63f4b7720d713b1a8"
+    }
+  ],
+  "logical_bytes": 7745452,
+  "allocated_bytes": 7757312,
+  "budget_bytes": 10485760,
+  "removed_empty_directories": [
+    {
+      "path": "/tmp/wenjie-sse-visible-factor-contract-20261016/trading-events",
+      "logical_file_bytes": 0,
+      "allocated_bytes": 0,
+      "absent": true
+    },
+    {
+      "path": "/tmp/wenjie-sse-visible-factor-contract-20261016",
+      "logical_file_bytes": 0,
+      "allocated_bytes": 0,
+      "absent": true
+    }
+  ],
+  "active_references": [],
+  "infrastructure_processes_with_denied_handles": {
+    "77727": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+    "77729": "(sd-pam) ",
+    "1763275": "sshd-session: wenjie@notty               "
+  },
+  "scopes": "",
+  "shared_runtime_and_source_caches_preserved": true,
+  "raw_L2_files_generated": false,
+  "quota": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 5768728  10000000 10000000          111461       0       0        \n",
+  "tmp_df": "Filesystem        1B-blocks        Used    Available Use% Mounted on\ntmpfs          403259772928 27998810112 375260962816   7% /tmp\n",
+  "restore_capability": "derive from certified preexisting inputs and recorded code; scientific and failed-run receipts preserved",
+  "review_date": "2026-10-23",
+  "observed_time": "2026-10-16T20:33:39.786398+08:00",
+  "external_guard_receipts": {
+    "files": [
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/visible-g0-difference-20261016a_20261016T115549Z_92c51ab4307b456f8287d174ced2d119.json",
+        "bytes": 7091,
+        "allocated": 7168,
+        "sha256": "689728c9d7a33da46beda83c5667be190c122cf3c0f00f4bcaf803a23a084929"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/visible-g0-pilot-20261016b_20261016T114654Z_0ed7cdc9f4ea4a0ca14add64c1fa6d4c.json",
+        "bytes": 6640,
+        "allocated": 6656,
+        "sha256": "46be472a5c29a06418caa6f35eabafb55f4cbf0509e04f31e8ed720dea6691cb"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/visible-g0-pilot-20261016c_20261016T115121Z_abcb45f49cd9477ea320749b9adc940d.json",
+        "bytes": 6794,
+        "allocated": 7168,
+        "sha256": "0f7031152d5d27607c0af48ccf1ff784e4c700d221ad96ce2b92d4f244fabaf8"
+      },
+      {
+        "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/visible-g0-pilot-20261016a_20261016T113152Z_316a9d6cca204dae87b01d27eb8e9f50.json",
+        "bytes": 6372,
+        "allocated": 8192,
+        "sha256": "7b686b9f2979738f4480469a6bbe72069c9e2cd59a496a90d1cf83bdf18ade2d"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/visible-g0-sample-20261016a_20261016T115233Z_dc156b16ccf54e9da29661ace7d544b4.json",
+        "bytes": 7059,
+        "allocated": 7168,
+        "sha256": "c8ec10289362334df44d573533defd60827208c455c10aa614403ab49804978d"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/visible-price-bound-preflight-20261016a_20261016T113652Z_51dce35c58aa4786a4ddc90dc5694a49.json",
+        "bytes": 6426,
+        "allocated": 6656,
+        "sha256": "7b05bc5bd9ba735b1e6ab3685cd2da9771589f4122388140b96eb9e1e254bf5d"
+      },
+      {
+        "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/sse-visible-W1_20261016T103635Z_0a5395e1004c40ee950f200f15d8daf9.json",
+        "bytes": 6311,
+        "allocated": 8192,
+        "sha256": "ffe4c04aaee65db888fccce88ef2ac2b77e0ba6973ab4220518d885a323ddf4f"
+      },
+      {
+        "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/sse-visible-W1_20261016T103939Z_ecd4dd73e25d4c0ea5fac5bd995aa11b.json",
+        "bytes": 6310,
+        "allocated": 8192,
+        "sha256": "b94a1ff580c0ebbe4e31c28fefee78f22030bf31e309f66c77a02125f5f6b62a"
+      },
+      {
+        "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/sse-visible-W1_20261016T103815Z_e04ed8963a894ba1ab76e9755068414e.json",
+        "bytes": 6328,
+        "allocated": 8192,
+        "sha256": "0df48cae9d16d641317749a783c969dd7a44ea61776e37661827e036a5eec6bb"
+      },
+      {
+        "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/sse-visible-W1_20261016T103556Z_1f5758aa48504155a1c9771c7a04d04f.json",
+        "bytes": 6296,
+        "allocated": 8192,
+        "sha256": "35342d18f4ece7cb0ca6df1ecf99056a78481461dbffd43e0dd26c0fdda0d850"
+      },
+      {
+        "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/szse-cancel-adjacency_20261016T105852Z_5b17804645c04c9d9f8d5e9085ab4fcb.json",
+        "bytes": 6331,
+        "allocated": 8192,
+        "sha256": "9cc108505a4c8f8e20548f2952a382b49a5af81939b9fb24a66b53705dfd99fb"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/visible-cancel-ages-20261016a_20261016T120251Z_a4f0f4f4802044228c57edd1e45d3d31.json",
+        "bytes": 6300,
+        "allocated": 6656,
+        "sha256": "bc5e294957a36b901c92b658aa313925a0f0af1caf33599370d03972ef5d65f9"
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/visible-price-reference-20261016a_20261016T114529Z_050ed04294db41f69af25eaa8d81eb37.json",
+        "bytes": 6346,
+        "allocated": 6656,
+        "sha256": "3b4a6ef23d47e9f3101a558d94b23de743f676e4065126f7242f28f6ced58ea0"
+      },
+      {
+        "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/szse-visible-conservation_20261016T111500Z_516cb9ed593e4599a5479bc1a9d83328.json",
+        "bytes": 6315,
+        "allocated": 8192,
+        "sha256": "58daa52f4f59d56be7439bbefb43970662c30adc9d1fb09e77479acc83b8655d"
+      },
+      {
+        "path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/szse-visible-contract_20261016T111110Z_1c2eb689d5d0445f8b24fe57ce817565.json",
+        "bytes": 6347,
+        "allocated": 8192,
+        "sha256": "f6b38edbccf016324400f23879177f0f53e33a68d7d6176f3579f5e91d2a9343"
+      }
+    ],
+    "logical_bytes": 97266,
+    "allocated_bytes": 113664,
+    "ignored_file_count": 2503,
+    "ignored_inventory_sha256": "4903c120f85ba9ac0f5e9245c8c96258843c50e142f929c8ab53d5592f54f6bb",
+    "ignored_files_preserved": true
+  },
+  "total_task_logical_bytes": 7842718,
+  "total_task_allocated_bytes": 7870976
+}

@@ -230,7 +230,7 @@ def g1_definition(row):
             removed = '原始限价/类型决定的主动性分支改为实际初始主动成交指示m_v'
         elif base == 'f73':
             numerator = f'Σ{direction}方向 U_v(i)·m_v(i)·[1−exp(−E_i/(进场前对手公开TopN深度·c_depth))]'
-            removed = '深度消耗直接用E_i/进场前对手公开深度的饱和量；Qv代数抵消，不读取原限价'
+            removed = '深度消耗改用E_i/进场前对手公开深度的饱和量，替换原Q与执行速度的合成项，不读取原限价'
         elif base == 'f74':
             numerator = f'Σ{direction}方向 U_v(i)·m_v(i)·min(1,speed_v)·sat(初始公开成交不同价位数−1,c_level)'
             removed = '扫档量只统计初始公开成交的不同价位数，不使用委托价能触及的潜在档位'
