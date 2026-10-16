@@ -974,6 +974,9 @@ def score_best_quote_response(
         reduction = getattr(artifacts.pair_candidates, "_pair_reduction_result", None)
         identity = pair_transform_identity("best_quote_response", params)
         result = None if reduction is None else reduction.bbo_results.get(identity)
+        if result is not None:
+            from .visible_candidate_policy import record_reduced_pair_qualification
+            record_reduced_pair_qualification(params)
         if result is None:
             from .formal_bbo_matching import BboResponseCollector
             from .formal_response_engine import ScoredPairArrays
@@ -2489,6 +2492,8 @@ def _collect_local_best_pair_edges(
             if params.matching == "match_local_best":
                 streamed.attrs["formal_matching_mode"] = "match_local_best"
             if scoring_mode == "stream":
+                from .visible_candidate_policy import record_reduced_pair_qualification
+                record_reduced_pair_qualification(params)
                 if workspace is not None:
                     workspace.store("matching", cache_key, streamed.copy(deep=True))
                 return streamed
@@ -4387,6 +4392,8 @@ def _bounded_grouped_pair_edges(
         elif group_columns == ("replacement_order_id",):
             streamed = reduction_result.merge_groups.get(spec)
         if streamed is not None and scoring_mode == "stream":
+            from .visible_candidate_policy import record_reduced_pair_qualification
+            record_reduced_pair_qualification(params)
             return streamed
     if scoring_mode == "stream":
         raise RuntimeError(

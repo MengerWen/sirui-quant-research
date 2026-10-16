@@ -83,6 +83,7 @@ def main():
     import pandas as pd
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--execution',choices=('memory','stream'),default='memory')
     args = parser.parse_args()
     if os.name != 'posix' or os.environ.get('USER') != 'wenjie':
         parser.error('requires wenjie and its existing frozen parameter bundle')
@@ -108,6 +109,7 @@ def main():
     raw = synthetic_tables()
     visible = szse_visible_tables(*raw, day=DAY, capture_price_context=True)
     policy = VisibleCandidatePolicy(visible, day=DAY, code='000001', metadata=dict(prev_close=10., limit_down=9., limit_up=11.))
+    policy.pair_execution=args.execution
     if policy.pure_ids or any(visible.diagnostics['counts'].get(k,0) for k in ('Z','R_a','R_b','R_c','R_d')):
         raise ValueError('synthetic contract contains a special order')
     events = events_from_tables(*raw, cfg, continuous_only=False, passthrough_vendor_side=True)

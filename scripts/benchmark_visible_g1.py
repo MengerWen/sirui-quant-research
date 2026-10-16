@@ -29,6 +29,8 @@ from algobench.visible_order_flow import szse_visible_tables
 TABLES, INDICES, METADATA = {}, {}, {}
 ENGINE = CONFIG = COLUMNS = None
 CHECKPOINT_ROOT = None
+VERSIONS = (1,2)
+PAIR_EXECUTION = 'memory'
 
 
 def worker(code):
@@ -43,9 +45,10 @@ def worker(code):
         window_spec=ENGINE.config.window_spec, required_kinds=ENGINE.historical_baseline_kinds)
     baseline_seconds = time.perf_counter()-begin
     versions = {}
-    for version in (1, 2):
+    for version in VERSIONS:
         begin = time.perf_counter()
         policy = VisibleCandidatePolicy(visible, day=DAY, code=code, metadata=METADATA[code], version=version)
+        policy.pair_execution = PAIR_EXECUTION
         policy_seconds = time.perf_counter()-begin
         print(json.dumps(dict(code=code, version=version, stage='policy_construction', seconds=policy_seconds)), flush=True)
         begin = time.perf_counter()
@@ -83,14 +86,19 @@ def worker(code):
 
 
 def main():
-    global ENGINE, CONFIG, COLUMNS, METADATA, CHECKPOINT_ROOT
+    global ENGINE, CONFIG, COLUMNS, METADATA, CHECKPOINT_ROOT, VERSIONS, PAIR_EXECUTION
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--price-reference', type=Path, required=True)
     p.add_argument('--sample', type=Path, required=True)
     p.add_argument('--runtime-cache', type=Path, required=True)
     p.add_argument('--workers', type=int, choices=(4, 8, 16), default=16)
+    p.add_argument('--versions',type=int,nargs='+',choices=(1,2),default=[1,2])
+    p.add_argument('--execution',choices=('memory','stream'),default='memory')
     p.add_argument('--output', type=Path, required=True)
     args = p.parse_args()
+    if 2 not in args.versions:
+        p.error('v2 timing is required')
+    VERSIONS,PAIR_EXECUTION = tuple(dict.fromkeys(args.versions)),args.execution
     CHECKPOINT_ROOT = args.output.parent/(args.output.name.removesuffix('.json.gz')+'-stocks')
     revision = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     if os.name != 'posix' or os.environ.get('USER') != 'wenjie':
@@ -158,7 +166,7 @@ def main():
     estimate = read_seconds + sum(r['wall_seconds']*weights[r['code']] for r in records)/16
     single_estimates = {str(v): read_seconds+sum((r['transform_seconds']+r['baseline_seconds']+
         sum(r['versions'][str(v)][name] for name in ('policy_seconds','event_seconds','engine_seconds','depth_seconds')))
-        *weights[r['code']] for r in records)/16 for v in (1,2)}
+        *weights[r['code']] for r in records)/16 for v in VERSIONS}
     output = dict(schema='visible-g1-staged-benchmark-v1', date=DAY,
         status='passed_timing_only' if single_estimates['2'] <= 3600 else 'use_authorized_timing_fallback',
         code_revision=revision,
@@ -167,6 +175,7 @@ def main():
         price_reference_sha256=sha(args.price_reference), runtime_cache_sha256=sha(args.runtime_cache),
         packages=versions, full_day_stocks=len(available), strata=strata, columns=COLUMNS,
         records=records, workers=args.workers, read_seconds=read_seconds,
+        versions=VERSIONS,pair_execution=PAIR_EXECUTION,
         compute_seconds=compute_seconds, cpu_seconds=sum(r['cpu_seconds'] for r in records),
         average_compute_cores=sum(r['cpu_seconds'] for r in records)/compute_seconds,
         full_day_estimated_seconds=estimate, estimate_cpu_budget=16,

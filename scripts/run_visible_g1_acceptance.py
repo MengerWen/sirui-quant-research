@@ -23,6 +23,7 @@ from sse_stage1_common import ROOT
 OUTPUT = None
 IDENTITY = None
 MODE = None
+EXECUTION = 'stream'
 
 
 def compare(left, right):
@@ -34,14 +35,14 @@ def compare(left, right):
 def worker(code):
     start, cpu = time.perf_counter(), time.process_time()
     if MODE == 'perturbation':
-        left = evaluate(code, 'v2', scenario=0)
-        right = evaluate(code, 'v2', scenario=1)
+        left = evaluate(code, 'v2', scenario=0,execution=EXECUTION)
+        right = evaluate(code, 'v2', scenario=1,execution=EXECUTION)
         equality = compare(left, right)
         result = dict(code=code, status='passed' if equality['passed'] else 'stopped_perturbation',
                       comparison=equality, endpoints=left['endpoints'],
                       scenarios=[left, right])
     else:
-        result = evaluate(code, MODE, audit_truth=MODE == 'v2')
+        result = evaluate(code, MODE, audit_truth=MODE == 'v2',execution=EXECUTION)
     result.update(identity_sha256=IDENTITY, wall_seconds=time.perf_counter()-start,
                   cpu_seconds=time.process_time()-cpu)
     save_receipt(OUTPUT/f'{code}.json.gz', result)
@@ -63,11 +64,12 @@ def difference_summary(codes, reference):
 
 
 def main():
-    global OUTPUT, IDENTITY, MODE
+    global OUTPUT, IDENTITY, MODE, EXECUTION
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--mode', choices=('perturbation', 'v1', 'v2'), required=True)
     p.add_argument('--universe', choices=('sample50', 'full', 'stratified300'), default='sample50')
     p.add_argument('--workers', type=int, choices=(4, 8, 16), default=16)
+    p.add_argument('--execution',choices=('memory','stream'),default='stream')
     p.add_argument('--price-reference', type=Path, required=True)
     p.add_argument('--sample', type=Path, required=True)
     p.add_argument('--runtime-cache', type=Path, required=True)
@@ -78,6 +80,7 @@ def main():
     if args.mode in ('perturbation', 'v1') and args.universe != 'sample50':
         p.error('v1 and perturbation use the certified 50-stock sample')
     MODE, OUTPUT = args.mode, args.output
+    EXECUTION = args.execution
     OUTPUT.mkdir(parents=True, exist_ok=True)
     definitions = pd.read_csv(ROOT/'reports/2026-10/2026-10-16-sse-visible-g1-v2-definitions.csv')
     reference, reference_sources = reference_values(tuple(definitions.column))
@@ -108,7 +111,7 @@ def main():
         raise ValueError('selected codes lack certified inputs, price bands or reference values')
     start = time.perf_counter()
     identity = prepare(codes, price_reference=args.price_reference, sample=args.sample, runtime_cache=args.runtime_cache)
-    identity.update(mode=MODE, universe=args.universe, codes=sorted(codes), columns=list(B.COLUMNS), reference_sources=reference_sources)
+    identity.update(mode=MODE, execution=EXECUTION, universe=args.universe, codes=sorted(codes), columns=list(B.COLUMNS), reference_sources=reference_sources)
     identity['algorithm_tree_sha256'] = subprocess.check_output(['git','rev-parse','HEAD:因子/algobench/src/algobench'], text=True).strip()
     identity['audit_sources'] = {name:hashlib.sha256((ROOT/'scripts'/name).read_bytes()).hexdigest() for name in
                                 ('run_visible_g1_acceptance.py','visible_g1_audit_common.py','visible_g1_truth_audit.py')}

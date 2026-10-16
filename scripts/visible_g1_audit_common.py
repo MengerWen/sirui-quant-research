@@ -82,7 +82,7 @@ def vector_hash(values, dtype='<f8'):
     return hashlib.sha256(a.tobytes()).hexdigest()
 
 
-def evaluate(code, variant, *, profile=False, scenario=None, audit_truth=False, tables_override=None):
+def evaluate(code, variant, *, profile=False, scenario=None, audit_truth=False, tables_override=None, execution='memory'):
     """只持久化逐订单数组的SHA；完整正式归约仍由原函数执行。"""
     import algobench.formal_engine as module
     started,cpu=time.perf_counter(),time.process_time()
@@ -102,6 +102,7 @@ def evaluate(code, variant, *, profile=False, scenario=None, audit_truth=False, 
         phases['visible_transform']=time.perf_counter()-begin
         begin=time.perf_counter()
         policy=B.VisibleCandidatePolicy(visible,day=DAY,code=code,metadata=B.METADATA[code],version=int(variant[-1]))
+        policy.pair_execution=execution
         phases['policy_construction']=time.perf_counter()-begin
         if audit_truth:
             from visible_g1_truth_audit import MemberTruthAudit
@@ -180,7 +181,7 @@ def evaluate(code, variant, *, profile=False, scenario=None, audit_truth=False, 
         for (file,line,name),(cc,nc,tt,ct,callers) in sorted(pstats.Stats(profiler).stats.items(),key=lambda x:x[1][3],reverse=True)[:100]:
             stats.append(dict(file=file,line=line,function=name,primitive_calls=cc,calls=nc,self_seconds=tt,cumulative_seconds=ct))
     truth=auditor.summary() if auditor else None
-    return dict(code=code,variant=variant,scenario=scenario,endpoints=endpoints,
+    return dict(code=code,variant=variant,scenario=scenario,endpoints=endpoints,pair_execution=execution if policy else 'native',
         status='stopped_truth_conflict' if truth and truth['contradictions'] else 'complete',
         truth=truth,profiled=profile,phases=phases,
         engine_phases=dict(result.phase_seconds),scorer_phases=dict(result.scorer_phase_seconds),

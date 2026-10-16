@@ -91,6 +91,10 @@ class VisibleCandidatePolicy:
     def cache_group(self):
         return 'A' if self.version == 1 or self.logic in _A_PAIR_LOGICS else 'three-valued'
 
+    @property
+    def online_pair_reduction(self):
+        return getattr(self, 'pair_execution', 'memory') == 'stream'
+
     def v1_marketability(self, order_ids):
         """登记的v1采用I(初始公开主动成交量>0)。"""
         if self.version != 1:
@@ -168,3 +172,10 @@ class VisibleCandidatePolicy:
 def filter_visible_pairs(frame):
     policy = active_policy()
     return frame if policy is None else policy.filter_pairs(frame)
+
+
+def record_reduced_pair_qualification(params, *, times=1):
+    policy = active_policy()
+    if policy is not None and policy.online_pair_reduction:
+        from .visible_stream_execution import record_online_qualification
+        record_online_qualification(params,times=times)

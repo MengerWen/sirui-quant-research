@@ -1260,7 +1260,7 @@ def _produce_pair_candidate_source(
     )
     sinks: list[object] = [summary_sink]
     from .visible_candidate_policy import active_policy
-    if active_policy() is not None:
+    if active_policy() is not None and not active_policy().online_pair_reduction:
         from .formal_memory_pairs import MemoryPairCandidateSink
         sinks.append(MemoryPairCandidateSink(maximum_bytes=active_policy().candidate_memory_budget))
     if execution.create_parquet_sink:
@@ -1351,6 +1351,11 @@ def _produce_pair_candidate_source(
         return store
     if store is not None:
         raise RuntimeError("non-materialized pair execution created a store")
+    if active_policy() is not None and active_policy().online_pair_reduction:
+        from .visible_stream_execution import VisibleReductionBundle, VisibleReducedPairSource
+        bundle = next(value for value in outcome.sink_results if isinstance(value, VisibleReductionBundle))
+        return VisibleReducedPairSource(summary=summary,bundle=bundle,policy=active_policy(),
+            telemetry=outcome.telemetry.as_payload(),date=date,code=code)
     return ReducedPairCandidateSource(
         summary=summary,
         _pair_scoring_mode=pair_scoring_mode,
@@ -1950,7 +1955,7 @@ def build_shared_artifacts(
     from .visible_candidate_policy import active_policy
     if active_policy() is not None:
         execution = replace(execution, create_parquet_sink=False,
-            create_reducer_sink=False, persist_full_pairs=False,
+            create_reducer_sink=active_policy().online_pair_reduction, persist_full_pairs=False,
             require_exact_shadow_compare=False)
 
     def build_pairs(
@@ -2468,7 +2473,7 @@ class FormalFactorEngine:
         visibility = active_policy()
         if visibility is not None:
             pair_execution = replace(pair_execution, create_parquet_sink=False,
-                create_reducer_sink=False, persist_full_pairs=False,
+                create_reducer_sink=visibility.online_pair_reduction, persist_full_pairs=False,
                 require_exact_shadow_compare=False)
         reduction_sink = None
         pair_projected_columns: Sequence[str] | None = None
@@ -2515,6 +2520,11 @@ class FormalFactorEngine:
                         self.config.response_execution_mode == "optimized"
                     ),
                 )
+                if visibility is not None and visibility.online_pair_reduction:
+                    from .visible_stream_execution import VisiblePairReducerSink
+                    reduction_sink = VisiblePairReducerSink(reduction_parameters,policy=visibility,
+                        response_execution_mode=self.config.response_execution_mode,
+                        capture_exactness_evidence=self.config.capture_exactness_evidence)
                 if self.config.capture_order_scores:
                     reduction_sink.set_telemetry_enabled(False)
         required = set(persisted_artifacts(self.config.phase))
@@ -2630,6 +2640,7 @@ class FormalFactorEngine:
         if artifacts.pair_candidates is not None:
             from .formal_memory_pairs import MemoryPairCandidateStore
             artifacts.pair_candidates._pair_scoring_mode = (
+                "stream" if visibility is not None and visibility.online_pair_reduction else
                 "store" if isinstance(artifacts.pair_candidates, MemoryPairCandidateStore)
                 else self.config.pair_scoring_mode
             )
