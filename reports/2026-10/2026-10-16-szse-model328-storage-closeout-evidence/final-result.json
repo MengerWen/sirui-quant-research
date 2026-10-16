@@ -1,0 +1,461 @@
+{
+  "schema_version": "model328-final-storage-cleanup-v1",
+  "verified_at": "2026-10-16T13:10:28.938953+00:00",
+  "verification": {
+    "schema_version": "model328-storage-closeout-verification-v1",
+    "verified_at": "2026-10-16T13:06:17.124014+00:00",
+    "execution_revision": "89228db0b10e90900808ce6388a7c35acbcb7d3a",
+    "totals": {
+      "tmp_logical_bytes": 15683732388,
+      "tmp_allocated_bytes": 15726907392,
+      "tmp_files": 20429,
+      "tmp_roots": 21,
+      "s3_deleted_logical_bytes": 2124344504,
+      "s3_deleted_objects": 214
+    },
+    "phase_summaries": [
+      {
+        "logical_bytes": 15146534765,
+        "allocated_bytes": 15184474112,
+        "complete": true,
+        "absence_verified": true,
+        "protected_revalidated": true,
+        "metadata_archive": {
+          "path": "/home/wangly/hdd-store/outputs/sirui/cleanup-archives/wangly-model328-final-20261016/failed-hot-metadata.tar.gz",
+          "sha256": "08a017219208e2a85b42896f1c9eba2440bdb6521b0983b28b307b434e92d2a7",
+          "files": 46,
+          "bytes": 793425
+        },
+        "files": 18615,
+        "retirement_sha256": "eefb277b7d637e998cba52d67da748a0255fd66d271a07b1212523b4f8315c65",
+        "retirement_path": "/home/wangly/hdd-store/outputs/sirui/cleanup-archives/wangly-model328-final-20261016/failed-hot-retirement.json"
+      },
+      {
+        "logical_bytes": 537197623,
+        "allocated_bytes": 542433280,
+        "complete": true,
+        "absence_verified": true,
+        "protected_revalidated": true,
+        "metadata_archive": {
+          "path": "/home/wangly/hdd-store/outputs/sirui/cleanup-archives/wangly-model328-final-20261016/expired-hot-metadata.tar.gz",
+          "sha256": "3071fad419483033e3166f6b72a8d0e08ac1b5bf3443c3d7c32b65731ead0345",
+          "files": 1761,
+          "bytes": 29976777
+        },
+        "roots": 19,
+        "files": 1814,
+        "retirement_sha256": "3ba5d4c009049542d45a9bc782e096bd12f1e942dd487472fcfbab207ccd0bc4",
+        "retirement_path": "/home/wangly/hdd-store/outputs/sirui/cleanup-archives/wangly-model328-final-20261016/expired-hot-retirement.json"
+      },
+      {
+        "objects": 197,
+        "logical_bytes": 1972149889,
+        "protected_objects": 160,
+        "protected_revalidated": true,
+        "absence_verified": true,
+        "retirement_path": "/home/wangly/hdd-store/outputs/sirui/cleanup-archives/wangly-model328-final-20261016/obsolete-performance-retirement.json",
+        "retirement_sha256": "7a4babf8bd393ecf8e42db3661530b3934646bcecb6ae1a41762366322581753",
+        "groups": {
+          "analysis-profile-000651": 747002,
+          "analysis-profile-301638": 118415,
+          "optimized-profile-parent-r12": 125599603,
+          "optimized-r01": 162759622,
+          "optimized-r02": 162756424,
+          "optimized-r03": 162992911,
+          "optimized-r04": 162756946,
+          "optimized-r06": 162775737,
+          "optimized-r07": 158898441,
+          "optimized-r08": 162950003,
+          "optimized-r09": 162746511,
+          "optimized-r10": 127129647,
+          "optimized-r11": 127126095,
+          "optimized-r12": 125594389,
+          "optimized-r13": 127129661,
+          "profile-301638": 118366,
+          "profile-indexed-301638": 118385,
+          "profile-r06-301638": 118391,
+          "profile-r06-hugepage0-301638": 118380,
+          "profile-r08-000651": 746962,
+          "profile-r09-heavy-301638": 38729592,
+          "profile-tight-301638": 118406
+        }
+      }
+    ],
+    "r07_retirement": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/optimized-r07/ARCHIVED_ATTEMPT.json",
+      "sha256": "297837106751cee500ab6e92a2c84c8bdec94d96f29bb4347f5f04e4a413dafc",
+      "objects": 17,
+      "bytes": 152194615
+    },
+    "old_runner_resume": {
+      "date": "2026-01-13",
+      "status": "verified",
+      "old_runner_resume": true,
+      "source_and_model_receipts": true,
+      "order_objects_absent": 256,
+      "certificate_sha256": "3af24b780d345d9ab84f5067457fe5f6593f48ad080cb15ed75631909b1ac016"
+    },
+    "write_probe": {
+      "utc": "2026-10-16T13:06:14.916643+00:00",
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/retention_probes/4c57eb9e2f514ddbba323c90744bca72.bin",
+      "bytes": 1024,
+      "write": true,
+      "readback": true,
+      "absent": true,
+      "available": true
+    },
+    "selected_configuration_verified": true,
+    "baseline_sample_verified": true,
+    "protected_receipts_revalidated": 13,
+    "remaining_hot": [
+      {
+        "path": "/tmp/wangly-szse-model328-preparation-20261012T0328Z",
+        "files": 15609,
+        "logical_bytes": 775435767,
+        "allocated_bytes": 812228608
+      },
+      {
+        "path": "/tmp/wangly-szse-model328-full-601d-20261012T1420Z",
+        "files": 7131,
+        "logical_bytes": 59078666,
+        "allocated_bytes": 82128896
+      }
+    ],
+    "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem   space   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2   5200M   9766M   9766M            102k       0       0        \n",
+    "state_allocated_bytes": 15212544
+  },
+  "controller_retirement": {
+    "schema_version": "model328-cleanup-controller-retirement-v1",
+    "finished_at": "2026-10-16T13:08:13.289389+00:00",
+    "archive": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/cleanup-archives/wangly-model328-final-20261016/controller-evidence.tar.gz",
+      "sha256": "5c21e8294675e244c2510518e14d432257b3aa32caf8d0e6491591dca3ed83ce",
+      "bytes": 12683,
+      "files": 54
+    },
+    "logical_bytes": 55198,
+    "allocated_bytes": 245760,
+    "complete": true,
+    "absence_verified": true,
+    "retained_state": "/home/wangly/.local/state/sirui/model328-final-cleanup-20261016"
+  },
+  "controller_retirement_sha256": "a8e21d187b29ea71f0416df69dce46744b2c13df0fc976cb7122a412ba8e586d",
+  "totals": {
+    "tmp_logical_bytes": 15683732388,
+    "tmp_allocated_bytes": 15726907392,
+    "tmp_files": 20429,
+    "tmp_roots": 21,
+    "s3_deleted_logical_bytes": 2124344504,
+    "s3_deleted_objects": 214,
+    "controller_tmp_logical_bytes": 55198,
+    "controller_tmp_allocated_bytes": 245760,
+    "all_tmp_logical_bytes": 15683787586,
+    "all_tmp_allocated_bytes": 15727153152,
+    "s3_added_evidence_objects": 36,
+    "s3_added_evidence_bytes": 46002253,
+    "s3_net_logical_reduction_before_final_summary": 2078342251
+  },
+  "evidence_objects": [
+    {
+      "key": "outputs/sirui/cleanup-archives/wangly-model328-final-20261016/failed-hot-metadata.tar.gz",
+      "bytes": 793425,
+      "etag": "\"f4ad17244b7296e139f66a6337d2c9ab\"",
+      "modified": "Fri, 16 Oct 2026 12:53:38 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/cleanup-archives/wangly-model328-final-20261016/failed-hot-retirement.json",
+      "bytes": 13784644,
+      "etag": "\"a40a39a3bad4d56150982a7df93a469e\"",
+      "modified": "Fri, 16 Oct 2026 12:53:57 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/cleanup-archives/wangly-model328-final-20261016/expired-hot-metadata.tar.gz",
+      "bytes": 29976777,
+      "etag": "\"ab06dafb740c9e06438193a48c284cae\"",
+      "modified": "Fri, 16 Oct 2026 12:59:30 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/cleanup-archives/wangly-model328-final-20261016/expired-hot-retirement.json",
+      "bytes": 1059426,
+      "etag": "\"694cf04e66b24205037fabb23b09dc96\"",
+      "modified": "Fri, 16 Oct 2026 12:59:32 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/cleanup-archives/wangly-model328-final-20261016/obsolete-performance-plan.json",
+      "bytes": 114849,
+      "etag": "\"07f64f0bc7074ed5304bbb4228315542\"",
+      "modified": "Fri, 16 Oct 2026 13:01:04 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/cleanup-archives/wangly-model328-final-20261016/obsolete-performance-retirement.json",
+      "bytes": 230636,
+      "etag": "\"2464fe19acce53d428477e3d375d246a\"",
+      "modified": "Fri, 16 Oct 2026 13:01:27 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/cleanup-archives/wangly-model328-final-20261016/verification.json",
+      "bytes": 4859,
+      "etag": "\"80a3afc97b277c95d78e95d53609cbdd\"",
+      "modified": "Fri, 16 Oct 2026 13:06:17 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/cleanup-archives/wangly-model328-final-20261016/controller-evidence.tar.gz",
+      "bytes": 12683,
+      "etag": "\"cde8938d1c2e5a975e8b2be2667120de\"",
+      "modified": "Fri, 16 Oct 2026 13:08:11 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/cleanup-archives/wangly-model328-final-20261016/controller-retirement.json",
+      "bytes": 576,
+      "etag": "\"b54991ad57811305b5475fc897eadc8c\"",
+      "modified": "Fri, 16 Oct 2026 13:08:13 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/HOT_STAGING_RETIRED.json",
+      "bytes": 498,
+      "etag": "\"a52dcc6f1f56ee83f1a54fb20290a1b9\"",
+      "modified": "Fri, 16 Oct 2026 12:53:58 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1345Z/HOT_STAGING_RETIRED.json",
+      "bytes": 498,
+      "etag": "\"a52dcc6f1f56ee83f1a54fb20290a1b9\"",
+      "modified": "Fri, 16 Oct 2026 12:53:59 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/analysis-profile-000651/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:09:58 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/analysis-profile-301638/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:00 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/optimized-profile-parent-r12/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:01 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/optimized-r01/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:02 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/optimized-r02/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:03 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/optimized-r03/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:05 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/optimized-r04/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:05 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/optimized-r06/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:06 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/optimized-r07/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:07 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/optimized-r08/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:09 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/optimized-r09/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:11 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/optimized-r10/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:12 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/optimized-r11/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:13 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/optimized-r12/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:15 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/optimized-r13/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:15 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/profile-301638/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:17 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/profile-indexed-301638/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:19 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/profile-r06-301638/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:20 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/profile-r06-hugepage0-301638/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:21 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/profile-r08-000651/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:22 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/profile-r09-heavy-301638/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:24 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/profile-tight-301638/PAYLOAD_RETIREMENT_20261016.json",
+      "bytes": 431,
+      "etag": "\"c34b1ad0781740720cab75b720a6ed15\"",
+      "modified": "Fri, 16 Oct 2026 13:10:26 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/optimized-r07/ARCHIVED_ATTEMPT.json",
+      "bytes": 9713,
+      "etag": "\"551f3da5d74ee3ceab0353e0dbcbcb99\"",
+      "modified": "Fri, 16 Oct 2026 12:56:26 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/selection/final-retention.json",
+      "bytes": 1215,
+      "etag": "\"04758598c0acd247f09eab3d2b243393\"",
+      "modified": "Fri, 16 Oct 2026 13:06:18 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    },
+    {
+      "key": "outputs/sirui/cleanup-archives/wangly-model328-final-20261016/local-controls-retirement.json",
+      "bytes": 2972,
+      "etag": "\"8507699e752ce50c195e14648e5a6471\"",
+      "modified": "Fri, 16 Oct 2026 13:10:28 GMT",
+      "uid": "1007",
+      "mode": "33152"
+    }
+  ],
+  "limits": {
+    "flat_listing_complete": false,
+    "native_listing_complete": false,
+    "scope": "registered model328 trial roots and historical object inventory, per-object current verification; not a whole-server garbage guarantee"
+  },
+  "local_control_retirement": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/cleanup-archives/wangly-model328-final-20261016/local-controls-retirement.json",
+    "sha256": "1ff2fdb760a501f64a2bbd45c82e5dd7f3bd6ea0d1d1ef69fac304b9944ddff1",
+    "logical_bytes": 15202238,
+    "allocated_bytes": 15216640,
+    "files": 5
+  },
+  "quota_after": "Disk quotas for user wangly (uid 1007): \n     Filesystem   space   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2   5185M   9766M   9766M            102k       0       0        \n"
+}

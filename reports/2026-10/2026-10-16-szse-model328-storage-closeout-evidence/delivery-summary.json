@@ -1,0 +1,30 @@
+{
+  "path": "/home/wangly/hdd-store/outputs/sirui/cleanup-archives/wangly-model328-final-20261016/final-result.json",
+  "sha256": "1ea3b496571ec3549fe375b67c9c5e82a9b9de293db110adcde9860b2c6af4f9",
+  "totals": {
+    "tmp_logical_bytes": 15683732388,
+    "tmp_allocated_bytes": 15726907392,
+    "tmp_files": 20429,
+    "tmp_roots": 21,
+    "s3_deleted_logical_bytes": 2124344504,
+    "s3_deleted_objects": 214,
+    "controller_tmp_logical_bytes": 55198,
+    "controller_tmp_allocated_bytes": 245760,
+    "all_tmp_logical_bytes": 15683787586,
+    "all_tmp_allocated_bytes": 15727153152,
+    "s3_added_evidence_objects": 36,
+    "s3_added_evidence_bytes": 46002253,
+    "s3_net_logical_reduction_before_final_summary": 2078342251
+  },
+  "summary_bytes": 18637,
+  "s3_net_logical_reduction": 2078323614,
+  "local_control_retirement": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/cleanup-archives/wangly-model328-final-20261016/local-controls-retirement.json",
+    "sha256": "1ff2fdb760a501f64a2bbd45c82e5dd7f3bd6ea0d1d1ef69fac304b9944ddff1",
+    "logical_bytes": 15202238,
+    "allocated_bytes": 15216640,
+    "files": 5
+  },
+  "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem   space   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2   5185M   9766M   9766M            102k       0       0        \n",
+  "retained_state_allocated_bytes": 106496
+}
