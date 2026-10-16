@@ -185,9 +185,36 @@ def main():
     if len([row for row in table if row['column'] in definitions]) != 270:
         raise ValueError('v4活跃G1列数不同')
     write_csv(args.output/'factor-decisions-v4.csv',table)
+    panels = []
+    member_names = sorted(truth_members)
+    count_fields = ['condition_TRUE','condition_FALSE','condition_UNKNOWN','qualification_TRUE','qualification_FALSE','qualification_UNKNOWN',
+                    'contradictions','pure_positive_orders','pure_observable_orders','pure_score_sum','published_positive_orders',
+                    'candidate_TRUE','candidate_FALSE','candidate_UNKNOWN','candidate_requires_A_excluded']
+    for offset in range(0,len(records),400):
+        chunk = records[offset:offset+400]
+        factors = dict(schema='visible-g1-stock-day-values-v2',columns=columns,
+            records=[[record['code'],*record['values']] for record in chunk],identity_sha256=full['identity_sha256'])
+        counts = []
+        for record in chunk:
+            members = []
+            for name in member_names:
+                truth = record['truth']['members'][name]
+                public = record['member_public_statistics']['members'].get(name,{})
+                candidate = record['counts'].get(name,{})
+                members.append([*[truth['condition_counts'].get(key,0) for key in ('TRUE','FALSE','UNKNOWN')],
+                    *[truth['qualification'].get(key,0) for key in ('TRUE','FALSE','UNKNOWN')],truth['contradictions'],
+                    *[public.get(key) for key in ('pure_positive_orders','pure_observable_orders','pure_score_sum','published_positive_orders')],
+                    *[candidate.get(key) for key in ('TRUE','FALSE','UNKNOWN','requires_A_excluded')]])
+            counts.append(dict(code=record['code'],members=members,public_quality=record['truth']['public_quality'],
+                pure_orders=record['truth']['pure_orders'],pure_orders_on_axis=record['member_public_statistics']['pure_orders_on_axis']))
+        for kind,payload in (('factor-panel',factors),('member-counts',dict(schema='visible-g1-stock-day-member-counts-v2',
+            members=member_names,fields=count_fields,records=counts,identity_sha256=full['identity_sha256']))):
+            path = args.output/f'v2-{kind}-{offset//400:02d}.json.gz'
+            save_receipt(path,payload)
+            panels.append(dict(path=path.name,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),stock_days=len(chunk),kind=kind))
     result = dict(status='passed',date='2026-06-30',column_count=270,stock_days=len(codes),v1_stock_days=50,
         perturbation_stock_days=50,truth=full['truth'],visible_totals=dict(visible_totals),visible_label_counts=dict(label_counts),
-        recovery=recovery,attribution=attribution,timing_estimates_seconds=estimates,
+        recovery=recovery,attribution=attribution,timing_estimates_seconds=estimates,panels=panels,
         v2_identity=full['identity'],v1_identity=first['identity'],reference_sources=reference_sources,
         code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
         recovery_interpretation='v1与v2混合纯成交参与及有A订单二值/连续marketability两项变化；纯成交正分股票日汇总另见members59.csv',

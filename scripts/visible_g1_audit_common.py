@@ -143,7 +143,7 @@ def evaluate(code, variant, *, profile=False, scenario=None, audit_truth=False, 
         return original_reduce(**kwargs)
     original_emit=module._emit_formal_progress
     def emit(**kwargs):
-        if kwargs.get('phase') == 'formal_scorer_complete':
+        if profile and kwargs.get('phase') == 'formal_scorer_complete':
             print(json.dumps(dict(code=code,variant=variant,**kwargs),default=str),flush=True)
         return original_emit(**kwargs)
     profiler=cProfile.Profile() if profile else None
