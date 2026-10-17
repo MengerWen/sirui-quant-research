@@ -175,7 +175,12 @@ def main():
                 raise ValueError('factor certification contains a failed stock')
             factors[name+'_stocks'] += 1
     write(directory/'certification.json', dict(stocks=len(accepted), state=dict(state), factors=dict(factors),
-        code_revision=certificate['code_revision'], audit_reference_sources=certificate['audit_reference_sources'],
+        code_revision=certificate['code_revision'], identity=certificate['identity'],
+        inputs=certificate['inputs'], audit_reference_sources=certificate['audit_reference_sources'],
+        f40_memory_reuse=dict(**{name: sum(row.get('f40_memory_reuse', {}).get(name, 0)
+            for row in accepted.values()) for name in ('calls', 'hits', 'misses')},
+            max_retained_bytes_per_stock=max(row.get('f40_memory_reuse', {}).get('retained_bytes', 0)
+                for row in accepted.values())),
         receipt=dict(path=str(C.RUN/'certification.json.gz'), sha256=C.sha(C.RUN/'certification.json.gz'))))
     for day in C.DATES:
         path = C.RUN/f'{day}-review.json.gz'
@@ -204,6 +209,8 @@ def main():
         public['source'] = dict(path=str(path), sha256=C.sha(path))
         factor_source = review['factor_receipt']
         factor = checked(factor_source['path'], factor_source['sha256'])
+        public['identity'] = factor['identity']
+        public['inputs'] = factor['inputs']
         public['frozen_reference'] = factor['frozen_reference']
         public['cost_estimate'] = factor['cost_estimate']
         public['factor_measurements'] = factor['measurements']
