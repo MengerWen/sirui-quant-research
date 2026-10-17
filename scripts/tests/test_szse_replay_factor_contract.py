@@ -1,0 +1,33 @@
+from pathlib import Path
+import sys
+
+import numpy as np
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from quantify_szse_replay_factors import column_inventory
+from summarize_szse_replay_factors import compare_column
+
+
+def test_frozen_328_and_requested_window_inventory_are_preserved():
+    columns,frozen,_=column_inventory()
+    assert len(frozen)==len(set(frozen))==328
+    assert set(frozen)<=set(columns)
+    for factor in (*range(87,97),129,130,135):
+        assert any(c.startswith(f'f{factor}_') for c in columns)
+
+
+def test_rank_uses_finite_intersection_and_average_ties():
+    result=compare_column([1,1,2,np.nan],[2,2,1,4])
+    assert result['paired']==3 and result['rho']==-1.
+    assert result['newly_finite']==1 and result['category']=='明显变化'
+
+
+def test_equal_constant_sections_keep_rho_unknown():
+    result=compare_column([0,0,np.nan],[0,0,np.nan])
+    assert result['rho'] is None and result['category']=='未变'
+
+
+def test_more_than_one_percent_missing_changes_is_material():
+    a=np.arange(100,dtype=float);b=a.copy();b[:2]=np.nan
+    result=compare_column(a,b)
+    assert result['missing_changed']==2 and result['category']=='明显变化'
