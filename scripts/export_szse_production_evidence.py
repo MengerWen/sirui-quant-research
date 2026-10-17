@@ -22,6 +22,15 @@ def checked(path, expected=None):
     return C.read_receipt(path)
 
 
+def guard_record(pointer):
+    from build_open5m_real_data_calibration_result import resolve_guard_report
+    target, value = resolve_guard_report(pointer)
+    return dict(path=str(pointer), sha256=C.sha(pointer), manifest_path=str(target),
+        manifest_sha256=C.sha(target), **{key: value.get(key) for key in
+        ('git_revision', 'exit_code', 'mode', 'termination_reason', 'killed_by_guard',
+         'guard_error', 'resource_usage', 'resource_evidence', 'business_command_timing')})
+
+
 def offset_batches(rows):
     fitted = sorted((row for row in rows if row.get('status') == 'fitted'), key=lambda row: row['offset_ms'])
     groups = []
@@ -225,9 +234,7 @@ def main():
             factors=row['factor_measurements'], diagnostics=row['diagnostics_measurements']) for row in reviews]))
     guards = {}
     for path in sorted(C.RUN.glob('*.guard.json')):
-        value = json.loads(path.read_text())
-        guards[path.name] = dict(path=str(path), sha256=C.sha(path), **{key: value.get(key) for key in
-            ('git_revision', 'exit_code', 'killed_by_guard', 'guard_error', 'resource_usage', 'business_command_timing')})
+        guards[path.name] = guard_record(path)
     write(directory/'resources.json', guards)
     if args.retire_hot:
         retire_hot(directory)

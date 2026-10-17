@@ -46,3 +46,5 @@
 30 股试跑中，29 股完成后仍有一只重股票计算。复用 `formal_pair_batch_execution.PairBatchExecution`、`pair_batch_execution` 和其非阻塞共享锁；已核对该模块、配对归约调用及既有逐值一致性测试。只在共享未完成股票计数恰好为 1 时启用三个配对 worker，其余股票一律保持单线程；此时至少 15 个股票计算槽已空闲，不与 16 个在途股票叠加。逐组合保存实际配对 worker 设置，完整任务同时报告这段尾部对利用率的影响。
 
 F40 多版本计算复用 `formal_f40_cache._frame_hash`、既有完整缓存身份和审计 `matching_reuse` 的 64 MiB 逐股驻留合同。已核对 `match_f40_sources`、`cached_f40_matching`、候选统计补齐调用，以及 `test_szse_factor_reuse.py` 的独立返回所有权和依赖失效测试。复用点放在完整匹配和候选统计补齐之后，由 `F40Execution.matching_memo` 显式传入；默认调用仍沿原入口，评分和匹配算法不变。键包含股票日、精确行序及 dtype、全部结构参数和 tick 单位，命中返回独立副本，未签收或超预算结果不保留，不持久化匹配边。
+
+资源证据读取复用 `build_open5m_real_data_calibration_result.resolve_guard_report`。已核对 `run_guarded._publish_manifest` 的文本指针格式及该解析器对直接 JSON 的支持；导出同时绑定指针和真实 guard manifest 的 SHA，保留实际 CPU、内存和业务命令耗时。
