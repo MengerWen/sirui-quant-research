@@ -4,7 +4,7 @@ import sys
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from diagnose_szse_snapshots import align_positions, level_differences, DiagnosticBook
+from diagnose_szse_snapshots import align_positions, level_differences, DiagnosticBook, reproduction_matches
 from algobench.szse_replay import ReplayPlan, SZSEReplayBook
 from snapshot.events import build_event_stream
 from test_szse_visible_tables import frames
@@ -75,3 +75,13 @@ def test_diagnostic_checkpoint_preserves_existing_replay_state():
                 book.finish_event()
             assert diagnostic.checkpoint() == [reference.depth(s,10) for s in ('B','S')]
             assert diagnostic.orders == reference.orders
+
+
+def test_reproduction_gate_uses_previous_original_and_perfect_ac():
+    previous = dict(records=[dict(code='000001',snapshots=dict(quiet_snapshots=10,
+        original_all_levels_equal=9,AC_all_levels_equal=10))])
+    records = [dict(code='000001',board='000',counts=dict(quiet_snapshots=10,
+        original_quiet_timestamp_equal=9,AC_quiet_timestamp_equal=10))]
+    assert reproduction_matches(records,previous)
+    records[0]['counts']['AC_quiet_timestamp_equal'] = 9
+    assert not reproduction_matches(records,previous)

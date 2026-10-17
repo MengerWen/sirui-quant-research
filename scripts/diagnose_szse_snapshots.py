@@ -308,6 +308,21 @@ def summarize(records):
     return output
 
 
+def reproduction_matches(records, previous):
+    reference = {r['code']:r['snapshots'] for r in previous['records']}
+    for row in records:
+        if row['board'] not in ('000','001'):
+            continue
+        counts, old = row['counts'], reference[row['code']]
+        total = counts.get('quiet_snapshots',0)
+        if total != old.get('quiet_snapshots',0) or counts.get('AC_quiet_timestamp_equal',0) != total:
+            return False
+        for variant in ('original','AC'):
+            if counts.get(variant+'_quiet_timestamp_equal',0) != old.get(variant+'_all_levels_equal',0):
+                return False
+    return True
+
+
 def main():
     global SNAPSHOTS, DETAIL
     parser = argparse.ArgumentParser(description=__doc__)
@@ -354,8 +369,7 @@ def main():
             first, first_performance = execute(primary, workers, directory=args.directory)
             primary_summary = summarize(first)
             write(args.directory/'mainboard-reproduction.json',dict(summary=primary_summary,performance=first_performance))
-            if any(b['counts'].get(name+'_quiet_timestamp_equal',0)!=b['counts'].get(name+'_quiet_timestamp_compared',0)
-                   for b in primary_summary.values() for name in ('original','AC')):
+            if not reproduction_matches(first,previous):
                 raise ValueError('000/001 未复现静默 100%，先查快照及比较代码差异')
             remaining = [c for c in codes if c not in set(primary)]
             rest_directory = args.directory/'remaining'
@@ -378,8 +392,7 @@ def main():
         calibration.append(performance)
         print(json.dumps(performance), flush=True)
     summary = summarize(records)
-    gate = all(b['counts'].get(name+'_quiet_timestamp_equal',0)==b['counts'].get(name+'_quiet_timestamp_compared',0)
-        for board,b in summary.items() if board in ('000','001') for name in ('original','AC'))
+    gate = reproduction_matches(records,previous)
     revision = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     result = dict(schema='szse-chinext-snapshot-diagnosis-v1', date=DAY, mode=args.mode,
         code_revision=revision, sources=previous['sources'], snapshot_sha256=receipt['sha256'],
