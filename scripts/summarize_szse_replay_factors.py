@@ -90,11 +90,13 @@ def main():
     gaps={r['code'] for r in impact.get('reference_scope',{}).get('known_reference_gaps',[])}
     if set(right)!=set(left):raise ValueError('factor stock coverage differs')
     codes=sorted(right);columns=base['columns']
-    static=pd.read_csv(ROOT/'reports/2026-10/2026-10-16-sse-factor-static-dependencies.csv').set_index('column')
+    static_path=ROOT/'reports/2026-10/2026-10-16-sse-factor-static-dependencies.csv'
+    static=pd.read_csv(static_path).set_index('column')
     rows=comparison_rows(left,right,columns,base['frozen_columns'],static,gaps)
     result=dict(schema='szse-replay-factor-comparison-v1',stocks=len(codes),columns=len(columns),
         reference_gap_stocks=sorted(gaps),qualified_stocks=len(codes)-len(gaps),
         baseline=dict(path=str(a.baseline),sha256=sha(a.baseline)),impact=dict(path=str(a.impact),sha256=sha(a.impact)),
+        static_dependency_reference=dict(path=str(static_path),sha256=sha(static_path)),
         rank_contract='finite intersection; average rank then Pearson; constant rho remains null',
         magnitude_contract='abs(new-old)/max(abs(old),median(abs(full old))); positive median then 1 fallback',
         rows=rows,new_queries=0)

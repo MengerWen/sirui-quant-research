@@ -189,6 +189,9 @@ def export(root,output):
                 reasons=[name for name in ('A','C_after_A','B_after_AC','B_original') if d.get(name+'|needs_recompute')]
                 d['change_sources']=';'.join(reasons)
                 d['needs_recompute']=bool(reasons)
+                d['A_observed_change_path']='成交行前态改变，沿direct_source/upstream_source传到本列；委托和撤单行整簿前态实测不变' if 'A' in reasons else ''
+                d['C_observed_change_path']='M余量公开留簿，改变后续盘口前态及U有效价格；本列读取入口见direct_state_scope' if 'C_after_A' in reasons else ''
+                d['B_observed_change_path']='窗口持有、1秒网格或250ms终点改用事件后态；事件行评分前态保持不变，沿直接或上游状态链传递' if any(name.startswith('B_') for name in reasons) else ''
             write_csv(output/'factor-comparisons.csv.gz',rows)
             write_csv(output/'factor-recompute-decisions.csv.gz',list(decisions.values()))
     inventory_checks=resting_inventory(validation_rows,plans)
