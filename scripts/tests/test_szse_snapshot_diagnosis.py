@@ -8,6 +8,7 @@ from diagnose_szse_snapshots import align_positions, level_differences, Diagnost
 from algobench.szse_replay import ReplayPlan, SZSEReplayBook
 from snapshot.events import build_event_stream
 from test_szse_visible_tables import frames
+import diagnose_szse_snapshots as diagnosis
 
 
 def events():
@@ -85,3 +86,21 @@ def test_reproduction_gate_uses_previous_original_and_perfect_ac():
     assert reproduction_matches(records,previous)
     records[0]['counts']['AC_quiet_timestamp_equal'] = 9
     assert not reproduction_matches(records,previous)
+
+
+def test_feasible_interval_distinguishes_order_cancel_timing(monkeypatch):
+    source = frames([(1,1,'S',300,10.,'L','09:24:00'),
+                     (2,2,'B',100,10.,'L','09:24:00'),
+                     (4,4,'B',100,9.99,'L','09:30:01')],
+                    [(3,2,1,100,10.,'N','09:25:00')],
+                    [(5,1,'S',100,'09:30:02')])
+    row = dict(source_event_time='2026-06-30 09:30:03',total_volume=100,num_trades=1,last_price=10.)
+    for side in ('bid','ask'):
+        for i in range(1,11):
+            row[f'{side}_price_{i}'] = (9.99 if side=='bid' else 10.) if i==1 else 0
+            row[f'{side}_qty_{i}'] = (100 if side=='bid' else 200) if i==1 else 0
+    monkeypatch.setattr(diagnosis,'PROBE_INTERVALS',True)
+    result = diagnosis.audit_stock(source,pd.DataFrame([row]),'000001')
+    assert result['counts']['AC_quiet_volume_equal']==0
+    assert result['counts']['AC_quiet_feasible_equal']==1
+    assert min(map(float,result['distributions']['AC_feasible_nearest_hold_lag_ms']))>=1000

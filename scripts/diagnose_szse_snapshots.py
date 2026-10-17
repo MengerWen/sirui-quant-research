@@ -23,6 +23,7 @@ from szse_quiet_snapshots import DAY, quiet_frames
 
 TABLES, INDICES, SNAPSHOTS = {}, {}, {}
 DETAIL = False
+PROBE_INTERVALS = False
 OPEN = pd.Timestamp(DAY + ' 09:30:00').value
 END = pd.Timestamp(DAY + ' 09:35:00').value
 TICK = 100
@@ -47,6 +48,10 @@ def levels(row):
                 quantities.append(qty)
         result.append((prices, quantities))
     return result
+
+
+def signature(depth):
+    return tuple(tuple(part) for side in depth for part in side)
 
 
 def align_positions(events, snapshots):
@@ -134,6 +139,8 @@ def audit_stock(source, snapshots, code):
     quiet = {ts for ts, _ in quiet_frames(snapshots, event_times)} if len(snapshots) else set()
     expected = [levels(r) for r in snapshots.to_dict('records')]
     requests = defaultdict(list)
+    probes = {}
+    found = {name:{} for name in ('original','AC')}
     counts, distributions, attribution, first_differences = Counter(), defaultdict(Counter), Counter(), Counter()
     for i, alignment in enumerate(positions):
         counts['snapshots'] += 1
@@ -146,6 +153,9 @@ def audit_stock(source, snapshots, code):
             if alignment[key] >= 0:
                 requests[alignment[key]].append((method, i, is_quiet))
         if alignment['volume_position'] >= 0:
+            if PROBE_INTERVALS and is_quiet:
+                probe = probes.setdefault(alignment['interval_low'],dict(high=alignment['interval_high'],targets=defaultdict(list)))
+                probe['targets'][signature(expected[i])].append(i)
             for subset in (('all', 'quiet') if is_quiet else ('all',)):
                 distributions[subset+'_position_lag_ms'][str((alignment['snapshot_ns']-alignment['position_ns'])/1e6)] += 1
                 distributions[subset+'_trade_lag_ms'][str((alignment['snapshot_ns']-alignment['volume_trade_ns'])/1e6)] += 1
@@ -164,6 +174,7 @@ def audit_stock(source, snapshots, code):
         cancelled_total[oid] += int(row.qty)
         last_change[oid] = max(last_change.get(oid, 0), pd.Timestamp(row.data_time).value)
     differences, orders, alignments = [], [], []
+    active_probe = None
     for position, event in enumerate(events.itertuples(index=False)):
         if event.etype == 'order' and event.ord_type in ('U', 'M') and event.price_tick > 0 and pd.Timestamp(event.ts).value >= OPEN:
             for name, book in books.items():
@@ -181,11 +192,24 @@ def audit_stock(source, snapshots, code):
             else:
                 book.apply_cancel(event.order_id, event.qty)
             book.finish_event()
-        if position not in requests:
+        if position in probes:
+            active_probe = probes[position]
+        if active_probe is not None and position > active_probe['high']:
+            active_probe = None
+        if position not in requests and active_probe is None:
             continue
         for name, book in books.items():
             actual = book.checkpoint()
-            for method, index, is_quiet in requests[position]:
+            if active_probe is not None:
+                for index in active_probe['targets'].get(signature(actual),[]):
+                    snap_ns = positions[index]['snapshot_ns']
+                    hold_end = int(event_times[position+1]) if position+1<len(event_times) else END
+                    closest = int(np.clip(snap_ns,int(event_times[position]),max(int(event_times[position]),hold_end-1)))
+                    delta = (snap_ns-closest)/1e6
+                    old = found[name].get(index)
+                    if old is None or abs(delta)<abs(old['nearest_hold_lag_ms']):
+                        found[name][index] = dict(nearest_hold_lag_ms=delta,seq=int(event.seq),position=position)
+            for method, index, is_quiet in requests.get(position,[]):
                 wanted, alignment = expected[index], positions[index]
                 equal = actual == wanted
                 for subset in (('all', 'quiet') if is_quiet else ('all',)):
@@ -236,6 +260,12 @@ def audit_stock(source, snapshots, code):
                                     right_censored=lifetime_end==END, delta_qty=diff['delta_qty']))
     if len(events):
         counts['event_time_regressions'] = int(np.count_nonzero(np.diff(pd.to_datetime(events.ts).to_numpy(dtype='datetime64[ns]').astype(np.int64)) < 0))
+    if PROBE_INTERVALS:
+        eligible = sum(a['snapshot_ns'] in quiet and a['volume_position']>=0 for a in positions)
+        for name in books:
+            counts[name+'_quiet_feasible_compared'] = eligible
+            counts[name+'_quiet_feasible_equal'] = len(found[name])
+            distributions[name+'_feasible_nearest_hold_lag_ms'].update(str(r['nearest_hold_lag_ms']) for r in found[name].values())
     return dict(code=code, board=code[:3], source_events=len(events), counts=dict(counts),
         distributions={k:dict(v) for k,v in distributions.items()}, attribution=dict(attribution),
         first_differences=dict(first_differences), unknown_trade_references=plan.diagnostics.get('unknown_trade_references',0),
@@ -324,13 +354,14 @@ def reproduction_matches(records, previous):
 
 
 def main():
-    global SNAPSHOTS, DETAIL
+    global SNAPSHOTS, DETAIL, PROBE_INTERVALS
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mode', choices=('pilot','full'), required=True)
+    parser.add_argument('--mode', choices=('pilot','full','interval'), required=True)
     parser.add_argument('--directory', type=Path, required=True)
     parser.add_argument('--snapshots', type=Path, required=True)
     parser.add_argument('--validation', type=Path, required=True)
     parser.add_argument('--pilot', type=Path)
+    parser.add_argument('--probe-reference', type=Path)
     args = parser.parse_args()
     if os.name!='posix' or os.environ.get('USER')!='wenjie':
         parser.error('只允许 wenjie 诊断')
@@ -355,6 +386,14 @@ def main():
     codes = sorted(r['code'] for r in previous['records'])
     sample = select_sample(codes)
     DETAIL = args.mode=='full'
+    PROBE_INTERVALS = args.mode=='interval'
+    if PROBE_INTERVALS:
+        if args.probe_reference is None:
+            parser.error('区间检验需要本次全量股票日结果')
+        reference_records = json.loads(gzip.decompress(args.probe_reference.read_bytes()))
+        codes = [r['code'] for r in reference_records if any(
+            r['counts'].get(v+'_quiet_volume_equal',0) != r['counts'].get(v+'_quiet_volume_compared',0)
+            for v in ('original','AC'))]
     calibration = []
     if args.mode=='full':
         if args.pilot is None:
@@ -384,6 +423,8 @@ def main():
                 events_per_second=sum(r['source_events'] for r in records)/seconds,
                 scientific_sha256=hashlib.sha256(json.dumps(science,sort_keys=True).encode()).hexdigest(),
                 mainboard=first_performance,remaining=rest_performance)
+        elif PROBE_INTERVALS:
+            records, performance = execute(codes,workers)
         else:
             records, performance = execute(sample,workers)
         if reference is not None and reference!=performance['scientific_sha256']:
