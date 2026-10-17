@@ -52,7 +52,7 @@ def merge_stock_records(records):
         added=False
         for name,values in row['values'].items():
             if name in prior['values']:
-                if not np.array_equal(prior['values'][name],values,equal_nan=True):
+                if not np.array_equal(np.asarray(prior['values'][name],float),np.asarray(values,float),equal_nan=True):
                     raise ValueError('overlapping resume values differ')
             else:
                 prior['values'][name]=values;prior['phases'][name]=row['phases'][name];added=True

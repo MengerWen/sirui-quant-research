@@ -23,7 +23,7 @@ def test_resume_combines_variants_and_rejects_conflicting_values():
         replay_plan_checks={'cutoff_unpublished_quantity':100},baseline_comparison=None,
         original_accelerator_parity=None,cpu_seconds=2,wall_seconds=3)
     first=row({'A':[1.,np.nan]});second=row({'B':[2.,np.nan]})
-    result=merge_stock_records([first,second,row({'A':[1.,np.nan]})])['000725']
+    result=merge_stock_records([first,second,row({'A':[1.,None]})])['000725']
     assert set(result['values'])=={'A','B'} and result['cpu_seconds']==4
     assert set(first['values'])=={'A'}
     with pytest.raises(ValueError,match='overlapping resume'):
