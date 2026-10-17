@@ -434,6 +434,13 @@ def main():
     write(snapshot_marker, dict(date=DAY, code_revision=revision()))
     SNAPSHOTS, snapshot_telemetry = read_snapshots(sorted(RAW), day=DAY,
         columns=(*SNAPSHOT_COLUMNS, 'total_volume', 'num_trades', 'last_price'))
+    snapshot_digest = hashlib.sha256()
+    for code in sorted(SNAPSHOTS):
+        snapshot_digest.update(code.encode())
+        snapshot_digest.update(json.dumps(frame_exactness_identity(SNAPSHOTS[code]), sort_keys=True).encode())
+    snapshot_source = dict(date=DAY, stocks=len(SNAPSHOTS), rows=sum(map(len, SNAPSHOTS.values())),
+        content_identity_sha256=snapshot_digest.hexdigest(),
+        columns=[*SNAPSHOT_COLUMNS, 'total_volume', 'num_trades', 'last_price'])
     diagnostics, diagnostic_measured = execute(sorted(RAW), diagnostic_worker, args.workers)
     if diagnostic_measured['errors']:
         raise ValueError('diagnostic worker failed: '+str(diagnostic_measured['errors']))
@@ -451,6 +458,7 @@ def main():
         factor_receipt=dict(path=str(target), sha256=C.sha(target)), diagnostics_parts=diag_parts,
         diagnostics_measurements=diagnostic_measured, rules=C.aggregate_rules(diagnostics),
         snapshot_boards=diagnosis.summarize(snapshot_rows), snapshot_telemetry=snapshot_telemetry,
+        snapshot_source=snapshot_source,
         comparison_receipt=dict(path=str(comparison_path), sha256=C.sha(comparison_path)),
         factor_comparison_valid=not result['frozen_mismatch_stocks'],
         frozen_mismatch_stocks=result['frozen_mismatch_stocks'], status='complete'))

@@ -190,6 +190,7 @@ def main():
                     AC_strict_counts=json.dumps(validation.get('counts', {}), sort_keys=True)))
         public = {name: review[name] for name in ('date', 'code_revision', 'diagnostics_measurements',
             'rules', 'snapshot_boards', 'snapshot_telemetry', 'factor_comparison_valid', 'frozen_mismatch_stocks')}
+        public['snapshot_source'] = review.get('snapshot_source')
         public['offset_batch_analysis'] = offset_batches([row for row in offsets if row['date'] == day])
         public['source'] = dict(path=str(path), sha256=C.sha(path))
         factor_source = review['factor_receipt']
@@ -209,9 +210,17 @@ def main():
     write(directory/'cross-day-category-disagreements.json', dict(records=disagreements,
         unique_columns=sorted({row['column'] for row in disagreements}),
         valid_dates=[row['date'] for row in reviews if row['factor_comparison_valid']]))
+    disagreement_table = [dict(column=row['column'], comparison=row['comparison'], coverage=row['coverage'],
+        **{day: row['categories'].get(day) for day in C.DATES}) for row in disagreements]
+    pd.DataFrame(disagreement_table, columns=['column', 'comparison', 'coverage', *C.DATES]).to_csv(
+        directory/'cross-day-category-disagreements.csv.gz', index=False)
     pilot = checked(C.RUN/'pilot.json.gz')
+    no_memo_path = C.RUN/'pilot-no-memo.json.gz'
+    no_memo = checked(no_memo_path) if no_memo_path.exists() else None
     write(directory/'performance.json', dict(pilot=pilot['measurements'],
         state_performance=pilot['state_performance'], extrapolation=pilot['cost_estimate'],
+        no_memo_baseline=dict(measurements=no_memo['measurements'], code_revision=no_memo['code_revision'],
+            sha256=C.sha(no_memo_path)) if no_memo is not None else None,
         pilot_revision=pilot['code_revision'], daily=[dict(date=row['date'],
             factors=row['factor_measurements'], diagnostics=row['diagnostics_measurements']) for row in reviews]))
     guards = {}
