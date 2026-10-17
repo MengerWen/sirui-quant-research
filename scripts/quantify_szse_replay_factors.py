@@ -35,6 +35,7 @@ PILOT=False
 VARIANTS=('A','AC','ACB','B')
 CHECKPOINT_ROOT=None
 RUN_IDENTITY=None
+PAIR_SETTINGS=PairBatchExecution()
 
 
 def merge_stock_records(records):
@@ -134,7 +135,7 @@ def worker(code, prior=None):
             begin=time.perf_counter()
             with ExitStack() as stack:
                 stack.enter_context(f40_execution(resources))
-                stack.enter_context(pair_batch_execution(PairBatchExecution()))
+                stack.enter_context(pair_batch_execution(PAIR_SETTINGS))
                 if settings is not None:
                     stack.enter_context(replay_context(plan,fix_a=settings[0],fix_c=settings[1],post_state=settings[2]))
                 result=B.ENGINE.run_stock_day(events,date=DAY,code=code,historical_baselines=baselines)
@@ -170,7 +171,7 @@ def worker(code, prior=None):
 
 
 def main():
-    global COLUMNS,FROZEN,REFERENCE,MODE,PILOT,VARIANTS,CHECKPOINT_ROOT,RUN_IDENTITY
+    global COLUMNS,FROZEN,REFERENCE,MODE,PILOT,VARIANTS,CHECKPOINT_ROOT,RUN_IDENTITY,PAIR_SETTINGS
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--mode',choices=('baseline','impact'),required=True)
     p.add_argument('--scope',choices=('pilot','full'),required=True)
@@ -226,6 +227,8 @@ def main():
     if set(previous)-set(codes):raise ValueError('resume contains stocks outside requested cohort')
     prior_codes={code for code,row in previous.items() if set(VARIANTS)<=set(row['values'])}
     remaining=[c for c in codes if c not in prior_codes]
+    if PILOT and len(remaining)==1:
+        PAIR_SETTINGS=PairBatchExecution(3,'/tmp/wenjie-szse-replay-pair-20261017.lock')
     started=time.perf_counter();records=[previous[c] for c in codes if c in prior_codes];parts=[]
     if PILOT and MODE=='impact':
         CHECKPOINT_ROOT=a.output.parent/(a.output.name.removesuffix('.json.gz')+'-checkpoints')
@@ -262,6 +265,7 @@ def main():
         compute_seconds=elapsed,worker_cpu_seconds=sum(r.get('attempt_cpu_seconds',r['cpu_seconds']) for r in records if r['code'] not in prior_codes),
         reused_stock_days=len(prior_codes),computed_stock_days=len(remaining),
         resumed_partial_stock_days=sum(c in previous for c in remaining),
+        pair_batch_workers=PAIR_SETTINGS.workers,
         baseline_receipt=str(a.baseline) if a.baseline else None,new_queries=0)
     save_receipt(a.output,result)
     print(json.dumps(dict(stocks=len(records),baseline_passed=result['baseline_passed'],failures=len(failures),seconds=elapsed)),flush=True)
