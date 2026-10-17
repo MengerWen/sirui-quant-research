@@ -62,6 +62,11 @@
       "sha256": "f68ef60cfa274d0786b89ba8fc5bf96b27051b571a7e0cebed65569393b1d558"
     },
     {
+      "file": "delivery-state.json",
+      "bytes": 2706,
+      "sha256": "84efbbf5bfe427510dbff06517e0d067cc096e43fac31717598cab8753f8616f"
+    },
+    {
       "file": "factor-comparison-summary.json",
       "bytes": 5134,
       "sha256": "1040b81769d674e194045e792bf0c4426e7b73cab28f913a699524fa99f67b1a"
@@ -262,5 +267,5 @@
       "sha256": "6018837a11340d1d1c106e0a1d9895962a9550906b49845b7db4dbea2e054c53"
     }
   ],
-  "bytes": 1584329
+  "bytes": 1587035
 }

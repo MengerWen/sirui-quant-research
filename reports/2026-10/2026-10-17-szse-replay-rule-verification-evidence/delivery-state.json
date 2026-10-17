@@ -1,0 +1,74 @@
+{
+  "schema": "szse-replay-delivery-state-v1",
+  "checked_at": "2026-10-17T08:31:31.113149+00:00",
+  "scope": "Implementation, scientific results, report and evidence at the report commit; the later commit carrying this receipt is tracked in Git history.",
+  "local_commit": {
+    "sha": "12021e9b17b9d74312dc991188f868fd9c94a746",
+    "branch": "main",
+    "complete": true
+  },
+  "github_push": {
+    "remote": "https://github.com/MengerWen/sirui-quant-research.git",
+    "branch": "main",
+    "sha": "12021e9b17b9d74312dc991188f868fd9c94a746",
+    "verified": true
+  },
+  "wenjie_sync": {
+    "repository": "/home/wenjie/src/sirui-quant-research",
+    "branch": "main",
+    "sha": "12021e9b17b9d74312dc991188f868fd9c94a746",
+    "fast_forward_only": true,
+    "working_tree_clean": true,
+    "source_references_clear_before_sync": true
+  },
+  "wenjie_runs": {
+    "complete": true,
+    "stages": {
+      "continuity-full": {
+        "sha": "564740dfd5d1906dc7593fa412c6db150df074ac",
+        "exit_code": 0,
+        "receipt_sha256": "e3a69e75a890bb5e9ce62f32c6e545899892fd6972fb8a61640f1b236ecbf186"
+      },
+      "validation-full": {
+        "sha": "0017df43e0910e6a25269513cf6d6a7bce17ea57",
+        "exit_code": 0,
+        "receipt_sha256": "454d764b465548eeded2ca5febb5a650d663aab95613aa55ff180e2a98562574"
+      },
+      "baseline-full-r02": {
+        "sha": "64626c2df9b263a8d583f5502843af576171813d",
+        "exit_code": 0,
+        "receipt_sha256": "ddf96ec8157c5513f9f2ca766c58db4aca15a091c136ee48194a2c5601dd31b2"
+      },
+      "impact-full-r03": {
+        "sha": "415b64ea48ebb0a37791c468be73e40869517d2e",
+        "exit_code": 0,
+        "receipt_sha256": "6e5d765c7be4e72f65e1c01aa596d067ae4f9a63d9ee035f6576a0548390f297"
+      },
+      "factor-comparison": {
+        "sha": "a165832f31e47bd6922366758f7090b3d3ad9bc3",
+        "exit_code": 0,
+        "receipt_sha256": "fe0c5498acd3dad305e3080c58180dc76eb8addde4ab0f0042c9dcb32e7f5566"
+      },
+      "retirement-tests": {
+        "sha": "a165832f31e47bd6922366758f7090b3d3ad9bc3",
+        "exit_code": 0,
+        "receipt_sha256": "725dd3fbe9be8a044fae0c024240dff54a46a8a7d37c85e11fa418148319785c"
+      }
+    }
+  },
+  "server_evidence_files_verified": 52,
+  "server_evidence_bytes_verified": 1584329,
+  "report_sha256": "261ab8ff38148508a8d718cd0e6345f1926369de75681d1cd9f18a40c8e00e13",
+  "wangly": {
+    "sha": "89228db0b10e90900808ce6388a7c35acbcb7d3a",
+    "synchronized": false,
+    "ran_task": false
+  },
+  "local_cleanup": {
+    "complete": false,
+    "reason": "automatic approval rejected both cleanup commands",
+    "fixture_roots": 20,
+    "fixture_bytes": 40033
+  },
+  "server_checkpoint_and_hot_cleanup_complete": true
+}
