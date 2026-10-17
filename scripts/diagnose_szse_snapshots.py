@@ -300,11 +300,25 @@ def audit_stock(source, snapshots, code):
     feasible_exceptions = [dict(variant=name,snapshot_index=i,**alignment)
         for name in books for i,alignment in enumerate(positions)
         if PROBE_INTERVALS and alignment['snapshot_ns'] in quiet and alignment['volume_position']>=0 and i not in found[name]]
+    unpublished = []
+    if DETAIL and PROBE_INTERVALS:
+        for name,book in books.items():
+            for oid,state in book.orders.items():
+                if state.resting or state.remaining<=0:
+                    continue
+                meta = plan.orders[oid]
+                classification = plan.classifications.get(oid)
+                unpublished.append(dict(variant=name,order_id=oid,ord_type=state.ord_type,side=state.side,
+                    published_price_tick=number(meta.price,10000),remaining=state.remaining,
+                    initial_qty=int(meta.qty),initial_fill=int(meta.initial_quantity),
+                    initial_end_seq=int(meta.initial_end_seq),
+                    terminal_incomplete=bool(classification.terminal_incomplete) if classification is not None else None))
     return dict(code=code, board=code[:3], source_events=len(events), counts=dict(counts),
         distributions={k:dict(v) for k,v in distributions.items()}, attribution=dict(attribution),
         first_differences=dict(first_differences), unknown_trade_references=plan.diagnostics.get('unknown_trade_references',0),
         feasible_exceptions=feasible_exceptions,
         offset_fit=offset_fit,
+        unpublished_orders=unpublished,
         detail=dict(differences=differences, orders=orders, alignments=alignments))
 
 
@@ -433,8 +447,8 @@ def main():
             r['counts'].get(v+'_quiet_volume_equal',0) != r['counts'].get(v+'_quiet_volume_compared',0)
             for v in ('original','AC'))]
         if args.select_code:
-            if not set(args.select_code).issubset(codes):
-                parser.error('个例必须来自本次有差异的股票')
+            if not set(args.select_code).issubset(r['code'] for r in reference_records):
+                parser.error('个例必须来自本次已核验股票')
             codes = sorted(set(args.select_code))
     calibration = []
     if args.mode=='full':
