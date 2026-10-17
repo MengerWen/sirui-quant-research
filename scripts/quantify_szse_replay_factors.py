@@ -58,6 +58,9 @@ def merge_stock_records(records):
         if added:
             for key in ('cpu_seconds','wall_seconds'):
                 prior[key]=prior.get(key,0)+row.get(key,0)
+            for key,value in row.get('f40_reuse',{}).items():
+                block=prior.setdefault('f40_reuse',{})
+                block[key]=max(block.get(key,0),value) if key in ('retained_bytes','max_bytes') else block.get(key,0)+value
     return merged
 
 
@@ -122,6 +125,9 @@ def worker(code, prior=None):
     phases=dict(prior['phases']) if prior is not None else {}
     resources,_=matching_resources(LEGACY/f'orig-{DAY}',code)
     if MODE!='baseline':resources=replace(resources,cache_entries=dict(resources.cache_entries))
+    prior_reuse=(prior or {}).get('f40_reuse',{})
+    def reuse_summary(stats):return {key:max(prior_reuse.get(key,0),value) if key in ('retained_bytes','max_bytes')
+        else prior_reuse.get(key,0)+value for key,value in stats.items()}
     with matching_reuse() as reuse:
         for name,settings in variants:
             if name in outputs:continue
@@ -146,14 +152,14 @@ def worker(code, prior=None):
             if CHECKPOINT_ROOT is not None:
                 save_receipt(CHECKPOINT_ROOT/f'{code}.json.gz',dict(mode=MODE,columns=COLUMNS,identity=RUN_IDENTITY,
                     record=dict(code=code,values=outputs,phases=phases,baseline_comparison=None,
-                        original_accelerator_parity=parity,f40_reuse=dict(reuse),
+                        original_accelerator_parity=parity,f40_reuse=reuse_summary(reuse),
                         replay_plan_checks={k:plan.diagnostics.get(k,0) for k in (
                             'resting_market_price_inference_mismatches','terminal_incomplete','cutoff_unpublished_quantity')},
                         cpu_seconds=time.process_time()-cpu+(prior or {}).get('cpu_seconds',0),
                         wall_seconds=time.perf_counter()-start+(prior or {}).get('wall_seconds',0))))
     comparison=mismatch(outputs['original'],REFERENCE.loc[code,list(COLUMNS)].to_numpy(float)) if MODE=='baseline' else None
     return dict(code=code,values=outputs,baseline_comparison=comparison,phases=phases,
-        f40_reuse=dict(reuse),
+        f40_reuse=reuse_summary(reuse),
         replay_plan_checks={k:plan.diagnostics.get(k,0) for k in (
             'resting_market_price_inference_mismatches','terminal_incomplete',
             'cutoff_unpublished_quantity')} if plan is not None else {},

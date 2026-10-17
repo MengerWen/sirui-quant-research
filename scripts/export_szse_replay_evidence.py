@@ -70,8 +70,8 @@ def resting_inventory(rows, plans):
 def export(root,output):
     output.mkdir(parents=True,exist_ok=True)
     stages=('continuity-pilot','continuity-full','validation-pilot','validation-full',
-            'baseline-pilot-r02','baseline-full','impact-pilot','impact-full','factor-comparison')
-    guards=(*stages,'regression','regression-r02','reuse-tests','evidence-tests')
+            'baseline-pilot-r02','baseline-full','impact-pilot','B-canary','impact-pilot-r02','impact-full','factor-comparison')
+    guards=(*stages,'regression','regression-r02','reuse-tests','evidence-tests','resume-tests')
     inputs={};resources={};factor_stats={};validation_rows=[];plans={}
     for name in stages:
         path=root/(name+'.json.gz')
@@ -83,7 +83,7 @@ def export(root,output):
             summary.pop('rows',None)
             groups=Counter((r['comparison'],r['category']) for r in value['rows'])
             summary['groups']=[dict(comparison=k[0],category=k[1],columns=n) for k,n in sorted(groups.items())]
-        if name.startswith(('baseline','impact')):
+        if name.startswith(('baseline','impact')) or name=='B-canary':
             rows=list(factor_records(value))
             parity=[r['original_accelerator_parity'] for r in rows if r.get('original_accelerator_parity')]
             variants=sorted({key for r in rows for key in r['phases']})
