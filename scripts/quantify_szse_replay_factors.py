@@ -25,6 +25,7 @@ from algobench.formal_pair_batch_execution import PairBatchExecution,pair_batch_
 from algobench.cancel_phase_panel import compute_cancel_phase_directions_stock_day
 from algobench.formal_exactness import frame_exactness_identity
 from algobench.szse_replay import ReplayPlan,replay_context,SZSEReplayBook
+from szse_factor_reuse import matching_reuse
 
 COLUMNS=()
 FROZEN=()
@@ -90,31 +91,31 @@ def worker(code):
         ('A',(True,False,False)),('AC',(True,True,False)),
         ('ACB',(True,True,True)),('B',(False,False,True))]
     outputs,phases={},{}
-    for name,settings in variants:
-        begin=time.perf_counter()
-        resources,_=matching_resources(LEGACY/f'orig-{DAY}',code)
-        if settings is not None:
-            # 相同匹配身份可复用；新盘口改变匹配身份时由正式匹配器计算。
-            resources=replace(resources,cache_entries=dict(resources.cache_entries))
-        with ExitStack() as stack:
-            stack.enter_context(f40_execution(resources))
-            stack.enter_context(pair_batch_execution(PairBatchExecution()))
-            if settings is not None:
-                stack.enter_context(replay_context(plan,fix_a=settings[0],fix_c=settings[1],post_state=settings[2]))
-            result=B.ENGINE.run_stock_day(events,date=DAY,code=code,historical_baselines=baselines)
-            values=result.row.iloc[0].to_dict()
-            if result.pair_candidates is not None:result.pair_candidates.close()
-            depth=aggregate_depth_match(depth_match_panel.project_depth_match_events(events))
-            if isinstance(depth,tuple):depth=depth[0]
-            values.update(depth)
-        values.update(cancellation)
-        absent=set(COLUMNS)-set(values)
-        if absent:raise ValueError('factor output inventory missing: '+str(sorted(absent)))
-        outputs[name]=[float(values[c]) for c in COLUMNS]
-        phases[name]=dict(wall_seconds=time.perf_counter()-begin,engine_phases=dict(result.phase_seconds))
-        print(json.dumps(dict(code=code,variant=name,seconds=phases[name]['wall_seconds'])),flush=True)
+    resources,_=matching_resources(LEGACY/f'orig-{DAY}',code)
+    if MODE!='baseline':resources=replace(resources,cache_entries=dict(resources.cache_entries))
+    with matching_reuse() as reuse:
+        for name,settings in variants:
+            begin=time.perf_counter()
+            with ExitStack() as stack:
+                stack.enter_context(f40_execution(resources))
+                stack.enter_context(pair_batch_execution(PairBatchExecution()))
+                if settings is not None:
+                    stack.enter_context(replay_context(plan,fix_a=settings[0],fix_c=settings[1],post_state=settings[2]))
+                result=B.ENGINE.run_stock_day(events,date=DAY,code=code,historical_baselines=baselines)
+                values=result.row.iloc[0].to_dict()
+                if result.pair_candidates is not None:result.pair_candidates.close()
+                depth=aggregate_depth_match(depth_match_panel.project_depth_match_events(events))
+                if isinstance(depth,tuple):depth=depth[0]
+                values.update(depth)
+            values.update(cancellation)
+            absent=set(COLUMNS)-set(values)
+            if absent:raise ValueError('factor output inventory missing: '+str(sorted(absent)))
+            outputs[name]=[float(values[c]) for c in COLUMNS]
+            phases[name]=dict(wall_seconds=time.perf_counter()-begin,engine_phases=dict(result.phase_seconds))
+            print(json.dumps(dict(code=code,variant=name,seconds=phases[name]['wall_seconds'])),flush=True)
     comparison=mismatch(outputs['original'],REFERENCE.loc[code,list(COLUMNS)].to_numpy(float)) if MODE=='baseline' else None
     return dict(code=code,values=outputs,baseline_comparison=comparison,phases=phases,
+        f40_reuse=dict(reuse),
         replay_plan_checks=dict(resting_market_price_inference_mismatches=plan.diagnostics.get(
             'resting_market_price_inference_mismatches',0)) if plan is not None else {},
         original_accelerator_parity=parity,baseline_load_seconds=baseline_seconds,

@@ -49,3 +49,10 @@
 - 三簿30股4/8/16进程计算53.264/38.250/30.331秒，科学摘要SHA一致。样本包含最活跃10股，不能直接把按股票数线性外推的2920.86秒当作代表性估计；全量另用输入事件量与worker CPU秒估计，并报告实测瓶颈及尾部。
 - Windows默认前态/订单簿回归29通过、4因缺Numba跳过；新增回放、连续性与快照上下文一批42通过、4跳过。额外SSE套件的2个测试依赖数值加速深度入口，本机无Numba，已记录`cannot establish legal numeric book`，服务器正式运行时需复验；不将其记为已通过。
 - 快照schema沿用已保存的`/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/snapshot-schema.csv`。若既有缓存未覆盖深市价量档位，则仅为显式本任务快照计划临时注册schema，经QueryPlan.for_research与有界范围页读取2026-06-30 09:30–09:35；默认三表schema与默认查询行为不变。快照原始行只驻留内存，末500ms缺少截止后事件上下文，不认证为完整静默窗。
+
+## 因子阶段的函数复用与时间合同
+
+- 原回放兼容模式以现有加速路径为准：无本方报价的U后续动作价为0。默认Python分支保留原行为，独立非加速入口单独验逐位一致。
+- B只调整状态持有时段和网格采样；z10/f95仍读取同一成交的前后状态，成交价格及冲击定义不变。
+- F40复用`formal_f40_stages.match_f40_sources`及`formal_f40_cache._frame_hash/EPISODE_COLUMNS/ORDER_COLUMNS`。已读其调用方`formal_scorers._compute_f40_path_score`、边匹配与既有缓存验证实现，以及`test_formal_f40_stages.py`和缓存连续性测试定位。公共哈希绑定精确列、行序、dtype，参数按dataclass全字段编码，足以区分匹配输入；不自行复制匹配算法。
+- 同一股票的四个变体允许在内存复用F40已选边及计数，容量上限64MiB。复用键核对episode、order、冻结参数与tick单位，返回独立副本；输入变化自动重新计算。股票结束即释放，不保存匹配边、候选边或逐订单缓存。代表股000725的原引擎完整耗时180.10秒，不能将该完整耗时全部记为F40；实际复用命中、保留字节与分阶段耗时在业务结果记录。
