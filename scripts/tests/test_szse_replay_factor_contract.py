@@ -2,6 +2,7 @@ from pathlib import Path
 import sys
 
 import numpy as np
+import pandas as pd
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from quantify_szse_replay_factors import column_inventory
@@ -31,3 +32,19 @@ def test_more_than_one_percent_missing_changes_is_material():
     a=np.arange(100,dtype=float);b=a.copy();b[:2]=np.nan
     result=compare_column(a,b)
     assert result['missing_changed']==2 and result['category']=='明显变化'
+
+
+def test_post_event_holding_does_not_shift_trade_impact_to_the_next_event():
+    from algobench.formal_window_states_v2 import build_window_states_v2
+    frame=pd.DataFrame(dict(ts=pd.date_range('2026-06-30 09:30:00',periods=12,freq='20ms'),
+        event_pos=np.arange(12),seq=np.arange(12),event_leg='trade_bid',price_tick=100,
+        best_bid_tick_pre=100+np.arange(12),best_ask_tick_pre=101+np.arange(12),
+        best_bid_qty_pre=100,best_ask_qty_pre=100,bid_depth_topn_pre=100,ask_depth_topn_pre=100,
+        last_trade_direction_pre=1,trade_direction=1))
+    post=frame.copy();post['best_bid_tick_pre']=100+np.arange(12)**2;post['best_ask_tick_pre']=post.best_bid_tick_pre+1
+    args=dict(lambda_rv=1.,bid_depth_scale=1.,ask_depth_scale=1.,raw_units_per_tick=1.,
+        state_ids=('z10_trade_count_impact_illiquidity',))
+    original=build_window_states_v2(frame,**args)
+    held=build_window_states_v2(frame,**args,_temporal_quote_rows=post)
+    np.testing.assert_array_equal(original.values,held.values)
+    np.testing.assert_array_equal(original.coverage,held.coverage)

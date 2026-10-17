@@ -25,7 +25,7 @@ WINDOW_STATE_IDS_V2 = (
 )
 
 
-def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float, bid_depth_scale: float, ask_depth_scale: float, raw_units_per_tick: float, trade_price_concentration: bool = True, state_ids=None) -> WindowStateResult:
+def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float, bid_depth_scale: float, ask_depth_scale: float, raw_units_per_tick: float, trade_price_concentration: bool = True, state_ids=None, _temporal_quote_rows=None) -> WindowStateResult:
     for name, value in (("lambda_rv", lambda_rv), ("bid_depth_scale", bid_depth_scale), ("ask_depth_scale", ask_depth_scale), ("raw_units_per_tick", raw_units_per_tick)):
         if not math.isfinite(value) or value <= 0:
             raise ValueError(f"{name} must be a frozen positive finite scale")
@@ -46,13 +46,17 @@ def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float, bi
     visibility = active_policy()
     if visibility is not None and visibility.version == 2:
         rows = visibility.window_trade_rows(rows, raw_units_per_tick=raw_units_per_tick)
-    grid = grid_from_causal_quote_rows(rows, raw_units_per_tick=raw_units_per_tick)
+    grid_rows = rows if _temporal_quote_rows is None else causal_quote_rows(_temporal_quote_rows)
+    grid = grid_from_causal_quote_rows(grid_rows, raw_units_per_tick=raw_units_per_tick)
     if rows.empty or not len(grid.timestamps_ns):
         return WindowStateResult(ids, values, coverage, telemetry)
     times = pd.to_datetime(rows.ts).to_numpy(dtype="datetime64[ns]").astype(np.int64)
     start, end = grid.timestamps_ns[0], grid.timestamps_ns[0] + 300_000_000_000
     inside = (times >= start) & (times < end)
     rows, times = rows.loc[inside].reset_index(drop=True), times[inside]
+    temporal = None
+    if _temporal_quote_rows is not None:
+        temporal = grid_rows.set_index('event_pos').loc[rows.event_pos].reset_index()
     returns = grid.changes[grid.change_observed]
     valid_count = len(returns)
     path_ok = grid.coverage >= MIN_PATH_COVERAGE
@@ -129,16 +133,23 @@ def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float, bi
         mean_impact = float(np.mean(impact))
         publish("z10", mean_impact / (1. + mean_impact))
     if len(times):
+        if temporal is None:
+            held_spread, held_valid = spread, quote_valid
+        else:
+            _, held_spread, held_valid = quote_microprice_spread(temporal)
         duration = np.minimum(np.diff(np.r_[times, end]), 1_000_000_000) / 1e9
-        span = float(duration[quote_valid].sum())
+        span = float(duration[held_valid].sum())
         telemetry["spread_time_coverage"] = span / 300.
         if "z11" in positions and span / 300. >= MIN_PATH_COVERAGE:
-            spreads_in_ticks = spread[quote_valid] / raw_units_per_tick
-            telemetry["time_weighted_spread_ticks"] = float(np.dot(spreads_in_ticks, duration[quote_valid]) / span)
+            spreads_in_ticks = held_spread[held_valid] / raw_units_per_tick
+            telemetry["time_weighted_spread_ticks"] = float(np.dot(spreads_in_ticks, duration[held_valid]) / span)
             wide = np.maximum(spreads_in_ticks - 1., 0.) / np.maximum(spreads_in_ticks, 1.)
-            publish("z11", float(np.dot(wide, duration[quote_valid]) / span))
+            publish("z11", float(np.dot(wide, duration[held_valid]) / span))
         if "z12" in positions:
             bid, ask = numeric("bid_depth_topn_pre"), numeric("ask_depth_topn_pre")
+            if temporal is not None:
+                bid = pd.to_numeric(temporal.bid_depth_topn_pre, errors='coerce').to_numpy(dtype=float, na_value=np.nan)
+                ask = pd.to_numeric(temporal.ask_depth_topn_pre, errors='coerce').to_numpy(dtype=float, na_value=np.nan)
             depth_valid = np.isfinite(bid) & np.isfinite(ask) & (bid >= 0) & (ask >= 0)
             depth_span = float(duration[depth_valid].sum())
             telemetry["depth_time_coverage"] = depth_span / 300.

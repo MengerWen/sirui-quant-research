@@ -216,7 +216,7 @@ def replay_context(plan, *, fix_a, fix_c, post_state=False):
     original_depth = depth_match_panel.project_depth_match_events
     def window(frame, **kwargs):
         if post_state:
-            frame = frame.attrs['szse_post_state_frame'].frame
+            kwargs['_temporal_quote_rows'] = frame.attrs['szse_post_state_frame'].frame
         return original_window(frame, **kwargs)
     def grid(rows, **kwargs):
         holder = rows.attrs.get('szse_post_state_frame')
