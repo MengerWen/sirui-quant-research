@@ -104,3 +104,14 @@ def test_feasible_interval_distinguishes_order_cancel_timing(monkeypatch):
     assert result['counts']['AC_quiet_volume_equal']==0
     assert result['counts']['AC_quiet_feasible_equal']==1
     assert min(map(float,result['distributions']['AC_feasible_nearest_hold_lag_ms']))>=1000
+
+
+def test_offset_fitting_uses_training_grid_and_strict_next_trade_bound():
+    stamp = diagnosis.OPEN
+    positions = [dict(snapshot_ns=stamp,volume_position=0,interval_low=0,interval_high=0),
+                 dict(snapshot_ns=stamp+3_000_000_000,volume_position=2,interval_low=2,interval_high=2)]
+    times = [stamp+590_000_000,stamp+600_000_000,stamp+5_000_000_000,stamp+5_100_000_000]
+    result = diagnosis.fit_snapshot_offset(positions,times)
+    assert result['training_samples']==1
+    assert result['offset_ms']==595
+    assert result['lower_ms']==590 and result['upper_ms']==600

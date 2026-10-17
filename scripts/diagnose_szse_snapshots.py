@@ -24,6 +24,7 @@ from szse_quiet_snapshots import DAY, quiet_frames
 TABLES, INDICES, SNAPSHOTS = {}, {}, {}
 DETAIL = False
 PROBE_INTERVALS = False
+OFFSET_FIT = False
 OPEN = pd.Timestamp(DAY + ' 09:30:00').value
 END = pd.Timestamp(DAY + ' 09:35:00').value
 TICK = 100
@@ -84,6 +85,25 @@ def align_positions(events, snapshots):
     return output, stamps
 
 
+def fit_snapshot_offset(positions, event_times):
+    """只用偶数三秒网格上的成交区间拟合固定偏移，奇数网格留作验收。"""
+    lows, highs = [], []
+    for row in positions:
+        parity = ((row['snapshot_ns']-OPEN)//3_000_000_000)%2
+        if parity or row['volume_position']<0:
+            continue
+        lo, hi = row['interval_low'], row['interval_high']
+        lows.append(int(event_times[lo])-row['snapshot_ns'])
+        highs.append((int(event_times[hi+1]) if hi+1<len(event_times) else END)-row['snapshot_ns'])
+    if not lows:
+        return dict(status='no_training_trades',training_samples=0)
+    lower, upper = max(lows), min(highs)
+    if lower>=upper:
+        return dict(status='no_fixed_offset_intersection',training_samples=len(lows),lower_ms=lower/1e6,upper_ms=upper/1e6)
+    offset = 0 if lower<=0<upper else (lower+upper)//2
+    return dict(status='fitted',training_samples=len(lows),lower_ms=lower/1e6,upper_ms=upper/1e6,offset_ns=offset,offset_ms=offset/1e6)
+
+
 def level_differences(actual, expected, side):
     """只对双方可见十档的共同价格覆盖区间归因，避免把第十一档误记为缺失。"""
     ap, aq = actual
@@ -136,6 +156,10 @@ def audit_stock(source, snapshots, code):
     events = build_event_stream(*source).rename(columns={'evtype':'etype', 'price_i':'price_tick'})
     plan = ReplayPlan.from_tables(*source, day=DAY)
     positions, event_times = align_positions(events, snapshots) if len(snapshots) else ([], np.array([], dtype=np.int64))
+    offset_fit = fit_snapshot_offset(positions,event_times) if OFFSET_FIT else {}
+    if offset_fit.get('status')=='fitted':
+        shifted = np.asarray([a['snapshot_ns']+offset_fit['offset_ns'] for a in positions],dtype=np.int64)
+        shifted_positions = np.searchsorted(np.maximum.accumulate(event_times),shifted,side='right')-1
     quiet = {ts for ts, _ in quiet_frames(snapshots, event_times)} if len(snapshots) else set()
     expected = [levels(r) for r in snapshots.to_dict('records')]
     requests = defaultdict(list)
@@ -152,6 +176,8 @@ def audit_stock(source, snapshots, code):
         for method, key in (('timestamp', 'timestamp_position'), ('volume', 'volume_position')):
             if alignment[key] >= 0:
                 requests[alignment[key]].append((method, i, is_quiet))
+        if offset_fit.get('status')=='fitted' and shifted_positions[i]>=0:
+            requests[int(shifted_positions[i])].append(('offset',i,is_quiet))
         if alignment['volume_position'] >= 0:
             if PROBE_INTERVALS and is_quiet:
                 probe = probes.setdefault(alignment['interval_low'],dict(high=alignment['interval_high'],targets=defaultdict(list)))
@@ -218,6 +244,11 @@ def audit_stock(source, snapshots, code):
                     counts[prefix+'_equal'] += equal
                     counts[prefix+'_bid_equal'] += actual[0] == wanted[0]
                     counts[prefix+'_ask_equal'] += actual[1] == wanted[1]
+                if method=='offset' and ((alignment['snapshot_ns']-OPEN)//3_000_000_000)%2:
+                    for subset in (('all','quiet') if is_quiet else ('all',)):
+                        prefix = name+'_'+subset+'_heldout_offset'
+                        counts[prefix+'_compared'] += 1
+                        counts[prefix+'_equal'] += equal
                 if method != 'volume' or not is_quiet:
                     continue
                 if name == 'AC' and DETAIL:
@@ -273,6 +304,7 @@ def audit_stock(source, snapshots, code):
         distributions={k:dict(v) for k,v in distributions.items()}, attribution=dict(attribution),
         first_differences=dict(first_differences), unknown_trade_references=plan.diagnostics.get('unknown_trade_references',0),
         feasible_exceptions=feasible_exceptions,
+        offset_fit=offset_fit,
         detail=dict(differences=differences, orders=orders, alignments=alignments))
 
 
@@ -358,9 +390,9 @@ def reproduction_matches(records, previous):
 
 
 def main():
-    global SNAPSHOTS, DETAIL, PROBE_INTERVALS
+    global SNAPSHOTS, DETAIL, PROBE_INTERVALS, OFFSET_FIT
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mode', choices=('pilot','full','interval'), required=True)
+    parser.add_argument('--mode', choices=('pilot','full','interval','offset'), required=True)
     parser.add_argument('--directory', type=Path, required=True)
     parser.add_argument('--snapshots', type=Path, required=True)
     parser.add_argument('--validation', type=Path, required=True)
@@ -392,6 +424,7 @@ def main():
     sample = select_sample(codes)
     DETAIL = args.mode=='full' or args.mode=='interval' and bool(args.select_code)
     PROBE_INTERVALS = args.mode=='interval'
+    OFFSET_FIT = args.mode=='offset'
     if PROBE_INTERVALS:
         if args.probe_reference is None:
             parser.error('区间检验需要本次全量股票日结果')
@@ -434,6 +467,8 @@ def main():
                 mainboard=first_performance,remaining=rest_performance)
         elif PROBE_INTERVALS:
             records, performance = execute(codes,workers,directory=args.directory if DETAIL else None)
+        elif OFFSET_FIT:
+            records, performance = execute(codes,workers)
         else:
             records, performance = execute(sample,workers)
         if reference is not None and reference!=performance['scientific_sha256']:
