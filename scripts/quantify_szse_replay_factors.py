@@ -48,8 +48,12 @@ def merge_stock_records(records):
             merged[code]={**row,'values':dict(row['values']),'phases':dict(row['phases'])}
             continue
         prior=merged[code]
-        for key in ('replay_plan_checks','baseline_comparison','original_accelerator_parity'):
+        for key in ('replay_plan_checks','baseline_comparison'):
             if prior.get(key)!=row.get(key):raise ValueError('resume stock identity differs: '+key)
+        certificate=prior.get('original_accelerator_parity') or row.get('original_accelerator_parity')
+        if prior.get('original_accelerator_parity') is not None and row.get('original_accelerator_parity') is not None and prior['original_accelerator_parity']!=row['original_accelerator_parity']:
+            raise ValueError('resume stock identity differs: original_accelerator_parity')
+        if certificate is not None:prior['original_accelerator_parity']=certificate
         prior_names=set(prior['values']);added=False
         for name,values in row['values'].items():
             if name in prior['values']:
@@ -61,6 +65,7 @@ def merge_stock_records(records):
             if row.get('metrics_include_prior') and prior_names<=set(row['values']) and all(
                 prior['phases'][name]==row['phases'][name] for name in prior_names):
                 merged[code]={**row,'values':dict(row['values']),'phases':dict(row['phases'])}
+                if certificate is not None:merged[code]['original_accelerator_parity']=certificate
                 expected={**prior.get('prior_temporal_values',{}),**row.get('prior_temporal_values',{})}
                 merged[code]['prior_temporal_values']={name:value for name,value in expected.items() if name not in row['values']}
                 continue

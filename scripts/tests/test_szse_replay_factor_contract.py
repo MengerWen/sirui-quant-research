@@ -87,6 +87,18 @@ def test_resumed_metrics_include_the_prior_attempt_exactly_once():
     assert result['cpu_seconds']==5 and result['prior_temporal_values']=={'ACB':[2.]}
 
 
+def test_resume_preserves_new_optional_accelerator_certificate_and_rejects_conflicts():
+    import pytest
+    old=dict(code='000001',values={'A':[1.]},phases={'A':{}})
+    proof=dict(passed=True,rows=7,column_count=4)
+    new=dict(code='000001',values={'B':[2.]},phases={'B':{}},original_accelerator_parity=proof)
+    for rows in ([old,new],[new,old]):
+        assert merge_stock_records(rows)['000001']['original_accelerator_parity']==proof
+    conflict={**new,'original_accelerator_parity':{**proof,'rows':8}}
+    with pytest.raises(ValueError,match='original_accelerator_parity'):
+        merge_stock_records([new,conflict])
+
+
 def test_empty_phase_and_depth_use_missing_denominator_contract():
     from algobench.cancel_phase_panel import compute_cancel_phase_directions_stock_day
     from algobench.depth_match_panel import project_depth_match_events
