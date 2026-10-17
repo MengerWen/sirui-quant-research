@@ -7,6 +7,8 @@ import json
 import os
 from pathlib import Path
 import stat
+import subprocess
+import sys
 
 import numpy as np
 import pandas as pd
@@ -158,6 +160,11 @@ def main():
     if not directory.is_relative_to(C.RUN.resolve()):
         parser.error('public evidence must stay inside this task result prefix')
     directory.mkdir(parents=True, exist_ok=True)
+    columns, frozen, inventory = C.column_inventory()
+    contract = C.execution_contract(inventory)
+    for day in C.DATES:
+        if C.accepted_review(day, contract, columns, frozen) is None:
+            raise ValueError('all three accepted day reviews are required')
     all_comparisons, offsets, stock_checks, reviews = [], [], [], []
     certificate = checked(C.RUN/'certification.json.gz')
     if certificate.get('status') != 'passed':
@@ -200,9 +207,13 @@ def main():
                 if fit:
                     offsets.append(dict(date=day, code=row['code'], board=row['code'][:3], **fit))
                 validation = snapshot.get('validation', {}).get('AC', {})
+                counts = snapshot.get('counts', {})
                 stock_checks.append(dict(date=day, code=row['code'], **row.get('closure', {}),
                     unknown_trade_references=row.get('unknown_trade_references', 0),
                     AC_conservation_violations=validation.get('conservation_violations', 0),
+                    **{name: counts.get(name, 0) for name in ('snapshots', 'quiet_snapshots',
+                        'AC_quiet_feasible_compared', 'AC_quiet_feasible_equal',
+                        'AC_quiet_heldout_offset_compared', 'AC_quiet_heldout_offset_equal')},
                     AC_strict_counts=json.dumps(validation.get('counts', {}), sort_keys=True)))
         public = {name: review[name] for name in ('date', 'code_revision', 'diagnostics_measurements',
             'rules', 'snapshot_boards', 'snapshot_telemetry', 'factor_comparison_valid', 'frozen_mismatch_stocks')}
@@ -247,6 +258,15 @@ def main():
     for path in sorted(C.RUN.glob('*.guard.json')):
         guards[path.name] = guard_record(path)
     write(directory/'resources.json', guards)
+    from importlib.metadata import version
+    from datetime import datetime, timezone
+    runtime_manifest = Path('/tmp/wenjie-sse-sequence-audit-deps/runtime_cache.json')
+    write(directory/'runtime.json', dict(observed_utc=datetime.now(timezone.utc).isoformat(),
+        export_code_revision=subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
+        python=sys.version, executable=sys.executable,
+        packages={name: version(name) for name in ('numpy', 'pandas', 'pyarrow', 'numba', 'llvmlite', 'scipy', 'pytest')},
+        shared_runtime_manifest=dict(path=str(runtime_manifest), sha256=C.sha(runtime_manifest))
+            if runtime_manifest.exists() else None))
     if args.retire_hot:
         retire_hot(directory)
     write(directory/'delivery-inventory.json', dict(files=[dict(path=path.name, sha256=C.sha(path),
