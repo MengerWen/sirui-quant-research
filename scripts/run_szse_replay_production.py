@@ -312,7 +312,7 @@ def cost_estimate(records, raw):
             for cores in (8, 12, 16)}
         if records and 'values' in records[0]:
             import pyarrow.parquet as pq
-            matrix = pd.DataFrame([row['values'][name] for row in records], columns=COLUMNS)
+            matrix = pd.DataFrame([row['values'][name] for row in records], columns=COLUMNS, dtype=np.float64)
             buffer = io.BytesIO()
             matrix.to_parquet(buffer, compression='zstd', index=False)
             payload = buffer.getvalue()
@@ -348,6 +348,9 @@ def main():
         if gate.get('status') != 'passed':
             raise ValueError('full-stock accelerated/audit certification must pass before multi-day review')
     started = time.perf_counter()
+    import pyarrow as pa
+    pa.set_cpu_count(1)
+    pa.set_io_thread_count(1)
     COLUMNS, FROZEN, inventory = C.column_inventory()
     RAW, CLOSURES, inputs, CONFIG = load_inputs(DAY)
     ENGINES = {name: C.build_engine(DAY, options) for name, options in C.VARIANTS.items()}
@@ -362,6 +365,7 @@ def main():
     prepare_event_prestate_kernel()
     prepare_depth_match_kernels()
     identity = dict(date=DAY, sources=inputs['sources'], columns_manifest=inventory,
+        scientific_code_sha256=C.scientific_code_identity(),
         parameters_sha256=C.sha(C.PARAMETERS), replay_options={name: value.metadata() for name, value in C.VARIANTS.items()})
     state_performance = []
     prior = []
@@ -382,7 +386,9 @@ def main():
         codes = sorted(RAW)
         if DAY == '2026-06-30':
             accepted = C.read_receipt(C.RUN/'pilot.json.gz')
-            if accepted['identity'] != identity or accepted['status'] != 'passed':
+            C.verify_prior_identity(accepted['identity'], identity,
+                producer_code_identity=C.scientific_code_identity(accepted['code_revision']))
+            if accepted['status'] != 'passed':
                 raise ValueError('accepted 30-stock production performance identity differs')
             prior = C.load_records(accepted).values()
             existing = {row['code'] for row in prior}

@@ -55,3 +55,12 @@ def test_quiet_cutoff_uses_the_requested_day():
             snapshots[f'{side}_qty_{index}'] = 100
     events = pd.to_datetime(['2024-07-08 09:30:00']).asi8
     assert len(quiet_frames(snapshots, events, day='2024-07-08')) == 1
+
+
+def test_reuse_requires_matching_producer_scientific_tree():
+    import pytest
+    old = dict(date='2026-06-30', source='verified')
+    current = dict(old, scientific_code_sha256='current-source')
+    common.verify_prior_identity(old, current, producer_code_identity='current-source')
+    with pytest.raises(ValueError, match='scientific identity'):
+        common.verify_prior_identity(old, current, producer_code_identity='different-source')

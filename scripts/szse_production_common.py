@@ -6,6 +6,7 @@ from copy import copy
 from dataclasses import replace
 import hashlib
 import json
+import subprocess
 from pathlib import Path
 import time
 
@@ -28,6 +29,25 @@ HOT = Path('/tmp/wenjie-szse-production-20261018')
 AUDIT = Path('/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017')
 HISTORY = Path('/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02')
 IMPORTED = Path('/home/wenjie/hdd-store/outputs/sirui/imported/wangly')
+
+
+def scientific_code_identity(revision='HEAD'):
+    """用已提交的因子、逐笔转换、盘口及注册表树绑定可复用数值。"""
+    payload = subprocess.check_output(['git', '-c', 'core.quotepath=false', 'ls-tree', '-r', revision, '--',
+        '因子/algobench/src/algobench', '因子/lowlat/src', 'lv2_snapshot_workspace/src',
+        'PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml',
+        '因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml'])
+    if not payload:
+        raise ValueError('scientific source tree is unavailable')
+    return hashlib.sha256(payload).hexdigest()
+
+
+def verify_prior_identity(prior, current, *, producer_code_identity):
+    old = {key: value for key, value in prior.items() if key != 'scientific_code_sha256'}
+    new = {key: value for key, value in current.items() if key != 'scientific_code_sha256'}
+    source = prior.get('scientific_code_sha256', producer_code_identity)
+    if old != new or source != current['scientific_code_sha256']:
+        raise ValueError('accepted production sample scientific identity differs')
 
 
 def numeric_comparison(actual, expected, columns):
