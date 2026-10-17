@@ -125,19 +125,27 @@ def lightweight_worker(code):
     outputs={}
     scales=resolve_stock_structural_scales(B.ENGINE.structural_parameters,code,date=DAY)
     options=dict(lambda_rv=scales['lambda_rv'],bid_depth_scale=scales['bid_depth_scale'],ask_depth_scale=scales['ask_depth_scale'],raw_units_per_tick=100.)
-    for variant in ('original','v2'):
+    visible=B.szse_visible_tables(*raw,day=DAY,capture_price_context=True)
+    policy=B.VisibleCandidatePolicy(visible,day=DAY,code=code,metadata=B.METADATA[code],version=2)
+    for variant in ('original','pure_no_rest','v2'):
         if variant=='v2':
-            visible=B.szse_visible_tables(*raw,day=DAY,capture_price_context=True)
-            policy=B.VisibleCandidatePolicy(visible,day=DAY,code=code,metadata=B.METADATA[code],version=2)
             tables=(policy.replay_order(visible.order),visible.trade,visible.cancel)
+        elif variant=='pure_no_rest':
+            order=raw[0].copy()
+            pure=order.order_id.isin(policy.pure_ids)
+            order.loc[pure,'ord_type']='M'
+            order.loc[pure,'price']=0.
+            tables=(order,raw[1],raw[2])
         else:tables=raw
         events=B.events_from_tables(*tables,B.CONFIG,continuous_only=False,passthrough_vendor_side=True)
         artifacts=build_shared_artifacts(events,event_replay_mode='fused',window_spec=B.ENGINE.config.window_spec,
             required_artifacts=(Artifact.PRESTATE,Artifact.LIFECYCLE),build_pair_stock_context_on_return=False)
         frame=artifacts.event_prestate
         result=build_window_states_v2(frame,**options)
+        actual=build_window_states_v2(actual_trade_rows(frame,raw[1]),**options)
         outputs[variant]=dict(quotes=quote_summary(frame),telemetry=dict(result.telemetry),
-            observed=dict(zip(result.ids,result.coverage.tolist())))
+            observed=dict(zip(result.ids,result.coverage.tolist())),
+            actual_trade_price_counterfactual=dict(telemetry=dict(actual.telemetry),observed=dict(zip(actual.ids,actual.coverage.tolist()))))
     return dict(code=code,variants=outputs,wall_seconds=time.perf_counter()-begin,cpu_seconds=time.process_time()-cpu)
 
 
