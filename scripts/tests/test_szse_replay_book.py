@@ -113,3 +113,46 @@ def test_fifo_violation_is_counted_without_stopping_the_stream():
     book, _ = run(source)
     assert book.counts['passive_fifo'] == 1
     assert book.orders[20].remaining == 100
+
+
+def test_explicit_context_reaches_fused_and_depth_entries_and_restores_them():
+    from algobench import formal_event_replay, depth_match_panel
+    from algobench.szse_replay import replay_context
+    source = sweeping_limit()
+    events = normalized(source)
+    windows = split_event_windows(canonicalize_event_block(events))
+    original = formal_event_replay.build_event_prestate
+    with replay_context(ReplayPlan.from_tables(*source,day='2026-06-30'),fix_a=True,fix_c=True):
+        frame = formal_event_replay.build_event_prestate(windows)
+        assert frame.loc[frame.seq.eq(5),'best_bid_tick_pre'].eq(99900).all()
+        projection = depth_match_panel.project_depth_match_events(events)
+        assert len(projection) == 2
+    assert formal_event_replay.build_event_prestate is original
+
+
+def test_snapshot_plan_uses_only_the_authorized_snapshot_table_and_restores_schema():
+    from szse_quiet_snapshots import snapshot_gateway, COLUMNS
+    from snapshot import io
+    from snapshot.query_plan import QueryPlan
+    from snapshot.io import DataTimeInterval
+    before = dict(io.TABLE_COLUMNS)
+    with snapshot_gateway():
+        plan = QueryPlan.for_research('2026-06-30',['000001'],tables=('snapshot',),
+            columns_by_table={'snapshot':COLUMNS},data_time_intervals_by_table={
+                'snapshot':(DataTimeInterval('2026-06-30 09:30:00','2026-06-30 09:35:00'),)})
+        sql = io.build_select_sql(plan.code_range_spec('snapshot',['000001']))
+        assert 'FROM snapshot' in sql and "date = '2026-06-30'" in sql
+        assert 'source_event_time >=' in sql and 'ORDER BY' not in sql
+    assert io.TABLE_COLUMNS == before
+
+
+def test_quiet_snapshots_exclude_half_second_neighborhood_on_both_sides():
+    from szse_quiet_snapshots import quiet_frames
+    snapshots = pd.DataFrame(dict(source_event_time=pd.to_datetime([
+        '2026-06-30 09:30:00','2026-06-30 09:30:01','2026-06-30 09:30:02'])))
+    for side in ('bid','ask'):
+        for i in range(1,11):
+            snapshots[f'{side}_price_{i}'] = 10.+i*.01
+            snapshots[f'{side}_qty_{i}'] = 100
+    events = pd.to_datetime(['2026-06-30 09:30:00.500','2026-06-30 09:30:02.100']).asi8
+    assert not quiet_frames(snapshots,events)

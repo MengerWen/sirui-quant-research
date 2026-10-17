@@ -54,6 +54,8 @@ class SZSEReplayBook(OrderBook):
         self.market_resting = set()
         self.last_ts = None
         self.entry_quotes = {}
+        self.capture_checkpoints = False
+        self.checkpoints = []
 
     def note(self, kind, **details):
         self.counts[kind] += 1
@@ -152,6 +154,13 @@ class SZSEReplayBook(OrderBook):
             bid, ask = self.best_price('B'), self.best_price('S')
             if bid is not None and ask is not None and bid >= ask:
                 self.note('crossed_after_closed_event', bid=bid, ask=ask)
+        if self.capture_checkpoints:
+            row = []
+            for side in ('B', 'S'):
+                prices, qty = self.depth(side, 2)
+                row.extend((prices[0] if prices else -1, qty[0] if qty else 0,
+                            prices[1] if len(prices)>1 else -1))
+            self.checkpoints.append((pd.Timestamp(self.current.ts).value, seq, row))
         return changed
 
     def finalize(self, *, end):
@@ -179,7 +188,8 @@ def replay_context(plan, *, fix_a, fix_c, post_state=False):
     """显式替换本次引擎的前态入口；退出后恢复所有函数。"""
     from unittest.mock import patch
     from contextlib import ExitStack
-    from . import event_prestate, formal_engine, formal_window_states_v2
+    from . import (event_prestate, formal_engine, formal_window_states_v2,
+                   formal_event_replay, formal_open5m_observation, depth_match_panel)
     native = event_prestate.build_event_prestate
     books = []
     def build(*args, **kwargs):
@@ -188,11 +198,37 @@ def replay_context(plan, *, fix_a, fix_c, post_state=False):
         kwargs.update(accelerated=False, _replay_book=book, _capture_post=post_state)
         return native(*args, **kwargs)
     original_window = formal_window_states_v2.build_window_states_v2
+    original_grid = formal_open5m_observation.grid_from_causal_quote_rows
+    original_depth = depth_match_panel.project_depth_match_events
     def window(frame, **kwargs):
         if post_state:
             frame = frame.attrs['szse_post_state_frame'].frame
         return original_window(frame, **kwargs)
+    def grid(rows, **kwargs):
+        holder = rows.attrs.get('szse_post_state_frame')
+        if post_state and holder is not None:
+            post = holder.frame.drop_duplicates('event_pos').set_index('event_pos')
+            rows = post.loc[rows.event_pos].reset_index()
+        return original_grid(rows, **kwargs)
+    def depth_replay(windows, *, top_n, event_prestate_columns, emitted_event_legs,
+                     include_future=False, numeric_order_prestate=False, **kwargs):
+        from .event_prestate_accel import CompactDepthCheckpoints
+        book = SZSEReplayBook(plan, fix_a=fix_a, fix_c=fix_c, validate=False)
+        book.capture_checkpoints = True
+        pre = native(windows, top_n=top_n, projected_columns=event_prestate_columns,
+            emitted_event_legs=emitted_event_legs, accelerated=False, _replay_book=book)
+        times = np.asarray([r[0] for r in book.checkpoints], dtype=np.int64)
+        seq = np.asarray([r[1] for r in book.checkpoints], dtype=np.int64)
+        states = np.asarray([r[2] for r in book.checkpoints], dtype=np.int64)
+        return pre, CompactDepthCheckpoints(times, seq, states)
+    def depth(events, **kwargs):
+        kwargs['compact'] = False
+        return original_depth(events, **kwargs)
     with ExitStack() as stack:
         stack.enter_context(patch.object(formal_engine, 'build_event_prestate', build))
+        stack.enter_context(patch.object(formal_event_replay, 'build_event_prestate', build))
         stack.enter_context(patch.object(formal_window_states_v2, 'build_window_states_v2', window))
+        stack.enter_context(patch.object(formal_open5m_observation, 'grid_from_causal_quote_rows', grid))
+        stack.enter_context(patch.object(depth_match_panel, 'build_event_prestate_with_depth_accelerated', depth_replay))
+        stack.enter_context(patch.object(depth_match_panel, 'project_depth_match_events', depth))
         yield books

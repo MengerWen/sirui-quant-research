@@ -19,6 +19,8 @@ from sse_stage1_common import OLD, load_raw, sha
 from algobench.szse_replay import ReplayPlan, SZSEReplayBook
 from snapshot.events import build_event_stream
 
+SNAPSHOTS={}
+
 
 def quantiles(values):
     return {str(q):float(np.quantile(values,q)) for q in (0,.5,.9,.99,1)} if len(values) else {}
@@ -29,8 +31,19 @@ def audit_stock(source, *, code):
     books = {name:SZSEReplayBook(plan, fix_a=a, fix_c=c)
              for name,a,c in [('original',False,False),('A',True,False),('AC',True,True)]}
     events = build_event_stream(*source).rename(columns={'evtype':'etype','price_i':'price_tick'})
+    from szse_quiet_snapshots import quiet_frames
+    quiet=quiet_frames(SNAPSHOTS.get(code),pd.to_datetime(events.ts).to_numpy(dtype='datetime64[ns]').astype(np.int64))
+    snapshot_counts=Counter(quiet_snapshots=len(quiet))
+    cursor=0
     comparison, published = Counter(), Counter()
     for event in events.itertuples(index=False):
+        while cursor<len(quiet) and quiet[cursor][0]<pd.Timestamp(event.ts).value:
+            for name,book in books.items():
+                levels=[book.depth(side,10) for side in ('B','S')]
+                snapshot_counts[name+'_all_levels_equal'] += levels==quiet[cursor][1]
+                for side,actual,expected in zip(('bid','ask'),levels,quiet[cursor][1]):
+                    snapshot_counts[name+'_'+side+'_equal'] += actual==expected
+            cursor+=1
         continuous = event.ts >= pd.Timestamp(common.DAY+' 09:30:00')
         if continuous:
             kind = event.etype
@@ -57,6 +70,13 @@ def audit_stock(source, *, code):
             else:
                 book.apply_cancel(event.order_id,event.qty)
             book.finish_event()
+    while cursor<len(quiet):
+        for name,book in books.items():
+            levels=[book.depth(side,10) for side in ('B','S')]
+            snapshot_counts[name+'_all_levels_equal'] += levels==quiet[cursor][1]
+            for side,actual,expected in zip(('bid','ask'),levels,quiet[cursor][1]):
+                snapshot_counts[name+'_'+side+'_equal'] += actual==expected
+        cursor+=1
     final = {name:book.finalize(end=common.DAY+' 09:35:00') for name,book in books.items()}
     market, labels = Counter(),Counter()
     durations=[]
@@ -90,7 +110,7 @@ def audit_stock(source, *, code):
     return dict(code=code,status='known_reference_gap' if plan.diagnostics.get('unknown_trade_references') else 'complete',
         source_events=len(events),comparison=dict(comparison),published_price=dict(published),
         market=dict(market),market_labels=dict(labels),market_best_seconds_quantiles=quantiles(durations),
-        market_best_seconds_sum=sum(durations),validation=final)
+        market_best_seconds_sum=sum(durations),validation=final,snapshots=dict(snapshot_counts))
 
 
 def worker(code):
@@ -101,11 +121,13 @@ def worker(code):
 
 
 def main():
+    global SNAPSHOTS
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--mode',choices=('pilot','full'),required=True)
     p.add_argument('--continuity',type=Path,required=True)
     p.add_argument('--pilot',type=Path)
     p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--snapshot-query',action='store_true')
     a=p.parse_args()
     if os.name != 'posix' or os.environ.get('USER') != 'wenjie':
         p.error('requires wenjie')
@@ -123,6 +145,11 @@ def main():
         common.INDICES[table]=common.TABLES[table].groupby('code',sort=False).indices
     read_seconds=time.perf_counter()-start
     codes=gate['activity_sample'] if a.mode=='pilot' else [r['code'] for r in gate['records']]
+    snapshot_telemetry=[]
+    if a.snapshot_query:
+        if a.mode!='full':p.error('snapshot query is reserved for the full single-day audit')
+        from szse_quiet_snapshots import read_snapshots
+        SNAPSHOTS,snapshot_telemetry=read_snapshots(codes)
     calibration=[]
     if a.mode=='full':
         if not a.pilot:
@@ -149,7 +176,7 @@ def main():
         calibration.append(performance)
         print(json.dumps(dict(performance=performance)),flush=True)
     totals={}
-    for name in ('comparison','published_price','market','market_labels'):
+    for name in ('comparison','published_price','market','market_labels','snapshots'):
         counter=Counter()
         for r in records:counter.update(r[name])
         totals[name]=dict(counter)
@@ -163,8 +190,10 @@ def main():
     result=dict(schema='szse-replay-rule-validation-v1',date=common.DAY,mode=a.mode,
         code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
         sources=gate['sources'],stocks=len(codes),read_seconds=read_seconds,calibration=calibration,
-        totals=totals,validation=validations,records=records,new_queries=0,persisted_detail_rows=0,
+        totals=totals,validation=validations,records=records,
+        snapshot_telemetry=snapshot_telemetry,new_queries=sum(r['query_count'] for r in snapshot_telemetry),persisted_detail_rows=0,
         extrapolated_full_compute_seconds=performance['wall_seconds']*gate['stocks']/len(codes),
+        event_weighted_full_cpu_seconds=sum(r['cpu_seconds'] for r in records)*sum(len(t) for t in common.TABLES.values())/sum(r['source_events'] for r in records),
         wall_seconds=time.perf_counter()-start)
     save_receipt(a.output,result)
     print(json.dumps({k:result[k] for k in ('stocks','totals','validation','extrapolated_full_compute_seconds')},default=str),flush=True)
