@@ -11,6 +11,25 @@ from dataclasses import dataclass
 from .orderbook import OrderBook, normalize_side
 
 
+def passive_priority_conflicts(book, order_id, side, price_i):
+    """复用同价FIFO与最优价检查；返回全部冲突，供审计计数。"""
+    state = book.orders.get(int(order_id))
+    if state is None or not state.resting or state.remaining <= 0:
+        return ('passive_not_resting',)
+    conflicts = []
+    if state.price_i != int(price_i):
+        conflicts.append('passive_price')
+    if book.best_price(side) != int(price_i):
+        conflicts.append('passive_best')
+    queue = book.queues.get((side, state.price_i))
+    if queue is not None:
+        while queue and book.orders[queue[0]].remaining == 0:
+            queue.popleft()
+    if not queue or queue[0] != int(order_id):
+        conflicts.append('passive_fifo')
+    return tuple(conflicts)
+
+
 @dataclass
 class ObservedOrder:
     order_id: int
@@ -74,12 +93,10 @@ class SSEOrderBook(OrderBook):
             if state.side != leg or int(qty) > state.remaining:
                 raise ValueError(f"SSE passive side/quantity conflict: {oid}")
             if continuous:
-                if state.price_i != int(price_i) or self.best_price(leg) != int(price_i):
+                conflicts = passive_priority_conflicts(self, oid, leg, price_i)
+                if 'passive_price' in conflicts or 'passive_best' in conflicts:
                     raise ValueError(f"SSE passive price/best-level conflict: {oid}")
-                queue = self.queues[(leg, state.price_i)]
-                while queue and self.orders[queue[0]].remaining == 0:
-                    queue.popleft()
-                if not queue or queue[0] != oid:
+                if 'passive_fifo' in conflicts or 'passive_not_resting' in conflicts:
                     raise ValueError(f"SSE passive FIFO conflict: {oid}")
             elif (leg == "B" and state.price_i < int(price_i)) or (leg == "S" and state.price_i > int(price_i)):
                 raise ValueError(f"SSE auction trade outside order limit: {oid}")

@@ -1,0 +1,198 @@
+"""深市初始撮合余量发布回放；由显式入口启用。"""
+from __future__ import annotations
+
+from collections import Counter, defaultdict, deque
+from contextlib import contextmanager
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+from .paths import ensure_reuse_paths
+ensure_reuse_paths()
+from snapshot.orderbook import OrderBook
+from snapshot.sse_orderbook import passive_priority_conflicts
+from .visible_order_flow import szse_initial_processing, szse_visible_tables
+
+REPLAY_VERSION = 'szse-matching-episodes-v1'
+
+
+@dataclass
+class ReplayPlan:
+    orders: dict
+    classifications: dict
+    diagnostics: dict
+
+    @classmethod
+    def from_tables(cls, order, trade, cancel, *, day):
+        initial = szse_initial_processing(order, trade, cancel, day=day)
+        unknown = initial.attrs['trade_messages_with_unknown_order_reference']
+        if unknown:
+            return cls({int(r.order_id):r for r in initial.itertuples(index=False)}, {},
+                       dict(unknown_trade_references=unknown))
+        visible = szse_visible_tables(order, trade, cancel, day=day, anomalies='automatic')
+        return cls({int(r.order_id):r for r in initial.itertuples(index=False)},
+            {int(r.order_id):r for r in visible.classifications.itertuples(index=False)},
+            visible.diagnostics)
+
+
+class SZSEReplayBook(OrderBook):
+    """保留原始委托账本，仅按版本控制公开深度的发布时间。"""
+
+    def __init__(self, plan, *, fix_a=True, fix_c=True, validate=True, sample_limit=5):
+        super().__init__(strict=False)
+        self.plan, self.fix_a, self.fix_c = plan, fix_a, fix_c
+        self.validate, self.sample_limit = validate, sample_limit
+        self.queues = {}
+        self.counts, self.samples = Counter(), defaultdict(list)
+        self.current = None
+        self.pending = {}
+        self.executed, self.cancelled = Counter(), Counter()
+        self.published_prices = {}
+        self.post_rows = []
+        self.market_best_seconds = Counter()
+        self.market_resting = set()
+        self.last_ts = None
+        self.entry_quotes = {}
+
+    def note(self, kind, **details):
+        self.counts[kind] += 1
+        if len(self.samples[kind]) < self.sample_limit:
+            self.samples[kind].append(dict(seq=int(self.current.seq), **details))
+
+    def begin_event(self, event):
+        if self.last_ts is not None and self.market_resting:
+            seconds = max(0., (pd.Timestamp(event.ts)-self.last_ts).total_seconds())
+            best = {side:self.best_price(side) for side in ('B','S')}
+            for oid in self.market_resting:
+                state = self.orders[oid]
+                if state.remaining > 0 and state.price_i == best[state.side]:
+                    self.market_best_seconds[oid] += seconds
+        self.last_ts = pd.Timestamp(event.ts)
+        self.current = event
+        self.continuous = event.ts.hour * 3600 + event.ts.minute * 60 + event.ts.second >= 34200
+
+    def _queue(self, oid):
+        state = self.orders[oid]
+        if state.resting and state.remaining > 0:
+            self.queues.setdefault((state.side, state.price_i), deque()).append(oid)
+            self.published_prices[oid] = state.price_i
+
+    def apply_order(self, order_id, side, price_i, qty, ord_type='L'):
+        oid = int(order_id)
+        meta = self.plan.orders[oid]
+        own, opposite = self.best_price(side), self.best_price('S' if side == 'B' else 'B')
+        self.entry_quotes[oid] = (own, opposite)
+        continuous = self.continuous
+        classification = self.plan.classifications.get(oid)
+        deferred = continuous and ord_type == 'L' and self.fix_a and meta.initial_quantity > 0 and classification is not None
+        super().apply_order(oid, side, price_i, qty, 'M' if deferred else ord_type)
+        self.orders[oid].ord_type = ord_type
+        self._queue(oid)
+        if continuous and (meta.initial_quantity > 0 or ord_type == 'M') and classification is not None:
+            end = int(meta.initial_end_seq)
+            removed = classification.removed_cancel_seq
+            if pd.notna(removed):
+                end = max(end, int(removed))
+            self.pending[oid] = (end, classification)
+
+    def apply_trade(self, bid_id, ask_id, qty):
+        bid_id, ask_id, qty = int(bid_id), int(ask_id), int(qty)
+        event = self.current
+        if self.continuous:
+            b, a = self.plan.orders.get(bid_id), self.plan.orders.get(ask_id)
+            if b is None or a is None:
+                if self.validate:
+                    self.note('unknown_trade_reference', bid_id=bid_id, ask_id=ask_id)
+            else:
+                active, passive, side = (b,a,'S') if b.seq > a.seq else (a,b,'B')
+                if self.validate:
+                    for kind in passive_priority_conflicts(self, int(passive.order_id), side, int(event.price_tick)):
+                        self.note(kind, order_id=int(passive.order_id), price=int(event.price_tick))
+                    state = self.orders.get(int(passive.order_id))
+                    if state is not None and (state.side != side or state.remaining < qty):
+                        self.note('passive_side_quantity', order_id=int(passive.order_id))
+                    if active.ord_type == 'L':
+                        limit = int(round(float(active.price)*10000))
+                        if (side == 'S' and event.price_tick > limit) or (side == 'B' and event.price_tick < limit):
+                            self.note('active_limit_price', order_id=int(active.order_id))
+        self.executed[bid_id] += qty
+        self.executed[ask_id] += qty
+        super().apply_trade(bid_id, ask_id, qty)
+
+    def apply_cancel(self, order_id, qty):
+        self.cancelled[int(order_id)] += int(qty)
+        super().apply_cancel(order_id, qty)
+
+    def finish_event(self):
+        """返回本事件新发布的订单，供共用深度/FIFO索引同步。"""
+        changed = []
+        seq = int(self.current.seq)
+        for oid, (end, classification) in tuple(self.pending.items()):
+            if seq < end:
+                continue
+            del self.pending[oid]
+            state = self.orders[oid]
+            publish = not classification.terminal_incomplete and not classification.automatic
+            publish &= state.remaining > 0
+            publish &= state.ord_type == 'L' and self.fix_a or state.ord_type == 'M' and self.fix_c
+            if publish:
+                state.price_i = (int(round(float(self.plan.orders[oid].price)*10000))
+                    if state.ord_type == 'L' else int(classification.resting_price_tick))
+                if state.price_i > 0:
+                    state.resting = True
+                    self._add_level(state.side, state.price_i, state.remaining)
+                    self._queue(oid)
+                    changed.append(oid)
+                    if state.ord_type == 'M':
+                        self.market_resting.add(oid)
+                elif self.validate:
+                    self.note('unresolved_residual_price', order_id=oid)
+        if self.validate and self.continuous and not self.pending:
+            bid, ask = self.best_price('B'), self.best_price('S')
+            if bid is not None and ask is not None and bid >= ask:
+                self.note('crossed_after_closed_event', bid=bid, ask=ask)
+        return changed
+
+    def finalize(self, *, end):
+        if self.last_ts is not None:
+            from types import SimpleNamespace
+            self.begin_event(SimpleNamespace(ts=pd.Timestamp(end)))
+        conservation = []
+        for oid, meta in self.plan.orders.items():
+            state = self.orders.get(oid)
+            live = state.remaining if state is not None else 0
+            if int(meta.qty) != self.executed[oid] + self.cancelled[oid] + live:
+                conservation.append(oid)
+        return dict(version=REPLAY_VERSION, fix_a=self.fix_a, fix_c=self.fix_c,
+            counts=dict(self.counts), samples=dict(self.samples),
+            conservation_violations=len(conservation), conservation_sample=conservation[:5],
+            source_orders=len(self.plan.orders), source_quantity=sum(int(r.qty) for r in self.plan.orders.values()),
+            traded_legs_quantity=sum(self.executed.values()), cancelled_quantity=sum(self.cancelled.values()),
+            final_resting_quantity=sum(s.remaining for s in self.orders.values() if s.resting),
+            final_unrested_quantity=sum(s.remaining for s in self.orders.values() if not s.resting),
+            missing_refs=self.missing_refs, market_best_seconds=dict(self.market_best_seconds))
+
+
+@contextmanager
+def replay_context(plan, *, fix_a, fix_c, post_state=False):
+    """显式替换本次引擎的前态入口；退出后恢复所有函数。"""
+    from unittest.mock import patch
+    from contextlib import ExitStack
+    from . import event_prestate, formal_engine, formal_window_states_v2
+    native = event_prestate.build_event_prestate
+    books = []
+    def build(*args, **kwargs):
+        book = SZSEReplayBook(plan, fix_a=fix_a, fix_c=fix_c, validate=False)
+        books.append(book)
+        kwargs.update(accelerated=False, _replay_book=book, _capture_post=post_state)
+        return native(*args, **kwargs)
+    original_window = formal_window_states_v2.build_window_states_v2
+    def window(frame, **kwargs):
+        if post_state:
+            frame = frame.attrs['szse_post_state_frame'].frame
+        return original_window(frame, **kwargs)
+    with ExitStack() as stack:
+        stack.enter_context(patch.object(formal_engine, 'build_event_prestate', build))
+        stack.enter_context(patch.object(formal_window_states_v2, 'build_window_states_v2', window))
+        yield books

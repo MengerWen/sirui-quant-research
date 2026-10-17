@@ -85,6 +85,14 @@ PAIR_CANDIDATE_PRESTATE_COLUMNS = (
 PAIR_CANDIDATE_PRESTATE_LEGS = ("order", "cancel")
 
 
+class _PostStateFrame:
+    def __init__(self, frame):
+        self.frame = frame
+
+    def __deepcopy__(self, memo):
+        return self
+
+
 @dataclass(frozen=True)
 class _Action:
     leg: str
@@ -426,6 +434,8 @@ def build_event_prestate(
     projected_columns: Sequence[str] | None = None,
     emitted_event_legs: Sequence[str] | None = None,
     _column_hashes: dict | None = None,
+    _replay_book: object | None = None,
+    _capture_post: bool = False,
 ) -> pd.DataFrame:
     """Capture one causal pre-state row per evidence action.
 
@@ -508,7 +518,7 @@ def build_event_prestate(
         raise ValueError("SSE event time reverses channel sequence")
     if is_sse and lifecycle_replay is not None:
         raise ValueError("SSE native resting events do not certify original submission attributes")
-    if accelerated and lifecycle_replay is None and not is_sse:
+    if accelerated and lifecycle_replay is None and not is_sse and _replay_book is None:
         from .event_prestate_accel import build_event_prestate_accelerated
 
         accelerated = build_event_prestate_accelerated(
@@ -531,6 +541,10 @@ def build_event_prestate(
         book = SSEOrderBook()
     else:
         book = OrderBook(strict=False)
+    if _replay_book is not None:
+        if is_sse:
+            raise ValueError('SZSE replay entry requires native SZSE events')
+        book = _replay_book
     order_prices = pd.to_numeric(
         events.loc[events["etype"].astype(str).eq("order"), "price_tick"],
         errors="coerce",
@@ -549,10 +563,13 @@ def build_event_prestate(
     last_trade_direction = 0
     last_trade_qty = 0
     rows: list[tuple[object, ...]] = []
+    post_books = []
     lookback = pd.Timedelta(milliseconds=int(trade_lookback_ms))
     lookback_seconds = float(trade_lookback_ms) / 1000.0
 
     for event in events.itertuples(index=False):
+        if _replay_book is not None:
+            book.begin_event(event)
         event_ts = pd.Timestamp(event.ts)
         event_kind = str(event.etype)
         event_seq = int(event.seq)
@@ -762,6 +779,15 @@ def build_event_prestate(
         else:
             raise ValueError(f"unknown event type: {event_kind!r}")
 
+        if _replay_book is not None:
+            for published_id in book.finish_event():
+                _sync_depth_order(depth_index, before=None,
+                    after=_resting_depth_state(book, published_id))
+                fifo.add_from_book(book, published_id)
+        if _capture_post and is_evidence:
+            post_books.append((event_pos, _book_prestate(book, top_n=int(top_n),
+                buy=BUY, sell=SELL, depth_index=depth_index)))
+
     if is_sse:
         book.assert_conservation()
     result = pd.DataFrame(rows, columns=EVENT_PRESTATE_COLUMNS)
@@ -797,6 +823,14 @@ def build_event_prestate(
     result.attrs["fifo_queue_schema_version"] = "fifo_queue_v1"
     from snapshot.order_semantics import carry_order_semantics
     carry_order_semantics(events, result)
+    if _capture_post:
+        post = result.copy()
+        states = dict(post_books)
+        for name in next(iter(states.values()), {}):
+            if name in post:
+                post[name] = [states[int(pos)][name] for pos in post.event_pos]
+        post.attrs = result.attrs.copy()
+        result.attrs['szse_post_state_frame'] = _PostStateFrame(post)
     if is_sse:
         result.attrs["order_event_semantics"] = "native_resting_add"
         result.attrs["original_submissions_established"] = False
