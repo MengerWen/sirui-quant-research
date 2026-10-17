@@ -7,6 +7,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from contextlib import nullcontext
 from dataclasses import asdict, replace
 import hashlib
+import io
 import json
 import multiprocessing
 import os
@@ -214,10 +215,14 @@ def execute(codes, worker, workers, *, on_result=None):
 
 def load_inputs(day):
     from algobench.formal_reference import load_formal_universe
-    config = cfg()
     effective = json.loads((C.LEGACY/'orig-2026-06-30/effective_config.json').read_text())
+    base = effective['base_config']
+    cache_root = Path(base['l1_cache_root'])
     reference_root = Path(effective['l1_reference_root'])
-    config = replace(config, output_root=reference_root)
+    config = BenchConfig(raw={'runtime': {'price_scale': float(base['price_scale'])}},
+        path=ROOT/'因子/algobench/configs/formal_scoring_open5m_raw_bank_v1.yaml', output_root=cache_root,
+        lowlat_src=ROOT/'因子/lowlat/src', snapshot_src=ROOT/'lv2_snapshot_workspace/src',
+        config_hash='szse-production-explicit-reference-v1')
     universe = load_formal_universe(config, [day], exchanges=('XSHE',))
     codes = sorted(set(universe.code.astype(str).str.zfill(6)))
     started = time.perf_counter()
@@ -289,15 +294,33 @@ def cost_estimate(records, raw):
     total_events = sum(sum(len(frame) for frame in parts) for parts in raw.values())
     ratio = total_events/sample_events
     variants = {}
+    storage = {}
     for name in C.VARIANTS:
         cpu = sum(row['phases'][name]['cpu_seconds'] for row in records)
         variants[name] = dict(sample_cpu_seconds=cpu, includes_state_reference=False,
             estimated_daily_cpu_seconds=cpu*ratio, ideal_16_core_daily_seconds=cpu*ratio/16,
             estimated_601_day_cpu_seconds=cpu*ratio*601,
             ideal_16_core_601_day_seconds=cpu*ratio*601/16)
+        variants[name]['daily_wall_seconds_by_effective_cores'] = {
+            str(cores): max(cpu*ratio/cores, max(row['phases'][name]['wall_seconds'] for row in records))
+            for cores in (8, 12, 16)}
+        if records and 'values' in records[0]:
+            import pyarrow.parquet as pq
+            matrix = pd.DataFrame([row['values'][name] for row in records], columns=COLUMNS)
+            buffer = io.BytesIO()
+            matrix.to_parquet(buffer, compression='zstd', index=False)
+            payload = buffer.getvalue()
+            footer = pq.ParquetFile(io.BytesIO(payload)).metadata.serialized_size+12
+            daily = int((len(payload)-footer)*len(raw)/len(records)+footer)
+            storage[name] = dict(sample_parquet_bytes=len(payload), footer_bytes=footer,
+                estimated_daily_parquet_bytes=daily, estimated_601_day_parquet_bytes=daily*601,
+                estimated_five_day_publish_peak_bytes=daily*5*2)
     return dict(kind='mechanical_extrapolation', dates=601, period=['2024-01-01', '2026-06-30'],
         sample_stocks=len(records), sample_events=sample_events, total_events=total_events, event_ratio=ratio,
         production_cpu_seconds=sum(row['production_cpu_seconds'] for row in records), variants=variants,
+        storage=storage, batch_plan=dict(date_slots=1, cpu_cores=16, memory_gib=100,
+            suggested_days_per_batch=5, retain_variants=['AC', 'ACB'],
+            acceptance='逐日签收后释放输入和加工缓存；每五日检查实际成本及存储预算'),
         caveat='按事件量外推；含最重股票的分层样本和单股尾部使墙钟不随股票数线性变化。仅估计，不运行全历史。')
 
 

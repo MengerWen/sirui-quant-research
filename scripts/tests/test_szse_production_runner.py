@@ -36,7 +36,7 @@ def test_rule_summary_keeps_empty_stocks_and_unknown_references_explicit():
 
 
 def test_cost_estimate_is_bounded_arithmetic_without_history_execution():
-    phases = {name: dict(cpu_seconds=2.) for name in common.VARIANTS}
+    phases = {name: dict(cpu_seconds=2., wall_seconds=1.) for name in common.VARIANTS}
     record = dict(source_events=10, production_cpu_seconds=10., phases=phases)
     raw = {'000001': (pd.DataFrame(index=range(100)),)}
     estimate = cost_estimate([record], raw)
