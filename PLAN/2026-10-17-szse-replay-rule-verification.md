@@ -80,3 +80,9 @@
 - 时间状态合同单独标识；对不含该合同的既有因子收据仅复用original/A/AC，B和ACB补算。新B输出与既有股票日值核对，除f121/f122四列之外的344列必须仍在基线容差内一致；已有基线和A/AC不重算。
 - 复用30股基线中的`build_event_prestate_accelerated`核对方式，抽为`original_accelerator_frame`。B需要原加速前态和非加速后态，计算中同步核对两条路径的实际前态投影，`check_exact=True`，并以加速前态作为原B输入；不另外读取原始表或重复运行完整因子。逐股记录核对覆盖和行数，扩展到全量实际产出前态的股票，而非只保留30股证明。
 - 时间终点试跑保留高/中/低活跃各10股，另以`--include-reference-gaps`纳入302132边界例。边界例同样是完整任务要计算的股票日，结果在全量续跑中直接复用，不为检查再取数或重复计算。原加速核对凭证随已完成的B组合一起复用。
+
+## 检查点到期处理的函数级评核
+
+- 已读`cleanup_sse_original_v2_hot`及`cleanup_calibration_storage`的身份与运行引用检查、`retire_completed_calibration_progress`的先签收再删除流程及测试；直接复用`checked_stat`、`no_references`、`digest`，不复制路径、属主、设备和权限检查逻辑。
+- `formal_artifact_retirement`的注册范围固定为wangly历史校准材料，不能用于wenjie本任务，也不扩大其白名单。本任务只给三个显式检查点目录写独立到期凭证；旧读取入口在大表准备之前识别该凭证并明确拒绝已退役检查点。
+- 复用`factor_records`、`read`、`write_json`验证正式股票日分片SHA及检查点每个组合的完整数值。旧时间合同检查点对应`impact-full`，当前合同对应`impact-full-r02`；两套股票日结果均保留至2026-10-24复查。准备凭证持久回读后才条件删除检查点，检查缺失并重验保留收据。原检查点字节与中间进度恢复义务结束，正式股票日数值和原始唯一输入保留。

@@ -26,6 +26,7 @@ from algobench.cancel_phase_panel import compute_cancel_phase_directions_stock_d
 from algobench.formal_exactness import frame_exactness_identity
 from algobench.szse_replay import ReplayPlan,replay_context,SZSEReplayBook,TEMPORAL_STATE_CONTRACT,original_accelerator_frame
 from szse_factor_reuse import matching_reuse
+from retire_szse_replay_checkpoints import read_checkpoint
 
 COLUMNS=()
 FROZEN=()
@@ -253,6 +254,7 @@ def main():
     p.add_argument('--variants',nargs='+',choices=('A','AC','ACB','B'),help='impact组合子集，用于有界续跑')
     p.add_argument('--output',type=Path,required=True)
     a=p.parse_args();MODE=a.mode;PILOT=a.scope=='pilot'
+    checkpoints=[read_checkpoint(path) for path in a.checkpoint or []]
     if a.variants and MODE!='impact':raise ValueError('variant selection requires impact')
     VARIANTS=('original',) if MODE=='baseline' else tuple(a.variants or ('A','AC','ACB','B'))
     validation=read_receipt(a.validation)
@@ -303,8 +305,8 @@ def main():
                 pilot.get('temporal_state_contract')==TEMPORAL_STATE_CONTRACT)
                 for row in read_receipt(Path(part['path']))['records']]
             prior.extend(part_rows);prior_parts.append((part,part_rows))
-    for checkpoint_path in a.checkpoint or []:
-        checkpoint=read_receipt(checkpoint_path);verify_prior(checkpoint)
+    for checkpoint in checkpoints:
+        verify_prior(checkpoint)
         prior.append(contract_prior(checkpoint['record'],temporal_contract_matches=MODE!='impact' or
             checkpoint.get('temporal_state_contract')==TEMPORAL_STATE_CONTRACT))
     previous=merge_stock_records(prior)
