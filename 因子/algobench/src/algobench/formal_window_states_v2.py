@@ -42,6 +42,10 @@ def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float, bi
             values[positions[token]], coverage[positions[token]] = value, True
 
     rows = causal_quote_rows(event_prestate)
+    from .visible_candidate_policy import active_policy
+    visibility = active_policy()
+    if visibility is not None and visibility.version == 2:
+        rows = visibility.window_trade_rows(rows, raw_units_per_tick=raw_units_per_tick)
     grid = grid_from_causal_quote_rows(rows, raw_units_per_tick=raw_units_per_tick)
     if rows.empty or not len(grid.timestamps_ns):
         return WindowStateResult(ids, values, coverage, telemetry)

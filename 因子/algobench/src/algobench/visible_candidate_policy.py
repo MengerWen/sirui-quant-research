@@ -51,6 +51,16 @@ class VisibleCandidatePolicy:
                     self.entry_times[oid] = pd.Timestamp(trade.data_time)
         tick = lambda k: int(round(float(metadata[k]) * 100))
         orders = visible.order.set_index('order_id')
+        trades = visible.trade.set_index('seq')
+        if trades.index.has_duplicates:
+            raise ValueError('公开成交序号必须唯一')
+        self._trade_prices = pd.to_numeric(trades.price, errors='coerce')
+        bid_seq, ask_seq = trades.bid_id.map(orders.seq), trades.ask_id.map(orders.seq)
+        self._trade_directions = np.sign(bid_seq - ask_seq)
+        if (not np.isfinite(self._trade_prices.to_numpy(float)).all()
+                or self._trade_prices.le(0).any()
+                or not self._trade_directions.isin((-1, 1)).all()):
+            raise ValueError('公开成交价格或主动方向不完整')
         for oid in self.pure_ids:
             raw = visible.price_contexts.get(oid)
             if raw is None:
@@ -111,6 +121,20 @@ class VisibleCandidatePolicy:
         if pure.any():
             result.loc[pure, 'data_time'] = result.loc[pure, 'order_id'].map(self.entry_times)
         result.attrs['visible_replay_only'] = True
+        return result
+
+    def window_trade_rows(self, rows, *, raw_units_per_tick):
+        """窗口成交统计读取T；订单前态的动作价格继续由评分器使用。"""
+        result = rows.copy()
+        selected = result.event_leg.astype(str).str.startswith('trade')
+        seq = result.loc[selected, 'seq']
+        prices = seq.map(self._trade_prices)
+        directions = seq.map(self._trade_directions)
+        if prices.isna().any() or directions.isna().any():
+            raise ValueError('窗口成交序号缺少公开T引用')
+        # 普通A股报价单位为0.01元；前态价格字段使用运行时原始价格单位。
+        result.loc[selected, 'price_tick'] = np.rint(prices.to_numpy(float) * 100) * raw_units_per_tick
+        result.loc[selected, 'trade_direction'] = directions.to_numpy(float)
         return result
 
     def lifecycle(self, frame):
