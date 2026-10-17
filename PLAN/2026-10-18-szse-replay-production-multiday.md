@@ -48,3 +48,5 @@
 F40 多版本计算复用 `formal_f40_cache._frame_hash`、既有完整缓存身份和审计 `matching_reuse` 的 64 MiB 逐股驻留合同。已核对 `match_f40_sources`、`cached_f40_matching`、候选统计补齐调用，以及 `test_szse_factor_reuse.py` 的独立返回所有权和依赖失效测试。复用点放在完整匹配和候选统计补齐之后，由 `F40Execution.matching_memo` 显式传入；默认调用仍沿原入口，评分和匹配算法不变。键包含股票日、精确行序及 dtype、全部结构参数和 tick 单位，命中返回独立副本，未签收或超预算结果不保留，不持久化匹配边。
 
 资源证据读取复用 `build_open5m_real_data_calibration_result.resolve_guard_report`。已核对 `run_guarded._publish_manifest` 的文本指针格式及该解析器对直接 JSON 的支持；导出同时绑定指针和真实 guard manifest 的 SHA，保留实际 CPU、内存和业务命令耗时。
+
+新查询的三表来源身份复用 `formal_exactness.frame_exactness_identity`，在已驻留内存的三表上记录字段、dtype、行序、缺失与内容身份。该公共函数已用于本任务状态和快照身份；不增加查询或原始文件，身份计算计入取数准备耗时。

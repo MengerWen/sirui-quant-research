@@ -273,7 +273,8 @@ def load_inputs(day):
         tables = {table: pd.concat([row[i] for row in raw.values()], ignore_index=True)
             for i, table in enumerate(('order', 'trade', 'cancel'))}
         sources = dict(query_plan=dict(date=day, codes=len(codes), tables=list(plan.tables),
-            upper_exclusive=day+' 09:35:00'), telemetry=telemetry)
+            upper_exclusive=day+' 09:35:00'), telemetry=telemetry,
+            content_identity={table: frame_exactness_identity(frame) for table, frame in tables.items()})
     closures = ChannelClosureEvidence.from_tables(*(tables[table] for table in ('order', 'trade', 'cancel')))
     input_rows = {table: len(frame) for table, frame in tables.items()}
     input_bytes = sum(int(frame.memory_usage(deep=True).sum()) for frame in tables.values())
