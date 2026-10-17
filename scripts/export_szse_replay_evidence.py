@@ -86,12 +86,19 @@ def export(root,output):
         if name.startswith(('baseline','impact')):
             rows=list(factor_records(value))
             parity=[r['original_accelerator_parity'] for r in rows if r.get('original_accelerator_parity')]
+            variants=sorted({key for r in rows for key in r['phases']})
             stats=dict(stocks=len(rows),parity_stocks=len(parity),
                 parity_passed=all(r['passed'] for r in parity) if parity else None,
                 parity_rows=sum(r['rows'] for r in parity),
                 f40_calls=sum(r.get('f40_reuse',{}).get('calls',0) for r in rows),
                 f40_hits=sum(r.get('f40_reuse',{}).get('hits',0) for r in rows),
                 f40_max_retained_bytes=max((r.get('f40_reuse',{}).get('retained_bytes',0) for r in rows),default=0),
+                maximum_stock_wall_seconds=max((r['wall_seconds'] for r in rows),default=0),
+                variant_wall_seconds_sum={variant:sum(r['phases'].get(variant,{}).get('wall_seconds',0) for r in rows)
+                    for variant in variants},
+                engine_phase_wall_seconds_sum={variant:{phase:sum(r['phases'].get(variant,{}).get('engine_phases',{}).get(phase,0)
+                    for r in rows) for phase in sorted({key for r in rows for key in
+                        r['phases'].get(variant,{}).get('engine_phases',{})})} for variant in variants},
                 replay_plan_checks={k:sum(r.get('replay_plan_checks',{}).get(k,0) for r in rows)
                     for k in ('resting_market_price_inference_mismatches','terminal_incomplete','cutoff_unpublished_quantity')})
             summary['stock_day_statistics']=stats;factor_stats[name]=stats
