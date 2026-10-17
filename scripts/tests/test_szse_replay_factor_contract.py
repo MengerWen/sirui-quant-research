@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from quantify_szse_replay_factors import column_inventory,merge_stock_records
+from quantify_szse_replay_factors import column_inventory,merge_stock_records,reusable_parts
 from summarize_szse_replay_factors import compare_column
 
 
@@ -49,6 +49,16 @@ def test_primary_reference_axis_excludes_other_market_rows(tmp_path,monkeypatch)
     primary,_=module.reference_values(columns,primary_universe=True)
     assert set(original.index)=={'000001','000002','600000'}
     assert list(primary.index)==['000001','000002'] and primary.loc['000002'].isna().all()
+
+
+def test_complete_prior_shards_are_referenced_once_and_partial_variants_are_merged():
+    full=[dict(code='000001',values={'A':[1.],'B':[2.]})]
+    partial=[dict(code='000725',values={'B':[3.]})]
+    candidates=[(dict(path='accepted',sha256='verified',stocks=1),full),
+        (dict(path='accepted-copy',sha256='verified',stocks=1),full),
+        (dict(path='partial',sha256='verified-partial',stocks=1),partial)]
+    parts,codes=reusable_parts(candidates,{'000001','000725'},('A','B'))
+    assert [part['path'] for part in parts]==['accepted'] and codes=={'000001'}
 
 
 def test_empty_phase_and_depth_use_missing_denominator_contract():

@@ -65,6 +65,16 @@ def merge_stock_records(records):
     return merged
 
 
+def reusable_parts(candidates, complete_codes, variants):
+    """直接引用已经签收的完整股票日分片，避免重写大块重复结果。"""
+    parts=[];covered=set()
+    for part,rows in candidates:
+        codes={row['code'] for row in rows}
+        if codes<=complete_codes and not codes&covered and all(set(variants)<=set(row['values']) for row in rows):
+            parts.append(dict(part));covered.update(codes)
+    return parts,covered
+
+
 def column_inventory():
     manifest=ROOT/'因子/algobench/configs/szse_model328_feature_manifest_v1.json'
     features=json.loads(manifest.read_text(encoding='utf-8'))['features']
@@ -231,7 +241,7 @@ def main():
     from algobench.event_prestate_accel import prepare_event_prestate_kernel
     from algobench.depth_match_panel import prepare_depth_match_kernels
     prepare_event_prestate_kernel();prepare_depth_match_kernels()
-    prior=[]
+    prior=[];prior_parts=[]
     def verify_prior(value):
         keys=('sources','packages','parameters_sha256','price_reference_sha256','mapping','reference_sources')
         if value['mode']!=MODE or value['columns']!=list(COLUMNS) or any(
@@ -242,7 +252,8 @@ def main():
         verify_prior(pilot)
         for part in pilot['parts']:
             if sha(part['path'])!=part['sha256']:raise ValueError('pilot shard checksum differs')
-            prior.extend(read_receipt(Path(part['path']))['records'])
+            part_rows=read_receipt(Path(part['path']))['records']
+            prior.extend(part_rows);prior_parts.append((part,part_rows))
     for checkpoint_path in a.checkpoint or []:
         checkpoint=read_receipt(checkpoint_path);verify_prior(checkpoint);prior.append(checkpoint['record'])
     previous=merge_stock_records(prior)
@@ -251,7 +262,8 @@ def main():
     remaining=[c for c in codes if c not in prior_codes]
     if PILOT and len(remaining)==1:
         PAIR_SETTINGS=PairBatchExecution(3,'/tmp/wenjie-szse-replay-pair-20261017.lock')
-    started=time.perf_counter();records=[previous[c] for c in codes if c in prior_codes];parts=[]
+    started=time.perf_counter();records=[previous[c] for c in codes if c in prior_codes]
+    parts,covered=reusable_parts(prior_parts,prior_codes,VARIANTS)
     if PILOT and MODE=='impact':
         CHECKPOINT_ROOT=a.output.parent/(a.output.name.removesuffix('.json.gz')+'-checkpoints')
         CHECKPOINT_ROOT.mkdir(exist_ok=True)
@@ -260,7 +272,8 @@ def main():
         path=a.output.parent/(a.output.name.removesuffix('.json.gz')+f'-part-{index:03}.json.gz')
         save_receipt(path,dict(records=rows,columns=COLUMNS))
         parts.append(dict(path=str(path),sha256=sha(path),stocks=len(rows)))
-    if records:publish(records,0)
+    unsigned=[row for row in records if row['code'] not in covered]
+    for offset in range(0,len(unsigned),shard_size):publish(unsigned[offset:offset+shard_size],len(parts))
     errors=[]
     with ProcessPoolExecutor(max_workers=16,mp_context=multiprocessing.get_context('fork')) as pool:
         batch=[]

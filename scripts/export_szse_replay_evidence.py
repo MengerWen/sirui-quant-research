@@ -70,7 +70,7 @@ def resting_inventory(rows, plans):
 def export(root,output):
     output.mkdir(parents=True,exist_ok=True)
     stages=('continuity-pilot','continuity-full','validation-pilot','validation-full',
-            'baseline-pilot-r02','baseline-full','impact-pilot','B-canary','impact-pilot-r02','impact-full','factor-comparison')
+            'baseline-pilot-r02','baseline-full','baseline-full-r02','impact-pilot','B-canary','impact-pilot-r02','impact-full','factor-comparison')
     guards=(*stages,'regression','regression-r02','reuse-tests','evidence-tests','resume-tests')
     inputs={};resources={};factor_stats={};validation_rows=[];plans={}
     for name in stages:
