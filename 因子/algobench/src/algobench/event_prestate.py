@@ -13,6 +13,7 @@ import pandas as pd
 from .event_windows import EventWindows
 from .formal_evaluation_specs import FactorWindowSpec
 from .paths import ensure_reuse_paths
+from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions, attach_replay_metadata
 
 
 EVENT_IDENTITY_COLUMNS = (
@@ -91,6 +92,9 @@ class _PostStateFrame:
 
     def __deepcopy__(self, memo):
         return self
+
+    def __eq__(self, other):
+        return isinstance(other, _PostStateFrame) and self.frame.equals(other.frame)
 
 
 @dataclass(frozen=True)
@@ -436,6 +440,9 @@ def build_event_prestate(
     _column_hashes: dict | None = None,
     _replay_book: object | None = None,
     _capture_post: bool = False,
+    replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,
+    replay_plan: object | None = None,
+    capture_post: bool = False,
 ) -> pd.DataFrame:
     """Capture one causal pre-state row per evidence action.
 
@@ -446,6 +453,9 @@ def build_event_prestate(
     after all of its rows have been materialised.
     """
 
+    if not isinstance(replay_options, ReplayOptions):
+        raise TypeError("replay_options must be ReplayOptions")
+    _capture_post = bool(_capture_post or capture_post or replay_options.post_event_hold)
     if int(top_n) <= 0:
         raise ValueError("top_n must be positive")
     if int(trade_lookback_ms) <= 0:
@@ -481,7 +491,7 @@ def build_event_prestate(
     context = windows.context_events
     evidence = windows.evidence_events
     if context.empty and evidence.empty:
-        return _project_event_prestate(
+        result = _project_event_prestate(
             _empty_event_prestate(
                 top_n=top_n,
                 trade_lookback_ms=trade_lookback_ms,
@@ -490,6 +500,7 @@ def build_event_prestate(
             columns=columns,
             legs=legs,
         )
+        return attach_replay_metadata(result, replay_options, accelerated=False, plan=replay_plan)
     if windows.canonical_block is not None:
         events = windows.canonical_block.frame.iloc[
             windows.canonical_block.replay_positions
@@ -510,6 +521,11 @@ def build_event_prestate(
     day, code, channel_no = _validate_stock_day(events)
     from .sse_reconstruction import is_sse_frame
     is_sse = is_sse_frame(events)
+    if is_sse and (replay_options.enabled or replay_plan is not None):
+        raise ValueError("SZSE replay options require native SZSE events")
+    if replay_plan is None and (replay_options.enabled or capture_post):
+        from .szse_replay import ReplayPlan
+        replay_plan = ReplayPlan.from_events(events)
     day_text = day.date().isoformat()
     _validate_views(events, day, windows.window_spec)
     if events.duplicated(["channel_no", "seq"]).any():
@@ -529,11 +545,18 @@ def build_event_prestate(
             event_prestate_columns=columns,
             emitted_event_legs=legs,
             _column_hashes=_column_hashes,
+            **(dict(replay_options=replay_options, replay_plan=replay_plan, capture_post=_capture_post)
+               if replay_options.enabled or replay_plan is not None or _capture_post else {}),
         )
         if accelerated is not None:
             from snapshot.order_semantics import carry_order_semantics
             carry_order_semantics(events, accelerated)
             return accelerated
+
+    if _replay_book is None and (replay_options.enabled or replay_plan is not None):
+        from .szse_replay import SZSEReplayBook
+        _replay_book = SZSEReplayBook(replay_plan, fix_a=replay_options.fix_a,
+            fix_c=replay_options.fix_c, validate=False)
 
     if is_sse:
         from snapshot.sse_orderbook import SSEOrderBook
@@ -836,6 +859,8 @@ def build_event_prestate(
                 post[name] = [states[int(pos)][name] for pos in post.event_pos]
         post.attrs = result.attrs.copy()
         result.attrs['szse_post_state_frame'] = _PostStateFrame(post)
+    if replay_options.enabled or replay_plan is not None or capture_post:
+        attach_replay_metadata(result, replay_options, accelerated=False, plan=replay_plan)
     if is_sse:
         result.attrs["order_event_semantics"] = "native_resting_add"
         result.attrs["original_submissions_established"] = False

@@ -42,6 +42,43 @@ class ReplayPlan:
     classifications: dict
     diagnostics: dict
     market_prices: dict = field(default_factory=dict)
+    closure_proofs: dict = field(default_factory=dict)
+    closure_diagnostics: dict = field(default_factory=dict)
+
+    @classmethod
+    def from_events(cls, events):
+        """复用规范事件中的三表字段，不增加取数或持久缓存。"""
+        source = events.rename(columns={"ts": "data_time"}).copy(deep=False)
+        source = source.assign(price=source.price_tick.to_numpy(np.float64) / 10000.)
+        frames = [source.loc[source.etype.eq(kind)].copy() for kind in ("order", "trade", "cancel")]
+        day = pd.Timestamp(source.data_time.iloc[0]).date().isoformat()
+        return cls.from_tables(*frames, day=day)
+
+    def with_channel_closures(self, evidence):
+        """后续同频道原生消息认证块已闭合，不推测缺失的成交。"""
+        from dataclasses import replace
+        classifications = dict(self.classifications)
+        proofs = dict(self.closure_proofs)
+        terminal = [oid for oid, row in classifications.items() if row.terminal_incomplete]
+        candidate_count = len(terminal) + len(proofs)
+        released = int(self.closure_diagnostics.get("terminal_released_quantity", 0))
+        for oid in terminal:
+            order = self.orders[oid]
+            witness = evidence.successor(int(order.channel_no), int(order.initial_end_seq), oid)
+            if witness is None:
+                continue
+            row = classifications[oid]
+            remaining = int(row.original_quantity) - int(row.initial_quantity)
+            classifications[oid] = row._replace(terminal_incomplete=False,
+                has_visible_add=not row.automatic and remaining > 0,
+                published_remainder=remaining if not row.automatic else 0)
+            proofs[oid] = int(witness)
+            released += remaining if not row.automatic else 0
+        counts = dict(terminal_candidates=candidate_count, terminal_closed=len(proofs),
+            terminal_unclosed=candidate_count - len(proofs), terminal_released_quantity=released,
+            terminal_unpublished_quantity=sum(int(classifications[oid].original_quantity)
+                - int(classifications[oid].initial_quantity) for oid in terminal if oid not in proofs))
+        return replace(self, classifications=classifications, closure_proofs=proofs, closure_diagnostics=counts)
 
     @classmethod
     def from_tables(cls, order, trade, cancel, *, day):
@@ -67,6 +104,42 @@ class ReplayPlan:
         return cls({int(r.order_id):r for r in initial.itertuples(index=False)},
             {int(r.order_id):r for r in visible.classifications.itertuples(index=False)},
             visible.diagnostics,market_prices)
+
+
+@dataclass(frozen=True)
+class ChannelClosureEvidence:
+    channels: dict
+
+    @classmethod
+    def from_tables(cls, order, trade, cancel):
+        """保留频道原生身份；其他股票的消息同样能够提供闭合证明。"""
+        channels = {}
+        frames = []
+        for frame, is_trade in ((order, False), (trade, True), (cancel, False)):
+            frames.append(pd.DataFrame(dict(channel=frame.channel_no.to_numpy(np.int64),
+                seq=frame.seq.to_numpy(np.int64),
+                bid=frame.bid_id.to_numpy(np.int64) if is_trade else np.zeros(len(frame), np.int64),
+                ask=frame.ask_id.to_numpy(np.int64) if is_trade else np.zeros(len(frame), np.int64))))
+        native = pd.concat(frames, ignore_index=True)
+        if native.duplicated(["channel", "seq"]).any():
+            raise ValueError("native channel sequence contains duplicate messages")
+        for channel, frame in native.groupby("channel", sort=False):
+            values = frame.sort_values("seq", kind="stable")[["seq", "bid", "ask"]].to_numpy(np.int64)
+            values.setflags(write=False)
+            channels[int(channel)] = values
+        return cls(channels)
+
+    def successor(self, channel, end_seq, order_id):
+        values = self.channels.get(int(channel))
+        if values is None:
+            return None
+        position = int(np.searchsorted(values[:, 0], int(end_seq), side="right"))
+        while position < len(values):
+            seq, bid, ask = values[position]
+            if int(order_id) not in (int(bid), int(ask)):
+                return int(seq)
+            position += 1
+        return None
 
 
 class SZSEReplayBook(OrderBook):

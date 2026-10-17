@@ -173,10 +173,14 @@ def _canonical(frame: pd.DataFrame) -> CanonicalEventBlock:
 
 
 def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_ordered=False,
-                               submission_evidence=None) -> pd.DataFrame:
+                               submission_evidence=None, replay_options=None, replay_plan=None) -> pd.DataFrame:
     """Project one stock-day; discard forbidden events before inspecting their payload."""
     if events.empty:
         return pd.DataFrame(columns=PROJECT_COLUMNS)
+    from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions
+    replay_options = DEFAULT_REPLAY_OPTIONS if replay_options is None else replay_options
+    if not isinstance(replay_options, ReplayOptions):
+        raise TypeError("replay_options must be ReplayOptions")
     events = events.rename(columns={'evtype': 'etype', 'price_i': 'price_tick'}).copy()
     stamps = pd.to_datetime(events.ts)
     if isinstance(stamps.dtype, pd.DatetimeTZDtype):
@@ -192,6 +196,8 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
         raise ValueError('one stock required')
     from .sse_reconstruction import is_sse_frame, reconstruct_sse_orders, depth_projection
     if is_sse_frame(events):
+        if replay_options.enabled or replay_plan is not None:
+            raise ValueError("SZSE replay options require native SZSE events")
         replay = reconstruct_sse_orders(events, window_spec=WINDOW, submissions=submission_evidence)
         return depth_projection(replay)
     if events.duplicated(['channel_no','seq']).any():
@@ -226,7 +232,9 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
         windows = split_event_windows(block)
         replay = build_event_prestate_with_depth_accelerated(windows, top_n=2,
             event_prestate_columns=PRE_COLUMNS, emitted_event_legs=('order',), include_future=False,
-            numeric_order_prestate=compact)
+            numeric_order_prestate=compact,
+            **(dict(replay_options=replay_options, replay_plan=replay_plan)
+               if replay_options.enabled or replay_plan is not None else {}))
         if replay is None:
             raise ValueError('cannot establish legal numeric book')
         pre, checkpoints = replay
@@ -295,4 +303,7 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
                          np.where(~valid, 'book_unknown', np.where(types < 0, 'order_type_unknown',
                          np.where((types==0)&(prices<=0),'invalid_limit_price','observed'))))))
         parts.append(result)
-    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=PROJECT_COLUMNS)
+    result = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=PROJECT_COLUMNS)
+    if replay_options.enabled:
+        result.attrs["replay_options"] = replay_options.metadata()
+    return result

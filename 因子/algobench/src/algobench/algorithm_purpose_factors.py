@@ -634,6 +634,9 @@ def _cancel_price_association(
     micro = pd.to_numeric(events["microprice_tick_pre"], errors="coerce").to_numpy(
         dtype=np.float64
     )
+    if _endpoint_quote_rows is None:
+        from .replay_options import temporal_quote_frame
+        _endpoint_quote_rows = temporal_quote_frame(event_prestate)
     endpoint_micro = micro
     if _endpoint_quote_rows is not None:
         endpoint_rows = (_endpoint_quote_rows.drop_duplicates('event_pos').set_index('event_pos')

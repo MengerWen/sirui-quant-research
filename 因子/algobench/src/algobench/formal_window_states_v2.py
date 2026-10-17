@@ -26,6 +26,9 @@ WINDOW_STATE_IDS_V2 = (
 
 
 def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float, bid_depth_scale: float, ask_depth_scale: float, raw_units_per_tick: float, trade_price_concentration: bool = True, state_ids=None, _temporal_quote_rows=None) -> WindowStateResult:
+    if _temporal_quote_rows is None:
+        from .replay_options import temporal_quote_frame
+        _temporal_quote_rows = temporal_quote_frame(event_prestate)
     for name, value in (("lambda_rv", lambda_rv), ("bid_depth_scale", bid_depth_scale), ("ask_depth_scale", ask_depth_scale), ("raw_units_per_tick", raw_units_per_tick)):
         if not math.isfinite(value) or value <= 0:
             raise ValueError(f"{name} must be a frozen positive finite scale")

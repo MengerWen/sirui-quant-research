@@ -11,6 +11,7 @@ import pandas as pd
 
 from .event_prestate import build_event_prestate
 from .event_windows import EventWindows
+from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions
 from .formal_lifecycle import (
     begin_formal_lifecycle_replay,
     build_formal_lifecycle,
@@ -40,9 +41,14 @@ def build_formal_event_replay(
     emitted_event_legs: Sequence[str] | None = None,
     _column_hashes: dict | None = None,
     _lifecycle_column_hashes: dict | None = None,
+    replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,
+    replay_plan: object | None = None,
+    capture_post: bool = False,
 ) -> FormalEventReplayResult:
     """Build both schemas, optionally comparing fused output to legacy."""
 
+    replay_kwargs = (dict(replay_options=replay_options, replay_plan=replay_plan, capture_post=capture_post)
+        if replay_options.enabled or replay_plan is not None or capture_post else {})
     selected = str(mode)
     if selected not in EVENT_REPLAY_MODES:
         raise ValueError(
@@ -55,6 +61,7 @@ def build_formal_event_replay(
             trade_lookback_ms=trade_lookback_ms,
             projected_columns=projected_columns,
             emitted_event_legs=emitted_event_legs,
+            **replay_kwargs,
         )
     if selected == "fused":
         return _build_fused(
@@ -65,6 +72,7 @@ def build_formal_event_replay(
             emitted_event_legs=emitted_event_legs,
             _column_hashes=_column_hashes,
             _lifecycle_column_hashes=_lifecycle_column_hashes,
+            **replay_kwargs,
         )
 
     legacy_started = time.perf_counter()
@@ -74,6 +82,7 @@ def build_formal_event_replay(
         trade_lookback_ms=trade_lookback_ms,
         projected_columns=projected_columns,
         emitted_event_legs=emitted_event_legs,
+        **replay_kwargs,
     )
     legacy_seconds = time.perf_counter() - legacy_started
     fused_started = time.perf_counter()
@@ -85,6 +94,7 @@ def build_formal_event_replay(
         emitted_event_legs=emitted_event_legs,
         _column_hashes=_column_hashes,
         _lifecycle_column_hashes=_lifecycle_column_hashes,
+        **replay_kwargs,
     )
     fused_seconds = time.perf_counter() - fused_started
     _assert_exact("event_prestate", legacy.event_prestate, fused.event_prestate)
@@ -112,6 +122,7 @@ def _build_legacy(
     trade_lookback_ms: int,
     projected_columns: Sequence[str] | None,
     emitted_event_legs: Sequence[str] | None,
+    **replay_kwargs,
 ) -> FormalEventReplayResult:
     started = time.perf_counter()
     prestate = build_event_prestate(
@@ -121,6 +132,7 @@ def _build_legacy(
         accelerated=False,
         projected_columns=projected_columns,
         emitted_event_legs=emitted_event_legs,
+        **replay_kwargs,
     )
     prestate_seconds = time.perf_counter() - started
     started = time.perf_counter()
@@ -153,6 +165,7 @@ def _build_fused(
     emitted_event_legs: Sequence[str] | None,
     _column_hashes: dict | None = None,
     _lifecycle_column_hashes: dict | None = None,
+    **replay_kwargs,
 ) -> FormalEventReplayResult:
     if windows.context_events.empty and windows.evidence_events.empty:
         return _build_legacy(
@@ -161,6 +174,7 @@ def _build_fused(
             trade_lookback_ms=trade_lookback_ms,
             projected_columns=projected_columns,
             emitted_event_legs=emitted_event_legs,
+            **replay_kwargs,
         )
     from .event_prestate_accel import acceleration_available
 
@@ -173,6 +187,7 @@ def _build_fused(
             projected_columns=projected_columns,
             emitted_event_legs=emitted_event_legs,
             _column_hashes=_column_hashes,
+            **replay_kwargs,
         )
         prestate_seconds = time.perf_counter() - started
         started = time.perf_counter()
@@ -204,6 +219,7 @@ def _build_fused(
         lifecycle_replay=lifecycle_replay,
         projected_columns=projected_columns,
         emitted_event_legs=emitted_event_legs,
+        **replay_kwargs,
     )
     lifecycle = lifecycle_replay.finish()
     total_seconds = time.perf_counter() - started
@@ -237,7 +253,9 @@ def _assert_exact(name: str, expected: pd.DataFrame, actual: pd.DataFrame) -> No
         )
     except AssertionError as exc:
         raise RuntimeError(f"{name} fused replay differs from legacy: {exc}") from exc
-    if expected.attrs != actual.attrs:
+    expected_attrs = {k: v for k, v in expected.attrs.items() if k != "szse_replay_accelerated"}
+    actual_attrs = {k: v for k, v in actual.attrs.items() if k != "szse_replay_accelerated"}
+    if expected_attrs != actual_attrs:
         raise RuntimeError(
             f"{name} fused replay attrs differ from legacy: "
             f"expected={expected.attrs!r} actual={actual.attrs!r}"

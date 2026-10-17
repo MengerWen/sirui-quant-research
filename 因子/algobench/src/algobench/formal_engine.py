@@ -31,6 +31,7 @@ from .cancel_phase_factors import (
 )
 from .cancel_phase_registry import render_cancel_phase_column
 from .event_prestate import build_event_prestate
+from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions
 from .event_windows import (
     CanonicalEventBlock,
     EventWindows,
@@ -972,6 +973,7 @@ class EngineConfig:
     prestate_top_n: int = 5
     trade_lookback_ms: int = 1000
     event_replay_mode: str = "legacy"
+    replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS
     kernel_floor: float = 0.01
     pair_candidate_window_seconds: float = 3.0
     pair_candidate_window_events: int | None = None
@@ -990,6 +992,8 @@ class EngineConfig:
     window_spec: FactorWindowSpec = field(default_factory=default_factor_window_spec)
 
     def __post_init__(self) -> None:
+        if not isinstance(self.replay_options, ReplayOptions):
+            raise TypeError("replay_options must be ReplayOptions")
         if not isinstance(self.coverage_thresholds, CoverageThresholds):
             raise TypeError("coverage_thresholds must be CoverageThresholds")
         if not isinstance(self.window_spec, FactorWindowSpec):
@@ -1159,6 +1163,8 @@ class EngineConfig:
             "factor_window_token": self.window_spec.output_token,
             "factor_window_spec_hash": self.window_spec.spec_hash,
         }
+        if self.replay_options.enabled:
+            payload["replay_options"] = self.replay_options.metadata()
         return _mapping_hash(payload)
 
     @property
@@ -1212,6 +1218,7 @@ class FormalStockDayResult:
     factor_window_id: str = "open1h_v1"
     factor_window_token: str = "win_0930_1030"
     factor_window_spec_hash: str = ""
+    replay_metadata: Mapping[str, object] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -1748,6 +1755,9 @@ def build_shared_artifacts(
     prestate_top_n: int = 5,
     trade_lookback_ms: int = 1000,
     event_replay_mode: str = "legacy",
+    replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,
+    replay_plan: object | None = None,
+    event_prestate_observer: Callable | None = None,
     pair_candidate_window_seconds: float = 3.0,
     pair_candidate_window_events: int | None = None,
     quantity_gate_fraction: float | None = None,
@@ -1829,6 +1839,9 @@ def build_shared_artifacts(
     else:
         canonical_events = canonicalize_event_block(events, window_spec=window)
     windows = split_event_windows(canonical_events)
+    replay_kwargs = (dict(replay_options=replay_options, replay_plan=replay_plan,
+        capture_post=event_prestate_observer is not None)
+        if replay_options.enabled or replay_plan is not None or event_prestate_observer is not None else {})
     phase_seconds["event_window_prepare"] = (
         time.perf_counter() - phase_started
     )
@@ -1870,6 +1883,7 @@ def build_shared_artifacts(
                 emitted_event_legs=event_prestate_emitted_legs,
                 _column_hashes=prestate_column_hashes,
                 _lifecycle_column_hashes=lifecycle_column_hashes,
+                **replay_kwargs,
             )
             phase_seconds.update(replay_result.phase_seconds)
         return replay_result
@@ -1878,7 +1892,10 @@ def build_shared_artifacts(
         if prepared_event_prestate is not None:
             return prepared_event_prestate
         if event_replay_mode != "legacy":
-            return shared_replay().event_prestate
+            value = shared_replay().event_prestate
+            if event_prestate_observer is not None:
+                event_prestate_observer(windows, value)
+            return value
         started = time.perf_counter()
         value = build_event_prestate(
             windows,
@@ -1887,8 +1904,11 @@ def build_shared_artifacts(
             projected_columns=event_prestate_projected_columns,
             emitted_event_legs=event_prestate_emitted_legs,
             _column_hashes=prestate_column_hashes,
+            **replay_kwargs,
         )
         phase_seconds["event_prestate_build"] = time.perf_counter() - started
+        if event_prestate_observer is not None:
+            event_prestate_observer(windows, value)
         return value
 
     def build_lifecycle(graph: ArtifactGraph) -> pd.DataFrame:
@@ -2403,6 +2423,8 @@ class FormalFactorEngine:
         pair_candidate_staging_path: str | Path | PairCandidateBuildTarget | None = None,
         pair_candidate_sinks: Sequence[object] = (),
         source_projections_only: bool = False,
+        replay_plan: object | None = None,
+        event_prestate_observer: Callable | None = None,
     ) -> FormalStockDayResult:
         if self._kernel_table is not None:
             resolved_code, resolved_date = _stock_day_identity(events, code=code, date=date)
@@ -2410,7 +2432,8 @@ class FormalFactorEngine:
                 return self.bind_stock_day_kernels(resolved_date, resolved_code).run_stock_day(
                     events, code=code, date=date, historical_baselines=historical_baselines,
                     pair_candidate_staging_path=pair_candidate_staging_path, pair_candidate_sinks=pair_candidate_sinks,
-                    source_projections_only=source_projections_only)
+                    source_projections_only=source_projections_only, replay_plan=replay_plan,
+                    event_prestate_observer=event_prestate_observer)
             if self._bound_stock_day != (str(resolved_date)[:10], str(resolved_code).zfill(6)):
                 raise ValueError("bound kernel identity differs from replay stock-day")
         if source_projections_only and (self.count_proxy_registry is None or self.config.capture_order_scores
@@ -2565,6 +2588,10 @@ class FormalFactorEngine:
                 prestate_top_n=self.config.prestate_top_n,
                 trade_lookback_ms=self.config.trade_lookback_ms,
                 event_replay_mode=self.config.event_replay_mode,
+                **(dict(event_prestate_observer=event_prestate_observer)
+                   if event_prestate_observer is not None else {}),
+                **(dict(replay_options=self.config.replay_options, replay_plan=replay_plan)
+                   if self.config.replay_options.enabled or replay_plan is not None else {}),
                 pair_candidate_window_seconds=self.config.pair_candidate_window_seconds,
                 pair_candidate_window_events=self.config.pair_candidate_window_events,
                 quantity_gate_fraction=self.config.quantity_gate_fraction,
@@ -3515,9 +3542,13 @@ class FormalFactorEngine:
             scorer_phase_seconds["calibration_primitives"] = (
                 time.perf_counter() - primitive_started
             )
+        if self.config.replay_options.enabled:
+            output.attrs["replay_options"] = self.config.replay_options.metadata()
+            proxy_bank_telemetry["replay_options"] = self.config.replay_options.metadata()
         workspace.clear()
         return FormalStockDayResult(
             row=output,
+            replay_metadata=MappingProxyType(self.config.replay_options.metadata()),
             telemetry=tuple(telemetry),
             formal_columns=formal_columns,
             pair_candidates=artifacts.pair_candidates,
@@ -3610,6 +3641,7 @@ class FormalFactorEngine:
             telemetry=tuple(telemetry),
             formal_columns=self.formal_columns,
             pair_candidates=None,
+            replay_metadata=MappingProxyType(self.config.replay_options.metadata()),
             phase_seconds=MappingProxyType(dict(phase_seconds)),
             factor_window_id=self.config.window_spec.window_id,
             factor_window_token=self.config.window_spec.output_token,
@@ -3694,6 +3726,7 @@ class FormalFactorEngine:
             telemetry=tuple(telemetry),
             formal_columns=self.formal_columns,
             pair_candidates=empty_pairs,
+            replay_metadata=MappingProxyType(self.config.replay_options.metadata()),
             historical_observation_primitives=(
                 empty_hist_observation_primitives(
                     self.config.window_spec,

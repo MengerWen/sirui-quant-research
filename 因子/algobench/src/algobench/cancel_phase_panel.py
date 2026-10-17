@@ -11,6 +11,7 @@ from .cancel_phase_registry import cancel_phase_columns, cancel_phase_registry_h
 from .event_windows import CanonicalEventBlock, canonicalize_event_block, split_event_windows
 from .formal_evaluation_specs import FactorWindowSpec
 from .formal_lifecycle import build_cancel_phase_lifecycle
+from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions
 
 
 WINDOW = FactorWindowSpec(
@@ -73,13 +74,18 @@ def compute_phase_from_lifecycle(lifecycle, canonical_events, *, window_spec=WIN
     return dict(zip(cancel_phase_columns(), map(float, values), strict=True)), diagnostics, telemetry
 
 
-def compute_cancel_phase_stock_day(events: pd.DataFrame, *, day: str, code: str):
-    return compute_cancel_phase_directions_stock_day(events, day=day, code=code, directions=("total",))["total"]
+def compute_cancel_phase_stock_day(events: pd.DataFrame, *, day: str, code: str,
+                                   replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS):
+    return compute_cancel_phase_directions_stock_day(events, day=day, code=code,
+        directions=("total",), replay_options=replay_options)["total"]
 
 
 def compute_cancel_phase_directions_stock_day(events: pd.DataFrame, *, day: str, code: str,
-                                             directions=("buy", "sell"), submission_evidence=None):
+                                             directions=("buy", "sell"), submission_evidence=None,
+                                             replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS):
     """Compute each direction from one canonical event block and lifecycle."""
+    if not isinstance(replay_options, ReplayOptions):
+        raise TypeError("replay_options must be ReplayOptions")
     if not directions or len(set(directions)) != len(directions) or any(
         side not in ("total", "buy", "sell") for side in directions
     ):
@@ -101,6 +107,8 @@ def compute_cancel_phase_directions_stock_day(events: pd.DataFrame, *, day: str,
     canonicalized = time.perf_counter()
     from .sse_reconstruction import is_sse_frame, reconstruct_sse_orders, phase_lifecycle
     if is_sse_frame(canonical.frame):
+        if replay_options.enabled:
+            raise ValueError("SZSE replay options require native SZSE events")
         reconstructed = reconstruct_sse_orders(canonical.frame, window_spec=windows.window_spec,
                                                submissions=submission_evidence)
         lifecycle = phase_lifecycle(reconstructed, require_identified=False)
@@ -113,6 +121,8 @@ def compute_cancel_phase_directions_stock_day(events: pd.DataFrame, *, day: str,
     for direction in directions:
         values, diagnostics, telemetry = compute_phase_from_lifecycle(lifecycle, factor_events, direction=direction)
         diagnostics["lifecycle_clean_integer_reduction"] = bool(lifecycle.attrs.get("phase_clean_integer_reduction", False))
+        if replay_options.enabled:
+            diagnostics["replay_options"] = replay_options.metadata()
         telemetry.update(event_canonicalization_window_filter=canonicalized - started,
                          lifecycle_construction=built - canonicalized,
                          stock_business_wall_seconds=time.perf_counter() - started)

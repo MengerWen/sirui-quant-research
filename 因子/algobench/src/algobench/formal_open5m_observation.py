@@ -64,6 +64,10 @@ def build_open5m_grid(frame: pd.DataFrame, *, raw_units_per_tick: float = 1.0) -
 
 def grid_from_causal_quote_rows(rows: pd.DataFrame, *, raw_units_per_tick: float = 1.0) -> Open5mGrid:
     """Build a grid from rows already normalized by causal_quote_rows."""
+    from .replay_options import temporal_quote_frame
+    post = temporal_quote_frame(rows)
+    if post is not None and not rows.empty:
+        rows = post.drop_duplicates("event_pos").set_index("event_pos").loc[rows.event_pos].reset_index()
     if not np.isfinite(raw_units_per_tick) or raw_units_per_tick <= 0:
         raise ValueError("raw_units_per_tick must be positive and finite")
     timestamps = pd.DatetimeIndex(pd.to_datetime(rows.get("ts", pd.Series(dtype="datetime64[ns]")), errors="coerce"))

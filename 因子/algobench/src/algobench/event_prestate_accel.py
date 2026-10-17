@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
+from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions, attach_replay_metadata
 
 if TYPE_CHECKING:
     from .event_windows import EventWindows
@@ -48,6 +49,7 @@ def prepare_event_prestate_kernel() -> None:
         + (array(types.int64),) * 2
         + (types.int64,) * 4
         + (types.boolean,)
+        + (array(types.boolean), array(types.int64), array(types.int64), types.boolean)
     )
     if signature not in _compiled_replay.overloads:
         _compiled_replay.compile(signature)
@@ -174,6 +176,9 @@ def build_event_prestate_accelerated(
         "cancel",
     ),
     _column_hashes: dict | None = None,
+    replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,
+    replay_plan: object | None = None,
+    capture_post: bool = False,
 ) -> pd.DataFrame | None:
     """Return an exact accelerated prestate, or ``None`` for safe fallback."""
 
@@ -201,6 +206,9 @@ def build_event_prestate_accelerated(
         order_ids,
         prices,
     ) = prepared
+    deferred, release_slot, release_price, prices = _prepare_episodes(
+        events, order_ids, prices, replay_options, replay_plan)
+    capture_post = bool(capture_post or replay_options.post_event_hold)
     legs = set(emitted_event_legs)
     emit_mask = (
         (1 if "order" in legs else 0)
@@ -208,7 +216,7 @@ def build_event_prestate_accelerated(
         | (4 if "cancel" in legs else 0)
         | (8 if "trade_ask" in legs else 0)
     )
-    needs_top_n = bool(
+    needs_top_n = capture_post or bool(
         set(event_prestate_columns)
         & {
             "bid_prices_topn_pre",
@@ -243,8 +251,9 @@ def build_event_prestate_accelerated(
         emit_mask,
         False,
         False,
+        deferred, release_slot, release_price, capture_post,
     )
-    return _materialize(
+    result = _materialize(
         windows,
         events,
         output,
@@ -253,6 +262,9 @@ def build_event_prestate_accelerated(
         columns=event_prestate_columns,
         _column_hashes=_column_hashes,
     )
+    _attach_post_state(result, windows, events, output, top_n=int(top_n),
+        trade_lookback_ms=int(trade_lookback_ms), columns=event_prestate_columns)
+    return attach_replay_metadata(result, replay_options, accelerated=True, plan=replay_plan)
 
 
 def build_event_prestate_with_depth_accelerated(
@@ -267,6 +279,9 @@ def build_event_prestate_with_depth_accelerated(
     numeric_order_prestate: bool = False,
     checkpoint_top_n: int = 0,
     checkpoint_level_counts: bool = False,
+    replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,
+    replay_plan: object | None = None,
+    capture_post: bool = False,
 ) -> tuple[pd.DataFrame, CompactDepthCheckpoints] | tuple[
     pd.DataFrame, CompactDepthCheckpoints, FusedExecutionGeometry
 ] | None:
@@ -307,6 +322,11 @@ def build_event_prestate_with_depth_accelerated(
         order_ids,
         prices,
     ) = prepared
+    if replay_plan is None and replay_options.fix_a:
+        from .szse_replay import ReplayPlan
+        replay_plan = ReplayPlan.from_events(events)
+    deferred, release_slot, release_price, prices = _prepare_episodes(
+        events, order_ids, prices, replay_options, replay_plan)
     legs = set(emitted_event_legs)
     emit_mask = (
         (1 if "order" in legs else 0)
@@ -340,6 +360,7 @@ def build_event_prestate_with_depth_accelerated(
         emit_mask,
         3 if checkpoint_level_counts else (2 if checkpoint_top_n == 5 else True),
         bool(emit_execution_geometry),
+        deferred, release_slot, release_price, bool(capture_post or replay_options.post_event_hold),
     )
     if not legs and not event_prestate_columns:
         prestate = pd.DataFrame()
@@ -363,6 +384,9 @@ def build_event_prestate_with_depth_accelerated(
             trade_lookback_ms=int(trade_lookback_ms),
             columns=event_prestate_columns,
         )
+        _attach_post_state(prestate, windows, events, output, top_n=int(top_n),
+            trade_lookback_ms=int(trade_lookback_ms), columns=event_prestate_columns)
+        attach_replay_metadata(prestate, replay_options, accelerated=True, plan=replay_plan)
     checkpoints = CompactDepthCheckpoints(
         ts_ns=ts_ns,
         seq=seq,
@@ -553,6 +577,57 @@ def count_lagged_opponent_depth_accelerated(
             }
         )
     return pd.DataFrame(rows)
+
+
+def _prepare_episodes(events, order_ids, prices, options, plan):
+    if not isinstance(options, ReplayOptions):
+        raise TypeError("replay_options must be ReplayOptions")
+    deferred = np.zeros(len(order_ids), dtype=np.bool_)
+    releases = np.full(len(events), -1, dtype=np.int64)
+    release_prices = np.zeros(len(order_ids), dtype=np.int64)
+    if not options.fix_a:
+        return deferred, releases, release_prices, prices
+    if plan is None:
+        from .szse_replay import ReplayPlan
+        plan = ReplayPlan.from_events(events)
+    sequence = events.seq.to_numpy(np.int64)
+    for oid, classification in plan.classifications.items():
+        order = plan.orders[oid]
+        if pd.Timestamp(order.data_time).time() < pd.Timestamp("09:30:00").time():
+            continue
+        slot = int(np.searchsorted(order_ids, oid))
+        if slot >= len(order_ids) or int(order_ids[slot]) != oid:
+            raise ValueError("replay plan order identity differs from events")
+        if order.ord_type == "L" and int(order.initial_quantity) > 0:
+            deferred[slot] = True
+        elif order.ord_type != "M" or not options.fix_c:
+            continue
+        if classification.terminal_incomplete or classification.automatic:
+            continue
+        end = int(order.initial_end_seq)
+        if pd.notna(classification.removed_cancel_seq):
+            end = max(end, int(classification.removed_cancel_seq))
+        position = int(np.searchsorted(sequence, end))
+        if position >= len(sequence) or int(sequence[position]) != end:
+            raise ValueError("replay episode endpoint absent from events")
+        if releases[position] != -1:
+            raise ValueError("multiple releases share an episode endpoint")
+        releases[position] = slot
+        release_prices[slot] = (int(round(float(order.price) * 10000)) if order.ord_type == "L"
+            else int(plan.market_prices.get(oid, 0)))
+    prices = np.union1d(prices, release_prices[release_prices > 0]).astype(np.int64, copy=False)
+    return deferred, releases, release_prices, prices
+
+
+def _attach_post_state(result, windows, events, output, *, top_n, trade_lookback_ms, columns):
+    if not len(output[14]):
+        return
+    from .event_prestate import _PostStateFrame, EVENT_PRESTATE_COLUMNS
+    post = _materialize(windows, events, (*output[:6], *output[14:22], *output[-3:]),
+        top_n=top_n, trade_lookback_ms=trade_lookback_ms, columns=EVENT_PRESTATE_COLUMNS)
+    for name in ("best_bid_tick_pre", "best_ask_tick_pre", "spread_ticks_pre", "pre_state_complete_pre"):
+        post[name] = list(post[name])
+    result.attrs["szse_post_state_frame"] = _PostStateFrame(post)
 
 
 def _prepare_inputs(
@@ -775,6 +850,10 @@ def _compiled_replay_impl(
     emit_mask,
     emit_checkpoints,
     emit_geometry,
+    deferred,
+    release_slot,
+    release_price,
+    capture_post,
 ):
     event_count = len(kind)
     output_count = 0
@@ -810,6 +889,15 @@ def _compiled_replay_impl(
     ask_top_qty = np.zeros((output_count, top_n), dtype=np.int64)
     bid_top_count = np.zeros(output_count, dtype=np.int64)
     ask_top_count = np.zeros(output_count, dtype=np.int64)
+    post_count = output_count if capture_post else 0
+    post_scalar = np.zeros((post_count, 26), dtype=np.int64)
+    post_floats = np.empty((post_count, 2), dtype=np.float64)
+    post_bid_prices = np.zeros((post_count, top_n), dtype=np.int64)
+    post_bid_qty = np.zeros((post_count, top_n), dtype=np.int64)
+    post_ask_prices = np.zeros((post_count, top_n), dtype=np.int64)
+    post_ask_qty = np.zeros((post_count, top_n), dtype=np.int64)
+    post_bid_count = np.zeros(post_count, dtype=np.int64)
+    post_ask_count = np.zeros(post_count, dtype=np.int64)
     checkpoints = np.full(
         (event_count if emit_checkpoints else 0, 10 if emit_checkpoints == 3 else (8 if emit_checkpoints == 2 else 6)),
         -1,
@@ -864,6 +952,7 @@ def _compiled_replay_impl(
     out = 0
 
     for index in range(event_count):
+        row_start = out
         while best_bid_pos >= 0 and bid_depth[best_bid_pos] <= 0:
             best_bid_pos -= 1
         while best_ask_pos >= 0 and best_ask_pos < price_count and ask_depth[best_ask_pos] <= 0:
@@ -1189,6 +1278,8 @@ def _compiled_replay_impl(
                 is_resting = effective_price > 0
             elif ord_type[index] == 1:
                 is_resting = False
+            if deferred[slot]:
+                is_resting = False
             order_price[slot] = effective_price
             remaining[slot] = qty[index]
             resting[slot] = is_resting
@@ -1306,7 +1397,36 @@ def _compiled_replay_impl(
                         _fenwick_add(ask_tree, pos, -reduction)
                 submit_last_pos[slot] = event_pos[index]
 
-        if emit_checkpoints:
+        released = release_slot[index]
+        if released >= 0 and exists[released] and remaining[released] > 0 and release_price[released] > 0:
+            if resting[released]:
+                raise ValueError("episode residual is already resting")
+            pos = _price_position(prices, release_price[released])
+            order_price[released] = release_price[released]
+            resting[released] = True
+            change = remaining[released]
+            level_side = 0 if order_side[released] == 1 else 1
+            if level_side == 0:
+                bid_depth[pos] += change
+                bid_total += change
+                _fenwick_add(bid_tree, pos, change)
+                if pos > best_bid_pos:
+                    best_bid_pos = pos
+            else:
+                ask_depth[pos] += change
+                ask_total += change
+                _fenwick_add(ask_tree, pos, change)
+                if best_ask_pos < 0 or pos < best_ask_pos:
+                    best_ask_pos = pos
+            registered[released] = True
+            tail = level_tail[level_side, pos]
+            if tail < 0:
+                level_head[level_side, pos] = released
+            else:
+                next_at_level[tail] = released
+            level_tail[level_side, pos] = released
+
+        if emit_checkpoints or (capture_post and out > row_start):
             while best_bid_pos >= 0 and bid_depth[best_bid_pos] <= 0:
                 best_bid_pos -= 1
             while (
@@ -1317,6 +1437,49 @@ def _compiled_replay_impl(
                 best_ask_pos += 1
             if best_ask_pos >= price_count:
                 best_ask_pos = -1
+        if capture_post and out > row_start:
+            best_bid = prices[best_bid_pos] if best_bid_pos >= 0 else -1
+            best_ask = prices[best_ask_pos] if best_ask_pos >= 0 else -1
+            bq = bid_depth[best_bid_pos] if best_bid_pos >= 0 else 0
+            aq = ask_depth[best_ask_pos] if best_ask_pos >= 0 else 0
+            complete = best_bid > 0 and best_ask > 0 and bq + aq > 0
+            for row in range(row_start, out):
+                post_scalar[row, :] = scalar[row, :]
+                post_scalar[row, _BEST_BID] = best_bid if best_bid > 0 else _NA_INT
+                post_scalar[row, _BEST_ASK] = best_ask if best_ask > 0 else _NA_INT
+                post_scalar[row, _BEST_BID_QTY] = bq
+                post_scalar[row, _BEST_ASK_QTY] = aq
+                post_scalar[row, _BID_TOTAL_QTY] = bid_total
+                post_scalar[row, _ASK_TOTAL_QTY] = ask_total
+                post_scalar[row, _SPREAD] = best_ask - best_bid if complete else _NA_INT
+                post_scalar[row, _PRE_COMPLETE] = 1 if complete else 0
+                bcount = 0
+                bsum = 0
+                cursor = best_bid_pos
+                while cursor >= 0 and bcount < top_n:
+                    if bid_depth[cursor] > 0:
+                        post_bid_prices[row, bcount] = prices[cursor]
+                        post_bid_qty[row, bcount] = bid_depth[cursor]
+                        bsum += bid_depth[cursor]
+                        bcount += 1
+                    cursor -= 1
+                acount = 0
+                asum = 0
+                cursor = best_ask_pos
+                while cursor >= 0 and cursor < price_count and acount < top_n:
+                    if ask_depth[cursor] > 0:
+                        post_ask_prices[row, acount] = prices[cursor]
+                        post_ask_qty[row, acount] = ask_depth[cursor]
+                        asum += ask_depth[cursor]
+                        acount += 1
+                    cursor += 1
+                post_bid_count[row] = bcount
+                post_ask_count[row] = acount
+                post_scalar[row, _BID_TOP_QTY] = bsum
+                post_scalar[row, _ASK_TOP_QTY] = asum
+                post_floats[row, 0] = (bsum - asum) / (bsum + asum) if bsum + asum else np.nan
+                post_floats[row, 1] = (best_ask * bq + best_bid * aq) / (bq + aq) if complete else np.nan
+        if emit_checkpoints:
             if best_bid_pos >= 0:
                 checkpoints[index, 0] = prices[best_bid_pos]
                 checkpoints[index, 1] = bid_depth[best_bid_pos]
@@ -1391,6 +1554,8 @@ def _compiled_replay_impl(
         ask_top_qty,
         bid_top_count,
         ask_top_count,
+        post_scalar, post_floats, post_bid_prices, post_bid_qty,
+        post_ask_prices, post_ask_qty, post_bid_count, post_ask_count,
         geometry_scalar,
         geometry_flags,
         checkpoints,
@@ -1429,10 +1594,7 @@ def _materialize(
         ask_top_qty,
         bid_top_count,
         ask_top_count,
-        _,
-        _,
-        _,
-    ) = output
+    ) = output[:14]
     selected = events.iloc[source]
     row_count = len(source)
     day = pd.Timestamp(events["ts"].iloc[0]).date().isoformat()
