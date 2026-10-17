@@ -30,6 +30,8 @@ def main():
     corrections=read_receipt(args.corrections)
     complete=read_receipt(args.perturbation/'complete.json.gz')
     if complete['status']!='passed' or complete['stock_days']!=50:raise ValueError('需要50股完整扰动验收')
+    for field in ('sources','parameters_sha256','price_reference_sha256','runtime_cache_sha256','packages'):
+        if complete['identity'][field]!=corrections['identity']['source_identity'][field]:raise ValueError('扰动与重算输入不同：'+field)
     columns=complete['identity']['columns']
     repaired=corrections['columns']
     if len(repaired)!=2 or not all(c.startswith('f92_') for c in repaired):raise ValueError('修复列清单不同')

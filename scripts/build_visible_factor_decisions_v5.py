@@ -107,17 +107,25 @@ def main():
     args=p.parse_args()
     if os.name!='posix' or os.environ.get('USER')!='wenjie':p.error('只允许wenjie运行')
     full=read_receipt(args.diagnostics)
-    if full['status']!='passed' or full['mode']!='full' or full['stock_days']!=2887:raise ValueError('需要完整单日窗口诊断')
+    if full['status']!='passed' or full['mode']!='full' or full['stock_days']!=2887 or full['date']!=DAY:raise ValueError('需要完整单日窗口诊断')
     args.output.mkdir(parents=True,exist_ok=True)
     base,reference,identity=load_values()
+    for field in ('sources','parameters_sha256','price_reference_sha256','runtime_cache_sha256','packages'):
+        if full['identity'][field]!=identity['source_identity'][field]:raise ValueError('窗口诊断与保存分片输入不同：'+field)
     if args.repair_only:
         columns,records=repair_projection(full,base)
         summary=window_summary(full)
         save_receipt(args.output/'window-diagnostic-summary.json.gz',summary)
-        save_receipt(args.output/'window-repairs.json.gz',dict(status='passed',date=DAY,codes=list(base.index),columns=columns,records=records,
+        payload=dict(status='passed',date=DAY,codes=list(base.index),columns=columns,records=records,
             diagnostics=dict(path=str(args.diagnostics),sha256=sha(args.diagnostics)),
             identity=identity,code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
-            projection='正式归约的状态×同方向U_v/Nv；复用保存f54，不重新评分成员',persisted_detail_rows=0))
+            projection='正式归约的状态×同方向U_v/Nv；复用保存f54，不重新评分成员',persisted_detail_rows=0)
+        repair_path=args.output/'window-repairs.json.gz'
+        if repair_path.exists():
+            prior=read_receipt(repair_path)
+            if any(prior[key]!=payload[key] for key in ('date','codes','columns','records','diagnostics','identity')):
+                raise ValueError('已发布窗口重算结果身份不同，不能覆盖')
+        else:save_receipt(repair_path,payload)
         print(json.dumps(dict(status='passed',recomputed_columns=columns,stocks=len(records),window_summary=summary),ensure_ascii=False))
         return
     if args.ranks is None:p.error('v5需要最终秩相关CSV')
