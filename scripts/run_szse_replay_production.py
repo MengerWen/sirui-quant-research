@@ -28,6 +28,7 @@ from algobench.event_prestate_accel import prepare_event_prestate_kernel
 from algobench.event_windows import canonicalize_event_block, split_event_windows
 from algobench.formal_exactness import frame_exactness_identity
 from algobench.formal_f40_execution import f40_execution
+from algobench.formal_pair_batch_execution import PairBatchExecution, pair_batch_execution
 from algobench.historical_baselines import load_hist_baseline_bundle
 from algobench.cancel_phase_panel import compute_cancel_phase_directions_stock_day
 from algobench.depth_match_panel import project_depth_match_events, prepare_depth_match_kernels
@@ -40,6 +41,7 @@ DAY, STAGE = '', ''
 COLUMNS, FROZEN = (), ()
 CONFIG, REFERENCE = None, None
 SNAPSHOTS = {}
+REMAINING = None
 
 
 def raw_events(code):
@@ -52,7 +54,9 @@ def stock_plan(code):
 
 def compute_values(engine, events, code, baselines, options, plan, *, observer=None, audit=False):
     started, cpu = time.perf_counter(), time.process_time()
-    with (replay_context(plan, fix_a=options.fix_a, fix_c=options.fix_c,
+    pair_workers = 3 if REMAINING is not None and REMAINING.value == 1 else 1
+    pair_settings = PairBatchExecution(pair_workers, str(C.HOT/'pair-cpu.lock') if pair_workers > 1 else None)
+    with pair_batch_execution(pair_settings), (replay_context(plan, fix_a=options.fix_a, fix_c=options.fix_c,
                         post_state=options.post_event_hold) if audit else nullcontext()):
         kwargs = {} if audit else dict(replay_plan=plan, event_prestate_observer=observer)
         result = engine.run_stock_day(events, date=DAY, code=code, historical_baselines=baselines, **kwargs)
@@ -63,7 +67,8 @@ def compute_values(engine, events, code, baselines, options, plan, *, observer=N
             **(dict(compact=False) if audit else dict(replay_options=options, replay_plan=plan))))
         values.update(depth[0] if isinstance(depth, tuple) else depth)
     return values, dict(wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu,
-        engine_phases=dict(result.phase_seconds), replay_metadata=dict(result.replay_metadata))
+        engine_phases=dict(result.phase_seconds), replay_metadata=dict(result.replay_metadata),
+        pair_batch_workers=pair_workers)
 
 
 def factor_worker(code):
@@ -189,13 +194,17 @@ def diagnostic_worker(code):
 
 
 def execute(codes, worker, workers, *, on_result=None):
+    global REMAINING
     started = time.perf_counter()
+    REMAINING = multiprocessing.get_context('fork').Value('i', len(codes))
     ordered = sorted(codes, key=lambda code: (-sum(len(frame) for frame in RAW[code]), code))
     records, errors = [], []
     with ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context('fork')) as pool:
         futures = {pool.submit(worker, code): code for code in ordered}
         for future in as_completed(futures):
             code = futures[future]
+            with REMAINING.get_lock():
+                REMAINING.value -= 1
             try:
                 record = future.result()
             except Exception as error:
