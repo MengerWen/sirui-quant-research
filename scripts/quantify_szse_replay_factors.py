@@ -116,8 +116,9 @@ def worker(code):
     comparison=mismatch(outputs['original'],REFERENCE.loc[code,list(COLUMNS)].to_numpy(float)) if MODE=='baseline' else None
     return dict(code=code,values=outputs,baseline_comparison=comparison,phases=phases,
         f40_reuse=dict(reuse),
-        replay_plan_checks=dict(resting_market_price_inference_mismatches=plan.diagnostics.get(
-            'resting_market_price_inference_mismatches',0)) if plan is not None else {},
+        replay_plan_checks={k:plan.diagnostics.get(k,0) for k in (
+            'resting_market_price_inference_mismatches','terminal_incomplete',
+            'cutoff_unpublished_quantity')} if plan is not None else {},
         original_accelerator_parity=parity,baseline_load_seconds=baseline_seconds,
         wall_seconds=time.perf_counter()-start,cpu_seconds=time.process_time()-cpu)
 
@@ -191,6 +192,7 @@ def main():
         errors=errors,complete=not errors,
         identity=identity,code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
         compute_seconds=elapsed,worker_cpu_seconds=sum(r['cpu_seconds'] for r in records if r['code'] not in prior_codes),
+        reused_stock_days=len(prior),computed_stock_days=len(remaining),
         baseline_receipt=str(a.baseline) if a.baseline else None,new_queries=0)
     save_receipt(a.output,result)
     print(json.dumps(dict(stocks=len(records),baseline_passed=result['baseline_passed'],failures=len(failures),seconds=elapsed)),flush=True)
