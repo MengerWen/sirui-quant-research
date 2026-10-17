@@ -166,3 +166,21 @@ def test_post_endpoint_keeps_the_exact_cancel_prestate_and_restores_default():
     assert np.isclose(actual[0][0],np.tanh(.3/2))
     np.testing.assert_array_equal(expected[1],actual[1])
     np.testing.assert_array_equal(expected[2],actual[2])
+
+
+def test_original_certification_requires_the_accelerator_and_exact_values(monkeypatch):
+    import pytest
+    from types import SimpleNamespace
+    from algobench import event_prestate_accel as module
+    from algobench.szse_replay import original_accelerator_frame
+    windows=SimpleNamespace(canonical_block=SimpleNamespace(frame=pd.DataFrame({'event':[1]}),replay_positions=[0]))
+    serial=pd.DataFrame({'value':[1.]});serial.attrs['post_channel']='attached'
+    monkeypatch.setattr(module,'build_event_prestate_accelerated',lambda *a,**k:pd.DataFrame({'value':[1.]}))
+    actual,proof=original_accelerator_frame(windows,serial)
+    assert proof==dict(passed=True,rows=1,column_count=1) and actual.attrs==serial.attrs
+    monkeypatch.setattr(module,'build_event_prestate_accelerated',lambda *a,**k:pd.DataFrame({'value':[2.]}))
+    with pytest.raises(ValueError,match='parity differs'):
+        original_accelerator_frame(windows,serial)
+    monkeypatch.setattr(module,'build_event_prestate_accelerated',lambda *a,**k:None)
+    with pytest.raises(ValueError,match='unavailable'):
+        original_accelerator_frame(windows,serial)

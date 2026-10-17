@@ -18,6 +18,24 @@ REPLAY_VERSION = 'szse-matching-episodes-v1'
 TEMPORAL_STATE_CONTRACT = 'post-event-hold-grid-lag-v1'
 
 
+def original_accelerator_frame(windows, serial, *, top_n=5, trade_lookback_ms=1000,
+                               emitted_event_legs=('order','trade_bid','trade_ask','cancel')):
+    """原B输入沿用加速前态，并与后态回放同时产生的前态逐值精确核对。"""
+    from .event_prestate_accel import build_event_prestate_accelerated
+    if windows.canonical_block is None:raise ValueError('accelerator certification requires canonical events')
+    block=windows.canonical_block
+    accelerated=build_event_prestate_accelerated(windows,block.frame.iloc[block.replay_positions],
+        top_n=top_n,trade_lookback_ms=trade_lookback_ms,event_prestate_columns=tuple(serial.columns),
+        emitted_event_legs=tuple(emitted_event_legs))
+    if accelerated is None:raise ValueError('original accelerator unavailable for exactness certification')
+    accelerated.attrs=serial.attrs.copy()
+    try:pd.testing.assert_frame_equal(accelerated,serial,check_exact=True)
+    except AssertionError:
+        columns=[column for column in accelerated if column not in serial or not accelerated[column].equals(serial[column])]
+        raise ValueError('original accelerator parity differs: '+str(columns)) from None
+    return accelerated,dict(passed=True,rows=len(serial),column_count=len(serial.columns))
+
+
 @dataclass
 class ReplayPlan:
     orders: dict
@@ -201,7 +219,7 @@ class SZSEReplayBook(OrderBook):
 
 
 @contextmanager
-def replay_context(plan, *, fix_a, fix_c, post_state=False):
+def replay_context(plan, *, fix_a, fix_c, post_state=False, certify_original=False):
     """显式替换本次引擎的前态入口；退出后恢复所有函数。"""
     from unittest.mock import patch
     from contextlib import ExitStack
@@ -213,7 +231,14 @@ def replay_context(plan, *, fix_a, fix_c, post_state=False):
         book = SZSEReplayBook(plan, fix_a=fix_a, fix_c=fix_c, validate=False)
         books.append(book)
         kwargs.update(accelerated=False, _replay_book=book, _capture_post=post_state)
-        return native(*args, **kwargs)
+        result=native(*args, **kwargs)
+        if certify_original:
+            if fix_a or fix_c:raise ValueError('original certification requires the original book')
+            windows=args[0] if args else kwargs['windows']
+            result,book.original_accelerator_parity=original_accelerator_frame(windows,result,
+                top_n=int(kwargs.get('top_n',5)),trade_lookback_ms=int(kwargs.get('trade_lookback_ms',1000)),
+                emitted_event_legs=kwargs.get('emitted_event_legs') or ('order','trade_bid','trade_ask','cancel'))
+        return result
     original_window = formal_window_states_v2.build_window_states_v2
     original_grid = formal_open5m_observation.grid_from_causal_quote_rows
     original_depth = depth_match_panel.project_depth_match_events

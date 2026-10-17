@@ -24,7 +24,7 @@ from algobench.formal_f40_execution import f40_execution
 from algobench.formal_pair_batch_execution import PairBatchExecution,pair_batch_execution
 from algobench.cancel_phase_panel import compute_cancel_phase_directions_stock_day
 from algobench.formal_exactness import frame_exactness_identity
-from algobench.szse_replay import ReplayPlan,replay_context,SZSEReplayBook,TEMPORAL_STATE_CONTRACT
+from algobench.szse_replay import ReplayPlan,replay_context,SZSEReplayBook,TEMPORAL_STATE_CONTRACT,original_accelerator_frame
 from szse_factor_reuse import matching_reuse
 
 COLUMNS=()
@@ -152,24 +152,15 @@ def worker(code, prior=None):
             replay_plan_checks={k:0 for k in ('resting_market_price_inference_mismatches','terminal_incomplete','cutoff_unpublished_quantity')} if MODE=='impact' else {},
             original_accelerator_parity=None,baseline_load_seconds=0.,
             wall_seconds=time.perf_counter()-start,cpu_seconds=time.process_time()-cpu)
-    parity=None
+    parity=(prior or {}).get('original_accelerator_parity')
     if PILOT and MODE=='baseline':
         from algobench.event_windows import canonicalize_event_block,split_event_windows
         from algobench.event_prestate import build_event_prestate,EVENT_PRESTATE_COLUMNS
-        from algobench.event_prestate_accel import build_event_prestate_accelerated
         windows=split_event_windows(canonicalize_event_block(events,window_spec=B.ENGINE.config.window_spec))
-        replay_events=windows.canonical_block.frame.iloc[windows.canonical_block.replay_positions]
-        accelerated=build_event_prestate_accelerated(windows,replay_events,top_n=5,trade_lookback_ms=1000,
-            event_prestate_columns=EVENT_PRESTATE_COLUMNS,emitted_event_legs=('order','trade_bid','trade_ask','cancel'))
-        if accelerated is None:raise ValueError('pilot cannot certify the original accelerator')
         py=build_event_prestate(windows,accelerated=False,
             _replay_book=SZSEReplayBook(ReplayPlan.from_tables(*raw,day=DAY),fix_a=False,fix_c=False,validate=False))
-        try:
-            pd.testing.assert_frame_equal(accelerated,py,check_exact=True)
-        except AssertionError:
-            differences=[c for c in accelerated if not accelerated[c].equals(py[c])]
-            raise ValueError(f'original accelerator parity failed: code={code}, columns={differences}') from None
-        parity=dict(passed=True,rows=len(py),identity=frame_exactness_identity(py))
+        accelerated,parity=original_accelerator_frame(windows,py)
+        parity['identity']=frame_exactness_identity(py)
         del py,accelerated
     begin=time.perf_counter()
     baselines=B.load_hist_baseline_bundle(B.ENGINE.config.output_root,date=DAY,code=code,
@@ -197,14 +188,20 @@ def worker(code, prior=None):
             with ExitStack() as stack:
                 stack.enter_context(f40_execution(resources))
                 stack.enter_context(pair_batch_execution(PAIR_SETTINGS))
+                replay_books=[]
                 if settings is not None:
-                    stack.enter_context(replay_context(plan,fix_a=settings[0],fix_c=settings[1],post_state=settings[2]))
+                    replay_books=stack.enter_context(replay_context(plan,fix_a=settings[0],fix_c=settings[1],post_state=settings[2],
+                        certify_original=name=='B'))
                 result=B.ENGINE.run_stock_day(events,date=DAY,code=code,historical_baselines=baselines)
                 values=result.row.iloc[0].to_dict()
                 if result.pair_candidates is not None:result.pair_candidates.close()
                 depth=aggregate_depth_match(depth_match_panel.project_depth_match_events(events))
                 if isinstance(depth,tuple):depth=depth[0]
                 values.update(depth)
+                if name=='B':
+                    certificates=[book.original_accelerator_parity for book in replay_books if hasattr(book,'original_accelerator_parity')]
+                    if certificates:parity=dict(passed=all(c['passed'] for c in certificates),
+                        rows=sum(c['rows'] for c in certificates),column_count=max(c['column_count'] for c in certificates))
             values.update(cancellation)
             absent=set(COLUMNS)-set(values)
             if absent:raise ValueError('factor output inventory missing: '+str(sorted(absent)))
@@ -247,6 +244,7 @@ def main():
     p.add_argument('--pilot',type=Path,action='append',help='可重复指定同身份股票日收据，按组合续跑')
     p.add_argument('--checkpoint',type=Path,action='append',help='已签收的pilot股票日组合检查点')
     p.add_argument('--select-code',action='append',help='仅pilot可限定既有样本内的股票')
+    p.add_argument('--include-reference-gaps',action='store_true',help='pilot额外覆盖已知引用缺口边界股票')
     p.add_argument('--variants',nargs='+',choices=('A','AC','ACB','B'),help='impact组合子集，用于有界续跑')
     p.add_argument('--output',type=Path,required=True)
     a=p.parse_args();MODE=a.mode;PILOT=a.scope=='pilot'
@@ -271,6 +269,9 @@ def main():
     if a.scope=='pilot':
         continuity=read_receipt(a.validation.parent/'continuity-full.json.gz')
         codes=[c for c in continuity['activity_sample'] if c in codes]
+    if a.include_reference_gaps:
+        if not PILOT or MODE!='impact':raise ValueError('reference-gap boundary cases require impact pilot')
+        codes+=sorted({r['code'] for r in reference_scope['known_reference_gaps']}-set(codes))
     if a.select_code:
         if not PILOT or not set(a.select_code)<=set(codes):raise ValueError('selected code is outside the pilot cohort')
         codes=[c for c in codes if c in set(a.select_code)]

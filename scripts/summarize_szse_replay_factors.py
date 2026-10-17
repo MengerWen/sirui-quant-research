@@ -10,6 +10,7 @@ import pandas as pd
 
 from audit_visible_factor_dependencies import read_receipt,save_receipt
 from sse_stage1_common import ROOT,sha
+from algobench.szse_replay import TEMPORAL_STATE_CONTRACT
 
 
 def compare_column(original,current):
@@ -79,6 +80,8 @@ def main():
     p.add_argument('--output',type=Path,required=True)
     a=p.parse_args()
     base,impact=read_receipt(a.baseline),read_receipt(a.impact)
+    if impact.get('temporal_state_contract')!=TEMPORAL_STATE_CONTRACT:
+        raise ValueError('factor comparison requires the current temporal-state contract')
     if not base['baseline_passed'] or base['scope']!='full' or impact['scope']!='full':
         raise ValueError('requires complete accepted baseline and impact')
     if base['columns']!=impact['columns'] or base['identity']['sources']!=impact['identity']['sources']:
