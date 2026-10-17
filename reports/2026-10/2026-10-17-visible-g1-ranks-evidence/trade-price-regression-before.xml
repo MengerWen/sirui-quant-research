@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="3" time="0.475" timestamp="2026-10-17T09:17:06.335718+08:00" hostname="dataserver-1"><testcase classname="scripts.tests.test_visible_window_trade_prices" name="test_visible_alignment_uses_actual_trade_price_and_direction" time="0.008"><failure message="assert np.False_">def test_visible_alignment_uses_actual_trade_price_and_direction():
+        policy,rows=observations()
+        original=rows.copy(deep=True)
+        assert not evaluate(rows).coverage[0]
+        with policy.activate():
+            result=evaluate(rows)
+&gt;       assert result.coverage[0]
+E       assert np.False_
+
+scripts/tests/test_visible_window_trade_prices.py:40: AssertionError</failure></testcase><testcase classname="scripts.tests.test_visible_window_trade_prices" name="test_visible_window_requires_matching_public_trade_identity" time="0.003"><failure message="Failed: DID NOT RAISE ValueError">def test_visible_window_requires_matching_public_trade_identity():
+        policy,rows=observations()
+        rows.loc[0,'seq']=999
+&gt;       with policy.activate(),pytest.raises(ValueError,match='成交'):
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ValueError
+
+scripts/tests/test_visible_window_trade_prices.py:50: Failed</failure></testcase><testcase classname="scripts.tests.test_visible_window_trade_prices" name="test_v1_window_keeps_its_registered_observation" time="0.003" /></testsuite></testsuites>
