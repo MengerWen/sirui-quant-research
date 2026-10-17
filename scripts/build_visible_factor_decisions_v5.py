@@ -20,7 +20,7 @@ from algobench.sse_visible_definitions import visible_union_inventory
 FAITHFUL='可见口径忠实版本'
 DECIDE='需用户裁定'
 NEW='沪市新因子'
-STATES={'f86':'z06','f87':'z02','f88':'z03','f89':'z04','f90':'z05','f135':'z05b','f92':'z07','f93':'z08','f94':'z09','f95':'z10','f96':'z11'}
+STATES={'f87':'z02','f88':'z03','f89':'z04','f90':'z05','f135':'z05b','f92':'z07','f93':'z08','f94':'z09','f95':'z10','f96':'z11'}
 
 
 def state_flag(variant,token,*,published=False):
@@ -38,8 +38,8 @@ def recommendation(row, *, explained=True):
 
 
 def repair_projection(diagnostic,base):
-    columns=[c for c in base if c.startswith(('f86_','f92_'))]
-    if len(columns)!=4:raise ValueError('窗口价格修复必须覆盖f86/f92双方向四列')
+    columns=[c for c in base if c.startswith('f92_')]
+    if len(columns)!=2:raise ValueError('窗口价格修复必须覆盖f92双方向两列')
     by_code={r['code']:r for r in diagnostic['records']}
     if set(by_code)!=set(base.index):raise ValueError('窗口重算股票范围不同')
     records=[]
@@ -49,7 +49,7 @@ def repair_projection(diagnostic,base):
         for column in columns:
             side=column.split('__side_')[1].split('__')[0]
             attention=next(c for c in base if c.startswith('f54_') and '__side_'+side+'__' in c)
-            token='z06_' if column.startswith('f86_') else 'z07_'
+            token='z07_'
             state=next(k for k in variant['published_state_values'] if k.startswith(token))
             result.append(float(base.at[code,attention])*float(variant['published_state_values'][state])
                 if variant['published_observed'][state] else None)
@@ -93,7 +93,7 @@ def missing_explanation(rank,full):
         supported+=old!=new
         pure+=not old and new and isolated
     explained=supported==changes
-    gate='有效实际T价格≥1' if token=='f86' else '有效相邻实际T成交对≥10；保存v2的M/0丢值已修复' if token=='f92' else '价差有效时间≥80%' if token=='f96' else '32+4变化完整窗口覆盖≥80%且至少30窗' if token=='f94' else '可观测冲击成交≥10且占成交≥80%' if token=='f95' else 'z10/z11/z12三个状态均可观测' if token in ('f129','f130') else '1秒相邻路径覆盖≥80%；峰度另需≥30变化和非零方差'
+    gate='有效相邻实际T成交对≥10；保存v2的M/0丢值已修复' if token=='f92' else '价差有效时间≥80%' if token=='f96' else '32+4变化完整窗口覆盖≥80%且至少30窗' if token=='f94' else '可观测冲击成交≥10且占成交≥80%' if token=='f95' else 'z10/z11/z12三个状态均可观测' if token in ('f129','f130') else '1秒相邻路径覆盖≥80%；峰度另需≥30变化和非零方差'
     return dict(explained=explained,text=f'{gate}；窗口门变化解释{supported}/{changes}个股票日，单独禁止纯成交单入簿可解释其中{pure}个；原单的提交前态与成交前态分开核对',state_transition_support=supported,pure_no_rest_support=pure)
 
 
@@ -123,8 +123,8 @@ def main():
     validation_path=args.output/'window-repair-validation.json.gz'
     validation=read_receipt(validation_path)
     if (validation['status']!='passed' or validation['stocks']!=50
-            or validation['unchanged_columns']!=266 or not validation['lightweight_repair_matches_complete_engine']):
-        raise ValueError('窗口四列修复尚未通过50股完整引擎逐位核对')
+            or validation['unchanged_columns']!=268 or not validation['lightweight_repair_matches_complete_engine']):
+        raise ValueError('窗口两列修复尚未通过50股完整引擎逐位核对')
     ranks=pd.read_csv(args.ranks).set_index('column')
     v4=pd.read_csv(ROOT/'reports/2026-10/2026-10-16-sse-factor-decisions-v4.csv',keep_default_na=False)
     source_tables={name:pd.read_csv(ROOT/f'reports/2026-10/2026-10-17-sse-g1-overnight-evidence/attribution-{name}.csv') for name in ('g1','depth')}
@@ -145,13 +145,13 @@ def main():
             current_missing_to_finite=rank['original_missing_to_finite'],current_finite_to_missing=rank['finite_to_missing'],
             recommended_class=grade,missing_changes_explained=explanation['explained'],missing_change_explanation=explanation['text'],
             evidence_v5='2026-10-17-visible-g1-ranks-evidence/rank-correlations-final.csv;2026-10-17-visible-g1-ranks-evidence/missing-full.json.gz;2026-10-17-visible-g1-ranks-evidence/missing-sample.json.gz',
-            validation_v5='2026-10-17-visible-g1-ranks-evidence/window-repair-validation.json.gz；57成员/其余266列保持不变，四列与完整引擎一致；270列扰动通过',
+            validation_v5='2026-10-17-visible-g1-ranks-evidence/window-repair-validation.json.gz；57成员/其余268列保持不变，两列与完整引擎一致；270列扰动通过',
             minimum_rho_scope='仅2026-06-30；另两日无认证三表，跳过',
             grading_policy='ρ>=.95且无未解释缺失变化；缺失变化>=当日股票数1%视为较大；n<100或常数截面交用户裁定')
         sources=source_tables['depth'] if row['bank']=='depth_match' else source_tables['g1']
         chosen=sources.loc[sources.column.eq(row['column'])]
         row['source_attribution_summary']=json.dumps(chosen[['source','affected_fraction','p99','finite','stocks']].replace({np.nan:None}).to_dict('records'),ensure_ascii=False)
-        row['source_attribution_scope']='保存v2的50股八组合；f86/f92的成交价格修复另见当前诊断，原分解不冒充修复后重算' if row['column'].startswith(('f86_','f92_')) else ('深度全市场2887股八组合' if row['bank']=='depth_match' else 'G1为认证50股八组合；G0沿用既有单日结果')
+        row['source_attribution_scope']='保存v2的50股八组合；f92的成交价格修复另见当前诊断，原分解不冒充修复后重算' if row['column'].startswith('f92_') else ('深度全市场2887股八组合' if row['bank']=='depth_match' else 'G1为认证50股八组合；G0沿用既有单日结果')
         rows.append(row)
         if rank['original_missing_to_finite']+rank['finite_to_missing'] or row['column'].startswith('f92_'):
             explanations.append(dict(column=row['column'],**explanation))
@@ -183,7 +183,7 @@ def main():
     write_csv(args.output/'union-members57.csv',members)
     write_csv(args.output/'faithful-union-candidate.csv',union)
     summary=dict(status='passed',date=DAY,columns=len(rows),ranked_columns=len(ranks),G1_columns=270,G0_columns=80,
-        grades={g:dict(Counter(r['recommended_class'] for r in rows if r['P_group']==g)) for g in ('G0','G1')},
+        grades={g:dict(Counter(r['recommended_class'] for r in rows if r['P_group']==g and r['column'] in ranks.index)) for g in ('G0','G1')},
         members57=dict(Counter(r['recommended_class'] for r in members)),
         faithful_members_by_family=dict(Counter(r['family'] for r in members if r['faithful'])),
         candidate_union_by_family=dict(Counter(r['family'] for r in union)),

@@ -1,4 +1,4 @@
-"""核对窗口修复的四列投影与50股完整评分、扰动及既有成员结果。"""
+"""核对f92两列投影与50股完整评分、扰动及既有成员结果。"""
 from __future__ import annotations
 
 import argparse
@@ -32,7 +32,7 @@ def main():
     if complete['status']!='passed' or complete['stock_days']!=50:raise ValueError('需要50股完整扰动验收')
     columns=complete['identity']['columns']
     repaired=corrections['columns']
-    if len(repaired)!=4 or not all(c.startswith(('f86_','f92_')) for c in repaired):raise ValueError('修复列清单不同')
+    if len(repaired)!=2 or not all(c.startswith('f92_') for c in repaired):raise ValueError('修复列清单不同')
     repair_by_code={r[0]:r[1:] for r in corrections['records']}
     base,_,_=load_values()
     unchanged=[i for i,c in enumerate(columns) if c not in repaired]

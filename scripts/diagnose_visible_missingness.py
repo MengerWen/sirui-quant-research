@@ -23,7 +23,7 @@ from algobench.formal_open5m_observation import causal_quote_rows, quote_micropr
 
 DAY='2026-06-30'
 MODE=None
-TARGETS=('f86','f87','f88','f89','f90','f92','f93','f94','f95','f96','f129','f130','f132','f135')
+TARGETS=('f87','f88','f89','f90','f92','f93','f94','f95','f96','f129','f130','f132','f135')
 
 
 def quote_summary(frame, tick=100.):
