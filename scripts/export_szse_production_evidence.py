@@ -68,6 +68,8 @@ def category_disagreements(rows):
 def impact_counts(rows):
     counts = Counter()
     for row in rows:
+        if not row.get('valid', True):
+            continue
         for inventory in (('all348', 'frozen328') if row['frozen'] else ('all348',)):
             key = (row['date'], row['coverage'], row['comparison'], inventory, row['category'])
             counts[key] += 1

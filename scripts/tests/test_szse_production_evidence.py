@@ -25,7 +25,7 @@ def test_disagreements_use_only_valid_days_and_keep_each_comparison_separate():
 
 def test_impact_inventory_keeps_frozen_and_added_columns_distinct():
     common = dict(date='2026-06-30', coverage='all_primary', comparison='ACB_total', category='未变')
-    rows = [dict(common, frozen=True), dict(common, frozen=False)]
+    rows = [dict(common, frozen=True), dict(common, frozen=False), dict(common, frozen=True, valid=False)]
     result = impact_counts(rows)
     assert {row['inventory']: row['columns'] for row in result} == {'all348': 2, 'frozen328': 1}
 
