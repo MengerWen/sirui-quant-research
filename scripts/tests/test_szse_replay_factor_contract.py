@@ -6,7 +6,7 @@ import pandas as pd
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from quantify_szse_replay_factors import column_inventory,merge_stock_records,reusable_parts
-from summarize_szse_replay_factors import compare_column
+from summarize_szse_replay_factors import compare_column,comparison_rows
 
 
 def test_frozen_328_and_requested_window_inventory_are_preserved():
@@ -91,6 +91,18 @@ def test_more_than_one_percent_missing_changes_is_material():
     a=np.arange(100,dtype=float);b=a.copy();b[:2]=np.nan
     result=compare_column(a,b)
     assert result['missing_changed']==2 and result['category']=='明显变化'
+
+
+def test_full_reference_axis_and_gap_sensitivity_rank_their_own_finite_pairs():
+    left={str(i):dict(values={'original':[value]}) for i,value in enumerate((1.,2.,3.,np.nan))}
+    right={str(i):dict(values={name:[value] for name in ('A','AC','ACB','B')})
+        for i,value in enumerate((1.,3.,2.,np.nan))}
+    rows=comparison_rows(left,right,['factor'],['factor'],pd.DataFrame(),{'2'})
+    full=next(r for r in rows if r['comparison']=='A' and r['coverage']=='all_primary')
+    clean=next(r for r in rows if r['comparison']=='A' and r['coverage']=='qualified')
+    assert len(rows)==12 and full['coverage_stocks']==4 and clean['coverage_stocks']==3
+    assert full['paired']==3 and clean['paired']==2
+    assert np.isclose(full['rho'],.5) and np.isclose(clean['rho'],1.)
 
 
 def test_post_event_holding_does_not_shift_trade_impact_to_the_next_event():

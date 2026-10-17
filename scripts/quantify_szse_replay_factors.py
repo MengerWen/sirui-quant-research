@@ -36,6 +36,7 @@ VARIANTS=('A','AC','ACB','B')
 CHECKPOINT_ROOT=None
 RUN_IDENTITY=None
 PAIR_SETTINGS=PairBatchExecution()
+INPUT_STATUS={}
 
 
 def merge_stock_records(records):
@@ -187,6 +188,7 @@ def worker(code, prior=None):
                         wall_seconds=time.perf_counter()-start+(prior or {}).get('wall_seconds',0))))
     comparison=mismatch(outputs['original'],REFERENCE.loc[code,list(COLUMNS)].to_numpy(float)) if MODE=='baseline' else None
     return dict(code=code,values=outputs,baseline_comparison=comparison,phases=phases,
+        quality_status=INPUT_STATUS.get(code,'complete'),
         f40_reuse=reuse_summary(reuse),
         replay_plan_checks={k:plan.diagnostics.get(k,0) for k in (
             'resting_market_price_inference_mismatches','terminal_incomplete',
@@ -198,7 +200,7 @@ def worker(code, prior=None):
 
 
 def main():
-    global COLUMNS,FROZEN,REFERENCE,MODE,PILOT,VARIANTS,CHECKPOINT_ROOT,RUN_IDENTITY,PAIR_SETTINGS
+    global COLUMNS,FROZEN,REFERENCE,MODE,PILOT,VARIANTS,CHECKPOINT_ROOT,RUN_IDENTITY,PAIR_SETTINGS,INPUT_STATUS
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--mode',choices=('baseline','impact'),required=True)
     p.add_argument('--scope',choices=('pilot','full'),required=True)
@@ -222,7 +224,8 @@ def main():
     COLUMNS,FROZEN,mapping=column_inventory()
     REFERENCE,sources=reference_values(COLUMNS,primary_universe=True)
     source_status={r['code']:r['status'] for r in validation['records']}
-    codes=sorted(code for code in REFERENCE.index if MODE=='baseline' or source_status.get(code)!='known_reference_gap')
+    INPUT_STATUS=source_status
+    codes=sorted(REFERENCE.index)
     reference_scope=dict(primary_stocks=len(REFERENCE),cached_stocks_in_primary=sum(c in source_status for c in REFERENCE.index),
         no_cached_events=[code for code in REFERENCE.index if code not in source_status],
         known_reference_gaps=[dict(code=code,finite_frozen_values=int(np.isfinite(REFERENCE.loc[code,list(FROZEN)].to_numpy(float)).sum()))

@@ -70,8 +70,8 @@ def resting_inventory(rows, plans):
 def export(root,output):
     output.mkdir(parents=True,exist_ok=True)
     stages=('continuity-pilot','continuity-full','validation-pilot','validation-full',
-            'baseline-pilot-r02','baseline-full','baseline-full-r02','impact-pilot','B-canary','impact-pilot-r02','impact-full','factor-comparison')
-    guards=(*stages,'regression','regression-r02','reuse-tests','evidence-tests','resume-tests')
+            'baseline-pilot-r02','baseline-full','baseline-full-r02','impact-pilot','B-canary','impact-pilot-r02','impact-full','impact-full-r02','factor-comparison')
+    guards=(*stages,'regression','regression-r02','reuse-tests','evidence-tests','resume-tests','coverage-tests')
     inputs={};resources={};factor_stats={};validation_rows=[];plans={}
     for name in stages:
         path=root/(name+'.json.gz')
@@ -81,8 +81,8 @@ def export(root,output):
         summary=public_summary(value)
         if name=='factor-comparison':
             summary.pop('rows',None)
-            groups=Counter((r['comparison'],r['category']) for r in value['rows'])
-            summary['groups']=[dict(comparison=k[0],category=k[1],columns=n) for k,n in sorted(groups.items())]
+            groups=Counter((r['coverage'],r['comparison'],r['category']) for r in value['rows'])
+            summary['groups']=[dict(coverage=k[0],comparison=k[1],category=k[2],columns=n) for k,n in sorted(groups.items())]
         if name.startswith(('baseline','impact')) or name=='B-canary':
             rows=list(factor_records(value))
             parity=[r['original_accelerator_parity'] for r in rows if r.get('original_accelerator_parity')]
@@ -102,7 +102,7 @@ def export(root,output):
                 replay_plan_checks={k:sum(r.get('replay_plan_checks',{}).get(k,0) for r in rows)
                     for k in ('resting_market_price_inference_mismatches','terminal_incomplete','cutoff_unpublished_quantity')})
             summary['stock_day_statistics']=stats;factor_stats[name]=stats
-            if name=='impact-full':plans={r['code']:r['replay_plan_checks'] for r in rows}
+            if name in ('impact-full','impact-full-r02'):plans={r['code']:r['replay_plan_checks'] for r in rows}
         write_json(output/(name+'-summary.json'),summary)
         if name=='validation-full':
             validation_rows=value['records']
@@ -138,7 +138,7 @@ def export(root,output):
             for r in value['rows']:
                 row={k:v for k,v in r.items() if k!='relative_difference'}
                 row.update({'relative_q'+k:v for k,v in r['relative_difference'].items()});rows.append(row)
-                d=decisions.setdefault(r['column'],dict(column=r['column'],frozen=r['frozen'],
+                d=decisions.setdefault((r['coverage'],r['column']),dict(column=r['column'],coverage=r['coverage'],frozen=r['frozen'],
                     logical_factor=r['logical_factor'],direct_source=r['direct_source'],upstream_source=r['upstream_source']))
                 for key in ('rho','paired','original_finite','current_finite','missing_changed','category','numeric_changed'):
                     d[r['comparison']+'|'+key]=r[key]

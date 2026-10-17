@@ -53,6 +53,25 @@ def load_records(receipt):
     return output
 
 
+def comparison_rows(left,right,columns,frozen,static,gaps):
+    """完整股票轴与输入完整口径分别排名，缺口股票保持显式可追踪。"""
+    codes=sorted(right);rows=[]
+    for coverage,selected in (('all_primary',codes),('qualified',[code for code in codes if code not in gaps])):
+        values={'original':np.asarray([left[c]['values']['original'] for c in selected],float)}
+        values.update({name:np.asarray([right[c]['values'][name] for c in selected],float) for name in ('A','AC','ACB','B')})
+        for index,column in enumerate(columns):
+            for name,old,new in (('A','original','A'),('C_after_A','A','AC'),
+                                 ('B_after_AC','AC','ACB'),('B_original','original','B'),
+                                 ('AC_total','original','AC'),('ACB_total','original','ACB')):
+                result=compare_column(values[old][:,index],values[new][:,index])
+                metadata=static.loc[column].to_dict() if column in static.index else {}
+                result.update(column=column,comparison=name,coverage=coverage,coverage_stocks=len(selected),frozen=column in frozen,
+                    direct_source=metadata.get('direct_source',''),upstream_source=metadata.get('upstream_source',''),
+                    static_reason=metadata.get('reason',''),logical_factor=metadata.get('logical_factor',''))
+                rows.append(result)
+    return rows
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--baseline',type=Path,required=True)
@@ -65,25 +84,13 @@ def main():
     if base['columns']!=impact['columns'] or base['identity']['sources']!=impact['identity']['sources']:
         raise ValueError('factor scientific identity differs')
     left,right=load_records(base),load_records(impact)
-    excluded={r['code'] for r in impact.get('reference_scope',{}).get('known_reference_gaps',[])}
-    if set(right)!=set(left)-excluded:raise ValueError('factor stock coverage differs outside declared source-reference gaps')
+    gaps={r['code'] for r in impact.get('reference_scope',{}).get('known_reference_gaps',[])}
+    if set(right)!=set(left):raise ValueError('factor stock coverage differs')
     codes=sorted(right);columns=base['columns']
-    values={'original':np.asarray([left[c]['values']['original'] for c in codes],float)}
-    values.update({name:np.asarray([right[c]['values'][name] for c in codes],float) for name in ('A','AC','ACB','B')})
     static=pd.read_csv(ROOT/'reports/2026-10/2026-10-16-sse-factor-static-dependencies.csv').set_index('column')
-    rows=[]
-    for index,column in enumerate(columns):
-        for name,old,new in (('A','original','A'),('C_after_A','A','AC'),
-                             ('B_after_AC','AC','ACB'),('B_original','original','B'),
-                             ('AC_total','original','AC'),('ACB_total','original','ACB')):
-            result=compare_column(values[old][:,index],values[new][:,index])
-            metadata=static.loc[column].to_dict() if column in static.index else {}
-            result.update(column=column,comparison=name,frozen=column in base['frozen_columns'],
-                direct_source=metadata.get('direct_source',''),upstream_source=metadata.get('upstream_source',''),
-                static_reason=metadata.get('reason',''),logical_factor=metadata.get('logical_factor',''))
-            rows.append(result)
+    rows=comparison_rows(left,right,columns,base['frozen_columns'],static,gaps)
     result=dict(schema='szse-replay-factor-comparison-v1',stocks=len(codes),columns=len(columns),
-        excluded_reference_gap_stocks=sorted(excluded),
+        reference_gap_stocks=sorted(gaps),qualified_stocks=len(codes)-len(gaps),
         baseline=dict(path=str(a.baseline),sha256=sha(a.baseline)),impact=dict(path=str(a.impact),sha256=sha(a.impact)),
         rank_contract='finite intersection; average rank then Pearson; constant rho remains null',
         magnitude_contract='abs(new-old)/max(abs(old),median(abs(full old))); positive median then 1 fallback',
@@ -92,7 +99,7 @@ def main():
     table=pd.DataFrame([{k:v for k,v in r.items() if k!='relative_difference'}|
         {f'relative_q{q}':value for q,value in r['relative_difference'].items()} for r in rows])
     table.to_csv(a.output.with_suffix('').with_suffix('.csv'),index=False)
-    groups=table.groupby(['comparison','category']).size().rename('columns').reset_index().to_dict('records')
+    groups=table.groupby(['coverage','comparison','category']).size().rename('columns').reset_index().to_dict('records')
     print(json.dumps(dict(stocks=len(codes),columns=len(columns),groups=groups)))
 
 
