@@ -77,6 +77,17 @@ def test_same_channel_proof_requires_non_order_trade_and_does_not_cross_channels
     assert evidence.successor(3, 3, 10) is None
 
 
+def test_closure_evidence_accepts_identical_messages_and_rejects_conflicting_payloads():
+    raw = market_source()
+    duplicated = pd.concat([raw[0], raw[0].iloc[[0]]], ignore_index=True)
+    evidence = ChannelClosureEvidence.from_tables(duplicated, raw[1], raw[2])
+    assert evidence.source_diagnostics['identical_duplicate_rows'] == 1
+    assert evidence.successor(1, 2, 10) == 3
+    duplicated.loc[len(duplicated)-1, 'qty'] += 1
+    with pytest.raises(ValueError, match='conflicting_payload_identities'):
+        ChannelClosureEvidence.from_tables(duplicated, raw[1], raw[2])
+
+
 def test_replay_plan_from_canonical_events_preserves_classification():
     raw = market_source()
     expected = ReplayPlan.from_tables(*raw, day='2026-06-30')

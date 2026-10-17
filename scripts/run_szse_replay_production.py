@@ -229,6 +229,7 @@ def load_inputs(day):
     if day == '2026-06-30':
         tables = {}
         sources = {}
+        excluded = {}
         certified = C.read_receipt(C.AUDIT/'continuity-full.json.gz')
         for table in ('order', 'trade', 'cancel'):
             path = C.OLD/'szse-input'/f'{table}-complete.json'
@@ -236,13 +237,17 @@ def load_inputs(day):
             if digest != certified['sources'][table]['sha256']:
                 raise ValueError('certified source manifest differs')
             sources[table] = dict(path=str(path), sha256=digest)
-            tables[table] = C.load_raw(path.parent, table)
+            frame = C.load_raw(path.parent, table)
+            selected = frame.code.astype(str).str.startswith(('00', '30'))
+            excluded[table] = int((~selected).sum())
+            tables[table] = frame.loc[selected].reset_index(drop=True)
         indices = {table: frame.groupby('code', sort=False).indices for table, frame in tables.items()}
         codes = sorted(set(codes).union(*(set(frame.code.astype(str)) for frame in tables.values())))
         raw = {code: tuple(tables[table].iloc[indices[table].get(code, [])]
             for table in ('order', 'trade', 'cancel')) for code in codes}
         telemetry = []
     else:
+        excluded = {}
         from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
         plan = QueryPlan.for_research(day, codes, tables=('order', 'trade', 'cancel'),
             data_time_upper_bound=day+' 09:35:00')
@@ -263,7 +268,8 @@ def load_inputs(day):
     input_bytes = sum(int(frame.memory_usage(deep=True).sum()) for frame in tables.values())
     return raw, closures, dict(date=day, sources=sources, input_rows=input_rows,
         input_retained_bytes=input_bytes, read_seconds=time.perf_counter()-started,
-        l1_reference_root=str(reference_root), universe_stocks=len(codes)), config
+        l1_reference_root=str(reference_root), universe_stocks=len(codes),
+        native_channel_source=closures.source_diagnostics, excluded_non_stock_rows=excluded), config
 
 
 def revision():

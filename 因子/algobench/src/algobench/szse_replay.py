@@ -109,33 +109,51 @@ class ReplayPlan:
 @dataclass(frozen=True)
 class ChannelClosureEvidence:
     channels: dict
+    source_diagnostics: dict = field(default_factory=dict)
 
     @classmethod
     def from_tables(cls, order, trade, cancel):
         """保留频道原生身份；其他股票的消息同样能够提供闭合证明。"""
         channels = {}
         frames = []
-        for frame, is_trade in ((order, False), (trade, True), (cancel, False)):
+        for frame, kind in ((order, 'order'), (trade, 'trade'), (cancel, 'cancel')):
+            is_trade = kind == 'trade'
             frames.append(pd.DataFrame(dict(channel=frame.channel_no.to_numpy(np.int64),
                 seq=frame.seq.to_numpy(np.int64),
-                code=frame.code.astype(str).to_numpy(), kind='trade' if is_trade else 'other',
+                code=frame.code.astype(str).to_numpy(), kind=kind,
                 bid=frame.bid_id.to_numpy(np.int64) if is_trade else np.zeros(len(frame), np.int64),
                 ask=frame.ask_id.to_numpy(np.int64) if is_trade else np.zeros(len(frame), np.int64))))
         native = pd.concat(frames, ignore_index=True)
         duplicated = native.duplicated(["channel", "seq"], keep=False)
+        diagnostics = dict(identical_duplicate_rows=0)
         if duplicated.any():
-            conflicts = native.loc[duplicated]
+            conflicts = native.loc[duplicated].copy()
+            identities, payloads = {}, {}
+            offset = 0
+            for frame in (order, trade, cancel):
+                positions = np.flatnonzero(duplicated.iloc[offset:offset+len(frame)].to_numpy())
+                if len(positions):
+                    hashes = pd.util.hash_pandas_object(frame.iloc[positions], index=False).to_numpy(np.uint64)
+                    identities.update({int(offset+pos): int(value) for pos, value in zip(positions, hashes)})
+                    payloads.update({int(offset+pos): frame.iloc[int(pos)] for pos in positions})
+                offset += len(frame)
+            conflicts['payload_hash'] = np.asarray([identities[int(pos)] for pos in conflicts.index], np.uint64)
             groups = conflicts.groupby(['channel', 'seq'], sort=False)
             details = dict(rows=int(duplicated.sum()), identities=groups.ngroups,
                 cross_security_identities=int(groups.code.nunique().gt(1).sum()),
                 mixed_kind_identities=int(groups.kind.nunique().gt(1).sum()),
+                conflicting_payload_identities=sum(not all(payloads[int(group.index[0])].equals(payloads[int(pos)])
+                    for pos in group.index) for _, group in groups),
                 channels=int(conflicts.channel.nunique()))
-            raise ValueError("native channel sequence contains duplicate messages: " + str(details))
+            if any(details[key] for key in ('cross_security_identities', 'mixed_kind_identities', 'conflicting_payload_identities')):
+                raise ValueError("native channel sequence contains conflicting messages: " + str(details))
+            diagnostics['identical_duplicate_rows'] = int(native.duplicated(['channel', 'seq']).sum())
+            native = native.drop_duplicates(['channel', 'seq'], keep='first')
         for channel, frame in native.groupby("channel", sort=False):
             values = frame.sort_values("seq", kind="stable")[["seq", "bid", "ask"]].to_numpy(np.int64)
             values.setflags(write=False)
             channels[int(channel)] = values
-        return cls(channels)
+        return cls(channels, diagnostics)
 
     def successor(self, channel, end_seq, order_id):
         values = self.channels.get(int(channel))
