@@ -610,6 +610,7 @@ def _cancel_price_association(
     event_prestate: pd.DataFrame,
     *,
     tick_size: float,
+    _endpoint_quote_rows: pd.DataFrame | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     result = np.zeros(len(lifecycle), dtype=np.float64)
     coverage = np.zeros(len(lifecycle), dtype=bool)
@@ -633,6 +634,12 @@ def _cancel_price_association(
     micro = pd.to_numeric(events["microprice_tick_pre"], errors="coerce").to_numpy(
         dtype=np.float64
     )
+    endpoint_micro = micro
+    if _endpoint_quote_rows is not None:
+        endpoint_rows = (_endpoint_quote_rows.drop_duplicates('event_pos').set_index('event_pos')
+            .loc[events.event_pos])
+        endpoint_micro = pd.to_numeric(endpoint_rows['microprice_tick_pre'], errors='coerce').to_numpy(
+            dtype=np.float64, na_value=np.nan)
     spread = pd.to_numeric(events["spread_ticks_pre"], errors="coerce").to_numpy(
         dtype=np.float64
     )
@@ -692,7 +699,7 @@ def _cancel_price_association(
         - 1
     )
     previous_valid_micro = np.maximum.accumulate(
-        np.where(np.isfinite(micro), np.arange(len(micro), dtype=np.int64), -1)
+        np.where(np.isfinite(endpoint_micro), np.arange(len(micro), dtype=np.int64), -1)
     )
     stops = np.full_like(raw_stops, -1)
     valid_raw_stops = raw_stops >= 0
@@ -703,7 +710,7 @@ def _cancel_price_association(
     stops = stops[within]
     finite = (
         np.isfinite(micro[starts])
-        & np.isfinite(micro[stops])
+        & np.isfinite(endpoint_micro[stops])
         & np.isfinite(spread[starts])
     )
     candidate_positions = candidate_positions[finite]
@@ -714,7 +721,7 @@ def _cancel_price_association(
     ):
         scale = max(float(spread[start]), float(tick_size))
         result[position] = math.tanh(
-            (float(micro[stop]) - float(micro[start])) / scale
+            (float(endpoint_micro[stop]) - float(micro[start])) / scale
         )
     coverage[candidate_positions] = True
     return result, coverage, truncated

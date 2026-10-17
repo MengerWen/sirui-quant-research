@@ -24,7 +24,7 @@ from algobench.formal_f40_execution import f40_execution
 from algobench.formal_pair_batch_execution import PairBatchExecution,pair_batch_execution
 from algobench.cancel_phase_panel import compute_cancel_phase_directions_stock_day
 from algobench.formal_exactness import frame_exactness_identity
-from algobench.szse_replay import ReplayPlan,replay_context,SZSEReplayBook
+from algobench.szse_replay import ReplayPlan,replay_context,SZSEReplayBook,TEMPORAL_STATE_CONTRACT
 from szse_factor_reuse import matching_reuse
 
 COLUMNS=()
@@ -50,7 +50,7 @@ def merge_stock_records(records):
         prior=merged[code]
         for key in ('replay_plan_checks','baseline_comparison','original_accelerator_parity'):
             if prior.get(key)!=row.get(key):raise ValueError('resume stock identity differs: '+key)
-        added=False
+        prior_names=set(prior['values']);added=False
         for name,values in row['values'].items():
             if name in prior['values']:
                 if not np.array_equal(np.asarray(prior['values'][name],float),np.asarray(values,float),equal_nan=True):
@@ -58,12 +58,44 @@ def merge_stock_records(records):
             else:
                 prior['values'][name]=values;prior['phases'][name]=row['phases'][name];added=True
         if added:
+            if row.get('metrics_include_prior') and prior_names<=set(row['values']) and all(
+                prior['phases'][name]==row['phases'][name] for name in prior_names):
+                merged[code]={**row,'values':dict(row['values']),'phases':dict(row['phases'])}
+                expected={**prior.get('prior_temporal_values',{}),**row.get('prior_temporal_values',{})}
+                merged[code]['prior_temporal_values']={name:value for name,value in expected.items() if name not in row['values']}
+                continue
             for key in ('cpu_seconds','wall_seconds'):
                 prior[key]=prior.get(key,0)+row.get(key,0)
             for key,value in row.get('f40_reuse',{}).items():
                 block=prior.setdefault('f40_reuse',{})
                 block[key]=max(block.get(key,0),value) if key in ('retained_bytes','max_bytes') else block.get(key,0)+value
     return merged
+
+
+def contract_prior(row, *, temporal_contract_matches):
+    """按时间状态合同选择可以直接复用的组合。"""
+    output={**row,'values':dict(row['values']),'phases':dict(row['phases'])}
+    if not temporal_contract_matches:
+        expected=dict(row.get('prior_temporal_values',{}))
+        for name in ('ACB','B'):
+            if name in output['values']:
+                expected[name]=output['values'].pop(name);output['phases'].pop(name,None)
+        output['prior_temporal_values']=expected
+    return output
+
+
+def temporal_compatibility(outputs, prior):
+    """250ms终点改用事件后状态时，其余列仍须保持同值。"""
+    protected=np.asarray([not column.startswith(('f121_','f122_')) for column in COLUMNS])
+    checks={}
+    for name,expected in (prior or {}).get('prior_temporal_values',{}).items():
+        if name not in outputs:continue
+        old,new=np.asarray(expected,float),np.asarray(outputs[name],float)
+        equal=(np.isnan(old)&np.isnan(new))|np.isclose(old,new,rtol=1e-10,atol=1e-12,equal_nan=True)
+        unexpected=[column for column,ok,keep in zip(COLUMNS,equal,protected) if keep and not ok]
+        if unexpected:raise ValueError('temporal state contract changed other columns: '+str(unexpected))
+        checks[name]=dict(passed=True,protected_columns=int(protected.sum()),unexpected_columns=unexpected)
+    return checks
 
 
 def reusable_parts(candidates, complete_codes, variants):
@@ -114,6 +146,7 @@ def worker(code, prior=None):
         values.update(depth[0] if isinstance(depth,tuple) else depth)
         outputs={name:[float(values[c]) for c in COLUMNS] for name in VARIANTS}
         return dict(code=code,values=outputs,empty_input=True,quality_status='no_cached_events',
+            temporal_compatibility=temporal_compatibility(outputs,prior),metrics_include_prior=False,
             baseline_comparison=mismatch(outputs['original'],REFERENCE.loc[code,list(COLUMNS)].to_numpy(float)) if MODE=='baseline' else None,
             phases={name:dict(wall_seconds=0.,engine_phases={}) for name in VARIANTS},f40_reuse={},
             replay_plan_checks={k:0 for k in ('resting_market_price_inference_mismatches','terminal_incomplete','cutoff_unpublished_quantity')} if MODE=='impact' else {},
@@ -180,7 +213,10 @@ def worker(code, prior=None):
             print(json.dumps(dict(code=code,variant=name,seconds=phases[name]['wall_seconds'])),flush=True)
             if CHECKPOINT_ROOT is not None:
                 save_receipt(CHECKPOINT_ROOT/f'{code}.json.gz',dict(mode=MODE,columns=COLUMNS,identity=RUN_IDENTITY,
+                    temporal_state_contract=TEMPORAL_STATE_CONTRACT,
                     record=dict(code=code,values=outputs,phases=phases,baseline_comparison=None,
+                        metrics_include_prior=prior is not None,temporal_compatibility=temporal_compatibility(outputs,prior),
+                        prior_temporal_values={key:value for key,value in (prior or {}).get('prior_temporal_values',{}).items() if key not in outputs},
                         original_accelerator_parity=parity,f40_reuse=reuse_summary(reuse),
                         replay_plan_checks={k:plan.diagnostics.get(k,0) for k in (
                             'resting_market_price_inference_mismatches','terminal_incomplete','cutoff_unpublished_quantity')},
@@ -189,6 +225,8 @@ def worker(code, prior=None):
     comparison=mismatch(outputs['original'],REFERENCE.loc[code,list(COLUMNS)].to_numpy(float)) if MODE=='baseline' else None
     return dict(code=code,values=outputs,baseline_comparison=comparison,phases=phases,
         quality_status=INPUT_STATUS.get(code,'complete'),
+        metrics_include_prior=prior is not None,temporal_compatibility=temporal_compatibility(outputs,prior),
+        prior_temporal_values={key:value for key,value in (prior or {}).get('prior_temporal_values',{}).items() if key not in outputs},
         f40_reuse=reuse_summary(reuse),
         replay_plan_checks={k:plan.diagnostics.get(k,0) for k in (
             'resting_market_price_inference_mismatches','terminal_incomplete',
@@ -255,10 +293,14 @@ def main():
         verify_prior(pilot)
         for part in pilot['parts']:
             if sha(part['path'])!=part['sha256']:raise ValueError('pilot shard checksum differs')
-            part_rows=read_receipt(Path(part['path']))['records']
+            part_rows=[contract_prior(row,temporal_contract_matches=MODE!='impact' or
+                pilot.get('temporal_state_contract')==TEMPORAL_STATE_CONTRACT)
+                for row in read_receipt(Path(part['path']))['records']]
             prior.extend(part_rows);prior_parts.append((part,part_rows))
     for checkpoint_path in a.checkpoint or []:
-        checkpoint=read_receipt(checkpoint_path);verify_prior(checkpoint);prior.append(checkpoint['record'])
+        checkpoint=read_receipt(checkpoint_path);verify_prior(checkpoint)
+        prior.append(contract_prior(checkpoint['record'],temporal_contract_matches=MODE!='impact' or
+            checkpoint.get('temporal_state_contract')==TEMPORAL_STATE_CONTRACT))
     previous=merge_stock_records(prior)
     if set(previous)-set(codes):raise ValueError('resume contains stocks outside requested cohort')
     prior_codes={code for code,row in previous.items() if set(VARIANTS)<=set(row['values'])}
@@ -301,6 +343,7 @@ def main():
         errors=errors,complete=not errors,variants=VARIANTS,
         identity=identity,code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
         reference_scope=reference_scope,
+        temporal_state_contract=TEMPORAL_STATE_CONTRACT if MODE=='impact' else None,
         compute_seconds=elapsed,worker_cpu_seconds=sum(r.get('attempt_cpu_seconds',r['cpu_seconds']) for r in records if r['code'] not in prior_codes),
         reused_stock_days=len(prior_codes),computed_stock_days=len(remaining),
         resumed_partial_stock_days=sum(c in previous for c in remaining),

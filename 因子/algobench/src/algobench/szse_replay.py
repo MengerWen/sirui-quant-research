@@ -15,6 +15,7 @@ from snapshot.sse_orderbook import passive_priority_conflicts
 from .visible_order_flow import szse_initial_processing, szse_visible_tables
 
 REPLAY_VERSION = 'szse-matching-episodes-v1'
+TEMPORAL_STATE_CONTRACT = 'post-event-hold-grid-lag-v1'
 
 
 @dataclass
@@ -205,7 +206,7 @@ def replay_context(plan, *, fix_a, fix_c, post_state=False):
     from unittest.mock import patch
     from contextlib import ExitStack
     from . import (event_prestate, formal_engine, formal_window_states_v2,
-                   formal_event_replay, formal_open5m_observation, depth_match_panel)
+                   formal_event_replay, formal_open5m_observation, depth_match_panel, algorithm_purpose_factors)
     native = event_prestate.build_event_prestate
     books = []
     def build(*args, **kwargs):
@@ -216,6 +217,7 @@ def replay_context(plan, *, fix_a, fix_c, post_state=False):
     original_window = formal_window_states_v2.build_window_states_v2
     original_grid = formal_open5m_observation.grid_from_causal_quote_rows
     original_depth = depth_match_panel.project_depth_match_events
+    original_cancel_association = algorithm_purpose_factors._cancel_price_association
     def window(frame, **kwargs):
         if post_state:
             kwargs['_temporal_quote_rows'] = frame.attrs['szse_post_state_frame'].frame
@@ -226,6 +228,10 @@ def replay_context(plan, *, fix_a, fix_c, post_state=False):
             post = holder.frame.drop_duplicates('event_pos').set_index('event_pos')
             rows = post.loc[rows.event_pos].reset_index()
         return original_grid(rows, **kwargs)
+    def cancel_association(lifecycle,frame,**kwargs):
+        if post_state:
+            kwargs['_endpoint_quote_rows']=frame.attrs['szse_post_state_frame'].frame
+        return original_cancel_association(lifecycle,frame,**kwargs)
     def depth_replay(windows, *, top_n, event_prestate_columns, emitted_event_legs,
                      include_future=False, numeric_order_prestate=False, **kwargs):
         from .event_prestate_accel import CompactDepthCheckpoints
@@ -245,6 +251,7 @@ def replay_context(plan, *, fix_a, fix_c, post_state=False):
         stack.enter_context(patch.object(formal_event_replay, 'build_event_prestate', build))
         stack.enter_context(patch.object(formal_window_states_v2, 'build_window_states_v2', window))
         stack.enter_context(patch.object(formal_open5m_observation, 'grid_from_causal_quote_rows', grid))
+        stack.enter_context(patch.object(algorithm_purpose_factors, '_cancel_price_association', cancel_association))
         stack.enter_context(patch.object(depth_match_panel, 'build_event_prestate_with_depth_accelerated', depth_replay))
         stack.enter_context(patch.object(depth_match_panel, 'project_depth_match_events', depth))
         yield books

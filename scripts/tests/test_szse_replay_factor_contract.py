@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from quantify_szse_replay_factors import column_inventory,merge_stock_records,reusable_parts
+from quantify_szse_replay_factors import column_inventory,merge_stock_records,reusable_parts,contract_prior,temporal_compatibility
 from summarize_szse_replay_factors import compare_column,comparison_rows
 
 
@@ -59,6 +59,32 @@ def test_complete_prior_shards_are_referenced_once_and_partial_variants_are_merg
         (dict(path='partial',sha256='verified-partial',stocks=1),partial)]
     parts,codes=reusable_parts(candidates,{'000001','000725'},('A','B'))
     assert [part['path'] for part in parts]==['accepted'] and codes=={'000001'}
+
+
+def test_temporal_contract_reuses_A_C_and_verifies_other_columns(monkeypatch):
+    import pytest
+    import quantify_szse_replay_factors as module
+    monkeypatch.setattr(module,'COLUMNS',('factor','f121_signed','f122_abs'))
+    row=dict(code='000001',values={name:[1.,2.,3.] for name in ('A','AC','ACB','B')},
+        phases={name:{} for name in ('A','AC','ACB','B')})
+    selected=contract_prior(row,temporal_contract_matches=False)
+    assert set(selected['values'])=={'A','AC'} and set(row['values'])=={'A','AC','ACB','B'}
+    assert set(selected['prior_temporal_values'])=={'ACB','B'}
+    checks=temporal_compatibility({'B':[1.,4.,5.]},selected)
+    assert checks['B']['protected_columns']==1 and checks['B']['passed']
+    with pytest.raises(ValueError,match='other columns'):
+        temporal_compatibility({'B':[2.,4.,5.]},selected)
+    same=contract_prior(row,temporal_contract_matches=True)
+    assert set(same['values'])=={'A','AC','ACB','B'}
+
+
+def test_resumed_metrics_include_the_prior_attempt_exactly_once():
+    old=dict(code='000001',values={'A':[1.]},phases={'A':{'wall_seconds':2}},cpu_seconds=2,wall_seconds=2,
+        prior_temporal_values={'ACB':[2.]})
+    combined=dict(code='000001',values={'A':[1.],'B':[2.]},phases={'A':{'wall_seconds':2},'B':{'wall_seconds':3}},
+        cpu_seconds=5,wall_seconds=5,metrics_include_prior=True)
+    result=merge_stock_records([old,combined])['000001']
+    assert result['cpu_seconds']==5 and result['prior_temporal_values']=={'ACB':[2.]}
 
 
 def test_empty_phase_and_depth_use_missing_denominator_contract():
@@ -119,3 +145,24 @@ def test_post_event_holding_does_not_shift_trade_impact_to_the_next_event():
     held=build_window_states_v2(frame,**args,_temporal_quote_rows=post)
     np.testing.assert_array_equal(original.values,held.values)
     np.testing.assert_array_equal(original.coverage,held.coverage)
+
+
+def test_post_endpoint_keeps_the_exact_cancel_prestate_and_restores_default():
+    from algobench import algorithm_purpose_factors as module
+    from algobench.event_prestate import _PostStateFrame
+    from algobench.szse_replay import ReplayPlan,replay_context
+    native=module._cancel_price_association
+    pre=pd.DataFrame(dict(event_pos=[0,1,2],seq=[1,2,3],event_leg=['cancel','trade','order'],
+        action_order_id=[7,0,8],ts=pd.to_datetime(['2026-06-30 09:30:00.100','2026-06-30 09:30:00.200','2026-06-30 09:30:00.400']),
+        microprice_tick_pre=[100.,100.1,100.4],spread_ticks_pre=[2.,2.,2.]))
+    post=pre.copy();post['microprice_tick_pre']=[999.,100.3,100.5]
+    pre.attrs['szse_post_state_frame']=_PostStateFrame(post.iloc[[2,0,1]])
+    lifecycle=pd.DataFrame(dict(order_id=[7],first_cancel_seq=[1],first_cancel_ts=[pre.ts.iloc[0]]))
+    expected=native(lifecycle,pre,tick_size=1.)
+    with replay_context(ReplayPlan({}, {}, {}),fix_a=False,fix_c=False,post_state=True):
+        actual=module._cancel_price_association(lifecycle,pre,tick_size=1.)
+    assert module._cancel_price_association is native
+    assert np.isclose(expected[0][0],np.tanh(.1/2))
+    assert np.isclose(actual[0][0],np.tanh(.3/2))
+    np.testing.assert_array_equal(expected[1],actual[1])
+    np.testing.assert_array_equal(expected[2],actual[2])

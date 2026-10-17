@@ -70,8 +70,8 @@ def resting_inventory(rows, plans):
 def export(root,output):
     output.mkdir(parents=True,exist_ok=True)
     stages=('continuity-pilot','continuity-full','validation-pilot','validation-full',
-            'baseline-pilot-r02','baseline-full','baseline-full-r02','impact-pilot','B-canary','impact-pilot-r02','impact-full','impact-full-r02','factor-comparison')
-    guards=(*stages,'regression','regression-r02','reuse-tests','evidence-tests','resume-tests','coverage-tests')
+            'baseline-pilot-r02','baseline-full','baseline-full-r02','impact-pilot','B-canary','impact-pilot-r02','impact-pilot-r03','impact-full','impact-full-r02','factor-comparison')
+    guards=(*stages,'regression','regression-r02','reuse-tests','evidence-tests','resume-tests','coverage-tests','temporal-tests')
     inputs={};resources={};factor_stats={};validation_rows=[];plans={}
     for name in stages:
         path=root/(name+'.json.gz')
@@ -99,6 +99,10 @@ def export(root,output):
                 engine_phase_wall_seconds_sum={variant:{phase:sum(r['phases'].get(variant,{}).get('engine_phases',{}).get(phase,0)
                     for r in rows) for phase in sorted({key for r in rows for key in
                         r['phases'].get(variant,{}).get('engine_phases',{})})} for variant in variants},
+                temporal_compatibility={variant:dict(stocks=sum(variant in r.get('temporal_compatibility',{}) for r in rows),
+                    passed=all(r.get('temporal_compatibility',{}).get(variant,{}).get('passed',True) for r in rows),
+                    protected_columns=sorted({r['temporal_compatibility'][variant]['protected_columns'] for r in rows
+                        if variant in r.get('temporal_compatibility',{})})) for variant in ('ACB','B')},
                 replay_plan_checks={k:sum(r.get('replay_plan_checks',{}).get(k,0) for r in rows)
                     for k in ('resting_market_price_inference_mismatches','terminal_incomplete','cutoff_unpublished_quantity')})
             summary['stock_day_statistics']=stats;factor_stats[name]=stats
