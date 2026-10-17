@@ -380,6 +380,18 @@ def match_f40_candidates(candidates: pd.DataFrame, episodes: pd.DataFrame, order
 def match_f40_sources(episodes, orders, parameters, *, raw_units_per_tick):
     from .formal_f40_execution import current_f40_execution
     settings = current_f40_execution()
+    if settings.matching_memo is not None:
+        from .formal_f40_cache import F40MatchingMemo, matching_identity
+        if not isinstance(settings.matching_memo, F40MatchingMemo):
+            raise TypeError('matching_memo must be F40MatchingMemo')
+        identity = matching_identity(episodes, orders, parameters, raw_units_per_tick, settings)
+        return settings.matching_memo.evaluate(identity, lambda: _match_f40_sources_with_resources(
+            episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick, settings=settings))
+    return _match_f40_sources_with_resources(episodes, orders, parameters,
+        raw_units_per_tick=raw_units_per_tick, settings=settings)
+
+
+def _match_f40_sources_with_resources(episodes, orders, parameters, *, raw_units_per_tick, settings):
     compute = lambda: _match_f40_sources(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick)
     if settings.cache_root or settings.cache_entries or settings.cache_index_path:
         from .formal_f40_cache import cached_f40_matching

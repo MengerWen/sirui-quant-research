@@ -112,10 +112,12 @@ def build_engine(day, options=ReplayOptions()):
 
 def f40_resources(day, code):
     from algobench.formal_f40_execution import F40Execution
+    from algobench.formal_f40_cache import F40MatchingMemo
+    memo = F40MatchingMemo()
     if day == '2026-06-30':
         resources, _ = matching_resources(LEGACY/f'orig-{day}', code)
-        return replace(resources, candidate_memory_bytes=1024**3, cache_entries=dict(resources.cache_entries))
-    return F40Execution(stock=f'{day}/{code}', candidate_memory_bytes=1024**3)
+        return replace(resources, candidate_memory_bytes=1024**3, cache_entries=dict(resources.cache_entries), matching_memo=memo)
+    return F40Execution(stock=f'{day}/{code}', candidate_memory_bytes=1024**3, matching_memo=memo)
 
 
 def read_audit_values():

@@ -22,6 +22,7 @@ class F40Execution:
     cache_index_path: str | None = None
     business_revision: str | None = None
     cache_entries: dict[str, str] = field(default_factory=dict)
+    matching_memo: object | None = None
 
 
 _ACTIVE = ContextVar("f40_execution", default=None)

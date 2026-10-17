@@ -1,6 +1,7 @@
 """Exact, dependency-bound reuse of expensive F40 matching edges."""
 
 from dataclasses import asdict
+from copy import deepcopy
 from functools import lru_cache
 import hashlib
 import json
@@ -21,6 +22,42 @@ SCHEMA = "f40-exact-matching-edges-v1"
 MIN_CACHE_EDGES = 5_000_000
 EPISODE_COLUMNS = ("episode_id", "order_id", "side", "end_ts", "end_seq", "price_tick", "consumed_qty")
 ORDER_COLUMNS = ("order_id", "side", "ord_type", "submit_ts", "submit_seq", "submit_price_tick", "submit_qty")
+
+
+class F40MatchingMemo:
+    """单股多版本之间复用完整匹配结果及候选统计，按字节限制驻留。"""
+    def __init__(self, max_bytes=64 * 1024**2):
+        if type(max_bytes) is not int or not 0 <= max_bytes <= 64 * 1024**2:
+            raise ValueError('F40 matching memo budget must be within 64 MiB')
+        self.max_bytes = max_bytes
+        self.entries = {}
+        self.calls = self.hits = self.misses = self.retained_bytes = 0
+
+    def evaluate(self, identity, compute):
+        self.calls += 1
+        key = hashlib.sha256(_canonical(identity)).hexdigest()
+        if key in self.entries:
+            self.hits += 1
+            matches, counts = self.entries[key]
+            return matches.copy(deep=True), deepcopy(counts)
+        self.misses += 1
+        matches, counts = compute()
+        size = int(matches.memory_usage(index=True, deep=True).sum()) + len(json.dumps(counts, default=str).encode())
+        if self.retained_bytes + size <= self.max_bytes:
+            self.entries[key] = matches.copy(deep=True), deepcopy(counts)
+            self.retained_bytes += size
+        return matches, counts
+
+    def telemetry(self):
+        return dict(calls=self.calls, hits=self.hits, misses=self.misses,
+            retained_bytes=self.retained_bytes, max_bytes=self.max_bytes)
+
+
+def matching_identity(episodes, orders, parameters, tick, settings):
+    return {"schema_version": SCHEMA, "stock": settings.stock,
+        "parameters": asdict(parameters), "raw_units_per_tick": float(tick),
+        "episodes_sha256": _frame_hash(episodes, EPISODE_COLUMNS),
+        "orders_sha256": _frame_hash(orders, ORDER_COLUMNS)}
 
 
 @lru_cache(maxsize=4)
@@ -104,10 +141,7 @@ def validate_matching_references(root):
 
 
 def cached_f40_matching(episodes, orders, parameters, tick, settings, compute):
-    identity = {"schema_version": SCHEMA, "stock": settings.stock,
-        "parameters": asdict(parameters), "raw_units_per_tick": float(tick),
-        "episodes_sha256": _frame_hash(episodes, EPISODE_COLUMNS),
-        "orders_sha256": _frame_hash(orders, ORDER_COLUMNS)}
+    identity = matching_identity(episodes, orders, parameters, tick, settings)
     key = hashlib.sha256(_canonical(identity)).hexdigest()
     entries = _worker_cache_index(settings.cache_index_path) if settings.cache_index_path else settings.cache_entries
     prior = entries.get(key)

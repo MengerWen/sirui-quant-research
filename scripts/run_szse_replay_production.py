@@ -93,7 +93,8 @@ def factor_worker(code):
     baselines = {} if empty else load_hist_baseline_bundle(original.config.output_root, date=DAY, code=code,
         window_spec=original.config.window_spec, required_kinds=original.historical_baseline_kinds)
     audit_state_seconds = audit_state_cpu = audit_factor_seconds = audit_factor_cpu = 0.
-    with f40_execution(C.f40_resources(DAY, code)):
+    resources = C.f40_resources(DAY, code)
+    with f40_execution(resources):
         for name, options in C.VARIANTS.items():
             def observe(windows, frame):
                 nonlocal audit_state_seconds, audit_state_cpu
@@ -149,6 +150,7 @@ def factor_worker(code):
             REFERENCE.loc[code, list(FROZEN)].to_numpy(float), FROZEN)
     record = dict(code=code, date=DAY, empty_input=empty, source_events=len(events), values=values,
         phases=phases, state_parity=parity, factor_parity=factor_parity, frozen_baseline=baseline,
+        f40_memory_reuse=resources.matching_memo.telemetry(),
         closure=plan.closure_diagnostics if plan is not None else {},
         unknown_trade_references=plan.diagnostics.get('unknown_trade_references', 0) if plan is not None else 0,
         audit_state_wall_seconds=audit_state_seconds, audit_state_cpu_seconds=audit_state_cpu,
