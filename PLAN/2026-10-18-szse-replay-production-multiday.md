@@ -52,3 +52,5 @@ F40 多版本计算复用 `formal_f40_cache._frame_hash`、既有完整缓存身
 新查询的三表来源身份复用 `formal_exactness.frame_exactness_identity`，在已驻留内存的三表上记录字段、dtype、行序、缺失与内容身份。该公共函数已用于本任务状态和快照身份；不增加查询或原始文件，身份计算计入取数准备耗时。
 
 已签收日期的续跑复用 `read_receipt`、`sha`、`summarize_szse_replay_factors.load_records` 的清单、分片校验和股票唯一性检查。入口先核对科学代码、参数、列清单和五版本开关，再校验因子、比较及诊断来源和基线状态；完整日期直接返回签收结果，不依赖原始行或测试/编译暂存，不触发查询和重算。暂存清理后以三个日期的实际续跑验证这一入口。
+
+证据 CSV 复用 `export_szse_snapshot_diagnosis.csv` 的确定性 gzip（mtime=0）合同，补充可选 `float_format`，保留统计量 17 位输出和已有调用的默认格式。重复导出相同统计时，压缩字节及内容身份可保持稳定。

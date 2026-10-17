@@ -25,8 +25,9 @@ def read(path):
     return json.loads(gzip.decompress(path.read_bytes()) if path.suffix=='.gz' else path.read_text())
 
 
-def csv(root,name,rows):
-    pd.DataFrame(rows).to_csv(root/(name+'.csv.gz'),index=False,compression=dict(method='gzip',mtime=0))
+def csv(root,name,rows, *, float_format=None):
+    pd.DataFrame(rows).to_csv(root/(name+'.csv.gz'),index=False,
+        compression=dict(method='gzip',mtime=0),float_format=float_format)
 
 
 def quantiles(histogram):

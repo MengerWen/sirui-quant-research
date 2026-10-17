@@ -15,6 +15,7 @@ import pandas as pd
 
 import szse_production_common as C
 from sse_stage1_common import write
+from export_szse_snapshot_diagnosis import csv as write_csv
 
 
 def checked(path, expected=None):
@@ -232,9 +233,9 @@ def main():
         write(directory/f'{day}-summary.json', public)
     comparisons = pd.DataFrame(all_comparisons)
     comparisons['relative_difference'] = comparisons.relative_difference.map(lambda row: json.dumps(row, sort_keys=True))
-    comparisons.to_csv(directory/'factor-comparisons.csv.gz', index=False, float_format='%.17g')
-    pd.DataFrame(offsets).to_csv(directory/'offset-fits.csv.gz', index=False, float_format='%.17g')
-    pd.DataFrame(stock_checks).to_csv(directory/'stock-day-checks.csv.gz', index=False)
+    write_csv(directory, 'factor-comparisons', comparisons, float_format='%.17g')
+    write_csv(directory, 'offset-fits', offsets, float_format='%.17g')
+    write_csv(directory, 'stock-day-checks', stock_checks)
     pd.DataFrame(impact_counts(all_comparisons)).to_csv(directory/'impact-categories.csv', index=False)
     disagreements = category_disagreements(all_comparisons)
     write(directory/'cross-day-category-disagreements.json', dict(records=disagreements,
@@ -242,8 +243,8 @@ def main():
         valid_dates=[row['date'] for row in reviews if row['factor_comparison_valid']]))
     disagreement_table = [dict(column=row['column'], comparison=row['comparison'], coverage=row['coverage'],
         **{day: row['categories'].get(day) for day in C.DATES}) for row in disagreements]
-    pd.DataFrame(disagreement_table, columns=['column', 'comparison', 'coverage', *C.DATES]).to_csv(
-        directory/'cross-day-category-disagreements.csv.gz', index=False)
+    write_csv(directory, 'cross-day-category-disagreements',
+        pd.DataFrame(disagreement_table, columns=['column', 'comparison', 'coverage', *C.DATES]))
     pilot = checked(C.RUN/'pilot.json.gz')
     no_memo_path = C.RUN/'pilot-no-memo.json.gz'
     no_memo = checked(no_memo_path) if no_memo_path.exists() else None
