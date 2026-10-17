@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from quantify_szse_replay_factors import column_inventory
+from quantify_szse_replay_factors import column_inventory,merge_stock_records
 from summarize_szse_replay_factors import compare_column
 
 
@@ -15,6 +15,22 @@ def test_frozen_328_and_requested_window_inventory_are_preserved():
     assert set(frozen)<=set(columns)
     for factor in (*range(87,97),129,130,135):
         assert any(c.startswith(f'f{factor}_') for c in columns)
+
+
+def test_resume_combines_variants_and_rejects_conflicting_values():
+    import pytest
+    def row(values):return dict(code='000725',values=values,phases={k:{} for k in values},
+        replay_plan_checks={'cutoff_unpublished_quantity':100},baseline_comparison=None,
+        original_accelerator_parity=None,cpu_seconds=2,wall_seconds=3)
+    first=row({'A':[1.,np.nan]});second=row({'B':[2.,np.nan]})
+    result=merge_stock_records([first,second,row({'A':[1.,np.nan]})])['000725']
+    assert set(result['values'])=={'A','B'} and result['cpu_seconds']==4
+    assert set(first['values'])=={'A'}
+    with pytest.raises(ValueError,match='overlapping resume'):
+        merge_stock_records([first,row({'A':[2.,np.nan]})])
+    conflict=row({'B':[2.,np.nan]});conflict['replay_plan_checks']={'cutoff_unpublished_quantity':0}
+    with pytest.raises(ValueError,match='stock identity'):
+        merge_stock_records([first,conflict])
 
 
 def test_rank_uses_finite_intersection_and_average_ties():

@@ -32,6 +32,33 @@ FROZEN=()
 REFERENCE=None
 MODE='baseline'
 PILOT=False
+VARIANTS=('A','AC','ACB','B')
+CHECKPOINT_ROOT=None
+RUN_IDENTITY=None
+
+
+def merge_stock_records(records):
+    """合并同身份股票日的已验收组合，重叠组合必须逐值相同。"""
+    merged={}
+    for row in records:
+        code=row['code']
+        if code not in merged:
+            merged[code]={**row,'values':dict(row['values']),'phases':dict(row['phases'])}
+            continue
+        prior=merged[code]
+        for key in ('replay_plan_checks','baseline_comparison','original_accelerator_parity'):
+            if prior.get(key)!=row.get(key):raise ValueError('resume stock identity differs: '+key)
+        added=False
+        for name,values in row['values'].items():
+            if name in prior['values']:
+                if not np.array_equal(prior['values'][name],values,equal_nan=True):
+                    raise ValueError('overlapping resume values differ')
+            else:
+                prior['values'][name]=values;prior['phases'][name]=row['phases'][name];added=True
+        if added:
+            for key in ('cpu_seconds','wall_seconds'):
+                prior[key]=prior.get(key,0)+row.get(key,0)
+    return merged
 
 
 def column_inventory():
@@ -54,7 +81,7 @@ def mismatch(values,reference):
         max_absolute_error=float(np.max(np.abs(a[finite]-b[finite]))) if finite.any() else None)
 
 
-def worker(code):
+def worker(code, prior=None):
     from algobench import depth_match_panel
     from algobench.depth_match_factors import aggregate_depth_match
     start,cpu=time.perf_counter(),time.process_time()
@@ -90,11 +117,14 @@ def worker(code):
     variants=[('original',None)] if MODE=='baseline' else [
         ('A',(True,False,False)),('AC',(True,True,False)),
         ('ACB',(True,True,True)),('B',(False,False,True))]
-    outputs,phases={},{}
+    variants=[(name,settings) for name,settings in variants if name in VARIANTS]
+    outputs=dict(prior['values']) if prior is not None else {}
+    phases=dict(prior['phases']) if prior is not None else {}
     resources,_=matching_resources(LEGACY/f'orig-{DAY}',code)
     if MODE!='baseline':resources=replace(resources,cache_entries=dict(resources.cache_entries))
     with matching_reuse() as reuse:
         for name,settings in variants:
+            if name in outputs:continue
             begin=time.perf_counter()
             with ExitStack() as stack:
                 stack.enter_context(f40_execution(resources))
@@ -113,6 +143,14 @@ def worker(code):
             outputs[name]=[float(values[c]) for c in COLUMNS]
             phases[name]=dict(wall_seconds=time.perf_counter()-begin,engine_phases=dict(result.phase_seconds))
             print(json.dumps(dict(code=code,variant=name,seconds=phases[name]['wall_seconds'])),flush=True)
+            if CHECKPOINT_ROOT is not None:
+                save_receipt(CHECKPOINT_ROOT/f'{code}.json.gz',dict(mode=MODE,columns=COLUMNS,identity=RUN_IDENTITY,
+                    record=dict(code=code,values=outputs,phases=phases,baseline_comparison=None,
+                        original_accelerator_parity=parity,f40_reuse=dict(reuse),
+                        replay_plan_checks={k:plan.diagnostics.get(k,0) for k in (
+                            'resting_market_price_inference_mismatches','terminal_incomplete','cutoff_unpublished_quantity')},
+                        cpu_seconds=time.process_time()-cpu+(prior or {}).get('cpu_seconds',0),
+                        wall_seconds=time.perf_counter()-start+(prior or {}).get('wall_seconds',0))))
     comparison=mismatch(outputs['original'],REFERENCE.loc[code,list(COLUMNS)].to_numpy(float)) if MODE=='baseline' else None
     return dict(code=code,values=outputs,baseline_comparison=comparison,phases=phases,
         f40_reuse=dict(reuse),
@@ -120,19 +158,26 @@ def worker(code):
             'resting_market_price_inference_mismatches','terminal_incomplete',
             'cutoff_unpublished_quantity')} if plan is not None else {},
         original_accelerator_parity=parity,baseline_load_seconds=baseline_seconds,
-        wall_seconds=time.perf_counter()-start,cpu_seconds=time.process_time()-cpu)
+        wall_seconds=time.perf_counter()-start+(prior or {}).get('wall_seconds',0),
+        cpu_seconds=time.process_time()-cpu+(prior or {}).get('cpu_seconds',0),
+        attempt_cpu_seconds=time.process_time()-cpu)
 
 
 def main():
-    global COLUMNS,FROZEN,REFERENCE,MODE,PILOT
+    global COLUMNS,FROZEN,REFERENCE,MODE,PILOT,VARIANTS,CHECKPOINT_ROOT,RUN_IDENTITY
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--mode',choices=('baseline','impact'),required=True)
     p.add_argument('--scope',choices=('pilot','full'),required=True)
     p.add_argument('--validation',type=Path,required=True)
     p.add_argument('--baseline',type=Path)
-    p.add_argument('--pilot',type=Path)
+    p.add_argument('--pilot',type=Path,action='append',help='可重复指定同身份股票日收据，按组合续跑')
+    p.add_argument('--checkpoint',type=Path,action='append',help='已签收的pilot股票日组合检查点')
+    p.add_argument('--select-code',action='append',help='仅pilot可限定既有样本内的股票')
+    p.add_argument('--variants',nargs='+',choices=('A','AC','ACB','B'),help='impact组合子集，用于有界续跑')
     p.add_argument('--output',type=Path,required=True)
     a=p.parse_args();MODE=a.mode;PILOT=a.scope=='pilot'
+    if a.variants and MODE!='impact':raise ValueError('variant selection requires impact')
+    VARIANTS=('original',) if MODE=='baseline' else tuple(a.variants or ('A','AC','ACB','B'))
     validation=read_receipt(a.validation)
     if validation['mode']!='full':raise ValueError('factor work requires completed full replay validation')
     if MODE=='impact':
@@ -146,38 +191,55 @@ def main():
     if a.scope=='pilot':
         continuity=read_receipt(a.validation.parent/'continuity-full.json.gz')
         codes=[c for c in continuity['activity_sample'] if c in codes]
+    if a.select_code:
+        if not PILOT or not set(a.select_code)<=set(codes):raise ValueError('selected code is outside the pilot cohort')
+        codes=[c for c in codes if c in set(a.select_code)]
     identity=prepare(None,price_reference=Path('/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/price-reference.json'),
         sample=Path('/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/G0-sample.json.gz'),
         runtime_cache=Path('/tmp/wenjie-sse-sequence-audit-deps/runtime_cache.json'))
     identity.update(mapping=mapping,reference_sources=sources)
+    RUN_IDENTITY=identity
     from algobench.event_prestate_accel import prepare_event_prestate_kernel
     from algobench.depth_match_panel import prepare_depth_match_kernels
     prepare_event_prestate_kernel();prepare_depth_match_kernels()
     prior=[]
-    if a.scope=='full' and a.pilot:
-        pilot=read_receipt(a.pilot)
-        if pilot['mode']!=MODE or pilot['columns']!=list(COLUMNS) or pilot['identity']['sources']!=identity['sources']:
-            raise ValueError('pilot scientific identity differs')
+    def verify_prior(value):
+        keys=('sources','packages','parameters_sha256','price_reference_sha256','mapping','reference_sources')
+        if value['mode']!=MODE or value['columns']!=list(COLUMNS) or any(
+            value['identity'][key]!=identity[key] for key in keys):
+            raise ValueError('resume scientific identity differs')
+    for prior_path in a.pilot or []:
+        pilot=read_receipt(prior_path)
+        verify_prior(pilot)
         for part in pilot['parts']:
             if sha(part['path'])!=part['sha256']:raise ValueError('pilot shard checksum differs')
             prior.extend(read_receipt(Path(part['path']))['records'])
-    prior_codes={r['code'] for r in prior}
+    for checkpoint_path in a.checkpoint or []:
+        checkpoint=read_receipt(checkpoint_path);verify_prior(checkpoint);prior.append(checkpoint['record'])
+    previous=merge_stock_records(prior)
+    if set(previous)-set(codes):raise ValueError('resume contains stocks outside requested cohort')
+    prior_codes={code for code,row in previous.items() if set(VARIANTS)<=set(row['values'])}
     remaining=[c for c in codes if c not in prior_codes]
-    started=time.perf_counter();records=list(prior);parts=[]
+    started=time.perf_counter();records=[previous[c] for c in codes if c in prior_codes];parts=[]
+    if PILOT and MODE=='impact':
+        CHECKPOINT_ROOT=a.output.parent/(a.output.name.removesuffix('.json.gz')+'-checkpoints')
+        CHECKPOINT_ROOT.mkdir(exist_ok=True)
     shard_size=128
     def publish(rows,index):
         path=a.output.parent/(a.output.name.removesuffix('.json.gz')+f'-part-{index:03}.json.gz')
         save_receipt(path,dict(records=rows,columns=COLUMNS))
         parts.append(dict(path=str(path),sha256=sha(path),stocks=len(rows)))
-    if prior:publish(prior,0)
+    if records:publish(records,0)
     errors=[]
     with ProcessPoolExecutor(max_workers=16,mp_context=multiprocessing.get_context('fork')) as pool:
         batch=[]
-        futures={pool.submit(worker,code):code for code in remaining}
+        futures={pool.submit(worker,code,previous.get(code)):code for code in remaining}
         for future in as_completed(futures):
             try:result=future.result()
             except Exception as error:
-                errors.append(dict(code=futures[future],error_type=type(error).__name__,error=str(error)[:1000]))
+                errors.append(dict(code=futures[future],error_type=type(error).__name__,error=str(error)[:1000],
+                    worker_exits={str(pid):process.exitcode for pid,process in (pool._processes or {}).items()
+                        if process.exitcode is not None}))
                 print(json.dumps(dict(stock_error=errors[-1])),flush=True)
                 continue
             records.append(result);batch.append(result)
@@ -189,10 +251,11 @@ def main():
     result=dict(schema='szse-replay-factor-impact-v1',date=DAY,mode=MODE,scope=a.scope,
         columns=COLUMNS,frozen_columns=FROZEN,stocks=len(records),parts=parts,
         baseline_passed=not failures and not errors if MODE=='baseline' else None,baseline_failures=failures,
-        errors=errors,complete=not errors,
+        errors=errors,complete=not errors,variants=VARIANTS,
         identity=identity,code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
-        compute_seconds=elapsed,worker_cpu_seconds=sum(r['cpu_seconds'] for r in records if r['code'] not in prior_codes),
-        reused_stock_days=len(prior),computed_stock_days=len(remaining),
+        compute_seconds=elapsed,worker_cpu_seconds=sum(r.get('attempt_cpu_seconds',r['cpu_seconds']) for r in records if r['code'] not in prior_codes),
+        reused_stock_days=len(prior_codes),computed_stock_days=len(remaining),
+        resumed_partial_stock_days=sum(c in previous for c in remaining),
         baseline_receipt=str(a.baseline) if a.baseline else None,new_queries=0)
     save_receipt(a.output,result)
     print(json.dumps(dict(stocks=len(records),baseline_passed=result['baseline_passed'],failures=len(failures),seconds=elapsed)),flush=True)
