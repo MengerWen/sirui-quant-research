@@ -9,6 +9,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 
 
 def sha(path):
@@ -67,11 +68,46 @@ def resting_inventory(rows, plans):
     return checks
 
 
+def event_reading(row):
+    """按完整列名及直接实现区分状态读取与共同订单权重。"""
+    source=str(row.get('direct_source',''));column=row['column']
+    match=re.match(r'f(\d+)_',column);number=int(match.group(1)) if match else None
+    shared='订单评分与联合权重可读取委托、撤单和成交行前态；具体调用链见upstream_source'
+    if 'cancel_phase_factors.py' in source:
+        return dict(direct_state_scope='原始撤单生命周期；不读取回放盘口',upstream_state_scope='无回放盘口依赖')
+    if 'depth_match_factors.py' in source:
+        return dict(direct_state_scope='新委托前态及事件后深度检查点；成交和撤单更新存量',upstream_state_scope='独立深度匹配归约')
+    if 'formal_window_states_v2.py' in source:
+        if number in (91,92):direct='去重成交行的动作price_tick及成交方向；price_tick沿现有买单腿价格合同'
+        elif number==95:direct='同一成交行前态与下一事件前态之差；同一成交前后冲击'
+        elif number==96:direct='事件前态按时间持有；B改用事件后价差'
+        else:direct='1秒网格的事件前态；B改用事件后盘口，覆盖率和陈旧期不变'
+        return dict(direct_state_scope=direct,upstream_state_scope=shared)
+    if 'formal_contexts.py' in source:
+        if number in (64,65):direct='委托行前态及历史事件BBO变化时间'
+        elif number in (66,67,68,69):direct='委托行前态及历史事件轴OFI前态'
+        elif number in (70,71):direct='委托之前的原始成交方向与数量'
+        elif number in (76,77,78,79,80,81):direct='委托行前态及历史事件微价格、价差前态'
+        elif number in (73,74,75):direct='订单级成交诊断评分；读取成交行前态'
+        else:direct='委托行前态的价差、队列、深度或可成交性'
+        return dict(direct_state_scope=direct,upstream_state_scope=shared)
+    if 'formal_proxy_bank.py' in source:return dict(direct_state_scope='订单评分族的联合归约，无独立窗口盘口',upstream_state_scope=shared)
+    if 'algorithm_purpose_factors.py' in source:
+        if number in (121,122):direct='首撤行前态与250ms终点；B终点改用最后有效事件后态'
+        elif number in (129,130):direct='窗口z10成交前后冲击、z11价差持有、z12深度持有；B修正持有状态'
+        else:direct='委托上下文、成交/撤单前态与事件恢复路径；具体独立贡献见static_reason'
+        return dict(direct_state_scope=direct,upstream_state_scope=shared)
+    if 'formal_response_templates.py' in source:
+        return dict(direct_state_scope='事件响应模板的委托、撤单及成交事件前态；并非同编号订单上下文列',upstream_state_scope=shared)
+    return dict(direct_state_scope='订单评分投影；委托/撤单候选前态与成交诊断的具体依赖见static_reason和direct_source',
+        upstream_state_scope='上游配对/响应/成交诊断链见upstream_source；不把静态依赖当成单日必然变化')
+
+
 def export(root,output):
     output.mkdir(parents=True,exist_ok=True)
     stages=('continuity-pilot','continuity-full','validation-pilot','validation-full',
             'baseline-pilot-r02','baseline-full','baseline-full-r02','impact-pilot','B-canary','impact-pilot-r02','impact-pilot-r03','impact-full','impact-full-r02','factor-comparison')
-    guards=(*stages,'regression','regression-r02','reuse-tests','evidence-tests','resume-tests','coverage-tests','temporal-tests')
+    guards=(*stages,'impact-full-r03','regression','regression-r02','reuse-tests','evidence-tests','resume-tests','coverage-tests','temporal-tests','retirement-tests')
     inputs={};resources={};factor_stats={};validation_rows=[];plans={}
     for name in stages:
         path=root/(name+'.json.gz')
@@ -143,7 +179,8 @@ def export(root,output):
                 row={k:v for k,v in r.items() if k!='relative_difference'}
                 row.update({'relative_q'+k:v for k,v in r['relative_difference'].items()});rows.append(row)
                 d=decisions.setdefault((r['coverage'],r['column']),dict(column=r['column'],coverage=r['coverage'],frozen=r['frozen'],
-                    logical_factor=r['logical_factor'],direct_source=r['direct_source'],upstream_source=r['upstream_source']))
+                    logical_factor=r['logical_factor'],direct_source=r['direct_source'],upstream_source=r['upstream_source'],
+                    static_reason=r.get('static_reason',''),**event_reading(r)))
                 for key in ('rho','paired','original_finite','current_finite','missing_changed','category','numeric_changed'):
                     d[r['comparison']+'|'+key]=r[key]
                 if r['comparison'] in ('A','C_after_A','B_after_AC','B_original'):
@@ -162,8 +199,8 @@ def export(root,output):
             stocks_with_unexplained_inventory=sum(r['AC_unexplained_unrested_quantity']!=0 for r in inventory_checks),
             stocks_with_aggregate_balance_error=sum(r['AC_aggregate_balance_error']!=0 for r in inventory_checks)))
     for name in guards:
-        pointer=root/(name+'.guard.json')
-        if not pointer.exists():continue
+        pointer=next((path for path in (root/(name+'.guard.json'),root/(name+'-guard.out')) if path.exists()),None)
+        if pointer is None:continue
         text=pointer.read_text().strip()
         manifest=pointer if text.startswith('{') else Path(text)
         value=read(manifest)
