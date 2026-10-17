@@ -91,6 +91,7 @@ def test_shared_prestate_hook_preserves_default_and_captures_event_post_book():
     pd.testing.assert_frame_equal(native, legacy, check_exact=True)
     fixed = build_event_prestate(windows, accelerated=False,
         _replay_book=SZSEReplayBook(plan), _capture_post=True)
+    assert fixed.attrs['szse_replay_version'] == 'szse-matching-episodes-v1'
     assert fixed.loc[fixed.seq.eq(5), 'best_bid_tick_pre'].eq(99900).all()
     post = fixed.attrs['szse_post_state_frame'].frame
     assert post.loc[post.seq.eq(5), 'best_ask_tick_pre'].eq(100100).all()
@@ -156,3 +157,12 @@ def test_quiet_snapshots_exclude_half_second_neighborhood_on_both_sides():
             snapshots[f'{side}_qty_{i}'] = 100
     events = pd.to_datetime(['2026-06-30 09:30:00.500','2026-06-30 09:30:02.100']).asi8
     assert not quiet_frames(snapshots,events)
+
+
+def test_market_residual_uses_published_fill_price_and_keeps_source_conflicts_visible():
+    source=frames([(1,1,'S',100,10.,'L','09:24:00'),
+        (2,10,'B',200,0.,'M','09:30:00'),(4,20,'B',100,9.99,'L','09:30:01')],
+        [(3,10,1,100,10.01,'N','09:30:00')])
+    book,_=run(source)
+    assert book.orders[10].price_i==100100
+    assert book.counts['passive_price']==book.counts['passive_best']==1

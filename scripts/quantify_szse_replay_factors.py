@@ -111,6 +111,8 @@ def worker(code):
         print(json.dumps(dict(code=code,variant=name,seconds=phases[name]['wall_seconds'])),flush=True)
     comparison=mismatch(outputs['original'],REFERENCE.loc[code,list(COLUMNS)].to_numpy(float)) if MODE=='baseline' else None
     return dict(code=code,values=outputs,baseline_comparison=comparison,phases=phases,
+        replay_plan_checks=dict(resting_market_price_inference_mismatches=plan.diagnostics.get(
+            'resting_market_price_inference_mismatches',0)) if plan is not None else {},
         original_accelerator_parity=parity,baseline_load_seconds=baseline_seconds,
         wall_seconds=time.perf_counter()-start,cpu_seconds=time.process_time()-cpu)
 

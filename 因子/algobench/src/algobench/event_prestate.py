@@ -823,6 +823,11 @@ def build_event_prestate(
     result.attrs["fifo_queue_schema_version"] = "fifo_queue_v1"
     from snapshot.order_semantics import carry_order_semantics
     carry_order_semantics(events, result)
+    if _replay_book is not None and (_replay_book.fix_a or _replay_book.fix_c):
+        from .szse_replay import REPLAY_VERSION
+        result.attrs['szse_replay_version'] = REPLAY_VERSION
+        result.attrs['szse_replay_fix_a'] = bool(_replay_book.fix_a)
+        result.attrs['szse_replay_fix_c'] = bool(_replay_book.fix_c)
     if _capture_post:
         post = result.copy()
         states = dict(post_books)

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict, deque
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
@@ -22,6 +22,7 @@ class ReplayPlan:
     orders: dict
     classifications: dict
     diagnostics: dict
+    market_prices: dict = field(default_factory=dict)
 
     @classmethod
     def from_tables(cls, order, trade, cancel, *, day):
@@ -31,9 +32,22 @@ class ReplayPlan:
             return cls({int(r.order_id):r for r in initial.itertuples(index=False)}, {},
                        dict(unknown_trade_references=unknown))
         visible = szse_visible_tables(order, trade, cancel, day=day, anomalies='automatic')
+        sequence=initial.set_index('order_id').seq
+        active=np.where(trade.bid_id.map(sequence).to_numpy()>trade.ask_id.map(sequence).to_numpy(),
+                        trade.bid_id.to_numpy(np.int64),trade.ask_id.to_numpy(np.int64))
+        market_ids=set(initial.loc[initial.ord_type.eq('M'),'order_id'])
+        chosen=np.isin(active,list(market_ids))
+        chosen &= pd.to_datetime(trade.data_time).ge(day+' 09:30:00').to_numpy()
+        fills=pd.DataFrame(dict(order_id=active[chosen],price=trade.price.to_numpy()[chosen]))
+        market_prices={int(oid):int(round(float(price)*10000))
+                       for oid,price in fills.groupby('order_id',sort=False).price.first().items()}
+        visible.diagnostics['resting_market_price_inference_mismatches']=sum(
+            int(r.order_id) in market_ids and bool(r.has_visible_add)
+            and market_prices.get(int(r.order_id),0)!=int(r.resting_price_tick)
+            for r in visible.classifications.itertuples(index=False))
         return cls({int(r.order_id):r for r in initial.itertuples(index=False)},
             {int(r.order_id):r for r in visible.classifications.itertuples(index=False)},
-            visible.diagnostics)
+            visible.diagnostics,market_prices)
 
 
 class SZSEReplayBook(OrderBook):
@@ -140,7 +154,7 @@ class SZSEReplayBook(OrderBook):
             publish &= state.ord_type == 'L' and self.fix_a or state.ord_type == 'M' and self.fix_c
             if publish:
                 state.price_i = (int(round(float(self.plan.orders[oid].price)*10000))
-                    if state.ord_type == 'L' else int(classification.resting_price_tick))
+                    if state.ord_type == 'L' else self.plan.market_prices.get(oid,0))
                 if state.price_i > 0:
                     state.resting = True
                     self._add_level(state.side, state.price_i, state.remaining)
