@@ -1,0 +1,8 @@
+Running as unit: guard-chinext-retired-reader-check-5873f61e.scope; invocation ID: 1b38cb688d38411f862b49394051bbf3
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/scripts/fetch_szse_diagnosis_snapshots.py", line 72, in <module>
+    main()
+    ~~~~^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/fetch_szse_diagnosis_snapshots.py", line 33, in main
+    raise ValueError('快照暂存已退役；复核请读 public-evidence，重新取数需要新的明确授权')
+ValueError: 快照暂存已退役；复核请读 public-evidence，重新取数需要新的明确授权

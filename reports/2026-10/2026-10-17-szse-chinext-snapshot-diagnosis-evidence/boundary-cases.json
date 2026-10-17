@@ -1,0 +1,91 @@
+[
+  {
+    "code": "002003",
+    "unknown_trade_references": 0,
+    "quiet_snapshots": 21,
+    "volume_alignment_matches": 21,
+    "feasible_ac_exceptions": [
+      {
+        "variant": "AC",
+        "snapshot_index": 96,
+        "status": "matched",
+        "snapshot_ns": 1782812097000000000,
+        "volume_trade_ns": 1782812095910000000,
+        "position_ns": 1782812095910000000,
+        "interval_events": 1
+      }
+    ],
+    "terminal_unpublished": [
+      {
+        "ord_type": "L",
+        "side": "S",
+        "remaining": 10600,
+        "initial_qty": 14200,
+        "initial_fill": 3600,
+        "terminal_incomplete": true
+      }
+    ]
+  },
+  {
+    "code": "300175",
+    "unknown_trade_references": 0,
+    "quiet_snapshots": 30,
+    "volume_alignment_matches": 30,
+    "feasible_ac_exceptions": [
+      {
+        "variant": "AC",
+        "snapshot_index": 93,
+        "status": "matched",
+        "snapshot_ns": 1782812094000000000,
+        "volume_trade_ns": 1782812095110000000,
+        "position_ns": 1782812095110000000,
+        "interval_events": 1
+      }
+    ],
+    "terminal_unpublished": [
+      {
+        "ord_type": "L",
+        "side": "B",
+        "remaining": 35500,
+        "initial_qty": 40000,
+        "initial_fill": 4500,
+        "terminal_incomplete": true
+      }
+    ]
+  },
+  {
+    "code": "301598",
+    "unknown_trade_references": 0,
+    "quiet_snapshots": 43,
+    "volume_alignment_matches": 43,
+    "feasible_ac_exceptions": [
+      {
+        "variant": "AC",
+        "snapshot_index": 77,
+        "status": "matched",
+        "snapshot_ns": 1782812094000000000,
+        "volume_trade_ns": 1782812094910000000,
+        "position_ns": 1782812094910000000,
+        "interval_events": 1
+      }
+    ],
+    "terminal_unpublished": [
+      {
+        "ord_type": "L",
+        "side": "B",
+        "remaining": 4200,
+        "initial_qty": 4700,
+        "initial_fill": 500,
+        "terminal_incomplete": true
+      }
+    ]
+  },
+  {
+    "code": "302132",
+    "unknown_trade_references": 4,
+    "quiet_snapshots": 98,
+    "volume_alignment_matches": 0,
+    "feasible_ac_exceptions": [],
+    "terminal_unpublished": []
+  }
+]

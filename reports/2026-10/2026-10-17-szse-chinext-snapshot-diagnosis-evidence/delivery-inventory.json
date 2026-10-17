@@ -1,0 +1,165 @@
+{
+  "schema": "szse-diagnosis-delivery-inventory-v1",
+  "scientific_code_versions": {
+    "fetch": "269d914a2b45549afea3dbe05b7b17e4f6d83ec7",
+    "full": "e0eab740485c8d6f51d1ff2f6f581fdf22434992",
+    "interval": "a5d99fecc1b02022eafe3d9b3c95b6c4305357a0",
+    "offset": "b81f2f6fca8385af292f6fb5ca14853f75e59956",
+    "export": "9fa3b143f258e086b484b1ac920bc04d7c6aaef9",
+    "retired_reader": "9f230952cc086ebc4bcc24cd394e2b709de515ef"
+  },
+  "previous_quiet_reproduction_stocks": 2889,
+  "previous_quiet_reproduction_all_boards_exact": true,
+  "files": [
+    {
+      "name": ".gitattributes",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "name": "alignment-lag-distributions.csv.gz",
+      "bytes": 1292,
+      "sha256": "1498c24967e018bdcc36734a7c0e6d731ea5fcb7b73df47753a2358bf54da7d2"
+    },
+    {
+      "name": "alignment-rates.csv.gz",
+      "bytes": 896,
+      "sha256": "da1db2a2e1918b20fcc2cfd97e0cdc0680ecae8680754271ee4541f73ad37c37"
+    },
+    {
+      "name": "boundary-cases.json",
+      "bytes": 2158,
+      "sha256": "69728fe31649ffab9a7858e590d2a9fcea1b5f3fb5a0fe1251c6e44976da892a"
+    },
+    {
+      "name": "feasible-interval-rates.csv.gz",
+      "bytes": 282,
+      "sha256": "120a7129ddead37255dcede5e1fa4e2bcdea18a914558f637f7891776e1401a0"
+    },
+    {
+      "name": "first-differences.csv.gz",
+      "bytes": 1408,
+      "sha256": "ef0d99ec0f44ab8e3849e2e5d49a0aaad8cedde860821e9ff4e2158af18a8309"
+    },
+    {
+      "name": "full-stock-records.json.gz",
+      "bytes": 1579619,
+      "sha256": "bb6d2fbd70e21fd2428adef5cdb96eaa6a89ca594093416a2ed04f99d09aac65"
+    },
+    {
+      "name": "full-summary.json",
+      "bytes": 724763,
+      "sha256": "187ee8648885c10dbeaafb8c980984e7b76a7e0846816f719cdd5aed7549e956"
+    },
+    {
+      "name": "interval-stock-records.json.gz",
+      "bytes": 880313,
+      "sha256": "80387011bf99b260cdba965950da9870f563860ab97cbcfb967593f96246e32b"
+    },
+    {
+      "name": "interval-summary.json",
+      "bytes": 481278,
+      "sha256": "e14dec8a89cb4cd2bd9635ffb1652cdeba868eafbbe1c9818fa32f559db6504e"
+    },
+    {
+      "name": "inventory.json",
+      "bytes": 4919,
+      "sha256": "df70270c3afcbf1adb91383c5274a58bce6c6fd2227a0521c2298c77f9e34936"
+    },
+    {
+      "name": "level-differences.csv.gz",
+      "bytes": 5075,
+      "sha256": "71d5b1a00a92fb905ac0e3dbf1f2f54136b171481582f3dd6e8e11900a96e3d1"
+    },
+    {
+      "name": "model-usage.json",
+      "bytes": 540,
+      "sha256": "cce288abdd909a3399909fd90dee2a4e7b08a7c7c4589939362ef8528e985bbe"
+    },
+    {
+      "name": "native-tests.log",
+      "bytes": 217,
+      "sha256": "dec1b201c1c9ec2c6a5d3576267c89b9be5f31d64db319a8c1095bc2b2e5c61e"
+    },
+    {
+      "name": "offset-fits.csv.gz",
+      "bytes": 36630,
+      "sha256": "16d67cf3deb8c7684c938f05ea4d1298b442a86d8bf8cecc2f33d3548da7e845"
+    },
+    {
+      "name": "offset-stock-records.json.gz",
+      "bytes": 1760088,
+      "sha256": "3a51166d8d121399c712e8448aa35bc58b19feed5f40e4e8b4188efa4a0a477b"
+    },
+    {
+      "name": "offset-summary.json",
+      "bytes": 730624,
+      "sha256": "0821e560bcbb710f346f521870cf687fe5c182f273d5986e162a0f69e5c8e1a9"
+    },
+    {
+      "name": "order-attribution.csv.gz",
+      "bytes": 590,
+      "sha256": "fba919636958b1a08c7657616d83db2f503232c40c84051c7f9453c3fdfa4b17"
+    },
+    {
+      "name": "pilot-summary.json",
+      "bytes": 92864,
+      "sha256": "a5a9c829f52fe594f7f87382a5b6b8b19c83daf04dd7e8b7015f0639c8ced219"
+    },
+    {
+      "name": "published-price-distributions.csv.gz",
+      "bytes": 18832,
+      "sha256": "e539b0d34d7a824f9597681364e7a86a960983f0a67e04ca4aa1c5901f3a0940"
+    },
+    {
+      "name": "resources.json",
+      "bytes": 20646,
+      "sha256": "3a229e9bae44d536f804a08d4e18c983c57bf724b4d88344f30fc809c8e6830b"
+    },
+    {
+      "name": "retired-reader-check.json",
+      "bytes": 303,
+      "sha256": "44c336698cdf0b080b63d2cd2744893220ddf626eebd80c17a241ff022ca9fd3"
+    },
+    {
+      "name": "retired-reader.log",
+      "bytes": 611,
+      "sha256": "ad13995dd5dfbc7c40641bbd77066e257fd2bb6380e1e558ff0fe847aeedf5f0"
+    },
+    {
+      "name": "server-storage-final.json",
+      "bytes": 537,
+      "sha256": "590a6695d4cf9018c6df9a958b59763722eaec41eaa4a211d30bb6468b2b4525"
+    },
+    {
+      "name": "snapshot-field-audit.json",
+      "bytes": 1473,
+      "sha256": "2a8184b7f3ad3cb695beba366300ce2dcf9158364feb5f32918d2002ad4830a5"
+    },
+    {
+      "name": "snapshot-receipt.json",
+      "bytes": 9785,
+      "sha256": "c0879a0c54febf63898d3b9b819f8b3d514af6ad440d0d7e95bf065ab18aefec"
+    },
+    {
+      "name": "snapshot-retirement.json",
+      "bytes": 1787,
+      "sha256": "51ecda0220005124a048386052d1106b4f15295076e2aebb213c1722b0fdd2f9"
+    },
+    {
+      "name": "sources.json",
+      "bytes": 1637,
+      "sha256": "69ebb5315e33b93877152e895ab10438cd95fd9df3c23ef32540fe77f952e2b2"
+    },
+    {
+      "name": "tests-final.log",
+      "bytes": 198,
+      "sha256": "c6df9a87fb0f59a266686a386862e21bbeb518d0e89c28aa1884dcd04451492d"
+    },
+    {
+      "name": "tests-final.log.json",
+      "bytes": 789,
+      "sha256": "d42d5f4ac73f543a21dd1b642b83df90e6a7eb118df3b5912a053a15dc826962"
+    }
+  ]
+}

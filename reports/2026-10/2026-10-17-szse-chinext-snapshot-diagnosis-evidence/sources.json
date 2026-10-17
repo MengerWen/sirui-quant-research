@@ -1,0 +1,32 @@
+[
+  {
+    "title": "2026 年交易规则发布通知",
+    "url": "https://www.szse.cn/lawrules/rule/allrules/bussiness/t20260424_620190.html",
+    "evidence": "官方检索正文明确 2026-07-06 施行；本日应核对 2023 年版"
+  },
+  {
+    "title": "废止业务规则目录第十五批第6项",
+    "url": "https://docs.static.szse.cn/www/lawrules/rule/repeal/announcement/W020250331523340121752.pdf",
+    "evidence": "取得官网索引正文，列明旧创业板交易特别规定因2023规则废止；未保存完整PDF"
+  },
+  {
+    "title": "深交所投教2023年第8期第4至5问",
+    "url": "https://investor.szse.cn/index/update/t20230509_600303.html",
+    "evidence": "取得官方正文，援引3.3.16/3.3.18/3.3.21，检查申报时价格有效性及有效申报持续性"
+  },
+  {
+    "title": "2023年交易规则正文PDF",
+    "url": "https://docs.static.szse.cn/www/lawrules/rule/allrules/bussiness/W020230217564423808793.pdf",
+    "evidence": "官网检索索引可定位部分条文，直接读取404或超时，未取得完整原文"
+  },
+  {
+    "title": "旧创业板交易特别规定PDF",
+    "url": "https://www.szse.cn/lawrules/rule/repeal/rules/P020231230545310237980.pdf",
+    "evidence": "定位官网原件；完整正文未稳定取得，不作2026日的现行规则"
+  },
+  {
+    "title": "Binary行情接口规范",
+    "url": "https://www.szse.cn/marketServices/technicalservice/interface/P020240531617966177309.pdf",
+    "evidence": "索引有类型字段说明；直接读取超时，未取得完整接口原文，不据此补写时间或价格语义"
+  }
+]

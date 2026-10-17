@@ -1,0 +1,19 @@
+{
+  "session_id": "01a14a72-f777-7d82-ac5a-e1580b70afae",
+  "turn_contexts": [
+    {
+      "timestamp": "2026-10-17T15:20:15.377Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    }
+  ],
+  "configuration": {
+    "model": "gpt-6.1-sol",
+    "model_reasoning_effort": "xhigh",
+    "review_model": "gpt-6.1-sol",
+    "plan_mode_reasoning_effort": "xhigh"
+  },
+  "subagents_started": 0,
+  "additional_model_requests": 0,
+  "uncontrolled_application_auxiliary_calls": "not_exposed_to_this_task_no_whitelist_claim"
+}

@@ -1,0 +1,43 @@
+{
+  "schema": "szse-snapshot-diagnosis-retirement-v1",
+  "status": "retired",
+  "filesystem": "tmpfs",
+  "targets": [
+    {
+      "path": "/tmp/wenjie-szse-chinext-diagnosis-20261017/query-started.json",
+      "root": "/tmp/wenjie-szse-chinext-diagnosis-20261017",
+      "bytes": 134,
+      "mtime_ns": 1792250613311670166,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "a4e4b160380a93cc0c14721a2239127591d7d8053a89a6280fb5e70300f04b07"
+    },
+    {
+      "path": "/tmp/wenjie-szse-chinext-diagnosis-20261017/snapshot-receipt.json",
+      "root": "/tmp/wenjie-szse-chinext-diagnosis-20261017",
+      "bytes": 9785,
+      "mtime_ns": 1792250617576579459,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 12288,
+      "sha256": "c0879a0c54febf63898d3b9b819f8b3d514af6ad440d0d7e95bf065ab18aefec"
+    },
+    {
+      "path": "/tmp/wenjie-szse-chinext-diagnosis-20261017/snapshots.parquet",
+      "root": "/tmp/wenjie-szse-chinext-diagnosis-20261017",
+      "bytes": 19044029,
+      "mtime_ns": 1792250616897298183,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 19046400,
+      "sha256": "b793e603db107943e34f63ccd6fdc4b49e4e7e053f28f7145314ea1bc0528b14"
+    }
+  ],
+  "retained_inventory_sha256": "df70270c3afcbf1adb91383c5274a58bce6c6fd2227a0521c2298c77f9e34936",
+  "removed_logical_bytes": 19053948,
+  "removed_allocated_bytes": 19062784,
+  "expired_capability": "\u539f\u59cb\u5feb\u7167\u5b57\u8282\u53ca\u672c\u6b21\u76f4\u63a5\u91cd\u8bd5\uff1b\u805a\u5408\u3001\u5dee\u5f02\u660e\u7ec6\u3001\u4e09\u8868\u552f\u4e00\u7f13\u5b58\u548c\u6765\u6e90\u8eab\u4efd\u4fdd\u7559",
+  "bucket_physical_release": "\u672a\u6d4b\u91cf\uff1btmpfs \u5220\u9664\u4e0d\u91ca\u653e ext4 \u6216 S3 \u914d\u989d",
+  "directory_absent": true
+}

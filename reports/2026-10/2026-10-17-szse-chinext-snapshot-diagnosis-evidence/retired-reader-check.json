@@ -1,0 +1,9 @@
+{
+  "code_revision": "9f230952cc086ebc4bcc24cd394e2b709de515ef",
+  "expected_business_exit_code": 1,
+  "outer_assertion_exit_code": 0,
+  "retirement_rejected_before_input_loading": true,
+  "snapshot_directory_not_recreated": true,
+  "new_doris_queries": 0,
+  "evidence": "retired-reader.log"
+}

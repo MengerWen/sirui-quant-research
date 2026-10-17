@@ -1,0 +1,101 @@
+{
+  "files": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/public-evidence/alignment-lag-distributions.csv.gz",
+      "bytes": 1292,
+      "sha256": "1498c24967e018bdcc36734a7c0e6d731ea5fcb7b73df47753a2358bf54da7d2"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/public-evidence/alignment-rates.csv.gz",
+      "bytes": 896,
+      "sha256": "da1db2a2e1918b20fcc2cfd97e0cdc0680ecae8680754271ee4541f73ad37c37"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/public-evidence/boundary-cases.json",
+      "bytes": 2158,
+      "sha256": "69728fe31649ffab9a7858e590d2a9fcea1b5f3fb5a0fe1251c6e44976da892a"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/public-evidence/feasible-interval-rates.csv.gz",
+      "bytes": 282,
+      "sha256": "120a7129ddead37255dcede5e1fa4e2bcdea18a914558f637f7891776e1401a0"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/public-evidence/first-differences.csv.gz",
+      "bytes": 1408,
+      "sha256": "ef0d99ec0f44ab8e3849e2e5d49a0aaad8cedde860821e9ff4e2158af18a8309"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/public-evidence/full-stock-records.json.gz",
+      "bytes": 1579619,
+      "sha256": "bb6d2fbd70e21fd2428adef5cdb96eaa6a89ca594093416a2ed04f99d09aac65"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/public-evidence/full-summary.json",
+      "bytes": 724763,
+      "sha256": "187ee8648885c10dbeaafb8c980984e7b76a7e0846816f719cdd5aed7549e956"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/public-evidence/interval-stock-records.json.gz",
+      "bytes": 880313,
+      "sha256": "80387011bf99b260cdba965950da9870f563860ab97cbcfb967593f96246e32b"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/public-evidence/interval-summary.json",
+      "bytes": 481278,
+      "sha256": "e14dec8a89cb4cd2bd9635ffb1652cdeba868eafbbe1c9818fa32f559db6504e"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/public-evidence/level-differences.csv.gz",
+      "bytes": 5075,
+      "sha256": "71d5b1a00a92fb905ac0e3dbf1f2f54136b171481582f3dd6e8e11900a96e3d1"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/public-evidence/offset-fits.csv.gz",
+      "bytes": 36630,
+      "sha256": "16d67cf3deb8c7684c938f05ea4d1298b442a86d8bf8cecc2f33d3548da7e845"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/public-evidence/offset-stock-records.json.gz",
+      "bytes": 1760088,
+      "sha256": "3a51166d8d121399c712e8448aa35bc58b19feed5f40e4e8b4188efa4a0a477b"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/public-evidence/offset-summary.json",
+      "bytes": 730624,
+      "sha256": "0821e560bcbb710f346f521870cf687fe5c182f273d5986e162a0f69e5c8e1a9"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/public-evidence/order-attribution.csv.gz",
+      "bytes": 590,
+      "sha256": "fba919636958b1a08c7657616d83db2f503232c40c84051c7f9453c3fdfa4b17"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/public-evidence/pilot-summary.json",
+      "bytes": 92864,
+      "sha256": "a5a9c829f52fe594f7f87382a5b6b8b19c83daf04dd7e8b7015f0639c8ced219"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/public-evidence/published-price-distributions.csv.gz",
+      "bytes": 18832,
+      "sha256": "e539b0d34d7a824f9597681364e7a86a960983f0a67e04ca4aa1c5901f3a0940"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/public-evidence/resources.json",
+      "bytes": 20646,
+      "sha256": "3a229e9bae44d536f804a08d4e18c983c57bf724b4d88344f30fc809c8e6830b"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/public-evidence/snapshot-field-audit.json",
+      "bytes": 1473,
+      "sha256": "2a8184b7f3ad3cb695beba366300ce2dcf9158364feb5f32918d2002ad4830a5"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/public-evidence/snapshot-receipt.json",
+      "bytes": 9785,
+      "sha256": "c0879a0c54febf63898d3b9b819f8b3d514af6ad440d0d7e95bf065ab18aefec"
+    }
+  ],
+  "bytes": 6348616,
+  "code_revision": "9fa3b143f258e086b484b1ac920bc04d7c6aaef9"
+}

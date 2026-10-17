@@ -1,0 +1,580 @@
+{
+  "fetch": {
+    "git_revision": "269d914a2b45549afea3dbe05b7b17e4f6d83ec7",
+    "exit_code": 0,
+    "guard_error": null,
+    "killed_by_guard": false,
+    "memory_max": "100G",
+    "cpu_quota": "1600%",
+    "resource_usage": {
+      "average_effective_cores": 0.590782499120716,
+      "cpu_system_seconds": 1.062822,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 4.65118,
+      "cpu_user_seconds": 3.588359,
+      "io_read_bytes": 6758400,
+      "io_read_operations": 75626,
+      "io_write_bytes": 8192,
+      "io_write_operations": 75594,
+      "memory_current_end_bytes": 39677952,
+      "memory_peak_bytes": 1245036544,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 7.872914324514568
+    },
+    "business_command_timing": {
+      "active_wall_seconds": 4.990749966353178,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "/usr/bin/python3.14",
+        "-S",
+        "scripts/fetch_szse_diagnosis_snapshots.py",
+        "--directory",
+        "/tmp/wenjie-szse-chinext-diagnosis-20261017",
+        "--validation",
+        "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/validation-full.json.gz"
+      ],
+      "end_epoch": 1792250617.7899704,
+      "exit_code": 0,
+      "raw_wall_seconds": 4.990716956555843,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1792250612.7992516
+    },
+    "trading_window": {
+      "active_wall_seconds": 7.872914324514568,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-10-17T08:57:00+08:00",
+          "missing_started": "2026-10-17T08:52:00+08:00",
+          "thaw": "2026-10-17T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/run/user/1005/sirui-trading-events/guard-chinext-snapshot-fetch-b0bb64a3.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 4.4999999999999996e-05,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    }
+  },
+  "pilot": {
+    "git_revision": "0e045499a7b4b9cc9ca8a7db82eeefcf1f93ab7d",
+    "exit_code": 0,
+    "guard_error": null,
+    "killed_by_guard": false,
+    "memory_max": "100G",
+    "cpu_quota": "1600%",
+    "resource_usage": {
+      "average_effective_cores": 2.138118261708936,
+      "cpu_system_seconds": 21.930625,
+      "cpu_throttled_seconds": 0.001,
+      "cpu_usage_seconds": 255.235157,
+      "cpu_user_seconds": 233.304532,
+      "io_read_bytes": 6717440,
+      "io_read_operations": 9496,
+      "io_write_bytes": 224358,
+      "io_write_operations": 793,
+      "memory_current_end_bytes": 556531712,
+      "memory_peak_bytes": 9775816704,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 119.37373230047524
+    },
+    "business_command_timing": {
+      "active_wall_seconds": 118.86773859150708,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "/usr/bin/python3.14",
+        "-S",
+        "scripts/diagnose_szse_snapshots.py",
+        "--mode",
+        "pilot",
+        "--directory",
+        "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/pilot",
+        "--snapshots",
+        "/tmp/wenjie-szse-chinext-diagnosis-20261017/snapshots.parquet",
+        "--validation",
+        "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/validation-full.json.gz"
+      ],
+      "end_epoch": 1792250933.8675764,
+      "exit_code": 0,
+      "raw_wall_seconds": 118.86772850062698,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1792250814.9998465
+    },
+    "trading_window": {
+      "active_wall_seconds": 119.37373230047524,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-10-17T08:57:00+08:00",
+          "missing_started": "2026-10-17T08:52:00+08:00",
+          "thaw": "2026-10-17T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/run/user/1005/sirui-trading-events/guard-chinext-diagnosis-pilot-9b8af398.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 4.3e-05,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    }
+  },
+  "full": {
+    "git_revision": "e0eab740485c8d6f51d1ff2f6f581fdf22434992",
+    "exit_code": 0,
+    "guard_error": null,
+    "killed_by_guard": false,
+    "memory_max": "100G",
+    "cpu_quota": "1600%",
+    "resource_usage": {
+      "average_effective_cores": 7.301827724391784,
+      "cpu_system_seconds": 23.335954,
+      "cpu_throttled_seconds": 1.103416,
+      "cpu_usage_seconds": 1079.93057,
+      "cpu_user_seconds": 1056.594616,
+      "io_read_bytes": 5574656,
+      "io_read_operations": 43200,
+      "io_write_bytes": 11167152,
+      "io_write_operations": 22627,
+      "memory_current_end_bytes": 235102208,
+      "memory_peak_bytes": 9791578112,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 147.89866465795785
+    },
+    "business_command_timing": {
+      "active_wall_seconds": 143.41733023244888,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "/usr/bin/python3.14",
+        "-S",
+        "scripts/diagnose_szse_snapshots.py",
+        "--mode",
+        "full",
+        "--directory",
+        "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/full",
+        "--pilot",
+        "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/pilot/summary.json",
+        "--snapshots",
+        "/tmp/wenjie-szse-chinext-diagnosis-20261017/snapshots.parquet",
+        "--validation",
+        "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/validation-full.json.gz"
+      ],
+      "end_epoch": 1792251130.1191766,
+      "exit_code": 0,
+      "raw_wall_seconds": 143.41731777228415,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1792250986.701857
+    },
+    "trading_window": {
+      "active_wall_seconds": 147.89866465795785,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-10-17T08:57:00+08:00",
+          "missing_started": "2026-10-17T08:52:00+08:00",
+          "thaw": "2026-10-17T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/run/user/1005/sirui-trading-events/guard-chinext-diagnosis-full-ffa23b81.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 3.6e-05,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    }
+  },
+  "interval": {
+    "git_revision": "a5d99fecc1b02022eafe3d9b3c95b6c4305357a0",
+    "exit_code": 0,
+    "guard_error": null,
+    "killed_by_guard": false,
+    "memory_max": "100G",
+    "cpu_quota": "1600%",
+    "resource_usage": {
+      "average_effective_cores": 4.6073857465430805,
+      "cpu_system_seconds": 11.162496,
+      "cpu_throttled_seconds": 0.229383,
+      "cpu_usage_seconds": 193.899459,
+      "cpu_user_seconds": 182.736963,
+      "io_read_bytes": 5369856,
+      "io_read_operations": 21674,
+      "io_write_bytes": 2731374,
+      "io_write_operations": 7963,
+      "memory_current_end_bytes": 536608768,
+      "memory_peak_bytes": 7128399872,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 42.0844855774194
+    },
+    "business_command_timing": {
+      "active_wall_seconds": 39.34253912419081,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "/usr/bin/python3.14",
+        "-S",
+        "scripts/diagnose_szse_snapshots.py",
+        "--mode",
+        "interval",
+        "--directory",
+        "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/interval",
+        "--probe-reference",
+        "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/full/stock-records.json.gz",
+        "--snapshots",
+        "/tmp/wenjie-szse-chinext-diagnosis-20261017/snapshots.parquet",
+        "--validation",
+        "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/validation-full.json.gz"
+      ],
+      "end_epoch": 1792251194.4591665,
+      "exit_code": 0,
+      "raw_wall_seconds": 39.34249714296311,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1792251155.1166675
+    },
+    "trading_window": {
+      "active_wall_seconds": 42.0844855774194,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-10-17T08:57:00+08:00",
+          "missing_started": "2026-10-17T08:52:00+08:00",
+          "thaw": "2026-10-17T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/run/user/1005/sirui-trading-events/guard-chinext-diagnosis-interval-acc22b4b.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 4.1e-05,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    }
+  },
+  "cases": {
+    "git_revision": "15ace39dd3dcb6777e80bb66c978fe3fe4a30907",
+    "exit_code": 0,
+    "guard_error": null,
+    "killed_by_guard": false,
+    "memory_max": "100G",
+    "cpu_quota": "1600%",
+    "resource_usage": {
+      "average_effective_cores": 0.7231305450662636,
+      "cpu_system_seconds": 13.9398,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 20.366886,
+      "cpu_user_seconds": 6.427087,
+      "io_read_bytes": 3121152,
+      "io_read_operations": 8060,
+      "io_write_bytes": 105086,
+      "io_write_operations": 124,
+      "memory_current_end_bytes": 439668736,
+      "memory_peak_bytes": 5251944448,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 28.16488134674728
+    },
+    "business_command_timing": {
+      "active_wall_seconds": 26.91870458237827,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "/usr/bin/python3.14",
+        "-S",
+        "scripts/diagnose_szse_snapshots.py",
+        "--mode",
+        "interval",
+        "--directory",
+        "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/cases",
+        "--probe-reference",
+        "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/full/stock-records.json.gz",
+        "--select-code",
+        "002003",
+        "--select-code",
+        "300175",
+        "--select-code",
+        "301598",
+        "--snapshots",
+        "/tmp/wenjie-szse-chinext-diagnosis-20261017/snapshots.parquet",
+        "--validation",
+        "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/validation-full.json.gz"
+      ],
+      "end_epoch": 1792251335.8555436,
+      "exit_code": 0,
+      "raw_wall_seconds": 26.918666530400515,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1792251308.9368753
+    },
+    "trading_window": {
+      "active_wall_seconds": 28.16488134674728,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-10-17T08:57:00+08:00",
+          "missing_started": "2026-10-17T08:52:00+08:00",
+          "thaw": "2026-10-17T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/run/user/1005/sirui-trading-events/guard-chinext-diagnosis-cases-9bdcaae3.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 3.6e-05,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    }
+  },
+  "offset": {
+    "git_revision": "b81f2f6fca8385af292f6fb5ca14853f75e59956",
+    "exit_code": 0,
+    "guard_error": null,
+    "killed_by_guard": false,
+    "memory_max": "100G",
+    "cpu_quota": "1600%",
+    "resource_usage": {
+      "average_effective_cores": 11.343309729000493,
+      "cpu_system_seconds": 27.411872,
+      "cpu_throttled_seconds": 1.034042,
+      "cpu_usage_seconds": 1216.153801,
+      "cpu_user_seconds": 1188.741928,
+      "io_read_bytes": 5259264,
+      "io_read_operations": 42862,
+      "io_write_bytes": 4989616,
+      "io_write_operations": 20368,
+      "memory_current_end_bytes": 575385600,
+      "memory_peak_bytes": 10998108160,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 107.2133116396144
+    },
+    "business_command_timing": {
+      "active_wall_seconds": 105.85920135118067,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "/usr/bin/python3.14",
+        "-S",
+        "scripts/diagnose_szse_snapshots.py",
+        "--mode",
+        "offset",
+        "--directory",
+        "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/offset",
+        "--snapshots",
+        "/tmp/wenjie-szse-chinext-diagnosis-20261017/snapshots.parquet",
+        "--validation",
+        "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/validation-full.json.gz"
+      ],
+      "end_epoch": 1792251545.7340147,
+      "exit_code": 0,
+      "raw_wall_seconds": 105.85917809978127,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1792251439.874835
+    },
+    "trading_window": {
+      "active_wall_seconds": 107.2133116396144,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-10-17T08:57:00+08:00",
+          "missing_started": "2026-10-17T08:52:00+08:00",
+          "thaw": "2026-10-17T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/run/user/1005/sirui-trading-events/guard-chinext-diagnosis-offset-9128b4bb.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 5.2000000000000004e-05,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    }
+  },
+  "cases-r02": {
+    "git_revision": "9fa3b143f258e086b484b1ac920bc04d7c6aaef9",
+    "exit_code": 0,
+    "guard_error": null,
+    "killed_by_guard": false,
+    "memory_max": "100G",
+    "cpu_quota": "1600%",
+    "resource_usage": {
+      "average_effective_cores": 0.5457812876658542,
+      "cpu_system_seconds": 7.273708,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 13.862019,
+      "cpu_user_seconds": 6.588311,
+      "io_read_bytes": 2949120,
+      "io_read_operations": 8074,
+      "io_write_bytes": 108342,
+      "io_write_operations": 130,
+      "memory_current_end_bytes": 399581184,
+      "memory_peak_bytes": 5329174528,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 25.398487110622227
+    },
+    "business_command_timing": {
+      "active_wall_seconds": 24.47628128156066,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "/usr/bin/python3.14",
+        "-S",
+        "scripts/diagnose_szse_snapshots.py",
+        "--mode",
+        "interval",
+        "--directory",
+        "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/cases-r02",
+        "--probe-reference",
+        "/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017/full/stock-records.json.gz",
+        "--select-code",
+        "002003",
+        "--select-code",
+        "300175",
+        "--select-code",
+        "301598",
+        "--select-code",
+        "302132",
+        "--snapshots",
+        "/tmp/wenjie-szse-chinext-diagnosis-20261017/snapshots.parquet",
+        "--validation",
+        "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/validation-full.json.gz"
+      ],
+      "end_epoch": 1792251633.1524556,
+      "exit_code": 0,
+      "raw_wall_seconds": 24.476209400221705,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1792251608.6762445
+    },
+    "trading_window": {
+      "active_wall_seconds": 25.398487110622227,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-10-17T08:57:00+08:00",
+          "missing_started": "2026-10-17T08:52:00+08:00",
+          "thaw": "2026-10-17T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/run/user/1005/sirui-trading-events/guard-chinext-diagnosis-cases-r02-745167d9.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 2.4e-05,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    }
+  },
+  "native-tests": {
+    "git_revision": "9fa3b143f258e086b484b1ac920bc04d7c6aaef9",
+    "exit_code": 0,
+    "guard_error": null,
+    "killed_by_guard": false,
+    "memory_max": "100G",
+    "cpu_quota": "1600%",
+    "resource_usage": {
+      "average_effective_cores": 0.6776670550677629,
+      "cpu_system_seconds": 0.109513,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 1.818926,
+      "cpu_user_seconds": 1.709414,
+      "io_read_bytes": 17399808,
+      "io_read_operations": 7008,
+      "io_write_bytes": 8192,
+      "io_write_operations": 69,
+      "memory_current_end_bytes": 19980288,
+      "memory_peak_bytes": 179306496,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 2.6840997897088528
+    },
+    "business_command_timing": {
+      "active_wall_seconds": 1.8498440403491259,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "/usr/bin/python3.14",
+        "-S",
+        "-m",
+        "pytest",
+        "-p",
+        "no:cacheprovider",
+        "scripts/tests/test_szse_snapshot_diagnosis.py",
+        "scripts/tests/test_szse_replay_book.py",
+        "scripts/tests/test_szse_replay_rules.py",
+        "scripts/tests/test_szse_visible_tables.py",
+        "-q"
+      ],
+      "end_epoch": 1792251648.404895,
+      "exit_code": 0,
+      "raw_wall_seconds": 1.8498072689399123,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1792251646.555086
+    },
+    "trading_window": {
+      "active_wall_seconds": 2.6840997897088528,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-10-17T08:57:00+08:00",
+          "missing_started": "2026-10-17T08:52:00+08:00",
+          "thaw": "2026-10-17T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/run/user/1005/sirui-trading-events/guard-chinext-diagnosis-native-tests-22a5d1b8.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 3.1e-05,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    }
+  }
+}
