@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "checked_at": "2026-10-17T01:45:31.0268862Z",
+  "session": "01a1475b-4adb-7c60-a168-c4786a4066c1",
+  "model": "gpt-6.1-sol",
+  "effort": "xhigh",
+  "configured_model": "gpt-6.1-sol",
+  "configured_effort": "xhigh",
+  "new_subagents": 0,
+  "new_automations": 0,
+  "embedded_model_requests": 0,
+  "historical_records_modified": false,
+  "scope": "显式可控调用与本轮运行记录；不将未暴露的应用辅助调用称为强制白名单"
+}

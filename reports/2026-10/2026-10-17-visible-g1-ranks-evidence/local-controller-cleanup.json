@@ -1,0 +1,135 @@
+{
+  "status": "passed",
+  "files": [
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible_rank_guard.py",
+      "bytes": 1111,
+      "sha256": "ad092b966d6aa112892c35d7ae05811f125dfc97fbd9f483b4f1577fb7c37042",
+      "last_write_utc": "2026-10-17T01:01:52.4479279Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible_rank_fetch.py",
+      "bytes": 1275,
+      "sha256": "de76c06274ab567429e60e2a4c2a296666d6596e81b9a6c9081cf111136dea60",
+      "last_write_utc": "2026-10-17T01:09:56.8086813Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible_rank_sync.py",
+      "bytes": 1709,
+      "sha256": "5d36dd967d9d97c2d6ff0b5f00e8ca63ce56b37f9704123fc05d7f5b727adf5e",
+      "last_write_utc": "2026-10-17T01:05:35.8678997Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-rank-rank-tests-console.log",
+      "bytes": 387,
+      "sha256": "e2564adffc6d09212b2163e4873c3c57b1bb5770e2c381f64b1ba2966cabd0fe",
+      "last_write_utc": "2026-10-17T01:01:56.3734981Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-rank-ranks-console.log",
+      "bytes": 614,
+      "sha256": "090ed6ff9ee7692b1fa3c021cdb0570f379335c2c487d45477f7e3206b4360c3",
+      "last_write_utc": "2026-10-17T01:02:10.0936891Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-rank-missing-pilot-console.log",
+      "bytes": 721,
+      "sha256": "6d78a74b7bfc5103e1dd2cd998ca80d2b20c08a06fbd68192879d9d8af0e0128",
+      "last_write_utc": "2026-10-17T01:05:56.4147819Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-rank-missing-sample-console.log",
+      "bytes": 8142,
+      "sha256": "ead588a5893b77dcd45d2314a992656c67080793c90d5356453720a5763374ca",
+      "last_write_utc": "2026-10-17T01:16:36.9076003Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-rank-trade-price-regression-before-console.log",
+      "bytes": 1764,
+      "sha256": "c2e09240b11a893eec9c66a59cf4c203022244385deec55899922356d48f6e72",
+      "last_write_utc": "2026-10-17T01:17:03.7172329Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-rank-trade-price-regression-after-console.log",
+      "bytes": 16864,
+      "sha256": "8d1d6b0c1437741bf8e951453e4f66514bdc7c5bff582c2fb1fed1f5f8eb6148",
+      "last_write_utc": "2026-10-17T01:17:53.0205414Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-rank-v5-tooling-tests-console.log",
+      "bytes": 400,
+      "sha256": "6354055ce1159ec91bdce58360cf0907ccb1bfe93c3460bc71a3cc9d0bb24ceb",
+      "last_write_utc": "2026-10-17T01:19:05.91687Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-rank-missing-full-console.log",
+      "bytes": 239284,
+      "sha256": "13b37f8f0210a46c08cc88e793c6d6c2e97ec1eeb0359a7cf11d5f930ba6afce",
+      "last_write_utc": "2026-10-17T01:22:31.6123342Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-rank-repaired-window-values-console.log",
+      "bytes": 1107,
+      "sha256": "560285708d32c2cdcdd48a830988833df4591e2ad6a2c67e6f350cbca464e2e4",
+      "last_write_utc": "2026-10-17T01:23:45.1767922Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-rank-repaired-window-values-final-console.log",
+      "bytes": 4821,
+      "sha256": "4a9515a00751380dc83feb72ae66387d58a53fd4934b964df01f3a6a4355fbd3",
+      "last_write_utc": "2026-10-17T01:24:55.2291686Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-rank-ranks-final-console.log",
+      "bytes": 626,
+      "sha256": "217c2d6a4d9e029bc242913b9e7b644de250faa31d2fd5dbaade19eb566a09cf",
+      "last_write_utc": "2026-10-17T01:25:03.111976Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-rank-degeneracy-final-console.log",
+      "bytes": 436,
+      "sha256": "f23c3939194f0859c22c544b9627e6e7cdb7e0b79610e9119a4b47f240b0f0e8",
+      "last_write_utc": "2026-10-17T01:25:29.6523289Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-rank-perturbation-final-console.log",
+      "bytes": 35524,
+      "sha256": "98c701825f0fe9901e47cbaafb56709c1acf73f46e4aac2de1f75ec858ebbf62",
+      "last_write_utc": "2026-10-17T01:41:48.9506966Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-rank-f132-detail-console.log",
+      "bytes": 1267,
+      "sha256": "a24787d1a38f146a2d0a2f00638950a90560b3d3d1557546be192c9b5c308e84",
+      "last_write_utc": "2026-10-17T01:43:25.0999488Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-rank-window-summary-final-console.log",
+      "bytes": 6356,
+      "sha256": "ae65934fe06bd6b3a8978e556bf39212ad80e645d4ff2599003fcfb4e6ac18fd",
+      "last_write_utc": "2026-10-17T01:43:35.0827209Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-rank-repair-verification-console.log",
+      "bytes": 979,
+      "sha256": "f95e40a58af6c724096a7c9fd754944e830e9e6404db47c26ff48ddd836e1a0c",
+      "last_write_utc": "2026-10-17T01:43:46.6201737Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-rank-v5-final-console.log",
+      "bytes": 1267,
+      "sha256": "e738d27707bd02beefb822476791b752bc00d51821f03a7324c6c940cf0d0197",
+      "last_write_utc": "2026-10-17T01:43:55.3844963Z"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\visible-rank-delivery-closeout-console.log",
+      "bytes": 8765,
+      "sha256": "60a7f2ad54bd96de27993c68888baae15d513b2dce4e6535c95c64790534969d",
+      "last_write_utc": "2026-10-17T01:44:36.3779248Z"
+    }
+  ],
+  "removed_files": 21,
+  "removed_bytes": 333419,
+  "raw_bytes_restore": false,
+  "retained_capability": "业务脚本和guard命令保存在Git与服务器收据；本机控制器原字节不保留"
+}
