@@ -1,0 +1,77 @@
+from pathlib import Path
+import sys
+
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from diagnose_szse_snapshots import align_positions, level_differences, DiagnosticBook
+from algobench.szse_replay import ReplayPlan, SZSEReplayBook
+from snapshot.events import build_event_stream
+from test_szse_visible_tables import frames
+
+
+def events():
+    source = frames([(1,1,'S',300,10.,'L','09:24:00'),
+                     (2,2,'B',100,10.,'L','09:24:00'),
+                     (4,4,'B',100,10.,'L','09:30:01')],
+                    [(3,2,1,100,10.,'N','09:25:00'),
+                     (5,4,1,100,10.,'N','09:30:01')])
+    return source, build_event_stream(*source).rename(columns={'evtype':'etype','price_i':'price_tick'})
+
+
+def test_volume_alignment_includes_auction_and_retains_order_interval():
+    _, stream = events()
+    snapshots = pd.DataFrame([dict(source_event_time='2026-06-30 09:30:00',total_volume=200,num_trades=2,last_price=10.),
+                              dict(source_event_time='2026-06-30 09:30:00',total_volume=100,num_trades=1,last_price=10.)])
+    aligned, _ = align_positions(stream, snapshots)
+    assert aligned[0]['volume_position'] == 4
+    assert aligned[0]['timestamp_position'] == 2
+    assert aligned[1]['interval_low'] == 2
+    assert aligned[1]['interval_high'] == 3
+    assert aligned[1]['volume_position'] == 2
+
+
+def test_volume_match_alone_does_not_certify_trade_count_or_last_price():
+    _, stream = events()
+    snapshots = pd.DataFrame([dict(source_event_time='2026-06-30 09:30:00',total_volume=100,num_trades=2,last_price=10.),
+                              dict(source_event_time='2026-06-30 09:30:00',total_volume=100,num_trades=1,last_price=11.),
+                              dict(source_event_time='2026-06-30 09:30:00',total_volume=150,num_trades=1,last_price=10.)])
+    aligned, _ = align_positions(stream, snapshots)
+    assert [r['status'] for r in aligned] == ['trade_count_mismatch','last_price_mismatch','no_volume_match']
+    assert all(r['volume_position'] == -1 for r in aligned)
+
+
+def test_depth_quantity_extra_and_missing_have_signed_differences():
+    a = ([100000,99900],[200,100])
+    e = ([100000,99800],[100,300])
+    result = level_differences(a,e,'B')
+    assert [(r['kind'],r['delta_qty']) for r in result] == [('quantity',100),('replay_extra',100),('replay_missing',-300)]
+    assert result[0]['first_rank'] == 1
+    assert result[-1]['distance_ticks'] == 2
+
+
+def test_tenth_level_does_not_claim_eleven_is_missing():
+    a = (list(range(1000,0,-100)),[100]*10)
+    e = (list(range(1100,100,-100)),[100]*10)
+    result = level_differences(a,e,'B')
+    assert [(r['kind'],r['price_tick']) for r in result] == [('replay_missing',1100)]
+
+
+def test_diagnostic_checkpoint_preserves_existing_replay_state():
+    source, stream = events()
+    plan = ReplayPlan.from_tables(*source,day='2026-06-30')
+    for fix in (False,True):
+        diagnostic = DiagnosticBook(plan,fix_a=fix,fix_c=fix)
+        reference = SZSEReplayBook(plan,fix_a=fix,fix_c=fix,validate=False)
+        for event in stream.itertuples(index=False):
+            for book in (diagnostic,reference):
+                book.begin_event(event)
+                if event.etype=='order':
+                    book.apply_order(event.order_id,event.side,event.price_tick,event.qty,event.ord_type)
+                elif event.etype=='trade':
+                    book.apply_trade(event.bid_id,event.ask_id,event.qty)
+                else:
+                    book.apply_cancel(event.order_id,event.qty)
+                book.finish_event()
+            assert diagnostic.checkpoint() == [reference.depth(s,10) for s in ('B','S')]
+            assert diagnostic.orders == reference.orders
