@@ -65,8 +65,9 @@ def main():
     if base['columns']!=impact['columns'] or base['identity']['sources']!=impact['identity']['sources']:
         raise ValueError('factor scientific identity differs')
     left,right=load_records(base),load_records(impact)
-    if set(left)!=set(right):raise ValueError('factor stock coverage differs')
-    codes=sorted(left);columns=base['columns']
+    excluded={r['code'] for r in impact.get('reference_scope',{}).get('known_reference_gaps',[])}
+    if set(right)!=set(left)-excluded:raise ValueError('factor stock coverage differs outside declared source-reference gaps')
+    codes=sorted(right);columns=base['columns']
     values={'original':np.asarray([left[c]['values']['original'] for c in codes],float)}
     values.update({name:np.asarray([right[c]['values'][name] for c in codes],float) for name in ('A','AC','ACB','B')})
     static=pd.read_csv(ROOT/'reports/2026-10/2026-10-16-sse-factor-static-dependencies.csv').set_index('column')
@@ -82,6 +83,7 @@ def main():
                 static_reason=metadata.get('reason',''),logical_factor=metadata.get('logical_factor',''))
             rows.append(result)
     result=dict(schema='szse-replay-factor-comparison-v1',stocks=len(codes),columns=len(columns),
+        excluded_reference_gap_stocks=sorted(excluded),
         baseline=dict(path=str(a.baseline),sha256=sha(a.baseline)),impact=dict(path=str(a.impact),sha256=sha(a.impact)),
         rank_contract='finite intersection; average rank then Pearson; constant rho remains null',
         magnitude_contract='abs(new-old)/max(abs(old),median(abs(full old))); positive median then 1 fallback',

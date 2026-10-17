@@ -91,6 +91,23 @@ def worker(code, prior=None):
     start,cpu=time.perf_counter(),time.process_time()
     raw=[B.TABLES[t].iloc[B.INDICES[t].get(code,[])] for t in ('order','trade','cancel')]
     events=B.events_from_tables(*raw,B.CONFIG,continuous_only=False,passthrough_vendor_side=True)
+    if not any(len(frame) for frame in raw):
+        empty=events
+        result=B.ENGINE.empty_stock_day_result(code=code,date=DAY)
+        values=result.row.iloc[0].to_dict()
+        if result.pair_candidates is not None:result.pair_candidates.close()
+        phase=compute_cancel_phase_directions_stock_day(empty,day=DAY,code=code)
+        for side in ('buy','sell'):
+            values.update({name+f'__side_{side}':value for name,value in phase[side][0].items() if name.startswith('cph')})
+        depth=aggregate_depth_match(depth_match_panel.project_depth_match_events(empty))
+        values.update(depth[0] if isinstance(depth,tuple) else depth)
+        outputs={name:[float(values[c]) for c in COLUMNS] for name in VARIANTS}
+        return dict(code=code,values=outputs,empty_input=True,quality_status='no_cached_events',
+            baseline_comparison=mismatch(outputs['original'],REFERENCE.loc[code,list(COLUMNS)].to_numpy(float)) if MODE=='baseline' else None,
+            phases={name:dict(wall_seconds=0.,engine_phases={}) for name in VARIANTS},f40_reuse={},
+            replay_plan_checks={k:0 for k in ('resting_market_price_inference_mismatches','terminal_incomplete','cutoff_unpublished_quantity')} if MODE=='impact' else {},
+            original_accelerator_parity=None,baseline_load_seconds=0.,
+            wall_seconds=time.perf_counter()-start,cpu_seconds=time.process_time()-cpu)
     parity=None
     if PILOT and MODE=='baseline':
         from algobench.event_windows import canonicalize_event_block,split_event_windows
@@ -193,8 +210,13 @@ def main():
         if base['scope']!='full' or not base['baseline_passed']:
             raise ValueError('baseline mismatch stop condition; factor impact cannot run')
     COLUMNS,FROZEN,mapping=column_inventory()
-    REFERENCE,sources=reference_values(COLUMNS)
-    codes=[r['code'] for r in validation['records'] if r['code'] in REFERENCE.index and r['status']=='complete']
+    REFERENCE,sources=reference_values(COLUMNS,primary_universe=True)
+    source_status={r['code']:r['status'] for r in validation['records']}
+    codes=sorted(code for code in REFERENCE.index if MODE=='baseline' or source_status.get(code)!='known_reference_gap')
+    reference_scope=dict(primary_stocks=len(REFERENCE),cached_stocks_in_primary=sum(c in source_status for c in REFERENCE.index),
+        no_cached_events=[code for code in REFERENCE.index if code not in source_status],
+        known_reference_gaps=[dict(code=code,finite_frozen_values=int(np.isfinite(REFERENCE.loc[code,list(FROZEN)].to_numpy(float)).sum()))
+            for code in REFERENCE.index if source_status.get(code)=='known_reference_gap'])
     if a.scope=='pilot':
         continuity=read_receipt(a.validation.parent/'continuity-full.json.gz')
         codes=[c for c in continuity['activity_sample'] if c in codes]
@@ -262,6 +284,7 @@ def main():
         baseline_passed=not failures and not errors if MODE=='baseline' else None,baseline_failures=failures,
         errors=errors,complete=not errors,variants=VARIANTS,
         identity=identity,code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+        reference_scope=reference_scope,
         compute_seconds=elapsed,worker_cpu_seconds=sum(r.get('attempt_cpu_seconds',r['cpu_seconds']) for r in records if r['code'] not in prior_codes),
         reused_stock_days=len(prior_codes),computed_stock_days=len(remaining),
         resumed_partial_stock_days=sum(c in previous for c in remaining),

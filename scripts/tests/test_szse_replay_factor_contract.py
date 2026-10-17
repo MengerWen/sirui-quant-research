@@ -33,6 +33,39 @@ def test_resume_combines_variants_and_rejects_conflicting_values():
         merge_stock_records([first,conflict])
 
 
+def test_primary_reference_axis_excludes_other_market_rows(tmp_path,monkeypatch):
+    import json
+    import audit_visible_factor_dependencies as module
+    root=tmp_path/'orig-2026-06-30';root.mkdir()
+    (root/'result.json').write_text(json.dumps(dict(output_files=[dict(path='original.parquet',sha256='verified')])))
+    monkeypatch.setattr(module,'LEGACY',tmp_path);monkeypatch.setattr(module,'sha',lambda path:'verified')
+    def parquet(path):
+        if str(path)=='original.parquet':return pd.DataFrame(dict(code=['000001','000002'],f=[1.,np.nan]))
+        if 'cancel-phase' in str(path):return pd.DataFrame(dict(code=['000001','600000'],cph01=[2.,3.]))
+        return pd.DataFrame(dict(code=['000001','600000'],dm=[4.,5.]))
+    monkeypatch.setattr(module.pd,'read_parquet',parquet)
+    columns=['f','cph01__side_buy','cph01__side_sell','dm']
+    original,_=module.reference_values(columns)
+    primary,_=module.reference_values(columns,primary_universe=True)
+    assert set(original.index)=={'000001','000002','600000'}
+    assert list(primary.index)==['000001','000002'] and primary.loc['000002'].isna().all()
+
+
+def test_empty_phase_and_depth_use_missing_denominator_contract():
+    from algobench.cancel_phase_panel import compute_cancel_phase_directions_stock_day
+    from algobench.depth_match_panel import project_depth_match_events
+    from algobench.depth_match_factors import aggregate_depth_match
+    empty=pd.DataFrame({name:pd.Series(dtype='int64') for name in ('channel_no','seq','price_tick','qty','order_id','bid_id','ask_id')})
+    for name in ('code','etype','side','ord_type'):empty[name]=pd.Series(dtype=object)
+    empty['ts']=pd.Series(dtype='datetime64[ns]')
+    phase=compute_cancel_phase_directions_stock_day(empty,day='2026-06-30',code='000002')
+    for side in ('buy','sell'):
+        values=[value for name,value in phase[side][0].items() if name.startswith('cph')]
+        assert len(values)==24 and np.isnan(values).all()
+    depth,_=aggregate_depth_match(project_depth_match_events(pd.DataFrame()))
+    assert len(depth)==24 and np.isnan(list(depth.values())).all()
+
+
 def test_rank_uses_finite_intersection_and_average_ties():
     result=compare_column([1,1,2,np.nan],[2,2,1,4])
     assert result['paired']==3 and result['rho']==-1.

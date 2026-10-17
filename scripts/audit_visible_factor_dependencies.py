@@ -83,7 +83,7 @@ def worker(code):
     return result
 
 
-def reference_values(columns):
+def reference_values(columns, *, primary_universe=False):
     """只读既有原始面板；不重算冻结因子。"""
     result = json.loads((LEGACY / f'orig-{DAY}/result.json').read_text())
     original = result['output_files'][0]
@@ -103,6 +103,8 @@ def reference_values(columns):
     parts.append(frame[[c for c in frame if c in columns]])
     sources.append(dict(path=str(path), sha256=sha(path)))
     combined = pd.concat(parts, axis=1)
+    if primary_universe:
+        combined=combined.reindex(parts[0].index)
     if not set(columns).issubset(combined):
         raise ValueError('retained original panels lack candidate columns')
     return combined[list(columns)], sources

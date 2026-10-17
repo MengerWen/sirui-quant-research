@@ -63,4 +63,11 @@
 - `--pilot`可重复引用已验收收据，按组合补齐缺项；核对三表、列清单、运行库、冻结参数、价格参照、冻结面板和映射身份。`--select-code`只允许在既定30股样本内缩小诊断范围；`--variants`不改变组合定义。
 - pilot每完成一个组合，保存该股票日数值、阶段耗时和身份检查点，最多30个、总预算1MiB，不含逐订单或逐事件内容。合并收据回读通过且无恢复用途后清理这些自有检查点。全量仍按128股分片，复用已完成的pilot。
 - 单股故障复现沿用同一业务入口、16核/100G guard及既有内存输入；启用Python故障栈并记录异常退出码，不通过提高账户资源限额绕过故障。
-- 仅当pilot只剩一股待算时，复用`PairBatchExecution(3)`及`parallel_batch_slot`借用两个空闲CPU槽。已核对调用方`formal_pair_reducers`、锁与线程实现以及`test_formal_pair_batch_execution.py`中完整BBO图、并列优先级、计数及异常收束测试；29股已保存阶段中配对派生各组合约78–248 CPU墙钟秒合计，前态仅约80–107秒，配对阶段是实际优化对象。任务私有锁为`/tmp/wenjie-szse-replay-pair-20261017.lock`，验收后清理；普通全量仍16个单CPU股票worker。
+- 仅当pilot只剩一股待算时，复用`PairBatchExecution(3)`及`parallel_batch_slot`借用两个空闲CPU槽。已核对调用方`formal_pair_reducers`、锁与线程实现以及`test_formal_pair_batch_execution.py`中完整BBO图、并列优先级、计数及异常收束测试；29股已保存阶段中配对派生各组合约78–248 worker阶段墙钟秒合计，前态仅约80–107秒，配对阶段是实际优化对象。任务私有锁为`/tmp/wenjie-szse-replay-pair-20261017.lock`，验收后清理；普通全量仍16个单CPU股票worker。
+
+## 冻结股票轴完整性
+
+- `reference_values`复用第一次读入的旧因子面板股票轴，新增显式`primary_universe`选项；默认调用保持原外连接轴。本任务不得把其他数据族的外连接新增股票当成深市原面板股票。
+- baseline覆盖旧因子主面板全部股票，复用已验收的2888股；存在原始引用缺口的302132也运行原回放基线核对，不能仅凭严格校验状态跳过基线。
+- 对主面板有记录而三表均无事件的股票，复用`FormalFactorEngine.empty_stock_day_result`、`compute_cancel_phase_directions_stock_day`的空生命周期和`aggregate_depth_match(project_depth_match_events(empty))`，不自行填写NaN。已核对三个入口的空输入分支、正式panel runner的空结果调用及相关测试定位。A/B/C在无事件输入中没有作用，四组合复用同一组实际空结果。
+- impact显式记录原始引用缺口股票和无事件股票，秩比较使用可核验的完整输入；输入缺口的股票不伪装成已修复。上述覆盖检查在既有面板与本次计算输出上完成，不新增取数或逐事件缓存。
