@@ -1,1 +1,2 @@
-* -text
+# 审计证据按原字节保存，Windows 日志的 CRLF 属于原始内容。
+* -text whitespace=cr-at-eol
