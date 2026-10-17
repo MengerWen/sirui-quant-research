@@ -166,3 +166,12 @@ def test_market_residual_uses_published_fill_price_and_keeps_source_conflicts_vi
     book,_=run(source)
     assert book.orders[10].price_i==100100
     assert book.counts['passive_price']==book.counts['passive_best']==1
+
+
+def test_unquoted_own_best_order_keeps_the_original_accelerator_zero_action_price():
+    source=frames([(1,10,'B',100,7.,'U','09:30:00')],
+        cancels=[(2,10,'B',100,'09:30:00')])
+    for fix in (False,True):
+        book,_=run(source,fix_a=fix,fix_c=fix)
+        assert book.orders[10].price_i==0
+        assert book.orders[10].remaining==0

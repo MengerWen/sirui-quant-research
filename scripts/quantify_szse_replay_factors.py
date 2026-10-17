@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 from contextlib import ExitStack
 from dataclasses import replace
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor,as_completed
 import gzip
 import json
 import multiprocessing
@@ -71,7 +71,11 @@ def worker(code):
         if accelerated is None:raise ValueError('pilot cannot certify the original accelerator')
         py=build_event_prestate(windows,accelerated=False,
             _replay_book=SZSEReplayBook(ReplayPlan.from_tables(*raw,day=DAY),fix_a=False,fix_c=False,validate=False))
-        pd.testing.assert_frame_equal(accelerated,py,check_exact=True)
+        try:
+            pd.testing.assert_frame_equal(accelerated,py,check_exact=True)
+        except AssertionError:
+            differences=[c for c in accelerated if not accelerated[c].equals(py[c])]
+            raise ValueError(f'original accelerator parity failed: code={code}, columns={differences}') from None
         parity=dict(passed=True,rows=len(py),identity=frame_exactness_identity(py))
         del py,accelerated
     begin=time.perf_counter()
@@ -164,9 +168,16 @@ def main():
         save_receipt(path,dict(records=rows,columns=COLUMNS))
         parts.append(dict(path=str(path),sha256=sha(path),stocks=len(rows)))
     if prior:publish(prior,0)
+    errors=[]
     with ProcessPoolExecutor(max_workers=16,mp_context=multiprocessing.get_context('fork')) as pool:
         batch=[]
-        for result in pool.map(worker,remaining,chunksize=1):
+        futures={pool.submit(worker,code):code for code in remaining}
+        for future in as_completed(futures):
+            try:result=future.result()
+            except Exception as error:
+                errors.append(dict(code=futures[future],error_type=type(error).__name__,error=str(error)[:1000]))
+                print(json.dumps(dict(stock_error=errors[-1])),flush=True)
+                continue
             records.append(result);batch.append(result)
             if len(batch)>=shard_size:publish(batch,len(parts));batch=[]
         if batch:publish(batch,len(parts))
@@ -175,12 +186,14 @@ def main():
               if r['baseline_comparison'] is not None and not r['baseline_comparison']['passed']]
     result=dict(schema='szse-replay-factor-impact-v1',date=DAY,mode=MODE,scope=a.scope,
         columns=COLUMNS,frozen_columns=FROZEN,stocks=len(records),parts=parts,
-        baseline_passed=not failures if MODE=='baseline' else None,baseline_failures=failures,
+        baseline_passed=not failures and not errors if MODE=='baseline' else None,baseline_failures=failures,
+        errors=errors,complete=not errors,
         identity=identity,code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
         compute_seconds=elapsed,worker_cpu_seconds=sum(r['cpu_seconds'] for r in records if r['code'] not in prior_codes),
         baseline_receipt=str(a.baseline) if a.baseline else None,new_queries=0)
     save_receipt(a.output,result)
     print(json.dumps(dict(stocks=len(records),baseline_passed=result['baseline_passed'],failures=len(failures),seconds=elapsed)),flush=True)
+    if errors:raise RuntimeError('stock computations failed; successful stock-day shards retained')
 
 
 if __name__=='__main__':main()

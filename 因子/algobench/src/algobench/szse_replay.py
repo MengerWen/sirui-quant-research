@@ -104,6 +104,8 @@ class SZSEReplayBook(OrderBook):
         deferred = continuous and ord_type == 'L' and self.fix_a and meta.initial_quantity > 0 and classification is not None
         super().apply_order(oid, side, price_i, qty, 'M' if deferred else ord_type)
         self.orders[oid].ord_type = ord_type
+        if ord_type == 'U' and own is None:
+            self.orders[oid].price_i = 0
         self._queue(oid)
         if continuous and (meta.initial_quantity > 0 or ord_type == 'M') and classification is not None:
             end = int(meta.initial_end_seq)
