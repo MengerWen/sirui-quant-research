@@ -16,6 +16,7 @@ import pandas as pd
 
 EXTRA = ('total_volume', 'num_trades', 'last_price', 'pre_close_price',
          'source_receive_time', 'capture_received_utc_us', 'raw_fields_json', 'decoded_json')
+RUN = Path('/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017')
 
 
 def main():
@@ -28,6 +29,10 @@ def main():
     directory = args.directory.resolve()
     if directory != Path('/tmp/wenjie-szse-chinext-diagnosis-20261017'):
         parser.error('快照只能暂存到本任务的 tmpfs 路径')
+    if (RUN/'snapshot-retirement.json').exists():
+        raise ValueError('快照暂存已退役；复核请读 public-evidence，重新取数需要新的明确授权')
+    if (RUN/'public-evidence/snapshot-receipt.json').exists():
+        raise ValueError('快照已获取；复用已签收材料，不自动重复查询')
     directory.mkdir(mode=0o700, exist_ok=True)
     marker = directory / 'query-started.json'
     if marker.exists():
