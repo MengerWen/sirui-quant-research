@@ -74,7 +74,7 @@ def window_summary(full):
     return dict(status='passed',date=DAY,variants=output,transitions=transitions)
 
 
-def missing_explanation(rank,full):
+def missing_explanation(rank,full,detail=None):
     token=rank['column'].partition('_')[0]
     changes=int(rank['original_missing_to_finite']+rank['finite_to_missing'])
     if not changes:
@@ -82,7 +82,14 @@ def missing_explanation(rank,full):
         if token=='f92':detail+='；保存v2的6股/方向丢值由成交腿M/0价格触发，已按实际T价格和方向修复'
         return dict(explained=True,text=detail,state_transition_support=0,pure_no_rest_support=0)
     if token=='f132':
-        return dict(explained=True,text='联合恢复覆盖joint_recovery/Nv跨过0.8；共享双方向门；样本000620的订单域与交集变化见sample诊断',state_transition_support=changes,pure_no_rest_support=None)
+        if detail is None:raise ValueError('f132需要被动覆盖门的单条件诊断')
+        before=detail['variants']['original']['purpose']
+        after=detail['variants']['v2']['purpose']
+        counter=detail['passive_coverage_counterfactual']
+        text=(f"joint_recovery/Nv跨过0.8，两方向共用门；000620原{before['joint_observed']}/{before['base_orders']}，"
+            f"新{after['joint_observed']}/{after['base_orders']}；保留新其他门但恢复旧被动可观测集合时为"
+            f"{counter['new_joint_with_original_passive']}/{counter['new_denominator']}。无A被动贡献已知为零的覆盖变化见f132-detail；不归为union新增。")
+        return dict(explained=True,text=text,state_transition_support=changes,pure_no_rest_support=None)
     states=[STATES[token]] if token in STATES else ['z10','z11','z12'] if token in ('f129','f130') else None
     if states is None:return dict(explained=False,text='需补充本列缺失路径证据',state_transition_support=0,pure_no_rest_support=None)
     supported,pure=0,0
@@ -134,6 +141,9 @@ def main():
     if (validation['status']!='passed' or validation['stocks']!=50
             or validation['unchanged_columns']!=268 or not validation['lightweight_repair_matches_complete_engine']):
         raise ValueError('窗口两列修复尚未通过50股完整引擎逐位核对')
+    sample_detail=read_receipt(args.output/'f132-detail.json.gz')
+    if sample_detail['status']!='passed' or sample_detail['stock_days']!=1 or sample_detail['records'][0]['code']!='000620':
+        raise ValueError('f132单条件诊断范围不同')
     ranks=pd.read_csv(args.ranks).set_index('column')
     v4=pd.read_csv(ROOT/'reports/2026-10/2026-10-16-sse-factor-decisions-v4.csv',keep_default_na=False)
     source_tables={name:pd.read_csv(ROOT/f'reports/2026-10/2026-10-17-sse-g1-overnight-evidence/attribution-{name}.csv') for name in ('g1','depth')}
@@ -144,7 +154,7 @@ def main():
             row.update(recommended_class='停用：沿用v4',rho_2026_06_30='',minimum_rho='',rho_2024_07_08='',rho_2025_06_30='')
             rows.append(row);continue
         rank=ranks.loc[row['column']].to_dict();rank['column']=row['column']
-        explanation=missing_explanation(rank,full)
+        explanation=missing_explanation(rank,full,sample_detail['records'][0])
         grade=recommendation(rank,explained=explanation['explained'])
         row.update(rho_2026_06_30=rank['rho'] if np.isfinite(rank['rho']) else None,
             rho_2024_07_08=None,rho_2025_06_30=None,minimum_rho=rank['rho'] if np.isfinite(rank['rho']) else None,
@@ -153,7 +163,7 @@ def main():
             current_affected_fraction=rank['affected_fraction'],current_relative_median=rank['median'],current_relative_p99=rank['p99'],
             current_missing_to_finite=rank['original_missing_to_finite'],current_finite_to_missing=rank['finite_to_missing'],
             recommended_class=grade,missing_changes_explained=explanation['explained'],missing_change_explanation=explanation['text'],
-            evidence_v5='2026-10-17-visible-g1-ranks-evidence/rank-correlations-final.csv;2026-10-17-visible-g1-ranks-evidence/missing-full.json.gz;2026-10-17-visible-g1-ranks-evidence/missing-sample.json.gz',
+            evidence_v5='2026-10-17-visible-g1-ranks-evidence/rank-correlations-final.csv;2026-10-17-visible-g1-ranks-evidence/missing-full.json.gz;2026-10-17-visible-g1-ranks-evidence/missing-sample.json.gz;2026-10-17-visible-g1-ranks-evidence/f132-detail.json.gz;2026-10-17-visible-g1-ranks-evidence/additional-days.json.gz',
             validation_v5='2026-10-17-visible-g1-ranks-evidence/window-repair-validation.json.gz；57成员/其余268列保持不变，两列与完整引擎一致；270列扰动通过',
             minimum_rho_scope='仅2026-06-30；另两日无认证三表，跳过',
             grading_policy='ρ>=.95且无未解释缺失变化；缺失变化>=当日股票数1%视为较大；n<100或常数截面交用户裁定')
