@@ -24,3 +24,12 @@ def test_probe_accepts_same_day_preopen_context_without_running_factors(monkeypa
     assert not result["phase_date_rejection_reproduced"]
     assert result["invalid_or_other_date_rows"] == 0
     assert all(row["dates"] == {"2026-01-16": 1} for row in result["tables"].values())
+
+
+@pytest.mark.parametrize("stamp,expected", [("2026-01-16 09:15:00", True), ("2026-01-15 09:15:00", False)])
+def test_full_phase_guard_replay_stops_before_factor_computation_and_restores_hook(stamp, expected):
+    from algobench import cancel_phase_panel as phase
+    original = phase.canonicalize_phase_events
+    events = pd.DataFrame(dict(code=["002400"], ts=pd.to_datetime([stamp])))
+    assert probe.phase_scope_check(events, day="2026-01-16", code="002400") is expected
+    assert phase.canonicalize_phase_events is original
