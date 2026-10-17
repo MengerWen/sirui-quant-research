@@ -49,12 +49,30 @@ def factor_records(receipt):
         yield from read(item['path'])['records']
 
 
+def resting_inventory(rows, plans):
+    """把订单账本余额分成公开存量和截止时尚未发布的余额。"""
+    checks=[]
+    for row in rows:
+        code=row['code']
+        if row['status']!='complete' or code not in plans:continue
+        cutoff=plans[code]['cutoff_unpublished_quantity']
+        original=row['validation']['original'];fixed=row['validation']['AC']
+        checks.append(dict(code=code,cutoff_unpublished_quantity=cutoff,
+            original_final_unrested_quantity=original['final_unrested_quantity'],
+            AC_final_unrested_quantity=fixed['final_unrested_quantity'],
+            AC_unexplained_unrested_quantity=fixed['final_unrested_quantity']-cutoff,
+            AC_ledger_conservation_violations=fixed['conservation_violations'],
+            AC_aggregate_balance_error=fixed['source_quantity']-fixed['traded_legs_quantity']
+                -fixed['cancelled_quantity']-fixed['final_resting_quantity']-cutoff))
+    return checks
+
+
 def export(root,output):
     output.mkdir(parents=True,exist_ok=True)
     stages=('continuity-pilot','continuity-full','validation-pilot','validation-full',
             'baseline-pilot-r02','baseline-full','impact-pilot','impact-full','factor-comparison')
-    guards=(*stages,'regression','regression-r02','reuse-tests')
-    inputs={};resources={};factor_stats={}
+    guards=(*stages,'regression','regression-r02','reuse-tests','evidence-tests')
+    inputs={};resources={};factor_stats={};validation_rows=[];plans={}
     for name in stages:
         path=root/(name+'.json.gz')
         if not path.exists():continue
@@ -77,8 +95,10 @@ def export(root,output):
                 replay_plan_checks={k:sum(r.get('replay_plan_checks',{}).get(k,0) for r in rows)
                     for k in ('resting_market_price_inference_mismatches','terminal_incomplete','cutoff_unpublished_quantity')})
             summary['stock_day_statistics']=stats;factor_stats[name]=stats
+            if name=='impact-full':plans={r['code']:r['replay_plan_checks'] for r in rows}
         write_json(output/(name+'-summary.json'),summary)
         if name=='validation-full':
+            validation_rows=value['records']
             stocks=[]
             for r in value['records']:
                 row=dict(code=r['code'],status=r['status'],source_events=r['source_events'],
@@ -123,6 +143,13 @@ def export(root,output):
                 d['needs_recompute']=bool(reasons)
             write_csv(output/'factor-comparisons.csv.gz',rows)
             write_csv(output/'factor-recompute-decisions.csv.gz',list(decisions.values()))
+    inventory_checks=resting_inventory(validation_rows,plans)
+    if inventory_checks:
+        write_csv(output/'stock-day-resting-inventory.csv.gz',inventory_checks)
+        write_json(output/'resting-inventory-summary.json',dict(stocks=len(inventory_checks),
+            totals={key:sum(r[key] for r in inventory_checks) for key in inventory_checks[0] if key!='code'},
+            stocks_with_unexplained_inventory=sum(r['AC_unexplained_unrested_quantity']!=0 for r in inventory_checks),
+            stocks_with_aggregate_balance_error=sum(r['AC_aggregate_balance_error']!=0 for r in inventory_checks)))
     for name in guards:
         pointer=root/(name+'.guard.json')
         if not pointer.exists():continue
