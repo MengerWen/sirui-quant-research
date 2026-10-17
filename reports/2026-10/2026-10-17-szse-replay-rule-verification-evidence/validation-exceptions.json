@@ -1,0 +1,20 @@
+[
+  {
+    "code": "302132",
+    "counts": {
+      "A": {
+        "crossed_after_closed_event": 1,
+        "unknown_trade_reference": 4
+      },
+      "AC": {
+        "crossed_after_closed_event": 1,
+        "unknown_trade_reference": 4
+      },
+      "original": {
+        "crossed_after_closed_event": 1,
+        "unknown_trade_reference": 4
+      }
+    },
+    "status": "known_reference_gap"
+  }
+]

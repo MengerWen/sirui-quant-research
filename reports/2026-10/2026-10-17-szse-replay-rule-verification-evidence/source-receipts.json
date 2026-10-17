@@ -1,0 +1,58 @@
+{
+  "B-canary": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/B-canary.json.gz",
+    "sha256": "cac6937e8d8652087de01a60d37831f3fd1c9d64fd6e298d7fd581156ca08626"
+  },
+  "baseline-full": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/baseline-full.json.gz",
+    "sha256": "f9d8d27a5013e29133d344482d3dec97da9a3b3e15921372c3a6d59210492ebe"
+  },
+  "baseline-full-r02": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/baseline-full-r02.json.gz",
+    "sha256": "6d3fa4f091dfdea040a025137f75c8119e13fce9112035d7836d4610e03c065c"
+  },
+  "baseline-pilot-r02": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/baseline-pilot-r02.json.gz",
+    "sha256": "3d42b3f37e1d941242a470ae550f368681cc884ef3752ca5569463d45b98dc73"
+  },
+  "continuity-full": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/continuity-full.json.gz",
+    "sha256": "7998698285c509725e39275fb541b80a7e5d8a29afde943e72d8665bb73bf422"
+  },
+  "continuity-pilot": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/continuity-pilot.json.gz",
+    "sha256": "d781d74c9a58c5f21aeb4bf903e4dd3ea8d307484ce2c602210ded9e519ccd99"
+  },
+  "factor-comparison": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/factor-comparison.json.gz",
+    "sha256": "3097f3657f4b540a2037ba17896f7e85a483dd7d6909590955aef222d10458e0"
+  },
+  "impact-full": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/impact-full.json.gz",
+    "sha256": "58a57526cca348e826ac3df0cabce3c9ffa8fd28b8a3bc0d49d277b90d376bf7"
+  },
+  "impact-full-r02": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/impact-full-r02.json.gz",
+    "sha256": "a9b0a0a5b8f81a64ead22646fe1d6aff5742c9b0f36c675283b1c0e222aa5332"
+  },
+  "impact-pilot": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/impact-pilot.json.gz",
+    "sha256": "7c27f65b79f3ff239c3e96474a7630f7746cc0392d30cc7ccb3685716c69e81f"
+  },
+  "impact-pilot-r02": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/impact-pilot-r02.json.gz",
+    "sha256": "0bee6f63cae96ddab1e0a26a4bbdcc6ab677717d36886759eae155bc79998060"
+  },
+  "impact-pilot-r03": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/impact-pilot-r03.json.gz",
+    "sha256": "13df9685f4af437688a52b42eafedf56aa406db0dea3a4706a841040290acbe8"
+  },
+  "validation-full": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/validation-full.json.gz",
+    "sha256": "310e30f49cfbc52fb3d37c3c09f08d36894d3036a344d392adc00e60d73435d6"
+  },
+  "validation-pilot": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/validation-pilot.json.gz",
+    "sha256": "c0e5e61551fa1a03b231a906ec8f8bc155ad7ae134f5f2443819878e65328799"
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "active_orders": 404405,
+  "activity_sample": [
+    "300462",
+    "300555",
+    "002694",
+    "000004",
+    "300205",
+    "002306",
+    "002168",
+    "000698",
+    "300211",
+    "002586",
+    "300967",
+    "000639",
+    "002380",
+    "002029",
+    "300471",
+    "002004",
+    "301061",
+    "002105",
+    "300238",
+    "300030",
+    "002549",
+    "000988",
+    "001399",
+    "000100",
+    "002185",
+    "002354",
+    "002202",
+    "002407",
+    "000021",
+    "000725"
+  ],
+  "available_stocks": 2889,
+  "calibration": [
+    {
+      "average_worker_cores": 2.039180196605885,
+      "cpu_seconds": 2.711922124,
+      "identity_sha256": "6aa98e0a10c0f63c255a7750d93c1fb908ab92c7a9b4d4ff2be127153673e878",
+      "stocks": 30,
+      "throughput": 22.557950819009783,
+      "wall_seconds": 1.329908032901585,
+      "workers": 4
+    },
+    {
+      "average_worker_cores": 1.8666540841949948,
+      "cpu_seconds": 2.58290948,
+      "identity_sha256": "6aa98e0a10c0f63c255a7750d93c1fb908ab92c7a9b4d4ff2be127153673e878",
+      "stocks": 30,
+      "throughput": 21.680830458622903,
+      "wall_seconds": 1.3837108341977,
+      "workers": 8
+    },
+    {
+      "average_worker_cores": 1.705898090219843,
+      "cpu_seconds": 2.755992,
+      "identity_sha256": "6aa98e0a10c0f63c255a7750d93c1fb908ab92c7a9b4d4ff2be127153673e878",
+      "stocks": 30,
+      "throughput": 18.569336451845757,
+      "wall_seconds": 1.6155666131526232,
+      "workers": 16
+    }
+  ],
+  "code_revision": "564740dfd5d1906dc7593fa412c6db150df074ac",
+  "date": "2026-06-30",
+  "extrapolated_full_compute_seconds": 155.57906484659762,
+  "gate": "passed",
+  "groups": [
+    {
+      "active_orders": 371028,
+      "first_adjacent": 371028,
+      "internally_adjacent": 371028,
+      "invalid_blocks": 0,
+      "ord_type": "L",
+      "same_time": 371028,
+      "sweep": "single",
+      "trade_messages": 608654,
+      "valid_blocks": 371028
+    },
+    {
+      "active_orders": 29745,
+      "first_adjacent": 29745,
+      "internally_adjacent": 29745,
+      "invalid_blocks": 0,
+      "ord_type": "L",
+      "same_time": 29745,
+      "sweep": "multiple",
+      "trade_messages": 194677,
+      "valid_blocks": 29745
+    },
+    {
+      "active_orders": 203,
+      "first_adjacent": 203,
+      "internally_adjacent": 203,
+      "invalid_blocks": 0,
+      "ord_type": "M",
+      "same_time": 203,
+      "sweep": "multiple",
+      "trade_messages": 1420,
+      "valid_blocks": 203
+    },
+    {
+      "active_orders": 3429,
+      "first_adjacent": 3429,
+      "internally_adjacent": 3429,
+      "invalid_blocks": 0,
+      "ord_type": "M",
+      "same_time": 3429,
+      "sweep": "single",
+      "trade_messages": 5492,
+      "valid_blocks": 3429
+    }
+  ],
+  "invalid_blocks": 0,
+  "invalid_share": 0.0,
+  "mode": "pilot",
+  "new_queries": 0,
+  "performance": {
+    "average_worker_cores": 1.705898090219843,
+    "cpu_seconds": 2.755992,
+    "identity_sha256": "6aa98e0a10c0f63c255a7750d93c1fb908ab92c7a9b4d4ff2be127153673e878",
+    "stocks": 30,
+    "throughput": 18.569336451845757,
+    "wall_seconds": 1.6155666131526232,
+    "workers": 16
+  },
+  "persisted_detail_rows": 0,
+  "read_seconds": 67.85662779211998,
+  "schema": "szse-initial-block-rule-audit-v1",
+  "sources": {
+    "cancel": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-complete.json",
+      "sha256": "e82df34be70beab98573576957aa3726e609d6bfba1a850c1f9126393d234dce"
+    },
+    "order": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-complete.json",
+      "sha256": "acafb2038af4eb71b79c211d7530953d8803def41a6891fca1abf75b717365f1"
+    },
+    "trade": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-complete.json",
+      "sha256": "f42a99e3fe5f4a6825160e01efa07e262ea561f3754a8d757ab19fd4c2acf3a6"
+    }
+  },
+  "stocks": 30,
+  "stop_threshold": 0.001,
+  "unknown_trade_references": 0,
+  "wall_seconds": 72.19569579232484
+}

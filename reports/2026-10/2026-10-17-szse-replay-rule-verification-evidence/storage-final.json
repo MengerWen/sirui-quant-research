@@ -1,0 +1,704 @@
+{
+  "measured_at": "2026-10-17T08:20:37.821914+00:00",
+  "root": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017",
+  "scope": "指定任务结果前缀；不包含原始缓存、冻结面板、共享运行时及当前storage-final.json自身",
+  "files": [
+    {
+      "path": "B-canary-part-000.json.gz",
+      "bytes": 6692
+    },
+    {
+      "path": "B-canary.guard.json",
+      "bytes": 160
+    },
+    {
+      "path": "B-canary.json.gz",
+      "bytes": 4222
+    },
+    {
+      "path": "B-canary.log",
+      "bytes": 256
+    },
+    {
+      "path": "baseline-full-part-000.json.gz",
+      "bytes": 94053
+    },
+    {
+      "path": "baseline-full-part-001.json.gz",
+      "bytes": 393133
+    },
+    {
+      "path": "baseline-full-part-002.json.gz",
+      "bytes": 393709
+    },
+    {
+      "path": "baseline-full-part-003.json.gz",
+      "bytes": 391380
+    },
+    {
+      "path": "baseline-full-part-004.json.gz",
+      "bytes": 396899
+    },
+    {
+      "path": "baseline-full-part-005.json.gz",
+      "bytes": 396942
+    },
+    {
+      "path": "baseline-full-part-006.json.gz",
+      "bytes": 393694
+    },
+    {
+      "path": "baseline-full-part-007.json.gz",
+      "bytes": 396164
+    },
+    {
+      "path": "baseline-full-part-008.json.gz",
+      "bytes": 395543
+    },
+    {
+      "path": "baseline-full-part-009.json.gz",
+      "bytes": 394283
+    },
+    {
+      "path": "baseline-full-part-010.json.gz",
+      "bytes": 393016
+    },
+    {
+      "path": "baseline-full-part-011.json.gz",
+      "bytes": 393389
+    },
+    {
+      "path": "baseline-full-part-012.json.gz",
+      "bytes": 396273
+    },
+    {
+      "path": "baseline-full-part-013.json.gz",
+      "bytes": 396771
+    },
+    {
+      "path": "baseline-full-part-014.json.gz",
+      "bytes": 394899
+    },
+    {
+      "path": "baseline-full-part-015.json.gz",
+      "bytes": 398267
+    },
+    {
+      "path": "baseline-full-part-016.json.gz",
+      "bytes": 398556
+    },
+    {
+      "path": "baseline-full-part-017.json.gz",
+      "bytes": 399067
+    },
+    {
+      "path": "baseline-full-part-018.json.gz",
+      "bytes": 398834
+    },
+    {
+      "path": "baseline-full-part-019.json.gz",
+      "bytes": 398398
+    },
+    {
+      "path": "baseline-full-part-020.json.gz",
+      "bytes": 398319
+    },
+    {
+      "path": "baseline-full-part-021.json.gz",
+      "bytes": 398953
+    },
+    {
+      "path": "baseline-full-part-022.json.gz",
+      "bytes": 398377
+    },
+    {
+      "path": "baseline-full-part-023.json.gz",
+      "bytes": 134123
+    },
+    {
+      "path": "baseline-full-r02-part-024.json.gz",
+      "bytes": 3490
+    },
+    {
+      "path": "baseline-full-r02.guard.json",
+      "bytes": 169
+    },
+    {
+      "path": "baseline-full-r02.json.gz",
+      "bytes": 5488
+    },
+    {
+      "path": "baseline-full-r02.log",
+      "bytes": 278
+    },
+    {
+      "path": "baseline-full.guard.json",
+      "bytes": 165
+    },
+    {
+      "path": "baseline-full.json.gz",
+      "bytes": 5250
+    },
+    {
+      "path": "baseline-full.log",
+      "bytes": 208739
+    },
+    {
+      "path": "baseline-pilot-r02-part-000.json.gz",
+      "bytes": 94053
+    },
+    {
+      "path": "baseline-pilot-r02.guard.json",
+      "bytes": 170
+    },
+    {
+      "path": "baseline-pilot-r02.json.gz",
+      "bytes": 4112
+    },
+    {
+      "path": "baseline-pilot-r02.log",
+      "bytes": 2382
+    },
+    {
+      "path": "baseline-pilot.guard.json",
+      "bytes": 166
+    },
+    {
+      "path": "baseline-pilot.log",
+      "bytes": 9658
+    },
+    {
+      "path": "checkpoint-reader-verification.json",
+      "bytes": 1032
+    },
+    {
+      "path": "checkpoint-retirement.guard.json",
+      "bytes": 173
+    },
+    {
+      "path": "checkpoint-retirement.json",
+      "bytes": 24766
+    },
+    {
+      "path": "checkpoint-retirement.log",
+      "bytes": 377
+    },
+    {
+      "path": "continuity-full.guard.json",
+      "bytes": 167
+    },
+    {
+      "path": "continuity-full.json.gz",
+      "bytes": 248819
+    },
+    {
+      "path": "continuity-full.log",
+      "bytes": 1472
+    },
+    {
+      "path": "continuity-pilot.guard.json",
+      "bytes": 168
+    },
+    {
+      "path": "continuity-pilot.json.gz",
+      "bytes": 4234
+    },
+    {
+      "path": "continuity-pilot.log",
+      "bytes": 2257
+    },
+    {
+      "path": "coverage-tests.guard.json",
+      "bytes": 166
+    },
+    {
+      "path": "coverage-tests.log",
+      "bytes": 213
+    },
+    {
+      "path": "evidence-tests.guard.json",
+      "bytes": 166
+    },
+    {
+      "path": "evidence-tests.log",
+      "bytes": 212
+    },
+    {
+      "path": "factor-comparison.csv",
+      "bytes": 3588151
+    },
+    {
+      "path": "factor-comparison.guard.json",
+      "bytes": 169
+    },
+    {
+      "path": "factor-comparison.json.gz",
+      "bytes": 181267
+    },
+    {
+      "path": "factor-comparison.log",
+      "bytes": 3386
+    },
+    {
+      "path": "hot-cleanup.json",
+      "bytes": 100564
+    },
+    {
+      "path": "impact-full-part-002.json.gz",
+      "bytes": 833696
+    },
+    {
+      "path": "impact-full-part-003.json.gz",
+      "bytes": 836105
+    },
+    {
+      "path": "impact-full-part-004.json.gz",
+      "bytes": 849284
+    },
+    {
+      "path": "impact-full-part-005.json.gz",
+      "bytes": 850583
+    },
+    {
+      "path": "impact-full-part-006.json.gz",
+      "bytes": 863926
+    },
+    {
+      "path": "impact-full-part-007.json.gz",
+      "bytes": 865295
+    },
+    {
+      "path": "impact-full-part-008.json.gz",
+      "bytes": 860447
+    },
+    {
+      "path": "impact-full-part-009.json.gz",
+      "bytes": 868610
+    },
+    {
+      "path": "impact-full-part-010.json.gz",
+      "bytes": 877817
+    },
+    {
+      "path": "impact-full-part-011.json.gz",
+      "bytes": 837673
+    },
+    {
+      "path": "impact-full-part-012.json.gz",
+      "bytes": 854977
+    },
+    {
+      "path": "impact-full-part-013.json.gz",
+      "bytes": 868319
+    },
+    {
+      "path": "impact-full-part-014.json.gz",
+      "bytes": 859311
+    },
+    {
+      "path": "impact-full-part-015.json.gz",
+      "bytes": 866202
+    },
+    {
+      "path": "impact-full-part-016.json.gz",
+      "bytes": 888267
+    },
+    {
+      "path": "impact-full-part-017.json.gz",
+      "bytes": 883503
+    },
+    {
+      "path": "impact-full-part-018.json.gz",
+      "bytes": 887371
+    },
+    {
+      "path": "impact-full-part-019.json.gz",
+      "bytes": 870249
+    },
+    {
+      "path": "impact-full-part-020.json.gz",
+      "bytes": 845094
+    },
+    {
+      "path": "impact-full-part-021.json.gz",
+      "bytes": 843109
+    },
+    {
+      "path": "impact-full-part-022.json.gz",
+      "bytes": 865670
+    },
+    {
+      "path": "impact-full-part-023.json.gz",
+      "bytes": 879519
+    },
+    {
+      "path": "impact-full-part-024.json.gz",
+      "bytes": 330930
+    },
+    {
+      "path": "impact-full-r02-part-000.json.gz",
+      "bytes": 200537
+    },
+    {
+      "path": "impact-full-r02-part-001.json.gz",
+      "bytes": 856369
+    },
+    {
+      "path": "impact-full-r02-part-002.json.gz",
+      "bytes": 858844
+    },
+    {
+      "path": "impact-full-r02-part-003.json.gz",
+      "bytes": 872030
+    },
+    {
+      "path": "impact-full-r02-part-004.json.gz",
+      "bytes": 874025
+    },
+    {
+      "path": "impact-full-r02-part-005.json.gz",
+      "bytes": 887007
+    },
+    {
+      "path": "impact-full-r02-part-006.json.gz",
+      "bytes": 887994
+    },
+    {
+      "path": "impact-full-r02-part-007.json.gz",
+      "bytes": 884340
+    },
+    {
+      "path": "impact-full-r02-part-008.json.gz",
+      "bytes": 891883
+    },
+    {
+      "path": "impact-full-r02-part-009.json.gz",
+      "bytes": 898213
+    },
+    {
+      "path": "impact-full-r02-part-010.json.gz",
+      "bytes": 865540
+    },
+    {
+      "path": "impact-full-r02-part-011.json.gz",
+      "bytes": 875327
+    },
+    {
+      "path": "impact-full-r02-part-012.json.gz",
+      "bytes": 891163
+    },
+    {
+      "path": "impact-full-r02-part-013.json.gz",
+      "bytes": 882348
+    },
+    {
+      "path": "impact-full-r02-part-014.json.gz",
+      "bytes": 889396
+    },
+    {
+      "path": "impact-full-r02-part-015.json.gz",
+      "bytes": 911249
+    },
+    {
+      "path": "impact-full-r02-part-016.json.gz",
+      "bytes": 906875
+    },
+    {
+      "path": "impact-full-r02-part-017.json.gz",
+      "bytes": 910907
+    },
+    {
+      "path": "impact-full-r02-part-018.json.gz",
+      "bytes": 894102
+    },
+    {
+      "path": "impact-full-r02-part-019.json.gz",
+      "bytes": 867885
+    },
+    {
+      "path": "impact-full-r02-part-020.json.gz",
+      "bytes": 866282
+    },
+    {
+      "path": "impact-full-r02-part-021.json.gz",
+      "bytes": 888656
+    },
+    {
+      "path": "impact-full-r02-part-022.json.gz",
+      "bytes": 903391
+    },
+    {
+      "path": "impact-full-r02-part-023.json.gz",
+      "bytes": 339918
+    },
+    {
+      "path": "impact-full-r02.guard.json",
+      "bytes": 167
+    },
+    {
+      "path": "impact-full-r02.json.gz",
+      "bytes": 5552
+    },
+    {
+      "path": "impact-full-r02.log",
+      "bytes": 851
+    },
+    {
+      "path": "impact-full-r03-guard.out",
+      "bytes": 167
+    },
+    {
+      "path": "impact-full-r03.log",
+      "bytes": 382070
+    },
+    {
+      "path": "impact-full.guard.json",
+      "bytes": 163
+    },
+    {
+      "path": "impact-full.json.gz",
+      "bytes": 5579
+    },
+    {
+      "path": "impact-full.log",
+      "bytes": 761318
+    },
+    {
+      "path": "impact-pilot-part-000.json.gz",
+      "bytes": 185981
+    },
+    {
+      "path": "impact-pilot-r02-part-000.json.gz",
+      "bytes": 185895
+    },
+    {
+      "path": "impact-pilot-r02-part-001.json.gz",
+      "bytes": 12257
+    },
+    {
+      "path": "impact-pilot-r02.guard.json",
+      "bytes": 168
+    },
+    {
+      "path": "impact-pilot-r02.json.gz",
+      "bytes": 4311
+    },
+    {
+      "path": "impact-pilot-r02.log",
+      "bytes": 401
+    },
+    {
+      "path": "impact-pilot-r03-part-000.json.gz",
+      "bytes": 200132
+    },
+    {
+      "path": "impact-pilot-r03.guard.json",
+      "bytes": 168
+    },
+    {
+      "path": "impact-pilot-r03.json.gz",
+      "bytes": 4391
+    },
+    {
+      "path": "impact-pilot-r03.log",
+      "bytes": 4352
+    },
+    {
+      "path": "impact-pilot.guard.json",
+      "bytes": 164
+    },
+    {
+      "path": "impact-pilot.json.gz",
+      "bytes": 4299
+    },
+    {
+      "path": "impact-pilot.log",
+      "bytes": 8889
+    },
+    {
+      "path": "public-evidence.guard.json",
+      "bytes": 167
+    },
+    {
+      "path": "public-evidence.log",
+      "bytes": 252
+    },
+    {
+      "path": "regression-r02.guard.json",
+      "bytes": 166
+    },
+    {
+      "path": "regression-r02.log",
+      "bytes": 943
+    },
+    {
+      "path": "regression.guard.json",
+      "bytes": 162
+    },
+    {
+      "path": "regression.log",
+      "bytes": 940
+    },
+    {
+      "path": "resume-tests.guard.json",
+      "bytes": 164
+    },
+    {
+      "path": "resume-tests.log",
+      "bytes": 211
+    },
+    {
+      "path": "retirement-tests.guard.json",
+      "bytes": 168
+    },
+    {
+      "path": "retirement-tests.log",
+      "bytes": 946
+    },
+    {
+      "path": "reuse-tests.guard.json",
+      "bytes": 163
+    },
+    {
+      "path": "reuse-tests.log",
+      "bytes": 210
+    },
+    {
+      "path": "temporal-tests.guard.json",
+      "bytes": 166
+    },
+    {
+      "path": "temporal-tests.log",
+      "bytes": 945
+    },
+    {
+      "path": "validation-full.guard.json",
+      "bytes": 167
+    },
+    {
+      "path": "validation-full.json.gz",
+      "bytes": 407806
+    },
+    {
+      "path": "validation-full.log",
+      "bytes": 1913
+    },
+    {
+      "path": "validation-pilot.guard.json",
+      "bytes": 168
+    },
+    {
+      "path": "validation-pilot.json.gz",
+      "bytes": 5648
+    },
+    {
+      "path": "validation-pilot.log",
+      "bytes": 1820
+    },
+    {
+      "path": "public-evidence/B-canary-summary.json",
+      "bytes": 59607
+    },
+    {
+      "path": "public-evidence/baseline-full-r02-summary.json",
+      "bytes": 65681
+    },
+    {
+      "path": "public-evidence/baseline-full-summary.json",
+      "bytes": 64972
+    },
+    {
+      "path": "public-evidence/baseline-pilot-r02-summary.json",
+      "bytes": 59425
+    },
+    {
+      "path": "public-evidence/continuity-full-summary.json",
+      "bytes": 3118
+    },
+    {
+      "path": "public-evidence/continuity-pilot-summary.json",
+      "bytes": 4013
+    },
+    {
+      "path": "public-evidence/factor-comparison-summary.json",
+      "bytes": 5134
+    },
+    {
+      "path": "public-evidence/factor-comparisons.csv.gz",
+      "bytes": 164211
+    },
+    {
+      "path": "public-evidence/factor-recompute-decisions.csv.gz",
+      "bytes": 52615
+    },
+    {
+      "path": "public-evidence/factor-stage-statistics.json",
+      "bytes": 41905
+    },
+    {
+      "path": "public-evidence/impact-full-r02-summary.json",
+      "bytes": 70107
+    },
+    {
+      "path": "public-evidence/impact-full-summary.json",
+      "bytes": 70137
+    },
+    {
+      "path": "public-evidence/impact-pilot-r02-summary.json",
+      "bytes": 64320
+    },
+    {
+      "path": "public-evidence/impact-pilot-r03-summary.json",
+      "bytes": 64500
+    },
+    {
+      "path": "public-evidence/impact-pilot-summary.json",
+      "bytes": 64151
+    },
+    {
+      "path": "public-evidence/inventory.json",
+      "bytes": 3785
+    },
+    {
+      "path": "public-evidence/resources.json",
+      "bytes": 66850
+    },
+    {
+      "path": "public-evidence/resting-inventory-summary.json",
+      "bytes": 382
+    },
+    {
+      "path": "public-evidence/source-receipts.json",
+      "bytes": 3129
+    },
+    {
+      "path": "public-evidence/stock-day-replay-audit.csv.gz",
+      "bytes": 162028
+    },
+    {
+      "path": "public-evidence/stock-day-resting-inventory.csv.gz",
+      "bytes": 7633
+    },
+    {
+      "path": "public-evidence/validation-exceptions.json",
+      "bytes": 400
+    },
+    {
+      "path": "public-evidence/validation-full-summary.json",
+      "bytes": 9897
+    },
+    {
+      "path": "public-evidence/validation-pilot-summary.json",
+      "bytes": 3078
+    }
+  ],
+  "total_logical_bytes": 56037967,
+  "s3_budget_bytes": 67108864,
+  "publication_peak_budget_bytes": 134217728,
+  "checkpoint_removed_logical_bytes": 351786,
+  "hot_tmpfs_removed_logical_bytes": 7713895,
+  "physical_s3_bucket_release": "未测量",
+  "personal_quota": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 7761516  10000000 10000000          113326       0       0        \nquota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n",
+  "shared_runtime_preserved": "/tmp/wenjie-sse-sequence-audit-deps",
+  "review_date": "2026-10-24"
+}

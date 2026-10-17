@@ -1,0 +1,38 @@
+{
+  "git_revision": "a165832f31e47bd6922366758f7090b3d3ad9bc3",
+  "exit_code": 0,
+  "killed_by_guard": false,
+  "resource_usage": {
+    "average_effective_cores": 0.07628003167336542,
+    "cpu_system_seconds": 0.143143,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 1.982077,
+    "cpu_user_seconds": 1.838933,
+    "io_read_bytes": 794624,
+    "io_read_operations": 1975,
+    "io_write_bytes": 106942,
+    "io_write_operations": 9,
+    "memory_current_end_bytes": 50925568,
+    "memory_peak_bytes": 455356416,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 25.98421836644411
+  },
+  "business_command_timing": {
+    "active_wall_seconds": 24.241384230554104,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "/usr/bin/python3.14",
+      "-S",
+      "scripts/retire_szse_replay_checkpoints.py",
+      "--expected-stocks",
+      "2894"
+    ],
+    "end_epoch": 1792225046.7058988,
+    "exit_code": 0,
+    "raw_wall_seconds": 24.241342779248953,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1792225022.4645545
+  },
+  "source_path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/szse-replay-checkpoint-retirement_20261017T081700Z_7ef2f72ed91d4f94953df1cd574578db.json",
+  "source_sha256": "7e1441418bfe61cd2c938bfe10ae37a7b83b69832d9e3c2d7d04c8fe35993e0d"
+}

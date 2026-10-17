@@ -1,0 +1,24 @@
+{
+  "checked_at": "2026-10-17T08:20:13.862609+00:00",
+  "code_revision": "a165832f31e47bd6922366758f7090b3d3ad9bc3",
+  "command": [
+    "/usr/bin/python3.14",
+    "-S",
+    "scripts/quantify_szse_replay_factors.py",
+    "--mode",
+    "impact",
+    "--scope",
+    "pilot",
+    "--checkpoint",
+    "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/B-canary-checkpoints/000725.json.gz",
+    "--validation",
+    "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/retired-reader-should-not-be-read.json",
+    "--output",
+    "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/retired-reader-should-not-be-created.json.gz"
+  ],
+  "exit_code": 1,
+  "expected_retirement_error": "ValueError: 检查点已退役；请使用当前正式股票日收据：/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/impact-full-r02.json.gz",
+  "validation_read_not_reached": true,
+  "output_not_created": true,
+  "retained_hashes_unchanged": true
+}

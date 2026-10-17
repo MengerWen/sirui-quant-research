@@ -1,0 +1,2338 @@
+{
+  "schema": "szse-replay-hot-cleanup-v1",
+  "prepared_at": "2026-10-17T08:19:15.208936+00:00",
+  "files": [
+    {
+      "path": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_parallel_source_error_joi1/pair.lock",
+      "root": "/tmp/wenjie-szse-replay-coverage-tests-20261017",
+      "bytes": 0,
+      "mtime_ns": 1792220302609850815,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_parallel_source_error_joi0/pair.lock",
+      "root": "/tmp/wenjie-szse-replay-coverage-tests-20261017",
+      "bytes": 0,
+      "mtime_ns": 1792220302572849568,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_parallel_pair_sources_kee0/parallel.lock",
+      "root": "/tmp/wenjie-szse-replay-coverage-tests-20261017",
+      "bytes": 0,
+      "mtime_ns": 1792220302476846333,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_extra_pair_cpu_slot_is_no0/pair.lock",
+      "root": "/tmp/wenjie-szse-replay-coverage-tests-20261017",
+      "bytes": 0,
+      "mtime_ns": 1792220302368842694,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_evidence_export_is_readba0/public/inventory.json",
+      "root": "/tmp/wenjie-szse-replay-coverage-tests-20261017",
+      "bytes": 657,
+      "mtime_ns": 1792220302368251449,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "9c970b6ccbc30faf9ac397426774f9caea6258fcabf140de1e77f949b7705016"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_evidence_export_is_readba0/public/factor-stage-statistics.json",
+      "root": "/tmp/wenjie-szse-replay-coverage-tests-20261017",
+      "bytes": 3,
+      "mtime_ns": 1792220302368160967,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_evidence_export_is_readba0/public/source-receipts.json",
+      "root": "/tmp/wenjie-szse-replay-coverage-tests-20261017",
+      "bytes": 238,
+      "mtime_ns": 1792220302368149857,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "872bd9ab4dfd4514e2575b100284014bb0e2cabc2e633c857f7519b90c6a471f"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_evidence_export_is_readba0/public/resources.json",
+      "root": "/tmp/wenjie-szse-replay-coverage-tests-20261017",
+      "bytes": 3,
+      "mtime_ns": 1792220302368135927,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_evidence_export_is_readba0/public/continuity-full-summary.json",
+      "root": "/tmp/wenjie-szse-replay-coverage-tests-20261017",
+      "bytes": 92,
+      "mtime_ns": 1792220302368018084,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_evidence_export_is_readba0/source/continuity-full.json.gz",
+      "root": "/tmp/wenjie-szse-replay-coverage-tests-20261017",
+      "bytes": 139,
+      "mtime_ns": 1792220302367342577,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "d970be9cd7e4cbdb59b7dbb56b8b397275110f7c4dfbaf3756db0b4240519def"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_primary_reference_axis_ex0/orig-2026-06-30/result.json",
+      "root": "/tmp/wenjie-szse-replay-coverage-tests-20261017",
+      "bytes": 70,
+      "mtime_ns": 1792220302300648935,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "8f8ebc4aa3812a26e67ea5169e24c921d7f9ee5b896d7fe8976f37eb8b43d8f2"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-evidence-pytest-cache-20261017/CACHEDIR.TAG",
+      "root": "/tmp/wenjie-szse-replay-evidence-pytest-cache-20261017",
+      "bytes": 191,
+      "mtime_ns": 1792216276166910589,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "37dc88ef9a0abeddbe81053a6dd8fdfb13afb613045ea1eb4a5c815a74a3bde4"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-evidence-pytest-cache-20261017/.gitignore",
+      "root": "/tmp/wenjie-szse-replay-evidence-pytest-cache-20261017",
+      "bytes": 37,
+      "mtime_ns": 1792216276166901039,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "3ed731b65d06150c138e2dadb0be0697550888a6b47eb8c45ecc9adba8b8e9bd"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-evidence-pytest-cache-20261017/README.md",
+      "root": "/tmp/wenjie-szse-replay-evidence-pytest-cache-20261017",
+      "bytes": 302,
+      "mtime_ns": 1792216276166886209,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "73fd6fccdd802c419a6b2d983d6c3173b7da97558ac4b589edec2dfe443db9ad"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-evidence-pytest-cache-20261017/v/cache/nodeids",
+      "root": "/tmp/wenjie-szse-replay-evidence-pytest-cache-20261017",
+      "bytes": 235,
+      "mtime_ns": 1792216276166980831,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "ff3ee65943a23227f2743b443abde6182112810c840b979f671c05e69b3a3844"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-evidence-tests-20261017/test_evidence_export_is_readba0/public/inventory.json",
+      "root": "/tmp/wenjie-szse-replay-evidence-tests-20261017",
+      "bytes": 657,
+      "mtime_ns": 1792216276166367896,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "3425003a0782f70a6a8740b2ec39b01e86b4ea0cdd81b70f18fe25c5ddd57306"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-evidence-tests-20261017/test_evidence_export_is_readba0/public/factor-stage-statistics.json",
+      "root": "/tmp/wenjie-szse-replay-evidence-tests-20261017",
+      "bytes": 3,
+      "mtime_ns": 1792216276166272314,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-evidence-tests-20261017/test_evidence_export_is_readba0/public/source-receipts.json",
+      "root": "/tmp/wenjie-szse-replay-evidence-tests-20261017",
+      "bytes": 238,
+      "mtime_ns": 1792216276166261004,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "b1c21ff2791947e8d2ebe13e53ebfae4fe5d8bb6fb8a73f4d2611c3cb3d0d01a"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-evidence-tests-20261017/test_evidence_export_is_readba0/public/resources.json",
+      "root": "/tmp/wenjie-szse-replay-evidence-tests-20261017",
+      "bytes": 3,
+      "mtime_ns": 1792216276166247003,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-evidence-tests-20261017/test_evidence_export_is_readba0/public/continuity-full-summary.json",
+      "root": "/tmp/wenjie-szse-replay-evidence-tests-20261017",
+      "bytes": 92,
+      "mtime_ns": 1792216276166159461,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-evidence-tests-20261017/test_evidence_export_is_readba0/source/continuity-full.json.gz",
+      "root": "/tmp/wenjie-szse-replay-evidence-tests-20261017",
+      "bytes": 139,
+      "mtime_ns": 1792216276165495465,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "d970be9cd7e4cbdb59b7dbb56b8b397275110f7c4dfbaf3756db0b4240519def"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/event_prestate_accel._compiled_replay_impl-757.py314.4.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 780752,
+      "mtime_ns": 1792222593177159611,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 782336,
+      "sha256": "27a780042b7293f5ac701fb8b15cdfb21afc36d9bd7628b50246e2eb283b30fa"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/event_prestate_accel._compiled_replay_impl-757.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 5885,
+      "mtime_ns": 1792222593176571727,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 8192,
+      "sha256": "cfbded3cf738b4d8bfa91fe6eef41b7a49612aebdaea43eb8c70eeaddd12a586"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_bbo_interval._accumulate_intervals-8.py314.2.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 104924,
+      "mtime_ns": 1792218955544924467,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 106496,
+      "sha256": "10698d56dd521f1e2f45fea8a77770d10a88cb317ec1099fd9633a6932f69427"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_bbo_interval._accumulate_intervals-8.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 3333,
+      "mtime_ns": 1792218955544688452,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "1b77ab5c6945b9349c1989cb9af89bee9828bcee3a9635bc5026ca7bf9f17a8a"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_bbo_matching._accumulate_ranges_impl-287.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 61511,
+      "mtime_ns": 1792216389731472893,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 65536,
+      "sha256": "e62bc06059914201cd591211c3d6776e1efd762db3ba8a3671d4d1bad65e147e"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_bbo_matching._accumulate_ranges_impl-287.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1939,
+      "mtime_ns": 1792216389731127924,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "18a5f462ebcd9d5a38126c9d7382b13ae180dc5c835e45dcb21a185a09a2ae3a"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_bbo_matching._flush_event_edges_impl-316.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 44458,
+      "mtime_ns": 1792216389434162334,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 45056,
+      "sha256": "b87c1a8aa3400336300ef36baeb2fccd91ab289bf93e01afbd147f96d41cf6a8"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_bbo_matching._flush_event_edges_impl-316.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1933,
+      "mtime_ns": 1792216389434029371,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "55a44a279c6f608f82da7f1b128a0a05e3887c40cd769c098ce54194045074cf"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_bbo_matching._accumulate_event_ranges_impl-332.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 89504,
+      "mtime_ns": 1792216389020438060,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 90112,
+      "sha256": "107e879ded369ae8d7bdc6c11a63459e81b5338ad14ddb8d2eb9a86e88adb897"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_bbo_matching._accumulate_event_ranges_impl-332.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1965,
+      "mtime_ns": 1792216389020243596,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "9af35fe4d02fbecd49a3093aac417be5c4de22bc92fd75dfc82ebfdfe40449b6"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_f40_streaming._fill_edges-256.py314.2.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 38192,
+      "mtime_ns": 1792215684741199067,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 40960,
+      "sha256": "d86fff953ba160f958f88809ef184dba6508629aba6e157e21206374f9fbd02c"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_f40_streaming._fill_edges-256.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 3105,
+      "mtime_ns": 1792215684727434364,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "3fba77b4137fb759ddbd25fefc2218cf09416f375a4c6c155bfb9b7fb7499170"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_f40_streaming._count_edges-199.py314.3.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 30470,
+      "mtime_ns": 1792215684532615368,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 32768,
+      "sha256": "4ed668bb0135871922ff31e9a1ee188341a28aa8cb93b2a9f8d1521d76f508cc"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_f40_streaming._count_edges-199.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 4104,
+      "mtime_ns": 1792215684532451514,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 8192,
+      "sha256": "09b0f905514dee3850c0d99415fe1ab055e919add44fe36fa0101d68f2b2797d"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_f40_streaming._top_two_edges-216.py314.3.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 27767,
+      "mtime_ns": 1792215684436551977,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 28672,
+      "sha256": "78e8b7d9d1fac14d1d001c77dc0257af262b6a1381601b416d3366f9a44bf245"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_f40_streaming._top_two_edges-216.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 4295,
+      "mtime_ns": 1792215684436368842,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 8192,
+      "sha256": "c4503194e62297c78c63cef6df353b509c55f44ff420c171db35d50133d05046"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_f40_streaming._count_edges-199.py314.2.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 30570,
+      "mtime_ns": 1792215684355270463,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 32768,
+      "sha256": "6c159a583dad44f2a59533a2a15f4c07419b65a04a9b127e64aede9cae6b292c"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_batch_arrays._window_bounds-29.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 58800,
+      "mtime_ns": 1792215667143314042,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 61440,
+      "sha256": "31aa724c43cc4f953cf7373a9003c7fcba042cb1027ef5e63378c56e73d70f17"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_batch_arrays._window_bounds-29.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1640,
+      "mtime_ns": 1792215667143096827,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "b4f13cd28a95a94daf2fa322a7539b365317f0a6c241c3d3b3e2e0748bb75e22"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_engine._adaptive_refined_mask_impl-418.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 39035,
+      "mtime_ns": 1792214170606202201,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 40960,
+      "sha256": "64e89d998894f5f211b1e62c61e3584baf16801a10a5ae522d94946c373bca70"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_engine._adaptive_refined_mask_impl-418.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1794,
+      "mtime_ns": 1792214170606027566,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "d2d0972882b7b99c575aed1369aa0d332cd864454c35c7b1d3c982281611e73b"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_engine._ordered_adaptive_pilot_mask_k_impl-372.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 78459,
+      "mtime_ns": 1792214170483989977,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 81920,
+      "sha256": "07aeed0fe3cea6920bc50d36c0cad5b4653ce22a21b5f11db69172cf3e52d67d"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_engine._ordered_adaptive_pilot_mask_k_impl-372.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1802,
+      "mtime_ns": 1792214170483771462,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "e5caa2696f9f808aa1c40340d3fcfe52191e6892e4169e7509a8b4a0dd349325"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_bbo_matching._first_action_per_order-28.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 42052,
+      "mtime_ns": 1792214169896045810,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 45056,
+      "sha256": "368995149f96eaf1688b9e0e79214abd45bbde8e4d7c8d060b5579bd13b9af4b"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_bbo_matching._first_action_per_order-28.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1620,
+      "mtime_ns": 1792214169895851196,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "8ca574f537a5ee678ea05ece64422700bd78f0db74f88329b698aa87f82d5850"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._score_response_factor_bank_indexed_kernel-1968.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 419856,
+      "mtime_ns": 1792214148261609538,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 421888,
+      "sha256": "0e17b4989fbaf6999c4295c180c0dcc75079fdb68acecd2fb447065b1dcaf74c"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_recovery._recovery_kernel-55.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 167237,
+      "mtime_ns": 1792214148186132084,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 167936,
+      "sha256": "e4c90cc0b6a5d4196bb4c11694c0f9434a33ad268ca71ea3e9e8557982140d59"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_audit._any_triggered_impl-12.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 24107,
+      "mtime_ns": 1792214148136762911,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 24576,
+      "sha256": "6e3c1bae3ec9824eab88468fd393c7263c3b0ce34e0d8001501bd12e71eba7bb"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._response_event_is_triggered-1851.py314.2.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 23915,
+      "mtime_ns": 1792214148083262928,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 24576,
+      "sha256": "98f9ef292b4e2a2185e4681137c865c5b5c0a386f54d153f5d1697b0806d8692"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_audit._any_triggered_impl-12.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1742,
+      "mtime_ns": 1792214148075651214,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "08aea4e4108f04902286dda52fa5ed64f838898c53edd8401726964bc67781a2"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._response_event_is_triggered-1851.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 2970,
+      "mtime_ns": 1792214148026222110,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "867cba6e9a6d9afd8efe3f1f39ae86c31122bee8d1e708b236131236ba732fba"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_hash._hash_numeric-30.py314.2.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 33045,
+      "mtime_ns": 1792214147952946449,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 36864,
+      "sha256": "76685936bf82e311ec3e340ac246269ee207e424504ce15abff162eb500f9ca6"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_hash._hash_numeric-30.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 2816,
+      "mtime_ns": 1792214147937425614,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "cf6ccfaa7e3fb924a05ef3f77f6c5dc7e9946bf15c9707b6bf8cabcb0000c6d7"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_hash._mix-20.py314.2.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 14311,
+      "mtime_ns": 1792214147879176786,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 16384,
+      "sha256": "10570be8ee4205ca50813f8f743982164c5c21c590e68b8feba2a8f9e72ce725"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_hash._mix-20.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 2625,
+      "mtime_ns": 1792214147879065664,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "c665402f4e03b6f2baf773d1be8d3a3738472ddc2ff7eb2c9d22e36e585b5cec"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_engine._strongest_before_sorted_impl-167.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 60203,
+      "mtime_ns": 1792214147814001711,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 61440,
+      "sha256": "189c8e33d1ab9b31cb06a0e0f4afd3f4f0fa9c3f1259830b8841e42cbc2cc286"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_engine._strongest_before_sorted_impl-167.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1769,
+      "mtime_ns": 1792214147813830377,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "208f0b6755de3462191e4afc389fc5dadb9a02b30534173744f9fb54b3f639c6"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_recovery._recovery_kernel-55.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1726,
+      "mtime_ns": 1792214147604145880,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "84c7c63cb22795c3af0aa8145f2447b585625fe8c922255963fa39468604125b"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._score_response_factor_bank_indexed_kernel-1968.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 3509,
+      "mtime_ns": 1792214146974083855,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "e5961485b33af76efad1e7d42fa7d802beab2eba5ad96bcfa4fc617a2178fd6f"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_sparse_assignment._rectangular_assignment-53.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 171509,
+      "mtime_ns": 1792214146365930610,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 172032,
+      "sha256": "86ba8055ddfe613c8182bbf148d45ef10250f64685d75cd9b633221c3b39ed7f"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_sparse_assignment._rectangular_assignment-53.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1710,
+      "mtime_ns": 1792214146206570999,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "6565122e253f350ca5deb39b161ac7d91025767b1fe97934d0bcdfe95a2cf40b"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._response_trace_precedes-1777.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 20794,
+      "mtime_ns": 1792214146067220212,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 24576,
+      "sha256": "2832445ad890f3e32c968e42f7c6b177f638d14ac49639a2e34ffd628e6a37c9"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._response_trace_precedes-1777.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1575,
+      "mtime_ns": 1792214146019615511,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "36964e9abf4fe2d47b23c41913f9486ab4ba3a2648221fb62fdb7e3718a03f31"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._response_latest_passive_event-1916.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 53931,
+      "mtime_ns": 1792214145994162386,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 57344,
+      "sha256": "d5e7ca078248bc06bb901485ba123e7d5b93a30e277f78fd4dcaf19c27c9d3ea"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._bounded_search-1504.py314.5.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 17545,
+      "mtime_ns": 1792214145986748517,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 20480,
+      "sha256": "265f8ae56eea902bd89460a91ee31db9fc4553a0b0e1cce9e2f30d9084e41c16"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._bounded_search-1504.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 6782,
+      "mtime_ns": 1792214145947945049,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 8192,
+      "sha256": "8973e0df83abc5d7e37f778874ee316c6361696fe3ad320ba51870dd49bc0c10"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._response_latest_passive_event-1916.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1897,
+      "mtime_ns": 1792214145869584326,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "b661ec081f2e181513539804ad207dce4ab8be8d657b50271819c401969d34e1"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._response_event_is_triggered-1851.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 23297,
+      "mtime_ns": 1792214145790594147,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 24576,
+      "sha256": "ce879f6e4a9af5e480cb328d8d11c299b89ec0190773f0c76a4761d552a207b7"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._response_count_passive_events-1868.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 53224,
+      "mtime_ns": 1792214145698066071,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 53248,
+      "sha256": "13c071fba029dc744d523efab43aa8b6f53ca1fdb7ba48da7584c397de00d17b"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._response_count_passive_events-1868.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1889,
+      "mtime_ns": 1792214145697930658,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "719181723961d738b38534448079bbe532e5cb66d615c4e0dcf191dfad1c6caa"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._bounded_search-1504.py314.4.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 17936,
+      "mtime_ns": 1792214145585846350,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 20480,
+      "sha256": "25eaf3c7dceebaf7a626205890561bfc62155d429d6028d7550e10ef26ab3cbb"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._bounded_search-1504.py314.3.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 17912,
+      "mtime_ns": 1792214145531983778,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 20480,
+      "sha256": "514fbd4f62befac24dd70cec4d80df82fb7bbeb5949d801e89573b6fce87ec8c"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._response_price_passes-1845.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 12899,
+      "mtime_ns": 1792214145485053824,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 16384,
+      "sha256": "d3835509991ec1544186df3a360e4123a26ab44a0c41488d841f8557b0149d15"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._response_price_passes-1845.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1496,
+      "mtime_ns": 1792214145484951272,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "f4aedac2e9688806091e76b451be06d4213a77da8eae47c5fbfc73ddcfa768da"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._response_group_bounds-1787.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 35104,
+      "mtime_ns": 1792214145440536388,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 36864,
+      "sha256": "69a6e4d7f56f3ffe334db48cb574a93f0b55fa7b4437176ad1d6f1f93cd0dcc0"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._response_group_bounds-1787.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1575,
+      "mtime_ns": 1792214145440406165,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "6fedb320cf03323b5c965b5b7cf87cba8487ad9d238a91a7e8a95e0e707d1f40"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_sparse_assignment._assign-38.py314.2.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 15917,
+      "mtime_ns": 1792214145414861468,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 16384,
+      "sha256": "d2c1fc4c71fbb2b95cc4016be6b8fb8c38a0ef30a26cf60f755f5a9815a41741"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_sparse_assignment._assign-38.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 2772,
+      "mtime_ns": 1792214145375753353,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "1e329ecd57b45641becb52a091aa538d6d2344d1d211e5a18436ac784d1897e3"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_actions._replacement_features-21.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 113128,
+      "mtime_ns": 1792214145372734500,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 114688,
+      "sha256": "660843c8aae9dd25dc07a8b41fc25df76a53d392d8ebfa2f5f4ddcdcfacc7852"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._bounded_search-1504.py314.2.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 17397,
+      "mtime_ns": 1792214145362080012,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 20480,
+      "sha256": "a7f2a3ff7bc3d9e5c75e0eb2eade970689ed435c7b5fa00ca79254a5f4278970"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_sparse_assignment._assign-38.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 15847,
+      "mtime_ns": 1792214145360852503,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 16384,
+      "sha256": "6e0b8ee49c89aba4aeb430a0cc7fea89bc986c47691e38e48d751ad99dff5d2a"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._bounded_search-1504.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 17397,
+      "mtime_ns": 1792214145315965788,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 20480,
+      "sha256": "84300c706d2260c03025ce5a0a7bd7dceda62b1cc7d86cfcbe4fafa4897da34f"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_f40_streaming._objective_data-271.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 30000,
+      "mtime_ns": 1792214145299111421,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 32768,
+      "sha256": "7c925eadd73dd1019477522d37f3d07217442acbc0a65f53f4929d94929ed7e1"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_actions._replacement_features-21.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1673,
+      "mtime_ns": 1792214145164538119,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "4399259be8ae9196f5537fbc1c6d0beff4b9bf748191a77f5853eb9c68fdbc00"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_f40_streaming._fill_edges-256.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 38444,
+      "mtime_ns": 1792214145140053597,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 40960,
+      "sha256": "89cd0f01dcc62ebf2d97aa80274d3e5e15fa033e8a437903260faf2b69dc81b6"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_f40_streaming._objective_data-271.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1707,
+      "mtime_ns": 1792214145127182126,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "f57a916e79fb2ce479f1db33daef3821c5fcaa1f4ce0d43cc8d33c788b079019"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_f40_streaming._roots-245.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 18536,
+      "mtime_ns": 1792214145075320483,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 20480,
+      "sha256": "2e203c87d8d852f31b17546d416cf05a288daf7614514118c1df9bf3a099b14f"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_f40_streaming._top_two_edges-216.py314.2.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 27941,
+      "mtime_ns": 1792214144980281056,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 28672,
+      "sha256": "5c691762f0ac9b4cb4320690659ae20f2333e8380767ff2f4b8d5f5c8e04122a"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_f40_streaming._roots-245.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1536,
+      "mtime_ns": 1792214144960788585,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "212cd211799961b49395686435876b85e8cdea3c19eb2c299762d5d0658f444c"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._response_sigma_jump-1026.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 54844,
+      "mtime_ns": 1792214144897781293,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 57344,
+      "sha256": "c94b2faad6736139ce527567af4016a137cc0ee17ec6a6803f144d109a6f70c8"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_f40_streaming._count_edges-199.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 30665,
+      "mtime_ns": 1792214144770409145,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 32768,
+      "sha256": "4e13ed0fcf7ca3df2031e4ca156f71cb8568abdde2a8df683a3dd5eb2d0328ae"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_engine._time_weighted_excluding_winners_impl-205.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 64555,
+      "mtime_ns": 1792214144757346999,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 65536,
+      "sha256": "847d5fc9514cacc6027f44c8ec6c9c6a1c6601300ccf4c9368c1af31c1e67074"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._response_sigma_jump-1026.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1550,
+      "mtime_ns": 1792214144749658494,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "1a05a10d9bb421f613bacb9b3ff487f8d3310b37c6a61ecffc2f57162bf17006"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._online_tradeflow_state-1005.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 57829,
+      "mtime_ns": 1792214144724498906,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 61440,
+      "sha256": "de0d497efa5484d30ef6b39a5c4c9154410dccece7d3ba5e3eea7336f010f256"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._online_trend_state-1014.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 44228,
+      "mtime_ns": 1792214144679015347,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 45056,
+      "sha256": "91ec53c1b17332d72e00c021ea0c2a36b3dc36f15425e3c8c49b37d1dd3d2d87"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._online_trend_state-1014.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1610,
+      "mtime_ns": 1792214144599862494,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "15640d992fcf121025b78a4e4b19af5d105e3ab8f270aabed2e588f32327ec25"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_bbo_interval._accumulate_intervals-8.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 105104,
+      "mtime_ns": 1792214144572464272,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 106496,
+      "sha256": "5337c6d5dce1028d8888ba42a307172175985b546a1b2574ad2995adebc0b4e6"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_engine._time_weighted_excluding_winners_impl-205.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1879,
+      "mtime_ns": 1792214144571873258,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "37f596aa7dbd6f0e9414d9ea57006f014cd23ffe8981ae21c6556a11be351989"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._online_tradeflow_state-1005.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1612,
+      "mtime_ns": 1792214144498834243,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "45b54cdc3d3a44da45e051d4016c21e49f37183620f7f1cfcf4114a6960ba24a"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_engine._ordered_prior_local_best_scores_impl-56.py314.2.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 44811,
+      "mtime_ns": 1792214144441530318,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 45056,
+      "sha256": "2331a72fd8cd6d327f905d8f2cb645075bf051f051bc703620d8b0e444cd6207"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._online_ofi_state-983.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 62107,
+      "mtime_ns": 1792214144371923956,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 65536,
+      "sha256": "359c5f569551d167c0c6a750ea370278fc9266c8767124731702194b54ee417b"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_templates._online_ofi_state-983.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1610,
+      "mtime_ns": 1792214144371729081,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "f8e16796276dfd4b5c747b125fae50f3024219b4eb3767a72293e9f9c13682d5"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_engine._ordered_prior_local_best_scores_impl-56.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 3072,
+      "mtime_ns": 1792214144351273067,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "02d6dc08006792b04b48388750e371f08150e2a202daec4bb3dbea4a0f0f902e"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_engine._ordered_prior_local_best_scores_impl-56.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 44848,
+      "mtime_ns": 1792214144301082264,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 45056,
+      "sha256": "fc727c24e105a396438f529c79f71473fff6b9586334f217c6c37e173f70c9e1"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_engine._response_group_scores_impl-251.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 111656,
+      "mtime_ns": 1792214144220693921,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 114688,
+      "sha256": "26bcdf07a2330ec31de03f92e05732c94b96bab5e159162d12c6afadba64116f"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_bbo_matching._product_ranges_impl-105.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 72431,
+      "mtime_ns": 1792214144088470477,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 73728,
+      "sha256": "82e947fab521ed03522e258e000f010c4b7d6991ce3b6ed24ad25bdd1ca653ab"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_engine._response_group_scores_impl-251.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1691,
+      "mtime_ns": 1792214144075860302,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "a39f885b85289d726dab64d44080be19a6e166cf6a8e6f6d3f82c434643587de"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_bbo_matching._rehash_edges_impl-242.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 20236,
+      "mtime_ns": 1792214144074149910,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 20480,
+      "sha256": "794e3dd3545e7a85e83d4454bd4f730fe9693ba7d0c42a1071cb760816793c61"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_bbo_matching._rehash_edges_impl-242.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1611,
+      "mtime_ns": 1792214144049127166,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "23568d84a94bb2535196a6390822fc6e2932e8ecca3b5dd0cb0d64fd30208c19"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_bbo_response_features._linear_features-11.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 95575,
+      "mtime_ns": 1792214143972950305,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 98304,
+      "sha256": "4cf98eadbfb0d92f89e0f25d8c5bdd6d86d9d11ae397d4a66338101c8ff49665"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_f40_streaming._top_two_edges-216.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 27709,
+      "mtime_ns": 1792214143953050824,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 28672,
+      "sha256": "f8bbcf8d3d09ff9642d3f08f4d2a68d26f4b10739eebd3efdb42a43408a9d7f3"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_bbo_matching._product_ranges_impl-105.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1667,
+      "mtime_ns": 1792214143909939832,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "bafbd18aeb18c7344b626dcf9b3b668874fbbaa86a7bfd134b6ac34b1d8506ff"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_f40_candidates._linear_features-11.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 97327,
+      "mtime_ns": 1792214143845213218,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 98304,
+      "sha256": "934f8674f08b8b595385753bb9f1dae97780694511b9fd42a79520ab94e3a08f"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_f40_candidates._linear_features-11.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1698,
+      "mtime_ns": 1792214143844862920,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "ccfd918b4a6fb4f415c4528421ceb017d82370d8414fb5d5e78abee5d96fd12a"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_engine._time_weighted_range_winners_impl-81.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 82352,
+      "mtime_ns": 1792214143825177154,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 86016,
+      "sha256": "6eabd80b3cc058b4a4a822e3a26518f5b1436102c806fce4f9fcad1ba53054af"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_bbo_matching._update_response_best_impl-167.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 26163,
+      "mtime_ns": 1792214143786288994,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 28672,
+      "sha256": "3b6857f92bc248edbabaa110d994f1c29a8bef180530df57f57a22fae2343cfb"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_batch_arrays._trigger_exclusions-10.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 44182,
+      "mtime_ns": 1792214143778169628,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 45056,
+      "sha256": "478b5a281889d329aa70c7bd0513535a5472a2a46cb9ff530416dd63c7c1af72"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_batch_arrays._trigger_exclusions-10.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1643,
+      "mtime_ns": 1792214143748907281,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "1a37e8939fb5e3340dce85c0b08ab286f28f4c35087bb1306c5023149b46cb33"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_bbo_matching._update_response_best_impl-167.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1832,
+      "mtime_ns": 1792214143682652400,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "9ca8cd06cc5f1629b5388b9ccc9b304b61a832ed9d8ec5eca0166f4cc2bb596b"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_engine._time_weighted_range_winners_impl-81.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1910,
+      "mtime_ns": 1792214143653924716,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "6cca13ef855818dc1f70c8be4685775cd0ce86a65e6d8079f1e51f8bc009116c"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_bbo_response_features._linear_features-11.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1796,
+      "mtime_ns": 1792214143607511554,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "368bedf130c5757852ad542673a4247296cbc9f3aa1a4e7c6407410025f2cdc8"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_engine._response_time_kernel_hybrid_batch_impl-2591.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 47453,
+      "mtime_ns": 1792214143462741666,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 49152,
+      "sha256": "2b70a342d9cbf8eb38e5637a92772390b724fcb24478ae88fdc1a25746dd1ea5"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_response_engine._response_time_kernel_hybrid_batch_impl-2591.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1638,
+      "mtime_ns": 1792214143213255637,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "c6593cff4fa26b993d9df1078950942011d7a0906e49064f2c5dc8c69b9182bc"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_lifecycle_accel._replay-20.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 184861,
+      "mtime_ns": 1792214143195197841,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 188416,
+      "sha256": "67e9eb142b2a7c842fc2eb9d1a19440a829493a9f453b565b3cfd11fee956c00"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_primitives._exponential_array_impl-27.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 30801,
+      "mtime_ns": 1792214142988531647,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 32768,
+      "sha256": "cd614f34688dab8a5813f25b4fc4d0245a98f9b39d67c986c0817ea92082712a"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_primitives._exponential_array_impl-27.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1541,
+      "mtime_ns": 1792214142988396584,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "b8e5fbc23ce3437e9f63b3f62aa07499de39cc0bfbdb868bc679c11f4b6a9381"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_lifecycle_accel._replay-20.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1657,
+      "mtime_ns": 1792214142851450125,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "11899402b96bce61cba8fd288b2628fcef769e4a651eaf2078b1400e1697f8be"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/depth_match_factors._adjacent_scan-16.py314.2.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 56319,
+      "mtime_ns": 1792214140885527689,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 57344,
+      "sha256": "2aa43b7eeee2ff9f3939665dc3b10911a72c861df11f480fb18537d102fb2fdd"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/depth_match_factors._adjacent_scan-16.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 3164,
+      "mtime_ns": 1792214140885357925,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "37ec90556395f1bd746932737ff892510ec04a138234f6f4ed47e8f55a5de30b"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/depth_match_panel._execution_scan-26.py314.2.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 199581,
+      "mtime_ns": 1792214140719287212,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 200704,
+      "sha256": "5641dc4b2ac2721b7222702e18e72141efed6e9cead39b91fc0c9cec21584c62"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/depth_match_panel._execution_scan-26.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 3225,
+      "mtime_ns": 1792214140719025096,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "b4dbd10dffa8ea848ecba3c54dd5c1ebdb5e7beb294246b38e2d8e47a62d46ec"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/event_prestate_accel._compiled_replay_impl-757.py314.3.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 784375,
+      "mtime_ns": 1792214139968053809,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 786432,
+      "sha256": "1397ff0dcea7522728488f78cf402f08140e21c5462672ce519f488aa4382662"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/depth_match_factors._adjacent_scan-16.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 55025,
+      "mtime_ns": 1792214060610669701,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 57344,
+      "sha256": "813329b0d0b16fdb4fd4d6f6be4e2b925a1622d3d6090816d7ca352b014bb2be"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/event_prestate_accel._compiled_replay_impl-757.py314.2.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 779431,
+      "mtime_ns": 1792214060429266708,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 782336,
+      "sha256": "59b0c9781f61fe7cddfe841f0608f8efba0406438fa36169baba30c6d39d15c7"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_hash._hash_numeric-30.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 33231,
+      "mtime_ns": 1792214053453535504,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 36864,
+      "sha256": "f3e442cc8899e9498ade23e7d3991420adb8a32ffd2aea7fd989364e59d0fad8"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._sequence_hashes-193.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 93368,
+      "mtime_ns": 1792214053383926732,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 94208,
+      "sha256": "19f8a92d398bf01732dbc3c90edcb12ae62b1d5b5604e558c1f8fd7cc594a0d7"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._sequence_hashes-193.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1686,
+      "mtime_ns": 1792214053383756838,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "e08c2df8e051054c37d7fca2b107d5907e1bc2c0f5303f6071aabb51ac315b7b"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._float_hex-164.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 53674,
+      "mtime_ns": 1792214053201987395,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 57344,
+      "sha256": "c88bb62e50d0c50c25c283e67f9f5b594366d45ce9ec3033ae5c4009b4681223"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._float_hex-164.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1625,
+      "mtime_ns": 1792214053201859532,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "aba7606d2359dbbafd5c1f8b45ff478de5ffa0ef2f79dbb0128edc86be4bb369"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._ragged_hashes-91.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 80404,
+      "mtime_ns": 1792214053053393275,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 81920,
+      "sha256": "525638fc95f795cf27ca36b724e1d0fbeb7b86ed41f529b681a58e193c711e43"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._ragged_hashes-91.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1571,
+      "mtime_ns": 1792214053053239801,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "1d58e46530229731d0793f5a39a79777a52574ea0dd10b87f1e6b037fca6ff79"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._hash_bytes-31.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 55578,
+      "mtime_ns": 1792214052891108043,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 57344,
+      "sha256": "2bd92b2eeb2e464778e4c8b72237c5e61eeae0121fe722f2041fd5c7500c5a49"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._hash_bytes-31.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1584,
+      "mtime_ns": 1792214052890986230,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "6e49c831a1780a0deeaaa6377e982b95dc549308b4a4d373798dbb284aa7312f"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_hash._mix-20.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 14263,
+      "mtime_ns": 1792214052791323482,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 16384,
+      "sha256": "11ade84cde91ade70e3d9a86a900809671d64b8d99176f41db345f9b8ef8a21d"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._round-16.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 22020,
+      "mtime_ns": 1792214052761184784,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 24576,
+      "sha256": "4cd7b5b4e70f77eb0ec415c3152267f7dd401a1e39f086a263209c06a4eb8382"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._round-16.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1433,
+      "mtime_ns": 1792214052761063921,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "60a19dc95498cc7b6204092b2e8be75b8f7ccb62eba6cf1bc71495a9f927d346"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._rotate-11.py314.5.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 11346,
+      "mtime_ns": 1792214052726892105,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 12288,
+      "sha256": "3d94470991cf414903118cea76007a71973e949d65f2bdc6fbe9ccb401e2abbd"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._rotate-11.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 6545,
+      "mtime_ns": 1792214052726790173,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 8192,
+      "sha256": "478cf60c2333a9cdef6e62ed10976877eab31b55a55c45c736c99ac8f73bf9c3"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._rotate-11.py314.4.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 11331,
+      "mtime_ns": 1792214052702797893,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 12288,
+      "sha256": "1188d6ceedc4e4483d7f7d940b6e98b60f398d31da4a371059f915b13a855404"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._rotate-11.py314.3.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 11331,
+      "mtime_ns": 1792214052679965691,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 12288,
+      "sha256": "6a975e0306da1e9d6c80895624e3577f9b50729ee9aa96ca3addde4fd07bb451"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._rotate-11.py314.2.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 11331,
+      "mtime_ns": 1792214052658084662,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 12288,
+      "sha256": "49e0702a9316e8a87a601a4778f197a749d28b97722ded64f59cd92acf8bbbf8"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._rotate-11.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 11331,
+      "mtime_ns": 1792214052636333827,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 12288,
+      "sha256": "4febfb5698f5df10c3755750b5182175aadcd60361b72c1c250f1f4bff90fb38"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._literal-62.py314.2.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 16575,
+      "mtime_ns": 1792214052591395511,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 20480,
+      "sha256": "07da44ff1bd341749605e7392a4f0abb6bb05eac4ffb63614a214ae87d873c62"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._literal-62.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 3000,
+      "mtime_ns": 1792214052591276928,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "349361a3662cb3b2d0eb230f0bf3dd34854546d9db7650122dd1828005e221d9"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._integer-70.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 25921,
+      "mtime_ns": 1792214052549049147,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 28672,
+      "sha256": "db33df4087af6a60a43e1d3b8f01dccda0c161f64c7f1eb8d1a0a696ca348303"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._integer-70.py314.nbi",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 1583,
+      "mtime_ns": 1792214052548952395,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "443de2b259cc730999b011511df09db870bf34f7ea38cc1f44f33a60c7a815e5"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/formal_numeric_cell_hash._literal-62.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 16341,
+      "mtime_ns": 1792214052479018485,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 16384,
+      "sha256": "5ef771ff3584a02f55ba9fbf8467aff3c2b94a2144d043ae27f305bb65a231be"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/event_prestate_accel._compiled_replay_impl-757.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 778921,
+      "mtime_ns": 1792214052371456646,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 782336,
+      "sha256": "f099d261ed7016c6e589d718edba0a2d224a84245c5e610bf69da179cf2208b2"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-numba20261017/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36/depth_match_panel._execution_scan-26.py314.1.nbc",
+      "root": "/tmp/wenjie-szse-replay-numba20261017",
+      "bytes": 197148,
+      "mtime_ns": 1792214043822362763,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 200704,
+      "sha256": "80cdfdcf1efbcfc9573f24d73c41d78a246a5f6e343397ca4ff4e9739d1de3e2"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-pytest-cache-20261017/CACHEDIR.TAG",
+      "root": "/tmp/wenjie-szse-replay-pytest-cache-20261017",
+      "bytes": 191,
+      "mtime_ns": 1792214063887858732,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "37dc88ef9a0abeddbe81053a6dd8fdfb13afb613045ea1eb4a5c815a74a3bde4"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-pytest-cache-20261017/.gitignore",
+      "root": "/tmp/wenjie-szse-replay-pytest-cache-20261017",
+      "bytes": 37,
+      "mtime_ns": 1792214063887849212,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "3ed731b65d06150c138e2dadb0be0697550888a6b47eb8c45ecc9adba8b8e9bd"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-pytest-cache-20261017/README.md",
+      "root": "/tmp/wenjie-szse-replay-pytest-cache-20261017",
+      "bytes": 302,
+      "mtime_ns": 1792214063887827932,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "73fd6fccdd802c419a6b2d983d6c3173b7da97558ac4b589edec2dfe443db9ad"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-pytest-cache-20261017/v/cache/nodeids",
+      "root": "/tmp/wenjie-szse-replay-pytest-cache-20261017",
+      "bytes": 5967,
+      "mtime_ns": 1792214063887967045,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 8192,
+      "sha256": "f0a39341db6e81735d1fb633416fa0427829c546a74a73525de7cb7c6d5d7ca5"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-pytest-cache-r02-20261017/CACHEDIR.TAG",
+      "root": "/tmp/wenjie-szse-replay-pytest-cache-r02-20261017",
+      "bytes": 191,
+      "mtime_ns": 1792215060584155146,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "37dc88ef9a0abeddbe81053a6dd8fdfb13afb613045ea1eb4a5c815a74a3bde4"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-pytest-cache-r02-20261017/.gitignore",
+      "root": "/tmp/wenjie-szse-replay-pytest-cache-r02-20261017",
+      "bytes": 37,
+      "mtime_ns": 1792215060584145725,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "3ed731b65d06150c138e2dadb0be0697550888a6b47eb8c45ecc9adba8b8e9bd"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-pytest-cache-r02-20261017/README.md",
+      "root": "/tmp/wenjie-szse-replay-pytest-cache-r02-20261017",
+      "bytes": 302,
+      "mtime_ns": 1792215060584122255,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "73fd6fccdd802c419a6b2d983d6c3173b7da97558ac4b589edec2dfe443db9ad"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-pytest-cache-r02-20261017/v/cache/nodeids",
+      "root": "/tmp/wenjie-szse-replay-pytest-cache-r02-20261017",
+      "bytes": 7345,
+      "mtime_ns": 1792215060584275148,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 8192,
+      "sha256": "d1bc73650f3b4dabb02a9d970c669aad9216ac34740ab5e3ce891c938e057adb"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-resume-tests-20261017/test_parallel_source_error_joi1/pair.lock",
+      "root": "/tmp/wenjie-szse-replay-resume-tests-20261017",
+      "bytes": 0,
+      "mtime_ns": 1792218955565577540,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-resume-tests-20261017/test_parallel_source_error_joi0/pair.lock",
+      "root": "/tmp/wenjie-szse-replay-resume-tests-20261017",
+      "bytes": 0,
+      "mtime_ns": 1792218955561577406,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-resume-tests-20261017/test_parallel_pair_sources_kee0/parallel.lock",
+      "root": "/tmp/wenjie-szse-replay-resume-tests-20261017",
+      "bytes": 0,
+      "mtime_ns": 1792218954994558405,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-resume-tests-20261017/test_extra_pair_cpu_slot_is_no0/pair.lock",
+      "root": "/tmp/wenjie-szse-replay-resume-tests-20261017",
+      "bytes": 0,
+      "mtime_ns": 1792218954911555624,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-resume-tests-20261017/test_evidence_export_is_readba0/public/inventory.json",
+      "root": "/tmp/wenjie-szse-replay-resume-tests-20261017",
+      "bytes": 657,
+      "mtime_ns": 1792218954911318070,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "609c2367e5a1dee88aed7b02bdc95b78b0f5ce220ad03f3ee1971c73c0408a14"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-resume-tests-20261017/test_evidence_export_is_readba0/public/factor-stage-statistics.json",
+      "root": "/tmp/wenjie-szse-replay-resume-tests-20261017",
+      "bytes": 3,
+      "mtime_ns": 1792218954911219147,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-resume-tests-20261017/test_evidence_export_is_readba0/public/source-receipts.json",
+      "root": "/tmp/wenjie-szse-replay-resume-tests-20261017",
+      "bytes": 236,
+      "mtime_ns": 1792218954911207467,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "8a44ee543afcbba30f98becc4e720291ea7cf74110e6af9f34ff6e3a68449f3b"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-resume-tests-20261017/test_evidence_export_is_readba0/public/resources.json",
+      "root": "/tmp/wenjie-szse-replay-resume-tests-20261017",
+      "bytes": 3,
+      "mtime_ns": 1792218954911193337,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-resume-tests-20261017/test_evidence_export_is_readba0/public/continuity-full-summary.json",
+      "root": "/tmp/wenjie-szse-replay-resume-tests-20261017",
+      "bytes": 92,
+      "mtime_ns": 1792218954911079534,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-resume-tests-20261017/test_evidence_export_is_readba0/source/continuity-full.json.gz",
+      "root": "/tmp/wenjie-szse-replay-resume-tests-20261017",
+      "bytes": 139,
+      "mtime_ns": 1792218954910270615,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "d970be9cd7e4cbdb59b7dbb56b8b397275110f7c4dfbaf3756db0b4240519def"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-reuse-pytest-cache-20261017/CACHEDIR.TAG",
+      "root": "/tmp/wenjie-szse-replay-reuse-pytest-cache-20261017",
+      "bytes": 191,
+      "mtime_ns": 1792215641864069698,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "37dc88ef9a0abeddbe81053a6dd8fdfb13afb613045ea1eb4a5c815a74a3bde4"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-reuse-pytest-cache-20261017/.gitignore",
+      "root": "/tmp/wenjie-szse-replay-reuse-pytest-cache-20261017",
+      "bytes": 37,
+      "mtime_ns": 1792215641864060778,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "3ed731b65d06150c138e2dadb0be0697550888a6b47eb8c45ecc9adba8b8e9bd"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-reuse-pytest-cache-20261017/README.md",
+      "root": "/tmp/wenjie-szse-replay-reuse-pytest-cache-20261017",
+      "bytes": 302,
+      "mtime_ns": 1792215641864038347,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "73fd6fccdd802c419a6b2d983d6c3173b7da97558ac4b589edec2dfe443db9ad"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-reuse-pytest-cache-20261017/v/cache/nodeids",
+      "root": "/tmp/wenjie-szse-replay-reuse-pytest-cache-20261017",
+      "bytes": 1346,
+      "mtime_ns": 1792215641864151190,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "7af035d22f41cddebfa67edb450c59bfaf09d1af52cf86e23464918180361567"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_parallel_source_error_joi1/pair.lock",
+      "root": "/tmp/wenjie-szse-replay-temporal-tests-20261017",
+      "bytes": 0,
+      "mtime_ns": 1792222585184209597,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_parallel_source_error_joi0/pair.lock",
+      "root": "/tmp/wenjie-szse-replay-temporal-tests-20261017",
+      "bytes": 0,
+      "mtime_ns": 1792222585179209430,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_parallel_pair_sources_kee0/parallel.lock",
+      "root": "/tmp/wenjie-szse-replay-temporal-tests-20261017",
+      "bytes": 0,
+      "mtime_ns": 1792222585151208492,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_extra_pair_cpu_slot_is_no0/pair.lock",
+      "root": "/tmp/wenjie-szse-replay-temporal-tests-20261017",
+      "bytes": 0,
+      "mtime_ns": 1792222585001203467,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_evidence_export_is_readba0/public/inventory.json",
+      "root": "/tmp/wenjie-szse-replay-temporal-tests-20261017",
+      "bytes": 657,
+      "mtime_ns": 1792222584091237666,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "91bf1978987856e3732f51101b2e8d13daefaa89fd954f2d94553532e2c52970"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_evidence_export_is_readba0/public/factor-stage-statistics.json",
+      "root": "/tmp/wenjie-szse-replay-temporal-tests-20261017",
+      "bytes": 3,
+      "mtime_ns": 1792222584091149864,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_evidence_export_is_readba0/public/source-receipts.json",
+      "root": "/tmp/wenjie-szse-replay-temporal-tests-20261017",
+      "bytes": 238,
+      "mtime_ns": 1792222584091139783,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "84f9cb943c5d3cd4acba83cfe87fdcd44f6b7e3935f850270717029ab215e423"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_evidence_export_is_readba0/public/resources.json",
+      "root": "/tmp/wenjie-szse-replay-temporal-tests-20261017",
+      "bytes": 3,
+      "mtime_ns": 1792222584091126843,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_evidence_export_is_readba0/public/continuity-full-summary.json",
+      "root": "/tmp/wenjie-szse-replay-temporal-tests-20261017",
+      "bytes": 92,
+      "mtime_ns": 1792222584090993580,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_evidence_export_is_readba0/source/continuity-full.json.gz",
+      "root": "/tmp/wenjie-szse-replay-temporal-tests-20261017",
+      "bytes": 139,
+      "mtime_ns": 1792222584090300563,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "d970be9cd7e4cbdb59b7dbb56b8b397275110f7c4dfbaf3756db0b4240519def"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_primary_reference_axis_ex0/orig-2026-06-30/result.json",
+      "root": "/tmp/wenjie-szse-replay-temporal-tests-20261017",
+      "bytes": 70,
+      "mtime_ns": 1792222584010204865,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "8f8ebc4aa3812a26e67ea5169e24c921d7f9ee5b896d7fe8976f37eb8b43d8f2"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_parallel_source_error_joi1/pair.lock",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 0,
+      "mtime_ns": 1792224840525903885,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_parallel_source_error_joi0/pair.lock",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 0,
+      "mtime_ns": 1792224840520903717,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_parallel_pair_sources_kee0/parallel.lock",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 0,
+      "mtime_ns": 1792224840494902845,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_extra_pair_cpu_slot_is_no0/pair.lock",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 0,
+      "mtime_ns": 1792224840342897745,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_changed_or_unregistered_c0/impact-full-r02.json.gz",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 268,
+      "mtime_ns": 1792224839473224372,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "f1b0ef6c281fdd6cc7bcc4fffdf5db8e663a5bbc6ddd4847d96fffdd864f9056"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_changed_or_unregistered_c0/impact-full-r02-part.json.gz",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 82,
+      "mtime_ns": 1792224839473187911,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "e7eb36c15e6361b1fe09e25350dd5d4e97e492a6c59034ca8ca32efd3b915a27"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_changed_or_unregistered_c0/impact-full.json.gz",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 264,
+      "mtime_ns": 1792224839473162970,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "1be2847008c138d92566c13d6e60991314b74e6baab99b6aa2e16967e4865c60"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_changed_or_unregistered_c0/impact-full-part.json.gz",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 82,
+      "mtime_ns": 1792224839473105419,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "03943b209358b6bc6fc233f0a962a5e6feb7790373d6ed0c89253e3acb0c9f42"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_changed_or_unregistered_c0/impact-pilot-r03-checkpoints/000725.json.gz",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 87,
+      "mtime_ns": 1792224839473269273,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "3010489a9e6dbe3965da965b46e32e3a58de8c8d79b0eea036323c1b070d29b4"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_changed_or_unregistered_c0/B-canary-checkpoints/000725.json.gz",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 88,
+      "mtime_ns": 1792224839473295423,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "1855687cac82d4952ae9ba480fc7238b9c574b5e945d526ea645b31bcecf4722"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_checkpoint_retirement_ver0/checkpoint-retirement.json",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 2326,
+      "mtime_ns": 1792224839472465244,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "662a123f7e5b4cf3e361022015c3ca135e75d3cf50b10007ee323545889d5bc0"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_checkpoint_retirement_ver0/impact-full-r02.json.gz",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 265,
+      "mtime_ns": 1792224839471146882,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "88d51a5373118e3cac32ef117a3f800d24252c0fd68e84d373c29c4a6de6926b"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_checkpoint_retirement_ver0/impact-full-r02-part.json.gz",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 82,
+      "mtime_ns": 1792224839471099981,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "e7eb36c15e6361b1fe09e25350dd5d4e97e492a6c59034ca8ca32efd3b915a27"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_checkpoint_retirement_ver0/impact-full.json.gz",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 261,
+      "mtime_ns": 1792224839471071280,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "49bfe0314a5c0df5e26a1f315072fcfe361f9f92c1b7223c7686c66313c52754"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_checkpoint_retirement_ver0/impact-full-part.json.gz",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 82,
+      "mtime_ns": 1792224839470964468,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "03943b209358b6bc6fc233f0a962a5e6feb7790373d6ed0c89253e3acb0c9f42"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_evidence_export_is_readba0/public/inventory.json",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 657,
+      "mtime_ns": 1792224839470251451,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "209ae2b5e46018d95a3124ca574467d2bc71079ee0010b10e5ea5066e93d4f68"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_evidence_export_is_readba0/public/factor-stage-statistics.json",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 3,
+      "mtime_ns": 1792224839470157889,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_evidence_export_is_readba0/public/source-receipts.json",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 240,
+      "mtime_ns": 1792224839470147448,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "687b0de073ad823969063c175751bd1fd822e88179b30d5133c04479941d4f87"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_evidence_export_is_readba0/public/resources.json",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 3,
+      "mtime_ns": 1792224839470133468,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_evidence_export_is_readba0/public/continuity-full-summary.json",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 92,
+      "mtime_ns": 1792224839469896102,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_evidence_export_is_readba0/source/continuity-full.json.gz",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 139,
+      "mtime_ns": 1792224839469106074,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "d970be9cd7e4cbdb59b7dbb56b8b397275110f7c4dfbaf3756db0b4240519def"
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_primary_reference_axis_ex0/orig-2026-06-30/result.json",
+      "root": "/tmp/wenjie-szse-replay-retirement-tests-20261017",
+      "bytes": 70,
+      "mtime_ns": 1792224839341852094,
+      "uid": 1005,
+      "dev": 37,
+      "allocated_bytes": 4096,
+      "sha256": "8f8ebc4aa3812a26e67ea5169e24c921d7f9ee5b896d7fe8976f37eb8b43d8f2"
+    }
+  ],
+  "links": [
+    {
+      "path": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_parallel_source_error_joicurrent",
+      "target": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_parallel_source_error_joi1",
+      "mtime_ns": 1792220302574849635,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_parallel_pair_sources_keecurrent",
+      "target": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_parallel_pair_sources_kee0",
+      "mtime_ns": 1792220302419844413,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_extra_pair_cpu_slot_is_nocurrent",
+      "target": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_extra_pair_cpu_slot_is_no0",
+      "mtime_ns": 1792220302368251449,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_evidence_export_is_readbacurrent",
+      "target": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_evidence_export_is_readba0",
+      "mtime_ns": 1792220302366842627,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_primary_reference_axis_excurrent",
+      "target": "/tmp/wenjie-szse-replay-coverage-tests-20261017/test_primary_reference_axis_ex0",
+      "mtime_ns": 1792220302300449080,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-evidence-tests-20261017/test_evidence_export_is_readbacurrent",
+      "target": "/tmp/wenjie-szse-replay-evidence-tests-20261017/test_evidence_export_is_readba0",
+      "mtime_ns": 1792216276165235569,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-resume-tests-20261017/test_parallel_source_error_joicurrent",
+      "target": "/tmp/wenjie-szse-replay-resume-tests-20261017/test_parallel_source_error_joi1",
+      "mtime_ns": 1792218955562577439,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-resume-tests-20261017/test_parallel_pair_sources_keecurrent",
+      "target": "/tmp/wenjie-szse-replay-resume-tests-20261017/test_parallel_pair_sources_kee0",
+      "mtime_ns": 1792218954963557366,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-resume-tests-20261017/test_extra_pair_cpu_slot_is_nocurrent",
+      "target": "/tmp/wenjie-szse-replay-resume-tests-20261017/test_extra_pair_cpu_slot_is_no0",
+      "mtime_ns": 1792218954911318070,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-resume-tests-20261017/test_evidence_export_is_readbacurrent",
+      "target": "/tmp/wenjie-szse-replay-resume-tests-20261017/test_evidence_export_is_readba0",
+      "mtime_ns": 1792218954910056970,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_parallel_source_error_joicurrent",
+      "target": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_parallel_source_error_joi1",
+      "mtime_ns": 1792222585181209497,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_parallel_pair_sources_keecurrent",
+      "target": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_parallel_pair_sources_kee0",
+      "mtime_ns": 1792222585052205176,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_extra_pair_cpu_slot_is_nocurrent",
+      "target": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_extra_pair_cpu_slot_is_no0",
+      "mtime_ns": 1792222585000203434,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_evidence_export_is_readbacurrent",
+      "target": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_evidence_export_is_readba0",
+      "mtime_ns": 1792222584089172919,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_primary_reference_axis_excurrent",
+      "target": "/tmp/wenjie-szse-replay-temporal-tests-20261017/test_primary_reference_axis_ex0",
+      "mtime_ns": 1792222584010001160,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_parallel_source_error_joicurrent",
+      "target": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_parallel_source_error_joi1",
+      "mtime_ns": 1792224840522903784,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_parallel_pair_sources_keecurrent",
+      "target": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_parallel_pair_sources_kee0",
+      "mtime_ns": 1792224840393899456,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_extra_pair_cpu_slot_is_nocurrent",
+      "target": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_extra_pair_cpu_slot_is_no0",
+      "mtime_ns": 1792224840342897745,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_changed_or_unregistered_ccurrent",
+      "target": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_changed_or_unregistered_c0",
+      "mtime_ns": 1792224839472465244,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_checkpoint_retirement_vercurrent",
+      "target": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_checkpoint_retirement_ver0",
+      "mtime_ns": 1792224839470251451,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_evidence_export_is_readbacurrent",
+      "target": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_evidence_export_is_readba0",
+      "mtime_ns": 1792224839467868389,
+      "uid": 1005,
+      "dev": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_primary_reference_axis_excurrent",
+      "target": "/tmp/wenjie-szse-replay-retirement-tests-20261017/test_primary_reference_axis_ex0",
+      "mtime_ns": 1792224839341674420,
+      "uid": 1005,
+      "dev": 37
+    }
+  ],
+  "targets": [
+    "/tmp/wenjie-szse-replay-coverage-tests-20261017",
+    "/tmp/wenjie-szse-replay-evidence-pytest-cache-20261017",
+    "/tmp/wenjie-szse-replay-evidence-tests-20261017",
+    "/tmp/wenjie-szse-replay-numba20261017",
+    "/tmp/wenjie-szse-replay-pytest-cache-20261017",
+    "/tmp/wenjie-szse-replay-pytest-cache-r02-20261017",
+    "/tmp/wenjie-szse-replay-resume-tests-20261017",
+    "/tmp/wenjie-szse-replay-reuse-pytest-cache-20261017",
+    "/tmp/wenjie-szse-replay-temporal-tests-20261017",
+    "/tmp/wenjie-szse-replay-retirement-tests-20261017"
+  ],
+  "retained": {
+    "baseline-full-r02.json.gz": "6d3fa4f091dfdea040a025137f75c8119e13fce9112035d7836d4610e03c065c",
+    "impact-full-r02.json.gz": "a9b0a0a5b8f81a64ead22646fe1d6aff5742c9b0f36c675283b1c0e222aa5332",
+    "factor-comparison.json.gz": "3097f3657f4b540a2037ba17896f7e85a483dd7d6909590955aef222d10458e0",
+    "checkpoint-retirement.json": "6eaa5207670529797c9aa134978d6ed7e820b7a5e065fbe9f688755c6e7f8f68"
+  },
+  "completed": true,
+  "quota_before": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 7761516  10000000 10000000          113326       0       0        \nquota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n",
+  "recovery": "pytest合成夹具及Numba编译缓存可由已提交源码和保留环境重建；原始三表、共享依赖、股票日结果和日志不在目标内",
+  "completed_at": "2026-10-17T08:19:15.337086+00:00",
+  "removed_logical_bytes": 7713895,
+  "removed_allocated_bytes": 8224768,
+  "quota_after": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 7761516  10000000 10000000          113326       0       0        \nquota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n",
+  "filesystem_scope": "tmpfs；删除字节不代表ext4或S3配额变化"
+}

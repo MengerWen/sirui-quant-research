@@ -1,0 +1,218 @@
+{
+  "baseline": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/baseline-full-r02.json.gz",
+    "sha256": "6d3fa4f091dfdea040a025137f75c8119e13fce9112035d7836d4610e03c065c"
+  },
+  "columns": 348,
+  "groups": [
+    {
+      "category": "小变",
+      "columns": 26,
+      "comparison": "A",
+      "coverage": "all_primary"
+    },
+    {
+      "category": "明显变化",
+      "columns": 100,
+      "comparison": "A",
+      "coverage": "all_primary"
+    },
+    {
+      "category": "未变",
+      "columns": 222,
+      "comparison": "A",
+      "coverage": "all_primary"
+    },
+    {
+      "category": "小变",
+      "columns": 32,
+      "comparison": "ACB_total",
+      "coverage": "all_primary"
+    },
+    {
+      "category": "明显变化",
+      "columns": 100,
+      "comparison": "ACB_total",
+      "coverage": "all_primary"
+    },
+    {
+      "category": "未变",
+      "columns": 216,
+      "comparison": "ACB_total",
+      "coverage": "all_primary"
+    },
+    {
+      "category": "小变",
+      "columns": 32,
+      "comparison": "AC_total",
+      "coverage": "all_primary"
+    },
+    {
+      "category": "明显变化",
+      "columns": 100,
+      "comparison": "AC_total",
+      "coverage": "all_primary"
+    },
+    {
+      "category": "未变",
+      "columns": 216,
+      "comparison": "AC_total",
+      "coverage": "all_primary"
+    },
+    {
+      "category": "小变",
+      "columns": 4,
+      "comparison": "B_after_AC",
+      "coverage": "all_primary"
+    },
+    {
+      "category": "明显变化",
+      "columns": 8,
+      "comparison": "B_after_AC",
+      "coverage": "all_primary"
+    },
+    {
+      "category": "未变",
+      "columns": 336,
+      "comparison": "B_after_AC",
+      "coverage": "all_primary"
+    },
+    {
+      "category": "明显变化",
+      "columns": 20,
+      "comparison": "B_original",
+      "coverage": "all_primary"
+    },
+    {
+      "category": "未变",
+      "columns": 328,
+      "comparison": "B_original",
+      "coverage": "all_primary"
+    },
+    {
+      "category": "小变",
+      "columns": 8,
+      "comparison": "C_after_A",
+      "coverage": "all_primary"
+    },
+    {
+      "category": "未变",
+      "columns": 340,
+      "comparison": "C_after_A",
+      "coverage": "all_primary"
+    },
+    {
+      "category": "小变",
+      "columns": 26,
+      "comparison": "A",
+      "coverage": "qualified"
+    },
+    {
+      "category": "明显变化",
+      "columns": 100,
+      "comparison": "A",
+      "coverage": "qualified"
+    },
+    {
+      "category": "未变",
+      "columns": 222,
+      "comparison": "A",
+      "coverage": "qualified"
+    },
+    {
+      "category": "小变",
+      "columns": 32,
+      "comparison": "ACB_total",
+      "coverage": "qualified"
+    },
+    {
+      "category": "明显变化",
+      "columns": 100,
+      "comparison": "ACB_total",
+      "coverage": "qualified"
+    },
+    {
+      "category": "未变",
+      "columns": 216,
+      "comparison": "ACB_total",
+      "coverage": "qualified"
+    },
+    {
+      "category": "小变",
+      "columns": 32,
+      "comparison": "AC_total",
+      "coverage": "qualified"
+    },
+    {
+      "category": "明显变化",
+      "columns": 100,
+      "comparison": "AC_total",
+      "coverage": "qualified"
+    },
+    {
+      "category": "未变",
+      "columns": 216,
+      "comparison": "AC_total",
+      "coverage": "qualified"
+    },
+    {
+      "category": "小变",
+      "columns": 4,
+      "comparison": "B_after_AC",
+      "coverage": "qualified"
+    },
+    {
+      "category": "明显变化",
+      "columns": 8,
+      "comparison": "B_after_AC",
+      "coverage": "qualified"
+    },
+    {
+      "category": "未变",
+      "columns": 336,
+      "comparison": "B_after_AC",
+      "coverage": "qualified"
+    },
+    {
+      "category": "明显变化",
+      "columns": 20,
+      "comparison": "B_original",
+      "coverage": "qualified"
+    },
+    {
+      "category": "未变",
+      "columns": 328,
+      "comparison": "B_original",
+      "coverage": "qualified"
+    },
+    {
+      "category": "小变",
+      "columns": 8,
+      "comparison": "C_after_A",
+      "coverage": "qualified"
+    },
+    {
+      "category": "未变",
+      "columns": 340,
+      "comparison": "C_after_A",
+      "coverage": "qualified"
+    }
+  ],
+  "impact": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-rule-verification-20261017/impact-full-r02.json.gz",
+    "sha256": "a9b0a0a5b8f81a64ead22646fe1d6aff5742c9b0f36c675283b1c0e222aa5332"
+  },
+  "magnitude_contract": "abs(new-old)/max(abs(old),median(abs(full old))); positive median then 1 fallback",
+  "new_queries": 0,
+  "qualified_stocks": 2893,
+  "rank_contract": "finite intersection; average rank then Pearson; constant rho remains null",
+  "reference_gap_stocks": [
+    "302132"
+  ],
+  "schema": "szse-replay-factor-comparison-v1",
+  "static_dependency_reference": {
+    "path": "/home/wenjie/src/sirui-quant-research/reports/2026-10/2026-10-16-sse-factor-static-dependencies.csv",
+    "sha256": "68a0376438a1e1f0550cd081d15b181f35e703eb1e48e0d23fd2a74cfc96d53e"
+  },
+  "stocks": 2894
+}

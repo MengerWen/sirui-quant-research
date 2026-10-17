@@ -1,0 +1,104 @@
+{
+  "calibration": [
+    {
+      "average_worker_cores": 2.7018496329066406,
+      "cpu_seconds": 143.912461233,
+      "identity_sha256": "4b9bc8178b28275ff90aef84f03a16267c9cc1bfb6a23a7ba7752d7e781cc8e6",
+      "throughput": 0.5632277308909835,
+      "wall_seconds": 53.264422816224396,
+      "workers": 4
+    },
+    {
+      "average_worker_cores": 3.8060172496183413,
+      "cpu_seconds": 145.580234781,
+      "identity_sha256": "4b9bc8178b28275ff90aef84f03a16267c9cc1bfb6a23a7ba7752d7e781cc8e6",
+      "throughput": 0.7843133215186447,
+      "wall_seconds": 38.25001970119774,
+      "workers": 8
+    },
+    {
+      "average_worker_cores": 4.717770587132184,
+      "cpu_seconds": 143.09400854,
+      "identity_sha256": "4b9bc8178b28275ff90aef84f03a16267c9cc1bfb6a23a7ba7752d7e781cc8e6",
+      "throughput": 0.9890918498827422,
+      "wall_seconds": 30.33085350319743,
+      "workers": 16
+    }
+  ],
+  "code_revision": "2ec5cd9f5fedfa201a41791343b78348e32c4b8f",
+  "date": "2026-06-30",
+  "extrapolated_full_compute_seconds": 2920.861192357913,
+  "mode": "pilot",
+  "new_queries": 0,
+  "persisted_detail_rows": 0,
+  "read_seconds": 53.98358222190291,
+  "schema": "szse-replay-rule-validation-v1",
+  "sources": {
+    "cancel": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-complete.json",
+      "sha256": "e82df34be70beab98573576957aa3726e609d6bfba1a850c1f9126393d234dce"
+    },
+    "order": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-complete.json",
+      "sha256": "acafb2038af4eb71b79c211d7530953d8803def41a6891fca1abf75b717365f1"
+    },
+    "trade": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-complete.json",
+      "sha256": "f42a99e3fe5f4a6825160e01efa07e262ea561f3754a8d757ab19fd4c2acf3a6"
+    }
+  },
+  "stocks": 30,
+  "totals": {
+    "comparison": {
+      "cancel_rows": 216366,
+      "order_rows": 1184092,
+      "trade_A_book_differences": 803331,
+      "trade_rows": 810243
+    },
+    "market": {
+      "automatic_remainder": 41,
+      "fully_filled": 3413,
+      "resting_later_cancel": 1,
+      "resting_later_passive_fill": 214,
+      "resting_multilevel_contradiction": 0,
+      "resting_remainder": 214,
+      "resting_remainder_quantity": 821839
+    },
+    "market_labels": {
+      "R_a": 5,
+      "Z": 36,
+      "active_cancel": 1,
+      "published": 3626
+    },
+    "published_price": {
+      "M_different": 1477,
+      "M_equal": 3,
+      "M_nonzero": 1480,
+      "U_different": 80,
+      "U_equal": 18,
+      "U_nonzero": 98
+    }
+  },
+  "validation": {
+    "A": {
+      "conservation_violations": 0,
+      "counts": {
+        "passive_not_resting": 950
+      },
+      "missing_refs": 0
+    },
+    "AC": {
+      "conservation_violations": 0,
+      "counts": {},
+      "missing_refs": 0
+    },
+    "original": {
+      "conservation_violations": 0,
+      "counts": {
+        "passive_not_resting": 950
+      },
+      "missing_refs": 0
+    }
+  },
+  "wall_seconds": 175.83512996602803
+}

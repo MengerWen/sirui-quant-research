@@ -1,0 +1,13 @@
+{
+  "stocks": 2888,
+  "stocks_with_aggregate_balance_error": 0,
+  "stocks_with_unexplained_inventory": 0,
+  "totals": {
+    "AC_aggregate_balance_error": 0,
+    "AC_final_unrested_quantity": 130600,
+    "AC_ledger_conservation_violations": 0,
+    "AC_unexplained_unrested_quantity": 0,
+    "cutoff_unpublished_quantity": 130600,
+    "original_final_unrested_quantity": 204340
+  }
+}

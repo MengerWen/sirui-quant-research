@@ -1,0 +1,266 @@
+{
+  "scope": "local derived evidence and verification receipts; excludes this inventory itself",
+  "files": [
+    {
+      "file": ".gitattributes",
+      "bytes": 14,
+      "sha256": "85e48d232edc7b02f6cecf8fbbf905f3b126c467b594d8dd16c4f8fa283a8320"
+    },
+    {
+      "file": "B-canary-summary.json",
+      "bytes": 59607,
+      "sha256": "dc684ba0bb9c81b9fa59e58fc69311f290a9f8aa3d6fcd2939da92367e9c75ae"
+    },
+    {
+      "file": "baseline-full-r02-summary.json",
+      "bytes": 65681,
+      "sha256": "bec4fc51537f3633753620195071ba704ecf6a760f35c9e0250a355bb60c7e39"
+    },
+    {
+      "file": "baseline-full-summary.json",
+      "bytes": 64972,
+      "sha256": "85b31811a07cbaafd6a62d59af6fa084f80a50c999760b4c13cadf2738ed3add"
+    },
+    {
+      "file": "baseline-pilot-r02-summary.json",
+      "bytes": 59425,
+      "sha256": "f8be0ddb5908676c850af3ad3e8f7fae5201739bd8828a53c6002c52a2bd0e90"
+    },
+    {
+      "file": "checkpoint-reader-verification.json",
+      "bytes": 1032,
+      "sha256": "3aace8bb82fda64c5cef8af742e9224c574fd84634b1e33020ae8b29b50941aa"
+    },
+    {
+      "file": "checkpoint-retirement-guard-summary.json",
+      "bytes": 1427,
+      "sha256": "4dcdbd52f15fd64500d4e8aa9b7839c72a75066bbe21eeaf61d0e692c096ceb9"
+    },
+    {
+      "file": "checkpoint-retirement.json",
+      "bytes": 24766,
+      "sha256": "6eaa5207670529797c9aa134978d6ed7e820b7a5e065fbe9f688755c6e7f8f68"
+    },
+    {
+      "file": "column-decisions.csv",
+      "bytes": 238483,
+      "sha256": "80f62515b9abe85494c630e4dda5d01e117a26d24244c72d7a282a6385945c3c"
+    },
+    {
+      "file": "continuity-full-summary.json",
+      "bytes": 3118,
+      "sha256": "7137bf62bf15328ee8886fc3799fbfc148a3cf26e734ba32f3d55f385c9fe876"
+    },
+    {
+      "file": "continuity-pilot-summary.json",
+      "bytes": 4013,
+      "sha256": "878ecb340ab711f35b59952a53b9ffa7b555e2c5fad73bad1e1c56766a9e6311"
+    },
+    {
+      "file": "delivery-consistency.json",
+      "bytes": 718,
+      "sha256": "f68ef60cfa274d0786b89ba8fc5bf96b27051b571a7e0cebed65569393b1d558"
+    },
+    {
+      "file": "factor-comparison-summary.json",
+      "bytes": 5134,
+      "sha256": "1040b81769d674e194045e792bf0c4426e7b73cab28f913a699524fa99f67b1a"
+    },
+    {
+      "file": "factor-comparisons.csv.gz",
+      "bytes": 164211,
+      "sha256": "3c01e28c795d5dc45e768cfa764aba750c96d1d650584c64c49e537fe8849531"
+    },
+    {
+      "file": "factor-recompute-decisions.csv.gz",
+      "bytes": 52615,
+      "sha256": "bf0a662582f95f276fff0f91deedb8dc9ed7999ad0a9f05f686f197e52be6bbe"
+    },
+    {
+      "file": "factor-stage-statistics.json",
+      "bytes": 41905,
+      "sha256": "96a73de0fabe61fbd1ae214676e86910e5118e92d8db971943a1b19445b955af"
+    },
+    {
+      "file": "hot-cleanup.json",
+      "bytes": 100564,
+      "sha256": "12f446d947ef4f4850b721006e66d6ee106ef2300da1d33a81cb68b076b6c94e"
+    },
+    {
+      "file": "impact-full-r02-summary.json",
+      "bytes": 70107,
+      "sha256": "b85771cafb2fd4f4d774f6938134f6648814e8c5559e1585338b3add7567ad13"
+    },
+    {
+      "file": "impact-full-summary.json",
+      "bytes": 70137,
+      "sha256": "3f5a4229555b2771a118cffbbec19ec9179d480b72187d30195a60b7ae325a4f"
+    },
+    {
+      "file": "impact-pilot-r02-summary.json",
+      "bytes": 64320,
+      "sha256": "fa5a29a3b1314db02605ddac65e86c43415c3fe359f8adfb958d645d7ab02715"
+    },
+    {
+      "file": "impact-pilot-r03-summary.json",
+      "bytes": 64500,
+      "sha256": "5b39c3257d084fe185aaf3bcdc79771487a184710dd708c8b1fdd37719e96ef5"
+    },
+    {
+      "file": "impact-pilot-summary.json",
+      "bytes": 64151,
+      "sha256": "b751bebedb34b8b802bdd5bf1784c166b9745f80276413369fc7417685aaabbf"
+    },
+    {
+      "file": "inventory.json",
+      "bytes": 3785,
+      "sha256": "ea7f502e3e0cb6d4aa2b51633a43a1f7fcbe55e0405f90c97415b259b2c394c4"
+    },
+    {
+      "file": "local-cleanup.json",
+      "bytes": 79511,
+      "sha256": "6d47601440c48cc5282f8540eebd84ffce6ca9d75b202a5c9ff30d0abb92f3ed"
+    },
+    {
+      "file": "model-usage.json",
+      "bytes": 1166,
+      "sha256": "07074fc1307160abdba421b9a755479710b2a2fb701869595a619cca07a9f7d2"
+    },
+    {
+      "file": "native-tests.log",
+      "bytes": 946,
+      "sha256": "22e01715dbce227f26bd3739f9fa6c25130463a0238c61197708de305dea3bfe"
+    },
+    {
+      "file": "resources.json",
+      "bytes": 66850,
+      "sha256": "5faee5bec7cda1d9b9d9a65cddc8d3723dd0b9e7d2817e788a16b9c63e4be549"
+    },
+    {
+      "file": "resting-inventory-summary.json",
+      "bytes": 382,
+      "sha256": "11645b66ec6db5674060f46eb331926e70530ab4574c93c64e22f35851536a03"
+    },
+    {
+      "file": "source-receipts.json",
+      "bytes": 3129,
+      "sha256": "3fd47c4b7bdd25977f7949af964fe14756c24df635140729e20b3721a085a637"
+    },
+    {
+      "file": "stock-day-replay-audit.csv.gz",
+      "bytes": 162028,
+      "sha256": "07fd7ee689d4e52db5f37ea9af3b4032908167c5f5183cd7920a1af20d2ae4a1"
+    },
+    {
+      "file": "stock-day-resting-inventory.csv.gz",
+      "bytes": 7633,
+      "sha256": "8e682b1cb676227384770715ef1de424628ff62de5969f237fd78ab370b1e06c"
+    },
+    {
+      "file": "storage-final.json",
+      "bytes": 14856,
+      "sha256": "af31aaa4fe9b733b594970d18aab2758a6411c7bc250a9c1492b4b625695244b"
+    },
+    {
+      "file": "validation-exceptions.json",
+      "bytes": 400,
+      "sha256": "0d2cfcad76146c0b797d0fe6a18e9318cdd881104d14b4530384de2f18e9a65c"
+    },
+    {
+      "file": "validation-full-summary.json",
+      "bytes": 9897,
+      "sha256": "9fc82db843dfc823f1f0821df6f9b393e6041e687805c5ff20d378fddd4b4916"
+    },
+    {
+      "file": "validation-pilot-summary.json",
+      "bytes": 3078,
+      "sha256": "0cc18c55ca621e43d81a6bbd3aed461c05470e11a34eb123bac0135299ddde58"
+    },
+    {
+      "file": "wangly-readonly-state.json",
+      "bytes": 282,
+      "sha256": "b42a11aff98d716be46aebe79387effd004d8d3786c6378391c7c8862596f011"
+    },
+    {
+      "file": "windows-tests/certification-tests-r02.log",
+      "bytes": 212,
+      "sha256": "70ddfeef3050b8eb9cf2818c688da27309d342e22300d995177b80eabe75fa05"
+    },
+    {
+      "file": "windows-tests/certification-tests-r02.log.json",
+      "bytes": 979,
+      "sha256": "1966442cfe895dae46060cc0573ce15bb7d908e10f6dc1ff9120dfb6044f7755"
+    },
+    {
+      "file": "windows-tests/default-prestate-tests.log",
+      "bytes": 911,
+      "sha256": "4a3188b462a47ab412c96ff4d1cfc644baed3e430ad50411b4841b160c140472"
+    },
+    {
+      "file": "windows-tests/default-prestate-tests.log.json",
+      "bytes": 719,
+      "sha256": "35cfdc4cadc7d4c0954ef14f2da69df487b14de7b2f7b7e0ee7041664e7d1696"
+    },
+    {
+      "file": "windows-tests/evidence-tests-r04.log",
+      "bytes": 197,
+      "sha256": "93ea286382a7812cc6616ad8c4b4e3c8700ae9422595efd3bc1fbcd5dfcacec7"
+    },
+    {
+      "file": "windows-tests/evidence-tests-r04.log.json",
+      "bytes": 713,
+      "sha256": "4ac00458dcdc73497693cda865fe0d0b874b10ffc62dc934c5324481bb4fc844"
+    },
+    {
+      "file": "windows-tests/evidence-tests-r05.log",
+      "bytes": 198,
+      "sha256": "cf06b8667570cf4d938004461dbb9c5552e0c10161764e85f1c1a20b8b8e8e30"
+    },
+    {
+      "file": "windows-tests/evidence-tests-r05.log.json",
+      "bytes": 843,
+      "sha256": "17976a10d8fe538ad9a4d2f3f48e634c5b888206b0848ef05b7e953953a2b727"
+    },
+    {
+      "file": "windows-tests/evidence-tests-r06.log",
+      "bytes": 198,
+      "sha256": "8e6de8ced3e99763fb2160b24648a173079dd15ffaaf7c970c5c98850f8a3970"
+    },
+    {
+      "file": "windows-tests/evidence-tests-r06.log.json",
+      "bytes": 784,
+      "sha256": "eb2ef6e33827bc338a8505d06e633940dd6617dc80dac9892ec4b92521e505fe"
+    },
+    {
+      "file": "windows-tests/f40-reuse-tests.log",
+      "bytes": 198,
+      "sha256": "8350b566b39e3296f728e70f543531f71e2de3340184c08269113ecf98a37ee4"
+    },
+    {
+      "file": "windows-tests/f40-reuse-tests.log.json",
+      "bytes": 718,
+      "sha256": "663a0dba92695bf9a153c2d9914806c7e6f675e0c0823b6df1623a88e6acf4f8"
+    },
+    {
+      "file": "windows-tests/factor-contract-tests-final.log",
+      "bytes": 914,
+      "sha256": "652a2be35e436ddc89a57f009ddbb98da1c9a4a37f059d6eaa799a2d6d509655"
+    },
+    {
+      "file": "windows-tests/factor-contract-tests-final.log.json",
+      "bytes": 860,
+      "sha256": "657185875a38e9a3192a5623c42a491fd93c142985b8a2edf19edac09c955435"
+    },
+    {
+      "file": "windows-tests/retirement-tests-r02.log",
+      "bytes": 198,
+      "sha256": "c1c6b67eb7fec23aff56956ae08ebae969bf84717b8a2472f87ad4e45627176a"
+    },
+    {
+      "file": "windows-tests/retirement-tests-r02.log.json",
+      "bytes": 844,
+      "sha256": "6018837a11340d1d1c106e0a1d9895962a9550906b49845b7db4dbea2e054c53"
+    }
+  ],
+  "bytes": 1584329
+}

@@ -1,0 +1,308 @@
+{
+  "calibration": [
+    {
+      "average_worker_cores": 15.176535928096234,
+      "cpu_seconds": 1523.6064391129999,
+      "identity_sha256": "6703a5b7cd378e596322f4a9ce2bc66743711994fe36c83f1a0e751c749e35b1",
+      "throughput": 28.777124571484045,
+      "wall_seconds": 100.39224012196064,
+      "workers": 16
+    }
+  ],
+  "code_revision": "0017df43e0910e6a25269513cf6d6a7bce17ea57",
+  "date": "2026-06-30",
+  "event_weighted_full_cpu_seconds": 1523.7190167285728,
+  "extrapolated_full_compute_seconds": 100.39224012196064,
+  "mode": "full",
+  "new_queries": 8,
+  "persisted_detail_rows": 0,
+  "read_seconds": 15.900810253806412,
+  "schema": "szse-replay-rule-validation-v1",
+  "snapshot_telemetry": [
+    {
+      "bytes_read": 3698545,
+      "code_range": [
+        "000001",
+        "000421"
+      ],
+      "discarded_rows": 0,
+      "drain_seconds": 12.50505977589637,
+      "elapsed_seconds": 12.53238188661635,
+      "first_row_seconds": 7.597451087087393,
+      "grouping_seconds": 0.01268063671886921,
+      "max_completed_query_bytes": 3698545,
+      "max_completed_query_rows": 7888,
+      "parse_seconds": 0.012891191057860851,
+      "peak_rss_bytes": 4814536704,
+      "query_count": 1,
+      "read_rows": 7888,
+      "retained_rows": 7888,
+      "rows": 7888,
+      "sql_first_byte_seconds": 7.595384357497096,
+      "sql_lock_wait_seconds": 6.73104077577591e-05,
+      "trading_window_wait_seconds": 2.1630898118019104e-05,
+      "transfer_after_first_byte_seconds": 4.900150348432362
+    },
+    {
+      "bytes_read": 23553360,
+      "code_range": [
+        "000422",
+        "002064"
+      ],
+      "discarded_rows": 5,
+      "drain_seconds": 6.808130664750934,
+      "elapsed_seconds": 6.917283392511308,
+      "first_row_seconds": 0.10353967174887657,
+      "grouping_seconds": 0.05765025317668915,
+      "max_completed_query_bytes": 23553360,
+      "max_completed_query_rows": 50415,
+      "parse_seconds": 0.04474197141826153,
+      "peak_rss_bytes": 4814536704,
+      "query_count": 1,
+      "read_rows": 50415,
+      "retained_rows": 50410,
+      "rows": 50410,
+      "sql_first_byte_seconds": 0.10246709547936916,
+      "sql_lock_wait_seconds": 5.838274955749512e-05,
+      "trading_window_wait_seconds": 1.0309740900993347e-05,
+      "transfer_after_first_byte_seconds": 6.700787261128426
+    },
+    {
+      "bytes_read": 23665937,
+      "code_range": [
+        "002065",
+        "002613"
+      ],
+      "discarded_rows": 0,
+      "drain_seconds": 0.4601741600781679,
+      "elapsed_seconds": 0.5548691283911467,
+      "first_row_seconds": 0.10080790612846613,
+      "grouping_seconds": 0.050465479493141174,
+      "max_completed_query_bytes": 23665937,
+      "max_completed_query_rows": 50574,
+      "parse_seconds": 0.03830170538276434,
+      "peak_rss_bytes": 4814536704,
+      "query_count": 1,
+      "read_rows": 50574,
+      "retained_rows": 50574,
+      "rows": 50574,
+      "sql_first_byte_seconds": 0.09959140699356794,
+      "sql_lock_wait_seconds": 7.795169949531555e-05,
+      "trading_window_wait_seconds": 7.810071110725403e-06,
+      "transfer_after_first_byte_seconds": 0.35617897752672434
+    },
+    {
+      "bytes_read": 17693122,
+      "code_range": [
+        "002614",
+        "003816"
+      ],
+      "discarded_rows": 10,
+      "drain_seconds": 0.22306569945067167,
+      "elapsed_seconds": 0.3056078748777509,
+      "first_row_seconds": 0.07992038037627935,
+      "grouping_seconds": 0.038819847628474236,
+      "max_completed_query_bytes": 17693122,
+      "max_completed_query_rows": 38171,
+      "parse_seconds": 0.03884932864457369,
+      "peak_rss_bytes": 4814536704,
+      "query_count": 1,
+      "read_rows": 38171,
+      "retained_rows": 38161,
+      "rows": 38161,
+      "sql_first_byte_seconds": 0.07879240345209837,
+      "sql_lock_wait_seconds": 7.188133895397186e-05,
+      "trading_window_wait_seconds": 7.719732820987701e-06,
+      "transfer_after_first_byte_seconds": 0.14055242761969566
+    },
+    {
+      "bytes_read": 3707765,
+      "code_range": [
+        "300001",
+        "300085"
+      ],
+      "discarded_rows": 0,
+      "drain_seconds": 0.04940675385296345,
+      "elapsed_seconds": 0.07254088297486305,
+      "first_row_seconds": 0.034713138826191425,
+      "grouping_seconds": 0.009053878486156464,
+      "max_completed_query_bytes": 3707765,
+      "max_completed_query_rows": 7904,
+      "parse_seconds": 0.012820068746805191,
+      "peak_rss_bytes": 4814536704,
+      "query_count": 1,
+      "read_rows": 7904,
+      "retained_rows": 7904,
+      "rows": 7904,
+      "sql_first_byte_seconds": 0.033657683059573174,
+      "sql_lock_wait_seconds": 7.404200732707977e-05,
+      "trading_window_wait_seconds": 8.380040526390076e-06,
+      "transfer_after_first_byte_seconds": 0.013068316504359245
+    },
+    {
+      "bytes_read": 23470267,
+      "code_range": [
+        "300086",
+        "300638"
+      ],
+      "discarded_rows": 10,
+      "drain_seconds": 0.296590737067163,
+      "elapsed_seconds": 0.7225810699164867,
+      "first_row_seconds": 0.10115259420126677,
+      "grouping_seconds": 0.23760700225830078,
+      "max_completed_query_bytes": 23470267,
+      "max_completed_query_rows": 50404,
+      "parse_seconds": 0.18240568693727255,
+      "peak_rss_bytes": 4814536704,
+      "query_count": 1,
+      "read_rows": 50404,
+      "retained_rows": 50394,
+      "rows": 50394,
+      "sql_first_byte_seconds": 0.10010391939431429,
+      "sql_lock_wait_seconds": 7.173139601945877e-05,
+      "trading_window_wait_seconds": 7.670372724533081e-06,
+      "transfer_after_first_byte_seconds": 0.19246089085936546
+    },
+    {
+      "bytes_read": 23279330,
+      "code_range": [
+        "300639",
+        "301191"
+      ],
+      "discarded_rows": 0,
+      "drain_seconds": 0.47573552560061216,
+      "elapsed_seconds": 0.5984320510178804,
+      "first_row_seconds": 0.0962777566164732,
+      "grouping_seconds": 0.05645424406975508,
+      "max_completed_query_bytes": 23279330,
+      "max_completed_query_rows": 50346,
+      "parse_seconds": 0.059672942385077477,
+      "peak_rss_bytes": 4814536704,
+      "query_count": 1,
+      "read_rows": 50346,
+      "retained_rows": 50346,
+      "rows": 50346,
+      "sql_first_byte_seconds": 0.09483913239091635,
+      "sql_lock_wait_seconds": 0.00010237190872430801,
+      "trading_window_wait_seconds": 8.810311555862427e-06,
+      "transfer_after_first_byte_seconds": 0.37384270317852497
+    },
+    {
+      "bytes_read": 13242043,
+      "code_range": [
+        "301192",
+        "302132"
+      ],
+      "discarded_rows": 0,
+      "drain_seconds": 0.10641910135746002,
+      "elapsed_seconds": 0.16386177949607372,
+      "first_row_seconds": 0.05635512061417103,
+      "grouping_seconds": 0.027553544379770756,
+      "max_completed_query_bytes": 13242043,
+      "max_completed_query_rows": 28665,
+      "parse_seconds": 0.0263045160099864,
+      "peak_rss_bytes": 4814536704,
+      "query_count": 1,
+      "read_rows": 28665,
+      "retained_rows": 28665,
+      "rows": 28665,
+      "sql_first_byte_seconds": 0.055088380351662636,
+      "sql_lock_wait_seconds": 0.00010425224900245667,
+      "trading_window_wait_seconds": 1.1521391570568085e-05,
+      "transfer_after_first_byte_seconds": 0.04819158557802439
+    }
+  ],
+  "sources": {
+    "cancel": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-complete.json",
+      "sha256": "e82df34be70beab98573576957aa3726e609d6bfba1a850c1f9126393d234dce"
+    },
+    "order": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-complete.json",
+      "sha256": "acafb2038af4eb71b79c211d7530953d8803def41a6891fca1abf75b717365f1"
+    },
+    "trade": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-complete.json",
+      "sha256": "f42a99e3fe5f4a6825160e01efa07e262ea561f3754a8d757ab19fd4c2acf3a6"
+    }
+  },
+  "stocks": 2889,
+  "totals": {
+    "comparison": {
+      "cancel_rows": 3252739,
+      "order_rows": 14079454,
+      "trade_A_book_differences": 8542234,
+      "trade_rows": 8607298
+    },
+    "market": {
+      "automatic_remainder": 583,
+      "fully_filled": 31820,
+      "resting_later_cancel": 73,
+      "resting_later_passive_fill": 2328,
+      "resting_multilevel_contradiction": 0,
+      "resting_remainder": 2363,
+      "resting_remainder_quantity": 7714960
+    },
+    "market_labels": {
+      "R_a": 150,
+      "Z": 433,
+      "active_cancel": 73,
+      "published": 34110
+    },
+    "published_price": {
+      "M_different": 9734,
+      "M_equal": 17,
+      "M_nonzero": 9751,
+      "U_different": 796,
+      "U_equal": 197,
+      "U_nonzero": 993
+    },
+    "snapshots": {
+      "AC_all_levels_equal": 20407,
+      "AC_ask_equal": 23683,
+      "AC_bid_equal": 23308,
+      "A_all_levels_equal": 20375,
+      "A_ask_equal": 23649,
+      "A_bid_equal": 23302,
+      "original_all_levels_equal": 20376,
+      "original_ask_equal": 23650,
+      "original_bid_equal": 23302,
+      "quiet_snapshots": 30628
+    }
+  },
+  "validation": {
+    "A": {
+      "conservation_violations": 0,
+      "counts": {
+        "crossed_after_closed_event": 1,
+        "passive_best": 2,
+        "passive_fifo": 2,
+        "passive_not_resting": 8104,
+        "passive_price": 2,
+        "unknown_trade_reference": 4
+      },
+      "missing_refs": 4
+    },
+    "AC": {
+      "conservation_violations": 0,
+      "counts": {
+        "crossed_after_closed_event": 1,
+        "unknown_trade_reference": 4
+      },
+      "missing_refs": 4
+    },
+    "original": {
+      "conservation_violations": 0,
+      "counts": {
+        "crossed_after_closed_event": 1,
+        "passive_best": 2,
+        "passive_fifo": 2,
+        "passive_not_resting": 8104,
+        "passive_price": 2,
+        "unknown_trade_reference": 4
+      },
+      "missing_refs": 4
+    }
+  },
+  "wall_seconds": 138.27623156551272
+}

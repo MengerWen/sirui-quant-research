@@ -1,0 +1,995 @@
+{
+  "schema": "szse-replay-local-cleanup-v1",
+  "targets": [
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r01",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r02",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-parallel-r01",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r01",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r02",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r03",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-cohorts-r01",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r01",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r02",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r03",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r02",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r03",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r04",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r06",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r01",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r02",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r03",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02"
+  ],
+  "completed": false,
+  "directories": [
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r01\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r01\\test_primary_reference_axis_ex0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r01\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r01\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r01\\test_primary_reference_axis_ex0\\orig-2026-06-30",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r01",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r02\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r02\\test_primary_reference_axis_ex0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r02\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r02\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r02\\test_primary_reference_axis_ex0\\orig-2026-06-30",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r02",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-parallel-r01\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-parallel-r01\\test_extra_pair_cpu_slot_is_no0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-parallel-r01\\test_parallel_pair_sources_kee0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-parallel-r01\\test_parallel_source_error_joi0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-parallel-r01\\test_parallel_source_error_joi1",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-parallel-r01\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-parallel-r01\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-parallel-r01",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r01\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r01\\test_primary_reference_axis_ex0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r01\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r01\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r01\\test_primary_reference_axis_ex0\\orig-2026-06-30",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r01",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r02\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r02\\test_primary_reference_axis_ex0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r02\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r02\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r02\\test_primary_reference_axis_ex0\\orig-2026-06-30",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r02",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r03\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r03\\test_primary_reference_axis_ex0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r03\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r03\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r03\\test_primary_reference_axis_ex0\\orig-2026-06-30",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r03",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-cohorts-r01\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-cohorts-r01\\test_primary_reference_axis_ex0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-cohorts-r01\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-cohorts-r01\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-cohorts-r01\\test_primary_reference_axis_ex0\\orig-2026-06-30",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-cohorts-r01",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r01\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r01\\test_primary_reference_axis_ex0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r01\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r01\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r01\\test_primary_reference_axis_ex0\\orig-2026-06-30",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r01",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r02\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r02\\test_primary_reference_axis_ex0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r02\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r02\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r02\\test_primary_reference_axis_ex0\\orig-2026-06-30",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r02",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r03\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r03\\test_primary_reference_axis_ex0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r03\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r03\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r03\\test_primary_reference_axis_ex0\\orig-2026-06-30",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r03",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r02\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r02\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r02\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r02",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r03\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r03\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r03\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r03",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r04\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r04\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r04\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r04",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_changed_or_unregistered_c0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_checkpoint_retirement_ver0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_primary_reference_axis_ex0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_changed_or_unregistered_c0\\B-canary-checkpoints",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_changed_or_unregistered_c0\\impact-pilot-r03-checkpoints",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_primary_reference_axis_ex0\\orig-2026-06-30",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r06\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r06\\test_primary_reference_axis_ex0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r06\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r06\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r06\\test_primary_reference_axis_ex0\\orig-2026-06-30",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r06",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r01\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r01\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r01\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r01",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r02\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r02\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r02\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r02",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r03\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r03\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r03\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r03",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_changed_or_unregistered_c0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_checkpoint_retirement_ver0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_primary_reference_axis_ex0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_changed_or_unregistered_c0\\B-canary-checkpoints",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_changed_or_unregistered_c0\\impact-pilot-r03-checkpoints",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_primary_reference_axis_ex0\\orig-2026-06-30",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_changed_or_unregistered_c0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_checkpoint_retirement_ver0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_evidence_export_is_readba0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_primary_reference_axis_ex0",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_changed_or_unregistered_c0\\B-canary-checkpoints",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_changed_or_unregistered_c0\\impact-pilot-r03-checkpoints",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_evidence_export_is_readba0\\public",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_evidence_export_is_readba0\\source",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_primary_reference_axis_ex0\\orig-2026-06-30",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02"
+  ],
+  "prepared_at": "2026-10-17T08:17:22.6059512Z",
+  "preserved": "测试日志和元数据已保存在evidence/windows-tests；待删除材料仅为本任务的合成测试夹具",
+  "files": [
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r01\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r01\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "9a67c19d3e58f3fbfe1d556b90bf628b89545808a360cf77f6cf2f21ad892cb7",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r01\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r01\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "c71909ab8950af6c35e06d3a2a260b4c7d1b8c9a58cb9d81a8ec3d15f9f35e4a",
+      "bytes": 341,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r01\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "319bc1cd86959249f7d9b26ae4954179ddbbb1cc0ad9755f8dfac3a76fbc90bd",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r01\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "8f8ebc4aa3812a26e67ea5169e24c921d7f9ee5b896d7fe8976f37eb8b43d8f2",
+      "bytes": 70,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r01\\test_primary_reference_axis_ex0\\orig-2026-06-30\\result.json"
+    },
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r02\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r02\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "5be61033b283fdcbfb5f9a461218e8663c5a9273a0049f4dfd3c6ddd29429ce8",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r02\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r02\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "d411117ff0dee01edac5e75e2b39d9c263fd84ae6c138a4c6042b1b837a49191",
+      "bytes": 341,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r02\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "b70c70477dc6d30c8c0669621b37bc66bb31f19e2a1490d8ed8c9617e9b46d31",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r02\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "8f8ebc4aa3812a26e67ea5169e24c921d7f9ee5b896d7fe8976f37eb8b43d8f2",
+      "bytes": 70,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-certification-r02\\test_primary_reference_axis_ex0\\orig-2026-06-30\\result.json"
+    },
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-parallel-r01\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-parallel-r01\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "fa867975f4b9e03e332a46e6877255015ca0b9d73ce53d3bfe91bb356567106b",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-parallel-r01\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-parallel-r01\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "b851d15d27c2f50eb6a1e9da018f6c1ce18359d3424c7af0b23088bc80a0e1eb",
+      "bytes": 336,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-parallel-r01\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "1435fea22de56ba86125b8cebf57ca822350fd3e7ec97cb2be519466d4cb8200",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-parallel-r01\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+      "bytes": 1,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-parallel-r01\\test_extra_pair_cpu_slot_is_no0\\pair.lock"
+    },
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r01\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r01\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "aa1283ced44a8b6fe931eb818c10aa816fdb92064c493914f36f7dbf26266939",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r01\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r01\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "545fa36ac471815ed0420a0964ddfd4afe5d546fabb5c19d59185a8b7a98a4ba",
+      "bytes": 336,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r01\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "b851b7fb0e036a25fb2b2b911321c2bd42b7435ddf39912cf9c478f9d12834c6",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r01\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "8f8ebc4aa3812a26e67ea5169e24c921d7f9ee5b896d7fe8976f37eb8b43d8f2",
+      "bytes": 70,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r01\\test_primary_reference_axis_ex0\\orig-2026-06-30\\result.json"
+    },
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r02\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r02\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "acee859d670cf2502bffc1824757222ecced7b818f566248eaee00ba9ab6859f",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r02\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r02\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "02ae9fc43191d3711d2bbf99e92a2ecb3c1dab11eb34c907478b77cd5d959314",
+      "bytes": 336,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r02\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "5411111fda55a88c26e86c169523f669735caf231c6373ea000a3a5ac2b0ce53",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r02\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "8f8ebc4aa3812a26e67ea5169e24c921d7f9ee5b896d7fe8976f37eb8b43d8f2",
+      "bytes": 70,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r02\\test_primary_reference_axis_ex0\\orig-2026-06-30\\result.json"
+    },
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r03\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r03\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "0434c10727a0597beebdab480ce24ba472d27d6913276ab5839c583c1036ded5",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r03\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r03\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "16abfddb4d42e2d6e521e38d96e89d9eba6c04f732e61041b2e2415bbbe5c7ba",
+      "bytes": 336,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r03\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "926e23b9bc244bc4474e7d974dc2512795544fd1657be1a3cee1ea335c47078d",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r03\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "8f8ebc4aa3812a26e67ea5169e24c921d7f9ee5b896d7fe8976f37eb8b43d8f2",
+      "bytes": 70,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\szse-temporal-r03\\test_primary_reference_axis_ex0\\orig-2026-06-30\\result.json"
+    },
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-cohorts-r01\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-cohorts-r01\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "8b8d9771769dead2d869782d41a2ae1d6c641ec135a08f2c40306a225cf18c76",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-cohorts-r01\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-cohorts-r01\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "b82c4430180ecf8143e3d271e2b756b77e8d8734b0fe5f5de563e6b7ea340d9e",
+      "bytes": 316,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-cohorts-r01\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "5bb90583c488725df1b7f6f3313e83bb35e58322aa8f3725b6b6fa2714fa5a6c",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-cohorts-r01\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "8f8ebc4aa3812a26e67ea5169e24c921d7f9ee5b896d7fe8976f37eb8b43d8f2",
+      "bytes": 70,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-cohorts-r01\\test_primary_reference_axis_ex0\\orig-2026-06-30\\result.json"
+    },
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r01\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r01\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "bbf18c45e8baeda13d7d4bde5bf9f3110028f732ace1035cc373d1dd36212720",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r01\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r01\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "9315216ba0320e62f011be28226d2c4681743e22559b6a6b345ddd8c03902757",
+      "bytes": 317,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r01\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "477e37c431e2f67b499c296c3391d2dc4841e868afb2b2c54ae8bc0f4febbefe",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r01\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "8f8ebc4aa3812a26e67ea5169e24c921d7f9ee5b896d7fe8976f37eb8b43d8f2",
+      "bytes": 70,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r01\\test_primary_reference_axis_ex0\\orig-2026-06-30\\result.json"
+    },
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r02\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r02\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "8e558f22b5687d6b232366eba84b884021e88fba6fec2fa74476c34cfeb54095",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r02\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r02\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "44c820ffb1a496514c6491cd91279cdde6107910f7131d550cd79b62ba7ba542",
+      "bytes": 317,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r02\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "cb25dc2adddf01fe70bf445af0c51a9e8b09983ef520a9e1f4476736b56ca274",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r02\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "8f8ebc4aa3812a26e67ea5169e24c921d7f9ee5b896d7fe8976f37eb8b43d8f2",
+      "bytes": 70,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r02\\test_primary_reference_axis_ex0\\orig-2026-06-30\\result.json"
+    },
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r03\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r03\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "590937820714d6ee4a2d92272e7b636c0a565746b36a49dd82a5b09616bc0c75",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r03\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r03\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "8562d592f0f62aa2063685f6be29b79adc9f14f9a05819cd2407d7457fb2c817",
+      "bytes": 317,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r03\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "82488006e684570d416f0b7a1edfc0e5b76196b584fe513ae44d05ec5b17ac1d",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r03\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "8f8ebc4aa3812a26e67ea5169e24c921d7f9ee5b896d7fe8976f37eb8b43d8f2",
+      "bytes": 70,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-coverage-r03\\test_primary_reference_axis_ex0\\orig-2026-06-30\\result.json"
+    },
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r02\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r02\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "8be964e6eb0fe8a3a11732c71ed522cf0735e99523aa25808f9d775caaf4362f",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r02\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r02\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "cc1d85b57b2a21d3aeef75f78ee3e8ed9d64308248274ce42280d76067b4c4e4",
+      "bytes": 317,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r02\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "749d9806db1f02c65ab3a7528ed8e082dd600919a1b867d2ac6c94501ebae91e",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r02\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r03\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r03\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "35d061039e1eaae79502137690d64aca86ebf368713d56004ff3c37c3d6ec8d9",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r03\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r03\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "e5bea8e03347c6ec5d95e99c795be3d4b76c3c8099b825ff6007d0ec951b8ad5",
+      "bytes": 317,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r03\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "2ec914e1dc2133bd7ea04e9aded33a0103a4418b0f3fcbc99a3cf731ceebe5ea",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r03\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r04\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r04\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "db352ddf88d93e98ca31128b598f17f30692944b877e46a5ed279973866555e0",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r04\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r04\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "6db81f51262a39bf6289f3adc7f531d75189aad14f333eddd7f4580eda62818c",
+      "bytes": 317,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r04\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "c795b78bb2d13ef308e00a17ead2c1d0e834bbe6b6b12ede3f28a132cdd9e562",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r04\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "e88566c459cb479aafdf0c7f4d3e198558189d5559ec2679139ad240c73efff4",
+      "bytes": 82,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_changed_or_unregistered_c0\\impact-full-part.json.gz"
+    },
+    {
+      "sha256": "7c783eee27b9c616baff4577af02b3d6796b9a351f558b404cc54f69d5907218",
+      "bytes": 82,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_changed_or_unregistered_c0\\impact-full-r02-part.json.gz"
+    },
+    {
+      "sha256": "087f6f9869730eae2a6407e78de394922a69ee1e85f26950a72b91a1875bac6a",
+      "bytes": 335,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_changed_or_unregistered_c0\\impact-full-r02.json.gz"
+    },
+    {
+      "sha256": "45dce356b08fb209d25ef4152ae1a46b07c4138a7e43ff398a1be152fb6f15fa",
+      "bytes": 330,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_changed_or_unregistered_c0\\impact-full.json.gz"
+    },
+    {
+      "sha256": "a8a60f311b261ba602ebc71c6c538c8b4fd845fd8a131dccd3fac369d8bb247b",
+      "bytes": 88,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_changed_or_unregistered_c0\\B-canary-checkpoints\\000725.json.gz"
+    },
+    {
+      "sha256": "a7d512be6cf8bf7cc10d7538b0f025383f9bbfe8bae7f10b5b5f8b5a5022e63b",
+      "bytes": 87,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_changed_or_unregistered_c0\\impact-pilot-r03-checkpoints\\000725.json.gz"
+    },
+    {
+      "sha256": "f706534e7f7f15252cdf80c61c070066faba9fec22801f92dfa937564a19bbe7",
+      "bytes": 3078,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_checkpoint_retirement_ver0\\checkpoint-retirement.json"
+    },
+    {
+      "sha256": "e88566c459cb479aafdf0c7f4d3e198558189d5559ec2679139ad240c73efff4",
+      "bytes": 82,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_checkpoint_retirement_ver0\\impact-full-part.json.gz"
+    },
+    {
+      "sha256": "7c783eee27b9c616baff4577af02b3d6796b9a351f558b404cc54f69d5907218",
+      "bytes": 82,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_checkpoint_retirement_ver0\\impact-full-r02-part.json.gz"
+    },
+    {
+      "sha256": "38963d396ddb3f37d59edb45eeb50a24cb4f003ee2b4eaf3d2fa7c6266ac29ac",
+      "bytes": 336,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_checkpoint_retirement_ver0\\impact-full-r02.json.gz"
+    },
+    {
+      "sha256": "a2e90d0acdb6ec327200f3ed45394392486d42bec63dd1d3e79213997477e223",
+      "bytes": 330,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_checkpoint_retirement_ver0\\impact-full.json.gz"
+    },
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "9d16770e0f5d90ba22fc5dd9cc5ef0a493cf7a529694ebd58de408f312e7ff62",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "b8c1a703d9eb46f3d7eaabd34d8b48a1a551af7275034e5c1fa008e8edac0a9d",
+      "bytes": 317,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "135e268e40a0235c2f660795e0ad8008a8baf5463e4895721dbf96cdea7ce166",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "8f8ebc4aa3812a26e67ea5169e24c921d7f9ee5b896d7fe8976f37eb8b43d8f2",
+      "bytes": 70,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r05\\test_primary_reference_axis_ex0\\orig-2026-06-30\\result.json"
+    },
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r06\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r06\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "8dee072ab70e3be28421df74902bd4a94c840e735e5c305b621cd588a88c177d",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r06\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r06\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "98a656e96b58156d759c3f43fa35ca180e049d4cd55583d17267cf53a76ce077",
+      "bytes": 317,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r06\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "f513a75867471758a7735dcef90f152a5760de0ee0310ef14a57e47dd787df24",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r06\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "8f8ebc4aa3812a26e67ea5169e24c921d7f9ee5b896d7fe8976f37eb8b43d8f2",
+      "bytes": 70,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-evidence-r06\\test_primary_reference_axis_ex0\\orig-2026-06-30\\result.json"
+    },
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r01\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r01\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "9962728af6a5bd5bfb732230de836bfd4ca6d0cbba7177f4f2d7947ae4ffc2e1",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r01\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r01\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "b15db5af67633e1f59ecd552f15a00acd5506133333e5be0433769dadfd7d7e4",
+      "bytes": 315,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r01\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "b2d22f22bcf529c453dc6fba4e21d46173bad395932728b2d2f03ae2fc5367ac",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r01\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r02\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r02\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "ad2951ddd61e0e0a9bffd3d3149cf88305d7c71d4d44c2b92288b9de699d98f4",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r02\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r02\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "2b4092b2cb69b8676fd7526950851e4fe2ae43c0c8274f36d0a922f3593ed4c6",
+      "bytes": 315,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r02\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "a70aac73d17080cfc4fbdce57590849d947936dde71554d80c276d00779acdd0",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r02\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r03\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r03\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "ac6fca3b535f3f306c85f37733fe5fd15105b072aca8cf62676ca9687bc05a2b",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r03\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r03\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "0736038b5262368eb284ba7d34ce245cfc09ab594e509056bf3e68233cf80f2d",
+      "bytes": 315,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r03\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "a100dd770bed78a5bc65e8f1f0e12c0364fec12186b783417aa45ff876ca69fb",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-resume-r03\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "e88566c459cb479aafdf0c7f4d3e198558189d5559ec2679139ad240c73efff4",
+      "bytes": 82,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_changed_or_unregistered_c0\\impact-full-part.json.gz"
+    },
+    {
+      "sha256": "7c783eee27b9c616baff4577af02b3d6796b9a351f558b404cc54f69d5907218",
+      "bytes": 82,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_changed_or_unregistered_c0\\impact-full-r02-part.json.gz"
+    },
+    {
+      "sha256": "a11170d7054f5a60788d33ea8e3ffa2b1aef96fd8bcb0b3fec16e001a12acf76",
+      "bytes": 334,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_changed_or_unregistered_c0\\impact-full-r02.json.gz"
+    },
+    {
+      "sha256": "a4c1e9ebf88ebf79cb1bf7689ef3e280878002a15f2e09aec8018bc205362af8",
+      "bytes": 329,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_changed_or_unregistered_c0\\impact-full.json.gz"
+    },
+    {
+      "sha256": "a8a60f311b261ba602ebc71c6c538c8b4fd845fd8a131dccd3fac369d8bb247b",
+      "bytes": 88,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_changed_or_unregistered_c0\\B-canary-checkpoints\\000725.json.gz"
+    },
+    {
+      "sha256": "a7d512be6cf8bf7cc10d7538b0f025383f9bbfe8bae7f10b5b5f8b5a5022e63b",
+      "bytes": 87,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_changed_or_unregistered_c0\\impact-pilot-r03-checkpoints\\000725.json.gz"
+    },
+    {
+      "sha256": "40788c4e7a355ee7af590eb6098bcc6164f142af50f029d20b1368679d8967e3",
+      "bytes": 3126,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_checkpoint_retirement_ver0\\checkpoint-retirement.json"
+    },
+    {
+      "sha256": "e88566c459cb479aafdf0c7f4d3e198558189d5559ec2679139ad240c73efff4",
+      "bytes": 82,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_checkpoint_retirement_ver0\\impact-full-part.json.gz"
+    },
+    {
+      "sha256": "7c783eee27b9c616baff4577af02b3d6796b9a351f558b404cc54f69d5907218",
+      "bytes": 82,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_checkpoint_retirement_ver0\\impact-full-r02-part.json.gz"
+    },
+    {
+      "sha256": "de4462a05c5d9fc35ac01256f4fbec35cb792d845de00b1c4a3078de7bad04af",
+      "bytes": 332,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_checkpoint_retirement_ver0\\impact-full-r02.json.gz"
+    },
+    {
+      "sha256": "581f646af5ae0349c49f187f77bdefbc569f557547c042c6c500363698ec5df8",
+      "bytes": 327,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_checkpoint_retirement_ver0\\impact-full.json.gz"
+    },
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "cd3b80c346a3e2503834583726e22d917299f21daaa33be3b9a801b3dc2bbf7e",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "094ea4ffe8107f7615592d12af5e8329d3638eb8baebda3bfbc39d170ffe2a48",
+      "bytes": 319,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "32f40c0bfa345746bdb30a62670102287f0a062e34ce1a502532ef51f0437d4f",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "8f8ebc4aa3812a26e67ea5169e24c921d7f9ee5b896d7fe8976f37eb8b43d8f2",
+      "bytes": 70,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r01\\test_primary_reference_axis_ex0\\orig-2026-06-30\\result.json"
+    },
+    {
+      "sha256": "e88566c459cb479aafdf0c7f4d3e198558189d5559ec2679139ad240c73efff4",
+      "bytes": 82,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_changed_or_unregistered_c0\\impact-full-part.json.gz"
+    },
+    {
+      "sha256": "7c783eee27b9c616baff4577af02b3d6796b9a351f558b404cc54f69d5907218",
+      "bytes": 82,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_changed_or_unregistered_c0\\impact-full-r02-part.json.gz"
+    },
+    {
+      "sha256": "323a620f2a93c6ca41aaee585904c9265218c53ba12a3571289da04b20eeaafe",
+      "bytes": 333,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_changed_or_unregistered_c0\\impact-full-r02.json.gz"
+    },
+    {
+      "sha256": "516649bc27bd421886ce451ee7ecef66b9c89f31fb08656e1db2d0e5f1bb024e",
+      "bytes": 329,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_changed_or_unregistered_c0\\impact-full.json.gz"
+    },
+    {
+      "sha256": "a8a60f311b261ba602ebc71c6c538c8b4fd845fd8a131dccd3fac369d8bb247b",
+      "bytes": 88,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_changed_or_unregistered_c0\\B-canary-checkpoints\\000725.json.gz"
+    },
+    {
+      "sha256": "a7d512be6cf8bf7cc10d7538b0f025383f9bbfe8bae7f10b5b5f8b5a5022e63b",
+      "bytes": 87,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_changed_or_unregistered_c0\\impact-pilot-r03-checkpoints\\000725.json.gz"
+    },
+    {
+      "sha256": "df29f37de267f739a16e97bef3eb6bb9cd736e4fc2b9edadd8066db71c2e6e51",
+      "bytes": 3094,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_checkpoint_retirement_ver0\\checkpoint-retirement.json"
+    },
+    {
+      "sha256": "e88566c459cb479aafdf0c7f4d3e198558189d5559ec2679139ad240c73efff4",
+      "bytes": 82,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_checkpoint_retirement_ver0\\impact-full-part.json.gz"
+    },
+    {
+      "sha256": "7c783eee27b9c616baff4577af02b3d6796b9a351f558b404cc54f69d5907218",
+      "bytes": 82,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_checkpoint_retirement_ver0\\impact-full-r02-part.json.gz"
+    },
+    {
+      "sha256": "e54863345c6aaeb276f874b9d3011e3d8d28d884e4b4b302c2c5b4a6d151cf35",
+      "bytes": 332,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_checkpoint_retirement_ver0\\impact-full-r02.json.gz"
+    },
+    {
+      "sha256": "ef7ab7928e8ccb472676dce775035653adce9532515f75a36462a27fc1992d49",
+      "bytes": 327,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_checkpoint_retirement_ver0\\impact-full.json.gz"
+    },
+    {
+      "sha256": "0396dfa05ef24202f78d8dc1bdba8b15b8a584f650d6bb18a39e506fcc7e8aeb",
+      "bytes": 92,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_evidence_export_is_readba0\\public\\continuity-full-summary.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_evidence_export_is_readba0\\public\\factor-stage-statistics.json"
+    },
+    {
+      "sha256": "b84f6d32cc7086da912e54a1aa235845006e12470b997c7b0aa0cd0c679f7900",
+      "bytes": 657,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_evidence_export_is_readba0\\public\\inventory.json"
+    },
+    {
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "bytes": 3,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_evidence_export_is_readba0\\public\\resources.json"
+    },
+    {
+      "sha256": "e0bde7bb9b50bfdd6a3cdc5d382b630688439d9bca03b20adc075ab99f6d0908",
+      "bytes": 319,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_evidence_export_is_readba0\\public\\source-receipts.json"
+    },
+    {
+      "sha256": "790f5f8f11769d42cc86aef67419cdb54e921247113a98af56184bb7b8b7787c",
+      "bytes": 139,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_evidence_export_is_readba0\\source\\continuity-full.json.gz"
+    },
+    {
+      "sha256": "8f8ebc4aa3812a26e67ea5169e24c921d7f9ee5b896d7fe8976f37eb8b43d8f2",
+      "bytes": 70,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-retirement-r02\\test_primary_reference_axis_ex0\\orig-2026-06-30\\result.json"
+    }
+  ],
+  "removed_logical_bytes": 0,
+  "status": "blocked_by_automatic_approval",
+  "rejection_reason": "Both recursive and safer per-file native PowerShell deletion commands were rejected: blocked by policy; no more specific reason supplied.",
+  "actual_removed_logical_bytes": 0,
+  "retained_fixture_bytes": 40033,
+  "planned_logical_bytes": 40033
+}

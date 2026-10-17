@@ -1,0 +1,19 @@
+{
+  "schema": "szse-replay-delivery-consistency-v1",
+  "server_public_inventory_sha256": "ea7f502e3e0cb6d4aa2b51633a43a1f7fcbe55e0405f90c97415b259b2c394c4",
+  "all_downloaded_public_hashes_passed": true,
+  "comparison_rows": 4176,
+  "column_decision_rows": 696,
+  "review_rows": 348,
+  "cohort_categories_and_recompute_decisions_equal": true,
+  "frozen_baseline_passed": true,
+  "frozen_stocks": 2894,
+  "finite_event_accelerator_parity_stocks": 2889,
+  "accelerator_parity_rows": 34546789,
+  "temporal_protected_columns": 344,
+  "temporal_reference_stocks": 2893,
+  "native_tests_passed": 135,
+  "server_cleanup_complete": true,
+  "local_cleanup_complete": false,
+  "local_cleanup_blocked": true
+}

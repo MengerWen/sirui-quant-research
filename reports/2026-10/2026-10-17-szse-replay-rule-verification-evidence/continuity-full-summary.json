@@ -1,0 +1,121 @@
+{
+  "active_orders": 4588129,
+  "activity_sample": [
+    "300462",
+    "300555",
+    "002694",
+    "000004",
+    "300205",
+    "002306",
+    "002168",
+    "000698",
+    "300211",
+    "002586",
+    "300967",
+    "000639",
+    "002380",
+    "002029",
+    "300471",
+    "002004",
+    "301061",
+    "002105",
+    "300238",
+    "300030",
+    "002549",
+    "000988",
+    "001399",
+    "000100",
+    "002185",
+    "002354",
+    "002202",
+    "002407",
+    "000021",
+    "000725"
+  ],
+  "available_stocks": 2889,
+  "calibration": [],
+  "code_revision": "564740dfd5d1906dc7593fa412c6db150df074ac",
+  "date": "2026-06-30",
+  "extrapolated_full_compute_seconds": 7.433708903379738,
+  "gate": "passed",
+  "groups": [
+    {
+      "active_orders": 419967,
+      "first_adjacent": 419967,
+      "internally_adjacent": 419967,
+      "invalid_blocks": 0,
+      "ord_type": "L",
+      "same_time": 419967,
+      "sweep": "multiple",
+      "trade_messages": 2330502,
+      "valid_blocks": 419967
+    },
+    {
+      "active_orders": 4133829,
+      "first_adjacent": 4133829,
+      "internally_adjacent": 4133829,
+      "invalid_blocks": 0,
+      "ord_type": "L",
+      "same_time": 4133829,
+      "sweep": "single",
+      "trade_messages": 6211733,
+      "valid_blocks": 4133829
+    },
+    {
+      "active_orders": 3726,
+      "first_adjacent": 3726,
+      "internally_adjacent": 3726,
+      "invalid_blocks": 0,
+      "ord_type": "M",
+      "same_time": 3726,
+      "sweep": "multiple",
+      "trade_messages": 19753,
+      "valid_blocks": 3726
+    },
+    {
+      "active_orders": 30607,
+      "first_adjacent": 30607,
+      "internally_adjacent": 30607,
+      "invalid_blocks": 0,
+      "ord_type": "M",
+      "same_time": 30607,
+      "sweep": "single",
+      "trade_messages": 45306,
+      "valid_blocks": 30607
+    }
+  ],
+  "invalid_blocks": 0,
+  "invalid_share": 0.0,
+  "mode": "full",
+  "new_queries": 0,
+  "performance": {
+    "average_worker_cores": 13.531296845544725,
+    "cpu_seconds": 100.587721835,
+    "identity_sha256": "f6445dff9b93833559f23a9068d05355d3eba7bd920ec893c9153c2fba395a3f",
+    "stocks": 2889,
+    "throughput": 388.6350726871367,
+    "wall_seconds": 7.433708903379738,
+    "workers": 16
+  },
+  "persisted_detail_rows": 0,
+  "read_seconds": 41.39019541814923,
+  "schema": "szse-initial-block-rule-audit-v1",
+  "sources": {
+    "cancel": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-complete.json",
+      "sha256": "e82df34be70beab98573576957aa3726e609d6bfba1a850c1f9126393d234dce"
+    },
+    "order": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-complete.json",
+      "sha256": "acafb2038af4eb71b79c211d7530953d8803def41a6891fca1abf75b717365f1"
+    },
+    "trade": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-complete.json",
+      "sha256": "f42a99e3fe5f4a6825160e01efa07e262ea561f3754a8d757ab19fd4c2acf3a6"
+    }
+  },
+  "stocks": 2889,
+  "stop_threshold": 0.001,
+  "unknown_trade_references": 4,
+  "wall_seconds": 48.88068756554276
+}
