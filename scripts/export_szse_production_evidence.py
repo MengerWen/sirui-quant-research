@@ -216,6 +216,7 @@ def main():
         public['frozen_reference'] = factor['frozen_reference']
         public['cost_estimate'] = factor['cost_estimate']
         public['factor_measurements'] = factor['measurements']
+        public['factor_wall_seconds'] = factor['wall_seconds']
         reviews.append(public)
         write(directory/f'{day}-summary.json', public)
     comparisons = pd.DataFrame(all_comparisons)
@@ -240,7 +241,8 @@ def main():
         no_memo_baseline=dict(measurements=no_memo['measurements'], code_revision=no_memo['code_revision'],
             sha256=C.sha(no_memo_path)) if no_memo is not None else None,
         pilot_revision=pilot['code_revision'], daily=[dict(date=row['date'],
-            factors=row['factor_measurements'], diagnostics=row['diagnostics_measurements']) for row in reviews]))
+            factors=row['factor_measurements'], factor_wall_seconds=row['factor_wall_seconds'],
+            diagnostics=row['diagnostics_measurements']) for row in reviews]))
     guards = {}
     for path in sorted(C.RUN.glob('*.guard.json')):
         guards[path.name] = guard_record(path)

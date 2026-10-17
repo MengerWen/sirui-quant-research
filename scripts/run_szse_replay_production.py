@@ -159,7 +159,7 @@ def factor_worker(code):
     record['production_cpu_seconds'] = record['cpu_seconds']-audit_state_cpu-audit_factor_cpu
     record['production_wall_seconds'] = record['wall_seconds']-audit_state_seconds-audit_factor_seconds
     print(json.dumps(dict(code=code, stage=STAGE, seconds=record['wall_seconds'],
-        audit_passed=all(r['passed'] for r in factor_parity.values()))), flush=True)
+        audit_passed=all(r['passed'] for r in factor_parity.values()) if factor_parity else None)), flush=True)
     return record
 
 
@@ -360,10 +360,18 @@ def main():
         if gate.get('status') != 'passed':
             raise ValueError('full-stock accelerated/audit certification must pass before multi-day review')
     started = time.perf_counter()
+    COLUMNS, FROZEN, inventory = C.column_inventory()
+    contract = C.execution_contract(inventory)
+    if STAGE == 'day' and any(gate['identity'].get(key) != value for key, value in contract.items()):
+        raise ValueError('full-stock certification scientific contract differs')
+    if STAGE != 'pilot':
+        accepted_review = C.accepted_review(DAY, contract, COLUMNS, FROZEN)
+        if accepted_review is not None:
+            print(json.dumps(accepted_review), flush=True)
+            return 0
     import pyarrow as pa
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
-    COLUMNS, FROZEN, inventory = C.column_inventory()
     RAW, CLOSURES, inputs, CONFIG = load_inputs(DAY)
     ENGINES = {name: C.build_engine(DAY, options) for name, options in C.VARIANTS.items()}
     REFERENCE, reference_identity = C.frozen_reference(DAY, COLUMNS, FROZEN)
@@ -376,9 +384,7 @@ def main():
         AUDITED, audit_sources = C.read_audit_values()
     prepare_event_prestate_kernel()
     prepare_depth_match_kernels()
-    identity = dict(date=DAY, sources=inputs['sources'], columns_manifest=inventory,
-        scientific_code_sha256=C.scientific_code_identity(),
-        parameters_sha256=C.sha(C.PARAMETERS), replay_options={name: value.metadata() for name, value in C.VARIANTS.items()})
+    identity = dict(date=DAY, sources=inputs['sources'], **contract)
     state_performance = []
     prior = []
     if STAGE == 'pilot':

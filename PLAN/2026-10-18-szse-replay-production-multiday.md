@@ -50,3 +50,5 @@ F40 多版本计算复用 `formal_f40_cache._frame_hash`、既有完整缓存身
 资源证据读取复用 `build_open5m_real_data_calibration_result.resolve_guard_report`。已核对 `run_guarded._publish_manifest` 的文本指针格式及该解析器对直接 JSON 的支持；导出同时绑定指针和真实 guard manifest 的 SHA，保留实际 CPU、内存和业务命令耗时。
 
 新查询的三表来源身份复用 `formal_exactness.frame_exactness_identity`，在已驻留内存的三表上记录字段、dtype、行序、缺失与内容身份。该公共函数已用于本任务状态和快照身份；不增加查询或原始文件，身份计算计入取数准备耗时。
+
+已签收日期的续跑复用 `read_receipt`、`sha`、`summarize_szse_replay_factors.load_records` 的清单、分片校验和股票唯一性检查。入口先核对科学代码、参数、列清单和五版本开关，再校验因子、比较及诊断来源和基线状态；完整日期直接返回签收结果，不依赖原始行或测试/编译暂存，不触发查询和重算。暂存清理后以三个日期的实际续跑验证这一入口。

@@ -50,6 +50,44 @@ def verify_prior_identity(prior, current, *, producer_code_identity):
         raise ValueError('accepted production sample scientific identity differs')
 
 
+def execution_contract(inventory):
+    return dict(columns_manifest=inventory, scientific_code_sha256=scientific_code_identity(),
+        parameters_sha256=sha(PARAMETERS),
+        replay_options={name: value.metadata() for name, value in VARIANTS.items()})
+
+
+def accepted_review(day, contract, columns, frozen):
+    """核对签收结果后直接续用，不依赖已到期的输入或编译暂存。"""
+    path = RUN/f'{day}-review.json.gz'
+    if not path.exists():
+        return None
+    review = read_receipt(path)
+    if review.get('status') != 'complete' or review.get('date') != day:
+        raise ValueError('existing day review is not accepted; inspect it before another run')
+    for reference in [review['factor_receipt'], review['comparison_receipt']]:
+        if sha(reference['path']) != reference['sha256']:
+            raise ValueError('accepted result checksum differs; recomputation is disabled')
+    factor = read_receipt(review['factor_receipt']['path'])
+    if (factor.get('status') != 'passed' or factor.get('date') != day
+            or any(factor['identity'].get(key) != value for key, value in contract.items())
+            or tuple(factor['columns']) != tuple(columns) or tuple(factor['frozen_columns']) != tuple(frozen)):
+        raise ValueError('accepted result scientific contract differs; recomputation is disabled')
+    records = load_records(factor)
+    diagnostics = load_records(dict(parts=review['diagnostics_parts']))
+    if len(records) != factor['stocks'] or len(records) != factor['source_stocks']:
+        raise ValueError('accepted result stock coverage differs')
+    if set(records) != set(diagnostics):
+        raise ValueError('accepted diagnostic stock coverage differs')
+    comparison = read_receipt(review['comparison_receipt']['path'])
+    if (review['frozen_mismatch_stocks'] != factor['frozen_mismatch_stocks']
+            or review['factor_comparison_valid'] != (not factor['frozen_mismatch_stocks'])
+            or comparison['valid'] != review['factor_comparison_valid']):
+        raise ValueError('accepted result baseline status differs')
+    return dict(status='reused_complete_review', date=day, stocks=len(records),
+        factor_comparison_valid=review['factor_comparison_valid'],
+        review=dict(path=str(path), sha256=sha(path)))
+
+
 def numeric_comparison(actual, expected, columns):
     a, b = np.asarray(actual, float), np.asarray(expected, float)
     finite = np.isfinite(a) & np.isfinite(b)
