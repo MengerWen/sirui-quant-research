@@ -106,6 +106,7 @@ def sample_worker(code):
                 joint_observed=int(np.count_nonzero(base&refill_valid&withdrawal_valid)))
             masks[variant]={name:set(aggregation.order_id[mask].tolist()) for name,mask in
                 (('base',base),('joint',base&refill_valid&withdrawal_valid),
+                 ('passive',base&passive_valid),('aggressive',base&aggressive_valid),
                  ('union',base&mechanisms.observable),('refill',base&refill_valid),('withdrawal',base&withdrawal_valid))}
             return result
         with ExitStack() as stack:
@@ -118,7 +119,11 @@ def sample_worker(code):
         outputs[variant]=captured
     membership={name:dict(removed=len(masks['original'][name]-masks['v2'][name]),
         added=len(masks['v2'][name]-masks['original'][name])) for name in masks['original']}
-    return dict(code=code,variants=outputs,membership_changes=membership,wall_seconds=time.perf_counter()-begin,cpu_seconds=time.process_time()-cpu)
+    passive_counterfactual=dict(new_joint_with_original_passive=len(masks['v2']['joint']&masks['original']['passive']),
+        new_joint_without_original_passive=len(masks['v2']['joint']-masks['original']['passive']),
+        new_denominator=len(masks['v2']['base']))
+    return dict(code=code,variants=outputs,membership_changes=membership,passive_coverage_counterfactual=passive_counterfactual,
+        wall_seconds=time.perf_counter()-begin,cpu_seconds=time.process_time()-cpu)
 
 
 def lightweight_worker(code):

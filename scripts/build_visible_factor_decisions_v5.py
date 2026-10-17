@@ -64,6 +64,7 @@ def window_summary(full):
         output[name]=dict(stock_days=len(variants),crossed_stock_days=sum(v['quotes']['crossed_quotes']>0 for v in variants),
             crossed_trade_quotes=sum(v['quotes']['crossed_trade_quotes'] for v in variants),
             observed_by_state={state:sum(v['observed'][state] for v in variants) for state in variants[0]['observed']},
+            missing_without_crossed_quotes_by_state={state:sum(not v['observed'][state] and v['quotes']['crossed_quotes']==0 for v in variants) for state in variants[0]['observed']},
             actual_trade_observed_by_state={state:sum(v['actual_trade_price_counterfactual']['observed'][state] for v in variants) for state in variants[0]['observed']})
     transitions=[]
     for token in STATES.values():
