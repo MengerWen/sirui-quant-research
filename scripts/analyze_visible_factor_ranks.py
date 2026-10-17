@@ -105,12 +105,22 @@ def load_values():
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--corrections',type=Path)
+    p.add_argument('--suffix',default='')
     args=p.parse_args()
     if os.name != 'posix' or os.environ.get('USER') != 'wenjie':
         p.error('只允许wenjie运行')
     started,cpu=time.perf_counter(),time.process_time()
     values,reference,identity=load_values()
     codes=list(values.index)
+    if args.corrections:
+        correction=read_receipt(args.corrections)
+        if correction['status']!='passed' or correction['date']!=DAY or correction['codes']!=codes:
+            raise ValueError('窗口修复结果的身份或股票范围不同')
+        repaired=checked_frame(correction['records'],correction['columns'],codes)
+        values.loc[:,repaired.columns]=repaired
+        identity['window_corrections']=dict(path=str(args.corrections),sha256=sha(args.corrections),
+            code_revision=correction['code_revision'])
     v4=pd.read_csv(ROOT/'reports/2026-10/2026-10-16-sse-factor-decisions-v4.csv',keep_default_na=False)
     metadata=v4.set_index('column')
     sample=read_receipt(ROOT/'reports/2026-10/2026-10-16-sse-visible-factor-evidence/G0-sample.json.gz')
@@ -139,7 +149,7 @@ def main():
                 change=change,total=len(changed),sample_changed=len(available),codes=selected,
                 outside_sample_examples=[] if selected else sorted(changed,key=lambda c:(int(activity[c]),c))[:2]))
     args.output.mkdir(parents=True,exist_ok=True)
-    write_csv(args.output/'rank-correlations.csv',rows)
+    write_csv(args.output/f'rank-correlations{args.suffix}.csv',rows)
     grouped=[]
     for dimensions in (('P_group','family'),('P_group','logical_factor')):
         frame=pd.DataFrame(rows)
@@ -148,15 +158,15 @@ def main():
                 finite_rho_columns=int(group.rho.notna().sum()),minimum_rho=group.rho.min() if group.rho.notna().any() else None,
                 median_rho=group.rho.median() if group.rho.notna().any() else None,
                 **dict(Counter(group.rank_band))))
-    write_csv(args.output/'rank-groups.csv',grouped)
-    save_receipt(args.output/'missingness-selection.json.gz',dict(date=DAY,selection=selection,
+    write_csv(args.output/f'rank-groups{args.suffix}.csv',grouped)
+    save_receipt(args.output/f'missingness-selection{args.suffix}.json.gz',dict(date=DAY,selection=selection,
         codes=sorted({c for row in selection for c in row['codes']}),sample_codes=sorted(sample_codes)))
     result=dict(status='passed',date=DAY,column_count=len(rows),stock_days=len(codes),identity=identity,
         by_group={g:dict(Counter(r['rank_band'] for r in rows if r['P_group']==g)) for g in ('G0','G1')},
         missing_to_finite=sum(r['original_missing_to_finite'] for r in rows),finite_to_missing=sum(r['finite_to_missing'] for r in rows),
         wall_seconds=time.perf_counter()-started,cpu_seconds=time.process_time()-cpu,
         code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),new_queries=0,persisted_detail_rows=0)
-    save_receipt(args.output/'ranks-summary.json.gz',result)
+    save_receipt(args.output/f'ranks-summary{args.suffix}.json.gz',result)
     print(json.dumps({k:result[k] for k in ('status','column_count','stock_days','by_group','missing_to_finite','finite_to_missing','wall_seconds')},ensure_ascii=False),flush=True)
 
 

@@ -7,6 +7,7 @@ import pytest
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'scripts'))
 from analyze_visible_factor_ranks import checked_frame, paired_rank_summary, rank_band
+from build_visible_factor_decisions_v5 import recommendation
 
 
 def test_spearman_ranks_only_finite_pairs_and_averages_ties():
@@ -35,3 +36,13 @@ def test_stock_identity_is_aligned_and_duplicates_rejected():
     assert frame.factor.tolist()==[1.,2.]
     with pytest.raises(ValueError,match='股票集合'):
         checked_frame([['000001',1.],['000001',2.]],['factor'],['000001','000002'])
+
+
+def test_recommendation_keeps_sparse_and_missingness_changes_for_user_decision():
+    row=dict(paired_stocks=2887,rho=.97,constant_cross_section=False,
+        original_missing_to_finite=0,finite_to_missing=0,observations=2887)
+    assert recommendation(row)=='可见口径忠实版本'
+    assert recommendation({**row,'paired_stocks':51,'rho':.998})=='需用户裁定'
+    assert recommendation({**row,'original_missing_to_finite':29})=='需用户裁定'
+    assert recommendation(row,explained=False)=='需用户裁定'
+    assert recommendation({**row,'rho':.89})=='沪市新因子'

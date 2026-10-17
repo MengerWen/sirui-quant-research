@@ -23,7 +23,7 @@ from algobench.formal_open5m_observation import causal_quote_rows, quote_micropr
 
 DAY='2026-06-30'
 MODE=None
-TARGETS=('f87','f88','f89','f90','f92','f93','f94','f95','f96','f129','f130','f132','f135')
+TARGETS=('f86','f87','f88','f89','f90','f92','f93','f94','f95','f96','f129','f130','f132','f135')
 
 
 def quote_summary(frame, tick=100.):
@@ -71,6 +71,7 @@ def sample_worker(code):
     begin,cpu=time.perf_counter(),time.process_time()
     raw_trade=B.TABLES['trade'].iloc[B.INDICES['trade'].get(code,[])]
     outputs={}
+    masks={}
     for variant in ('original','v2'):
         captured={}
         original_states=states.build_window_states_v2
@@ -103,6 +104,9 @@ def sample_worker(code):
                 union_observed=int(np.count_nonzero(base&mechanisms.observable)),
                 refill_observed=int(np.count_nonzero(base&refill_valid)),withdrawal_observed=int(np.count_nonzero(base&withdrawal_valid)),
                 joint_observed=int(np.count_nonzero(base&refill_valid&withdrawal_valid)))
+            masks[variant]={name:set(aggregation.order_id[mask].tolist()) for name,mask in
+                (('base',base),('joint',base&refill_valid&withdrawal_valid),
+                 ('union',base&mechanisms.observable),('refill',base&refill_valid),('withdrawal',base&withdrawal_valid))}
             return result
         with ExitStack() as stack:
             stack.enter_context(patch.object(states,'build_window_states_v2',window))
@@ -112,7 +116,9 @@ def sample_worker(code):
         captured['values']={c:v for c,v in zip(B.COLUMNS,result['values']) if c.split('_')[0] in TARGETS}
         captured['wall_seconds']=result['wall_seconds']
         outputs[variant]=captured
-    return dict(code=code,variants=outputs,wall_seconds=time.perf_counter()-begin,cpu_seconds=time.process_time()-cpu)
+    membership={name:dict(removed=len(masks['original'][name]-masks['v2'][name]),
+        added=len(masks['v2'][name]-masks['original'][name])) for name in masks['original']}
+    return dict(code=code,variants=outputs,membership_changes=membership,wall_seconds=time.perf_counter()-begin,cpu_seconds=time.process_time()-cpu)
 
 
 def lightweight_worker(code):
@@ -145,8 +151,40 @@ def lightweight_worker(code):
         actual=build_window_states_v2(actual_trade_rows(frame,raw[1]),**options)
         outputs[variant]=dict(quotes=quote_summary(frame),telemetry=dict(result.telemetry),
             observed=dict(zip(result.ids,result.coverage.tolist())),
+            state_values=dict(zip(result.ids,result.values.tolist())),
             actual_trade_price_counterfactual=dict(telemetry=dict(actual.telemetry),observed=dict(zip(actual.ids,actual.coverage.tolist()))))
+        if variant=='v2':
+            with policy.activate():
+                published=build_window_states_v2(frame,**options)
+            outputs[variant]['published_observed']=dict(zip(published.ids,published.coverage.tolist()))
+            outputs[variant]['published_state_values']=dict(zip(published.ids,published.values.tolist()))
     return dict(code=code,variants=outputs,wall_seconds=time.perf_counter()-begin,cpu_seconds=time.process_time()-cpu)
+
+
+def additional_day_inventory():
+    """只检查已登记来源和旧任务恢复目录，不把掩蔽结果当作认证三表。"""
+    from sse_stage1_common import OLD, RUN
+    from probe_sse_visibility_reuse import LEGACY
+    base=OLD.parent
+    rows=[]
+    for day in ('2024-07-08','2025-06-30'):
+        candidates=[base/'sse-original-v2-20261013/raw/XSHE'/day,OLD/('szse-input-'+day),
+                    RUN/'integrity'/('raw-'+day),LEGACY/('orig-'+day)]
+        masked=LEGACY/('masked-'+day)
+        config=masked/'effective_config.json'
+        if config.exists():
+            known=json.loads(config.read_text())
+            candidates.extend(Path(known[k]) for k in ('scratch_root','effective_derived_scratch_root','local_spool_root'))
+        checks=[]
+        for directory in candidates:
+            manifests={t:dict(path=str(directory/(t+'-complete.json')),exists=(directory/(t+'-complete.json')).exists()) for t in ('order','trade','cancel')}
+            checks.append(dict(path=str(directory),exists=directory.exists(),manifests=manifests))
+        if any(all(v['exists'] for v in r['manifests'].values()) for r in checks):
+            raise ValueError('发现可认证的额外日期输入，须按授权先完成身份认证再运行：'+day)
+        rows.append(dict(date=day,status='skipped_no_certified_three_table_cache',checks=checks,
+            masked_panel=str(masked),masked_panel_is_original_input=False,L1_queries=0,L2_queries=0))
+    return dict(status='skipped',days=rows,new_queries=0,
+        reason='已登记原始来源及旧任务恢复目录没有认证三表；掩蔽结果和加工桶不能恢复原始限价/类型')
 
 
 def main():
@@ -158,6 +196,7 @@ def main():
     p.add_argument('--sample',type=Path,required=True)
     p.add_argument('--runtime-cache',type=Path,required=True)
     p.add_argument('--selection',type=Path,required=True)
+    p.add_argument('--codes',nargs='+')
     p.add_argument('--output',type=Path,required=True)
     args=p.parse_args()
     if os.name!='posix' or os.environ.get('USER')!='wenjie':p.error('只允许wenjie运行')
@@ -165,6 +204,10 @@ def main():
     selection=read_receipt(args.selection)
     codes=selection['codes'] if MODE=='sample' else read_receipt(ROOT/'reports/2026-10/2026-10-17-sse-g1-overnight-evidence/delivery-summary.json.gz')['v2_identity']['codes']
     if MODE=='pilot':codes=['002958','301522','002667','000620']
+    if args.codes:
+        if MODE!='sample' or not set(args.codes).issubset(selection['sample_codes']):
+            p.error('显式股票只接受认证50股的样本诊断')
+        codes=args.codes
     begin=time.perf_counter()
     identity=prepare(codes,price_reference=args.price_reference,sample=args.sample,runtime_cache=args.runtime_cache)
     identity.update(selection_sha256=__import__('hashlib').sha256(args.selection.read_bytes()).hexdigest(),codes=codes,mode=MODE)
@@ -176,6 +219,7 @@ def main():
             result=f.result();records.append(result)
             print(json.dumps(dict(code=result['code'],seconds=result['wall_seconds'],complete=len(records),total=len(codes))),flush=True)
     records.sort(key=lambda r:r['code'])
+    if MODE=='full':save_receipt(args.output.parent/'additional-days.json.gz',additional_day_inventory())
     result=dict(status='passed',mode=MODE,date=DAY,identity=identity,records=records,stock_days=len(records),
         code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
         wall_seconds=time.perf_counter()-begin,cpu_seconds=sum(r['cpu_seconds'] for r in records),new_queries=0,persisted_detail_rows=0)
