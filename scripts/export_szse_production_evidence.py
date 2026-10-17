@@ -4,7 +4,9 @@ from __future__ import annotations
 import argparse
 from collections import Counter, defaultdict
 import json
+import os
 from pathlib import Path
+import stat
 
 import numpy as np
 import pandas as pd
@@ -64,9 +66,82 @@ def impact_counts(rows):
         for key, value in sorted(counts.items())]
 
 
+def retire_hot(directory):
+    """正式三日证据回读后，释放本任务的测试和编译暂存。"""
+    from cleanup_calibration_storage import checked_stat, digest, no_references, verify_row
+    root = C.HOT
+    if os.name != 'posix' or os.environ.get('USER') != 'wenjie':
+        raise ValueError('hot retirement requires wenjie')
+    receipt = directory/'hot-retirement.json'
+    if not root.exists() and not root.is_symlink():
+        if not receipt.exists():
+            raise ValueError('hot staging missing without a retirement receipt')
+        record = json.loads(receipt.read_text())
+        if record.get('status') != 'retired' or record.get('root') != str(root):
+            raise ValueError('hot retirement receipt identity differs')
+        if any(digest(row['path']) != row['sha256'] for row in record['retained']):
+            raise ValueError('retained review changed after hot retirement')
+        return record
+    if root.is_symlink() or root.resolve() != root or root.stat().st_uid != os.getuid():
+        raise ValueError('task hot root identity differs')
+    if root.stat().st_dev != Path('/tmp').stat().st_dev:
+        raise ValueError('task hot root filesystem differs')
+    retained = []
+    for day in C.DATES:
+        path = C.RUN/f'{day}-review.json.gz'
+        if checked(path).get('status') != 'complete':
+            raise ValueError('all three days must be accepted before hot retirement')
+        retained.append(dict(path=str(path), sha256=digest(path)))
+    no_references([root], login_user='wenjie')
+    targets, links, directories = [], [], []
+    for here, subdirs, files in os.walk(root, followlinks=False):
+        here = Path(here)
+        directories.append(here)
+        for name in [*subdirs, *files]:
+            path = here/name
+            value = path.lstat()
+            if value.st_uid != os.getuid() or value.st_dev != root.stat().st_dev:
+                raise ValueError('hot child owner or filesystem differs')
+            if stat.S_ISLNK(value.st_mode):
+                target = os.readlink(path)
+                resolved = (path.parent/target).resolve()
+                if not resolved.is_relative_to(root):
+                    raise ValueError('hot link leaves task root')
+                links.append(dict(path=str(path), target=target))
+                if name in subdirs:
+                    subdirs.remove(name)
+            elif stat.S_ISREG(value.st_mode):
+                targets.append(dict(path=str(path), root=str(root), **checked_stat(path, root), sha256=digest(path)))
+            elif not stat.S_ISDIR(value.st_mode):
+                raise ValueError('unexpected special file in task hot root')
+    record = dict(status='prepared', root=str(root), retained=retained, targets=targets, links=links,
+        lost_capability='测试夹具和编译缓存原字节；源码、正式股票日数值和运行证据保留')
+    write(receipt, record)
+    if json.loads(receipt.read_text()) != record:
+        raise ValueError('hot retirement receipt readback differs')
+    for row in targets:
+        verify_row(row)
+        Path(row['path']).unlink()
+    for row in links:
+        path = Path(row['path'])
+        if not path.is_symlink() or os.readlink(path) != row['target']:
+            raise ValueError('hot link identity changed')
+        path.unlink()
+    for path in sorted(directories, key=lambda path: len(path.parts), reverse=True):
+        path.rmdir()
+    if root.exists() or any(digest(row['path']) != row['sha256'] for row in retained):
+        raise ValueError('hot retirement postcondition differs')
+    record.update(status='retired', removed_logical_bytes=sum(row['bytes'] for row in targets),
+        removed_allocated_bytes=sum(row['allocated_bytes'] for row in targets), files=len(targets),
+        filesystem='tmpfs; 不计为系统盘或S3配额释放')
+    write(receipt, record)
+    return record
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--directory', type=Path, default=C.RUN/'public-evidence')
+    parser.add_argument('--retire-hot', action='store_true')
     args = parser.parse_args()
     directory = args.directory.resolve()
     if not directory.is_relative_to(C.RUN.resolve()):
@@ -145,6 +220,8 @@ def main():
         guards[path.name] = dict(path=str(path), sha256=C.sha(path), **{key: value.get(key) for key in
             ('git_revision', 'exit_code', 'killed_by_guard', 'guard_error', 'resource_usage', 'business_command_timing')})
     write(directory/'resources.json', guards)
+    if args.retire_hot:
+        retire_hot(directory)
     write(directory/'delivery-inventory.json', dict(files=[dict(path=path.name, sha256=C.sha(path),
         bytes=path.stat().st_size) for path in sorted(directory.iterdir()) if path.is_file()
         and path.name != 'delivery-inventory.json']))

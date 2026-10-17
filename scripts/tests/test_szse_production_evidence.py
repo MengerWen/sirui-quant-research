@@ -2,7 +2,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from export_szse_production_evidence import offset_batches, category_disagreements, impact_counts
+from export_szse_production_evidence import offset_batches, category_disagreements, impact_counts, checked
 
 
 def test_offset_batches_measure_step_and_code_order_without_assuming_150ms():
@@ -28,3 +28,13 @@ def test_impact_inventory_keeps_frozen_and_added_columns_distinct():
     rows = [dict(common, frozen=True), dict(common, frozen=False)]
     result = impact_counts(rows)
     assert {row['inventory']: row['columns'] for row in result} == {'all348': 2, 'frozen328': 1}
+
+
+def test_evidence_reader_checks_source_hash_before_loading(tmp_path):
+    import pytest
+    import szse_production_common as common
+    target = tmp_path/'receipt.json.gz'
+    common.save_receipt(target, dict(status='complete'))
+    assert checked(target, common.sha(target))['status'] == 'complete'
+    with pytest.raises(ValueError, match='source SHA'):
+        checked(target, 'different-source')
