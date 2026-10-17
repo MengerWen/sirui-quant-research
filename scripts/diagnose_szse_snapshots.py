@@ -266,9 +266,13 @@ def audit_stock(source, snapshots, code):
             counts[name+'_quiet_feasible_compared'] = eligible
             counts[name+'_quiet_feasible_equal'] = len(found[name])
             distributions[name+'_feasible_nearest_hold_lag_ms'].update(str(r['nearest_hold_lag_ms']) for r in found[name].values())
+    feasible_exceptions = [dict(variant=name,snapshot_index=i,**alignment)
+        for name in books for i,alignment in enumerate(positions)
+        if PROBE_INTERVALS and alignment['snapshot_ns'] in quiet and alignment['volume_position']>=0 and i not in found[name]]
     return dict(code=code, board=code[:3], source_events=len(events), counts=dict(counts),
         distributions={k:dict(v) for k,v in distributions.items()}, attribution=dict(attribution),
         first_differences=dict(first_differences), unknown_trade_references=plan.diagnostics.get('unknown_trade_references',0),
+        feasible_exceptions=feasible_exceptions,
         detail=dict(differences=differences, orders=orders, alignments=alignments))
 
 
@@ -362,6 +366,7 @@ def main():
     parser.add_argument('--validation', type=Path, required=True)
     parser.add_argument('--pilot', type=Path)
     parser.add_argument('--probe-reference', type=Path)
+    parser.add_argument('--select-code', action='append')
     args = parser.parse_args()
     if os.name!='posix' or os.environ.get('USER')!='wenjie':
         parser.error('只允许 wenjie 诊断')
@@ -385,7 +390,7 @@ def main():
     read_seconds = time.perf_counter()-started
     codes = sorted(r['code'] for r in previous['records'])
     sample = select_sample(codes)
-    DETAIL = args.mode=='full'
+    DETAIL = args.mode=='full' or args.mode=='interval' and bool(args.select_code)
     PROBE_INTERVALS = args.mode=='interval'
     if PROBE_INTERVALS:
         if args.probe_reference is None:
@@ -394,6 +399,10 @@ def main():
         codes = [r['code'] for r in reference_records if any(
             r['counts'].get(v+'_quiet_volume_equal',0) != r['counts'].get(v+'_quiet_volume_compared',0)
             for v in ('original','AC'))]
+        if args.select_code:
+            if not set(args.select_code).issubset(codes):
+                parser.error('个例必须来自本次有差异的股票')
+            codes = sorted(set(args.select_code))
     calibration = []
     if args.mode=='full':
         if args.pilot is None:
@@ -403,7 +412,7 @@ def main():
             raise ValueError('30 股计时身份或门槛不符')
     reference = None
     for workers in ((4,8,16) if args.mode=='pilot' else (16,)):
-        if DETAIL:
+        if args.mode=='full':
             primary = [c for c in codes if c.startswith(('000','001'))]
             first, first_performance = execute(primary, workers, directory=args.directory)
             primary_summary = summarize(first)
@@ -424,7 +433,7 @@ def main():
                 scientific_sha256=hashlib.sha256(json.dumps(science,sort_keys=True).encode()).hexdigest(),
                 mainboard=first_performance,remaining=rest_performance)
         elif PROBE_INTERVALS:
-            records, performance = execute(codes,workers)
+            records, performance = execute(codes,workers,directory=args.directory if DETAIL else None)
         else:
             records, performance = execute(sample,workers)
         if reference is not None and reference!=performance['scientific_sha256']:
