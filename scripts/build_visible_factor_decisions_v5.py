@@ -20,11 +20,12 @@ from algobench.sse_visible_definitions import visible_union_inventory
 FAITHFUL='可见口径忠实版本'
 DECIDE='需用户裁定'
 NEW='沪市新因子'
-STATES={'f87':'z02','f88':'z03','f89':'z04','f90':'z05','f135':'z05b','f93':'z08','f94':'z09','f95':'z10','f96':'z11'}
+STATES={'f86':'z06','f87':'z02','f88':'z03','f89':'z04','f90':'z05','f135':'z05b','f92':'z07','f93':'z08','f94':'z09','f95':'z10','f96':'z11'}
 
 
-def state_flag(variant,token):
-    return next(v for k,v in variant['observed'].items() if k.partition('_')[0]==token)
+def state_flag(variant,token,*,published=False):
+    flags=variant['published_observed'] if published else variant['observed']
+    return next(v for k,v in flags.items() if k.partition('_')[0]==token)
 
 
 def recommendation(row, *, explained=True):
@@ -56,6 +57,22 @@ def repair_projection(diagnostic,base):
     return columns,records
 
 
+def window_summary(full):
+    output={}
+    for name in ('original','pure_no_rest','v2'):
+        variants=[r['variants'][name] for r in full['records']]
+        output[name]=dict(stock_days=len(variants),crossed_stock_days=sum(v['quotes']['crossed_quotes']>0 for v in variants),
+            crossed_trade_quotes=sum(v['quotes']['crossed_trade_quotes'] for v in variants),
+            observed_by_state={state:sum(v['observed'][state] for v in variants) for state in variants[0]['observed']},
+            actual_trade_observed_by_state={state:sum(v['actual_trade_price_counterfactual']['observed'][state] for v in variants) for state in variants[0]['observed']})
+    transitions=[]
+    for token in STATES.values():
+        recovered=sum(not state_flag(r['variants']['original'],token) and state_flag(r['variants']['v2'],token,published=True) for r in full['records'])
+        isolated=sum(not state_flag(r['variants']['original'],token) and state_flag(r['variants']['pure_no_rest'],token) and state_flag(r['variants']['v2'],token,published=True) for r in full['records'])
+        transitions.append(dict(state=token,missing_to_finite=recovered,pure_no_rest_support=isolated))
+    return dict(status='passed',date=DAY,variants=output,transitions=transitions)
+
+
 def missing_explanation(rank,full):
     token=rank['column'].partition('_')[0]
     changes=int(rank['original_missing_to_finite']+rank['finite_to_missing'])
@@ -71,12 +88,12 @@ def missing_explanation(rank,full):
     for r in full['records']:
         variants=r['variants']
         old=all(state_flag(variants['original'],s) for s in states)
-        new=all(state_flag(variants['v2'],s) for s in states)
+        new=all(state_flag(variants['v2'],s,published=True) for s in states)
         isolated=all(state_flag(variants['pure_no_rest'],s) for s in states)
         supported+=old!=new
         pure+=not old and new and isolated
     explained=supported==changes
-    gate='价差有效时间≥80%' if token=='f96' else '32+4变化完整窗口覆盖≥80%且至少30窗' if token=='f94' else '可观测冲击成交≥10且占成交≥80%' if token=='f95' else 'z10/z11/z12三个状态均可观测' if token in ('f129','f130') else '1秒相邻路径覆盖≥80%；峰度另需≥30变化和非零方差'
+    gate='有效实际T价格≥1' if token=='f86' else '有效相邻实际T成交对≥10；保存v2的M/0丢值已修复' if token=='f92' else '价差有效时间≥80%' if token=='f96' else '32+4变化完整窗口覆盖≥80%且至少30窗' if token=='f94' else '可观测冲击成交≥10且占成交≥80%' if token=='f95' else 'z10/z11/z12三个状态均可观测' if token in ('f129','f130') else '1秒相邻路径覆盖≥80%；峰度另需≥30变化和非零方差'
     return dict(explained=explained,text=f'{gate}；窗口门变化解释{supported}/{changes}个股票日，单独禁止纯成交单入簿可解释其中{pure}个；原单的提交前态与成交前态分开核对',state_transition_support=supported,pure_no_rest_support=pure)
 
 
@@ -94,13 +111,20 @@ def main():
     base,reference,identity=load_values()
     if args.repair_only:
         columns,records=repair_projection(full,base)
+        summary=window_summary(full)
+        save_receipt(args.output/'window-diagnostic-summary.json.gz',summary)
         save_receipt(args.output/'window-repairs.json.gz',dict(status='passed',date=DAY,codes=list(base.index),columns=columns,records=records,
             diagnostics=dict(path=str(args.diagnostics),sha256=sha(args.diagnostics)),
             identity=identity,code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
             projection='正式归约的状态×同方向U_v/Nv；复用保存f54，不重新评分成员',persisted_detail_rows=0))
-        print(json.dumps(dict(status='passed',recomputed_columns=columns,stocks=len(records))))
+        print(json.dumps(dict(status='passed',recomputed_columns=columns,stocks=len(records),window_summary=summary),ensure_ascii=False))
         return
     if args.ranks is None:p.error('v5需要最终秩相关CSV')
+    validation_path=args.output/'window-repair-validation.json.gz'
+    validation=read_receipt(validation_path)
+    if (validation['status']!='passed' or validation['stocks']!=50
+            or validation['unchanged_columns']!=266 or not validation['lightweight_repair_matches_complete_engine']):
+        raise ValueError('窗口四列修复尚未通过50股完整引擎逐位核对')
     ranks=pd.read_csv(args.ranks).set_index('column')
     v4=pd.read_csv(ROOT/'reports/2026-10/2026-10-16-sse-factor-decisions-v4.csv',keep_default_na=False)
     source_tables={name:pd.read_csv(ROOT/f'reports/2026-10/2026-10-17-sse-g1-overnight-evidence/attribution-{name}.csv') for name in ('g1','depth')}
@@ -121,6 +145,7 @@ def main():
             current_missing_to_finite=rank['original_missing_to_finite'],current_finite_to_missing=rank['finite_to_missing'],
             recommended_class=grade,missing_changes_explained=explanation['explained'],missing_change_explanation=explanation['text'],
             evidence_v5='2026-10-17-visible-g1-ranks-evidence/rank-correlations-final.csv;2026-10-17-visible-g1-ranks-evidence/missing-full.json.gz;2026-10-17-visible-g1-ranks-evidence/missing-sample.json.gz',
+            validation_v5='2026-10-17-visible-g1-ranks-evidence/window-repair-validation.json.gz；57成员/其余266列保持不变，四列与完整引擎一致；270列扰动通过',
             minimum_rho_scope='仅2026-06-30；另两日无认证三表，跳过',
             grading_policy='ρ>=.95且无未解释缺失变化；缺失变化>=当日股票数1%视为较大；n<100或常数截面交用户裁定')
         sources=source_tables['depth'] if row['bank']=='depth_match' else source_tables['g1']
@@ -166,6 +191,7 @@ def main():
         unexplained_missing_columns=[r['column'] for r in explanations if not r['explained']],
         registration_definitions_modified=False,candidate_union_implemented=False,
         v4_sha256=sha(ROOT/'reports/2026-10/2026-10-16-sse-factor-decisions-v4.csv'),ranks_sha256=sha(args.ranks),
+        repair_validation_sha256=sha(validation_path),
         code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip())
     save_receipt(args.output/'v5-summary.json.gz',summary)
     print(json.dumps(summary,ensure_ascii=False),flush=True)
