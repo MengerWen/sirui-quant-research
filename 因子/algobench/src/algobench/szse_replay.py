@@ -118,11 +118,19 @@ class ChannelClosureEvidence:
         for frame, is_trade in ((order, False), (trade, True), (cancel, False)):
             frames.append(pd.DataFrame(dict(channel=frame.channel_no.to_numpy(np.int64),
                 seq=frame.seq.to_numpy(np.int64),
+                code=frame.code.astype(str).to_numpy(), kind='trade' if is_trade else 'other',
                 bid=frame.bid_id.to_numpy(np.int64) if is_trade else np.zeros(len(frame), np.int64),
                 ask=frame.ask_id.to_numpy(np.int64) if is_trade else np.zeros(len(frame), np.int64))))
         native = pd.concat(frames, ignore_index=True)
-        if native.duplicated(["channel", "seq"]).any():
-            raise ValueError("native channel sequence contains duplicate messages")
+        duplicated = native.duplicated(["channel", "seq"], keep=False)
+        if duplicated.any():
+            conflicts = native.loc[duplicated]
+            groups = conflicts.groupby(['channel', 'seq'], sort=False)
+            details = dict(rows=int(duplicated.sum()), identities=groups.ngroups,
+                cross_security_identities=int(groups.code.nunique().gt(1).sum()),
+                mixed_kind_identities=int(groups.kind.nunique().gt(1).sum()),
+                channels=int(conflicts.channel.nunique()))
+            raise ValueError("native channel sequence contains duplicate messages: " + str(details))
         for channel, frame in native.groupby("channel", sort=False):
             values = frame.sort_values("seq", kind="stable")[["seq", "bid", "ask"]].to_numpy(np.int64)
             values.setflags(write=False)
