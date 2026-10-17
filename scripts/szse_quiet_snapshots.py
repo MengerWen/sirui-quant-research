@@ -19,27 +19,29 @@ COLUMNS=('code','source_event_time',*(f'{side}_{field}_{i}' for side in ('bid','
 
 
 @contextmanager
-def snapshot_gateway():
+def snapshot_gateway(*, day=DAY, columns=None):
     """只为本次显式快照计划注册schema；默认三表schema与入口不变。"""
+    columns = COLUMNS if columns is None else tuple(columns)
     original=gateway.build_select_sql
     def sql(spec):
-        if spec.table!='snapshot' or spec.date!=DAY or spec.code_range is None:
+        if spec.table!='snapshot' or spec.date!=day or spec.code_range is None:
             raise ValueError('only authorized single-day snapshot range pages are allowed')
         statement=original(spec)
         return re.sub(r'\bdata_time\b','source_event_time',statement)
-    with patch.dict(gateway.TABLE_COLUMNS,{'snapshot':COLUMNS}), \
-         patch.object(gateway,'_STRING_COLUMNS',gateway._STRING_COLUMNS | set(COLUMNS)), \
+    with patch.dict(gateway.TABLE_COLUMNS,{'snapshot':columns}), \
+         patch.object(gateway,'_STRING_COLUMNS',gateway._STRING_COLUMNS | set(columns)), \
          patch.object(gateway,'build_select_sql',sql):
         yield
 
 
-def read_snapshots(codes):
+def read_snapshots(codes, *, day=DAY, columns=None):
     """逐完整页解析，按已返回行字节预算调整下一页宽度。"""
     from snapshot.io import DataTimeInterval, StreamMetrics, load_table_code_range
+    columns = COLUMNS if columns is None else tuple(columns)
     frames,telemetry={},[]
-    with snapshot_gateway():
-        plan=QueryPlan.for_research(DAY,codes,tables=('snapshot',),columns_by_table={'snapshot':COLUMNS},
-            data_time_intervals_by_table={'snapshot':(DataTimeInterval(DAY+' 09:30:00',DAY+' 09:35:00'),)})
+    with snapshot_gateway(day=day, columns=columns):
+        plan=QueryPlan.for_research(day,codes,tables=('snapshot',),columns_by_table={'snapshot':columns},
+            data_time_intervals_by_table={'snapshot':(DataTimeInterval(day+' 09:30:00',day+' 09:35:00'),)})
         for block in plan.code_range_blocks():
             offset,width=0,80
             while offset<len(block):
@@ -56,7 +58,7 @@ def read_snapshots(codes):
     return frames,telemetry
 
 
-def quiet_frames(snapshots,event_times):
+def quiet_frames(snapshots,event_times, *, day=DAY):
     if snapshots is None or snapshots.empty:return []
     stamps=pd.to_datetime(snapshots.source_event_time,errors='coerce')
     ts=stamps.to_numpy(dtype='datetime64[ns]').astype(np.int64)
@@ -66,7 +68,7 @@ def quiet_frames(snapshots,event_times):
     right=np.where(pos<len(event_times),event_times[np.minimum(pos,len(event_times)-1)],np.iinfo(np.int64).max//2)
     keep=stamps.notna().to_numpy() & (ts-left>500000000) & (right-ts>500000000)
     # 截止之后没有授权事件上下文，末500ms不能认证完整静默窗。
-    keep &= ts <= pd.Timestamp(DAY+' 09:35:00').value-500000000
+    keep &= ts <= pd.Timestamp(day+' 09:35:00').value-500000000
     result=[]
     for index in np.flatnonzero(keep):
         row=snapshots.iloc[index]

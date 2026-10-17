@@ -85,8 +85,10 @@ def align_positions(events, snapshots):
     return output, stamps
 
 
-def fit_snapshot_offset(positions, event_times):
+def fit_snapshot_offset(positions, event_times, *, day=DAY):
     """只用偶数三秒网格上的成交区间拟合固定偏移，奇数网格留作验收。"""
+    OPEN = pd.Timestamp(day + ' 09:30:00').value
+    END = pd.Timestamp(day + ' 09:35:00').value
     lows, highs = [], []
     for row in positions:
         parity = ((row['snapshot_ns']-OPEN)//3_000_000_000)%2
@@ -133,8 +135,8 @@ def level_differences(actual, expected, side):
 
 class DiagnosticBook(SZSEReplayBook):
     """只加订单价位索引和选定检查点，交易状态转换全部交给既有实现。"""
-    def __init__(self, plan, *, fix_a, fix_c):
-        super().__init__(plan, fix_a=fix_a, fix_c=fix_c, validate=False)
+    def __init__(self, plan, *, fix_a, fix_c, validate=False):
+        super().__init__(plan, fix_a=fix_a, fix_c=fix_c, validate=validate)
         self.level_orders = defaultdict(set)
 
     def finish_event(self):
@@ -152,15 +154,20 @@ class DiagnosticBook(SZSEReplayBook):
         return [self.depth(side, 10) for side in ('B', 'S')]
 
 
-def audit_stock(source, snapshots, code):
+def audit_stock(source, snapshots, code, *, day=DAY, replay_plan=None, validate=False,
+                probe_intervals=None, fit_offset=None):
+    OPEN = pd.Timestamp(day + ' 09:30:00').value
+    END = pd.Timestamp(day + ' 09:35:00').value
+    probe_intervals = PROBE_INTERVALS if probe_intervals is None else probe_intervals
+    fit_offset = OFFSET_FIT if fit_offset is None else fit_offset
     events = build_event_stream(*source).rename(columns={'evtype':'etype', 'price_i':'price_tick'})
-    plan = ReplayPlan.from_tables(*source, day=DAY)
+    plan = ReplayPlan.from_tables(*source, day=day) if replay_plan is None else replay_plan
     positions, event_times = align_positions(events, snapshots) if len(snapshots) else ([], np.array([], dtype=np.int64))
-    offset_fit = fit_snapshot_offset(positions,event_times) if OFFSET_FIT else {}
+    offset_fit = fit_snapshot_offset(positions,event_times,day=day) if fit_offset else {}
     if offset_fit.get('status')=='fitted':
         shifted = np.asarray([a['snapshot_ns']+offset_fit['offset_ns'] for a in positions],dtype=np.int64)
         shifted_positions = np.searchsorted(np.maximum.accumulate(event_times),shifted,side='right')-1
-    quiet = {ts for ts, _ in quiet_frames(snapshots, event_times)} if len(snapshots) else set()
+    quiet = {ts for ts, _ in quiet_frames(snapshots, event_times,day=day)} if len(snapshots) else set()
     expected = [levels(r) for r in snapshots.to_dict('records')]
     requests = defaultdict(list)
     probes = {}
@@ -179,15 +186,15 @@ def audit_stock(source, snapshots, code):
         if offset_fit.get('status')=='fitted' and shifted_positions[i]>=0:
             requests[int(shifted_positions[i])].append(('offset',i,is_quiet))
         if alignment['volume_position'] >= 0:
-            if PROBE_INTERVALS and is_quiet:
+            if probe_intervals and is_quiet:
                 probe = probes.setdefault(alignment['interval_low'],dict(high=alignment['interval_high'],targets=defaultdict(list)))
                 probe['targets'][signature(expected[i])].append(i)
             for subset in (('all', 'quiet') if is_quiet else ('all',)):
                 distributions[subset+'_position_lag_ms'][str((alignment['snapshot_ns']-alignment['position_ns'])/1e6)] += 1
                 distributions[subset+'_trade_lag_ms'][str((alignment['snapshot_ns']-alignment['volume_trade_ns'])/1e6)] += 1
                 distributions[subset+'_interval_events'][str(alignment['interval_events'])] += 1
-    books = {'original':DiagnosticBook(plan, fix_a=False, fix_c=False),
-             'AC':DiagnosticBook(plan, fix_a=True, fix_c=True)}
+    books = {'original':DiagnosticBook(plan, fix_a=False, fix_c=False,validate=validate),
+             'AC':DiagnosticBook(plan, fix_a=True, fix_c=True,validate=validate)}
     trade_total = Counter()
     last_change = {}
     for row in source[1].itertuples(index=False):
@@ -291,7 +298,7 @@ def audit_stock(source, snapshots, code):
                                     right_censored=lifetime_end==END, delta_qty=diff['delta_qty']))
     if len(events):
         counts['event_time_regressions'] = int(np.count_nonzero(np.diff(pd.to_datetime(events.ts).to_numpy(dtype='datetime64[ns]').astype(np.int64)) < 0))
-    if PROBE_INTERVALS:
+    if probe_intervals:
         eligible = sum(a['snapshot_ns'] in quiet and a['volume_position']>=0 for a in positions)
         for name in books:
             counts[name+'_quiet_feasible_compared'] = eligible
@@ -299,9 +306,9 @@ def audit_stock(source, snapshots, code):
             distributions[name+'_feasible_nearest_hold_lag_ms'].update(str(r['nearest_hold_lag_ms']) for r in found[name].values())
     feasible_exceptions = [dict(variant=name,snapshot_index=i,**alignment)
         for name in books for i,alignment in enumerate(positions)
-        if PROBE_INTERVALS and alignment['snapshot_ns'] in quiet and alignment['volume_position']>=0 and i not in found[name]]
+        if probe_intervals and alignment['snapshot_ns'] in quiet and alignment['volume_position']>=0 and i not in found[name]]
     unpublished = []
-    if DETAIL and PROBE_INTERVALS:
+    if DETAIL and probe_intervals:
         for name,book in books.items():
             for oid,state in book.orders.items():
                 if state.resting or state.remaining<=0:
@@ -313,7 +320,11 @@ def audit_stock(source, snapshots, code):
                     initial_qty=int(meta.qty),initial_fill=int(meta.initial_quantity),
                     initial_end_seq=int(meta.initial_end_seq),
                     terminal_incomplete=bool(classification.terminal_incomplete) if classification is not None else None))
+    validation = {name:book.finalize(end=pd.Timestamp(END)) for name,book in books.items()} if validate else {}
+    for result in validation.values():
+        result.pop('market_best_seconds', None)
     return dict(code=code, board=code[:3], source_events=len(events), counts=dict(counts),
+        validation=validation,
         distributions={k:dict(v) for k,v in distributions.items()}, attribution=dict(attribution),
         first_differences=dict(first_differences), unknown_trade_references=plan.diagnostics.get('unknown_trade_references',0),
         feasible_exceptions=feasible_exceptions,
