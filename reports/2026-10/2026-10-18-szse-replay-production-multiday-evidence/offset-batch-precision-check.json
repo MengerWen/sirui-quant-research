@@ -1,0 +1,923 @@
+{
+  "source": {
+    "path": "offset-fits.csv.gz",
+    "sha256": "9512f618203d10312d1075396545f3d02a261c7f0cd4097863ab8091be977471"
+  },
+  "criterion": "Only fitted training intervals with width at most the stated precision threshold; gap clustering uses the existing 40 ms rule.",
+  "days": {
+    "2024-07-08": {
+      "20": {
+        "fitted_stocks": 1104,
+        "batches": [
+          {
+            "batch": 0,
+            "stocks": 215,
+            "first_code": "000001",
+            "last_code": "000968",
+            "median_offset_ms": 145.0,
+            "p10_ms": 140.0,
+            "p90_ms": 150.0
+          },
+          {
+            "batch": 1,
+            "stocks": 151,
+            "first_code": "000927",
+            "last_code": "002299",
+            "median_offset_ms": 295.0,
+            "p10_ms": 290.0,
+            "p90_ms": 300.0
+          },
+          {
+            "batch": 2,
+            "stocks": 144,
+            "first_code": "002246",
+            "last_code": "002722",
+            "median_offset_ms": 445.0,
+            "p10_ms": 440.0,
+            "p90_ms": 450.0
+          },
+          {
+            "batch": 3,
+            "stocks": 92,
+            "first_code": "002679",
+            "last_code": "003816",
+            "median_offset_ms": 595.0,
+            "p10_ms": 590.0,
+            "p90_ms": 600.0
+          },
+          {
+            "batch": 4,
+            "stocks": 99,
+            "first_code": "300001",
+            "last_code": "300287",
+            "median_offset_ms": 1045.0,
+            "p10_ms": 1040.0,
+            "p90_ms": 1050.0
+          },
+          {
+            "batch": 5,
+            "stocks": 174,
+            "first_code": "300142",
+            "last_code": "300687",
+            "median_offset_ms": 1195.0,
+            "p10_ms": 1190.0,
+            "p90_ms": 1195.0
+          },
+          {
+            "batch": 6,
+            "stocks": 127,
+            "first_code": "300604",
+            "last_code": "301093",
+            "median_offset_ms": 1345.0,
+            "p10_ms": 1340.0,
+            "p90_ms": 1350.0
+          },
+          {
+            "batch": 7,
+            "stocks": 102,
+            "first_code": "301000",
+            "last_code": "301596",
+            "median_offset_ms": 1495.0,
+            "p10_ms": 1490.0,
+            "p90_ms": 1500.0
+          }
+        ],
+        "code_order_backward_transitions": 41,
+        "adjacent_batch_step_ms": [
+          150.0,
+          150.0,
+          150.0,
+          450.0,
+          150.0,
+          150.0,
+          150.0
+        ],
+        "median_batch_step_ms": 150.0,
+        "code_batch_spearman": 0.9893013783447353,
+        "backward_transition_fraction": 0.0371713508612874,
+        "maximum_distance_from_batch_median_ms": 5.0
+      },
+      "40": {
+        "fitted_stocks": 1651,
+        "batches": [
+          {
+            "batch": 0,
+            "stocks": 291,
+            "first_code": "000001",
+            "last_code": "000968",
+            "median_offset_ms": 145.0,
+            "p10_ms": 135.0,
+            "p90_ms": 150.0
+          },
+          {
+            "batch": 1,
+            "stocks": 229,
+            "first_code": "000920",
+            "last_code": "002299",
+            "median_offset_ms": 295.0,
+            "p10_ms": 285.0,
+            "p90_ms": 300.0
+          },
+          {
+            "batch": 2,
+            "stocks": 220,
+            "first_code": "002243",
+            "last_code": "002728",
+            "median_offset_ms": 445.0,
+            "p10_ms": 439.5,
+            "p90_ms": 455.0
+          },
+          {
+            "batch": 3,
+            "stocks": 161,
+            "first_code": "002647",
+            "last_code": "003816",
+            "median_offset_ms": 595.0,
+            "p10_ms": 585.0,
+            "p90_ms": 605.0
+          },
+          {
+            "batch": 4,
+            "stocks": 136,
+            "first_code": "300001",
+            "last_code": "300287",
+            "median_offset_ms": 1045.0,
+            "p10_ms": 1035.0,
+            "p90_ms": 1050.0
+          },
+          {
+            "batch": 5,
+            "stocks": 250,
+            "first_code": "300142",
+            "last_code": "300687",
+            "median_offset_ms": 1195.0,
+            "p10_ms": 1185.0,
+            "p90_ms": 1200.0
+          },
+          {
+            "batch": 6,
+            "stocks": 204,
+            "first_code": "300604",
+            "last_code": "301093",
+            "median_offset_ms": 1345.0,
+            "p10_ms": 1335.0,
+            "p90_ms": 1350.0
+          },
+          {
+            "batch": 7,
+            "stocks": 160,
+            "first_code": "301000",
+            "last_code": "301596",
+            "median_offset_ms": 1495.0,
+            "p10_ms": 1490.0,
+            "p90_ms": 1500.0
+          }
+        ],
+        "code_order_backward_transitions": 67,
+        "adjacent_batch_step_ms": [
+          150.0,
+          150.0,
+          150.0,
+          450.0,
+          150.0,
+          150.0,
+          150.0
+        ],
+        "median_batch_step_ms": 150.0
+      },
+      "60": {
+        "fitted_stocks": 1983,
+        "batches": [
+          {
+            "batch": 0,
+            "stocks": 328,
+            "first_code": "000001",
+            "last_code": "000968",
+            "median_offset_ms": 145.0,
+            "p10_ms": 135.0,
+            "p90_ms": 150.0
+          },
+          {
+            "batch": 1,
+            "stocks": 278,
+            "first_code": "000920",
+            "last_code": "002299",
+            "median_offset_ms": 295.0,
+            "p10_ms": 280.0,
+            "p90_ms": 305.0
+          },
+          {
+            "batch": 2,
+            "stocks": 259,
+            "first_code": "002243",
+            "last_code": "002728",
+            "median_offset_ms": 445.0,
+            "p10_ms": 435.0,
+            "p90_ms": 455.0
+          },
+          {
+            "batch": 3,
+            "stocks": 200,
+            "first_code": "002647",
+            "last_code": "003816",
+            "median_offset_ms": 595.0,
+            "p10_ms": 585.0,
+            "p90_ms": 610.0
+          },
+          {
+            "batch": 4,
+            "stocks": 155,
+            "first_code": "300001",
+            "last_code": "300295",
+            "median_offset_ms": 1045.0,
+            "p10_ms": 1030.0,
+            "p90_ms": 1050.0
+          },
+          {
+            "batch": 5,
+            "stocks": 305,
+            "first_code": "300142",
+            "last_code": "300687",
+            "median_offset_ms": 1195.0,
+            "p10_ms": 1180.0,
+            "p90_ms": 1200.0
+          },
+          {
+            "batch": 6,
+            "stocks": 247,
+            "first_code": "300604",
+            "last_code": "301093",
+            "median_offset_ms": 1345.0,
+            "p10_ms": 1333.0,
+            "p90_ms": 1355.0
+          },
+          {
+            "batch": 7,
+            "stocks": 211,
+            "first_code": "301000",
+            "last_code": "301596",
+            "median_offset_ms": 1495.0,
+            "p10_ms": 1485.0,
+            "p90_ms": 1510.0
+          }
+        ],
+        "code_order_backward_transitions": 79,
+        "adjacent_batch_step_ms": [
+          150.0,
+          150.0,
+          150.0,
+          450.0,
+          150.0,
+          150.0,
+          150.0
+        ],
+        "median_batch_step_ms": 150.0
+      }
+    },
+    "2025-06-30": {
+      "20": {
+        "fitted_stocks": 1568,
+        "batches": [
+          {
+            "batch": 0,
+            "stocks": 261,
+            "first_code": "000001",
+            "last_code": "000997",
+            "median_offset_ms": 145.0,
+            "p10_ms": 145.0,
+            "p90_ms": 150.0
+          },
+          {
+            "batch": 1,
+            "stocks": 235,
+            "first_code": "000912",
+            "last_code": "002355",
+            "median_offset_ms": 295.0,
+            "p10_ms": 290.0,
+            "p90_ms": 300.0
+          },
+          {
+            "batch": 2,
+            "stocks": 232,
+            "first_code": "002230",
+            "last_code": "002815",
+            "median_offset_ms": 445.0,
+            "p10_ms": 440.0,
+            "p90_ms": 450.0
+          },
+          {
+            "batch": 3,
+            "stocks": 140,
+            "first_code": "002651",
+            "last_code": "003816",
+            "median_offset_ms": 595.0,
+            "p10_ms": 590.0,
+            "p90_ms": 600.0
+          },
+          {
+            "batch": 4,
+            "stocks": 131,
+            "first_code": "300001",
+            "last_code": "300278",
+            "median_offset_ms": 1045.0,
+            "p10_ms": 1040.0,
+            "p90_ms": 1050.0
+          },
+          {
+            "batch": 5,
+            "stocks": 234,
+            "first_code": "300204",
+            "last_code": "300725",
+            "median_offset_ms": 1195.0,
+            "p10_ms": 1195.0,
+            "p90_ms": 1200.0
+          },
+          {
+            "batch": 6,
+            "stocks": 188,
+            "first_code": "300600",
+            "last_code": "301101",
+            "median_offset_ms": 1345.0,
+            "p10_ms": 1340.0,
+            "p90_ms": 1350.0
+          },
+          {
+            "batch": 7,
+            "stocks": 147,
+            "first_code": "300991",
+            "last_code": "302132",
+            "median_offset_ms": 1495.0,
+            "p10_ms": 1490.0,
+            "p90_ms": 1500.0
+          }
+        ],
+        "code_order_backward_transitions": 65,
+        "adjacent_batch_step_ms": [
+          150.0,
+          150.0,
+          150.0,
+          450.0,
+          150.0,
+          150.0,
+          150.0
+        ],
+        "median_batch_step_ms": 150.0,
+        "code_batch_spearman": 0.9898092756023761,
+        "backward_transition_fraction": 0.041480536056158264,
+        "maximum_distance_from_batch_median_ms": 5.0
+      },
+      "40": {
+        "fitted_stocks": 2044,
+        "batches": [
+          {
+            "batch": 0,
+            "stocks": 331,
+            "first_code": "000001",
+            "last_code": "000997",
+            "median_offset_ms": 145.0,
+            "p10_ms": 140.0,
+            "p90_ms": 150.0
+          },
+          {
+            "batch": 1,
+            "stocks": 295,
+            "first_code": "000912",
+            "last_code": "002355",
+            "median_offset_ms": 295.0,
+            "p10_ms": 290.0,
+            "p90_ms": 300.0
+          },
+          {
+            "batch": 2,
+            "stocks": 302,
+            "first_code": "002230",
+            "last_code": "002815",
+            "median_offset_ms": 445.0,
+            "p10_ms": 440.0,
+            "p90_ms": 450.0
+          },
+          {
+            "batch": 3,
+            "stocks": 187,
+            "first_code": "002649",
+            "last_code": "003816",
+            "median_offset_ms": 595.0,
+            "p10_ms": 590.0,
+            "p90_ms": 600.0
+          },
+          {
+            "batch": 4,
+            "stocks": 160,
+            "first_code": "300001",
+            "last_code": "300278",
+            "median_offset_ms": 1045.0,
+            "p10_ms": 1040.0,
+            "p90_ms": 1050.0
+          },
+          {
+            "batch": 5,
+            "stocks": 304,
+            "first_code": "300203",
+            "last_code": "300725",
+            "median_offset_ms": 1195.0,
+            "p10_ms": 1190.0,
+            "p90_ms": 1200.0
+          },
+          {
+            "batch": 6,
+            "stocks": 258,
+            "first_code": "300600",
+            "last_code": "301101",
+            "median_offset_ms": 1345.0,
+            "p10_ms": 1340.0,
+            "p90_ms": 1350.0
+          },
+          {
+            "batch": 7,
+            "stocks": 207,
+            "first_code": "300991",
+            "last_code": "302132",
+            "median_offset_ms": 1495.0,
+            "p10_ms": 1490.0,
+            "p90_ms": 1500.0
+          }
+        ],
+        "code_order_backward_transitions": 92,
+        "adjacent_batch_step_ms": [
+          150.0,
+          150.0,
+          150.0,
+          450.0,
+          150.0,
+          150.0,
+          150.0
+        ],
+        "median_batch_step_ms": 150.0
+      },
+      "60": {
+        "fitted_stocks": 2309,
+        "batches": [
+          {
+            "batch": 0,
+            "stocks": 362,
+            "first_code": "000001",
+            "last_code": "000997",
+            "median_offset_ms": 145.0,
+            "p10_ms": 135.0,
+            "p90_ms": 150.0
+          },
+          {
+            "batch": 1,
+            "stocks": 326,
+            "first_code": "000912",
+            "last_code": "002355",
+            "median_offset_ms": 295.0,
+            "p10_ms": 290.0,
+            "p90_ms": 305.0
+          },
+          {
+            "batch": 2,
+            "stocks": 336,
+            "first_code": "002230",
+            "last_code": "002815",
+            "median_offset_ms": 445.0,
+            "p10_ms": 440.0,
+            "p90_ms": 455.0
+          },
+          {
+            "batch": 3,
+            "stocks": 218,
+            "first_code": "002649",
+            "last_code": "003816",
+            "median_offset_ms": 595.0,
+            "p10_ms": 585.0,
+            "p90_ms": 600.0
+          },
+          {
+            "batch": 4,
+            "stocks": 182,
+            "first_code": "300001",
+            "last_code": "300284",
+            "median_offset_ms": 1045.0,
+            "p10_ms": 1040.0,
+            "p90_ms": 1050.0
+          },
+          {
+            "batch": 5,
+            "stocks": 339,
+            "first_code": "300198",
+            "last_code": "300725",
+            "median_offset_ms": 1195.0,
+            "p10_ms": 1185.0,
+            "p90_ms": 1200.0
+          },
+          {
+            "batch": 6,
+            "stocks": 298,
+            "first_code": "300600",
+            "last_code": "301101",
+            "median_offset_ms": 1345.0,
+            "p10_ms": 1335.0,
+            "p90_ms": 1355.0
+          },
+          {
+            "batch": 7,
+            "stocks": 248,
+            "first_code": "300991",
+            "last_code": "302132",
+            "median_offset_ms": 1495.0,
+            "p10_ms": 1485.0,
+            "p90_ms": 1505.0
+          }
+        ],
+        "code_order_backward_transitions": 112,
+        "adjacent_batch_step_ms": [
+          150.0,
+          150.0,
+          150.0,
+          450.0,
+          150.0,
+          150.0,
+          150.0
+        ],
+        "median_batch_step_ms": 150.0
+      }
+    },
+    "2026-06-30": {
+      "20": {
+        "fitted_stocks": 1665,
+        "batches": [
+          {
+            "batch": 0,
+            "stocks": 288,
+            "first_code": "000001",
+            "last_code": "001338",
+            "median_offset_ms": 145.0,
+            "p10_ms": 145.0,
+            "p90_ms": 145.0
+          },
+          {
+            "batch": 1,
+            "stocks": 251,
+            "first_code": "000921",
+            "last_code": "002396",
+            "median_offset_ms": 295.0,
+            "p10_ms": 290.0,
+            "p90_ms": 295.0
+          },
+          {
+            "batch": 2,
+            "stocks": 234,
+            "first_code": "002240",
+            "last_code": "002830",
+            "median_offset_ms": 445.0,
+            "p10_ms": 440.0,
+            "p90_ms": 450.0
+          },
+          {
+            "batch": 3,
+            "stocks": 146,
+            "first_code": "002602",
+            "last_code": "003816",
+            "median_offset_ms": 595.0,
+            "p10_ms": 590.0,
+            "p90_ms": 600.0
+          },
+          {
+            "batch": 4,
+            "stocks": 101,
+            "first_code": "300001",
+            "last_code": "300241",
+            "median_offset_ms": 1045.0,
+            "p10_ms": 1040.0,
+            "p90_ms": 1050.0
+          },
+          {
+            "batch": 5,
+            "stocks": 251,
+            "first_code": "300157",
+            "last_code": "300687",
+            "median_offset_ms": 1195.0,
+            "p10_ms": 1190.0,
+            "p90_ms": 1195.0
+          },
+          {
+            "batch": 6,
+            "stocks": 208,
+            "first_code": "300566",
+            "last_code": "301091",
+            "median_offset_ms": 1345.0,
+            "p10_ms": 1345.0,
+            "p90_ms": 1350.0
+          },
+          {
+            "batch": 7,
+            "stocks": 186,
+            "first_code": "301022",
+            "last_code": "301696",
+            "median_offset_ms": 1495.0,
+            "p10_ms": 1490.0,
+            "p90_ms": 1500.0
+          }
+        ],
+        "code_order_backward_transitions": 86,
+        "adjacent_batch_step_ms": [
+          150.0,
+          150.0,
+          150.0,
+          450.0,
+          150.0,
+          150.0,
+          150.0
+        ],
+        "median_batch_step_ms": 150.0,
+        "code_batch_spearman": 0.9887914448124111,
+        "backward_transition_fraction": 0.051682692307692304,
+        "maximum_distance_from_batch_median_ms": 5.0
+      },
+      "40": {
+        "fitted_stocks": 2156,
+        "batches": [
+          {
+            "batch": 0,
+            "stocks": 340,
+            "first_code": "000001",
+            "last_code": "001338",
+            "median_offset_ms": 145.0,
+            "p10_ms": 140.0,
+            "p90_ms": 150.0
+          },
+          {
+            "batch": 1,
+            "stocks": 320,
+            "first_code": "000921",
+            "last_code": "002404",
+            "median_offset_ms": 295.0,
+            "p10_ms": 290.0,
+            "p90_ms": 300.0
+          },
+          {
+            "batch": 2,
+            "stocks": 308,
+            "first_code": "002239",
+            "last_code": "002830",
+            "median_offset_ms": 445.0,
+            "p10_ms": 440.0,
+            "p90_ms": 450.0
+          },
+          {
+            "batch": 3,
+            "stocks": 196,
+            "first_code": "002599",
+            "last_code": "003816",
+            "median_offset_ms": 595.0,
+            "p10_ms": 590.0,
+            "p90_ms": 600.0
+          },
+          {
+            "batch": 4,
+            "stocks": 132,
+            "first_code": "300001",
+            "last_code": "300241",
+            "median_offset_ms": 1045.0,
+            "p10_ms": 1035.0,
+            "p90_ms": 1050.0
+          },
+          {
+            "batch": 5,
+            "stocks": 320,
+            "first_code": "300154",
+            "last_code": "300688",
+            "median_offset_ms": 1195.0,
+            "p10_ms": 1189.5,
+            "p90_ms": 1200.0
+          },
+          {
+            "batch": 6,
+            "stocks": 283,
+            "first_code": "300556",
+            "last_code": "301091",
+            "median_offset_ms": 1345.0,
+            "p10_ms": 1340.0,
+            "p90_ms": 1350.0
+          },
+          {
+            "batch": 7,
+            "stocks": 257,
+            "first_code": "301022",
+            "last_code": "301696",
+            "median_offset_ms": 1495.0,
+            "p10_ms": 1490.0,
+            "p90_ms": 1500.0
+          }
+        ],
+        "code_order_backward_transitions": 108,
+        "adjacent_batch_step_ms": [
+          150.0,
+          150.0,
+          150.0,
+          450.0,
+          150.0,
+          150.0,
+          150.0
+        ],
+        "median_batch_step_ms": 150.0
+      },
+      "60": {
+        "fitted_stocks": 2370,
+        "batches": [
+          {
+            "batch": 0,
+            "stocks": 364,
+            "first_code": "000001",
+            "last_code": "001338",
+            "median_offset_ms": 145.0,
+            "p10_ms": 140.0,
+            "p90_ms": 150.0
+          },
+          {
+            "batch": 1,
+            "stocks": 352,
+            "first_code": "000921",
+            "last_code": "002404",
+            "median_offset_ms": 295.0,
+            "p10_ms": 290.0,
+            "p90_ms": 304.50000000000017
+          },
+          {
+            "batch": 2,
+            "stocks": 339,
+            "first_code": "002239",
+            "last_code": "002830",
+            "median_offset_ms": 445.0,
+            "p10_ms": 440.0,
+            "p90_ms": 455.0
+          },
+          {
+            "batch": 3,
+            "stocks": 215,
+            "first_code": "002599",
+            "last_code": "003816",
+            "median_offset_ms": 595.0,
+            "p10_ms": 590.0,
+            "p90_ms": 603.0
+          },
+          {
+            "batch": 4,
+            "stocks": 143,
+            "first_code": "300001",
+            "last_code": "300241",
+            "median_offset_ms": 1045.0,
+            "p10_ms": 1035.0,
+            "p90_ms": 1050.0
+          },
+          {
+            "batch": 5,
+            "stocks": 343,
+            "first_code": "300154",
+            "last_code": "300688",
+            "median_offset_ms": 1195.0,
+            "p10_ms": 1185.0,
+            "p90_ms": 1200.0
+          },
+          {
+            "batch": 6,
+            "stocks": 323,
+            "first_code": "300556",
+            "last_code": "301091",
+            "median_offset_ms": 1345.0,
+            "p10_ms": 1335.0,
+            "p90_ms": 1355.0
+          },
+          {
+            "batch": 7,
+            "stocks": 291,
+            "first_code": "301016",
+            "last_code": "301696",
+            "median_offset_ms": 1495.0,
+            "p10_ms": 1485.0,
+            "p90_ms": 1505.0
+          }
+        ],
+        "code_order_backward_transitions": 117,
+        "adjacent_batch_step_ms": [
+          150.0,
+          150.0,
+          150.0,
+          450.0,
+          150.0,
+          150.0,
+          150.0
+        ],
+        "median_batch_step_ms": 150.0
+      }
+    }
+  },
+  "common_precision20_stocks": {
+    "stocks": 526,
+    "same_batch": 431,
+    "changed_codes": [
+      "000921",
+      "000937",
+      "000938",
+      "000953",
+      "000959",
+      "000963",
+      "000966",
+      "000967",
+      "000977",
+      "000980",
+      "000987",
+      "000988",
+      "000990",
+      "000999",
+      "001286",
+      "002230",
+      "002235",
+      "002245",
+      "002246",
+      "002248",
+      "002258",
+      "002261",
+      "002273",
+      "002292",
+      "002294",
+      "002299",
+      "002304",
+      "002312",
+      "002338",
+      "002340",
+      "002364",
+      "002384",
+      "002385",
+      "002602",
+      "002603",
+      "002622",
+      "002709",
+      "002714",
+      "002716",
+      "002738",
+      "002739",
+      "002741",
+      "002756",
+      "002759",
+      "002771",
+      "002815",
+      "002821",
+      "002822",
+      "300142",
+      "300146",
+      "300153",
+      "300157",
+      "300158",
+      "300162",
+      "300166",
+      "300170",
+      "300192",
+      "300196",
+      "300197",
+      "300199",
+      "300201",
+      "300207",
+      "300223",
+      "300226",
+      "300229",
+      "300235",
+      "300241",
+      "300243",
+      "300253",
+      "300255",
+      "300256",
+      "300265",
+      "300602",
+      "300604",
+      "300606",
+      "300607",
+      "300620",
+      "300623",
+      "300627",
+      "300628",
+      "300634",
+      "300635",
+      "300638",
+      "300661",
+      "300665",
+      "300671",
+      "300672",
+      "300679",
+      "300687",
+      "300725",
+      "301000",
+      "301012",
+      "301018",
+      "301036",
+      "301072"
+    ]
+  },
+  "analysis_environment": {
+    "python": "3.12.1 | packaged by Anaconda, Inc. | (main, Jan 19 2024, 15:44:08) [MSC v.1916 64 bit (AMD64)]",
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "code_revision": "984b47de5baca699fc79de67c76c0076180bddaf"
+  }
+}

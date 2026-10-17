@@ -1,0 +1,42 @@
+{
+  "pilot_receipt_sha256": "2ccd3193995e0467f7a5070be604a3e2a5dea9f94be8256de74405d4afba5945",
+  "code_revision": "d6b24ddb3b4e71bb3e7b2b112ede63c752d4d2d7",
+  "sample_variant_order": [
+    "original",
+    "A",
+    "AC",
+    "ACB",
+    "B"
+  ],
+  "interpretation": "单版本分项是在同股五版本顺序和共享F40内存下测得，不代表冷启动独立版本成本。两版本按已观测分项加公共准备量；完整五版本成本作为保守容量预算。",
+  "shared_daily_cpu_seconds": 699.2762016277156,
+  "conditional_AC_ACB_daily_cpu_seconds": 15924.50958502547,
+  "all_five_daily_cpu_seconds": 30505.60875659176,
+  "period_trading_days": 601,
+  "scenarios": {
+    "AC_ACB_conditional": {
+      "daily_cpu_seconds": 15924.50958502547,
+      "period_cpu_hours": 2658.5084057223075,
+      "period_wall_hours": {
+        "8": 332.31355071528844,
+        "12": 221.54236714352567,
+        "16": 166.15677535764422
+      }
+    },
+    "all_five_budget": {
+      "daily_cpu_seconds": 30505.60875659176,
+      "period_cpu_hours": 5092.74190630879,
+      "period_wall_hours": {
+        "8": 636.5927382885988,
+        "12": 424.3951588590659,
+        "16": 318.2963691442994
+      }
+    }
+  },
+  "AC_ACB_storage_bytes": 14656244430,
+  "AC_ACB_five_day_publish_peak_bytes": 243864300,
+  "metadata_budget_per_day_bytes": 1048576,
+  "metadata_601_day_budget_bytes": 630194176,
+  "AC_ACB_with_metadata_budget_bytes": 15286438606,
+  "five_day_publish_peak_with_metadata_budget_bytes": 254350060
+}

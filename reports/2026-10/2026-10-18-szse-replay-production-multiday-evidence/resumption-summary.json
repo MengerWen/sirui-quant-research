@@ -1,0 +1,345 @@
+{
+  "hot_root_absent_after": true,
+  "days": [
+    {
+      "status": "reused_complete_review",
+      "date": "2024-07-08",
+      "stocks": 2847,
+      "factor_comparison_valid": true,
+      "review": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-production-multiday-20261018/2024-07-08-review.json.gz",
+        "sha256": "646bc601a63059d78c6714f454d65db9073c9190fcb55e38ad199241b801ab58"
+      },
+      "log": "resume-2024-07-08-r01.log",
+      "log_sha256": "a127954e4330c9d5db18d43ffa6449421bc1e5acb18ff3b4dea0d4034720a491",
+      "guard": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-production-multiday-20261018/resume-2024-07-08-r01.guard.json",
+        "sha256": "f2789098aa0b37b6383fe452fc91ea43358b4718f8c678d3c4c65eb5934da560",
+        "manifest_path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/szse-production-resume-2024-07-08-r01_20261017T183717Z_7aeb561372d34cdb806b7c02fc975ac7.json",
+        "manifest_sha256": "665d1abf333d831af5281f7dc29f31c9bab32a4bf706feb8ba23a28b759a6956",
+        "git_revision": "984b47de5baca699fc79de67c76c0076180bddaf",
+        "exit_code": 0,
+        "mode": "systemd",
+        "termination_reason": null,
+        "killed_by_guard": false,
+        "guard_error": null,
+        "resource_usage": {
+          "average_effective_cores": 0.5907669528691902,
+          "cpu_system_seconds": 0.197003,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 2.242302,
+          "cpu_user_seconds": 2.045298,
+          "io_read_bytes": 1024000,
+          "io_read_operations": 6940,
+          "io_write_bytes": 8192,
+          "io_write_operations": 25,
+          "memory_current_end_bytes": 36638720,
+          "memory_peak_bytes": 477188096,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 3.795577916316688
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "business_command_timing": {
+          "active_wall_seconds": 2.797040604054928,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/usr/bin/python3.14",
+            "-S",
+            "scripts/run_szse_replay_production.py",
+            "--stage",
+            "day",
+            "--day",
+            "2024-07-08",
+            "--workers",
+            "16"
+          ],
+          "end_epoch": 1792262241.0840132,
+          "exit_code": 0,
+          "raw_wall_seconds": 2.797002042643726,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1792262238.2870097
+        }
+      }
+    },
+    {
+      "status": "reused_complete_review",
+      "date": "2025-06-30",
+      "stocks": 2868,
+      "factor_comparison_valid": true,
+      "review": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-production-multiday-20261018/2025-06-30-review.json.gz",
+        "sha256": "d7ac7f3e4d4d971d3846eea455203915762e1ec3885aabbfdc7c76f295fc7438"
+      },
+      "log": "resume-2025-06-30-r01.log",
+      "log_sha256": "3409c39c370653bc206179908161772b42806213b498bf7b598080b2b5206002",
+      "guard": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-production-multiday-20261018/resume-2025-06-30-r01.guard.json",
+        "sha256": "cb6aab20b882d20c66f660932b3beeaaded2c58efa428a87eecb2681bdc19a7c",
+        "manifest_path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/szse-production-resume-2025-06-30-r01_20261017T183722Z_d588b54c2d0f45418213c38a1c77a4c4.json",
+        "manifest_sha256": "5d285e5668772d6cdada60a56c8ded35dcda9d4a14efdefba8b3fa4aaeccfcb6",
+        "git_revision": "984b47de5baca699fc79de67c76c0076180bddaf",
+        "exit_code": 0,
+        "mode": "systemd",
+        "termination_reason": null,
+        "killed_by_guard": false,
+        "guard_error": null,
+        "resource_usage": {
+          "average_effective_cores": 0.692184612128491,
+          "cpu_system_seconds": 0.295544,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 2.37071,
+          "cpu_user_seconds": 2.075166,
+          "io_read_bytes": 15032320,
+          "io_read_operations": 6890,
+          "io_write_bytes": 8192,
+          "io_write_operations": 25,
+          "memory_current_end_bytes": 45043712,
+          "memory_peak_bytes": 486404096,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 3.4249677881598473
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "business_command_timing": {
+          "active_wall_seconds": 2.981358061544597,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/usr/bin/python3.14",
+            "-S",
+            "scripts/run_szse_replay_production.py",
+            "--stage",
+            "day",
+            "--day",
+            "2025-06-30",
+            "--workers",
+            "16"
+          ],
+          "end_epoch": 1792262245.9956696,
+          "exit_code": 0,
+          "raw_wall_seconds": 2.9813467422500253,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1792262243.0143206
+        }
+      }
+    },
+    {
+      "status": "reused_complete_review",
+      "date": "2026-06-30",
+      "stocks": 2894,
+      "factor_comparison_valid": true,
+      "review": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-production-multiday-20261018/2026-06-30-review.json.gz",
+        "sha256": "fc11b6e496af36edd56ab8e6f9e0204ce67dca164d0b2a219df905d3f8b54d59"
+      },
+      "log": "resume-2026-06-30-r01.log",
+      "log_sha256": "5746c10eed8f72912e11bca32961bad1c5d75d0c5525d10af4132e04194ab03a",
+      "guard": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-production-multiday-20261018/resume-2026-06-30-r01.guard.json",
+        "sha256": "47791ae184ddb6cdc1c6f6c52edfc9a1c131bfd38c0ac4ca2da3bdf8a4dd2027",
+        "manifest_path": "/home/wenjie/src/sirui-quant-research/.local-output/outputs/algobench/reports/guard/szse-production-resume-2026-06-30-r01_20261017T183727Z_1a8e6b959cdf4ad2a60284e45c710fc3.json",
+        "manifest_sha256": "6d255cadc0037c054f7617e378aafd296a739471198948fdf55d1a32ac9cb667",
+        "git_revision": "984b47de5baca699fc79de67c76c0076180bddaf",
+        "exit_code": 0,
+        "mode": "systemd",
+        "termination_reason": null,
+        "killed_by_guard": false,
+        "guard_error": null,
+        "resource_usage": {
+          "average_effective_cores": 0.6986401305121708,
+          "cpu_system_seconds": 0.279205,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 2.38689,
+          "cpu_user_seconds": 2.107686,
+          "io_read_bytes": 3350528,
+          "io_read_operations": 6940,
+          "io_write_bytes": 8192,
+          "io_write_operations": 25,
+          "memory_current_end_bytes": 40448000,
+          "memory_peak_bytes": 496082944,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 3.416479952633381
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "business_command_timing": {
+          "active_wall_seconds": 2.9554817331954837,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/usr/bin/python3.14",
+            "-S",
+            "scripts/run_szse_replay_production.py",
+            "--stage",
+            "day",
+            "--day",
+            "2026-06-30",
+            "--workers",
+            "16"
+          ],
+          "end_epoch": 1792262250.9507873,
+          "exit_code": 0,
+          "raw_wall_seconds": 2.955471302382648,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1792262247.9953144
+        }
+      }
+    }
+  ],
+  "proof": "三个实际CLI均直接校验已签收数值和诊断，无原始输入读取或重算；暂存目录清理后仍未重建。"
+}

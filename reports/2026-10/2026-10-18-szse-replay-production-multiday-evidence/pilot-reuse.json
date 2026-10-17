@@ -1,0 +1,17 @@
+{
+  "source": "verified pilot part receipts; all source part SHA256 checked before aggregation",
+  "pilot_receipt_sha256": "2ccd3193995e0467f7a5070be604a3e2a5dea9f94be8256de74405d4afba5945",
+  "stocks": 30,
+  "calls": 153,
+  "hits": 119,
+  "misses": 34,
+  "heavy_stock": {
+    "code": "000725",
+    "calls": 5,
+    "hits": 3,
+    "misses": 2,
+    "retained_bytes": 10718133,
+    "max_bytes": 67108864,
+    "wall_seconds": 1026.8084777276963
+  }
+}

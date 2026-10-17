@@ -1,0 +1,49 @@
+{
+  "dates": [
+    {
+      "date": "2024-07-08",
+      "source_summary_sha256": "e46463ea320b29681e96de7288bafa4838ea01980666795c8018d0d5d6a5ab1d",
+      "native_rows": 10080458,
+      "new_native_queries": 45,
+      "native_transfer_bytes": 954706446,
+      "native_read_rows": 10080458,
+      "native_retained_rows": 10080458,
+      "native_discarded_rows": 0,
+      "new_snapshot_queries": 8,
+      "snapshot_returned_rows": 267918,
+      "snapshot_transfer_bytes": 131821744,
+      "factor_pool_native_events_per_second": 19376.252767964077
+    },
+    {
+      "date": "2025-06-30",
+      "source_summary_sha256": "9accb90ed88d16f764eb7e5c5b7662787e29559ce941306674b13b4188835418",
+      "native_rows": 20631963,
+      "new_native_queries": 77,
+      "native_transfer_bytes": 2037220938,
+      "native_read_rows": 21343437,
+      "native_retained_rows": 20631963,
+      "native_discarded_rows": 711474,
+      "new_snapshot_queries": 8,
+      "snapshot_returned_rows": 281071,
+      "snapshot_transfer_bytes": 140414565,
+      "factor_pool_native_events_per_second": 26769.152283866257
+    },
+    {
+      "date": "2026-06-30",
+      "source_summary_sha256": "724e2aa942a2ae3f69004cb1a7e2253c8dec258b96ab9419b584390d2c1b2e27",
+      "native_rows": 28772925,
+      "new_native_queries": 0,
+      "native_transfer_bytes": 0,
+      "native_read_rows": 0,
+      "native_retained_rows": 0,
+      "native_discarded_rows": 0,
+      "new_snapshot_queries": 8,
+      "snapshot_returned_rows": 284367,
+      "snapshot_transfer_bytes": 140334247,
+      "factor_pool_native_events_per_second": 18652.804738960913
+    }
+  ],
+  "new_native_queries": 122,
+  "new_snapshot_queries": 24,
+  "boundary": "Only the authorized two-date native tables and three-date snapshots; code-range pages may return non-target codes which are drained and discarded by the gateway."
+}

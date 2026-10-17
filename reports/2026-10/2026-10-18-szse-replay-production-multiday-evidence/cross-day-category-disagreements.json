@@ -1,0 +1,2606 @@
+{
+  "records": [
+    {
+      "column": "dm03_price_room_buy",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm03_price_room_buy",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm03_price_room_buy",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm03_price_room_buy",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm03_price_room_buy",
+      "comparison": "C_after_A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm03_price_room_buy",
+      "comparison": "C_after_A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm08_adaptive_repeat_buy",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm08_adaptive_repeat_buy",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm08_adaptive_repeat_buy",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm08_adaptive_repeat_buy",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm08_adaptive_repeat_buy",
+      "comparison": "C_after_A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm08_adaptive_repeat_buy",
+      "comparison": "C_after_A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm08_adaptive_repeat_sell",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm08_adaptive_repeat_sell",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm08_adaptive_repeat_sell",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm08_adaptive_repeat_sell",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm08_adaptive_repeat_sell",
+      "comparison": "C_after_A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm08_adaptive_repeat_sell",
+      "comparison": "C_after_A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm09_two_level_sell",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm09_two_level_sell",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm09_two_level_sell",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm09_two_level_sell",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm09_two_level_sell",
+      "comparison": "C_after_A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm09_two_level_sell",
+      "comparison": "C_after_A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "dm10_excess_cancel_buy",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "dm10_excess_cancel_buy",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "dm10_excess_cancel_buy",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "dm10_excess_cancel_buy",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "dm10_excess_cancel_buy",
+      "comparison": "C_after_A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "dm10_excess_cancel_buy",
+      "comparison": "C_after_A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "dm10_excess_cancel_sell",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "dm10_excess_cancel_sell",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "dm10_excess_cancel_sell",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "dm10_excess_cancel_sell",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "dm10_excess_cancel_sell",
+      "comparison": "C_after_A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "dm10_excess_cancel_sell",
+      "comparison": "C_after_A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f100_maker_depletion_refill__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "C_after_A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f100_maker_depletion_refill__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "C_after_A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f108_taker_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f108_taker_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f108_taker_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f108_taker_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f108_taker_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f108_taker_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f112_trend_execution_buy__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f112_trend_execution_buy__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f112_trend_execution_buy__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f112_trend_execution_buy__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f112_trend_execution_buy__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f112_trend_execution_buy__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f113_trend_execution_sell__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u660e\u663e\u53d8\u5316",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f113_trend_execution_sell__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u660e\u663e\u53d8\u5316",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f113_trend_execution_sell__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u660e\u663e\u53d8\u5316",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f113_trend_execution_sell__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u660e\u663e\u53d8\u5316",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f113_trend_execution_sell__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u660e\u663e\u53d8\u5316",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f113_trend_execution_sell__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u660e\u663e\u53d8\u5316",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f121_cancel_impact_signed_250ms__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "C_after_A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f121_cancel_impact_signed_250ms__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "C_after_A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f127_algo_herding_follow__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f127_algo_herding_follow__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f127_algo_herding_follow__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f127_algo_herding_follow__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f127_algo_herding_follow__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "C_after_A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f127_algo_herding_follow__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "C_after_A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f127_algo_herding_follow__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f127_algo_herding_follow__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f127_algo_herding_follow__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f127_algo_herding_follow__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f127_algo_herding_follow__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "C_after_A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f127_algo_herding_follow__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "C_after_A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f132_refill_minus_withdrawal__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "C_after_A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f132_refill_minus_withdrawal__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "C_after_A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f16_queueimp_same_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f16_queueimp_same_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f16_queueimp_same_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f16_queueimp_same_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f16_queueimp_same_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "C_after_A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f16_queueimp_same_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "C_after_A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f38_adaptive_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f38_adaptive_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f38_adaptive_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f38_adaptive_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f38_adaptive_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f38_adaptive_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f41_reactive_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f41_reactive_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f41_reactive_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f41_reactive_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f41_reactive_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f41_reactive_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f59_algo_queue_crowded__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f59_algo_queue_crowded__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f59_algo_queue_crowded__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f59_algo_queue_crowded__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f59_algo_queue_crowded__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f59_algo_queue_crowded__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f60_algo_opponent_thin__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f60_algo_opponent_thin__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f60_algo_opponent_thin__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f60_algo_opponent_thin__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f60_algo_opponent_thin__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f60_algo_opponent_thin__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f66_algo_ofi8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f66_algo_ofi8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f66_algo_ofi8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f66_algo_ofi8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f66_algo_ofi8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f66_algo_ofi8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f66_algo_ofi8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f66_algo_ofi8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f66_algo_ofi8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f66_algo_ofi8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f66_algo_ofi8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f66_algo_ofi8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f67_algo_ofi8_oppose__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u660e\u663e\u53d8\u5316"
+      }
+    },
+    {
+      "column": "f67_algo_ofi8_oppose__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u660e\u663e\u53d8\u5316"
+      }
+    },
+    {
+      "column": "f67_algo_ofi8_oppose__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u660e\u663e\u53d8\u5316"
+      }
+    },
+    {
+      "column": "f67_algo_ofi8_oppose__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u660e\u663e\u53d8\u5316"
+      }
+    },
+    {
+      "column": "f67_algo_ofi8_oppose__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u660e\u663e\u53d8\u5316"
+      }
+    },
+    {
+      "column": "f67_algo_ofi8_oppose__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u660e\u663e\u53d8\u5316"
+      }
+    },
+    {
+      "column": "f67_algo_ofi8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f67_algo_ofi8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f67_algo_ofi8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f67_algo_ofi8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f67_algo_ofi8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f67_algo_ofi8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f67_algo_ofi8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f67_algo_ofi8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f67_algo_ofi8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f67_algo_ofi8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f67_algo_ofi8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f67_algo_ofi8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f68_algo_ofi32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f68_algo_ofi32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f68_algo_ofi32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f68_algo_ofi32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f68_algo_ofi32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f68_algo_ofi32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f68_algo_ofi32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f68_algo_ofi32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f68_algo_ofi32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f68_algo_ofi32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f68_algo_ofi32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f68_algo_ofi32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f69_algo_ofi32_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f69_algo_ofi32_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f69_algo_ofi32_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f69_algo_ofi32_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f69_algo_ofi32_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f69_algo_ofi32_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f69_algo_ofi32_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f69_algo_ofi32_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f69_algo_ofi32_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f69_algo_ofi32_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f69_algo_ofi32_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f69_algo_ofi32_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f71_algo_tradeflow8_oppose__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f71_algo_tradeflow8_oppose__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f71_algo_tradeflow8_oppose__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f71_algo_tradeflow8_oppose__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f71_algo_tradeflow8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u660e\u663e\u53d8\u5316",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f71_algo_tradeflow8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u660e\u663e\u53d8\u5316",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f71_algo_tradeflow8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u660e\u663e\u53d8\u5316",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f71_algo_tradeflow8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u660e\u663e\u53d8\u5316",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f71_algo_tradeflow8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u660e\u663e\u53d8\u5316",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f71_algo_tradeflow8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u660e\u663e\u53d8\u5316",
+        "2025-06-30": "\u660e\u663e\u53d8\u5316",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f71_algo_tradeflow8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u660e\u663e\u53d8\u5316",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f71_algo_tradeflow8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u660e\u663e\u53d8\u5316",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f71_algo_tradeflow8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u660e\u663e\u53d8\u5316",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f71_algo_tradeflow8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u660e\u663e\u53d8\u5316",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f71_algo_tradeflow8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u660e\u663e\u53d8\u5316",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f71_algo_tradeflow8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u660e\u663e\u53d8\u5316",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f74_algo_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f74_algo_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f74_algo_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f74_algo_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f74_algo_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f74_algo_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f76_algo_trend8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f76_algo_trend8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f76_algo_trend8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f76_algo_trend8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f76_algo_trend8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f76_algo_trend8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f76_algo_trend8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f76_algo_trend8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f76_algo_trend8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f76_algo_trend8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f76_algo_trend8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f76_algo_trend8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f78_algo_trend32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f78_algo_trend32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f78_algo_trend32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f78_algo_trend32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f78_algo_trend32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f78_algo_trend32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f78_algo_trend32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f78_algo_trend32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f78_algo_trend32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f78_algo_trend32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f78_algo_trend32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f78_algo_trend32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f84_algo_same_best_thickness__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f84_algo_same_best_thickness__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f84_algo_same_best_thickness__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f84_algo_same_best_thickness__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f84_algo_same_best_thickness__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f84_algo_same_best_thickness__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f84_algo_same_best_thickness__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f84_algo_same_best_thickness__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f85_algo_opponent_best_thickness__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f85_algo_opponent_best_thickness__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f85_algo_opponent_best_thickness__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f85_algo_opponent_best_thickness__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f85_algo_opponent_best_thickness__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f85_algo_opponent_best_thickness__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u672a\u53d8"
+      }
+    },
+    {
+      "column": "f88_algo_realized_semivariance_balance__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "C_after_A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f88_algo_realized_semivariance_balance__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "C_after_A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f88_algo_realized_semivariance_balance__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "C_after_A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f88_algo_realized_semivariance_balance__side_sell__den_all_orders__win_0930_0935",
+      "comparison": "C_after_A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u5c0f\u53d8",
+        "2025-06-30": "\u672a\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f91_algo_trade_price_concentration__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f91_algo_trade_price_concentration__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "A",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f91_algo_trade_price_concentration__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f91_algo_trade_price_concentration__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "ACB_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f91_algo_trade_price_concentration__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "all_primary",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    },
+    {
+      "column": "f91_algo_trade_price_concentration__side_buy__den_all_orders__win_0930_0935",
+      "comparison": "AC_total",
+      "coverage": "qualified",
+      "days": 3,
+      "categories": {
+        "2024-07-08": "\u672a\u53d8",
+        "2025-06-30": "\u5c0f\u53d8",
+        "2026-06-30": "\u5c0f\u53d8"
+      }
+    }
+  ],
+  "unique_columns": [
+    "dm03_price_room_buy",
+    "dm08_adaptive_repeat_buy",
+    "dm08_adaptive_repeat_sell",
+    "dm09_two_level_sell",
+    "dm10_excess_cancel_buy",
+    "dm10_excess_cancel_sell",
+    "f100_maker_depletion_refill__side_buy__den_all_orders__win_0930_0935",
+    "f108_taker_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+    "f112_trend_execution_buy__side_buy__den_all_orders__win_0930_0935",
+    "f113_trend_execution_sell__side_sell__den_all_orders__win_0930_0935",
+    "f121_cancel_impact_signed_250ms__side_buy__den_all_orders__win_0930_0935",
+    "f127_algo_herding_follow__side_buy__den_all_orders__win_0930_0935",
+    "f127_algo_herding_follow__side_sell__den_all_orders__win_0930_0935",
+    "f132_refill_minus_withdrawal__side_buy__den_all_orders__win_0930_0935",
+    "f16_queueimp_same_c__side_sell__den_all_orders__win_0930_0935",
+    "f38_adaptive_c__side_buy__den_all_orders__win_0930_0935",
+    "f41_reactive_c__side_buy__den_all_orders__win_0930_0935",
+    "f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935",
+    "f59_algo_queue_crowded__side_buy__den_all_orders__win_0930_0935",
+    "f60_algo_opponent_thin__side_buy__den_all_orders__win_0930_0935",
+    "f66_algo_ofi8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f66_algo_ofi8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f67_algo_ofi8_oppose__side_sell__den_all_orders__win_0930_0935",
+    "f67_algo_ofi8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f67_algo_ofi8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f68_algo_ofi32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f68_algo_ofi32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f69_algo_ofi32_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f69_algo_ofi32_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f71_algo_tradeflow8_oppose__side_sell__den_all_orders__win_0930_0935",
+    "f71_algo_tradeflow8_oppose_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f71_algo_tradeflow8_oppose_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f74_algo_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+    "f76_algo_trend8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f76_algo_trend8_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f78_algo_trend32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935",
+    "f78_algo_trend32_align_eventmatch_c__side_sell__den_all_orders__win_0930_0935",
+    "f84_algo_same_best_thickness__side_buy__den_all_orders__win_0930_0935",
+    "f84_algo_same_best_thickness__side_sell__den_all_orders__win_0930_0935",
+    "f85_algo_opponent_best_thickness__side_buy__den_all_orders__win_0930_0935",
+    "f88_algo_realized_semivariance_balance__side_buy__den_all_orders__win_0930_0935",
+    "f88_algo_realized_semivariance_balance__side_sell__den_all_orders__win_0930_0935",
+    "f91_algo_trade_price_concentration__side_buy__den_all_orders__win_0930_0935"
+  ],
+  "valid_dates": [
+    "2024-07-08",
+    "2025-06-30",
+    "2026-06-30"
+  ]
+}

@@ -1,0 +1,222 @@
+{"console_isolated": true, "console_pids": [49248], "pid": 49248, "console_signal_audit": true}
+BASELINE_SOURCE_REVISION=6c8bdd9f796538ec8aaacff4159b1c50df95b0c9
+..........................FFss......FFF.....FFFF...F..FFF                [100%]
+================================== FAILURES ===================================
+_____ test_direct_pair_preparation_preserves_structural_supports[1-False] _____
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:736: in test_direct_pair_preparation_preserves_structural_supports
+    expected = collect(direct=False)
+               ^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:726: in collect
+    return collect_structural_calibration_observations(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_structural_calibration.py:1949: in collect_structural_calibration_observations
+    depletion = p03_depletions(event_prestate, market_impacts=getattr(replay, "market_impacts", None), theta_wall=parameters.theta_wall_seconds, theta_events=parameters.theta_events)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_structural_calibration.py:1376: in p03_depletions
+    from .formal_recovery import build_recovery_primitives
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_recovery.py:10: in <module>
+    from numba import njit
+E   ModuleNotFoundError: No module named 'numba'
+_____ test_direct_pair_preparation_preserves_structural_supports[1-True] ______
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:736: in test_direct_pair_preparation_preserves_structural_supports
+    expected = collect(direct=False)
+               ^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:726: in collect
+    return collect_structural_calibration_observations(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_structural_calibration.py:1949: in collect_structural_calibration_observations
+    depletion = p03_depletions(event_prestate, market_impacts=getattr(replay, "market_impacts", None), theta_wall=parameters.theta_wall_seconds, theta_events=parameters.theta_events)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_structural_calibration.py:1376: in p03_depletions
+    from .formal_recovery import build_recovery_primitives
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_recovery.py:10: in <module>
+    from numba import njit
+E   ModuleNotFoundError: No module named 'numba'
+______ test_pending_and_blocked_specs_are_not_scored_and_are_telemetried ______
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:815: in test_pending_and_blocked_specs_are_not_scored_and_are_telemetried
+    result = engine.run_stock_day(_synthetic_events())
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2863: in run_stock_day
+    phase_seconds["scorer_total"]
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scoring_workspace.py:251: in scorer_output
+    return compute()
+           ^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2861: in compute_scorer_output
+    base_logic=specification.base_logic,
+                   ^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:304: in score_fleeting_unfilled
+    return _v1_score_fleeting_unfilled(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:7286: in _v1_score_fleeting_unfilled
+    kernels = _hybrid_kernel_values(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:6855: in _hybrid_kernel_values
+    result[valid & ~within] = 0.0
+    ^^^^^^^^^^^^^^^^^^^^^^^
+E   IndexError: arrays used as indices must be of integer (or boolean) type
+_ test_train_pending_builds_observations_and_persisted_artifacts_not_aggregation _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:861: in test_train_pending_builds_observations_and_persisted_artifacts_not_aggregation
+    assert set(observation_frames) == {
+E   AssertionError: assert {'cancel_inte...', 'lifetime'} == {'activity', ...', 'lifetime'}
+E     
+E     Extra items in the right set:
+E     'activity'
+E     Use -v to get more diff
+___ test_q2_train_builds_only_activity_while_response_scorers_keep_impacts ____
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:922: in test_q2_train_builds_only_activity_while_response_scorers_keep_impacts
+    result = engine.run_stock_day(_synthetic_events())
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3447: in run_stock_day
+    }
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\historical_baselines.py:502: in build_hist_observation_primitives
+    selected = _normalise_baseline_kinds(included_kinds)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\historical_baselines.py:51: in _normalise_baseline_kinds
+    raise ValueError("historical baseline kinds cannot be empty")
+E   ValueError: historical baseline kinds cannot be empty
+_________ test_stock_day_without_evidence_orders_keeps_the_daily_row __________
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1138: in test_stock_day_without_evidence_orders_keeps_the_daily_row
+    assert len(result.telemetry) == 62
+E   AssertionError: assert 55 == 62
+E    +  where 55 = len((FactorTelemetry(specification_id='f02_default_v1', base_logic='cancel_fraction', status='skipped', reason='no_evidenc...dence_orders', horizon_anchor_column='submit_ts', horizon_seconds=None, score_na_count=0, right_censored_count=0), ...))
+E    +    where (FactorTelemetry(specification_id='f02_default_v1', base_logic='cancel_fraction', status='skipped', reason='no_evidenc...dence_orders', horizon_anchor_column='submit_ts', horizon_seconds=None, score_na_count=0, right_censored_count=0), ...) = FormalStockDayResult(row=         date  ... diag__f43_formal_v2__horizon_seconds\n0  2024-01-02  ...                   ...ndow_token='win_0930_1030', factor_window_spec_hash='5ddfbcb6c379da6cca818737c95d972689b756dccbb2cdbc9772654fb097bcab').telemetry
+_ test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1147: in test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns
+    result = engine.run_stock_day(_synthetic_events())
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2863: in run_stock_day
+    phase_seconds["scorer_total"]
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scoring_workspace.py:251: in scorer_output
+    return compute()
+           ^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2861: in compute_scorer_output
+    base_logic=specification.base_logic,
+                   ^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:292: in score_cancel_urgency
+    return _v1_score_cancel_urgency(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:7235: in _v1_score_cancel_urgency
+    kernels = _hybrid_kernel_values(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:6855: in _hybrid_kernel_values
+    result[valid & ~within] = 0.0
+    ^^^^^^^^^^^^^^^^^^^^^^^
+E   IndexError: arrays used as indices must be of integer (or boolean) type
+_______ test_pair_scoring_store_shadow_and_stream_are_output_equivalent _______
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1276: in test_pair_scoring_store_shadow_and_stream_are_output_equivalent
+    results[mode] = engine.run_stock_day(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2863: in run_stock_day
+    phase_seconds["scorer_total"]
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scoring_workspace.py:251: in scorer_output
+    return compute()
+           ^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2861: in compute_scorer_output
+    base_logic=specification.base_logic,
+                   ^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:292: in score_cancel_urgency
+    return _v1_score_cancel_urgency(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:7235: in _v1_score_cancel_urgency
+    kernels = _hybrid_kernel_values(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:6855: in _hybrid_kernel_values
+    result[valid & ~within] = 0.0
+    ^^^^^^^^^^^^^^^^^^^^^^^
+E   IndexError: arrays used as indices must be of integer (or boolean) type
+____________ test_sufficient_stream_never_constructs_parquet_sink _____________
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1339: in test_sufficient_stream_never_constructs_parquet_sink
+    result = engine.run_stock_day(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2863: in run_stock_day
+    phase_seconds["scorer_total"]
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scoring_workspace.py:251: in scorer_output
+    return compute()
+           ^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2861: in compute_scorer_output
+    base_logic=specification.base_logic,
+                   ^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:292: in score_cancel_urgency
+    return _v1_score_cancel_urgency(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:7235: in _v1_score_cancel_urgency
+    kernels = _hybrid_kernel_values(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:6855: in _hybrid_kernel_values
+    result[valid & ~within] = 0.0
+    ^^^^^^^^^^^^^^^^^^^^^^^
+E   IndexError: arrays used as indices must be of integer (or boolean) type
+_________ test_pair_scoring_stream_does_not_reopen_candidate_parquet __________
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1492: in test_pair_scoring_stream_does_not_reopen_candidate_parquet
+    result = engine.run_stock_day(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2863: in run_stock_day
+    phase_seconds["scorer_total"]
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scoring_workspace.py:251: in scorer_output
+    return compute()
+           ^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2861: in compute_scorer_output
+    base_logic=specification.base_logic,
+                   ^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:292: in score_cancel_urgency
+    return _v1_score_cancel_urgency(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:7235: in _v1_score_cancel_urgency
+    kernels = _hybrid_kernel_values(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:6855: in _hybrid_kernel_values
+    result[valid & ~within] = 0.0
+    ^^^^^^^^^^^^^^^^^^^^^^^
+E   IndexError: arrays used as indices must be of integer (or boolean) type
+____________ test_vendor_trade_side_never_changes_score_v1_outputs ____________
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1665: in test_vendor_trade_side_never_changes_score_v1_outputs
+    agrees_result = engine.run_stock_day(agrees)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2863: in run_stock_day
+    phase_seconds["scorer_total"]
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scoring_workspace.py:251: in scorer_output
+    return compute()
+           ^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2861: in compute_scorer_output
+    base_logic=specification.base_logic,
+                   ^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:292: in score_cancel_urgency
+    return _v1_score_cancel_urgency(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:7235: in _v1_score_cancel_urgency
+    kernels = _hybrid_kernel_values(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:6855: in _hybrid_kernel_values
+    result[valid & ~within] = 0.0
+    ^^^^^^^^^^^^^^^^^^^^^^^
+E   IndexError: arrays used as indices must be of integer (or boolean) type
+__________ test_daily_shard_contains_all_stocks_hashes_and_telemetry __________
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1680: in test_daily_shard_contains_all_stocks_hashes_and_telemetry
+    run = engine.run_day(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:3766: in run_day
+    pair_execution = self.pair_execution_plan().require_valid()
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2863: in run_stock_day
+    phase_seconds["scorer_total"]
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scoring_workspace.py:251: in scorer_output
+    return compute()
+           ^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_engine.py:2861: in compute_scorer_output
+    base_logic=specification.base_logic,
+                   ^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:292: in score_cancel_urgency
+    return _v1_score_cancel_urgency(artifacts, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:7235: in _v1_score_cancel_urgency
+    kernels = _hybrid_kernel_values(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_scorers.py:6855: in _hybrid_kernel_values
+    result[valid & ~within] = 0.0
+    ^^^^^^^^^^^^^^^^^^^^^^^
+E   IndexError: arrays used as indices must be of integer (or boolean) type
+_____ test_daily_shard_with_formal_pending_catalog_writes_skip_telemetry ______
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_engine.py:1722: in test_daily_shard_with_formal_pending_catalog_writes_skip_telemetry
+    assert telemetry["skipped_count"] == 62
+E   assert 55 == 62
+=========================== short test summary info ===========================
+FAILED 因子\algobench\tests\test_formal_engine.py::test_direct_pair_preparation_preserves_structural_supports[1-False]
+FAILED 因子\algobench\tests\test_formal_engine.py::test_direct_pair_preparation_preserves_structural_supports[1-True]
+FAILED 因子\algobench\tests\test_formal_engine.py::test_pending_and_blocked_specs_are_not_scored_and_are_telemetried
+FAILED 因子\algobench\tests\test_formal_engine.py::test_train_pending_builds_observations_and_persisted_artifacts_not_aggregation
+FAILED 因子\algobench\tests\test_formal_engine.py::test_q2_train_builds_only_activity_while_response_scorers_keep_impacts
+FAILED 因子\algobench\tests\test_formal_engine.py::test_stock_day_without_evidence_orders_keeps_the_daily_row
+FAILED 因子\algobench\tests\test_formal_engine.py::test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns
+FAILED 因子\algobench\tests\test_formal_engine.py::test_pair_scoring_store_shadow_and_stream_are_output_equivalent
+FAILED 因子\algobench\tests\test_formal_engine.py::test_sufficient_stream_never_constructs_parquet_sink
+FAILED 因子\algobench\tests\test_formal_engine.py::test_pair_scoring_stream_does_not_reopen_candidate_parquet
+FAILED 因子\algobench\tests\test_formal_engine.py::test_vendor_trade_side_never_changes_score_v1_outputs
+FAILED 因子\algobench\tests\test_formal_engine.py::test_daily_shard_contains_all_stocks_hashes_and_telemetry
+FAILED 因子\algobench\tests\test_formal_engine.py::test_daily_shard_with_formal_pending_catalog_writes_skip_telemetry
+13 failed, 42 passed, 2 skipped in 21.02s

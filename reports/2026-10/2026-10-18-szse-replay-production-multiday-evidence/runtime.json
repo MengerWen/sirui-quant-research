@@ -1,0 +1,19 @@
+{
+  "observed_utc": "2026-10-17T18:37:56.201131+00:00",
+  "export_code_revision": "984b47de5baca699fc79de67c76c0076180bddaf",
+  "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+  "executable": "/usr/bin/python3.14",
+  "packages": {
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "pyarrow": "25.0.0",
+    "numba": "0.66.0",
+    "llvmlite": "0.48.0",
+    "scipy": "1.18.0",
+    "pytest": "9.1.1"
+  },
+  "shared_runtime_manifest": {
+    "path": "/tmp/wenjie-sse-sequence-audit-deps/runtime_cache.json",
+    "sha256": "73d7c07b70cb88518f663261c4371c91dc1adab63259d5004084797837da0fb6"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "observed_utc": "2026-10-17T18:41:22.528599+00:00",
+  "root": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-production-multiday-20261018",
+  "files": 350,
+  "logical_bytes": 79467206,
+  "inventory_sha256": "af4a307106cba929f528ccb3fedcb19507f3e786511e4b0f2bb5db0459b22c61",
+  "hot_root_absent": true,
+  "tmp_available_bytes": 375235932160,
+  "system_quota": {
+    "filesystem": "/dev/sdi2",
+    "initial_used_kib": 7775748,
+    "used_kib": 7777124,
+    "limit_kib": 10000000,
+    "account_net_increase_kib": 1376,
+    "scope": "整个wenjie账户的配额读数；净变化不能全部归因于本任务。"
+  },
+  "measurement_scope": "仅本任务前缀的文件逻辑字节；未把S3FS的df或st_blocks当作桶可用空间。通用guard清单位于仓库.local-output，未计入此前缀。",
+  "retention": "股票日数值、比较及来源保留至2026-10-25复查；共享输入与依赖未清理。"
+}

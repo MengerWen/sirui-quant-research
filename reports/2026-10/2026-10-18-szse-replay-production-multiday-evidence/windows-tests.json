@@ -1,0 +1,142 @@
+{
+  "tests": [
+    {
+      "log": "final-windows-tests-r02.log",
+      "sha256": "c16457647920bc25e3168970319ac5a9f77b5380a8de267bbda597ab975984ac",
+      "counts": {
+        "passed": 163,
+        "skipped": 4,
+        "deselected": 5
+      },
+      "execution": {
+        "started_at": "2026-10-17T16:47:17.316661+00:00",
+        "command": [
+          "D:\\miniconda\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_szse_replay_production.py",
+          "scripts/tests/test_szse_production_runner.py",
+          "scripts/tests/test_szse_production_evidence.py",
+          "scripts/tests/test_szse_snapshot_diagnosis.py",
+          "scripts/tests/test_szse_replay_book.py",
+          "scripts/tests/test_szse_replay_factor_contract.py",
+          "因子/algobench/tests/test_event_prestate.py",
+          "因子/algobench/tests/test_formal_event_replay.py",
+          "因子/algobench/tests/test_depth_match_panel.py",
+          "因子/algobench/tests/test_cancel_phase_panel.py",
+          "因子/algobench/tests/test_sse_replay.py",
+          "因子/algobench/tests/test_formal_pair_batch_execution.py",
+          "lv2_snapshot_workspace/tests/test_orderbook.py",
+          "--basetemp=C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-w02",
+          "-k",
+          "not test_original_scores_are_not_identified_by_complete_visible_sse_events and not test_parallel_pair_sources_keep_complete_bbo_graph_ties_and_counts and not test_parallel_source_error_joins_all_work_without_serial_reconsumption",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 23696,
+        "exit_code": 0,
+        "wall_seconds": 17.578999999997905
+      }
+    },
+    {
+      "log": "f40-memory-tests.log",
+      "sha256": "e44a41a1fa674bb912682203dc1074d84186716b9db6059ab6c8571bfa62e3c7",
+      "counts": {
+        "passed": 43
+      },
+      "execution": {
+        "started_at": "2026-10-17T16:50:47.851827+00:00",
+        "command": [
+          "D:\\miniconda\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_szse_f40_memory.py",
+          "scripts/tests/test_szse_factor_reuse.py",
+          "因子/algobench/tests/test_formal_f40_stages.py",
+          "--basetemp=C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 41980,
+        "exit_code": 0,
+        "wall_seconds": 36.48399999999674
+      }
+    },
+    {
+      "log": "f40-continuity-tests.log",
+      "sha256": "6224067318491700e38b36df0e656fc1d2fb1f9b7ad7b00904786a5678c3f878",
+      "counts": {
+        "passed": 36,
+        "skipped": 1
+      },
+      "execution": {
+        "started_at": "2026-10-17T16:53:44.880024+00:00",
+        "command": [
+          "D:\\miniconda\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "因子/algobench/tests/test_f40_scoring_continuity.py",
+          "scripts/tests/test_szse_f40_memory.py",
+          "--basetemp=C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 44004,
+        "exit_code": 0,
+        "wall_seconds": 15.344000000011874
+      }
+    },
+    {
+      "log": "csv-evidence-tests.log",
+      "sha256": "9cb6675ddd3aa0a5690f6bc771ba448c6300adadb575a81af09db5b09fabff26",
+      "counts": {
+        "passed": 14
+      },
+      "execution": {
+        "started_at": "2026-10-17T18:25:56.387376+00:00",
+        "command": [
+          "D:\\miniconda\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_szse_production_runner.py",
+          "scripts/tests/test_szse_production_evidence.py",
+          "--basetemp=C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 37980,
+        "exit_code": 0,
+        "wall_seconds": 5.1560000000172295
+      }
+    }
+  ],
+  "limitation": "Windows无Numba，数值内核、SSE和配对线程项以wenjie原生测试为准；test_formal_engine.py存在原始版本同样可复现的13项失败，另存原始源码覆层测试凭证。"
+}

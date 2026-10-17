@@ -1,0 +1,28 @@
+{
+  "schema": "szse-production-model-usage-v1",
+  "execution_date": "2026-10-18",
+  "thread_id": "01a14a96-cf4f-7c12-9bbf-875c0afe15c0",
+  "session_creation_utc": "2026-10-17T15:59:19.895Z",
+  "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\17\\rollout-2026-10-17T23-59-19-01a14a96-cf4f-7c12-9bbf-875c0afe15c0.jsonl",
+  "turn_contexts": [
+    {
+      "turn_id": "01a14a96-ea92-7612-82aa-76b723893cab",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    },
+    {
+      "turn_id": "01a14a96-ea92-7612-82aa-76b723893cab",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    },
+    {
+      "turn_id": "01a14a96-ea92-7612-82aa-76b723893cab",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    }
+  ],
+  "passed": true,
+  "subagents_created": 0,
+  "additional_model_requests": 0,
+  "scope": "核对主会话实际turn_context；应用内部未暴露控制的辅助调用不在此证明范围。"
+}

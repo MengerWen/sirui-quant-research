@@ -1,0 +1,2799 @@
+{
+  "status": "retired",
+  "observed_utc": "2026-10-17T18:58:13.308101+00:00",
+  "roots": [
+    "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv",
+    "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery",
+    "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40",
+    "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c",
+    "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-guard",
+    "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-input",
+    "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-prov",
+    "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume",
+    "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-valid",
+    "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-w02",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018"
+  ],
+  "files": [
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_keeps_inval0\\parameters.json",
+      "bytes": 2,
+      "mtime_ns": 1792261561023928100,
+      "device": 12442913923250523784,
+      "inode": 23362423067164506,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_keeps_inval0\\results\\2024-07-08-review.json.gz",
+      "bytes": 386,
+      "mtime_ns": 1792261561041086300,
+      "device": 12442913923250523784,
+      "inode": 94294117198259894,
+      "sha256": "caa6f817165020574b00eea964d59df23264ac47580f7937c3a3ae5ce45042c0"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_keeps_inval0\\results\\certification.json.gz",
+      "bytes": 360,
+      "mtime_ns": 1792261561048438200,
+      "device": 12442913923250523784,
+      "inode": 45035996273895522,
+      "sha256": "8e18fcc8b641fa260df7875a878b06b03af8948b9a2fc08595f684e69476250d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_keeps_inval0\\results\\comparison.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261561030924100,
+      "device": 12442913923250523784,
+      "inode": 45880421204025696,
+      "sha256": "0a6aeed50779750ea4dce9a3d5ad092464a29bb8d0d7c9b973f18f58727a2c40"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_keeps_inval0\\results\\diagnostics.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261561038086600,
+      "device": 12442913923250523784,
+      "inode": 23925373020594624,
+      "sha256": "0e418f3d6ce5639e4e89ce0bcf0b866877e7d7f25ea3d4615ebca43ee295af43"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_keeps_inval0\\results\\factors.json.gz",
+      "bytes": 563,
+      "mtime_ns": 1792261561027922800,
+      "device": 12442913923250523784,
+      "inode": 50946970784816136,
+      "sha256": "f73b766482f18829c094d761eb688fb107b083d1f0e21fe982629f361bc0f7ee"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_keeps_inval0\\results\\values.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261561024926900,
+      "device": 12442913923250523784,
+      "inode": 64457769666927448,
+      "sha256": "0e418f3d6ce5639e4e89ce0bcf0b866877e7d7f25ea3d4615ebca43ee295af43"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_rejects_cha0\\parameters.json",
+      "bytes": 2,
+      "mtime_ns": 1792261560989974500,
+      "device": 12442913923250523784,
+      "inode": 76842668642179694,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_rejects_cha0\\results\\2024-07-08-review.json.gz",
+      "bytes": 378,
+      "mtime_ns": 1792261561006227800,
+      "device": 12442913923250523784,
+      "inode": 37717646879406063,
+      "sha256": "a5f7fb648be45dba03112b93ffb4ab65d2ee5b1c47618b13f9f22d3efcdaa7f0"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_rejects_cha0\\results\\certification.json.gz",
+      "bytes": 360,
+      "mtime_ns": 1792261561013872100,
+      "device": 12442913923250523784,
+      "inode": 23362423067162694,
+      "sha256": "8e18fcc8b641fa260df7875a878b06b03af8948b9a2fc08595f684e69476250d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_rejects_cha0\\results\\comparison.json.gz",
+      "bytes": 7,
+      "mtime_ns": 1792261561017871400,
+      "device": 12442913923250523784,
+      "inode": 29554872554793555,
+      "sha256": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_rejects_cha0\\results\\diagnostics.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261561003894400,
+      "device": 12442913923250523784,
+      "inode": 47287796087568206,
+      "sha256": "0e418f3d6ce5639e4e89ce0bcf0b866877e7d7f25ea3d4615ebca43ee295af43"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_rejects_cha0\\results\\factors.json.gz",
+      "bytes": 559,
+      "mtime_ns": 1792261560994416700,
+      "device": 12442913923250523784,
+      "inode": 28147497671238993,
+      "sha256": "598abee0324b35cb2557df827a56182f23a29c8f5c74c4afc7e6fb79d096fe83"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_rejects_cha0\\results\\values.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261560991152600,
+      "device": 12442913923250523784,
+      "inode": 21392098230182697,
+      "sha256": "0e418f3d6ce5639e4e89ce0bcf0b866877e7d7f25ea3d4615ebca43ee295af43"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_resumes_wit0\\parameters.json",
+      "bytes": 2,
+      "mtime_ns": 1792261560942138300,
+      "device": 12442913923250523784,
+      "inode": 52072870691629617,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_resumes_wit0\\results\\2024-07-08-review.json.gz",
+      "bytes": 381,
+      "mtime_ns": 1792261560970569800,
+      "device": 12442913923250523784,
+      "inode": 56576470319005412,
+      "sha256": "58df13dc473a86ad9eaad2b6fa35a9675dc90d223206372011eb44675c735e31"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_resumes_wit0\\results\\certification.json.gz",
+      "bytes": 360,
+      "mtime_ns": 1792261560977573500,
+      "device": 12442913923250523784,
+      "inode": 27866022694519537,
+      "sha256": "8e18fcc8b641fa260df7875a878b06b03af8948b9a2fc08595f684e69476250d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_resumes_wit0\\results\\comparison.json.gz",
+      "bytes": 48,
+      "mtime_ns": 1792261560954254500,
+      "device": 12442913923250523784,
+      "inode": 18295873486354649,
+      "sha256": "6cc9dc1a9fdae10e3c7801d46da828cd6df9bca0b4b8e98a4a3da3ca063e1a03"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_resumes_wit0\\results\\diagnostics.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261560967122500,
+      "device": 12442913923250523784,
+      "inode": 20547673300040966,
+      "sha256": "0e418f3d6ce5639e4e89ce0bcf0b866877e7d7f25ea3d4615ebca43ee295af43"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_resumes_wit0\\results\\factors.json.gz",
+      "bytes": 558,
+      "mtime_ns": 1792261560946646200,
+      "device": 12442913923250523784,
+      "inode": 18295873486353418,
+      "sha256": "62ec9b29604b73c4500f63665cfccdc01af6bbfcf63ae609ef7d615950f94a7e"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_completed_day_resumes_wit0\\results\\values.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261560943520500,
+      "device": 12442913923250523784,
+      "inode": 16607023626088674,
+      "sha256": "0e418f3d6ce5639e4e89ce0bcf0b866877e7d7f25ea3d4615ebca43ee295af43"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_evidence_reader_checks_so0\\receipt.json.gz",
+      "bytes": 42,
+      "mtime_ns": 1792261561059948400,
+      "device": 12442913923250523784,
+      "inode": 28991922601388572,
+      "sha256": "d91aedc00bdea487ff646b8a2f633233af59b7fe9760ed005b8efb8aec951f87"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_guard_export_resolves_run0\\native.guard.json",
+      "bytes": 92,
+      "mtime_ns": 1792261561067243700,
+      "device": 12442913923250523784,
+      "inode": 12103423998749234,
+      "sha256": "535c27e7c90d513bcafcd99ae8c2775bebbf261ef7a591d128926ff6ab89b5fc"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-csv\\test_guard_export_resolves_run0\\resource.json",
+      "bytes": 118,
+      "mtime_ns": 1792261561066243400,
+      "device": 12442913923250523784,
+      "inode": 17169973579541041,
+      "sha256": "90b1c4ada1248b18609f07c4ea6a2ad8c10f280f06691adf1b54910e5a180f27"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_keeps_inval0\\parameters.json",
+      "bytes": 2,
+      "mtime_ns": 1792261271784357600,
+      "device": 12442913923250523784,
+      "inode": 15762598695948866,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_keeps_inval0\\results\\2024-07-08-review.json.gz",
+      "bytes": 389,
+      "mtime_ns": 1792261271800658100,
+      "device": 12442913923250523784,
+      "inode": 58265320179260406,
+      "sha256": "2160787ecb44af56db13b6c81b84a484d9225a276645e4de2b3c75ad0832c4e2"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_keeps_inval0\\results\\certification.json.gz",
+      "bytes": 360,
+      "mtime_ns": 1792261271807958900,
+      "device": 12442913923250523784,
+      "inode": 44754521297149974,
+      "sha256": "8e18fcc8b641fa260df7875a878b06b03af8948b9a2fc08595f684e69476250d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_keeps_inval0\\results\\comparison.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261271794569000,
+      "device": 12442913923250523784,
+      "inode": 41658296553331467,
+      "sha256": "0a6aeed50779750ea4dce9a3d5ad092464a29bb8d0d7c9b973f18f58727a2c40"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_keeps_inval0\\results\\diagnostics.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261271798661700,
+      "device": 12442913923250523784,
+      "inode": 27303072741088238,
+      "sha256": "0e418f3d6ce5639e4e89ce0bcf0b866877e7d7f25ea3d4615ebca43ee295af43"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_keeps_inval0\\results\\factors.json.gz",
+      "bytes": 566,
+      "mtime_ns": 1792261271788375000,
+      "device": 12442913923250523784,
+      "inode": 10696049115158727,
+      "sha256": "94ac124dcbbd2347d3ed91c80291e9dfdba80556f0cb853890a4524b434e8a0d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_keeps_inval0\\results\\values.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261271785357700,
+      "device": 12442913923250523784,
+      "inode": 49258120924518585,
+      "sha256": "0e418f3d6ce5639e4e89ce0bcf0b866877e7d7f25ea3d4615ebca43ee295af43"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_rejects_cha0\\parameters.json",
+      "bytes": 2,
+      "mtime_ns": 1792261271748397300,
+      "device": 12442913923250523784,
+      "inode": 44473046320432835,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_rejects_cha0\\results\\2024-07-08-review.json.gz",
+      "bytes": 383,
+      "mtime_ns": 1792261271766216500,
+      "device": 12442913923250523784,
+      "inode": 68679894317551721,
+      "sha256": "f8a5ee84d2c5be2e74c8e6cf42c361490111c5f168e16949992da7b6e3280114"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_rejects_cha0\\results\\certification.json.gz",
+      "bytes": 360,
+      "mtime_ns": 1792261271774767300,
+      "device": 12442913923250523784,
+      "inode": 3377699720679644,
+      "sha256": "8e18fcc8b641fa260df7875a878b06b03af8948b9a2fc08595f684e69476250d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_rejects_cha0\\results\\comparison.json.gz",
+      "bytes": 7,
+      "mtime_ns": 1792261271778274700,
+      "device": 12442913923250523784,
+      "inode": 33776997205429942,
+      "sha256": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_rejects_cha0\\results\\diagnostics.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261271763806100,
+      "device": 12442913923250523784,
+      "inode": 3940649674100410,
+      "sha256": "0e418f3d6ce5639e4e89ce0bcf0b866877e7d7f25ea3d4615ebca43ee295af43"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_rejects_cha0\\results\\factors.json.gz",
+      "bytes": 562,
+      "mtime_ns": 1792261271752874700,
+      "device": 12442913923250523784,
+      "inode": 26177172834241268,
+      "sha256": "5cf852403f74c5d21e31b3c4ac07adf6aaf568c2a5e5b70367f1cc7db71bf89c"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_rejects_cha0\\results\\values.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261271749857500,
+      "device": 12442913923250523784,
+      "inode": 36028797019113997,
+      "sha256": "0e418f3d6ce5639e4e89ce0bcf0b866877e7d7f25ea3d4615ebca43ee295af43"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_resumes_wit0\\parameters.json",
+      "bytes": 2,
+      "mtime_ns": 1792261271697494200,
+      "device": 12442913923250523784,
+      "inode": 58265320179233069,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_resumes_wit0\\results\\2024-07-08-review.json.gz",
+      "bytes": 384,
+      "mtime_ns": 1792261271727227500,
+      "device": 12442913923250523784,
+      "inode": 59672695062805180,
+      "sha256": "923d1d8fba6a784b925bf5f1b16aa0137af5a920f06a3537248abfbca4524404"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_resumes_wit0\\results\\certification.json.gz",
+      "bytes": 360,
+      "mtime_ns": 1792261271734216200,
+      "device": 12442913923250523784,
+      "inode": 53761720551881430,
+      "sha256": "8e18fcc8b641fa260df7875a878b06b03af8948b9a2fc08595f684e69476250d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_resumes_wit0\\results\\comparison.json.gz",
+      "bytes": 48,
+      "mtime_ns": 1792261271711023900,
+      "device": 12442913923250523784,
+      "inode": 43628621390296541,
+      "sha256": "6cc9dc1a9fdae10e3c7801d46da828cd6df9bca0b4b8e98a4a3da3ca063e1a03"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_resumes_wit0\\results\\diagnostics.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261271724080400,
+      "device": 12442913923250523784,
+      "inode": 59672695062804304,
+      "sha256": "0e418f3d6ce5639e4e89ce0bcf0b866877e7d7f25ea3d4615ebca43ee295af43"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_resumes_wit0\\results\\factors.json.gz",
+      "bytes": 561,
+      "mtime_ns": 1792261271702948400,
+      "device": 12442913923250523784,
+      "inode": 39687971716346190,
+      "sha256": "83c64bcf5712d6b5919ee62a779f5418d334c7b8688e3fa87de392e78ff1590c"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_completed_day_resumes_wit0\\results\\values.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261271698947600,
+      "device": 12442913923250523784,
+      "inode": 183521684815476346,
+      "sha256": "0e418f3d6ce5639e4e89ce0bcf0b866877e7d7f25ea3d4615ebca43ee295af43"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_evidence_reader_checks_so0\\receipt.json.gz",
+      "bytes": 42,
+      "mtime_ns": 1792261271820099900,
+      "device": 12442913923250523784,
+      "inode": 47569271064256998,
+      "sha256": "d91aedc00bdea487ff646b8a2f633233af59b7fe9760ed005b8efb8aec951f87"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_guard_export_resolves_run0\\native.guard.json",
+      "bytes": 97,
+      "mtime_ns": 1792261271828203500,
+      "device": 12442913923250523784,
+      "inode": 54606145482024662,
+      "sha256": "9dc6d0642ca2c4a856a8e7fb51c4b9a564077729ce084fc9a51685091a00ab06"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-delivery\\test_guard_export_resolves_run0\\resource.json",
+      "bytes": 118,
+      "mtime_ns": 1792261271827101700,
+      "device": 12442913923250523784,
+      "inode": 14355223812399873,
+      "sha256": "90b1c4ada1248b18609f07c4ea6a2ad8c10f280f06691adf1b54910e5a180f27"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_anchor_pass_has_no_search0\\000001.parquet",
+      "bytes": 5463,
+      "mtime_ns": 1792255852946599700,
+      "device": 12442913923250523784,
+      "inode": 7599824371870060,
+      "sha256": "ae0147d49ee58bc82956090edf2b77702fce300db5f8bda9a72b28b7dd6be582"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_archive_reads_release_com0\\facts.tar",
+      "bytes": 10240,
+      "mtime_ns": 1792255863095958600,
+      "device": 12442913923250523784,
+      "inode": 10696049115687375,
+      "sha256": "4e1d81c930a54cfebfadf2f3d1180bdf0060481f7e54dfde0cc707fe7b0ab8db"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_compact_source_roundtrip_0\\000001.parquet",
+      "bytes": 5469,
+      "mtime_ns": 1792255852854812400,
+      "device": 12442913923250523784,
+      "inode": 12666373952661524,
+      "sha256": "063289c220135a896898b0328df7a050085a10ba54deed202667b120a088e10b"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_daily_archive_preserves_s0\\facts.tar",
+      "bytes": 10246,
+      "mtime_ns": 1792255862972062000,
+      "device": 12442913923250523784,
+      "inode": 13229323906083244,
+      "sha256": "401bee401a0643075d75b91889fb4c767dc073faa567fd2121291b9e793078fc"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_daily_source_validation_d0\\f40_sources.json",
+      "bytes": 412,
+      "mtime_ns": 1792255852928576900,
+      "device": 12442913923250523784,
+      "inode": 8444249302001958,
+      "sha256": "3188d73b9aae472a6560b61672b829eaedbf54160f463043744dbc76529a02f1"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_daily_source_validation_d0\\f40_source_validation.json",
+      "bytes": 159,
+      "mtime_ns": 1792255852906287300,
+      "device": 12442913923250523784,
+      "inode": 13510798882793808,
+      "sha256": "ff722d7f533ecd7c9953bbfcd6cd7d26422567f9859b7032fc0082f2f026f2b0"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_daily_source_validation_d0\\facts.tar",
+      "bytes": 10240,
+      "mtime_ns": 1792255852880652400,
+      "device": 12442913923250523784,
+      "inode": 13510798882793821,
+      "sha256": "4e1d81c930a54cfebfadf2f3d1180bdf0060481f7e54dfde0cc707fe7b0ab8db"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_full_period_stage_quantil0\\2026-06-26.json",
+      "bytes": 31,
+      "mtime_ns": 1792255862976506600,
+      "device": 12442913923250523784,
+      "inode": 10414574138976672,
+      "sha256": "b606c2dfa175e0c960d314fbb025eedc15742a6828305495e264a2cd9a3e392d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_full_period_stage_quantil0\\2026-06-29.json",
+      "bytes": 31,
+      "mtime_ns": 1792255862977504400,
+      "device": 12442913923250523784,
+      "inode": 9570149208844715,
+      "sha256": "b606c2dfa175e0c960d314fbb025eedc15742a6828305495e264a2cd9a3e392d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_full_period_stage_quantil0\\2026-06-30.json",
+      "bytes": 31,
+      "mtime_ns": 1792255862977504400,
+      "device": 12442913923250523784,
+      "inode": 16888498603321791,
+      "sha256": "b606c2dfa175e0c960d314fbb025eedc15742a6828305495e264a2cd9a3e392d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_full_period_stage_quantil0\\baseline\\f40_stages.json",
+      "bytes": 4634,
+      "mtime_ns": 1792255863017239900,
+      "device": 12442913923250523784,
+      "inode": 12947848929372610,
+      "sha256": "fb9631cd209b5c841dde4b20584b1506c08e6a7e689d5bc50c5f579765ecd5bb"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_full_period_stage_quantil0\\baseline\\f40_stage_timings\\run-143531703000000.json",
+      "bytes": 424,
+      "mtime_ns": 1792255863002161100,
+      "device": 12442913923250523784,
+      "inode": 14355223812925891,
+      "sha256": "e8c3425c8fd9159096ca6e0d5e1bfb3847b4a060dfac660e5910f440f29a047f"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_full_period_stage_quantil0\\bounded\\f40_stages.json",
+      "bytes": 4633,
+      "mtime_ns": 1792255863069235100,
+      "device": 12442913923250523784,
+      "inode": 8725724278712776,
+      "sha256": "614553e346584a2f30e2db879ab63bdd95894b996c10a743d62982862aeda384"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_full_period_stage_quantil0\\bounded\\progress.json",
+      "bytes": 308,
+      "mtime_ns": 1792255863051244000,
+      "device": 12442913923250523784,
+      "inode": 10414574138976710,
+      "sha256": "02c852efbbc244b707f5b711d9674ddbcced68d60b4263a163871e1f91ec077a"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_full_period_stage_quantil0\\bounded\\f40_stage_timings\\run-143531750000000.json",
+      "bytes": 422,
+      "mtime_ns": 1792255863062882000,
+      "device": 12442913923250523784,
+      "inode": 9288674232134087,
+      "sha256": "68db99c1287e9e456683a7b79c7250ba4630badbec0bcbde2cba63949f529044"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages.json",
+      "bytes": 4169,
+      "mtime_ns": 1792255873312102400,
+      "device": 12442913923250523784,
+      "inode": 10977524092398069,
+      "sha256": "5977bd88a57dc34d90e932834c352e0675d75497630fcec6437c8af64c3b4b4d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_episode_cache\\date=2026-04-21\\4ab17bb4d180faab989046e1c8fda6a9e80785cadae6bdd6efe7806e3fd065dd\\episodes.tar",
+      "bytes": 10240,
+      "mtime_ns": 1792255868049577900,
+      "device": 12442913923250523784,
+      "inode": 10133099162266118,
+      "sha256": "ec8857e7dd14ef157141faaeeb2dfc9b486d94e068167ae22447a5a65f8264a5"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_episode_cache\\date=2026-04-21\\4ab17bb4d180faab989046e1c8fda6a9e80785cadae6bdd6efe7806e3fd065dd\\manifest.json",
+      "bytes": 660,
+      "mtime_ns": 1792255868061863100,
+      "device": 12442913923250523784,
+      "inode": 9570149208844798,
+      "sha256": "e3aa965549829708ab4060cf9a8db209bae71aa33abd7f4a10ec5e4bdf09188d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_episode_cache\\date=2026-04-22\\6d1fd5d6d451bfd19e80123082ae733fd7776db20f7395b4d0edefa34ca8bc13\\episodes.tar",
+      "bytes": 10240,
+      "mtime_ns": 1792255868122574300,
+      "device": 12442913923250523784,
+      "inode": 5629499534895644,
+      "sha256": "5ec3a459de71526bb374b6adf4453cbf10404d0e082da2c67d72d3b459ae1516"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_episode_cache\\date=2026-04-22\\6d1fd5d6d451bfd19e80123082ae733fd7776db20f7395b4d0edefa34ca8bc13\\manifest.json",
+      "bytes": 660,
+      "mtime_ns": 1792255868134761200,
+      "device": 12442913923250523784,
+      "inode": 6755399441738260,
+      "sha256": "2c3484d88a9fa236223f7219e57e3eb7e75805e060c6f5f055d3912113889844"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\anchor\\date=2026-04-21\\receipt.json",
+      "bytes": 917,
+      "mtime_ns": 1792255868089714200,
+      "device": 12442913923250523784,
+      "inode": 11258999069108744,
+      "sha256": "342e3863560965bb9e1b84ff65af60654dcaceb5b076cb6e8310772ae795f2e2"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\anchor\\date=2026-04-21\\stock_audit.jsonl",
+      "bytes": 205,
+      "mtime_ns": 1792255868079283400,
+      "device": 12442913923250523784,
+      "inode": 7318349395159557,
+      "sha256": "85f10c754011900ccc0b3f7ab7f8eb556cc65a86e6e6910bc04c1b4bdfc321eb"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\anchor\\date=2026-04-21\\supports.npz",
+      "bytes": 1796,
+      "mtime_ns": 1792255868081810200,
+      "device": 12442913923250523784,
+      "inode": 10977524092398087,
+      "sha256": "aaeb5aae662f800b340556f02f2dbae002d5af95a523cd0c08d18f957b3c9e7d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\anchor\\date=2026-04-22\\receipt.json",
+      "bytes": 917,
+      "mtime_ns": 1792255868164142900,
+      "device": 12442913923250523784,
+      "inode": 7881299348580895,
+      "sha256": "6cc57d857ec70d5647ff646022484a5b4d0d0abba79a0e7797d9e205cc0364b9"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\anchor\\date=2026-04-22\\stock_audit.jsonl",
+      "bytes": 205,
+      "mtime_ns": 1792255868152396100,
+      "device": 12442913923250523784,
+      "inode": 8725724278712858,
+      "sha256": "f2c9e2005decfca4ebca82ef4063192a73795c5b3ac79b7a6fab043f38d33b00"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\anchor\\date=2026-04-22\\supports.npz",
+      "bytes": 1796,
+      "mtime_ns": 1792255868153397000,
+      "device": 12442913923250523784,
+      "inode": 7599824371870238,
+      "sha256": "aaeb5aae662f800b340556f02f2dbae002d5af95a523cd0c08d18f957b3c9e7d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\cost\\date=2026-04-21\\receipt.json",
+      "bytes": 1090,
+      "mtime_ns": 1792255870588067100,
+      "device": 12442913923250523784,
+      "inode": 9570149208844836,
+      "sha256": "5bc44d0f8e56a923f86683bc72b11ae3437c203690e9cd0b7924b0b40ed369a8"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\cost\\date=2026-04-21\\stock_audit.jsonl",
+      "bytes": 204,
+      "mtime_ns": 1792255870577010900,
+      "device": 12442913923250523784,
+      "inode": 5629499534895650,
+      "sha256": "3c1feacd1b1fc7eba03e041cf43f2b3ba823d65bb657cfea9b23ec4c708eb932"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\cost\\date=2026-04-21\\supports.npz",
+      "bytes": 596,
+      "mtime_ns": 1792255870579222300,
+      "device": 12442913923250523784,
+      "inode": 91479367431066071,
+      "sha256": "4e4c85f09c543ddd45bcacf4d8e7a35cdc0f7780062f8d947f87f6ab822313da"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\cost\\date=2026-04-22\\receipt.json",
+      "bytes": 1094,
+      "mtime_ns": 1792255870620927100,
+      "device": 12442913923250523784,
+      "inode": 9570149208844842,
+      "sha256": "7b47d6588a1b7de7bfbf7de0ab89c6d7eb3ddd8b0e164bd4dc044be9cb4b2ac1"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\cost\\date=2026-04-22\\stock_audit.jsonl",
+      "bytes": 205,
+      "mtime_ns": 1792255870611160600,
+      "device": 12442913923250523784,
+      "inode": 9288674232134182,
+      "sha256": "17934d882c6f6804f247a778fb50b996cabd98eda0ad49dc8331480acb3028c6"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\cost\\date=2026-04-22\\supports.npz",
+      "bytes": 596,
+      "mtime_ns": 1792255870612160400,
+      "device": 12442913923250523784,
+      "inode": 8725724278712872,
+      "sha256": "4e4c85f09c543ddd45bcacf4d8e7a35cdc0f7780062f8d947f87f6ab822313da"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\episode\\date=2026-04-21\\receipt.json",
+      "bytes": 840,
+      "mtime_ns": 1792255865542789800,
+      "device": 12442913923250523784,
+      "inode": 11258999069108720,
+      "sha256": "479f51fe1a06d34814fc7f24896d98c730951f5cce56dc5928363501f1a002b8"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\episode\\date=2026-04-21\\stock_audit.jsonl",
+      "bytes": 162,
+      "mtime_ns": 1792255865523078200,
+      "device": 12442913923250523784,
+      "inode": 7036874418448878,
+      "sha256": "292aa2fdaf4df15e7889f9b246f5543e20128400cd6797be0ee46b620fb277bf"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\episode\\date=2026-04-21\\supports.npz",
+      "bytes": 1194,
+      "mtime_ns": 1792255865532917600,
+      "device": 12442913923250523784,
+      "inode": 8725724278712815,
+      "sha256": "c23239bb65d0c1f5af7cce852aa5b43a4baba51ace08866213aa0cc48a33c24a"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\episode\\date=2026-04-22\\receipt.json",
+      "bytes": 841,
+      "mtime_ns": 1792255865566036700,
+      "device": 12442913923250523784,
+      "inode": 8725724278712820,
+      "sha256": "b857d5df46a5edf632865334d4ba7bb429ed74b1bff383dce7e82a029875be5f"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\episode\\date=2026-04-22\\stock_audit.jsonl",
+      "bytes": 162,
+      "mtime_ns": 1792255865555205000,
+      "device": 12442913923250523784,
+      "inode": 7881299348580850,
+      "sha256": "14b0f57fd4fef94bd41052821b0815907041bf27f237e074eae159b2e1ada9c5"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\episode\\date=2026-04-22\\supports.npz",
+      "bytes": 1194,
+      "mtime_ns": 1792255865555513600,
+      "device": 12442913923250523784,
+      "inode": 7318349395159539,
+      "sha256": "c23239bb65d0c1f5af7cce852aa5b43a4baba51ace08866213aa0cc48a33c24a"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\match_1\\date=2026-04-21\\receipt.json",
+      "bytes": 1126,
+      "mtime_ns": 1792255873098302300,
+      "device": 12442913923250523784,
+      "inode": 7318349395159599,
+      "sha256": "b073808a11718bf0f827b6d757f362bcbcf7298292bc04a38112d6125ce90d3d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\match_1\\date=2026-04-21\\stock_audit.jsonl",
+      "bytes": 1529,
+      "mtime_ns": 1792255873088260700,
+      "device": 12442913923250523784,
+      "inode": 10414574138976813,
+      "sha256": "d41a733dfaf77b6320f808b79e3f244bdce6da6fe8ce6a796f12c0f0a8869974"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\match_1\\date=2026-04-21\\supports.npz",
+      "bytes": 568,
+      "mtime_ns": 1792255873088260700,
+      "device": 12442913923250523784,
+      "inode": 25332747904533976,
+      "sha256": "99d45bcf8475d276f59bab1cea3ced92033bfb531817bffc584108c5f4eeba82"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\match_1\\date=2026-04-22\\receipt.json",
+      "bytes": 1127,
+      "mtime_ns": 1792255873134119700,
+      "device": 12442913923250523784,
+      "inode": 5629499534895667,
+      "sha256": "d1b5b53499b8559728bbd2942cdf073a34212cbd63519ab583234a72d39766f8"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\match_1\\date=2026-04-22\\stock_audit.jsonl",
+      "bytes": 1528,
+      "mtime_ns": 1792255873122531500,
+      "device": 12442913923250523784,
+      "inode": 9288674232134193,
+      "sha256": "2fba58cc3963f81edc04c291f1a6f1b9e48bd1c03e9d89d9a10d545ce024a702"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stages\\match_1\\date=2026-04-22\\supports.npz",
+      "bytes": 568,
+      "mtime_ns": 1792255873123550700,
+      "device": 12442913923250523784,
+      "inode": 9570149208844850,
+      "sha256": "99d45bcf8475d276f59bab1cea3ced92033bfb531817bffc584108c5f4eeba82"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\1\\f40_stage_timings\\run-143531953000000.json",
+      "bytes": 484,
+      "mtime_ns": 1792255873305088500,
+      "device": 12442913923250523784,
+      "inode": 9288674232134134,
+      "sha256": "3b196db18b7b94fd503ac84cb5137b847b4395bc8f5fa8e2a40f4327d037b8fd"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages.json",
+      "bytes": 4169,
+      "mtime_ns": 1792255883388226500,
+      "device": 12442913923250523784,
+      "inode": 9851624185555518,
+      "sha256": "a73e0d69689cf7ca508a7d237d0697345611fc9448c85972a1fde4edeb1a5b52"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_episode_cache\\date=2026-04-21\\4ab17bb4d180faab989046e1c8fda6a9e80785cadae6bdd6efe7806e3fd065dd\\episodes.tar",
+      "bytes": 10240,
+      "mtime_ns": 1792255878050500500,
+      "device": 12442913923250523784,
+      "inode": 6755399441738322,
+      "sha256": "ec8857e7dd14ef157141faaeeb2dfc9b486d94e068167ae22447a5a65f8264a5"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_episode_cache\\date=2026-04-21\\4ab17bb4d180faab989046e1c8fda6a9e80785cadae6bdd6efe7806e3fd065dd\\manifest.json",
+      "bytes": 660,
+      "mtime_ns": 1792255878061238500,
+      "device": 12442913923250523784,
+      "inode": 7599824371870282,
+      "sha256": "e3aa965549829708ab4060cf9a8db209bae71aa33abd7f4a10ec5e4bdf09188d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_episode_cache\\date=2026-04-22\\6d1fd5d6d451bfd19e80123082ae733fd7776db20f7395b4d0edefa34ca8bc13\\episodes.tar",
+      "bytes": 10240,
+      "mtime_ns": 1792255878119430800,
+      "device": 12442913923250523784,
+      "inode": 8725724278712930,
+      "sha256": "5ec3a459de71526bb374b6adf4453cbf10404d0e082da2c67d72d3b459ae1516"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_episode_cache\\date=2026-04-22\\6d1fd5d6d451bfd19e80123082ae733fd7776db20f7395b4d0edefa34ca8bc13\\manifest.json",
+      "bytes": 660,
+      "mtime_ns": 1792255878129747200,
+      "device": 12442913923250523784,
+      "inode": 7318349395159645,
+      "sha256": "2c3484d88a9fa236223f7219e57e3eb7e75805e060c6f5f055d3912113889844"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\anchor\\date=2026-04-21\\receipt.json",
+      "bytes": 917,
+      "mtime_ns": 1792255878091338900,
+      "device": 12442913923250523784,
+      "inode": 7599824371870296,
+      "sha256": "4c84ff64b79db42230e7e687a9650d523abc88809aeef4efad8e8ab6c7b5e3ea"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\anchor\\date=2026-04-21\\stock_audit.jsonl",
+      "bytes": 205,
+      "mtime_ns": 1792255878077949800,
+      "device": 12442913923250523784,
+      "inode": 7036874418448975,
+      "sha256": "118dcabbe9f875c40faab551143f061a97d9f36f3dd30677c9690a72b2b413c0"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\anchor\\date=2026-04-21\\supports.npz",
+      "bytes": 1796,
+      "mtime_ns": 1792255878079977800,
+      "device": 12442913923250523784,
+      "inode": 10696049115687509,
+      "sha256": "aaeb5aae662f800b340556f02f2dbae002d5af95a523cd0c08d18f957b3c9e7d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\anchor\\date=2026-04-22\\receipt.json",
+      "bytes": 919,
+      "mtime_ns": 1792255878157503100,
+      "device": 12442913923250523784,
+      "inode": 9288674232134245,
+      "sha256": "320ff2b14dca803a87b068d647b7d6721be947e80eb18b46ad45491cf5b2a8b4"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\anchor\\date=2026-04-22\\stock_audit.jsonl",
+      "bytes": 204,
+      "mtime_ns": 1792255878146511900,
+      "device": 12442913923250523784,
+      "inode": 6755399441738337,
+      "sha256": "ad4d47ca28e09698ebfcbe0fb6c4f8842dcd0cd5e8d88cf39658310811906261"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\anchor\\date=2026-04-22\\supports.npz",
+      "bytes": 1796,
+      "mtime_ns": 1792255878147510500,
+      "device": 12442913923250523784,
+      "inode": 6755399441738340,
+      "sha256": "aaeb5aae662f800b340556f02f2dbae002d5af95a523cd0c08d18f957b3c9e7d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\cost\\date=2026-04-21\\receipt.json",
+      "bytes": 1092,
+      "mtime_ns": 1792255880600542800,
+      "device": 12442913923250523784,
+      "inode": 7318349395159668,
+      "sha256": "03f8dad3d72c9631b48e158a69a4e26e1458586834e9bb03c71db0dbf7b09192"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\cost\\date=2026-04-21\\stock_audit.jsonl",
+      "bytes": 205,
+      "mtime_ns": 1792255880589678500,
+      "device": 12442913923250523784,
+      "inode": 10977524092398188,
+      "sha256": "695b29337601eed17f5624edebb1b3140006b8c5ac58c9201c03af6710ffd67c"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\cost\\date=2026-04-21\\supports.npz",
+      "bytes": 596,
+      "mtime_ns": 1792255880589678500,
+      "device": 12442913923250523784,
+      "inode": 18577348463585903,
+      "sha256": "4e4c85f09c543ddd45bcacf4d8e7a35cdc0f7780062f8d947f87f6ab822313da"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\cost\\date=2026-04-22\\receipt.json",
+      "bytes": 1089,
+      "mtime_ns": 1792255880596561400,
+      "device": 12442913923250523784,
+      "inode": 6473924465027698,
+      "sha256": "73c9c39d4e58b7f879ba8f974702198eb7f012eb77f861921a11f4b40e7f4932"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\cost\\date=2026-04-22\\stock_audit.jsonl",
+      "bytes": 205,
+      "mtime_ns": 1792255880575322200,
+      "device": 12442913923250523784,
+      "inode": 7036874418449002,
+      "sha256": "911aed103a747e08a42abc3ffd0ef8f6eed5f47bf776d9125c73f7171c43c538"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\cost\\date=2026-04-22\\supports.npz",
+      "bytes": 596,
+      "mtime_ns": 1792255880586618700,
+      "device": 12442913923250523784,
+      "inode": 9007199255423598,
+      "sha256": "4e4c85f09c543ddd45bcacf4d8e7a35cdc0f7780062f8d947f87f6ab822313da"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\episode\\date=2026-04-21\\receipt.json",
+      "bytes": 841,
+      "mtime_ns": 1792255875619909700,
+      "device": 12442913923250523784,
+      "inode": 5629499534895676,
+      "sha256": "81f3ed38558ecf8ee8e38d783ff7937e7fadde1718e66aee7b36d0c092346c1e"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\episode\\date=2026-04-21\\stock_audit.jsonl",
+      "bytes": 161,
+      "mtime_ns": 1792255875597842400,
+      "device": 12442913923250523784,
+      "inode": 5910974511606327,
+      "sha256": "c84382b99dbc3f2b33768114cb9fdbb8d3888e9991dd17c81548c80f6eb74f3a"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\episode\\date=2026-04-21\\supports.npz",
+      "bytes": 1194,
+      "mtime_ns": 1792255875608471800,
+      "device": 12442913923250523784,
+      "inode": 8162774325291577,
+      "sha256": "c23239bb65d0c1f5af7cce852aa5b43a4baba51ace08866213aa0cc48a33c24a"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\episode\\date=2026-04-22\\receipt.json",
+      "bytes": 840,
+      "mtime_ns": 1792255875620415000,
+      "device": 12442913923250523784,
+      "inode": 7036874418448957,
+      "sha256": "4c7f62921a506bc9e17868fc9b3e330d5139936d080c21abe7711fa16b05b5f6"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\episode\\date=2026-04-22\\stock_audit.jsonl",
+      "bytes": 162,
+      "mtime_ns": 1792255875603372300,
+      "device": 12442913923250523784,
+      "inode": 7599824371870264,
+      "sha256": "6119f30a1fd96fe4340aca62bf0ceb6459c329115525cd72b870c8c01172079f"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\episode\\date=2026-04-22\\supports.npz",
+      "bytes": 1194,
+      "mtime_ns": 1792255875608471800,
+      "device": 12442913923250523784,
+      "inode": 6473924465027643,
+      "sha256": "c23239bb65d0c1f5af7cce852aa5b43a4baba51ace08866213aa0cc48a33c24a"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\match_1\\date=2026-04-21\\receipt.json",
+      "bytes": 1127,
+      "mtime_ns": 1792255883183186800,
+      "device": 12442913923250523784,
+      "inode": 10977524092398205,
+      "sha256": "935e417a96b5ef8e4124590541df19bc47c37ab8ebb2741e596c40363389cbb9"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\match_1\\date=2026-04-21\\stock_audit.jsonl",
+      "bytes": 1529,
+      "mtime_ns": 1792255883170831400,
+      "device": 12442913923250523784,
+      "inode": 7036874418449016,
+      "sha256": "16f290e833fdb8c78c5039944a7feaf32a3a5bfc129a91e9271483c0b16300f7"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\match_1\\date=2026-04-21\\supports.npz",
+      "bytes": 568,
+      "mtime_ns": 1792255883172328500,
+      "device": 12442913923250523784,
+      "inode": 8444249302002057,
+      "sha256": "99d45bcf8475d276f59bab1cea3ced92033bfb531817bffc584108c5f4eeba82"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\match_1\\date=2026-04-22\\receipt.json",
+      "bytes": 1126,
+      "mtime_ns": 1792255883183186800,
+      "device": 12442913923250523784,
+      "inode": 9288674232134268,
+      "sha256": "dc713c92a3c32dff9600fa5f7b4d1f2ce74720be3a0f3a62bda9fa67b82cbff8"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\match_1\\date=2026-04-22\\stock_audit.jsonl",
+      "bytes": 1528,
+      "mtime_ns": 1792255883170831400,
+      "device": 12442913923250523784,
+      "inode": 8444249302002297,
+      "sha256": "bbcadb2a5331f81d1b7e17edb18452a49940103ce1c11ed62f153a60f523ad1f"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stages\\match_1\\date=2026-04-22\\supports.npz",
+      "bytes": 568,
+      "mtime_ns": 1792255883170831400,
+      "device": 12442913923250523784,
+      "inode": 130885864170462130,
+      "sha256": "99d45bcf8475d276f59bab1cea3ced92033bfb531817bffc584108c5f4eeba82"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\2\\f40_stage_timings\\run-143542046000000.json",
+      "bytes": 486,
+      "mtime_ns": 1792255883380207000,
+      "device": 12442913923250523784,
+      "inode": 9851624185555519,
+      "sha256": "a76fa6d9b50f447b3bab44fa63db855db196a34d0646e8dbc37a0e213c2cb568"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\source\\daily_supports\\date=2026-04-21\\f40_sources.json",
+      "bytes": 410,
+      "mtime_ns": 1792255863176915200,
+      "device": 12442913923250523784,
+      "inode": 8725724278712789,
+      "sha256": "9310dcd0c53dc2d3d6dc049ddcf32a3733eaaca4f1ac4ca72ef22b843def6805"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\source\\daily_supports\\date=2026-04-21\\receipt.json",
+      "bytes": 143,
+      "mtime_ns": 1792255863184011000,
+      "device": 12442913923250523784,
+      "inode": 12103423999240662,
+      "sha256": "7e922e3e77f1fe4d0876160ba691f33dd83643cceaf3e6b0acd3ad810edb819d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\source\\daily_supports\\date=2026-04-21\\f40_sources\\000001.parquet",
+      "bytes": 5461,
+      "mtime_ns": 1792255863168228300,
+      "device": 12442913923250523784,
+      "inode": 7599824371870164,
+      "sha256": "db926cd7d9aaed9090f3e080c6f9dbe012fdb02d89099af5c406164b62a5f06e"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\source\\daily_supports\\date=2026-04-22\\f40_sources.json",
+      "bytes": 410,
+      "mtime_ns": 1792255863194122200,
+      "device": 12442913923250523784,
+      "inode": 8162774325291487,
+      "sha256": "52f4fc0f4ab51a666c08cfc2ddb83698c7c9c47dd5048462c9acc4ff18a28c4e"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\source\\daily_supports\\date=2026-04-22\\receipt.json",
+      "bytes": 143,
+      "mtime_ns": 1792255863201208500,
+      "device": 12442913923250523784,
+      "inode": 10133099162266083,
+      "sha256": "4d354ccb9b18e43f7efdc6127dccf091e7a1642b7a53a9a13be7ba55a8dfc4ef"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_interleaved_dates_preserv0\\source\\daily_supports\\date=2026-04-22\\f40_sources\\000001.parquet",
+      "bytes": 5463,
+      "mtime_ns": 1792255863190983400,
+      "device": 12442913923250523784,
+      "inode": 5066549581474269,
+      "sha256": "ae0147d49ee58bc82956090edf2b77702fce300db5f8bda9a72b28b7dd6be582"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\f40_stages.json",
+      "bytes": 3643,
+      "mtime_ns": 1792255862929485100,
+      "device": 12442913923250523784,
+      "inode": 12384898975951257,
+      "sha256": "0fe9c2f53f0602d1fe1569f9743384e6727bf25a1299edeb8574185ac518b5dc"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\daily_supports\\date=2026-04-22\\f40_sources.json",
+      "bytes": 535,
+      "mtime_ns": 1792255853031923200,
+      "device": 12442913923250523784,
+      "inode": 6755399441738096,
+      "sha256": "8de8b92e288992955e1eee267e5d067bbca2d829973d1e024be3fda4ff7da228"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\daily_supports\\date=2026-04-22\\facts.tar",
+      "bytes": 10240,
+      "mtime_ns": 1792255853020655900,
+      "device": 12442913923250523784,
+      "inode": 6755399441738124,
+      "sha256": "4e1d81c930a54cfebfadf2f3d1180bdf0060481f7e54dfde0cc707fe7b0ab8db"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\daily_supports\\date=2026-04-22\\receipt.json",
+      "bytes": 112,
+      "mtime_ns": 1792255853040890700,
+      "device": 12442913923250523784,
+      "inode": 7036874418448775,
+      "sha256": "50ba14922af061b3bdee4c0fc1c7926753c1e4546ff8d94d43b83c7e46fec7ea"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\f40_episode_cache\\date=2026-04-22\\6d1fd5d6d451bfd19e80123082ae733fd7776db20f7395b4d0edefa34ca8bc13\\episodes.tar",
+      "bytes": 10240,
+      "mtime_ns": 1792255857758223800,
+      "device": 12442913923250523784,
+      "inode": 9288674232134062,
+      "sha256": "5ec3a459de71526bb374b6adf4453cbf10404d0e082da2c67d72d3b459ae1516"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\f40_episode_cache\\date=2026-04-22\\6d1fd5d6d451bfd19e80123082ae733fd7776db20f7395b4d0edefa34ca8bc13\\manifest.json",
+      "bytes": 657,
+      "mtime_ns": 1792255857769160700,
+      "device": 12442913923250523784,
+      "inode": 23925373021088170,
+      "sha256": "1691ac2189d024a37750432cfcc91b5feb089055f84370e97d5df7d58e456b00"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\f40_stages\\anchor\\date=2026-04-22\\receipt.json",
+      "bytes": 915,
+      "mtime_ns": 1792255857806282700,
+      "device": 12442913923250523784,
+      "inode": 6473924465027504,
+      "sha256": "c29a99d73427f4f3e348a06c67ae1048c33feda0ddddf59b8b89e078a2e1d18c"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\f40_stages\\anchor\\date=2026-04-22\\stock_audit.jsonl",
+      "bytes": 204,
+      "mtime_ns": 1792255857787241600,
+      "device": 12442913923250523784,
+      "inode": 12384898975951277,
+      "sha256": "49ac3eee46929adc1523ba03155fd3db53c0842d8bd6f396803e20a1e4fad8c0"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\f40_stages\\anchor\\date=2026-04-22\\supports.npz",
+      "bytes": 1796,
+      "mtime_ns": 1792255857788241200,
+      "device": 12442913923250523784,
+      "inode": 8162774325291439,
+      "sha256": "aaeb5aae662f800b340556f02f2dbae002d5af95a523cd0c08d18f957b3c9e7d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\f40_stages\\cost\\date=2026-04-22\\receipt.json",
+      "bytes": 1092,
+      "mtime_ns": 1792255860193376400,
+      "device": 12442913923250523784,
+      "inode": 9007199255423414,
+      "sha256": "21b93cb7efb86ced7a5f2de1e1dc428f9835e395b5f1b68a43e1bead82e89604"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\f40_stages\\cost\\date=2026-04-22\\stock_audit.jsonl",
+      "bytes": 204,
+      "mtime_ns": 1792255860176557700,
+      "device": 12442913923250523784,
+      "inode": 11540474045819316,
+      "sha256": "89f4bbaf762d42d8a07fe81b3864caa9391c7582e6bfa4adb26b4727bb8477dd"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\f40_stages\\cost\\date=2026-04-22\\supports.npz",
+      "bytes": 596,
+      "mtime_ns": 1792255860177730100,
+      "device": 12442913923250523784,
+      "inode": 9288674232134069,
+      "sha256": "4e4c85f09c543ddd45bcacf4d8e7a35cdc0f7780062f8d947f87f6ab822313da"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\f40_stages\\episode\\date=2026-04-22\\receipt.json",
+      "bytes": 839,
+      "mtime_ns": 1792255855298373200,
+      "device": 12442913923250523784,
+      "inode": 7318349395159455,
+      "sha256": "dea399d8193b4173dab3416f13567b5e75acc636607e912dd75d32e364e3f587"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\f40_stages\\episode\\date=2026-04-22\\stock_audit.jsonl",
+      "bytes": 162,
+      "mtime_ns": 1792255855271566000,
+      "device": 12442913923250523784,
+      "inode": 9288674232134045,
+      "sha256": "f550c00e386cc60448482b00a95a4fe7f64d7f943b8149d19eb5b52cc9b39791"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\f40_stages\\episode\\date=2026-04-22\\supports.npz",
+      "bytes": 1194,
+      "mtime_ns": 1792255855282100600,
+      "device": 12442913923250523784,
+      "inode": 7318349395159454,
+      "sha256": "c23239bb65d0c1f5af7cce852aa5b43a4baba51ace08866213aa0cc48a33c24a"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\f40_stages\\match_1\\date=2026-04-22\\receipt.json",
+      "bytes": 1126,
+      "mtime_ns": 1792255862664101600,
+      "device": 12442913923250523784,
+      "inode": 5629499534895548,
+      "sha256": "b5e385fafc43e0bdd3070ddd4dd339492432020c99ea3f717a842202cdb96205"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\f40_stages\\match_1\\date=2026-04-22\\stock_audit.jsonl",
+      "bytes": 1528,
+      "mtime_ns": 1792255862637352900,
+      "device": 12442913923250523784,
+      "inode": 7036874418448826,
+      "sha256": "cf7b2db4b25672e02f23d9fe0dcf3573bdaa9b19d32d4e003348dc106d349d24"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\f40_stages\\match_1\\date=2026-04-22\\supports.npz",
+      "bytes": 568,
+      "mtime_ns": 1792255862637352900,
+      "device": 12442913923250523784,
+      "inode": 5629499534895547,
+      "sha256": "99d45bcf8475d276f59bab1cea3ced92033bfb531817bffc584108c5f4eeba82"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\f40_stage_timings\\run-143521781000000.json",
+      "bytes": 486,
+      "mtime_ns": 1792255862838059300,
+      "device": 12442913923250523784,
+      "inode": 10414574138976673,
+      "sha256": "c7c77ded5815fac70a3f2e2c3a2fb720f6447518f99e4e5c996fc7f75750a8fc"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40\\test_single_matching_calibrati0\\f40_stage_timings\\run-143531578000000.json",
+      "bytes": 491,
+      "mtime_ns": 1792255862923649300,
+      "device": 12442913923250523784,
+      "inode": 10133099162266011,
+      "sha256": "f67cd3e33fa0d54ed23118f6ca1af831633a03f3720426e7f5396c5dbd7449cc"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_interrupted_cache_publica0\\cache-7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.lock",
+      "bytes": 1,
+      "mtime_ns": 1792256030558980600,
+      "device": 12442913923250523784,
+      "inode": 5066549581474588,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_interrupted_cache_publica0\\matches\\7f\\7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.json",
+      "bytes": 2812,
+      "mtime_ns": 1792256030586757100,
+      "device": 12442913923250523784,
+      "inode": 10977524092398366,
+      "sha256": "4a6d0c6579fc9685b11e36ed742a879d964eaf8831e5dda4575e20caffb55934"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_interrupted_cache_publica0\\matches\\7f\\7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.parquet",
+      "bytes": 4775,
+      "mtime_ns": 1792256030582606300,
+      "device": 12442913923250523784,
+      "inode": 16044073673190176,
+      "sha256": "3023ec5754641c67c52e41a70fbfb22c67d9dda9b7b75948a20eec55cbe2bfc4"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_interrupted_cache_publica0\\references\\8b\\8bc0d4f7581d69d2f96a67b727a42e147cbdf68efde2707a56aa967347c689b7.json",
+      "bytes": 415,
+      "mtime_ns": 1792256030592331100,
+      "device": 12442913923250523784,
+      "inode": 7881299348581156,
+      "sha256": "5c4d95967a3f4a75110247f4ca52248c9eab3de3b1ee0dd4ddb574043ed4d843"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_evidence_tamperi0\\cache-7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.lock",
+      "bytes": 1,
+      "mtime_ns": 1792256030375216400,
+      "device": 12442913923250523784,
+      "inode": 5629499534895839,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_evidence_tamperi0\\matches\\7f\\7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.json",
+      "bytes": 2812,
+      "mtime_ns": 1792256030382881500,
+      "device": 12442913923250523784,
+      "inode": 7318349395159778,
+      "sha256": "4a6d0c6579fc9685b11e36ed742a879d964eaf8831e5dda4575e20caffb55934"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_evidence_tamperi0\\matches\\7f\\7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.parquet",
+      "bytes": 4782,
+      "mtime_ns": 1792256030395210400,
+      "device": 12442913923250523784,
+      "inode": 35465847066225377,
+      "sha256": "41e798193e37c08fc4beeaf574b5d2521c9fc2f5924183a0bf5dbdf7f0260a77"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_evidence_tamperi0\\references\\8b\\8bc0d4f7581d69d2f96a67b727a42e147cbdf68efde2707a56aa967347c689b7.json",
+      "bytes": 415,
+      "mtime_ns": 1792256030389431000,
+      "device": 12442913923250523784,
+      "inode": 13229323906083559,
+      "sha256": "0532412c150ad02420af2a499841b339832642b2a8e3e027e31b0f15edc0b7dd"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_evidence_tamperi1\\cache-7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.lock",
+      "bytes": 1,
+      "mtime_ns": 1792256030431780600,
+      "device": 12442913923250523784,
+      "inode": 10696049115687663,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_evidence_tamperi1\\matches\\7f\\7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.json",
+      "bytes": 3017,
+      "mtime_ns": 1792256030451305800,
+      "device": 12442913923250523784,
+      "inode": 5629499534895860,
+      "sha256": "7f12d6865bb7ae95b817805e5f89172b36f1a325031138e22de75e0854f0ff9a"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_evidence_tamperi1\\matches\\7f\\7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.parquet",
+      "bytes": 4775,
+      "mtime_ns": 1792256030435341100,
+      "device": 12442913923250523784,
+      "inode": 9851624185555697,
+      "sha256": "3023ec5754641c67c52e41a70fbfb22c67d9dda9b7b75948a20eec55cbe2bfc4"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_evidence_tamperi1\\references\\8b\\8bc0d4f7581d69d2f96a67b727a42e147cbdf68efde2707a56aa967347c689b7.json",
+      "bytes": 415,
+      "mtime_ns": 1792256030445672800,
+      "device": 12442913923250523784,
+      "inode": 16044073673190136,
+      "sha256": "28f795dcf8d9b70ba4acd03ab0c8191da992eab08741042109474a1615a4615c"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_evidence_tamperi2\\cache-7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.lock",
+      "bytes": 1,
+      "mtime_ns": 1792256030484298100,
+      "device": 12442913923250523784,
+      "inode": 18014398510164743,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_evidence_tamperi2\\matches\\7f\\7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.json",
+      "bytes": 2812,
+      "mtime_ns": 1792256030492362100,
+      "device": 12442913923250523784,
+      "inode": 18858823440296719,
+      "sha256": "4a6d0c6579fc9685b11e36ed742a879d964eaf8831e5dda4575e20caffb55934"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_evidence_tamperi2\\matches\\7f\\7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.parquet",
+      "bytes": 4775,
+      "mtime_ns": 1792256030487843500,
+      "device": 12442913923250523784,
+      "inode": 47006321111362318,
+      "sha256": "3023ec5754641c67c52e41a70fbfb22c67d9dda9b7b75948a20eec55cbe2bfc4"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_evidence_tamperi2\\references\\8b\\8bc0d4f7581d69d2f96a67b727a42e147cbdf68efde2707a56aa967347c689b7.json",
+      "bytes": 364,
+      "mtime_ns": 1792256030510506600,
+      "device": 12442913923250523784,
+      "inode": 6192449488317206,
+      "sha256": "fe02b53f0833bb9326f3bab6bf0125f73f76bfa7f045e529cb6cb2eff1efec7d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i0\\cache-7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.lock",
+      "bytes": 1,
+      "mtime_ns": 1792256029937089100,
+      "device": 12442913923250523784,
+      "inode": 6192449488317067,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i0\\cache-c08788a3a2349ad570235c54f078633304dcefd3fcfddbcf68aa4f35207aa133.lock",
+      "bytes": 1,
+      "mtime_ns": 1792256029980485900,
+      "device": 12442913923250523784,
+      "inode": 6192449488317077,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i0\\matches\\7f\\7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.json",
+      "bytes": 2812,
+      "mtime_ns": 1792256029950502900,
+      "device": 12442913923250523784,
+      "inode": 7036874418449039,
+      "sha256": "4a6d0c6579fc9685b11e36ed742a879d964eaf8831e5dda4575e20caffb55934"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i0\\matches\\7f\\7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.parquet",
+      "bytes": 4775,
+      "mtime_ns": 1792256029941986400,
+      "device": 12442913923250523784,
+      "inode": 7318349395159693,
+      "sha256": "3023ec5754641c67c52e41a70fbfb22c67d9dda9b7b75948a20eec55cbe2bfc4"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i0\\matches\\c0\\c08788a3a2349ad570235c54f078633304dcefd3fcfddbcf68aa4f35207aa133.json",
+      "bytes": 2810,
+      "mtime_ns": 1792256029993183600,
+      "device": 12442913923250523784,
+      "inode": 7318349395159703,
+      "sha256": "eee288f2c0782d8a675b29ea6ff3fe89689c65db3f6511af484ed6cf1ef8e6bf"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i0\\matches\\c0\\c08788a3a2349ad570235c54f078633304dcefd3fcfddbcf68aa4f35207aa133.parquet",
+      "bytes": 4775,
+      "mtime_ns": 1792256029984207000,
+      "device": 12442913923250523784,
+      "inode": 7599824371870358,
+      "sha256": "e345e52588c0275205235a90d8f3582f655d8bfb895d9e670ea5ec5b2a8c4212"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i0\\references\\8b\\8bc0d4f7581d69d2f96a67b727a42e147cbdf68efde2707a56aa967347c689b7.json",
+      "bytes": 415,
+      "mtime_ns": 1792256030005118600,
+      "device": 12442913923250523784,
+      "inode": 5629499534895768,
+      "sha256": "0d69002ddf85fb0b5a5d4d0f9f3bd3dc4ed0b52577a35e3b1402b36dabb0bbeb"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i1\\cache-7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.lock",
+      "bytes": 1,
+      "mtime_ns": 1792256030028246000,
+      "device": 12442913923250523784,
+      "inode": 5629499534895772,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i1\\cache-fd7c2a92e07fd939f3eef8b4dadaf16e7679d00bba3e002e53d5e4f6a86e4797.lock",
+      "bytes": 1,
+      "mtime_ns": 1792256030060181400,
+      "device": 12442913923250523784,
+      "inode": 7599824371870373,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i1\\matches\\7f\\7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.json",
+      "bytes": 2812,
+      "mtime_ns": 1792256030035298400,
+      "device": 12442913923250523784,
+      "inode": 8444249302002334,
+      "sha256": "4a6d0c6579fc9685b11e36ed742a879d964eaf8831e5dda4575e20caffb55934"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i1\\matches\\7f\\7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.parquet",
+      "bytes": 4775,
+      "mtime_ns": 1792256030032290800,
+      "device": 12442913923250523784,
+      "inode": 5629499534895773,
+      "sha256": "3023ec5754641c67c52e41a70fbfb22c67d9dda9b7b75948a20eec55cbe2bfc4"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i1\\matches\\fd\\fd7c2a92e07fd939f3eef8b4dadaf16e7679d00bba3e002e53d5e4f6a86e4797.json",
+      "bytes": 2812,
+      "mtime_ns": 1792256030066776100,
+      "device": 12442913923250523784,
+      "inode": 12384898975951529,
+      "sha256": "8adfa46511f0e90d6318f7be101da0d4ec9a2152187a2c582dea11ea1f7426ae"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i1\\matches\\fd\\fd7c2a92e07fd939f3eef8b4dadaf16e7679d00bba3e002e53d5e4f6a86e4797.parquet",
+      "bytes": 4775,
+      "mtime_ns": 1792256030063687700,
+      "device": 12442913923250523784,
+      "inode": 8725724278712998,
+      "sha256": "3023ec5754641c67c52e41a70fbfb22c67d9dda9b7b75948a20eec55cbe2bfc4"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i1\\references\\8b\\8bc0d4f7581d69d2f96a67b727a42e147cbdf68efde2707a56aa967347c689b7.json",
+      "bytes": 415,
+      "mtime_ns": 1792256030077658900,
+      "device": 12442913923250523784,
+      "inode": 5910974511606442,
+      "sha256": "82eb00bd8ac51f4cf19083cbf14991eb280564817928bc6aa95d2c9d034cbf24"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i2\\cache-7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.lock",
+      "bytes": 1,
+      "mtime_ns": 1792256030142306600,
+      "device": 12442913923250523784,
+      "inode": 5629499534895792,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i2\\cache-e007fb747e97424846e64d244a2c89b7c59b9b6c92d0c995fd1f6330ef13d8c8.lock",
+      "bytes": 1,
+      "mtime_ns": 1792256030175548100,
+      "device": 12442913923250523784,
+      "inode": 5348024558185145,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i2\\matches\\7f\\7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.json",
+      "bytes": 2812,
+      "mtime_ns": 1792256030150264800,
+      "device": 12442913923250523784,
+      "inode": 10977524092398258,
+      "sha256": "4a6d0c6579fc9685b11e36ed742a879d964eaf8831e5dda4575e20caffb55934"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i2\\matches\\7f\\7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.parquet",
+      "bytes": 4775,
+      "mtime_ns": 1792256030145831900,
+      "device": 12442913923250523784,
+      "inode": 5910974511606449,
+      "sha256": "3023ec5754641c67c52e41a70fbfb22c67d9dda9b7b75948a20eec55cbe2bfc4"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i2\\matches\\e0\\e007fb747e97424846e64d244a2c89b7c59b9b6c92d0c995fd1f6330ef13d8c8.json",
+      "bytes": 2812,
+      "mtime_ns": 1792256030183218400,
+      "device": 12442913923250523784,
+      "inode": 8725724278713019,
+      "sha256": "949184f4136f37d8e2b375e6edd230a9eac90ac031188a21724d8e93bcd27677"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i2\\matches\\e0\\e007fb747e97424846e64d244a2c89b7c59b9b6c92d0c995fd1f6330ef13d8c8.parquet",
+      "bytes": 4775,
+      "mtime_ns": 1792256030179979300,
+      "device": 12442913923250523784,
+      "inode": 6473924465027770,
+      "sha256": "3023ec5754641c67c52e41a70fbfb22c67d9dda9b7b75948a20eec55cbe2bfc4"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i2\\references\\8b\\8bc0d4f7581d69d2f96a67b727a42e147cbdf68efde2707a56aa967347c689b7.json",
+      "bytes": 415,
+      "mtime_ns": 1792256030195206200,
+      "device": 12442913923250523784,
+      "inode": 7318349395159740,
+      "sha256": "b8d6051a9e154c112c70cedb64232167bfbcf6b95a1bc5d89325406bdb306a30"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i3\\cache-565827acf0cd9119c27da344ee9ca7d26eb4a2a50b35f96d51da5b3c6eed03d4.lock",
+      "bytes": 1,
+      "mtime_ns": 1792256030252798900,
+      "device": 12442913923250523784,
+      "inode": 6755399441738439,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i3\\cache-7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.lock",
+      "bytes": 1,
+      "mtime_ns": 1792256030220592500,
+      "device": 12442913923250523784,
+      "inode": 8162774325291711,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i3\\matches\\56\\565827acf0cd9119c27da344ee9ca7d26eb4a2a50b35f96d51da5b3c6eed03d4.json",
+      "bytes": 2812,
+      "mtime_ns": 1792256030260246100,
+      "device": 12442913923250523784,
+      "inode": 7036874418449097,
+      "sha256": "d499eb5215d49bf52c981cc1b6518e93c7302cf757ce6f4cbf1b376586c25a55"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i3\\matches\\56\\565827acf0cd9119c27da344ee9ca7d26eb4a2a50b35f96d51da5b3c6eed03d4.parquet",
+      "bytes": 4775,
+      "mtime_ns": 1792256030255801400,
+      "device": 12442913923250523784,
+      "inode": 7036874418449096,
+      "sha256": "3023ec5754641c67c52e41a70fbfb22c67d9dda9b7b75948a20eec55cbe2bfc4"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i3\\matches\\7f\\7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.json",
+      "bytes": 2812,
+      "mtime_ns": 1792256030227915500,
+      "device": 12442913923250523784,
+      "inode": 6755399441738433,
+      "sha256": "4a6d0c6579fc9685b11e36ed742a879d964eaf8831e5dda4575e20caffb55934"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i3\\matches\\7f\\7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.parquet",
+      "bytes": 4775,
+      "mtime_ns": 1792256030223906200,
+      "device": 12442913923250523784,
+      "inode": 8162774325291712,
+      "sha256": "3023ec5754641c67c52e41a70fbfb22c67d9dda9b7b75948a20eec55cbe2bfc4"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i3\\references\\8b\\8bc0d4f7581d69d2f96a67b727a42e147cbdf68efde2707a56aa967347c689b7.json",
+      "bytes": 415,
+      "mtime_ns": 1792256030273390500,
+      "device": 12442913923250523784,
+      "inode": 5629499534895819,
+      "sha256": "a5bb1969c29ebe218192460a78458836efbbd4df517e391626c37d6815a51db8"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i4\\cache-2b6a7ead94362f76768296e524253b4ff9fc6ddd12766e00494bb4b354165bc1.lock",
+      "bytes": 1,
+      "mtime_ns": 1792256030332060600,
+      "device": 12442913923250523784,
+      "inode": 8162774325291734,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i4\\cache-7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.lock",
+      "bytes": 1,
+      "mtime_ns": 1792256030297432000,
+      "device": 12442913923250523784,
+      "inode": 10414574138976974,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i4\\matches\\2b\\2b6a7ead94362f76768296e524253b4ff9fc6ddd12766e00494bb4b354165bc1.json",
+      "bytes": 2812,
+      "mtime_ns": 1792256030339686600,
+      "device": 12442913923250523784,
+      "inode": 5348024558185176,
+      "sha256": "27f1cb9c72d926efe61ec922fac3ac2c57e15fbe8a656c12d68aacec2840d193"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i4\\matches\\2b\\2b6a7ead94362f76768296e524253b4ff9fc6ddd12766e00494bb4b354165bc1.parquet",
+      "bytes": 4775,
+      "mtime_ns": 1792256030335576400,
+      "device": 12442913923250523784,
+      "inode": 5348024558185175,
+      "sha256": "3023ec5754641c67c52e41a70fbfb22c67d9dda9b7b75948a20eec55cbe2bfc4"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i4\\matches\\7f\\7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.json",
+      "bytes": 2812,
+      "mtime_ns": 1792256030303939300,
+      "device": 12442913923250523784,
+      "inode": 15481123719768784,
+      "sha256": "4a6d0c6579fc9685b11e36ed742a879d964eaf8831e5dda4575e20caffb55934"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i4\\matches\\7f\\7f04eebec55deea317662f6d97a2ea54b6751cca812e6a16c702578a6f74928e.parquet",
+      "bytes": 4775,
+      "mtime_ns": 1792256030300427200,
+      "device": 12442913923250523784,
+      "inode": 12384898975951567,
+      "sha256": "3023ec5754641c67c52e41a70fbfb22c67d9dda9b7b75948a20eec55cbe2bfc4"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i4\\references\\8b\\8bc0d4f7581d69d2f96a67b727a42e147cbdf68efde2707a56aa967347c689b7.json",
+      "bytes": 415,
+      "mtime_ns": 1792256030311948400,
+      "device": 12442913923250523784,
+      "inode": 6473924465027796,
+      "sha256": "ba21c4e907ccf349096872bb955813b48307b8f7155bb48c3d3a711d8f3afc88"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_matching_reuse_requires_i4\\references\\af\\af129fa664a9683c35506324feeec22694e18d258b16922a231948343f83ad4c.json",
+      "bytes": 415,
+      "mtime_ns": 1792256030352040100,
+      "device": 12442913923250523784,
+      "inode": 5629499534895835,
+      "sha256": "7ef9ba4a72a09ab9c7b951d527a0c3d8b317ecb80234fea7be4571d4b9fd0c31"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_persistent_matching_reuse0\\cache-37ad0fa26e63e837c4a8f3f2284fab9bddadd4bc1b09200bebdd49139e006599.lock",
+      "bytes": 1,
+      "mtime_ns": 1792256029854277600,
+      "device": 12442913923250523784,
+      "inode": 7881299348580992,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_persistent_matching_reuse0\\matches\\37\\37ad0fa26e63e837c4a8f3f2284fab9bddadd4bc1b09200bebdd49139e006599.json",
+      "bytes": 2812,
+      "mtime_ns": 1792256029873488600,
+      "device": 12442913923250523784,
+      "inode": 7036874418449027,
+      "sha256": "dd4fb7fd7b02159078fce7ec70a07bb3b8f64f25157e18b32243b7f2fbb0e3de"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_persistent_matching_reuse0\\matches\\37\\37ad0fa26e63e837c4a8f3f2284fab9bddadd4bc1b09200bebdd49139e006599.parquet",
+      "bytes": 5108,
+      "mtime_ns": 1792256029859285200,
+      "device": 12442913923250523784,
+      "inode": 7599824371870338,
+      "sha256": "d2fc7bc47ff3864ed48340db4ebc02dcfffe175ee0b2a8eed3c0e7ab6a34aad3"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_persistent_matching_reuse0\\references\\8b\\8bc0d4f7581d69d2f96a67b727a42e147cbdf68efde2707a56aa967347c689b7.json",
+      "bytes": 415,
+      "mtime_ns": 1792256029902106900,
+      "device": 12442913923250523784,
+      "inode": 6755399441738375,
+      "sha256": "163b1e80267af52101b61c21f26f0321f7de8a4c4359486f641909300240e3c8"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_runner_carries_resources_0\\output\\effective_config.json",
+      "bytes": 173,
+      "mtime_ns": 1792256030650476800,
+      "device": 12442913923250523784,
+      "inode": 10414574138977085,
+      "sha256": "4fff18e567dc375fe33949805cadb3ff57f70e540e60e7fad89675c089b84562"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_runner_carries_resources_1\\output\\effective_config.json",
+      "bytes": 199,
+      "mtime_ns": 1792256030690588400,
+      "device": 12442913923250523784,
+      "inode": 9007199255423817,
+      "sha256": "51ebcf852efbd526207f84a79c5763fc907bff012bbe1431934bf7bb699de77f"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_runner_carries_resources_10\\output\\effective_config.json",
+      "bytes": 174,
+      "mtime_ns": 1792256030944467000,
+      "device": 12442913923250523784,
+      "inode": 6755399441738638,
+      "sha256": "42aa64ab032f463a88badf27bb26a62ea97932919322ed292330f343cdf2660f"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_runner_carries_resources_11\\output\\effective_config.json",
+      "bytes": 200,
+      "mtime_ns": 1792256030977155000,
+      "device": 12442913923250523784,
+      "inode": 7599824371870612,
+      "sha256": "c6de8b4293c6ef018d863f0ac2db5ad51c422cbd9425bd76b8c4011de5c86714"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_runner_carries_resources_2\\output\\effective_config.json",
+      "bytes": 173,
+      "mtime_ns": 1792256030715684700,
+      "device": 12442913923250523784,
+      "inode": 18295873486875473,
+      "sha256": "ab583c3cb15d5bd4694c779a65feed70d6cf98d05ebc6616082edff89510b7be"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_runner_carries_resources_3\\output\\effective_config.json",
+      "bytes": 199,
+      "mtime_ns": 1792256030737193600,
+      "device": 12442913923250523784,
+      "inode": 7881299348581215,
+      "sha256": "c02152dbaae2517f5bc0188bfcb9758518125932c3fcfa7b8515ae4ed7a4ec0f"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_runner_carries_resources_4\\output\\effective_config.json",
+      "bytes": 173,
+      "mtime_ns": 1792256030760510300,
+      "device": 12442913923250523784,
+      "inode": 6755399441738600,
+      "sha256": "4c6aced999a4d1f381a2fa0acb87080b203f14d55958966bda1e3c8c99b789fc"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_runner_carries_resources_5\\output\\effective_config.json",
+      "bytes": 199,
+      "mtime_ns": 1792256030784368400,
+      "device": 12442913923250523784,
+      "inode": 7881299348581229,
+      "sha256": "b345ae136af4fda86835cd846cbde7edc7c7e100b9d9af9a34fd3a1bc5910f25"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_runner_carries_resources_6\\output\\effective_config.json",
+      "bytes": 173,
+      "mtime_ns": 1792256030810486700,
+      "device": 12442913923250523784,
+      "inode": 9570149208845171,
+      "sha256": "e99b81760b09add1dce7a148148ba8011382193caceafe3072a2dead5dfff6c3"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_runner_carries_resources_7\\output\\effective_config.json",
+      "bytes": 199,
+      "mtime_ns": 1792256030842929200,
+      "device": 12442913923250523784,
+      "inode": 16888498603322235,
+      "sha256": "ff4dcd9e6731fe07ef37f581f325c46b653f38b295e55c802cee6c7406760dda"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_runner_carries_resources_8\\output\\effective_config.json",
+      "bytes": 173,
+      "mtime_ns": 1792256030877009000,
+      "device": 12442913923250523784,
+      "inode": 7599824371870593,
+      "sha256": "d3d90fe2c4e40308bc56723ee6043d8433846db8d49a1e56ac6698cdefd65702"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_runner_carries_resources_9\\output\\effective_config.json",
+      "bytes": 199,
+      "mtime_ns": 1792256030912174100,
+      "device": 12442913923250523784,
+      "inode": 9851624185555848,
+      "sha256": "e506e090e6eacc72def3461648d34eaa24069eca56df10e553e5c6e97d48aac2"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_runner_reuses_explicit_ma0\\output\\effective_config.json",
+      "bytes": 173,
+      "mtime_ns": 1792256031055602300,
+      "device": 12442913923250523784,
+      "inode": 7599824371870629,
+      "sha256": "fa4dcddb8cf4c41937952821b899d6eb8efea3b85c74e18bee163e9a6956d67b"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_runner_reuses_explicit_ma0\\output\\f40_references\\8b\\8bc0d4f7581d69d2f96a67b727a42e147cbdf68efde2707a56aa967347c689b7.json",
+      "bytes": 423,
+      "mtime_ns": 1792256031082320700,
+      "device": 12442913923250523784,
+      "inode": 30680772462144426,
+      "sha256": "9ad00f768469a220e6d7453ed50acb54ec6772ddce6b67e0e9f2ce2276a4eb27"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_runner_reuses_explicit_ma0\\source\\cache-13a5f4f3d8280d285891b7062458fb904289b093f646b90590d946af95055cdf.lock",
+      "bytes": 1,
+      "mtime_ns": 1792256031021281100,
+      "device": 12442913923250523784,
+      "inode": 9007199255423897,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_runner_reuses_explicit_ma0\\source\\matches\\13\\13a5f4f3d8280d285891b7062458fb904289b093f646b90590d946af95055cdf.json",
+      "bytes": 2818,
+      "mtime_ns": 1792256031034005400,
+      "device": 12442913923250523784,
+      "inode": 10696049115687836,
+      "sha256": "9d307f1f369afe7e62d9e82b398e900d36c63028f7aef07b935ceb3e0bf9e727"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_runner_reuses_explicit_ma0\\source\\matches\\13\\13a5f4f3d8280d285891b7062458fb904289b093f646b90590d946af95055cdf.parquet",
+      "bytes": 4922,
+      "mtime_ns": 1792256031025114800,
+      "device": 12442913923250523784,
+      "inode": 5910974511606683,
+      "sha256": "16674014316b20851bc0420f5807343c1560fcc460f2564177a3de61df530a57"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_runner_reuses_explicit_ma0\\source\\references\\8b\\8bc0d4f7581d69d2f96a67b727a42e147cbdf68efde2707a56aa967347c689b7.json",
+      "bytes": 423,
+      "mtime_ns": 1792256031045363200,
+      "device": 12442913923250523784,
+      "inode": 7318349395159968,
+      "sha256": "9ad00f768469a220e6d7453ed50acb54ec6772ddce6b67e0e9f2ce2276a4eb27"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_run_identity_rejects_chan0\\run_identity.json",
+      "bytes": 54,
+      "mtime_ns": 1792256039739115800,
+      "device": 12442913923250523784,
+      "inode": 81627743246773172,
+      "sha256": "46411353da61b0749b7ae1bb50de556a84896bfe7c321e0afd414d7556cebf60"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_serialized_consumer_uses_0\\stage-0.lock",
+      "bytes": 1,
+      "mtime_ns": 1792256034556901900,
+      "device": 12442913923250523784,
+      "inode": 86975767804275627,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-f40c\\test_serialized_consumer_uses_0\\stage-1.lock",
+      "bytes": 1,
+      "mtime_ns": 1792256038830600200,
+      "device": 12442913923250523784,
+      "inode": 11258999069109167,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-guard\\test_evidence_reader_checks_so0\\receipt.json.gz",
+      "bytes": 42,
+      "mtime_ns": 1792257268752435000,
+      "device": 12442913923250523784,
+      "inode": 55732045389393286,
+      "sha256": "d91aedc00bdea487ff646b8a2f633233af59b7fe9760ed005b8efb8aec951f87"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-guard\\test_guard_export_resolves_run0\\native.guard.json",
+      "bytes": 94,
+      "mtime_ns": 1792257268760878100,
+      "device": 12442913923250523784,
+      "inode": 10977524092399006,
+      "sha256": "56782375c985d4d3d871d0a977717e7239d1dc280bb36fc1554c23b50a2785ce"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-guard\\test_guard_export_resolves_run0\\resource.json",
+      "bytes": 118,
+      "mtime_ns": 1792257268759469400,
+      "device": 12442913923250523784,
+      "inode": 10414574138977689,
+      "sha256": "90b1c4ada1248b18609f07c4ea6a2ad8c10f280f06691adf1b54910e5a180f27"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-input\\test_evidence_reader_checks_so0\\receipt.json.gz",
+      "bytes": 42,
+      "mtime_ns": 1792258852512475300,
+      "device": 12442913923250523784,
+      "inode": 9851624185556411,
+      "sha256": "d91aedc00bdea487ff646b8a2f633233af59b7fe9760ed005b8efb8aec951f87"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-input\\test_guard_export_resolves_run0\\native.guard.json",
+      "bytes": 94,
+      "mtime_ns": 1792258852529455000,
+      "device": 12442913923250523784,
+      "inode": 6755399441739199,
+      "sha256": "23bc9cca9447c3da5fc3c6dea7db5d5087d74e92f1f42e6a19331488835b130a"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-input\\test_guard_export_resolves_run0\\resource.json",
+      "bytes": 118,
+      "mtime_ns": 1792258852528448400,
+      "device": 12442913923250523784,
+      "inode": 11540474045820349,
+      "sha256": "90b1c4ada1248b18609f07c4ea6a2ad8c10f280f06691adf1b54910e5a180f27"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-prov\\test_evidence_reader_checks_so0\\receipt.json.gz",
+      "bytes": 42,
+      "mtime_ns": 1792256491899642900,
+      "device": 12442913923250523784,
+      "inode": 16044073673190331,
+      "sha256": "d91aedc00bdea487ff646b8a2f633233af59b7fe9760ed005b8efb8aec951f87"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_keeps_inval0\\parameters.json",
+      "bytes": 2,
+      "mtime_ns": 1792261068951252100,
+      "device": 12442913923250523784,
+      "inode": 30680772461582324,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_keeps_inval0\\results\\2024-07-08-review.json.gz",
+      "bytes": 384,
+      "mtime_ns": 1792261068972365500,
+      "device": 12442913923250523784,
+      "inode": 64739244643573421,
+      "sha256": "8fa4acd3fdef5357870b8442cbbd10ff5e50029f0ff1477771fb04318b1fdcb6"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_keeps_inval0\\results\\certification.json.gz",
+      "bytes": 360,
+      "mtime_ns": 1792261068981378300,
+      "device": 12442913923250523784,
+      "inode": 60798594969624252,
+      "sha256": "8e18fcc8b641fa260df7875a878b06b03af8948b9a2fc08595f684e69476250d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_keeps_inval0\\results\\comparison.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261068962989100,
+      "device": 12442913923250523784,
+      "inode": 156500087051246770,
+      "sha256": "0a6aeed50779750ea4dce9a3d5ad092464a29bb8d0d7c9b973f18f58727a2c40"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_keeps_inval0\\results\\diagnostics.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261068970975200,
+      "device": 12442913923250523784,
+      "inode": 37154696925929080,
+      "sha256": "0e418f3d6ce5639e4e89ce0bcf0b866877e7d7f25ea3d4615ebca43ee295af43"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_keeps_inval0\\results\\factors.json.gz",
+      "bytes": 563,
+      "mtime_ns": 1792261068955335900,
+      "device": 12442913923250523784,
+      "inode": 72902018968181670,
+      "sha256": "b6f436293d6a3d157e94518125d0257c1bcee5b48c8e29e40b721d443f31218c"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_keeps_inval0\\results\\values.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261068952252900,
+      "device": 12442913923250523784,
+      "inode": 47287796087511566,
+      "sha256": "0e418f3d6ce5639e4e89ce0bcf0b866877e7d7f25ea3d4615ebca43ee295af43"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_rejects_cha0\\parameters.json",
+      "bytes": 2,
+      "mtime_ns": 1792261068908030700,
+      "device": 12442913923250523784,
+      "inode": 184647584722308958,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_rejects_cha0\\results\\2024-07-08-review.json.gz",
+      "bytes": 383,
+      "mtime_ns": 1792261068928092400,
+      "device": 12442913923250523784,
+      "inode": 10696049115125018,
+      "sha256": "89a44dd2c6fcfec1972d034cdae3635dffd15e09f1ef660d10c5c42dcbb9b8c4"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_rejects_cha0\\results\\certification.json.gz",
+      "bytes": 360,
+      "mtime_ns": 1792261068936206200,
+      "device": 12442913923250523784,
+      "inode": 52917295621723440,
+      "sha256": "8e18fcc8b641fa260df7875a878b06b03af8948b9a2fc08595f684e69476250d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_rejects_cha0\\results\\comparison.json.gz",
+      "bytes": 7,
+      "mtime_ns": 1792261068939323000,
+      "device": 12442913923250523784,
+      "inode": 43347146413560329,
+      "sha256": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_rejects_cha0\\results\\diagnostics.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261068925929800,
+      "device": 12442913923250523784,
+      "inode": 273312202386166942,
+      "sha256": "0e418f3d6ce5639e4e89ce0bcf0b866877e7d7f25ea3d4615ebca43ee295af43"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_rejects_cha0\\results\\factors.json.gz",
+      "bytes": 560,
+      "mtime_ns": 1792261068913434000,
+      "device": 12442913923250523784,
+      "inode": 31525197391712238,
+      "sha256": "e40936a3607edb8bafa70cf015e7b2142d2c5aaff21021ba7bc2cc53d14b916b"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_rejects_cha0\\results\\values.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261068909030300,
+      "device": 12442913923250523784,
+      "inode": 24769797950656465,
+      "sha256": "0e418f3d6ce5639e4e89ce0bcf0b866877e7d7f25ea3d4615ebca43ee295af43"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_resumes_wit0\\parameters.json",
+      "bytes": 2,
+      "mtime_ns": 1792261068837750100,
+      "device": 12442913923250523784,
+      "inode": 20266198323261637,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_resumes_wit0\\results\\2024-07-08-review.json.gz",
+      "bytes": 380,
+      "mtime_ns": 1792261068878732900,
+      "device": 12442913923250523784,
+      "inode": 14918173765782331,
+      "sha256": "2cafee79ecc5f55577790fcd387797358113b38ba0b2a4fb325d0808026687c4"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_resumes_wit0\\results\\certification.json.gz",
+      "bytes": 360,
+      "mtime_ns": 1792261068887316500,
+      "device": 12442913923250523784,
+      "inode": 108086391057009784,
+      "sha256": "8e18fcc8b641fa260df7875a878b06b03af8948b9a2fc08595f684e69476250d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_resumes_wit0\\results\\comparison.json.gz",
+      "bytes": 48,
+      "mtime_ns": 1792261068856967200,
+      "device": 12442913923250523784,
+      "inode": 20829148276705535,
+      "sha256": "6cc9dc1a9fdae10e3c7801d46da828cd6df9bca0b4b8e98a4a3da3ca063e1a03"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_resumes_wit0\\results\\diagnostics.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261068875042300,
+      "device": 12442913923250523784,
+      "inode": 16607023626045968,
+      "sha256": "0e418f3d6ce5639e4e89ce0bcf0b866877e7d7f25ea3d4615ebca43ee295af43"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_resumes_wit0\\results\\factors.json.gz",
+      "bytes": 558,
+      "mtime_ns": 1792261068847255000,
+      "device": 12442913923250523784,
+      "inode": 25614222880785118,
+      "sha256": "f81c77f4e438d09e0e74b1456982892135c7bd3a0c2f3ed6149a6540bd12cce8"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_completed_day_resumes_wit0\\results\\values.json.gz",
+      "bytes": 49,
+      "mtime_ns": 1792261068838750000,
+      "device": 12442913923250523784,
+      "inode": 27584547717757651,
+      "sha256": "0e418f3d6ce5639e4e89ce0bcf0b866877e7d7f25ea3d4615ebca43ee295af43"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_evidence_reader_checks_so0\\receipt.json.gz",
+      "bytes": 42,
+      "mtime_ns": 1792261068992893300,
+      "device": 12442913923250523784,
+      "inode": 31806672368426742,
+      "sha256": "d91aedc00bdea487ff646b8a2f633233af59b7fe9760ed005b8efb8aec951f87"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_guard_export_resolves_run0\\native.guard.json",
+      "bytes": 95,
+      "mtime_ns": 1792261069003917100,
+      "device": 12442913923250523784,
+      "inode": 149181737656771964,
+      "sha256": "28d7627049e3dee26e286c3c49b606806e76cc021c09b5b3095fd51e34ec2432"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-resume\\test_guard_export_resolves_run0\\resource.json",
+      "bytes": 118,
+      "mtime_ns": 1792261069002409700,
+      "device": 12442913923250523784,
+      "inode": 10133099161707018,
+      "sha256": "90b1c4ada1248b18609f07c4ea6a2ad8c10f280f06691adf1b54910e5a180f27"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-valid\\test_evidence_reader_checks_so0\\receipt.json.gz",
+      "bytes": 42,
+      "mtime_ns": 1792258541026682800,
+      "device": 12442913923250523784,
+      "inode": 9570149208845748,
+      "sha256": "d91aedc00bdea487ff646b8a2f633233af59b7fe9760ed005b8efb8aec951f87"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-valid\\test_guard_export_resolves_run0\\native.guard.json",
+      "bytes": 94,
+      "mtime_ns": 1792258541043746700,
+      "device": 12442913923250523784,
+      "inode": 9851624185556409,
+      "sha256": "ebe4f6590c6240994b1db6675c93a54652466b2f9bdae3f85b16e7893908c33d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-valid\\test_guard_export_resolves_run0\\resource.json",
+      "bytes": 118,
+      "mtime_ns": 1792258541043746700,
+      "device": 12442913923250523784,
+      "inode": 12384898975952312,
+      "sha256": "90b1c4ada1248b18609f07c4ea6a2ad8c10f280f06691adf1b54910e5a180f27"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-w02\\test_atomic_day_and_hash_tampe0\\day\\COMPLETE.json",
+      "bytes": 95,
+      "mtime_ns": 1792255645800360500,
+      "device": 12442913923250523784,
+      "inode": 180706935048278111,
+      "sha256": "ebdba7f91620acf6e4ac619c90602749e81f9b8d71e1f73a5e8428c3069a1239"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-w02\\test_atomic_day_and_hash_tampe0\\day\\diagnostics.parquet",
+      "bytes": 56427,
+      "mtime_ns": 1792255645708664300,
+      "device": 12442913923250523784,
+      "inode": 12947848929372017,
+      "sha256": "239c2f4b6ad296be480527761d17c58953710c7fcf530dbe004345cd9c71f60b"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-w02\\test_atomic_day_and_hash_tampe0\\day\\factors.parquet",
+      "bytes": 3,
+      "mtime_ns": 1792255645823302600,
+      "device": 12442913923250523784,
+      "inode": 13792273859503983,
+      "sha256": "2f05d4b689d270cafb02285f35f44866f7dc8a2d368a3f9d1124373eeab31fb1"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-w02\\test_atomic_day_and_hash_tampe0\\day\\manifest.json",
+      "bytes": 675,
+      "mtime_ns": 1792255645736301200,
+      "device": 12442913923250523784,
+      "inode": 10414574138976126,
+      "sha256": "cca7521d70ef5d52c6c2dbe63e00373e3257be19eeb2491ae732c1fd40f4d1ee"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-w02\\test_atomic_day_and_hash_tampe0\\day\\telemetry.json",
+      "bytes": 79,
+      "mtime_ns": 1792255645710902200,
+      "device": 12442913923250523784,
+      "inode": 7599824371869564,
+      "sha256": "539ae6ac42337ce0738b41f6463c0c611cd0cd526dd5d3842f34f0ecd7c2af38"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-w02\\test_evidence_reader_checks_so0\\receipt.json.gz",
+      "bytes": 42,
+      "mtime_ns": 1792255644464353600,
+      "device": 12442913923250523784,
+      "inode": 19984723347137619,
+      "sha256": "d91aedc00bdea487ff646b8a2f633233af59b7fe9760ed005b8efb8aec951f87"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-w02\\test_extra_pair_cpu_slot_is_no0\\pair.lock",
+      "bytes": 1,
+      "mtime_ns": 1792255648164621400,
+      "device": 12442913923250523784,
+      "inode": 12103423999240144,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\sr1018-w02\\test_primary_reference_axis_ex0\\orig-2026-06-30\\result.json",
+      "bytes": 70,
+      "mtime_ns": 1792255645070788400,
+      "device": 12442913923250523784,
+      "inode": 15762598696478523,
+      "sha256": "8f8ebc4aa3812a26e67ea5169e24c921d7f9ee5b896d7fe8976f37eb8b43d8f2"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\baseline-engine-tests.log",
+      "bytes": 21310,
+      "mtime_ns": 1792253432180923700,
+      "device": 10589232595260855743,
+      "inode": 1125899909572679,
+      "sha256": "21663486b9da0573c12179b75137a4387da650e4ba57c62bf1761ac50fffd2ca"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\baseline-engine-tests.log.json",
+      "bytes": 706,
+      "mtime_ns": 1792253432688362700,
+      "device": 10589232595260855743,
+      "inode": 1407374886283330,
+      "sha256": "ebb022f9141e1ce6bcc1b6156313354120d11ef3e3c990fe7b6c73d99a8d1475"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\baseline_source_probe.py",
+      "bytes": 1220,
+      "mtime_ns": 1792253409004796600,
+      "device": 10589232595260855743,
+      "inode": 844424932862022,
+      "sha256": "60ac45b9c4a6db08ed2e8dc7d1653c35c8b93fde3274231ea30b2b50445c1312"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\certification.json.gz",
+      "bytes": 8820,
+      "mtime_ns": 1792259157495027100,
+      "device": 10589232595260855743,
+      "inode": 3377699723270702,
+      "sha256": "4c758f96f7ef4c3fee4cfd26824b6c520ef6b1893c113a53c87330389807d83c"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\channel-identity-tests.log",
+      "bytes": 198,
+      "mtime_ns": 1792254747641692700,
+      "device": 10589232595260855743,
+      "inode": 4503599630103865,
+      "sha256": "17f9755268b29b7c7e45450a426d7925bad1217477ba30f8a4838b90e0bd2308"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\channel-identity-tests.log.json",
+      "bytes": 796,
+      "mtime_ns": 1792254748038513600,
+      "device": 10589232595260855743,
+      "inode": 3096224746547297,
+      "sha256": "950b4767e99d12d2b10fdfe3820a8cb3ada5bdf05b693e6c059607cd110f8128"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\channel-scope-tests.log",
+      "bytes": 198,
+      "mtime_ns": 1792254806617015600,
+      "device": 10589232595260855743,
+      "inode": 21110623256029282,
+      "sha256": "a1f64b6244dbc64f35896721fbc978c830e3fd5fe95fb4ea635bafed9a7b815e"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\channel-scope-tests.log.json",
+      "bytes": 794,
+      "mtime_ns": 1792254807016509700,
+      "device": 10589232595260855743,
+      "inode": 2251799816415468,
+      "sha256": "6d650718a5ee5d3458f47a3a9469bbcd88172af1a6b42eb85311a88a5d5c3c39"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\channel-tests.log",
+      "bytes": 196,
+      "mtime_ns": 1792254467101648900,
+      "device": 10589232595260855743,
+      "inode": 1970324839704650,
+      "sha256": "01d703e1ac5c69ea790cc6506d9ac1695c2ecfe254bc90f97b9f1c30da481454"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\channel-tests.log.json",
+      "bytes": 733,
+      "mtime_ns": 1792254467475609600,
+      "device": 10589232595260855743,
+      "inode": 6755399441091077,
+      "sha256": "7898fb81b46e170cdd60c403ea2b7e1ad77992611796407a19cfe784b5bff432"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\core-tests.log",
+      "bytes": 209,
+      "mtime_ns": 1792253182851328800,
+      "device": 10589232595260855743,
+      "inode": 1970324839704605,
+      "sha256": "6389a2db007d6a5b95fdef80e37625bd3a62d820382c1795f215e3e549e03083"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\core-tests.log.json",
+      "bytes": 765,
+      "mtime_ns": 1792253183274571200,
+      "device": 10589232595260855743,
+      "inode": 2814749769622367,
+      "sha256": "f2b62e27c3a086c375fedec4d5ca04c5b1175d94c3a05f439a46e88263daf7ad"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\csv-evidence-tests.log",
+      "bytes": 198,
+      "mtime_ns": 1792261561123483500,
+      "device": 10589232595260855743,
+      "inode": 19984723349199430,
+      "sha256": "9cb6675ddd3aa0a5690f6bc771ba448c6300adadb575a81af09db5b09fabff26"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\csv-evidence-tests.log.json",
+      "bytes": 788,
+      "mtime_ns": 1792261561546259100,
+      "device": 10589232595260855743,
+      "inode": 844424932874843,
+      "sha256": "1b4b6ca1c83b5e93887848be22be60a6e373df48d55375c7a6972f95ccfb7210"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\delivery-tests.log",
+      "bytes": 198,
+      "mtime_ns": 1792261271888720000,
+      "device": 10589232595260855743,
+      "inode": 3377699723270716,
+      "sha256": "2473f355307c16ca19c37cb1dfd43698b96e1d04b6f7658bc8295cef8ff67261"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\delivery-tests.log.json",
+      "bytes": 792,
+      "mtime_ns": 1792261272299088300,
+      "device": 10589232595260855743,
+      "inode": 1970324839717438,
+      "sha256": "4b6f96c2df03d020b8f0f287745c1ed183614fedf6d5e5e4d99bb4c3de194dc1"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\entry-tests.log",
+      "bytes": 291,
+      "mtime_ns": 1792253268423470700,
+      "device": 10589232595260855743,
+      "inode": 1407374886283299,
+      "sha256": "f70e1542d93b0441b64e17308922dd5b01ff9724c50cd430c9c8b12e7145ed39"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\entry-tests.log.json",
+      "bytes": 939,
+      "mtime_ns": 1792253268857393000,
+      "device": 10589232595260855743,
+      "inode": 6192449487669761,
+      "sha256": "1e1dbe3c4e93e07fea702351f59f654db1a46f791796f72787618c71a166090c"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\evidence-tests.log",
+      "bytes": 197,
+      "mtime_ns": 1792254619608821200,
+      "device": 10589232595260855743,
+      "inode": 1688849862997984,
+      "sha256": "9871ab0f9c74d5fd5bbce7b27b0b60c967c337277caa898354e891b04b3dca55"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\evidence-tests.log.json",
+      "bytes": 737,
+      "mtime_ns": 1792254620078129300,
+      "device": 10589232595260855743,
+      "inode": 1688849862997989,
+      "sha256": "6c2b1e6507e18fa4dea9e8dc4922961373ac1c3d7459eb012998328fb3168eeb"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\f40-continuity-tests.log",
+      "bytes": 210,
+      "mtime_ns": 1792256039795727100,
+      "device": 10589232595260855743,
+      "inode": 1688849863005136,
+      "sha256": "6224067318491700e38b36df0e656fc1d2fb1f9b7ad7b00904786a5678c3f878"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\f40-continuity-tests.log.json",
+      "bytes": 791,
+      "mtime_ns": 1792256040224458000,
+      "device": 10589232595260855743,
+      "inode": 1688849862856918,
+      "sha256": "25adbcb6070eaa2e819c13ae9e6cd8bb8482cfd86a77e4657a304860d28c952e"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\f40-memory-tests.log",
+      "bytes": 199,
+      "mtime_ns": 1792255883916507700,
+      "device": 10589232595260855743,
+      "inode": 844424932872952,
+      "sha256": "e44a41a1fa674bb912682203dc1074d84186716b9db6059ab6c8571bfa62e3c7"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\f40-memory-tests.log.json",
+      "bytes": 832,
+      "mtime_ns": 1792255884331711100,
+      "device": 10589232595260855743,
+      "inode": 1688849862889794,
+      "sha256": "5db587cb8fddbf98c812a50e6f67c1285c3c3176cacb9246bc61124865b29682"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\final-windows-tests-r02.log",
+      "bytes": 1091,
+      "mtime_ns": 1792255654464160500,
+      "device": 10589232595260855743,
+      "inode": 562949956162293,
+      "sha256": "c16457647920bc25e3168970319ac5a9f77b5380a8de267bbda597ab975984ac"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\final-windows-tests-r02.log.json",
+      "bytes": 1650,
+      "mtime_ns": 1792255654906382200,
+      "device": 10589232595260855743,
+      "inode": 562949956162294,
+      "sha256": "ab8e97241f5497e623e2298869000e378abaff899a335a8f1d6ed37e0767fc99"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\final-windows-tests.log",
+      "bytes": 4559,
+      "mtime_ns": 1792255595965974300,
+      "device": 10589232595260855743,
+      "inode": 2533274793136347,
+      "sha256": "3d7505963d90b3b4a95dea6eab0d13386e6346e4063fb85dc5096ced993f798d"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\final-windows-tests.log.json",
+      "bytes": 1415,
+      "mtime_ns": 1792255596449582300,
+      "device": 10589232595260855743,
+      "inode": 562949956162289,
+      "sha256": "3656730e49162fc9aff43412fb11b1e89684b20279c589ef2729ba9a2e37f179"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\guard-export-tests.log",
+      "bytes": 197,
+      "mtime_ns": 1792257268827022700,
+      "device": 10589232595260855743,
+      "inode": 3096224746560022,
+      "sha256": "a0719927d675a7e26dd15b16ad01768a790ef1a01bdbabecd1f203a9bc0f840d"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\guard-export-tests.log.json",
+      "bytes": 736,
+      "mtime_ns": 1792257269237307800,
+      "device": 10589232595260855743,
+      "inode": 844424932874777,
+      "sha256": "5b623f435c3b62eeac3c785ef8b4d00a361789b7104dcc200170e08880f901e9"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\input-identity-tests.log",
+      "bytes": 198,
+      "mtime_ns": 1792258852591357300,
+      "device": 10589232595260855743,
+      "inode": 3377699723270672,
+      "sha256": "03cb88e91c638c42103813ff04b7af34197c1eaccb5b9ea2015f9d784ac2fbec"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\input-identity-tests.log.json",
+      "bytes": 789,
+      "mtime_ns": 1792258853016608000,
+      "device": 10589232595260855743,
+      "inode": 1688849862994020,
+      "sha256": "953d75ee4d3de6a77ab3553693c8e97ae1481e67c20c7df3e10dc07222c2fc7d"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\lifecycle-evidence-tests.log",
+      "bytes": 195,
+      "mtime_ns": 1792255154865951700,
+      "device": 10589232595260855743,
+      "inode": 3377699723261933,
+      "sha256": "c54ce922282fd84d3ba16693ff9ad837c75e90f31f082da9f1a0752c7903bdca"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\lifecycle-evidence-tests.log.json",
+      "bytes": 746,
+      "mtime_ns": 1792255155251424600,
+      "device": 10589232595260855743,
+      "inode": 562949956155399,
+      "sha256": "56087f7894b67258507a4f132de2493d27e71bfccf5ea157442b8cdd0cfbd3b0"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\pilot.json.gz",
+      "bytes": 6621,
+      "mtime_ns": 1792257681148010600,
+      "device": 10589232595260855743,
+      "inode": 13510798884854312,
+      "sha256": "2ccd3193995e0467f7a5070be604a3e2a5dea9f94be8256de74405d4afba5945"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\production-regression-r02.log",
+      "bytes": 291,
+      "mtime_ns": 1792253503749069200,
+      "device": 10589232595260855743,
+      "inode": 4785074604116509,
+      "sha256": "518240f141869b0097d887d7bf76c0a6c0e979afb20c80a66fe8c8c4910d5cc4"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\production-regression-r02.log.json",
+      "bytes": 998,
+      "mtime_ns": 1792253504208119200,
+      "device": 10589232595260855743,
+      "inode": 9570149208197657,
+      "sha256": "594015bf1b22454ad075d0b90731b2779aa3260e0a1cc52c6fac6e07adb878bb"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\production-regression.log",
+      "bytes": 1059,
+      "mtime_ns": 1792253467947850700,
+      "device": 10589232595260855743,
+      "inode": 1125899909572675,
+      "sha256": "0646b0fb1a1a9dcb44c220488e8cede51f31c788165f26914a8f58b259b75d69"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\production-regression.log.json",
+      "bytes": 997,
+      "mtime_ns": 1792253468349635700,
+      "device": 10589232595260855743,
+      "inode": 4222124650695196,
+      "sha256": "6bb8e05144c2b026b1e4b8410157e5d4acef749db58863ee71b5e697c68386ad"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\production-tests.log",
+      "bytes": 22573,
+      "mtime_ns": 1792253339809398100,
+      "device": 10589232595260855743,
+      "inode": 5066549580827138,
+      "sha256": "fd9c50ff4248b4d7e9823aaf314e529828f6b22faaf217ad31e232548b57624a"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\production-tests.log.json",
+      "bytes": 1051,
+      "mtime_ns": 1792253340346867400,
+      "device": 10589232595260855743,
+      "inode": 1970324839704645,
+      "sha256": "ea5bc3c37659c21f499ef8e13b20e026476ea07110acece3cf493e750de7c3d1"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\provenance-export-tests.log",
+      "bytes": 198,
+      "mtime_ns": 1792256491906686900,
+      "device": 10589232595260855743,
+      "inode": 1688849863005288,
+      "sha256": "bb9682469ef5c4155a46042af85e14b8f119a416a0c145dca2512561b01467e8"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\provenance-export-tests.log.json",
+      "bytes": 789,
+      "mtime_ns": 1792256492299601900,
+      "device": 10589232595260855743,
+      "inode": 2251799816419297,
+      "sha256": "614318e9ba2d69afc6eafa3f10f38b5b6b2451dc780dc8ff903558759f69b5d8"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\resume-tests.log",
+      "bytes": 198,
+      "mtime_ns": 1792261069066930100,
+      "device": 10589232595260855743,
+      "inode": 38843546788810972,
+      "sha256": "d01ae70469ebcbb4982baea0bc7390efde716710278480577bb1c8e5806dd52a"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\resume-tests.log.json",
+      "bytes": 789,
+      "mtime_ns": 1792261069464109500,
+      "device": 10589232595260855743,
+      "inode": 1688849863006744,
+      "sha256": "49a519f25dae92be0c2b1ab1f61d084d67964d03f4923cf4a9bcb3cec18fda49"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\runner-fix-tests-r02.log",
+      "bytes": 198,
+      "mtime_ns": 1792254314121247000,
+      "device": 10589232595260855743,
+      "inode": 844424932862051,
+      "sha256": "6e96bf21a62a927d24ed41d67b87962b6d6ea04eca4984ca514327135aee952c"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\runner-fix-tests-r02.log.json",
+      "bytes": 795,
+      "mtime_ns": 1792254314558170900,
+      "device": 10589232595260855743,
+      "inode": 1688849862994000,
+      "sha256": "9e00f5498b6494eba30d5967bfad6c7dae00433770255642135df9f82d940236"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\runner-fix-tests.log",
+      "bytes": 1304,
+      "mtime_ns": 1792254299314646700,
+      "device": 10589232595260855743,
+      "inode": 2814749769836547,
+      "sha256": "d0eaad0a07479eec6f01d7322c37f834b4b78977dbb20b1d01554e4fd04e948e"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\runner-fix-tests.log.json",
+      "bytes": 790,
+      "mtime_ns": 1792254299697734800,
+      "device": 10589232595260855743,
+      "inode": 1125899909572690,
+      "sha256": "3c504b8ad7a5f0b8aa5ded9a53d21a5802ec31ba09f3c682e1751e87fd9802b7"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\runner-reuse-tests.log",
+      "bytes": 5465,
+      "mtime_ns": 1792254075228319300,
+      "device": 10589232595260855743,
+      "inode": 1688849862993995,
+      "sha256": "83de2d8fc7be5634bc5b17fc81074e0b301342617ca24f0f4f778b8a1bc4bf17"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\runner-reuse-tests.log.json",
+      "bytes": 823,
+      "mtime_ns": 1792254075648288300,
+      "device": 10589232595260855743,
+      "inode": 844424932862029,
+      "sha256": "9aabe444e402f2cde96b40f0d7409c465b81dd86fd961da5da3aa39a58eb487f"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\runner-tests-r02.log",
+      "bytes": 198,
+      "mtime_ns": 1792254119330995800,
+      "device": 10589232595260855743,
+      "inode": 844424932862031,
+      "sha256": "052e4a264f3b63785b40e8b8e813a64ab5bbd810d68f1f618687675826799b30"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\runner-tests-r02.log.json",
+      "bytes": 949,
+      "mtime_ns": 1792254119721921200,
+      "device": 10589232595260855743,
+      "inode": 844424932862039,
+      "sha256": "bd19bef47ad5f32d9b5707a6848b03d9277712cf5072d8b4542afacb7e744d4c"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\source-identity-tests.log",
+      "bytes": 197,
+      "mtime_ns": 1792255010004668000,
+      "device": 10589232595260855743,
+      "inode": 4222124653393874,
+      "sha256": "a0fa4d0934fb986471556e7d4eba1421e0838f18c559b17a66cf03faee0130e0"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\source-identity-tests.log.json",
+      "bytes": 742,
+      "mtime_ns": 1792255010409120000,
+      "device": 10589232595260855743,
+      "inode": 1970324839704644,
+      "sha256": "a8fae153ce29b94fbd6857ec8b356fc51133d51b5c87fcf84de7feb0954aff9f"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\tail-guard-tests.log",
+      "bytes": 197,
+      "mtime_ns": 1792255384560811900,
+      "device": 10589232595260855743,
+      "inode": 1407374886293703,
+      "sha256": "a124f851a725668c7af69b9fdf0f6138493d47b2af2285a02327db932e0e0016"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\tail-guard-tests.log.json",
+      "bytes": 938,
+      "mtime_ns": 1792255384975011600,
+      "device": 10589232595260855743,
+      "inode": 562949956161739,
+      "sha256": "2c60c427353cbcfd4da81d64b62dac76c729fe5c10937bcf712ac1f0e5200efc"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\tail-reuse-tests-r02.log",
+      "bytes": 3204,
+      "mtime_ns": 1792255326484046600,
+      "device": 10589232595260855743,
+      "inode": 3940649676688733,
+      "sha256": "e92be49e494d6dc937d81b5f2f6d448054bb7a3e3b044a3834e752e50e45481b"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\tail-reuse-tests-r02.log.json",
+      "bytes": 876,
+      "mtime_ns": 1792255326952872200,
+      "device": 10589232595260855743,
+      "inode": 1688849863004357,
+      "sha256": "2563ac2c1fc3ca85c6e7ef298ff45a93541bb2483d7f13665354cb8845fe5a67"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\tail-reuse-tests.log",
+      "bytes": 2581,
+      "mtime_ns": 1792255295847917200,
+      "device": 10589232595260855743,
+      "inode": 1688849862998010,
+      "sha256": "7935a58a18954fc4b3ee14394b142ec3822f4b66962968a690208c7f485738ae"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\tail-reuse-tests.log.json",
+      "bytes": 804,
+      "mtime_ns": 1792255296252767100,
+      "device": 10589232595260855743,
+      "inode": 1688849862994008,
+      "sha256": "9acc5f1635bf3a214ae8b6869fc2cd73963fdbdf77b8a3e8e36de99200161060"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\valid-impact-tests.log",
+      "bytes": 198,
+      "mtime_ns": 1792258541135132000,
+      "device": 10589232595260855743,
+      "inode": 2251799816428084,
+      "sha256": "6b7cc41b831bb8148ebab14be20eeced32d6f7a1d5ac539be8f3e10bb34fbde1"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\valid-impact-tests.log.json",
+      "bytes": 789,
+      "mtime_ns": 1792258541534632700,
+      "device": 10589232595260855743,
+      "inode": 4503599630104579,
+      "sha256": "3c426e2ee481c1e336631c03212db29d9bd3516de644a77246023261e82aeda7"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\pytest-final-windows\\test_atomic_day_and_hash_tampe0\\.day.c61e48f6b2a346f1ad670921cea1976b.pending\\diagnostics.parquet",
+      "bytes": 56427,
+      "mtime_ns": 1792255585055700800,
+      "device": 10589232595260855743,
+      "inode": 1125899909583599,
+      "sha256": "239c2f4b6ad296be480527761d17c58953710c7fcf530dbe004345cd9c71f60b"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\pytest-final-windows\\test_atomic_day_and_hash_tampe0\\.day.c61e48f6b2a346f1ad670921cea1976b.pending\\factors.parquet",
+      "bytes": 17371,
+      "mtime_ns": 1792255585043730300,
+      "device": 10589232595260855743,
+      "inode": 844424932872647,
+      "sha256": "0afd364605985ebe359c973fd7fbf216e339e6fbb6f91270c5f165b51f51f678"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\pytest-final-windows\\test_evidence_reader_checks_so0\\receipt.json.gz",
+      "bytes": 42,
+      "mtime_ns": 1792255583788189500,
+      "device": 10589232595260855743,
+      "inode": 3377699723268319,
+      "sha256": "d91aedc00bdea487ff646b8a2f633233af59b7fe9760ed005b8efb8aec951f87"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\pytest-final-windows\\test_primary_reference_axis_ex0\\orig-2026-06-30\\result.json",
+      "bytes": 70,
+      "mtime_ns": 1792255584423191800,
+      "device": 10589232595260855743,
+      "inode": 1125899909583200,
+      "sha256": "8f8ebc4aa3812a26e67ea5169e24c921d7f9ee5b896d7fe8976f37eb8b43d8f2"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\pytest-lifecycle-evidence\\test_evidence_reader_checks_so0\\receipt.json.gz",
+      "bytes": 42,
+      "mtime_ns": 1792255154853803600,
+      "device": 10589232595260855743,
+      "inode": 1407374886287366,
+      "sha256": "d91aedc00bdea487ff646b8a2f633233af59b7fe9760ed005b8efb8aec951f87"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\pytest-runner-r02\\test_primary_reference_axis_ex0\\orig-2026-06-30\\result.json",
+      "bytes": 70,
+      "mtime_ns": 1792254119276103800,
+      "device": 10589232595260855743,
+      "inode": 844424932862038,
+      "sha256": "8f8ebc4aa3812a26e67ea5169e24c921d7f9ee5b896d7fe8976f37eb8b43d8f2"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\pytest-tail-guard\\test_extra_pair_cpu_slot_is_no0\\pair.lock",
+      "bytes": 1,
+      "mtime_ns": 1792255384101937500,
+      "device": 10589232595260855743,
+      "inode": 844424932872394,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\pytest-tail-r02\\test_extra_pair_cpu_slot_is_no0\\pair.lock",
+      "bytes": 1,
+      "mtime_ns": 1792255325438678800,
+      "device": 10589232595260855743,
+      "inode": 1407374886293678,
+      "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-production-20261018\\__pycache__\\baseline_source_probe.cpython-312-pytest-8.4.2.pyc",
+      "bytes": 2934,
+      "mtime_ns": 1792253410185984500,
+      "device": 10589232595260855743,
+      "inode": 1125899909572681,
+      "sha256": "015f6aa9c755f9b6ad088aac685d483b19a10f4bc20845d49c5730844671a40b"
+    }
+  ],
+  "retained": [
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-18-szse-replay-production-multiday-evidence\\baseline-engine-tests.log",
+      "sha256": "21663486b9da0573c12179b75137a4387da650e4ba57c62bf1761ac50fffd2ca"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-18-szse-replay-production-multiday-evidence\\csv-evidence-tests.log",
+      "sha256": "9cb6675ddd3aa0a5690f6bc771ba448c6300adadb575a81af09db5b09fabff26"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-18-szse-replay-production-multiday-evidence\\f40-continuity-tests.log",
+      "sha256": "6224067318491700e38b36df0e656fc1d2fb1f9b7ad7b00904786a5678c3f878"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-18-szse-replay-production-multiday-evidence\\f40-memory-tests.log",
+      "sha256": "e44a41a1fa674bb912682203dc1074d84186716b9db6059ab6c8571bfa62e3c7"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-18-szse-replay-production-multiday-evidence\\final-windows-tests-r02.log",
+      "sha256": "c16457647920bc25e3168970319ac5a9f77b5380a8de267bbda597ab975984ac"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-18-szse-replay-production-multiday-evidence\\native-tests.log",
+      "sha256": "2ffffe79b8fb7ff625383c5e55de766491109f56fa27fc3e948309374c9b404e"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-18-szse-replay-production-multiday-evidence\\baseline-engine-tests.log.json",
+      "sha256": "ebb022f9141e1ce6bcc1b6156313354120d11ef3e3c990fe7b6c73d99a8d1475"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-18-szse-replay-production-multiday-evidence\\csv-evidence-tests.log.json",
+      "sha256": "1b4b6ca1c83b5e93887848be22be60a6e373df48d55375c7a6972f95ccfb7210"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-18-szse-replay-production-multiday-evidence\\f40-continuity-tests.log.json",
+      "sha256": "25adbcb6070eaa2e819c13ae9e6cd8bb8482cfd86a77e4657a304860d28c952e"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-18-szse-replay-production-multiday-evidence\\f40-memory-tests.log.json",
+      "sha256": "5db587cb8fddbf98c812a50e6f67c1285c3c3176cacb9246bc61124865b29682"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-18-szse-replay-production-multiday-evidence\\final-windows-tests-r02.log.json",
+      "sha256": "ab8e97241f5497e623e2298869000e378abaff899a335a8f1d6ed37e0767fc99"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-18-szse-replay-production-multiday-evidence\\baseline_source_probe.py",
+      "sha256": "60ac45b9c4a6db08ed2e8dc7d1653c35c8b93fde3274231ea30b2b50445c1312"
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-18-szse-replay-production-multiday-evidence\\pilot-receipt.json.gz",
+      "sha256": "2ccd3193995e0467f7a5070be604a3e2a5dea9f94be8256de74405d4afba5945"
+    }
+  ],
+  "allocated_bytes": null,
+  "source_helper_assessment": "Linux清理器依赖UID和/proc；本机对登记目录使用Windows文件身份和SHA条件删除，不递归处理共享临时基目录。",
+  "lost_capability": "已结束测试的夹具及被签收日志替代的本地过程原字节；交付日志、来源和服务器正式数值保留。",
+  "removed_logical_bytes": 584327,
+  "file_count": 340,
+  "directory_roots": 11
+}

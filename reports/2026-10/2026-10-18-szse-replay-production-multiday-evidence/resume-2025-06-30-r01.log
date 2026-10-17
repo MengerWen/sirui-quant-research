@@ -1,0 +1,2 @@
+Running as unit: guard-szse-production-resume-2025-06-30-r01-28760dcc.scope; invocation ID: 0bf395a8f23c43a7a6519335b1f7a1b5
+{"status": "reused_complete_review", "date": "2025-06-30", "stocks": 2868, "factor_comparison_valid": true, "review": {"path": "/home/wenjie/hdd-store/outputs/sirui/szse-replay-production-multiday-20261018/2025-06-30-review.json.gz", "sha256": "d7ac7f3e4d4d971d3846eea455203915762e1ec3885aabbfdc7c76f295fc7438"}}

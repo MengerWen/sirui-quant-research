@@ -1,0 +1,74 @@
+{
+  "files": [
+    {
+      "path": "2024-07-08-summary.json",
+      "sha256": "e46463ea320b29681e96de7288bafa4838ea01980666795c8018d0d5d6a5ab1d",
+      "bytes": 886955
+    },
+    {
+      "path": "2025-06-30-summary.json",
+      "sha256": "9accb90ed88d16f764eb7e5c5b7662787e29559ce941306674b13b4188835418",
+      "bytes": 725830
+    },
+    {
+      "path": "2026-06-30-summary.json",
+      "sha256": "724e2aa942a2ae3f69004cb1a7e2253c8dec258b96ab9419b584390d2c1b2e27",
+      "bytes": 762608
+    },
+    {
+      "path": "certification.json",
+      "sha256": "59f79c8a7e1886d71f43faf271f63ba36f6b1c8d123835a61d9e84f324d285cc",
+      "bytes": 63470
+    },
+    {
+      "path": "cross-day-category-disagreements.csv.gz",
+      "sha256": "fc7324ba32e35838ee5180a181f4ce52448b33dc5e6ee90e77a286f64d837d07",
+      "bytes": 1409
+    },
+    {
+      "path": "cross-day-category-disagreements.json",
+      "sha256": "46d64902fba303f8c3aca224148d45afde92cdf7249c3a346036beb2f52e6fde",
+      "bytes": 77761
+    },
+    {
+      "path": "factor-comparisons.csv.gz",
+      "sha256": "5cec6356ca3ff44f0001522bd1420c61d059b42f0465f94ff1dea40bd3657568",
+      "bytes": 488857
+    },
+    {
+      "path": "hot-retirement.json",
+      "sha256": "d30d8f1cb0f866e77999e7168caecddf0bce5c997d0d5a071f0a88cabb8d34f7",
+      "bytes": 213600
+    },
+    {
+      "path": "impact-categories.csv",
+      "sha256": "2fdfcd3c28c0670f122c37022e7e91e858facca8eccb6f8dc2124780a2e25a14",
+      "bytes": 9580
+    },
+    {
+      "path": "offset-fits.csv.gz",
+      "sha256": "9512f618203d10312d1075396545f3d02a261c7f0cd4097863ab8091be977471",
+      "bytes": 51178
+    },
+    {
+      "path": "performance.json",
+      "sha256": "a5efa2cdda5958bd69b815741949ac478fa7c17b5f57fab9d2f28b461156eb94",
+      "bytes": 9072
+    },
+    {
+      "path": "resources.json",
+      "sha256": "22037458a2db5549045933b632578ffd429c8154f38024a9d92c30c5f0b6a54d",
+      "bytes": 60990
+    },
+    {
+      "path": "runtime.json",
+      "sha256": "4d4de03f558aaa30a1dd0aa85fe3bff9ecaa7445f9a4c5daf17c77162193b63a",
+      "bytes": 603
+    },
+    {
+      "path": "stock-day-checks.csv.gz",
+      "sha256": "859d1acc46376afe9d74ef8fec967697c73a502078e41b9b990dccec67d69221",
+      "bytes": 48225
+    }
+  ]
+}

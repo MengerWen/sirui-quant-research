@@ -1,0 +1,23 @@
+{
+  "source": "wenjie systemctl --user show; live cgroup counters",
+  "scope": "guard-szse-production-certify-r01-00b9b787.scope",
+  "samples": [
+    {
+      "epoch": 1792258062.0706303,
+      "cpu_usage_nsec": 7530772292000,
+      "memory_current_bytes": 35981836288,
+      "memory_peak_bytes": 48511516672,
+      "completed_additional_stocks": 116,
+      "tracebacks": 0
+    },
+    {
+      "epoch": 1792258132.6971962,
+      "cpu_usage_nsec": 8657058279000,
+      "memory_current_bytes": 34326614016,
+      "memory_peak_bytes": 48511516672,
+      "completed_additional_stocks": 162,
+      "tracebacks": 0
+    }
+  ],
+  "measured_interval_effective_cores": 15.947058619058788
+}

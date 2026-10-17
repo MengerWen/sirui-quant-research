@@ -23,3 +23,4 @@ reports/2026-10/2026-10-08-sse-adapter-roundtrip-evidence/results/v2-linux-tests
 reports/2026-10/2026-10-08-sse-adapter-roundtrip-evidence/results/r9-overlay-20261010.diff -text whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
 reports/2026-10/2026-10-10-sse-structural-calibration-plan-evidence/** -text whitespace=cr-at-eol,-blank-at-eof
 reports/2026-10/2026-10-16-sse-factor-static-dependencies.csv -text whitespace=cr-at-eol,-blank-at-eof
+reports/2026-10/2026-10-18-szse-replay-production-multiday-evidence/** -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
