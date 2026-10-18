@@ -41,4 +41,6 @@
 
 本地验收：`python -m pytest scripts/tests/test_seal_model328_objects.py scripts/tests/test_cleanup_wangly_s3.py 因子/algobench/tests/test_result_transfer_contract.py -q`，67 项通过、2 项平台相关检查跳过；覆盖两次独立内容回读、原 v1 verifier 兼容、空目录、身份与树变更拒绝、失败断点恢复及已封存结果幂等检查。服务器在精确发布版本上补充 Linux 检查。
 
+对象目录采用每页 3 项及最多四路读取。既有 `tree_inventory` 将连接超时目录隔离并保存续查令牌，上层复用该状态继续取页；每个子树有两小时恢复预算，连续三轮没有新增页即停止，权限及合同错误立即停止。验收不接受部分清单，不以重复请求代替进展。现场小页续查约 3.73 秒返回，仍会出现后续连接超时，因此恢复必须放在目录取全流程中。新增恢复边界回归后本地 70 项通过、2 项跳过；入口初版 Linux 的 69 项检查全部通过。
+
 已按实际全局、项目及插件目录核对并逐一读取已知设计技能，另读取当前新增的 `improve-codebase-architecture`、三个 `artifact-template-*` 设计模板、`sites-remix`、`excel-live-control`、`microfrontends`、视频编辑与取帧技能。Google Slides 实际插件版本为 0.1.22。模块方案采用 `architecture-designer`、`codebase-design`、`brainstorming` 与 `writing-plans` 中适用的复用、范围、失败处理及验证要求；领域词义沿用 `CONTEXT.md`。本次不创建视觉界面或设计模板，相关视觉、素材与三方向初稿流程不适用。用户已授权接续至全部完成，继续在当前会话实施。`docs/agents/domain.md` 当前不存在，领域布局遵循项目给定的单一 `CONTEXT.md` 与根 `decisions/` 规则。

@@ -12,7 +12,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import seal_model328_objects as m
 import result_transfer_contract as contract
-from cleanup_wangly_s3 import StorageError
+from cleanup_wangly_s3 import StorageError, tree_inventory
 
 PREFIX = "outputs/sirui/published/model328-test/factor-bank/"
 IDENTITY = dict(producer="szse-model328-factor-bank", producer_host="test-host",
@@ -213,14 +213,43 @@ def test_invalid_cached_digest_cannot_be_used_as_full_proof(store, tmp_path):
 def test_incomplete_subtree_is_rejected_and_resumes_saved_pages(store, tmp_path):
     folder = tmp_path / "initial"
     store.fail_once.add(PREFIX + "nested/empty/")
-    with pytest.raises(m.ContractError, match="inventory is incomplete"):
-        m.inventory(lambda: store, PREFIX, folder, page_size=3)
+    top = store.page(PREFIX, delimiter="/", limit=32)
+    folder.mkdir()
+    (folder / "root-page.json").write_text(json.dumps(top), encoding="utf-8")
+    tree_inventory(store, PREFIX + "nested/", folder / "nested", page_size=3)
     with pytest.raises(m.ContractError, match="inventory is incomplete"):
         m.load_inventory(PREFIX, folder)
     calls = len([call for call in store.calls if call[:2] == ("page", PREFIX + "nested/")])
     complete = m.inventory(lambda: store, PREFIX, folder, page_size=3)
     assert len(complete["files"]) == 2
     assert len([call for call in store.calls if call[:2] == ("page", PREFIX + "nested/")]) == calls
+
+
+def test_subtree_retries_transient_timeout_without_repeating_saved_directory_pages(store, tmp_path):
+    store.fail_once.add(PREFIX + "nested/empty/")
+    value = m.collect_subtree(lambda: store, PREFIX + "nested/", tmp_path / "subtree", page_size=3)
+    assert value["complete"]
+    assert store.calls.count(("page", PREFIX + "nested/", None)) == 1
+    assert store.calls.count(("page", PREFIX + "nested/empty/", None)) == 2
+
+
+def test_subtree_stops_after_three_timeouts_with_no_page_progress(store, tmp_path):
+    class Unavailable:
+        def page(self, *args, **kwargs):
+            raise StorageError(0, "TimeoutError")
+    folder = tmp_path / "subtree"
+    with pytest.raises(m.ContractError, match="no page progress in three"):
+        m.collect_subtree(Unavailable, PREFIX + "nested/", folder, page_size=3)
+    state = json.loads((folder / "progress.json").read_text(encoding="utf-8"))
+    assert state["request_failures"][PREFIX + "nested/"] == 3
+
+
+def test_nontransient_storage_errors_are_not_retried(store, tmp_path):
+    class Denied:
+        def page(self, *args, **kwargs):
+            raise StorageError(403, "AccessDenied")
+    with pytest.raises(m.ContractError, match="outside its bounded timeout recovery"):
+        m.collect_subtree(Denied, PREFIX + "nested/", tmp_path / "subtree", page_size=3)
 
 
 @pytest.mark.parametrize("defect", ["duplicate", "escape", "parent", "payload_marker"])

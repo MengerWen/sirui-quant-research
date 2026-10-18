@@ -24,7 +24,30 @@ from cleanup_wangly_s3 import tree_inventory
 from algobench.ml.artifacts import atomic_write_json
 
 
-def inventory(objects_factory, prefix, folder, *, page_size=16):
+def collect_subtree(objects_factory, prefix, folder, *, page_size=3, seconds=7200):
+    """目录超时后复用已保存页；只有实际取得新页才能持续重试。"""
+    folder = Path(folder)
+    state_path = folder / "progress.json"
+    before = json.loads(state_path.read_text(encoding="utf-8"))["pages"] if state_path.exists() else 0
+    deadline, stalled = time.monotonic() + seconds, 0
+    while time.monotonic() < deadline:
+        value = tree_inventory(objects_factory(), prefix, folder, max_pages=50000,
+                               seconds=min(900, max(1, deadline - time.monotonic())), page_size=page_size)
+        if value["complete"] and not value.get("error"):
+            return value
+        error = value.get("error")
+        if (error and error != "仍有目录请求失败" and not error.startswith("对象请求失败：HTTP 0，")
+                or any(not row["error"].startswith("对象请求失败：HTTP 0，")
+                       for row in value.get("blocked", []))):
+            raise ContractError("subtree inventory failed outside its bounded timeout recovery")
+        stalled = stalled + 1 if value["pages"] == before else 0
+        if stalled >= 3:
+            raise ContractError("subtree inventory made no page progress in three recovery attempts")
+        before = value["pages"]
+    raise ContractError("subtree inventory exceeded its recovery time budget")
+
+
+def inventory(objects_factory, prefix, folder, *, page_size=3):
     """复用已验收的目录队列；一级子树互不重叠，最多四路请求。"""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
@@ -37,8 +60,7 @@ def inventory(objects_factory, prefix, folder, *, page_size=16):
         relative = child.removeprefix(prefix).removesuffix("/")
         if not child.startswith(prefix) or not relative or "/" in relative:
             raise ContractError("top-level object directory escapes the factor bank")
-        return tree_inventory(objects_factory(), child, folder / relative,
-                              max_pages=50000, seconds=3600, page_size=page_size)
+        return collect_subtree(objects_factory, child, folder / relative, page_size=page_size)
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(one, top["children"]))
@@ -257,7 +279,7 @@ def main(argv=None):
     parser.add_argument("--inventory-root", type=Path, required=True)
     parser.add_argument("--final-acceptance-sha256", required=True)
     parser.add_argument("--expected-revision", required=True)
-    parser.add_argument("--page-size", type=int, choices=range(3, 65), default=16)
+    parser.add_argument("--page-size", type=int, choices=range(3, 65), default=3)
     args = parser.parse_args(argv)
     import subprocess
     if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip() != args.expected_revision:
