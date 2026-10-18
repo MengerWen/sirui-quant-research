@@ -23,6 +23,8 @@ from result_transfer_contract import (
 from cleanup_wangly_s3 import tree_inventory
 from algobench.ml.artifacts import atomic_write_json
 
+OBJECT_READ_WORKERS = 8
+
 
 def collect_subtree(objects_factory, prefix, folder, *, page_size=4, seconds=7200, page_executor=None):
     """目录超时后复用已保存页；只有实际取得新页才能持续重试。"""
@@ -205,7 +207,7 @@ def hash_files(objects_factory, tree, folder, phase, *, expected=None, progress=
     items = list(tree["files"].items())
     saved_at = time.monotonic()
     try:
-        with ThreadPoolExecutor(max_workers=4) as pool:
+        with ThreadPoolExecutor(max_workers=OBJECT_READ_WORKERS) as pool:
             for start in range(0, len(items), 32):
                 futures = [pool.submit(one, item) for item in items[start:start + 32]]
                 for future in as_completed(futures):
@@ -238,7 +240,7 @@ def seal_objects(objects_factory, publisher, root, work, initial, *, expected_id
     markers = [initial["objects"][key] for key in sorted(marker_keys)]
     def check_marker(row):
         return check_identity(objects_factory(), row, directory=True)
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=OBJECT_READ_WORKERS) as pool:
         completed = 0
         for start in range(0, len(markers), 32):
             for identity in pool.map(check_marker, markers[start:start + 32]):

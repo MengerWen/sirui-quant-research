@@ -361,6 +361,32 @@ def test_all_subtrees_share_a_four_request_limit(store, tmp_path):
     assert peak == 4 and active == 0
 
 
+def test_complete_object_reads_use_eight_bounded_workers(store, tmp_path):
+    add_wide_directories(store)
+    tree = m.inventory(lambda: store, PREFIX, tmp_path / "initial", page_size=4)
+    original = store.hash
+    lock = threading.Lock()
+    active = peak = 0
+    def digest(identity):
+        nonlocal active, peak
+        with lock:
+            active += 1
+            peak = max(peak, active)
+        try:
+            time.sleep(.02)
+            return original(identity)
+        finally:
+            with lock:
+                active -= 1
+    store.hash = digest
+    folder = tmp_path / "hashes"
+    folder.mkdir()
+    hashes = m.hash_files(lambda: store, tree, folder, "publication")
+    assert hashes == {name: hashlib.sha256(store.bodies[row["key"]]).hexdigest()
+                      for name, row in tree["files"].items()}
+    assert peak == 8 and active == 0
+
+
 def test_prefetched_directory_timeout_uses_the_same_resume_contract(store, tmp_path):
     add_wide_directories(store)
     failed = PREFIX + "wide-0/leaf-2/"
