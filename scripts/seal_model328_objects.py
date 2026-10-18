@@ -216,6 +216,11 @@ def seal_objects(objects_factory, publisher, root, work, initial, *, expected_id
     if publisher.read_json(root / "_IMPORT_VERIFIED", optional=True) is not None:
         raise ContractError("source factor bank contains a target import marker")
     marker = publisher.read_json(root / SOURCE_MARKER_NAME, optional=True)
+    def check_control(name):
+        client = objects_factory()
+        check_identity(client, client.head(prefix + name))
+    if marker is not None:
+        check_control(SOURCE_MARKER_NAME)
     if marker is None:
         hashes = hash_files(objects_factory, initial, work, "publication", progress=progress)
         manifest = dict(schema_version=SCHEMA_VERSION, **expected_identity,
@@ -228,6 +233,7 @@ def seal_objects(objects_factory, publisher, root, work, initial, *, expected_id
         local.write_bytes(_canonical_json(manifest))
         publish_file(local, root / MANIFEST_NAME, object_publication=publisher, prepare_parent=False)
     manifest, manifest_hash = publisher.read_json(root / MANIFEST_NAME, with_sha256=True)
+    check_control(MANIFEST_NAME)
     if any(manifest.get(key) != value for key, value in expected_identity.items()):
         raise ContractError("published object manifest belongs to another result identity")
     directories, expected = _manifest_inventory(manifest)
@@ -249,6 +255,7 @@ def seal_objects(objects_factory, publisher, root, work, initial, *, expected_id
         local = work / SOURCE_MARKER_NAME
         local.write_bytes(_canonical_json(marker))
         publish_file(local, root / SOURCE_MARKER_NAME, object_publication=publisher, prepare_parent=False)
+    check_control(SOURCE_MARKER_NAME)
     actual = publisher.read_json(root / SOURCE_MARKER_NAME)
     if actual != marker or publisher.readback_sha256(root / MANIFEST_NAME) != manifest_hash:
         raise ContractError("sealed object controls differ on independent readback")

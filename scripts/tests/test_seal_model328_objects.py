@@ -123,6 +123,25 @@ def test_existing_seal_is_verified_without_replacing_completion_marker(store, tm
     assert not [call for call in store.calls if call[0] == "upload"]
 
 
+@pytest.mark.parametrize("name", [contract.MANIFEST_NAME, contract.SOURCE_MARKER_NAME])
+def test_sealed_controls_must_retain_regular_object_type(store, tmp_path, name):
+    seal(store, tmp_path)
+    store.modes[PREFIX + name] = stat.S_IFLNK | 0o777
+    with pytest.raises(m.ContractError, match="owner, type"):
+        seal(store, tmp_path / "again")
+
+
+def test_published_completion_marker_owner_is_verified(store, tmp_path):
+    original = store.upload
+    def foreign_marker(source, target):
+        original(source, target)
+        if Path(target).name == contract.SOURCE_MARKER_NAME:
+            store.uids[PREFIX + contract.SOURCE_MARKER_NAME] = "1008"
+    store.upload = foreign_marker
+    with pytest.raises(m.ContractError, match="owner, type"):
+        seal(store, tmp_path)
+
+
 def test_changed_tree_never_publishes_success(store, tmp_path):
     tree = m.inventory(lambda: store, PREFIX, tmp_path / "initial", page_size=3)
     changed = deepcopy(tree)
