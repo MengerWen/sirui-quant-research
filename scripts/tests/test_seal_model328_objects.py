@@ -177,6 +177,44 @@ def test_missing_directory_marker_has_no_verifiable_directory_identity(store, tm
     assert PREFIX + contract.SOURCE_MARKER_NAME not in store.bodies
 
 
+def marker_supplement(store, tmp_path):
+    key = PREFIX + "nested/"
+    del store.bodies[key]
+    initial = m.inventory(lambda: store, PREFIX, tmp_path / "initial", page_size=4)
+    store.bodies[key] = b""
+    supplement = dict(schema="model328-directory-markers-v1", complete=True, prefix=PREFIX,
+                      inventory_sha256=m.inventory_sha256(initial), rows=[store.head(key)])
+    return initial, supplement
+
+
+def test_verified_marker_supplement_seals_the_same_files_and_directories(store, tmp_path):
+    initial, supplement = marker_supplement(store, tmp_path)
+    combined = m.merge_directory_markers(initial, PREFIX, supplement)
+    assert combined["files"] == initial["files"] and combined["directories"] == initial["directories"]
+    fresh = lambda: m.inventory(lambda: store, PREFIX, tmp_path / "fresh", page_size=4)
+    seal(store, tmp_path, initial=combined, fresh=fresh)
+    assert contract.verify(store.root)["status"] == "verified"
+
+
+@pytest.mark.parametrize("defect", ["payload", "file", "extra", "duplicate", "missing", "identity"])
+def test_marker_supplement_cannot_relax_the_original_inventory(store, tmp_path, defect):
+    initial, supplement = marker_supplement(store, tmp_path)
+    if defect == "payload":
+        supplement["rows"][0]["bytes"] = 1
+    elif defect == "file":
+        supplement["rows"][0]["key"] = PREFIX + "zero.bin"
+    elif defect == "extra":
+        supplement["rows"][0]["key"] = PREFIX + "unlisted/"
+    elif defect == "duplicate":
+        supplement["rows"].append(supplement["rows"][0])
+    elif defect == "missing":
+        supplement["rows"] = []
+    else:
+        supplement["inventory_sha256"] = "b" * 64
+    with pytest.raises(m.ContractError):
+        m.merge_directory_markers(initial, PREFIX, supplement)
+
+
 def test_target_import_marker_is_not_a_publishable_source(store, tmp_path):
     store.bodies[PREFIX + contract.TARGET_MARKER_NAME] = b"{}"
     with pytest.raises(m.ContractError, match="target import marker"):

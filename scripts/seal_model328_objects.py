@@ -139,6 +139,36 @@ def signatures(tree):
             for key, row in tree["objects"].items()}
 
 
+def inventory_sha256(tree):
+    return hashlib.sha256(_canonical_json(dict(directories=tree["directories"],
+                                               objects=signatures(tree)))).hexdigest()
+
+
+def merge_directory_markers(tree, prefix, supplement):
+    """合入目录权限补齐的原生列表凭证，原文件集合与身份保持不变。"""
+    if (supplement.get("schema") != "model328-directory-markers-v1"
+            or supplement.get("complete") is not True or supplement.get("prefix") != prefix
+            or supplement.get("inventory_sha256") != inventory_sha256(tree)):
+        raise ContractError("directory marker supplement belongs to another complete inventory")
+    allowed = {prefix, *(prefix + name + "/" for name in tree["directories"])} - set(tree["objects"])
+    rows = {}
+    for row in supplement.get("rows", []):
+        key = row.get("key")
+        if (key not in allowed or key in rows or type(row.get("bytes")) is not int or row["bytes"] != 0
+                or not isinstance(row.get("etag"), str) or not row["etag"]):
+            raise ContractError("directory marker supplement changes the file or directory contract")
+        try:
+            modified = datetime.fromisoformat(row["modified"].replace("Z", "+00:00"))
+            if modified.tzinfo is None:
+                raise ValueError("missing timezone")
+        except (KeyError, AttributeError, TypeError, ValueError) as error:
+            raise ContractError("directory marker lacks a valid native list timestamp") from error
+        rows[key] = row
+    if set(rows) != allowed:
+        raise ContractError("directory marker supplement does not cover exactly the missing markers")
+    return dict(tree, objects={**tree["objects"], **rows})
+
+
 def check_identity(objects, row, *, directory=False):
     identity = objects.head(row["key"])
     mode = int(identity.get("mode") or "0")
@@ -315,6 +345,9 @@ def main(argv=None):
     args.work_root.mkdir(parents=True, exist_ok=True)
     prefix = publisher.target(args.run_root).split("/", 2)[2] + "/"
     initial = load_inventory(prefix, args.inventory_root)
+    supplement = args.inventory_root / "directory-markers.json"
+    if supplement.exists():
+        initial = merge_directory_markers(initial, prefix, json.loads(supplement.read_text(encoding="utf-8")))
     required = {f"day_receipts/{day}/{source}/{name}.json"
                 for day in result["identity"]["canonical_dates"]
                 for source in ("old", "cancel_buy", "cancel_sell", "depth", "model328")
