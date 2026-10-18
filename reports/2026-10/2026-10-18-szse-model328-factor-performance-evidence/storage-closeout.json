@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "utc": "2026-10-18T13:34:21.252495+00:00",
+  "removed_files": 801,
+  "removed_logical_bytes": 6200739404,
+  "removed_tmpfs_allocated_bytes": 6202359808,
+  "all_targets_absent": true,
+  "retained_output_bytes": 115839513,
+  "guard_scope_and_timers_absent": true,
+  "canonical_results_readback_verified": true
+}

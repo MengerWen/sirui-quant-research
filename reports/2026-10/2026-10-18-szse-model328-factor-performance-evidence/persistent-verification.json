@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "report_native_sha256": "b97cdf3765068b924515ed11155b7b851fab0b2d3164d52d02cf4f614c207d13",
+  "report_bytes": 115448300,
+  "guard_exit_code": 0,
+  "retained_budget_bytes": 150000000,
+  "persistent_peak_budget_bytes": 200000000,
+  "full_result_verified": true
+}
