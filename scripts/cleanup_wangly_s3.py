@@ -349,8 +349,34 @@ def mc_inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_siz
     return summarize_inventory(state, out)
 
 
-def tree_inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_size=1000):
-    """在指定任务内逐层发现目录；每页和待查队列一并持久保存。"""
+def _queued_tree_page(objects, prefix, current, state, page_size, executor, prefetched):
+    object_key(current)
+    if not current.startswith(prefix) or not current.endswith("/"):
+        raise ValueError("逐层请求目录越出任务前缀")
+    token = state["next_token"]
+    if executor is None:
+        return objects.page(current, token=token, delimiter="/", limit=page_size)
+    # 只提前发出请求；页验证与状态提交仍按原目录队列依次进行。
+    request = prefetched.pop((current, token), None)
+    if request is None:
+        request = executor.submit(objects.page, current, token=token, delimiter="/", limit=page_size)
+    for candidate in state["pending"][1:]:
+        if len(prefetched) >= 3:
+            break
+        object_key(candidate)
+        if not candidate.startswith(prefix) or not candidate.endswith("/"):
+            raise ValueError("逐层预读目录越出任务前缀")
+        candidate_token = state["resumes"].get(candidate, {}).get("next_token")
+        identity = (candidate, candidate_token)
+        if identity not in prefetched:
+            prefetched[identity] = executor.submit(objects.page, candidate, token=candidate_token,
+                                                   delimiter="/", limit=page_size)
+    return request.result()
+
+
+def tree_inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_size=1000,
+                   page_executor=None):
+    """逐层保存目录与页；可借用调用方管理的共享线程池预读三个后续目录。"""
     task_prefix(prefix)
     if not 1 <= page_size <= 1000:
         raise ValueError("对象分页大小必须在 1 至 1000 内")
@@ -374,6 +400,7 @@ def tree_inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_s
     state["blocked"] = []
     started = time.monotonic()
     count = 0
+    prefetched = {}
     while state["pending"] and count < max_pages and time.monotonic() - started < seconds:
         current = state["pending"][0]
         if current in state["resumes"]:
@@ -384,7 +411,8 @@ def tree_inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_s
             if page_path.exists():
                 page = json.loads(page_path.read_text(encoding="utf-8"))
             else:
-                page = objects.page(current, token=state["next_token"], delimiter="/", limit=page_size)
+                page = _queued_tree_page(objects, prefix, current, state, page_size,
+                                         page_executor, prefetched)
                 page.update(prefix=current, request_token=state["next_token"], request_page_size=page_size)
                 write_json(page_path, page)
             if page["prefix"] != current or page["request_token"] != state["next_token"]:
@@ -440,6 +468,8 @@ def tree_inventory(objects, prefix, out, *, max_pages=1000, seconds=3600, page_s
             write_json(progress, state)
             emit("inventory_incomplete", prefix=prefix, current=current, error=str(error))
             break
+    for request in prefetched.values():
+        request.cancel()
     return summarize_inventory(state, out)
 
 

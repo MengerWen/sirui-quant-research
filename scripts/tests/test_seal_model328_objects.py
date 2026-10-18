@@ -1,10 +1,14 @@
 """原生对象封存与 v1 传输合同的一致性及失败边界。"""
 from copy import deepcopy
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 from pathlib import Path
 import stat
 import sys
+import threading
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -269,6 +273,99 @@ def test_nontransient_storage_errors_are_not_retried(store, tmp_path):
             raise StorageError(403, "AccessDenied")
     with pytest.raises(m.ContractError, match="outside its bounded timeout recovery"):
         m.collect_subtree(Denied, PREFIX + "nested/", tmp_path / "subtree", page_size=3)
+
+
+def add_wide_directories(store):
+    for group in range(4):
+        parent = PREFIX + f"wide-{group}/"
+        store.bodies[parent] = b""
+        for number in range(8):
+            leaf = parent + f"leaf-{number}/"
+            store.bodies[leaf] = b""
+            store.bodies[leaf + "value.bin"] = str(number).encode()
+
+
+def test_prefetched_inventory_equals_serial_tree_and_consumes_each_page_once(store, tmp_path):
+    add_wide_directories(store)
+    serial = tmp_path / "serial"
+    serial.mkdir()
+    top = store.page(PREFIX, delimiter="/", limit=32)
+    (serial / "root-page.json").write_text(json.dumps(top), encoding="utf-8")
+    for child in top["children"]:
+        tree_inventory(store, child, serial / child[len(PREFIX):-1], page_size=4)
+    expected = m.load_inventory(PREFIX, serial)
+    store.calls.clear()
+    actual = m.inventory(lambda: store, PREFIX, tmp_path / "parallel", page_size=4)
+    assert actual == expected
+    requests = Counter(call for call in store.calls if call[0] == "page")
+    assert max(requests.values()) == 1
+
+
+def test_all_subtrees_share_a_four_request_limit(store, tmp_path):
+    add_wide_directories(store)
+    original = store.page
+    lock = threading.Lock()
+    active = peak = 0
+    def page(*args, **kwargs):
+        nonlocal active, peak
+        with lock:
+            active += 1
+            peak = max(peak, active)
+        try:
+            time.sleep(.015)
+            return original(*args, **kwargs)
+        finally:
+            with lock:
+                active -= 1
+    store.page = page
+    result = m.inventory(lambda: store, PREFIX, tmp_path / "parallel", page_size=4)
+    assert len(result["files"]) == 34
+    assert peak == 4 and active == 0
+
+
+def test_prefetched_directory_timeout_uses_the_same_resume_contract(store, tmp_path):
+    add_wide_directories(store)
+    failed = PREFIX + "wide-0/leaf-2/"
+    store.fail_once.add(failed)
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        result = m.collect_subtree(lambda: store, PREFIX + "wide-0/", tmp_path / "subtree",
+                                   page_size=4, page_executor=executor)
+    assert result["complete"]
+    assert result["request_failures"][failed] == 1
+    assert store.calls.count(("page", failed, None)) == 2
+
+
+def test_prefetch_rejects_escaped_pending_directories_before_request(store, tmp_path):
+    prefix = PREFIX + "nested/"
+    outside = "outputs/sirui/published/another-task/"
+    folder = tmp_path / "subtree"
+    folder.mkdir()
+    state = dict(prefix=prefix, traversal="delimiter", pages=0, objects=0, logical_bytes=0,
+                 pending=[prefix, outside], discovered=[prefix], next_token=None, last_key=None,
+                 directories_complete=0, complete=False)
+    (folder / "progress.json").write_text(json.dumps(state), encoding="utf-8")
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        result = tree_inventory(store, prefix, folder, page_size=4, page_executor=executor)
+    assert not result["complete"]
+    assert "越出任务前缀" in result["error"]
+    assert not any(call[:2] == ("page", outside) for call in store.calls)
+
+
+def test_prefetched_inventory_resumes_an_interrupted_page_budget(store, tmp_path):
+    add_wide_directories(store)
+    prefix = PREFIX + "wide-0/"
+    folder = tmp_path / "subtree"
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        first = tree_inventory(store, prefix, folder, page_size=4, max_pages=4, page_executor=executor)
+    assert not first["complete"]
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        result = m.collect_subtree(lambda: store, prefix, folder, page_size=4, page_executor=executor)
+    assert result["complete"]
+    rows = []
+    for index in range(1, result["pages"] + 1):
+        rows.extend(json.loads((folder / f"page-{index:05d}.json").read_text(encoding="utf-8"))["rows"])
+    assert len(rows) == len({row["key"] for row in rows})
+    assert {row["key"] for row in rows} == {key for key in store.bodies if key.startswith(prefix)}
 
 
 @pytest.mark.parametrize("defect", ["duplicate", "escape", "parent", "payload_marker"])
