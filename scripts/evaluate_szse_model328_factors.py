@@ -267,6 +267,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=False)
     args.scratch.mkdir(parents=True, exist_ok=False)
     (args.scratch / 'days').mkdir()
+    progress_path = args.scratch / 'progress.json'
     manifest = load_feature_manifest(ROOT / '因子/algobench/configs/szse_model328_feature_manifest_v1.json')
     bank = Path(config['factor_bank'])
     acceptance = (bank / 'final_acceptance.json').read_bytes()
@@ -296,7 +297,7 @@ def main():
     with ProcessPoolExecutor(args.workers, mp_context=context) as pool:
         for future in as_completed([pool.submit(day_worker, i) for i in range(len(entries))]):
             alignment.append(future.result())
-            write_json(args.output / 'progress.json', dict(phase='daily', completed=len(alignment), total=len(entries), elapsed_seconds=time.monotonic()-started))
+            write_json(progress_path, dict(phase='daily', completed=len(alignment), total=len(entries), elapsed_seconds=time.monotonic()-started))
             if len(alignment) % 20 == 0 or len(alignment) == len(entries):
                 print('DAYS', len(alignment), len(entries), round(time.monotonic()-started, 2), flush=True)
     alignment.sort(key=lambda r: r['date'])
@@ -322,7 +323,7 @@ def main():
         pending = {pool.submit(factor_worker, j): j for j in range(328)}
         for n, future in enumerate(as_completed(pending), 1):
             factors[pending[future]] = future.result()
-            write_json(args.output / 'progress.json', dict(phase='summaries', completed=n, total=328, elapsed_seconds=time.monotonic()-started))
+            write_json(progress_path, dict(phase='summaries', completed=n, total=328, elapsed_seconds=time.monotonic()-started))
             if n % 24 == 0: print('FACTORS', n, 328, round(time.monotonic()-started, 2), flush=True)
     summary_seconds = time.monotonic()-summary_started
     report = dict(dates=dates, periods=[dict(id=p, start=a, end=b) for p,a,b in plist],
@@ -341,7 +342,8 @@ def main():
         script_sha256=digest(Path(__file__).read_bytes()), workers=args.workers,
         daily_seconds=daily_seconds, summary_seconds=summary_seconds, elapsed_seconds=time.monotonic()-started)
     write_json(args.output / 'evaluation-result.json', proof)
-    write_json(args.output / 'progress.json', dict(phase='complete', completed=328, total=328, elapsed_seconds=proof['elapsed_seconds']))
+    write_json(progress_path, dict(phase='complete', completed=328, total=328, elapsed_seconds=proof['elapsed_seconds']))
+    (args.output / 'progress.json').write_bytes(progress_path.read_bytes())
     print('COMPLETE', json.dumps(proof), flush=True)
 
 
