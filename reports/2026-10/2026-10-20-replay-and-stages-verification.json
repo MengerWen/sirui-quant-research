@@ -1,0 +1,990 @@
+{
+  "created_at": "2026-10-19T16:24:06.888532+00:00",
+  "baseline_sha": "7a2c3bb90049d6c1e375318ff26045640aa294bb",
+  "tested_code_sha": "1dc329b35bfc7604cbbbf98b4fbf27f2b0162bde",
+  "baseline_matrix_code_sha": "cdfc75f878e70f09155bb7c815895300cb2f25d9",
+  "baseline_matrix_reuse": "The intervening commits modify only architecture documentation and reports; all production and test sources are identical.",
+  "commits": [
+    {
+      "before": "7a2c3bb90049d6c1e375318ff26045640aa294bb",
+      "sha": "a509759a7ea2ce9cfc83c57f10fa12897ad64653",
+      "title": "将原生回放核心集中到 snapshot 并解除研究包反向依赖",
+      "body": "snapshot.replay 维护原生回放状态机、可见委托分类和回放合同；研究适配逻辑留在 algobench，历史导入及 pickle 名称保持兼容。快照指纹覆盖实际执行的核心实现及语义依赖。\n\n106 项回放、快照、默认入口、加速核对和兼容合同测试通过。独立进程禁止导入 algobench 时仍可构建原生快照。未同步服务器，未运行真实数据计算。",
+      "files": [
+        "PLAN/2026-10-19-replay-and-execution-stages.md",
+        "lv2_snapshot_workspace/src/snapshot/replay/__init__.py",
+        "lv2_snapshot_workspace/src/snapshot/replay/options.py",
+        "lv2_snapshot_workspace/src/snapshot/replay/szse.py",
+        "lv2_snapshot_workspace/src/snapshot/replay/visible.py",
+        "lv2_snapshot_workspace/src/snapshot/snapshot.py",
+        "因子/algobench/src/algobench/replay_options.py",
+        "因子/algobench/src/algobench/szse_replay.py",
+        "因子/algobench/src/algobench/visible_order_flow.py",
+        "因子/algobench/src/algobench/audits/visible_factors.py",
+        "scripts/tests/test_replay_package_compatibility.py"
+      ]
+    },
+    {
+      "before": "a509759a7ea2ce9cfc83c57f10fa12897ad64653",
+      "sha": "d1e753812eddd417fb95d458442b3f30f4e431ab",
+      "title": "将共享产物构建和单股执行拆成独立生命周期阶段",
+      "body": "保留公共入口及内核绑定，将惰性构建、精确证据、打分、归约和结果封装组织为一次调用内的执行阶段。提前返回分支向调用方原样传播，结束及异常时解除阶段状态与闭包的相互引用。\n\n逐语句还原的 AST 与起点一致；四组局部回归 100 通过、29 个既有失败、2 跳过，新增失败节点为零。新增 4 项公开构建、观察器异常和禁用 GC 时状态释放测试通过。服务器和真实数据未运行。",
+      "files": [
+        "因子/algobench/src/algobench/formal_engine.py",
+        "scripts/tests/test_formal_execution_stages.py"
+      ]
+    },
+    {
+      "before": "d1e753812eddd417fb95d458442b3f30f4e431ab",
+      "sha": "aad338c2a84fab3bfa499470ee18d9b0b3bfb98d",
+      "title": "将正式面板与多窗口编排拆成准备调度和发布阶段",
+      "body": "单窗口和多窗口入口仅启动一次调用内的执行流程，分开参数与引擎准备、日期及股票池核对、共享调度、逐股归约、逐日签收和完整运行提交。保留消费者顺序、恢复检查、错误分支和发布时机。\n\n四组面板和 CLI 局部回归 86 通过、5 个既有失败，失败节点与起点一致。新增单窗口和多窗口状态释放测试 2 项通过；逐语句还原的 AST 与起点一致。服务器未同步，未启动业务计算。",
+      "files": [
+        "因子/algobench/src/algobench/formal/panel.py",
+        "因子/algobench/tests/test_formal_panel_runner.py"
+      ]
+    },
+    {
+      "before": "aad338c2a84fab3bfa499470ee18d9b0b3bfb98d",
+      "sha": "1dc329b35bfc7604cbbbf98b4fbf27f2b0162bde",
+      "title": "说明原生回放单向依赖和正式执行阶段合同",
+      "body": "记录 snapshot.replay 与研究适配职责、每次调用的执行阶段、状态释放以及源码身份和续跑约束。存储、分发和服务器运行方式沿用现行规范。文档路径与实际代码核对完成。",
+      "files": [
+        "docs/project-architecture.md",
+        "decisions/2026-10-19-replay-core-and-execution-stages.md"
+      ]
+    }
+  ],
+  "full_matrix": {
+    "algobench": {
+      "baseline": {
+        "passed": 4660,
+        "failure": 231,
+        "skipped": 50
+      },
+      "target": {
+        "passed": 4662,
+        "failure": 231,
+        "skipped": 50
+      }
+    },
+    "scripts": {
+      "baseline": {
+        "passed": 461,
+        "skipped": 20,
+        "failure": 1
+      },
+      "target": {
+        "passed": 475,
+        "skipped": 20,
+        "failure": 1
+      }
+    },
+    "snapshot": {
+      "baseline": {
+        "passed": 201,
+        "skipped": 1,
+        "failure": 1
+      },
+      "target": {
+        "passed": 201,
+        "skipped": 1,
+        "failure": 1
+      }
+    }
+  },
+  "totals": {
+    "baseline": {
+      "passed": 5322,
+      "failure": 233,
+      "error": 0,
+      "skipped": 71
+    },
+    "target": {
+      "passed": 5338,
+      "failure": 233,
+      "error": 0,
+      "skipped": 71
+    }
+  },
+  "added_tests": {
+    "algobench::tests.test_formal_panel_runner::test_completed_run_releases_phase_state_before_cyclic_gc[single]": {
+      "status": "passed"
+    },
+    "algobench::tests.test_formal_panel_runner::test_completed_run_releases_phase_state_before_cyclic_gc[windows]": {
+      "status": "passed"
+    },
+    "scripts::scripts.tests.test_formal_execution_stages::test_completed_build_releases_execution_state_without_waiting_for_gc[False]": {
+      "status": "passed"
+    },
+    "scripts::scripts.tests.test_formal_execution_stages::test_completed_build_releases_execution_state_without_waiting_for_gc[True]": {
+      "status": "passed"
+    },
+    "scripts::scripts.tests.test_formal_execution_stages::test_observer_exception_is_propagated_once": {
+      "status": "passed"
+    },
+    "scripts::scripts.tests.test_formal_execution_stages::test_sequential_builds_keep_source_identity_and_artifacts_separate": {
+      "status": "passed"
+    },
+    "scripts::scripts.tests.test_replay_package_compatibility::test_historical_pickle_names_resolve_to_the_public_replay_types[algobench.szse_replay-snapshot.replay.szse-ReplayPlan]": {
+      "status": "passed"
+    },
+    "scripts::scripts.tests.test_replay_package_compatibility::test_historical_pickle_names_resolve_to_the_public_replay_types[algobench.szse_replay-snapshot.replay.szse-SZSEReplayBook]": {
+      "status": "passed"
+    },
+    "scripts::scripts.tests.test_replay_package_compatibility::test_historical_pickle_names_resolve_to_the_public_replay_types[algobench.szse_replay-snapshot.replay.szse-ChannelClosureEvidence]": {
+      "status": "passed"
+    },
+    "scripts::scripts.tests.test_replay_package_compatibility::test_historical_pickle_names_resolve_to_the_public_replay_types[algobench.replay_options-snapshot.replay.options-ReplayOptions]": {
+      "status": "passed"
+    },
+    "scripts::scripts.tests.test_replay_package_compatibility::test_historical_pickle_names_resolve_to_the_public_replay_types[algobench.visible_order_flow-snapshot.replay.visible-VisibleTables]": {
+      "status": "passed"
+    },
+    "scripts::scripts.tests.test_replay_package_compatibility::test_snapshot_replays_with_no_research_package_available": {
+      "status": "passed"
+    },
+    "scripts::scripts.tests.test_replay_package_compatibility::test_snapshot_identity_covers_the_executed_replay_sources[replay/options.py]": {
+      "status": "passed"
+    },
+    "scripts::scripts.tests.test_replay_package_compatibility::test_snapshot_identity_covers_the_executed_replay_sources[replay/szse.py]": {
+      "status": "passed"
+    },
+    "scripts::scripts.tests.test_replay_package_compatibility::test_snapshot_identity_covers_the_executed_replay_sources[replay/visible.py]": {
+      "status": "passed"
+    },
+    "scripts::scripts.tests.test_replay_package_compatibility::test_snapshot_identity_covers_the_executed_replay_sources[order_semantics.py]": {
+      "status": "passed"
+    }
+  },
+  "removed_tests": {},
+  "baseline_failed_nodes": [
+    "algobench::tests.test_attention_parallel::test_multi_worker_shards_are_byte_identical_to_single_worker",
+    "algobench::tests.test_build_labels_d1_1030::test_cli_defaults_and_forwards_fixed_scheduler_settings",
+    "algobench::tests.test_c33_runner::test_invalid_quantity_is_reported_without_integer_rounding",
+    "algobench::tests.test_cancel_lag_distribution::test_consumer_handles_szse_and_sse_identity_and_trade_missing_refs",
+    "algobench::tests.test_cancel_phase_panel::test_unproven_ledgers_use_shared_replay[missing]",
+    "algobench::tests.test_cancel_phase_panel::test_unproven_ledgers_use_shared_replay[quantity]",
+    "algobench::tests.test_cancel_phase_panel::test_unproven_ledgers_use_shared_replay[zero]",
+    "algobench::tests.test_cancel_phase_prescreen_optimization::test_arrow_dictionary_order_and_null_types_keep_causal_semantics",
+    "algobench::tests.test_collection_startup_equivalence::test_prepared_replay_accepts_strides_and_readonly_without_recompilation",
+    "algobench::tests.test_depth_match_event_contract::test_factor_cutoff_invariance_includes_denominator_and_unknown_counts",
+    "algobench::tests.test_depth_match_event_contract::test_market_type_does_not_invent_second_level_reach",
+    "algobench::tests.test_depth_match_event_contract::test_order_keys_duplicates_and_conservation",
+    "algobench::tests.test_depth_match_event_contract::test_strict_lag_boundary_and_unknown_type",
+    "algobench::tests.test_event_prestate::test_cancel_and_trade_prestate_are_sampled_before_the_current_reduction",
+    "algobench::tests.test_event_prestate::test_compiled_event_prestate_accepts_preinterval_order_references",
+    "algobench::tests.test_event_prestate::test_compiled_event_prestate_is_frame_exact",
+    "algobench::tests.test_event_prestate::test_event_prestate_schema_is_evidence_only_and_pre_only",
+    "algobench::tests.test_event_prestate::test_m_and_u_amount_references_use_action_before_bbo",
+    "algobench::tests.test_event_prestate::test_missing_special_order_reference_only_excludes_amount",
+    "algobench::tests.test_event_prestate::test_native_prestate_hashes_match_independent_rows_and_keep_snapshot_ownership[False]",
+    "algobench::tests.test_event_prestate::test_native_prestate_hashes_match_independent_rows_and_keep_snapshot_ownership[True]",
+    "algobench::tests.test_event_prestate::test_order_prestate_excludes_the_current_order_and_restores_context_book",
+    "algobench::tests.test_event_prestate::test_pair_candidate_prestate_projection_is_exact",
+    "algobench::tests.test_event_prestate::test_qty_ahead_price_time_fifo_is_updated_before_every_action",
+    "algobench::tests.test_event_prestate::test_recent_trade_state_updates_only_after_the_trade",
+    "algobench::tests.test_event_prestate::test_single_trade_leg_projection_is_exact",
+    "algobench::tests.test_execution_geometry_prescreen::test_event_replay_matches_lifecycle_geometry_exactly",
+    "algobench::tests.test_execution_geometry_prescreen::test_fused_replay_matches_standalone_compiled_geometry_exactly",
+    "algobench::tests.test_formal_calibration_scratch::test_stage_a_fragment_roundtrip_hashes_schema_and_marginals",
+    "algobench::tests.test_formal_calibration_scratch::test_stage_b_uses_global_cdfs_and_only_derived_code_scans",
+    "algobench::tests.test_formal_e2e_2x2::test_dense_stock_day_sufficient_stream_is_fully_non_materialized",
+    "algobench::tests.test_formal_e2e_2x2::test_explicit_open1h_matches_the_frozen_implicit_default",
+    "algobench::tests.test_formal_e2e_2x2::test_open3m_factor_and_intraday_target_obey_independent_boundaries",
+    "algobench::tests.test_formal_e2e_2x2::test_two_stock_two_day_offline_formal_assembly",
+    "algobench::tests.test_formal_engine::test_daily_shard_contains_all_stocks_hashes_and_telemetry",
+    "algobench::tests.test_formal_engine::test_daily_shard_with_formal_pending_catalog_writes_skip_telemetry",
+    "algobench::tests.test_formal_engine::test_direct_pair_preparation_preserves_exact_candidates",
+    "algobench::tests.test_formal_engine::test_direct_pair_preparation_preserves_structural_supports[1-False]",
+    "algobench::tests.test_formal_engine::test_direct_pair_preparation_preserves_structural_supports[1-True]",
+    "algobench::tests.test_formal_engine::test_direct_pair_preparation_supports_structural_reducer",
+    "algobench::tests.test_formal_engine::test_engine_rejects_nonprior_historical_baseline_versions[2024-01-02]",
+    "algobench::tests.test_formal_engine::test_engine_rejects_nonprior_historical_baseline_versions[2024-01-03]",
+    "algobench::tests.test_formal_engine::test_factor_phase_progress_updates_heartbeat_state_without_sync_appends",
+    "algobench::tests.test_formal_engine::test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns",
+    "algobench::tests.test_formal_engine::test_open3m_shared_artifacts_ignore_events_at_or_after_0933",
+    "algobench::tests.test_formal_engine::test_pair_lifecycle_projection_preserves_exact_candidates",
+    "algobench::tests.test_formal_engine::test_pair_scoring_store_shadow_and_stream_are_output_equivalent",
+    "algobench::tests.test_formal_engine::test_pair_scoring_stream_does_not_reopen_candidate_parquet",
+    "algobench::tests.test_formal_engine::test_pending_and_blocked_specs_are_not_scored_and_are_telemetried",
+    "algobench::tests.test_formal_engine::test_prepared_pair_lifecycle_preserves_exact_candidates",
+    "algobench::tests.test_formal_engine::test_q2_train_builds_only_activity_while_response_scorers_keep_impacts",
+    "algobench::tests.test_formal_engine::test_score_impact_dependency_builds_impacts_without_pairs",
+    "algobench::tests.test_formal_engine::test_score_pair_dependency_builds_pairs_without_impacts",
+    "algobench::tests.test_formal_engine::test_shared_artifacts_build_lifecycle_and_prestate_once",
+    "algobench::tests.test_formal_engine::test_shared_row_identities_match_each_independent_artifact[False-False]",
+    "algobench::tests.test_formal_engine::test_shared_row_identities_match_each_independent_artifact[False-True]",
+    "algobench::tests.test_formal_engine::test_shared_row_identities_match_each_independent_artifact[True-False]",
+    "algobench::tests.test_formal_engine::test_shared_row_identities_match_each_independent_artifact[True-True]",
+    "algobench::tests.test_formal_engine::test_stock_day_shared_phase_telemetry_is_attributable",
+    "algobench::tests.test_formal_engine::test_stock_day_without_evidence_orders_keeps_the_daily_row",
+    "algobench::tests.test_formal_engine::test_sufficient_stream_never_constructs_parquet_sink",
+    "algobench::tests.test_formal_engine::test_train_pending_builds_observations_and_persisted_artifacts_not_aggregation",
+    "algobench::tests.test_formal_engine::test_vendor_trade_side_never_changes_score_v1_outputs",
+    "algobench::tests.test_formal_feature_scope::test_actual_engine_retained_values_and_order_audits_equal_reference",
+    "algobench::tests.test_formal_label_pipeline::test_doris_source_explicitly_uses_four_unique_daily_plans",
+    "algobench::tests.test_formal_label_pipeline::test_rqdata_source_builds_one_daily_plan_and_resumes_by_fingerprint",
+    "algobench::tests.test_formal_lifecycle::test_formal_aggressor_is_undetermined_on_missing_refs_or_conflict",
+    "algobench::tests.test_formal_lifecycle::test_formal_lifecycle_emits_only_evidence_orders_and_required_schema",
+    "algobench::tests.test_formal_lifecycle::test_formal_lifecycle_writer_uses_new_window_directory",
+    "algobench::tests.test_formal_lifecycle::test_live_order_stops_at_1030_and_never_consumes_future_forbidden",
+    "algobench::tests.test_formal_lifecycle::test_over_reduction_and_duplicate_terminal_are_never_clipped_or_observable",
+    "algobench::tests.test_formal_lifecycle::test_pair_lifecycle_preserves_every_pair_consumed_value",
+    "algobench::tests.test_formal_lifecycle::test_partial_fill_then_cancel_has_ordered_children_and_true_terminal_event",
+    "algobench::tests.test_formal_lifecycle::test_phase_projection_preserves_full_ledger_quality_and_anomalies",
+    "algobench::tests.test_formal_lifecycle::test_repeated_partial_cancels_use_the_current_remaining",
+    "algobench::tests.test_formal_lifecycle::test_vendor_aggressor_cross_validation_emits_all_five_states",
+    "algobench::tests.test_formal_lifecycle_accel::test_clean_native_ledger_matches_complete_scalar_ledger_and_all_child_identities[0]",
+    "algobench::tests.test_formal_lifecycle_accel::test_clean_native_ledger_matches_complete_scalar_ledger_and_all_child_identities[1]",
+    "algobench::tests.test_formal_lifecycle_accel::test_clean_native_ledger_matches_complete_scalar_ledger_and_all_child_identities[2]",
+    "algobench::tests.test_formal_lifecycle_accel::test_clean_native_ledger_matches_complete_scalar_ledger_and_all_child_identities[3]",
+    "algobench::tests.test_formal_lifecycle_accel::test_clean_native_ledger_matches_complete_scalar_ledger_and_all_child_identities[4]",
+    "algobench::tests.test_formal_lifecycle_accel::test_clean_native_ledger_matches_complete_scalar_ledger_and_all_child_identities[5]",
+    "algobench::tests.test_formal_lifecycle_accel::test_clean_native_ledger_matches_complete_scalar_ledger_and_all_child_identities[6]",
+    "algobench::tests.test_formal_lifecycle_accel::test_clean_native_ledger_matches_complete_scalar_ledger_and_all_child_identities[7]",
+    "algobench::tests.test_formal_lifecycle_accel::test_explicit_prestate_overrides_and_anomalous_reference_case_remain_exact",
+    "algobench::tests.test_formal_lifecycle_accel::test_native_ledger_preserves_sparse_metadata_and_empty_child_columns[missing_prestate]",
+    "algobench::tests.test_formal_lifecycle_accel::test_native_ledger_preserves_sparse_metadata_and_empty_child_columns[nanoseconds]",
+    "algobench::tests.test_formal_lifecycle_accel::test_native_ledger_preserves_sparse_metadata_and_empty_child_columns[only_orders]",
+    "algobench::tests.test_formal_lifecycle_accel::test_native_ledger_preserves_sparse_metadata_and_empty_child_columns[unavailable_book]",
+    "algobench::tests.test_formal_lifecycle_accel::test_native_ledger_preserves_sparse_metadata_and_empty_child_columns[unknown_side]",
+    "algobench::tests.test_formal_lifecycle_accel::test_optional_compiler_uses_the_scalar_ledger",
+    "algobench::tests.test_formal_lifecycle_accel::test_unproven_ledger_uses_scalar_replay_with_exact_anomalies[duplicate_order]",
+    "algobench::tests.test_formal_lifecycle_accel::test_unproven_ledger_uses_scalar_replay_with_exact_anomalies[large_integer]",
+    "algobench::tests.test_formal_lifecycle_accel::test_unproven_ledger_uses_scalar_replay_with_exact_anomalies[missing_ref]",
+    "algobench::tests.test_formal_lifecycle_accel::test_unproven_ledger_uses_scalar_replay_with_exact_anomalies[negative_qty]",
+    "algobench::tests.test_formal_lifecycle_accel::test_unproven_ledger_uses_scalar_replay_with_exact_anomalies[over_reduction]",
+    "algobench::tests.test_formal_lifecycle_accel::test_unproven_ledger_uses_scalar_replay_with_exact_anomalies[vendor_mismatch]",
+    "algobench::tests.test_formal_lifecycle_identity::test_bounded_encoder_preserves_generic_identity_when_cell_exceeds_buffer",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[complete-0]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[complete-1]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[complete-2]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[complete-3]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[complete-4]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[complete-5]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[complete-6]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[complete-7]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[large_ids-0]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[large_ids-1]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[large_ids-2]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[large_ids-3]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[large_ids-4]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[large_ids-5]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[large_ids-6]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[large_ids-7]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[missing_book-0]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[missing_book-1]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[missing_book-2]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[missing_book-3]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[missing_book-4]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[missing_book-5]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[missing_book-6]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[missing_book-7]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[nanoseconds-0]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[nanoseconds-1]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[nanoseconds-2]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[nanoseconds-3]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[nanoseconds-4]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[nanoseconds-5]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[nanoseconds-6]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[nanoseconds-7]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[only_orders-0]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[only_orders-1]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[only_orders-2]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[only_orders-3]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[only_orders-4]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[only_orders-5]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[only_orders-6]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[only_orders-7]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[vendor-0]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[vendor-1]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[vendor-2]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[vendor-3]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[vendor-4]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[vendor-5]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[vendor-6]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[vendor-7]",
+    "algobench::tests.test_formal_lifecycle_identity::test_shared_replay_binds_hashes_to_the_returned_ledger[fused]",
+    "algobench::tests.test_formal_lifecycle_identity::test_shared_replay_binds_hashes_to_the_returned_ledger[legacy]",
+    "algobench::tests.test_formal_lifecycle_identity::test_shared_replay_binds_hashes_to_the_returned_ledger[shadow]",
+    "algobench::tests.test_formal_object_publication::test_object_upload_passes_closed_file_and_account_attributes[0]",
+    "algobench::tests.test_formal_object_publication::test_object_upload_passes_closed_file_and_account_attributes[1]",
+    "algobench::tests.test_formal_proxy_panel::test_proxy_engine_emits_520_columns_once_and_writes_64_column_blocks",
+    "algobench::tests.test_formal_raw_bank_diagnostics::test_completed_order_audit_uses_authoritative_object_binding",
+    "algobench::tests.test_formal_raw_bank_startup::test_preloaded_core_preserves_business_gc_and_full_bank",
+    "algobench::tests.test_formal_response_capture::test_complete_raw_bank_preserves_captured_artifacts_with_compact_responses",
+    "algobench::tests.test_formal_runtime_v2::test_constant_kernel_table_replay_equals_v1_entire_registered_bank",
+    "algobench::tests.test_formal_structural_binding::test_full_raw_bank_runs_with_frozen_structural_binding",
+    "algobench::tests.test_formal_structural_calibration::test_f40_canonical_event_projection_matches_full_lifecycle",
+    "algobench::tests.test_formal_study::test_completion_requires_both_frozen_evaluation_manifests",
+    "algobench::tests.test_formal_study::test_expected_dates_are_bounded_by_the_evaluation_period",
+    "algobench::tests.test_formal_study::test_open5m_history_contract_stops_before_2026_july",
+    "algobench::tests.test_formal_study::test_q2_intraday_scope_is_dynamic_and_has_one_binding",
+    "algobench::tests.test_formal_study::test_q2_study_contract_is_fully_frozen",
+    "algobench::tests.test_formal_study_config::test_v4_study_registers_fixed_policy_without_a_price_gate",
+    "algobench::tests.test_formal_study_control::test_complete_rejects_incomplete_notebook_manifest",
+    "algobench::tests.test_formal_study_control::test_failed_result_has_the_formal_audit_shape",
+    "algobench::tests.test_formal_study_control::test_prepare_and_complete_require_every_terminal_artifact",
+    "algobench::tests.test_formal_study_control::test_runtime_bundle_historical_calibration_uses_declared_source_manifests",
+    "algobench::tests.test_formal_worker_memory::test_worker_reclaims_after_stock_arrays_leave_scope[False]",
+    "algobench::tests.test_formal_worker_memory::test_worker_reclaims_after_stock_arrays_leave_scope[True]",
+    "algobench::tests.test_grouped_calibration_precheck_resume::test_execution_checkout_accepts_the_paged_calibration_against_the_accepted_revision",
+    "algobench::tests.test_intraday_continuation_contract::test_intraday_active_response_inventory_is_dynamic_and_baseline_free",
+    "algobench::tests.test_intraday_continuation_contract::test_v2_feasibility_binding_is_intraday_only_and_loadable",
+    "algobench::tests.test_intraday_interval_extension::test_fixed_history_contract_keeps_one_interval_and_excludes_calibration",
+    "algobench::tests.test_intraday_interval_extension::test_interval_contract_binds_only_dates_and_frozen_artifacts",
+    "algobench::tests.test_intraday_interval_extension::test_interval_contract_binds_panel_readiness_evidence",
+    "algobench::tests.test_intraday_interval_extension::test_interval_contract_fails_closed_when_completeness_changes",
+    "algobench::tests.test_intraday_interval_extension::test_interval_runtime_handoff_uses_fresh_reference_and_inherited_runtime",
+    "algobench::tests.test_intraday_interval_extension::test_open5m_interval_identity_is_config_driven_and_rejects_july",
+    "algobench::tests.test_intraday_ml_compute_reuse::test_development_dataset_releases_reloadable_worker_dispatch_caches",
+    "algobench::tests.test_intraday_ml_gpu_execution::test_existing_scheduler_admits_cpu_ae_and_reduces_in_inventory_order",
+    "algobench::tests.test_intraday_ml_open5m_330_evaluation::test_per_round_metrics_cover_every_round",
+    "algobench::tests.test_intraday_ml_open5m_330_evaluation::test_round_scores_accumulate_without_refitting",
+    "algobench::tests.test_intraday_ml_open5m_330_evaluation::test_round_timer_separates_training_from_evaluation",
+    "algobench::tests.test_intraday_ml_open5m_330_ranking::test_cache_key_separates_max_bin_and_lightgbm_version",
+    "algobench::tests.test_intraday_ml_open5m_330_ranking::test_early_stopping_cannot_be_configured_under_this_contract",
+    "algobench::tests.test_intraday_ml_open5m_330_ranking::test_effective_parameters_catch_a_substituted_identity",
+    "algobench::tests.test_intraday_ml_open5m_330_ranking::test_fit_fails_when_the_round_ceiling_is_not_reached",
+    "algobench::tests.test_intraday_ml_open5m_330_ranking::test_installed_lightgbm_satisfies_the_contract",
+    "algobench::tests.test_intraday_ml_open5m_330_ranking::test_ranking_fit_reports_the_contract_parameters",
+    "algobench::tests.test_intraday_ml_open5m_330_ranking::test_regression_fit_reports_the_contract_parameters",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_development_covers_every_candidate_and_fold",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_every_candidate_gets_exactly_one_selected_iteration",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_final_validation_passes_on_a_complete_run",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_monthly_refit_history_stops_before_the_month",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_resuming_reuses_only_identity_matching_work",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_review_ranks_each_metric_and_names_no_winner",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_study_runs_every_stage_without_stopping",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_test_refits_every_candidate_every_month",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_test_refuses_to_start_without_a_validated_selection",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_validator_fails_an_incomplete_run",
+    "algobench::tests.test_intraday_ml_orchestration::test_launcher_applies_hash_bound_downward_memory_capacity",
+    "algobench::tests.test_intraday_ml_orchestration::test_nonlinear_launcher_mounts_hash_bound_native_adaboost_library",
+    "algobench::tests.test_intraday_ml_orchestration::test_sealed_artifact_reuses_streamed_hash_until_stat_identity_changes",
+    "algobench::tests.test_intraday_ml_performance_contract_v2::test_contract_package_binds_exact_component_hashes",
+    "algobench::tests.test_intraday_ml_rf_screening_contract::test_development_runs_100_tree_screen_then_unchanged_500_tree_pipeline",
+    "algobench::tests.test_intraday_panel_recovery::test_label_resume_contract_binds_363_legacy_dates_to_current_patch",
+    "algobench::tests.test_intraday_panel_recovery::test_label_resume_guard_accepts_only_manifest_bound_legacy_fingerprint",
+    "algobench::tests.test_litepanel::test_lite_stock_day_from_synthetic_events",
+    "algobench::tests.test_litepanel::test_litepanel_records_errors_without_stopping_batch",
+    "algobench::tests.test_open5m_kernel_calibration_history::test_explicit_no_data_stock_days_are_committed_with_empty_identity",
+    "algobench::tests.test_open5m_proxy_registry::test_count_proxy_study_binds_the_proxy_registry_and_fixed_gate",
+    "algobench::tests.test_prepare_intraday_response_acceptance_runtime::test_runtime_accepts_passed_fixed_policy_calibration_source",
+    "algobench::tests.test_prepare_intraday_response_acceptance_runtime::test_runtime_bundle_reads_committed_source_without_copying_day_buckets",
+    "algobench::tests.test_run_2026q2_logic_study::test_control_enumerates_only_complete_frozen_q2_window_shards",
+    "algobench::tests.test_run_2026q2_logic_study::test_q2_evaluation_streams_pairs_and_applies_current_record_inventory",
+    "algobench::tests.test_run_formal_panel::test_v2_calibration_uses_explicit_sweep_gate_and_never_builds_labels",
+    "algobench::tests.test_run_formal_panel::test_v2_evaluation_loads_gate_and_hash_only_from_frozen_bundle",
+    "algobench::tests.test_run_formal_panel::test_v2_frozen_calibration_replay_uses_evaluation_gate_without_labels",
+    "algobench::tests.test_run_formal_panel::test_v2_guarded_canary_allows_only_bounded_single_day_debug_override",
+    "algobench::tests.test_run_formal_panel::test_v3_calibration_enables_fail_closed_daily_quote_validation",
+    "algobench::tests.test_sse_formal_integration::test_adapted_marker_enables_accelerated_prestate_and_native_sse_keeps_fallback",
+    "algobench::tests.test_sse_formal_integration::test_adapted_replay_matches_szse_semantics_including_accelerated_paths[fused]",
+    "algobench::tests.test_sse_formal_integration::test_adapted_replay_matches_szse_semantics_including_accelerated_paths[legacy]",
+    "algobench::tests.test_sse_formal_integration::test_adapted_sse_reaches_full_raw_bank_with_exchange_scoped_synthetic_parameters",
+    "algobench::tests.test_sse_reconstruction::test_residual_beyond_executed_levels_identifies_limit_order",
+    "algobench::tests.test_validate_preregister::test_frozen_registry_has_expected_factor_and_column_inventory",
+    "algobench::tests.test_validate_preregister::test_v2_active_inventory_has_no_placebo_or_random_control",
+    "algobench::tests.test_validate_preregister::test_validator_accepts_documented_positional_v4_registry_path",
+    "algobench::tests.test_validate_preregister::test_validator_classifies_retired_producers_as_unsupported",
+    "algobench::tests.test_validate_preregister::test_validator_closes_execution_mappings_and_reference_provenance",
+    "scripts::scripts.tests.test_visible_factor_contract::test_source_engine_computes_only_the_selected_registered_projection",
+    "snapshot::tests.test_server_paths::test_server_env_declares_quotas_without_machine_probes"
+  ],
+  "target_failed_nodes": [
+    "algobench::tests.test_attention_parallel::test_multi_worker_shards_are_byte_identical_to_single_worker",
+    "algobench::tests.test_build_labels_d1_1030::test_cli_defaults_and_forwards_fixed_scheduler_settings",
+    "algobench::tests.test_c33_runner::test_invalid_quantity_is_reported_without_integer_rounding",
+    "algobench::tests.test_cancel_lag_distribution::test_consumer_handles_szse_and_sse_identity_and_trade_missing_refs",
+    "algobench::tests.test_cancel_phase_panel::test_unproven_ledgers_use_shared_replay[missing]",
+    "algobench::tests.test_cancel_phase_panel::test_unproven_ledgers_use_shared_replay[quantity]",
+    "algobench::tests.test_cancel_phase_panel::test_unproven_ledgers_use_shared_replay[zero]",
+    "algobench::tests.test_cancel_phase_prescreen_optimization::test_arrow_dictionary_order_and_null_types_keep_causal_semantics",
+    "algobench::tests.test_collection_startup_equivalence::test_prepared_replay_accepts_strides_and_readonly_without_recompilation",
+    "algobench::tests.test_depth_match_event_contract::test_factor_cutoff_invariance_includes_denominator_and_unknown_counts",
+    "algobench::tests.test_depth_match_event_contract::test_market_type_does_not_invent_second_level_reach",
+    "algobench::tests.test_depth_match_event_contract::test_order_keys_duplicates_and_conservation",
+    "algobench::tests.test_depth_match_event_contract::test_strict_lag_boundary_and_unknown_type",
+    "algobench::tests.test_event_prestate::test_cancel_and_trade_prestate_are_sampled_before_the_current_reduction",
+    "algobench::tests.test_event_prestate::test_compiled_event_prestate_accepts_preinterval_order_references",
+    "algobench::tests.test_event_prestate::test_compiled_event_prestate_is_frame_exact",
+    "algobench::tests.test_event_prestate::test_event_prestate_schema_is_evidence_only_and_pre_only",
+    "algobench::tests.test_event_prestate::test_m_and_u_amount_references_use_action_before_bbo",
+    "algobench::tests.test_event_prestate::test_missing_special_order_reference_only_excludes_amount",
+    "algobench::tests.test_event_prestate::test_native_prestate_hashes_match_independent_rows_and_keep_snapshot_ownership[False]",
+    "algobench::tests.test_event_prestate::test_native_prestate_hashes_match_independent_rows_and_keep_snapshot_ownership[True]",
+    "algobench::tests.test_event_prestate::test_order_prestate_excludes_the_current_order_and_restores_context_book",
+    "algobench::tests.test_event_prestate::test_pair_candidate_prestate_projection_is_exact",
+    "algobench::tests.test_event_prestate::test_qty_ahead_price_time_fifo_is_updated_before_every_action",
+    "algobench::tests.test_event_prestate::test_recent_trade_state_updates_only_after_the_trade",
+    "algobench::tests.test_event_prestate::test_single_trade_leg_projection_is_exact",
+    "algobench::tests.test_execution_geometry_prescreen::test_event_replay_matches_lifecycle_geometry_exactly",
+    "algobench::tests.test_execution_geometry_prescreen::test_fused_replay_matches_standalone_compiled_geometry_exactly",
+    "algobench::tests.test_formal_calibration_scratch::test_stage_a_fragment_roundtrip_hashes_schema_and_marginals",
+    "algobench::tests.test_formal_calibration_scratch::test_stage_b_uses_global_cdfs_and_only_derived_code_scans",
+    "algobench::tests.test_formal_e2e_2x2::test_dense_stock_day_sufficient_stream_is_fully_non_materialized",
+    "algobench::tests.test_formal_e2e_2x2::test_explicit_open1h_matches_the_frozen_implicit_default",
+    "algobench::tests.test_formal_e2e_2x2::test_open3m_factor_and_intraday_target_obey_independent_boundaries",
+    "algobench::tests.test_formal_e2e_2x2::test_two_stock_two_day_offline_formal_assembly",
+    "algobench::tests.test_formal_engine::test_daily_shard_contains_all_stocks_hashes_and_telemetry",
+    "algobench::tests.test_formal_engine::test_daily_shard_with_formal_pending_catalog_writes_skip_telemetry",
+    "algobench::tests.test_formal_engine::test_direct_pair_preparation_preserves_exact_candidates",
+    "algobench::tests.test_formal_engine::test_direct_pair_preparation_preserves_structural_supports[1-False]",
+    "algobench::tests.test_formal_engine::test_direct_pair_preparation_preserves_structural_supports[1-True]",
+    "algobench::tests.test_formal_engine::test_direct_pair_preparation_supports_structural_reducer",
+    "algobench::tests.test_formal_engine::test_engine_rejects_nonprior_historical_baseline_versions[2024-01-02]",
+    "algobench::tests.test_formal_engine::test_engine_rejects_nonprior_historical_baseline_versions[2024-01-03]",
+    "algobench::tests.test_formal_engine::test_factor_phase_progress_updates_heartbeat_state_without_sync_appends",
+    "algobench::tests.test_formal_engine::test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns",
+    "algobench::tests.test_formal_engine::test_open3m_shared_artifacts_ignore_events_at_or_after_0933",
+    "algobench::tests.test_formal_engine::test_pair_lifecycle_projection_preserves_exact_candidates",
+    "algobench::tests.test_formal_engine::test_pair_scoring_store_shadow_and_stream_are_output_equivalent",
+    "algobench::tests.test_formal_engine::test_pair_scoring_stream_does_not_reopen_candidate_parquet",
+    "algobench::tests.test_formal_engine::test_pending_and_blocked_specs_are_not_scored_and_are_telemetried",
+    "algobench::tests.test_formal_engine::test_prepared_pair_lifecycle_preserves_exact_candidates",
+    "algobench::tests.test_formal_engine::test_q2_train_builds_only_activity_while_response_scorers_keep_impacts",
+    "algobench::tests.test_formal_engine::test_score_impact_dependency_builds_impacts_without_pairs",
+    "algobench::tests.test_formal_engine::test_score_pair_dependency_builds_pairs_without_impacts",
+    "algobench::tests.test_formal_engine::test_shared_artifacts_build_lifecycle_and_prestate_once",
+    "algobench::tests.test_formal_engine::test_shared_row_identities_match_each_independent_artifact[False-False]",
+    "algobench::tests.test_formal_engine::test_shared_row_identities_match_each_independent_artifact[False-True]",
+    "algobench::tests.test_formal_engine::test_shared_row_identities_match_each_independent_artifact[True-False]",
+    "algobench::tests.test_formal_engine::test_shared_row_identities_match_each_independent_artifact[True-True]",
+    "algobench::tests.test_formal_engine::test_stock_day_shared_phase_telemetry_is_attributable",
+    "algobench::tests.test_formal_engine::test_stock_day_without_evidence_orders_keeps_the_daily_row",
+    "algobench::tests.test_formal_engine::test_sufficient_stream_never_constructs_parquet_sink",
+    "algobench::tests.test_formal_engine::test_train_pending_builds_observations_and_persisted_artifacts_not_aggregation",
+    "algobench::tests.test_formal_engine::test_vendor_trade_side_never_changes_score_v1_outputs",
+    "algobench::tests.test_formal_feature_scope::test_actual_engine_retained_values_and_order_audits_equal_reference",
+    "algobench::tests.test_formal_label_pipeline::test_doris_source_explicitly_uses_four_unique_daily_plans",
+    "algobench::tests.test_formal_label_pipeline::test_rqdata_source_builds_one_daily_plan_and_resumes_by_fingerprint",
+    "algobench::tests.test_formal_lifecycle::test_formal_aggressor_is_undetermined_on_missing_refs_or_conflict",
+    "algobench::tests.test_formal_lifecycle::test_formal_lifecycle_emits_only_evidence_orders_and_required_schema",
+    "algobench::tests.test_formal_lifecycle::test_formal_lifecycle_writer_uses_new_window_directory",
+    "algobench::tests.test_formal_lifecycle::test_live_order_stops_at_1030_and_never_consumes_future_forbidden",
+    "algobench::tests.test_formal_lifecycle::test_over_reduction_and_duplicate_terminal_are_never_clipped_or_observable",
+    "algobench::tests.test_formal_lifecycle::test_pair_lifecycle_preserves_every_pair_consumed_value",
+    "algobench::tests.test_formal_lifecycle::test_partial_fill_then_cancel_has_ordered_children_and_true_terminal_event",
+    "algobench::tests.test_formal_lifecycle::test_phase_projection_preserves_full_ledger_quality_and_anomalies",
+    "algobench::tests.test_formal_lifecycle::test_repeated_partial_cancels_use_the_current_remaining",
+    "algobench::tests.test_formal_lifecycle::test_vendor_aggressor_cross_validation_emits_all_five_states",
+    "algobench::tests.test_formal_lifecycle_accel::test_clean_native_ledger_matches_complete_scalar_ledger_and_all_child_identities[0]",
+    "algobench::tests.test_formal_lifecycle_accel::test_clean_native_ledger_matches_complete_scalar_ledger_and_all_child_identities[1]",
+    "algobench::tests.test_formal_lifecycle_accel::test_clean_native_ledger_matches_complete_scalar_ledger_and_all_child_identities[2]",
+    "algobench::tests.test_formal_lifecycle_accel::test_clean_native_ledger_matches_complete_scalar_ledger_and_all_child_identities[3]",
+    "algobench::tests.test_formal_lifecycle_accel::test_clean_native_ledger_matches_complete_scalar_ledger_and_all_child_identities[4]",
+    "algobench::tests.test_formal_lifecycle_accel::test_clean_native_ledger_matches_complete_scalar_ledger_and_all_child_identities[5]",
+    "algobench::tests.test_formal_lifecycle_accel::test_clean_native_ledger_matches_complete_scalar_ledger_and_all_child_identities[6]",
+    "algobench::tests.test_formal_lifecycle_accel::test_clean_native_ledger_matches_complete_scalar_ledger_and_all_child_identities[7]",
+    "algobench::tests.test_formal_lifecycle_accel::test_explicit_prestate_overrides_and_anomalous_reference_case_remain_exact",
+    "algobench::tests.test_formal_lifecycle_accel::test_native_ledger_preserves_sparse_metadata_and_empty_child_columns[missing_prestate]",
+    "algobench::tests.test_formal_lifecycle_accel::test_native_ledger_preserves_sparse_metadata_and_empty_child_columns[nanoseconds]",
+    "algobench::tests.test_formal_lifecycle_accel::test_native_ledger_preserves_sparse_metadata_and_empty_child_columns[only_orders]",
+    "algobench::tests.test_formal_lifecycle_accel::test_native_ledger_preserves_sparse_metadata_and_empty_child_columns[unavailable_book]",
+    "algobench::tests.test_formal_lifecycle_accel::test_native_ledger_preserves_sparse_metadata_and_empty_child_columns[unknown_side]",
+    "algobench::tests.test_formal_lifecycle_accel::test_optional_compiler_uses_the_scalar_ledger",
+    "algobench::tests.test_formal_lifecycle_accel::test_unproven_ledger_uses_scalar_replay_with_exact_anomalies[duplicate_order]",
+    "algobench::tests.test_formal_lifecycle_accel::test_unproven_ledger_uses_scalar_replay_with_exact_anomalies[large_integer]",
+    "algobench::tests.test_formal_lifecycle_accel::test_unproven_ledger_uses_scalar_replay_with_exact_anomalies[missing_ref]",
+    "algobench::tests.test_formal_lifecycle_accel::test_unproven_ledger_uses_scalar_replay_with_exact_anomalies[negative_qty]",
+    "algobench::tests.test_formal_lifecycle_accel::test_unproven_ledger_uses_scalar_replay_with_exact_anomalies[over_reduction]",
+    "algobench::tests.test_formal_lifecycle_accel::test_unproven_ledger_uses_scalar_replay_with_exact_anomalies[vendor_mismatch]",
+    "algobench::tests.test_formal_lifecycle_identity::test_bounded_encoder_preserves_generic_identity_when_cell_exceeds_buffer",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[complete-0]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[complete-1]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[complete-2]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[complete-3]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[complete-4]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[complete-5]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[complete-6]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[complete-7]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[large_ids-0]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[large_ids-1]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[large_ids-2]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[large_ids-3]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[large_ids-4]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[large_ids-5]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[large_ids-6]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[large_ids-7]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[missing_book-0]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[missing_book-1]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[missing_book-2]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[missing_book-3]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[missing_book-4]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[missing_book-5]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[missing_book-6]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[missing_book-7]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[nanoseconds-0]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[nanoseconds-1]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[nanoseconds-2]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[nanoseconds-3]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[nanoseconds-4]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[nanoseconds-5]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[nanoseconds-6]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[nanoseconds-7]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[only_orders-0]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[only_orders-1]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[only_orders-2]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[only_orders-3]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[only_orders-4]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[only_orders-5]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[only_orders-6]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[only_orders-7]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[vendor-0]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[vendor-1]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[vendor-2]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[vendor-3]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[vendor-4]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[vendor-5]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[vendor-6]",
+    "algobench::tests.test_formal_lifecycle_identity::test_owned_child_hashes_match_every_canonical_cell_and_full_ledger[vendor-7]",
+    "algobench::tests.test_formal_lifecycle_identity::test_shared_replay_binds_hashes_to_the_returned_ledger[fused]",
+    "algobench::tests.test_formal_lifecycle_identity::test_shared_replay_binds_hashes_to_the_returned_ledger[legacy]",
+    "algobench::tests.test_formal_lifecycle_identity::test_shared_replay_binds_hashes_to_the_returned_ledger[shadow]",
+    "algobench::tests.test_formal_object_publication::test_object_upload_passes_closed_file_and_account_attributes[0]",
+    "algobench::tests.test_formal_object_publication::test_object_upload_passes_closed_file_and_account_attributes[1]",
+    "algobench::tests.test_formal_proxy_panel::test_proxy_engine_emits_520_columns_once_and_writes_64_column_blocks",
+    "algobench::tests.test_formal_raw_bank_diagnostics::test_completed_order_audit_uses_authoritative_object_binding",
+    "algobench::tests.test_formal_raw_bank_startup::test_preloaded_core_preserves_business_gc_and_full_bank",
+    "algobench::tests.test_formal_response_capture::test_complete_raw_bank_preserves_captured_artifacts_with_compact_responses",
+    "algobench::tests.test_formal_runtime_v2::test_constant_kernel_table_replay_equals_v1_entire_registered_bank",
+    "algobench::tests.test_formal_structural_binding::test_full_raw_bank_runs_with_frozen_structural_binding",
+    "algobench::tests.test_formal_structural_calibration::test_f40_canonical_event_projection_matches_full_lifecycle",
+    "algobench::tests.test_formal_study::test_completion_requires_both_frozen_evaluation_manifests",
+    "algobench::tests.test_formal_study::test_expected_dates_are_bounded_by_the_evaluation_period",
+    "algobench::tests.test_formal_study::test_open5m_history_contract_stops_before_2026_july",
+    "algobench::tests.test_formal_study::test_q2_intraday_scope_is_dynamic_and_has_one_binding",
+    "algobench::tests.test_formal_study::test_q2_study_contract_is_fully_frozen",
+    "algobench::tests.test_formal_study_config::test_v4_study_registers_fixed_policy_without_a_price_gate",
+    "algobench::tests.test_formal_study_control::test_complete_rejects_incomplete_notebook_manifest",
+    "algobench::tests.test_formal_study_control::test_failed_result_has_the_formal_audit_shape",
+    "algobench::tests.test_formal_study_control::test_prepare_and_complete_require_every_terminal_artifact",
+    "algobench::tests.test_formal_study_control::test_runtime_bundle_historical_calibration_uses_declared_source_manifests",
+    "algobench::tests.test_formal_worker_memory::test_worker_reclaims_after_stock_arrays_leave_scope[False]",
+    "algobench::tests.test_formal_worker_memory::test_worker_reclaims_after_stock_arrays_leave_scope[True]",
+    "algobench::tests.test_grouped_calibration_precheck_resume::test_execution_checkout_accepts_the_paged_calibration_against_the_accepted_revision",
+    "algobench::tests.test_intraday_continuation_contract::test_intraday_active_response_inventory_is_dynamic_and_baseline_free",
+    "algobench::tests.test_intraday_continuation_contract::test_v2_feasibility_binding_is_intraday_only_and_loadable",
+    "algobench::tests.test_intraday_interval_extension::test_fixed_history_contract_keeps_one_interval_and_excludes_calibration",
+    "algobench::tests.test_intraday_interval_extension::test_interval_contract_binds_only_dates_and_frozen_artifacts",
+    "algobench::tests.test_intraday_interval_extension::test_interval_contract_binds_panel_readiness_evidence",
+    "algobench::tests.test_intraday_interval_extension::test_interval_contract_fails_closed_when_completeness_changes",
+    "algobench::tests.test_intraday_interval_extension::test_interval_runtime_handoff_uses_fresh_reference_and_inherited_runtime",
+    "algobench::tests.test_intraday_interval_extension::test_open5m_interval_identity_is_config_driven_and_rejects_july",
+    "algobench::tests.test_intraday_ml_compute_reuse::test_development_dataset_releases_reloadable_worker_dispatch_caches",
+    "algobench::tests.test_intraday_ml_gpu_execution::test_existing_scheduler_admits_cpu_ae_and_reduces_in_inventory_order",
+    "algobench::tests.test_intraday_ml_open5m_330_evaluation::test_per_round_metrics_cover_every_round",
+    "algobench::tests.test_intraday_ml_open5m_330_evaluation::test_round_scores_accumulate_without_refitting",
+    "algobench::tests.test_intraday_ml_open5m_330_evaluation::test_round_timer_separates_training_from_evaluation",
+    "algobench::tests.test_intraday_ml_open5m_330_ranking::test_cache_key_separates_max_bin_and_lightgbm_version",
+    "algobench::tests.test_intraday_ml_open5m_330_ranking::test_early_stopping_cannot_be_configured_under_this_contract",
+    "algobench::tests.test_intraday_ml_open5m_330_ranking::test_effective_parameters_catch_a_substituted_identity",
+    "algobench::tests.test_intraday_ml_open5m_330_ranking::test_fit_fails_when_the_round_ceiling_is_not_reached",
+    "algobench::tests.test_intraday_ml_open5m_330_ranking::test_installed_lightgbm_satisfies_the_contract",
+    "algobench::tests.test_intraday_ml_open5m_330_ranking::test_ranking_fit_reports_the_contract_parameters",
+    "algobench::tests.test_intraday_ml_open5m_330_ranking::test_regression_fit_reports_the_contract_parameters",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_development_covers_every_candidate_and_fold",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_every_candidate_gets_exactly_one_selected_iteration",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_final_validation_passes_on_a_complete_run",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_monthly_refit_history_stops_before_the_month",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_resuming_reuses_only_identity_matching_work",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_review_ranks_each_metric_and_names_no_winner",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_study_runs_every_stage_without_stopping",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_test_refits_every_candidate_every_month",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_test_refuses_to_start_without_a_validated_selection",
+    "algobench::tests.test_intraday_ml_open5m_330_scripts::test_validator_fails_an_incomplete_run",
+    "algobench::tests.test_intraday_ml_orchestration::test_launcher_applies_hash_bound_downward_memory_capacity",
+    "algobench::tests.test_intraday_ml_orchestration::test_nonlinear_launcher_mounts_hash_bound_native_adaboost_library",
+    "algobench::tests.test_intraday_ml_orchestration::test_sealed_artifact_reuses_streamed_hash_until_stat_identity_changes",
+    "algobench::tests.test_intraday_ml_performance_contract_v2::test_contract_package_binds_exact_component_hashes",
+    "algobench::tests.test_intraday_ml_rf_screening_contract::test_development_runs_100_tree_screen_then_unchanged_500_tree_pipeline",
+    "algobench::tests.test_intraday_panel_recovery::test_label_resume_contract_binds_363_legacy_dates_to_current_patch",
+    "algobench::tests.test_intraday_panel_recovery::test_label_resume_guard_accepts_only_manifest_bound_legacy_fingerprint",
+    "algobench::tests.test_litepanel::test_lite_stock_day_from_synthetic_events",
+    "algobench::tests.test_litepanel::test_litepanel_records_errors_without_stopping_batch",
+    "algobench::tests.test_open5m_kernel_calibration_history::test_explicit_no_data_stock_days_are_committed_with_empty_identity",
+    "algobench::tests.test_open5m_proxy_registry::test_count_proxy_study_binds_the_proxy_registry_and_fixed_gate",
+    "algobench::tests.test_prepare_intraday_response_acceptance_runtime::test_runtime_accepts_passed_fixed_policy_calibration_source",
+    "algobench::tests.test_prepare_intraday_response_acceptance_runtime::test_runtime_bundle_reads_committed_source_without_copying_day_buckets",
+    "algobench::tests.test_run_2026q2_logic_study::test_control_enumerates_only_complete_frozen_q2_window_shards",
+    "algobench::tests.test_run_2026q2_logic_study::test_q2_evaluation_streams_pairs_and_applies_current_record_inventory",
+    "algobench::tests.test_run_formal_panel::test_v2_calibration_uses_explicit_sweep_gate_and_never_builds_labels",
+    "algobench::tests.test_run_formal_panel::test_v2_evaluation_loads_gate_and_hash_only_from_frozen_bundle",
+    "algobench::tests.test_run_formal_panel::test_v2_frozen_calibration_replay_uses_evaluation_gate_without_labels",
+    "algobench::tests.test_run_formal_panel::test_v2_guarded_canary_allows_only_bounded_single_day_debug_override",
+    "algobench::tests.test_run_formal_panel::test_v3_calibration_enables_fail_closed_daily_quote_validation",
+    "algobench::tests.test_sse_formal_integration::test_adapted_marker_enables_accelerated_prestate_and_native_sse_keeps_fallback",
+    "algobench::tests.test_sse_formal_integration::test_adapted_replay_matches_szse_semantics_including_accelerated_paths[fused]",
+    "algobench::tests.test_sse_formal_integration::test_adapted_replay_matches_szse_semantics_including_accelerated_paths[legacy]",
+    "algobench::tests.test_sse_formal_integration::test_adapted_sse_reaches_full_raw_bank_with_exchange_scoped_synthetic_parameters",
+    "algobench::tests.test_sse_reconstruction::test_residual_beyond_executed_levels_identifies_limit_order",
+    "algobench::tests.test_validate_preregister::test_frozen_registry_has_expected_factor_and_column_inventory",
+    "algobench::tests.test_validate_preregister::test_v2_active_inventory_has_no_placebo_or_random_control",
+    "algobench::tests.test_validate_preregister::test_validator_accepts_documented_positional_v4_registry_path",
+    "algobench::tests.test_validate_preregister::test_validator_classifies_retired_producers_as_unsupported",
+    "algobench::tests.test_validate_preregister::test_validator_closes_execution_mappings_and_reference_provenance",
+    "scripts::scripts.tests.test_visible_factor_contract::test_source_engine_computes_only_the_selected_registered_projection",
+    "snapshot::tests.test_server_paths::test_server_env_declares_quotas_without_machine_probes"
+  ],
+  "failure_triage": {
+    "raw_failure_sets_equal": true,
+    "raw_failure_count": 233,
+    "new_failure_nodes": [],
+    "resolved_failure_nodes": [],
+    "changed_exception_nodes": [],
+    "changed_message_reviews": {
+      "algobench::tests.test_attention_parallel::test_multi_worker_shards_are_byte_identical_to_single_worker": {
+        "category": "dictionary_display_order",
+        "evidence": "两份原始断言消息只在日期键展示顺序上不同；日期键归一后逐字一致。两版本仍在同一 Parquet 字节比较断言失败，未宣称该既有字节问题已解决。"
+      },
+      "algobench::tests.test_grouped_calibration_precheck_resume::test_execution_checkout_accepts_the_paged_calibration_against_the_accepted_revision": {
+        "category": "actual_scientific_source_changes",
+        "accepted_revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+        "non_data_access_files": {
+          "baseline": [
+            "lv2_snapshot_workspace/src/sirui_trading_window.py",
+            "lv2_snapshot_workspace/src/snapshot/auction.py",
+            "lv2_snapshot_workspace/src/snapshot/bounded_page_io.py",
+            "lv2_snapshot_workspace/src/snapshot/cli.py",
+            "lv2_snapshot_workspace/src/snapshot/events.py",
+            "lv2_snapshot_workspace/src/snapshot/native_replay.py",
+            "lv2_snapshot_workspace/src/snapshot/order_semantics.py",
+            "lv2_snapshot_workspace/src/snapshot/orderbook.py",
+            "lv2_snapshot_workspace/src/snapshot/page_processing.py",
+            "lv2_snapshot_workspace/src/snapshot/sessions.py",
+            "lv2_snapshot_workspace/src/snapshot/snapshot.py",
+            "lv2_snapshot_workspace/src/snapshot/sse_orderbook.py",
+            "lv2_snapshot_workspace/src/snapshot/validate.py",
+            "lv2_snapshot_workspace/src/trading_holidays.json"
+          ],
+          "target": [
+            "lv2_snapshot_workspace/src/sirui_trading_window.py",
+            "lv2_snapshot_workspace/src/snapshot/auction.py",
+            "lv2_snapshot_workspace/src/snapshot/bounded_page_io.py",
+            "lv2_snapshot_workspace/src/snapshot/cli.py",
+            "lv2_snapshot_workspace/src/snapshot/events.py",
+            "lv2_snapshot_workspace/src/snapshot/native_replay.py",
+            "lv2_snapshot_workspace/src/snapshot/order_semantics.py",
+            "lv2_snapshot_workspace/src/snapshot/orderbook.py",
+            "lv2_snapshot_workspace/src/snapshot/page_processing.py",
+            "lv2_snapshot_workspace/src/snapshot/replay/__init__.py",
+            "lv2_snapshot_workspace/src/snapshot/replay/options.py",
+            "lv2_snapshot_workspace/src/snapshot/replay/szse.py",
+            "lv2_snapshot_workspace/src/snapshot/replay/visible.py",
+            "lv2_snapshot_workspace/src/snapshot/sessions.py",
+            "lv2_snapshot_workspace/src/snapshot/snapshot.py",
+            "lv2_snapshot_workspace/src/snapshot/sse_orderbook.py",
+            "lv2_snapshot_workspace/src/snapshot/validate.py",
+            "lv2_snapshot_workspace/src/trading_holidays.json"
+          ]
+        },
+        "added_source_paths": [
+          "lv2_snapshot_workspace/src/snapshot/replay/__init__.py",
+          "lv2_snapshot_workspace/src/snapshot/replay/options.py",
+          "lv2_snapshot_workspace/src/snapshot/replay/szse.py",
+          "lv2_snapshot_workspace/src/snapshot/replay/visible.py"
+        ],
+        "evidence": "同一历史验收版本的源码白名单断言在起点已失败。新增四个回放源码文件如实扩大差异集合；保留科学身份与续跑检查，不将结构重构冒充纯取数变化。"
+      },
+      "algobench::tests.test_formal_raw_bank_startup::test_preloaded_core_preserves_business_gc_and_full_bank": {
+        "category": "telemetry_and_relocated_stack",
+        "terminal_exception": "ValueError: unclassified zero visible quantity cannot enter factor orders",
+        "evidence": "PID、启动计时、冻结对象数及阶段/模块栈位置变化；子进程最终仍以同一个可见数量 ValueError 退出，外层仍在 returncode==0 断言失败。数值核心 AST 等价证据与迁移路径相符。"
+      }
+    },
+    "unchanged_sources": {
+      "因子/algobench/tests/test_attention_parallel.py": {
+        "baseline": "d639b2245c21f2b67cbdce9edad96b9356a62fb22c35f80bcc2f365bdaaff5eb",
+        "target": "d639b2245c21f2b67cbdce9edad96b9356a62fb22c35f80bcc2f365bdaaff5eb"
+      },
+      "因子/algobench/src/algobench/attention_parallel.py": {
+        "baseline": "6542c54539d6cd103352f64cbf81f958bde3094cc50940f837c103ae4e6566f0",
+        "target": "6542c54539d6cd103352f64cbf81f958bde3094cc50940f837c103ae4e6566f0"
+      },
+      "因子/algobench/tests/test_grouped_calibration_precheck_resume.py": {
+        "baseline": "b36cf472812fcaaaddc67760caf7c851a44586bb3c6513060a7480b312aa4cc9",
+        "target": "b36cf472812fcaaaddc67760caf7c851a44586bb3c6513060a7480b312aa4cc9"
+      },
+      "scripts/_grouped_calibration_execution.py": {
+        "baseline": "84a3c04e9b1d938769491c64fbeb049ca48ee134bcfc04392d53baafb0cb519d",
+        "target": "84a3c04e9b1d938769491c64fbeb049ca48ee134bcfc04392d53baafb0cb519d"
+      },
+      "因子/algobench/tests/test_formal_raw_bank_startup.py": {
+        "baseline": "9e1f9dc592dd07fe85ee08a4054e0b2f8c8f42121b5051af26bae157b6a41d51",
+        "target": "9e1f9dc592dd07fe85ee08a4054e0b2f8c8f42121b5051af26bae157b6a41d51"
+      },
+      "因子/algobench/src/algobench/formal_raw_bank_startup.py": {
+        "baseline": "0b97144541fb23e3e92752343efa959a5cf5af62b0471146908bb232d5776f67",
+        "target": "0b97144541fb23e3e92752343efa959a5cf5af62b0471146908bb232d5776f67"
+      }
+    },
+    "confirmed_new_regressions": [],
+    "unresolved_new_failures": [],
+    "summary_zh": "失败节点与基线完全相同，没有新增失败或异常类别变化。三项消息差异已核实：日期键展示顺序；四份新增真实回放源码使历史验收版本的白名单差异集合扩大；阶段和模块迁移带来的调用栈变化及启动遥测，最终仍为同一可见数量 ValueError。未发现新增可确认的代码回归。这不表示 233 项既有失败已通过或已逐项归因。"
+  },
+  "structures": {
+    "baseline_sha": "7a2c3bb90049d6c1e375318ff26045640aa294bb",
+    "reusable_full_matrix_sha": "cdfc75f878e70f09155bb7c815895300cb2f25d9",
+    "same_production_and_tests": true,
+    "untouched_module_ast": [
+      "因子/algobench/src/algobench/formal_engine.py",
+      "因子/algobench/src/algobench/formal/panel.py"
+    ],
+    "core_implementation_checks": [
+      {
+        "source": "szse_replay",
+        "dest": "szse",
+        "non_import_ast_equal": true
+      },
+      {
+        "source": "visible_order_flow",
+        "dest": "visible",
+        "non_import_ast_equal": true
+      },
+      {
+        "source": "replay_options",
+        "dest": "options",
+        "non_import_ast_equal": true
+      }
+    ],
+    "public_and_private_lengths": {
+      "build_shared_artifacts": 88,
+      "run_stock_day": 35,
+      "_SharedArtifactBuild": {
+        "run": 15,
+        "_prepare_events": 63,
+        "_build_graph": 268,
+        "_capture_exactness": 77,
+        "_assemble_artifacts": 41
+      },
+      "_StockDayExecution": {
+        "run": 21,
+        "_prepare_execution": 151,
+        "_build_artifacts": 119,
+        "_prepare_scorers": 104,
+        "_score_specifications": 158,
+        "_reduce_outputs": 291,
+        "_assemble_result": 165,
+        "_aggregate_specification": 173
+      },
+      "run_panel": 5,
+      "run_windows": 5,
+      "_PanelExecution": {
+        "run": 21,
+        "_prepare_execution": 166,
+        "_prepare_dates": 53,
+        "_prepare_universe": 115,
+        "_run_scheduler": 146,
+        "_publish_days": 173,
+        "_assemble_result": 14,
+        "_collect_stock_result": 268,
+        "_build_day_manifest": 217
+      },
+      "_WindowExecution": {
+        "run": 24,
+        "_prepare_bindings": 146,
+        "_prepare_execution": 85,
+        "_prepare_engines": 124,
+        "_prepare_dates": 53,
+        "_prepare_universe": 207,
+        "_run_scheduler": 264,
+        "_assemble_result": 139,
+        "_finalize_completed_day": 150
+      }
+    },
+    "snapshot_has_no_research_dependency": true
+  },
+  "stage_equivalence": [
+    {
+      "function": "build_shared_artifacts",
+      "private_class": "_SharedArtifactBuild",
+      "equivalent": true
+    },
+    {
+      "function": "run_stock_day",
+      "private_class": "_StockDayExecution",
+      "equivalent": true
+    },
+    {
+      "function": "run_panel",
+      "private_class": "_PanelExecution",
+      "equivalent": true
+    },
+    {
+      "function": "run_windows",
+      "private_class": "_WindowExecution",
+      "equivalent": true
+    }
+  ],
+  "facade_lengths": {
+    "build_shared_artifacts": {
+      "baseline": 483,
+      "target": 88
+    },
+    "run_stock_day": {
+      "baseline": 1159,
+      "target": 35
+    },
+    "run_panel": {
+      "baseline": 1136,
+      "target": 5
+    },
+    "run_windows": {
+      "baseline": 1149,
+      "target": 5
+    }
+  },
+  "bounded_comparison": {
+    "shared": {
+      "hashes_equal": true,
+      "base_median_seconds": 0.0900783999968553,
+      "target_median_seconds": 0.09053510000376264,
+      "ratio": 1.005070027963677
+    },
+    "stock_day": {
+      "hashes_equal": true,
+      "base_median_seconds": 0.08194669999647886,
+      "target_median_seconds": 0.07745640000212006,
+      "ratio": 0.9452046269764159
+    }
+  },
+  "independent_reviews": [
+    {
+      "role": "standards",
+      "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\19\\rollout-2026-10-19T23-57-21-01a154e1-b7fb-73a0-a455-82ec53751b71.jsonl",
+      "findings": [
+        "未发现硬性规范问题；有一项非阻塞的启发式建议：\n\n- **[P3，Middle Man]** [panel.py:6395](<D:/MG/_GitLinked/Quant_Research-Trading/26 Summer/❗思瑞投资/sirui-quant-research/因子/algobench/src/algobench/formal/panel.py:6395>)：新增的 `finalize_completed_day` 闭包只转发给 `self._finalize_completed_day`，随后又保存在状态中。它没有兼容入口职责，可直接把绑定方法传给 `on_day_complete`，减少一层回调和一处相互引用。此项属于 smell baseline 判断，不违反项目明确规范。\n\n已核对回放依赖方向、兼容转发、阶段顺序和清理代码；未见需要阻止交付的问题。此次仅审阅 `7a2c3bb9...1dc329b3`，未运行测试或业务计算，未修改文件。\n\n模型证据：`C:/Users/19927/.codex/config.toml` 的模型、推理强度及代理默认值均符合要求；本代理运行记录 `rollout-2026-10-19T23-57-21-01a154e1-b7fb-73a0-a455-82ec53751b71.jsonl` 的 `turn_context`（ordinal 9）实际记录为 `gpt-6.1-sol / xhigh`。"
+      ]
+    },
+    {
+      "role": "spec",
+      "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\19\\rollout-2026-10-19T23-57-37-01a154e1-f678-76e2-9ffc-364f6eae00a8.jsonl",
+      "findings": [
+        "Spec 审阅未发现可确认缺陷，范围为 `7a2c3bb9...1dc329b3`。\n\n- **(a) 缺失或部分实现：** 未发现代码层面的遗漏。PLAN 第33–34行要求的完整矩阵逐节点比较及验证检出清理仍待主助手完成，当前不能据此宣称全部验收结束。\n- **(b) 无授权扩展：** 未发现。改动围绕原生回放迁移、四个入口的阶段拆分、兼容测试和架构说明。\n- **(c) 看似实现但存在错误：** 未发现。已核对提前返回、`continue`/`break`、嵌套作用域、惰性图及回调调用链。`ArtifactGraph` 和 workspace 不返回计算闭包；默认 scheduler 返回前完成回调及工作池收尾。返回的数据、映射和上下文未发现依赖已清空状态的路径。沪市识别改用原包装函数所调用的同一实现；历史类型和 pickle 名称仍可解析。快照指纹覆盖迁移后的实现，研究科学身份的源码树范围包含新目录，未发现数值合同改变或隐藏降级。\n\n设置证据：[config.toml](C:/Users/19927/.codex/config.toml:3) 为 `gpt-6.1-sol / xhigh`；本代理实际 [turn_context](C:/Users/19927/.codex/sessions/2026/10/19/rollout-2026-10-19T23-57-37-01a154e1-f678-76e2-9ffc-364f6eae00a8.jsonl:10) 一致。\n\n本轮仅做静态只读审阅，未运行测试、业务计算或修改文件。"
+      ]
+    }
+  ],
+  "model_records": [
+    {
+      "session": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\19\\rollout-2026-10-19T10-42-46-01a1520a-41c0-7202-a2b5-337233a5a3b4.jsonl",
+      "line": 5251,
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    },
+    {
+      "session": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\19\\rollout-2026-10-19T23-57-21-01a154e1-b7fb-73a0-a455-82ec53751b71.jsonl",
+      "line": 10,
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    },
+    {
+      "session": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\19\\rollout-2026-10-19T23-57-37-01a154e1-f678-76e2-9ffc-364f6eae00a8.jsonl",
+      "line": 10,
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    }
+  ],
+  "protected_files": {
+    "count": 23,
+    "sha256": {
+      "scripts/_open5m_330_common.py": "1215487fa881b1614b6a76a5f732b2200c2bf8c631794a741611014ec474928e",
+      "scripts/build_intraday_ml_open5m_330_review.py": "d280c7994685403ed60198d03c9a0b3969f3d289d93abd1f0ea0bcb1410e84de",
+      "scripts/render_intraday_ml_open5m_330_launcher.py": "e5a270cff3656705524c51088d9ab837b807ad705a8fb54c158888504165b83c",
+      "scripts/run_intraday_ml_open5m_330_development.py": "dd418df49eb6d851a8b2f21c4a3c83e3f45cb4167712ff1a5091a522b786499c",
+      "scripts/run_intraday_ml_open5m_330_resource_calibration.py": "54d0d34694ac1f1c64f7920cd28800966ad54c4df41993d86353c3b37e8cca0c",
+      "scripts/run_intraday_ml_open5m_330_study.py": "7357f438261cb7c89e740f40cb14d2fd7ecffc07dc3d0ad5df4e6e6763a98496",
+      "scripts/run_intraday_ml_open5m_330_test.py": "cfac419c64b643085174785827e754ae94c8366f0ce5510c8e588698bb0d9edc",
+      "scripts/validate_intraday_ml_open5m_330_study.py": "d647b5ad9fb8d962a5ceda4a3dbaa5f11935b6cbddc89f44948d7f6fda3a2a4a",
+      "因子/algobench/configs/intraday_ml_open5m_330_lightgbm_v1.yaml": "53aa59bc326db79d13b261b0e10989260917db826c9612746ea0d467280ef7b1",
+      "因子/algobench/src/algobench/ml/open5m_330_candidates.py": "b41e60b35e2dceee7a8ea0c4dcfd287f632b4321f7527d795b6560040b2abef7",
+      "因子/algobench/src/algobench/ml/open5m_330_contract.py": "8b1b87e4baf9b3b7cd67ece77653984aab02da0e3efeedbfa945d803addafdb3",
+      "因子/algobench/src/algobench/ml/open5m_330_data.py": "ec0d9eac8cdde76063a1403271d9ace8ba62bba4e8254061033cbfd5afb1a931",
+      "因子/algobench/src/algobench/ml/open5m_330_evaluation.py": "79178621fa088463fc2019cde538a4a52ecb8035db53d7ef740c2e916a619af8",
+      "因子/algobench/src/algobench/ml/open5m_330_ranking.py": "ed296b65407fd7773afae69d965bee43e24bb3a5ecf5421bea9d09b1e7508f68",
+      "因子/algobench/src/algobench/ml/open5m_330_runtime.py": "dec2881650a3ef221b755965dd4235cd8f3ec0ecb392e9a7d6f92222dc9891fb",
+      "因子/algobench/src/algobench/ml/open5m_330_selection.py": "14ed04e56e93a25ebf26b8db8fb7c0c5e5ad91a4b5e5369b4b966741c6e51d1c",
+      "因子/algobench/tests/test_intraday_ml_open5m_330_candidates.py": "b37e0a15176049b2f470e44d99fec1780dca766f63b7c92705e078866c966bb2",
+      "因子/algobench/tests/test_intraday_ml_open5m_330_contract.py": "6cc6fd308e673e3e7c644ad3e509118721eaee5a839374094deec2c4aa4b1e09",
+      "因子/algobench/tests/test_intraday_ml_open5m_330_evaluation.py": "5f6da8cb27d8bf1efa9039a4363343ac736a60fa4bd6d8c9f6eb24ff90b1fe89",
+      "因子/algobench/tests/test_intraday_ml_open5m_330_ranking.py": "480838bc858d815e904df7bedcbbe739c72546e6329ccc0b1f6024d3df177580",
+      "因子/algobench/tests/test_intraday_ml_open5m_330_runtime.py": "308059e1c4bb440de5890a56414e2a6a56abdf45af661c46a07991229a6ffb09",
+      "因子/algobench/tests/test_intraday_ml_open5m_330_scripts.py": "19e05821eeb2b01562d905b450846e385510c409401767d4c1ce2679a7cf3538",
+      "因子/algobench/tests/test_intraday_ml_open5m_330_selection.py": "9e14da8c47708bcb0d273a7c0f5d98a07361768fa642eb1144124102caf10653"
+    },
+    "unchanged": true
+  },
+  "cleanup": {
+    "worktrees": [
+      {
+        "label": "base",
+        "path": "D:\\.sr-ra-b",
+        "head": "7a2c3bb90049d6c1e375318ff26045640aa294bb",
+        "tracked_and_untracked_clean": true,
+        "ignored_cache_files": 137,
+        "preserved": [],
+        "removed": true
+      },
+      {
+        "label": "target",
+        "path": "D:\\.sr-ra-t",
+        "head": "1dc329b35bfc7604cbbbf98b4fbf27f2b0162bde",
+        "tracked_and_untracked_clean": true,
+        "ignored_cache_files": 1564,
+        "preserved": [
+          {
+            "path": ".pytest_tmp/guard_tests/output/algobench/reports/guard/normal_exit_20261019T161820Z_4fe887609192421bb3f7667390ca8ab7.json",
+            "sha256": "8542697a646140adda5beefd2a8633994e47719b1ae2eb84fe12072230f7701c",
+            "bytes": 4247
+          },
+          {
+            "path": ".pytest_tmp/guard_tests/output/algobench/reports/guard/oom_event_20261019T161820Z_e9f24ae6c50e4208b8186bcde7e39d3c.json",
+            "sha256": "083838cb8491e0161885b51a83d19d69670c399303894ad73be1ca03cd66e065",
+            "bytes": 4230
+          },
+          {
+            "path": ".pytest_tmp/guard_tests/output/algobench/reports/guard/oom_without_sentinel_20261019T161820Z_cfdfee275c1c442eaa9670606bb62d03.json",
+            "sha256": "c6e3f682d37f65b3e9acf9422e342741802e36669def36dfbe4f19a193211abd",
+            "bytes": 4271
+          },
+          {
+            "path": ".pytest_tmp/guard_tests/output/algobench/reports/guard/signal_20261019T161820Z_87eb0b061a7344aba1368f9567c0de0c.json",
+            "sha256": "1f09589b1a2603e9dddc4f461efc588cf0d794d1e5d1e541e21f306663b233c8",
+            "bytes": 4214
+          },
+          {
+            "path": ".pytest_tmp/guard_tests/output/algobench/reports/guard/watchdog_20261019T161820Z_bedd156ae074482e89e04d24765cfcf2.json",
+            "sha256": "01a849d19ded61ad3911f97e884dbfdc443cce8436888ed596deb8711fab1521",
+            "bytes": 4355
+          },
+          {
+            "path": ".pytest_tmp/guard_tests/scratch/locks/heavy_task.lock",
+            "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+            "bytes": 1
+          },
+          {
+            "path": "因子/algobench/tests/_tmp_evalv2_report_output/evalv2/reports/factor_b.md",
+            "sha256": "ebdb4fc2b7d12046d0cdb8f49bc6be2b8e461e58c48bad83215a037e59e490a5",
+            "bytes": 932
+          }
+        ],
+        "removed": true
+      }
+    ],
+    "owned_worktrees_remaining": [],
+    "worktree_list": "worktree D:/MG/_GitLinked/Quant_Research-Trading/.git/modules/26 Summer/❗思瑞投资/sirui-quant-research\nHEAD 1dc329b35bfc7604cbbbf98b4fbf27f2b0162bde\nbranch refs/heads/main\n\n",
+    "test_temp_directory": "D:/.r2",
+    "test_temp_status": "retained_policy_rejection",
+    "test_temp_reason": "Automatic approval rejected the explicit, path-checked PowerShell recursive deletion: blocked by policy; no more specific reason was supplied. No deletion workaround was attempted."
+  },
+  "server_sync": false,
+  "business_compute": false,
+  "sql": false,
+  "storage_layout_changed": false,
+  "limits": [
+    "Existing failures have not been comprehensively attributed or repaired.",
+    "Failed and skipped branches are not accepted as passing.",
+    "No company data, SQL, Linux forkserver, S3FS publication, or server throughput validation."
+  ]
+}
