@@ -269,7 +269,8 @@ def validate_against_ref_eventwise(
         if phase in {'cont', 'break', 'closed'} and stats.cum_vol in cont_ref_vols:
             cont_captures[stats.cum_vol].append({"ts": ts, "sig": _book_signature(book, top_n=top_n)})
         elif phase in {"open_call", "close_call"}:
-            call_captures[phase].append({"ts": ts, "sig": _call_signature(book, stats=stats, top_n=top_n)})
+            market = 'XSHG' if str(event['code']).startswith('6') else 'XSHE'
+            call_captures[phase].append({"ts": ts, "sig": _call_signature(book, stats=stats, top_n=top_n, market=market)})
 
     detail_rows: list[dict[str, object]] = []
     for _, ref_row in ref_rows.iterrows():
@@ -571,9 +572,9 @@ def _book_signature(book: OrderBook, *, top_n: int) -> tuple[int, ...]:
     return _wide_signature(ask_px, ask_sz, bid_px, bid_sz, top_n=top_n)
 
 
-def _call_signature(book: OrderBook, *, stats: TradeStats, top_n: int) -> tuple[int, ...]:
+def _call_signature(book: OrderBook, *, stats: TradeStats, top_n: int, market='XSHE') -> tuple[int, ...]:
     reference = stats.last_px or stats.prev_close_i
-    indic = indicative_auction(book, reference_price_i=reference)
+    indic = indicative_auction(book, reference_price_i=reference, market=market)
     values: dict[str, int] = {}
     for i in range(1, top_n + 1):
         values[f"a{i}"] = 0
