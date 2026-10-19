@@ -169,16 +169,18 @@ def main(argv: list[str] | None = None) -> int:
             )
             if args.skip_existing and out.exists():
                 read_snapshot_for_resume(out, code=code, date=args.date, grid_ms=args.grid_ms,
-                    top_n=args.top_n, price_scale=args.price_scale, prev_close_i=0)
+                    top_n=args.top_n, price_scale=args.price_scale)
                 skipped += 1
                 continue
             order, trade, cancel = raw.for_code(code)
+            prev_close_i = _resolve_prev_close_i(code,args.date,None,output_root=output_root,price_scale=args.price_scale)
             frame = build_snapshots_from_tables(
                 order,
                 trade,
                 cancel,
                 code=code,
                 date=args.date,
+                prev_close_i=prev_close_i,
                 price_scale=args.price_scale,
                 grid_ms=args.grid_ms,
                 top_n=args.top_n,

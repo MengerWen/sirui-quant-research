@@ -193,3 +193,21 @@ def test_snapshot_resume_checks_the_requested_auction_reference(tmp_path):
     with pytest.raises(ValueError,match='prev_close_i'):
         read_snapshot_for_resume(path,code='000001',date=DAY,grid_ms=100,top_n=5,
             price_scale=10000,sample_times=times,prev_close_i=90000)
+
+
+def test_universe_entry_forwards_each_security_auction_reference(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    from snapshot import cli, snapshot as module
+    source = afternoon_market()
+    raw = SimpleNamespace(codes=('000001','300750'),for_code=lambda code:source)
+    monkeypatch.setattr(module,'read_snapshot_source_day',lambda *args,**kwargs:raw)
+    monkeypatch.setattr(cli,'_resolve_prev_close_i',lambda code,*args,**kwargs:100000 if code == '000001' else 200000)
+    received = {}
+    def build(*args,code,prev_close_i,**kwargs):
+        received[code] = prev_close_i
+        return pd.DataFrame()
+    monkeypatch.setattr(cli,'build_snapshots_from_tables',build)
+    monkeypatch.setattr(cli,'write_snapshots',lambda *args:None)
+    assert cli.main(['--output-root',str(tmp_path),'build-day-universe','--date',DAY,
+        '--codes','000001,300750']) == 0
+    assert received == {'000001':100000,'300750':200000}
