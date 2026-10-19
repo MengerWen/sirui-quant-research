@@ -71,6 +71,8 @@ class ReplayPlan:
     closure_proofs: dict = field(default_factory=dict)
     closure_diagnostics: dict = field(default_factory=dict)
     source_identity: str = ''
+    source_day: str = ''
+    cutoff_exclusive: object = None
 
     @classmethod
     def from_events(cls, events, *, cutoff=None):
@@ -84,6 +86,11 @@ class ReplayPlan:
     def with_channel_closures(self, evidence):
         """后续同频道原生消息认证块已闭合，不推测缺失的成交。"""
         from dataclasses import replace
+        if evidence.source_diagnostics.get('source_day') != self.source_day:
+            raise ValueError('closure evidence date differs from replay source date')
+        evidence_cutoff = evidence.source_diagnostics.get('cutoff_exclusive')
+        if evidence_cutoff is None or self.cutoff_exclusive is None or pd.Timestamp(evidence_cutoff) > self.cutoff_exclusive:
+            raise ValueError('closure evidence exceeds the replay cutoff')
         classifications = dict(self.classifications)
         proofs = dict(self.closure_proofs)
         terminal = [oid for oid, row in classifications.items() if row.terminal_incomplete]
@@ -112,11 +119,13 @@ class ReplayPlan:
         from snapshot.events import build_event_stream
         source = build_event_stream(order, trade, cancel).rename(columns={'evtype': 'etype', 'price_i': 'price_tick'})
         identity = replay_source_identity(source)
+        boundary = pd.Timestamp(day+' 09:35:00') if cutoff is None else pd.Timestamp(cutoff)
         initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
         unknown = initial.attrs['trade_messages_with_unknown_order_reference']
         if unknown:
             return cls({int(r.order_id):r for r in initial.itertuples(index=False)}, {},
-                       dict(unknown_trade_references=unknown), source_identity=identity)
+                       dict(unknown_trade_references=unknown), source_identity=identity,
+                       source_day=day, cutoff_exclusive=boundary)
         visible = szse_visible_tables(order, trade, cancel, day=day, anomalies='automatic', cutoff=cutoff)
         sequence=initial.set_index('order_id').seq
         active=np.where(trade.bid_id.map(sequence).to_numpy()>trade.ask_id.map(sequence).to_numpy(),
@@ -134,7 +143,8 @@ class ReplayPlan:
             for r in visible.classifications.itertuples(index=False))
         return cls({int(r.order_id):r for r in initial.itertuples(index=False)},
             {int(r.order_id):r for r in visible.classifications.itertuples(index=False)},
-            visible.diagnostics,market_prices, source_identity=identity)
+            visible.diagnostics,market_prices, source_identity=identity,
+            source_day=day, cutoff_exclusive=boundary)
 
 
 @dataclass(frozen=True)
@@ -143,12 +153,16 @@ class ChannelClosureEvidence:
     source_diagnostics: dict = field(default_factory=dict)
 
     @classmethod
-    def from_tables(cls, order, trade, cancel):
+    def from_tables(cls, order, trade, cancel, *, cutoff=None):
         """保留频道原生身份；其他股票的消息同样能够提供闭合证明。"""
         times = pd.concat([pd.to_datetime(frame.data_time) for frame in (order, trade, cancel)], ignore_index=True)
         if times.isna().any() or len(times.dt.normalize().unique()) > 1:
             raise ValueError('closure evidence requires one valid trading date')
-        if len(times) and times.ge(times.iloc[0].normalize() + pd.Timedelta(hours=9, minutes=35)).any():
+        day = times.iloc[0].normalize() if len(times) else None
+        boundary = (day + pd.Timedelta(hours=9,minutes=35)) if day is not None and cutoff is None else pd.Timestamp(cutoff) if cutoff is not None else None
+        if day is not None and not day < boundary <= day + pd.Timedelta(days=1):
+            raise ValueError('closure cutoff must lie within the source date')
+        if boundary is not None and times.ge(boundary).any():
             raise ValueError('closure evidence reaches the exclusive cutoff')
         channels = {}
         frames = []
@@ -161,7 +175,8 @@ class ChannelClosureEvidence:
                 ask=frame.ask_id.to_numpy(np.int64) if is_trade else np.zeros(len(frame), np.int64))))
         native = pd.concat(frames, ignore_index=True)
         duplicated = native.duplicated(["channel", "seq"], keep=False)
-        diagnostics = dict(identical_duplicate_rows=0)
+        diagnostics = dict(identical_duplicate_rows=0, source_day=day.date().isoformat() if day is not None else '',
+            cutoff_exclusive=boundary.isoformat() if boundary is not None else None)
         if duplicated.any():
             conflicts = native.loc[duplicated].copy()
             identities, payloads = {}, {}

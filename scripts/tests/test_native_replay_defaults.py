@@ -90,3 +90,18 @@ def test_native_replay_requires_a_cutoff_matching_block_closure(numeric_kernel):
     evidence = ChannelClosureEvidence.from_tables(pd.concat([source[0], witness]), source[1], source[2])
     result = build_event_prestate(windows, replay_plan=plan.with_channel_closures(evidence))
     assert result.attrs['szse_post_state_frame'].frame.bid_prices_topn_pre.iloc[-1] == [100000]
+
+
+def test_channel_closure_proof_is_bound_to_the_same_trading_day():
+    from test_szse_visible_tables import frames
+    from algobench.szse_replay import ReplayPlan, ChannelClosureEvidence
+    source = frames([(1, 1, 'S', 100, 10., 'L', '09:24:00'),
+        (2, 10, 'B', 200, 10., 'L', '09:34:59.900')],
+        [(3, 10, 1, 100, 10., 'N', '09:34:59.900')])
+    plan = ReplayPlan.from_tables(*source, day='2026-06-30')
+    witness = frames([(4, 40, 'B', 100, 9.9, 'L', '09:34:59.950')])[0]
+    for frame in (*source, witness):
+        frame['data_time'] = pd.to_datetime(frame.data_time) + pd.Timedelta(days=1)
+    evidence = ChannelClosureEvidence.from_tables(pd.concat([source[0], witness]), source[1], source[2])
+    with pytest.raises(ValueError, match='closure.*date|date.*closure'):
+        plan.with_channel_closures(evidence)
