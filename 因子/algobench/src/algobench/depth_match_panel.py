@@ -195,8 +195,9 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
     if events.code.nunique() != 1:
         raise ValueError('one stock required')
     from .sse_reconstruction import is_sse_frame, reconstruct_sse_orders, depth_projection
+    replay_options = replay_options.resolve(is_sse=is_sse_frame(events))
     if is_sse_frame(events):
-        if replay_options.enabled or replay_plan is not None:
+        if replay_options.fix_a or replay_plan is not None:
             raise ValueError("SZSE replay options require native SZSE events")
         replay = reconstruct_sse_orders(events, window_spec=WINDOW, submissions=submission_evidence)
         return depth_projection(replay)
@@ -233,8 +234,7 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
         replay = build_event_prestate_with_depth_accelerated(windows, top_n=2,
             event_prestate_columns=PRE_COLUMNS, emitted_event_legs=('order',), include_future=False,
             numeric_order_prestate=compact,
-            **(dict(replay_options=replay_options, replay_plan=replay_plan)
-               if replay_options.enabled or replay_plan is not None else {}))
+            replay_options=replay_options, replay_plan=replay_plan)
         if replay is None:
             raise ValueError('cannot establish legal numeric book')
         pre, checkpoints = replay

@@ -47,8 +47,7 @@ def build_formal_event_replay(
 ) -> FormalEventReplayResult:
     """Build both schemas, optionally comparing fused output to legacy."""
 
-    replay_kwargs = (dict(replay_options=replay_options, replay_plan=replay_plan, capture_post=capture_post)
-        if replay_options.enabled or replay_plan is not None or capture_post else {})
+    replay_kwargs = dict(replay_options=replay_options, replay_plan=replay_plan, capture_post=capture_post)
     selected = str(mode)
     if selected not in EVENT_REPLAY_MODES:
         raise ValueError(

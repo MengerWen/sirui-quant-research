@@ -12,6 +12,7 @@ from algobench.formal_event_replay import (
 )
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_lifecycle import FormalLifecycleReplay
+from algobench.replay_options import ReplayOptions
 
 
 DAY = "2024-01-02"
@@ -144,6 +145,7 @@ def test_replay_modes_preserve_schemas_and_causal_boundaries(mode):
         mode=mode,
         top_n=2,
         trade_lookback_ms=1000,
+        replay_options=ReplayOptions(),
     )
 
     assert result.lifecycle["order_id"].tolist() == [10, 20]
@@ -165,7 +167,7 @@ def test_event_replay_reports_open3m_window_identity() -> None:
         window_spec=window,
     )
 
-    result = build_formal_event_replay(windows, mode="fused")
+    result = build_formal_event_replay(windows, mode="fused", replay_options=ReplayOptions())
 
     assert result.factor_window_id == "open3m_v1"
     assert result.factor_window_token == "win_0930_0933"
@@ -191,8 +193,8 @@ def test_projected_fused_replay_matches_projected_legacy() -> None:
         "emitted_event_legs": ("order", "trade_bid", "cancel"),
     }
 
-    legacy = build_formal_event_replay(_windows(), mode="legacy", **kwargs)
-    fused = build_formal_event_replay(_windows(), mode="fused", **kwargs)
+    legacy = build_formal_event_replay(_windows(), mode="legacy", **kwargs, replay_options=ReplayOptions())
+    fused = build_formal_event_replay(_windows(), mode="fused", **kwargs, replay_options=ReplayOptions())
 
     pd.testing.assert_frame_equal(
         fused.event_prestate,
@@ -216,7 +218,7 @@ def test_fused_consumes_each_context_or_evidence_event_once(monkeypatch):
 
     monkeypatch.setattr(FormalLifecycleReplay, "consume", counted)
 
-    build_formal_event_replay(_windows(), mode="fused")
+    build_formal_event_replay(_windows(), mode="fused", replay_options=ReplayOptions())
 
     assert calls == [1, 2, 10, 11, 12, 20, 21, 30]
 
@@ -235,7 +237,7 @@ def test_shadow_fails_closed_on_any_fused_difference(monkeypatch):
     monkeypatch.setattr(module, "_build_fused", changed)
 
     with pytest.raises(RuntimeError, match="lifecycle fused replay differs"):
-        build_formal_event_replay(_windows(), mode="shadow")
+        build_formal_event_replay(_windows(), mode="shadow", replay_options=ReplayOptions())
 
 
 def test_duplicate_sequence_is_rejected_in_legacy_and_fused():
@@ -264,7 +266,7 @@ def test_duplicate_sequence_is_rejected_in_legacy_and_fused():
 
     for mode in ("legacy", "fused"):
         with pytest.raises(ValueError, match="unique seq"):
-            build_formal_event_replay(windows, mode=mode)
+            build_formal_event_replay(windows, mode=mode, replay_options=ReplayOptions())
 
 
 @pytest.mark.parametrize("mode", EVENT_REPLAY_MODES)
@@ -287,7 +289,7 @@ def test_empty_stock_day_preserves_both_empty_schemas(mode):
         ]
     )
 
-    result = build_formal_event_replay(split_event_windows(empty), mode=mode)
+    result = build_formal_event_replay(split_event_windows(empty), mode=mode, replay_options=ReplayOptions())
 
     assert result.event_prestate.empty
     assert result.lifecycle.empty

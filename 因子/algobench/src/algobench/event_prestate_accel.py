@@ -189,6 +189,7 @@ def build_event_prestate_accelerated(
     from .sse_reconstruction import is_sse_frame
     if is_sse_frame(events):
         return None
+    replay_options = replay_options.resolve(is_sse=False)
     prepared = _prepare_inputs(windows, events)
     if prepared is None:
         return None
@@ -208,8 +209,9 @@ def build_event_prestate_accelerated(
         order_ids,
         prices,
     ) = prepared
+    from .replay_options import evidence_cutoff
     deferred, release_slot, release_price, prices = _prepare_episodes(
-        events, order_ids, prices, replay_options, replay_plan)
+        events, order_ids, prices, replay_options, replay_plan, cutoff=evidence_cutoff(windows, events))
     capture_post = bool(capture_post or replay_options.post_event_hold)
     legs = set(emitted_event_legs)
     emit_mask = (
@@ -307,6 +309,7 @@ def build_event_prestate_with_depth_accelerated(
     from .sse_reconstruction import is_sse_frame
     if is_sse_frame(events):
         return None
+    replay_options = replay_options.resolve(is_sse=False)
     prepared = _prepare_inputs(windows, events, include_future=include_future)
     if prepared is None:
         return None
@@ -328,9 +331,11 @@ def build_event_prestate_with_depth_accelerated(
     ) = prepared
     if replay_plan is None and replay_options.fix_a:
         from .szse_replay import ReplayPlan
-        replay_plan = ReplayPlan.from_events(events)
+        from .replay_options import evidence_cutoff
+        replay_plan = ReplayPlan.from_events(events, cutoff=evidence_cutoff(windows, events))
+    from .replay_options import evidence_cutoff
     deferred, release_slot, release_price, prices = _prepare_episodes(
-        events, order_ids, prices, replay_options, replay_plan)
+        events, order_ids, prices, replay_options, replay_plan, cutoff=evidence_cutoff(windows, events))
     legs = set(emitted_event_legs)
     emit_mask = (
         (1 if "order" in legs else 0)
@@ -583,7 +588,7 @@ def count_lagged_opponent_depth_accelerated(
     return pd.DataFrame(rows)
 
 
-def _prepare_episodes(events, order_ids, prices, options, plan):
+def _prepare_episodes(events, order_ids, prices, options, plan, *, cutoff=None):
     if not isinstance(options, ReplayOptions):
         raise TypeError("replay_options must be ReplayOptions")
     from .replay_options import validate_replay_events
@@ -595,7 +600,7 @@ def _prepare_episodes(events, order_ids, prices, options, plan):
         return deferred, releases, release_prices, prices
     if plan is None:
         from .szse_replay import ReplayPlan
-        plan = ReplayPlan.from_events(events)
+        plan = ReplayPlan.from_events(events, cutoff=cutoff)
     from .replay_options import validate_replay_plan
     validate_replay_plan(options, plan)
     sequence = events.seq.to_numpy(np.int64)

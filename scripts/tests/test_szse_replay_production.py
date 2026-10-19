@@ -42,6 +42,7 @@ def test_numeric_pre_and_post_match_audit(numeric_kernel, source, version):
     plan = ReplayPlan.from_tables(*raw, day='2026-06-30')
     options = ReplayOptions(version, post_event_hold=True)
     reference = build_event_prestate(windows, accelerated=False, _capture_post=True,
+        replay_options=options,
         _replay_book=SZSEReplayBook(plan, fix_a=options.fix_a, fix_c=options.fix_c, validate=False))
     result = build_event_prestate(windows, replay_options=options, replay_plan=plan)
     assert result.attrs['szse_replay_accelerated']
@@ -146,7 +147,8 @@ def test_B_endpoints_and_holding_use_explicit_metadata():
 def test_config_hash_preserves_original_and_separates_options():
     from algobench.formal_engine import EngineConfig
     from dataclasses import replace
-    original = EngineConfig()
+    original = EngineConfig(replay_options=ReplayOptions())
     assert original.config_hash == replace(original, replay_options=ReplayOptions()).config_hash
+    assert original.config_hash != EngineConfig().config_hash
     assert original.config_hash != replace(original,
         replay_options=ReplayOptions(MATCHING_EPISODES_REPLAY)).config_hash

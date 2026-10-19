@@ -54,6 +54,7 @@ from .formal_engine import (
     PreregisterCatalog,
     SHARED_ARTIFACT_PHASES,
 )
+from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions
 from .formal_exactness import frame_exactness_identity, identities_sha256
 from .formal_f40_execution import F40Execution, current_f40_execution, f40_execution
 from .formal_pair_batch_execution import PairBatchExecution, current_pair_batch_execution, pair_batch_execution
@@ -1480,8 +1481,11 @@ class FormalPanelConsumer:
     release_worker_memory: bool = False
     worker_reclaim_threshold_bytes: int = 0
     sse_clock_profiles_by_date: Mapping[str, Mapping[int, object]] = field(default_factory=dict)
+    replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS
 
     def __post_init__(self) -> None:
+        if not isinstance(self.replay_options, ReplayOptions):
+            raise TypeError('replay_options must be ReplayOptions')
         if self.worker_reclaim_threshold_bytes < 0:
             raise ValueError("worker reclaim threshold must be nonnegative")
         if not isinstance(self.window_spec, FactorWindowSpec):
@@ -1670,6 +1674,7 @@ class FormalPanelConsumer:
             self.frozen_gate_bundle_hash,
             self.frozen_calibration_replay_through_date,
             feature_manifest_path=str(self.feature_manifest_path.resolve()) if self.feature_manifest_path else None,
+            replay_options=self.replay_options,
         )
         pair_execution = engine.pair_execution_plan().require_valid()
         baseline_started = time.perf_counter()
@@ -2035,6 +2040,7 @@ def _cached_engine(
     frozen_calibration_replay_through_date: str = "",
     capture_order_scores: bool = False,
     feature_manifest_path: str | None = None,
+    replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,
 ) -> FormalFactorEngine:
     from .formal_scorers import build_formal_scorer_registry
 
@@ -2055,6 +2061,7 @@ def _cached_engine(
             response_execution_mode=response_execution_mode,
             capture_exactness_evidence=capture_exactness_evidence,
             capture_order_scores=capture_order_scores,
+            replay_options=replay_options,
             pair_candidate_window_seconds=pair_candidate_window_seconds,
             pair_candidate_window_events=pair_candidate_window_events,
             quantity_gate_fraction=quantity_gate_fraction,
@@ -2673,6 +2680,7 @@ def run_formal_panel(
             consumer_name,
             FormalPanelConsumer(
                 cfg=cfg,
+                replay_options=getattr(current_engine.config, 'replay_options', DEFAULT_REPLAY_OPTIONS),
                 sse_clock_profiles_by_date=sse_profiles,
                 output_root=root,
                 phase=phase,
@@ -4237,6 +4245,7 @@ def run_formal_windows(
         for window, consumer_name in zip(windows, panel_consumer_names):
             handler = FormalPanelConsumer(
                 cfg=cfg,
+                replay_options=getattr(active_engines[window.window_id].config, 'replay_options', DEFAULT_REPLAY_OPTIONS),
                 sse_clock_profiles_by_date=sse_profiles,
                 release_worker_memory=release_worker_memory,
                 worker_reclaim_threshold_bytes=worker_reclaim_threshold_bytes,

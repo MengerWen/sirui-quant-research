@@ -106,8 +106,9 @@ def compute_cancel_phase_directions_stock_day(events: pd.DataFrame, *, day: str,
     windows = split_event_windows(canonical)
     canonicalized = time.perf_counter()
     from .sse_reconstruction import is_sse_frame, reconstruct_sse_orders, phase_lifecycle
+    replay_options = replay_options.resolve(is_sse=is_sse_frame(canonical.frame))
     if is_sse_frame(canonical.frame):
-        if replay_options.enabled:
+        if replay_options.fix_a:
             raise ValueError("SZSE replay options require native SZSE events")
         reconstructed = reconstruct_sse_orders(canonical.frame, window_spec=windows.window_spec,
                                                submissions=submission_evidence)

@@ -81,16 +81,17 @@ def test_terminal_matching_residual_is_not_published():
     assert result['final_unrested_quantity'] == 100 and not result['conservation_violations']
 
 
-def test_shared_prestate_hook_preserves_default_and_captures_event_post_book():
+def test_shared_prestate_hook_preserves_explicit_original_and_captures_event_post_book():
+    from algobench.replay_options import ReplayOptions
     source = sweeping_limit()
     windows = split_event_windows(canonicalize_event_block(normalized(source)))
-    native = build_event_prestate(windows, accelerated=False)
+    native = build_event_prestate(windows, accelerated=False, replay_options=ReplayOptions())
     plan = ReplayPlan.from_tables(*source, day='2026-06-30')
     legacy_book = SZSEReplayBook(plan, fix_a=False, fix_c=False)
-    legacy = build_event_prestate(windows, accelerated=False, _replay_book=legacy_book)
+    legacy = build_event_prestate(windows, accelerated=False, _replay_book=legacy_book, replay_options=ReplayOptions())
     pd.testing.assert_frame_equal(native, legacy, check_exact=True)
     fixed = build_event_prestate(windows, accelerated=False,
-        _replay_book=SZSEReplayBook(plan), _capture_post=True)
+        _replay_book=SZSEReplayBook(plan), _capture_post=True, replay_options=ReplayOptions())
     assert fixed.attrs['szse_replay_version'] == 'szse-matching-episodes-v1'
     assert fixed.loc[fixed.seq.eq(5), 'best_bid_tick_pre'].eq(99900).all()
     post = fixed.attrs['szse_post_state_frame'].frame

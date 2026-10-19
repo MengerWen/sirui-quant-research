@@ -525,13 +525,15 @@ def build_event_prestate(
     day, code, channel_no = _validate_stock_day(events)
     from .sse_reconstruction import is_sse_frame
     is_sse = is_sse_frame(events)
-    if is_sse and (replay_options.enabled or replay_plan is not None):
+    replay_options = replay_options.resolve(is_sse=is_sse)
+    if is_sse and (replay_options.fix_a or replay_plan is not None):
         raise ValueError("SZSE replay options require native SZSE events")
     from .replay_options import validate_replay_events
     validate_replay_events(replay_options, events)
-    if replay_plan is None and (replay_options.enabled or capture_post):
+    if not is_sse and replay_plan is None and (replay_options.enabled or capture_post):
         from .szse_replay import ReplayPlan
-        replay_plan = ReplayPlan.from_events(events)
+        from .replay_options import evidence_cutoff
+        replay_plan = ReplayPlan.from_events(events, cutoff=evidence_cutoff(windows, events))
     from .replay_options import validate_replay_plan
     validate_replay_plan(replay_options, replay_plan)
     day_text = day.date().isoformat()
@@ -553,15 +555,14 @@ def build_event_prestate(
             event_prestate_columns=columns,
             emitted_event_legs=legs,
             _column_hashes=_column_hashes,
-            **(dict(replay_options=replay_options, replay_plan=replay_plan, capture_post=_capture_post)
-               if replay_options.enabled or replay_plan is not None or _capture_post else {}),
+            replay_options=replay_options, replay_plan=replay_plan, capture_post=_capture_post,
         )
         if accelerated is not None:
             from snapshot.order_semantics import carry_order_semantics
             carry_order_semantics(events, accelerated)
             return accelerated
 
-    if _replay_book is None and (replay_options.enabled or replay_plan is not None):
+    if not is_sse and _replay_book is None and (replay_options.enabled or replay_plan is not None):
         from .szse_replay import SZSEReplayBook
         _replay_book = SZSEReplayBook(replay_plan, fix_a=replay_options.fix_a,
             fix_c=replay_options.fix_c, validate=False)

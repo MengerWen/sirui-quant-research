@@ -1839,9 +1839,8 @@ def build_shared_artifacts(
     else:
         canonical_events = canonicalize_event_block(events, window_spec=window)
     windows = split_event_windows(canonical_events)
-    replay_kwargs = (dict(replay_options=replay_options, replay_plan=replay_plan,
+    replay_kwargs = dict(replay_options=replay_options, replay_plan=replay_plan,
         capture_post=event_prestate_observer is not None)
-        if replay_options.enabled or replay_plan is not None or event_prestate_observer is not None else {})
     phase_seconds["event_window_prepare"] = (
         time.perf_counter() - phase_started
     )
@@ -2590,8 +2589,7 @@ class FormalFactorEngine:
                 event_replay_mode=self.config.event_replay_mode,
                 **(dict(event_prestate_observer=event_prestate_observer)
                    if event_prestate_observer is not None else {}),
-                **(dict(replay_options=self.config.replay_options, replay_plan=replay_plan)
-                   if self.config.replay_options.enabled or replay_plan is not None else {}),
+                replay_options=self.config.replay_options, replay_plan=replay_plan,
                 pair_candidate_window_seconds=self.config.pair_candidate_window_seconds,
                 pair_candidate_window_events=self.config.pair_candidate_window_events,
                 quantity_gate_fraction=self.config.quantity_gate_fraction,

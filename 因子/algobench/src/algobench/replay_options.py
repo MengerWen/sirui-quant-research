@@ -1,4 +1,4 @@
-"""深市回放及时间持有合同的显式版本选择。"""
+"""原生市场回放及时间持有合同的显式版本选择。"""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -8,6 +8,8 @@ ORIGINAL_REPLAY = "original"
 LIMIT_EPISODES_REPLAY = "szse-limit-episodes-v2"
 MATCHING_EPISODES_REPLAY = "szse-matching-episodes-v2"
 CORRECTED_REPLAY = "szse-matching-episodes-v3"
+NATIVE_REPLAY = "native-corrected-v1"
+NATIVE_SSE_REPLAY = "sse-native-resting-v1"
 POST_EVENT_CONTRACT = "post-event-hold-grid-lag-v1"
 
 
@@ -17,11 +19,11 @@ class ReplayOptions:
     post_event_hold: bool = False
 
     def __post_init__(self):
-        if self.version not in (ORIGINAL_REPLAY, LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY):
+        if self.version not in (ORIGINAL_REPLAY, LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY):
             raise ValueError(f"unknown SZSE replay version: {self.version}")
         if not isinstance(self.post_event_hold, bool):
             raise TypeError("post_event_hold must be bool")
-        if self.version == CORRECTED_REPLAY and not self.post_event_hold:
+        if self.version in (CORRECTED_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY) and not self.post_event_hold:
             raise ValueError("corrected replay requires post-event holding")
 
     @classmethod
@@ -29,17 +31,24 @@ class ReplayOptions:
         """新研究使用实际成交价与严格输入合同。"""
         return cls(CORRECTED_REPLAY, True)
 
+    def resolve(self, *, is_sse):
+        if self.version == NATIVE_REPLAY:
+            return ReplayOptions(NATIVE_SSE_REPLAY if is_sse else CORRECTED_REPLAY, True)
+        if (is_sse and self.fix_a) or (not is_sse and self.version == NATIVE_SSE_REPLAY):
+            raise ValueError('replay contract differs from the native source exchange')
+        return self
+
     @property
     def execution_prices(self):
-        return self.version == CORRECTED_REPLAY
+        return self.version in (CORRECTED_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY)
 
     @property
     def fix_a(self):
-        return self.version != ORIGINAL_REPLAY
+        return self.version in (LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, NATIVE_REPLAY)
 
     @property
     def fix_c(self):
-        return self.version in (MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY)
+        return self.version in (MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, NATIVE_REPLAY)
 
     @property
     def enabled(self):
@@ -51,10 +60,15 @@ class ReplayOptions:
                 "terminal_closure_contract": "same-channel-native-successor-v1"}
         if self.execution_prices:
             result.update(trade_price_source="execution-v1", input_quality_contract="complete-known-contiguous-v1")
+        if self.version == NATIVE_REPLAY:
+            result['market_contracts'] = dict(XSHE=CORRECTED_REPLAY, XSHG=NATIVE_SSE_REPLAY)
+            result['input_quality_contract'] = 'native-market-specific-v1'
+        elif self.version == NATIVE_SSE_REPLAY:
+            result['input_quality_contract'] = 'native-resting-passive-ledger-v1'
         return result
 
 
-DEFAULT_REPLAY_OPTIONS = ReplayOptions()
+DEFAULT_REPLAY_OPTIONS = ReplayOptions(NATIVE_REPLAY, True)
 CORRECTED_RESEARCH_REPLAY_OPTIONS = ReplayOptions.corrected()
 
 
@@ -62,6 +76,9 @@ def validate_replay_events(options, events):
     """零价 M/U 委托合法；成交、限价委托和消息数量必须为正。"""
     if not options.execution_prices or events.empty:
         return
+    from snapshot.order_semantics import is_adapted_frame
+    if is_adapted_frame(events):
+        raise ValueError('adapted order flow cannot certify a native replay contract')
     if events.seq.le(0).any() or events.qty.le(0).any():
         raise ValueError("corrected replay requires positive native sequences and quantities")
     order = events.etype.eq('order')
@@ -78,7 +95,7 @@ def validate_replay_events(options, events):
 
 def validate_replay_plan(options, plan):
     """正确研究版本不允许未知引用使整股修复退回原盘口。"""
-    if not options.execution_prices:
+    if not options.execution_prices or options.version == NATIVE_SSE_REPLAY:
         return
     if plan is None:
         raise ValueError("corrected replay requires a certified replay plan")
@@ -98,6 +115,11 @@ def execution_event_fields(events, event_positions):
     source = events.set_index('event_pos').loc[event_positions]
     trade = source.etype.eq('trade').to_numpy()
     prices = np.where(trade, source.price_tick.to_numpy(np.int64), 0)
+    from .sse_reconstruction import is_sse_frame
+    if is_sse_frame(events):
+        direction = np.where(trade & source.side.eq('B').to_numpy(), 1,
+            np.where(trade & source.side.eq('S').to_numpy(), -1, 0)).astype(np.int64)
+        return prices, direction
     orders = events.loc[events.etype.eq('order')]
     import pandas as pd
     identities = pd.Index(orders.order_id)
@@ -111,6 +133,13 @@ def execution_event_fields(events, event_positions):
     buy, sell = order_sequence(source.bid_id), order_sequence(source.ask_id)
     direction = np.where(trade & (buy > sell), 1, np.where(trade & (sell > buy), -1, 0)).astype(np.int64)
     return prices, direction
+
+
+def evidence_cutoff(windows, events):
+    import pandas as pd
+    end = windows.window_spec.evidence_end_exclusive
+    return pd.Timestamp(events.ts.iloc[0]).normalize() + pd.Timedelta(
+        hours=end.hour, minutes=end.minute, seconds=end.second, microseconds=end.microsecond)
 
 
 def temporal_quote_frame(frame):

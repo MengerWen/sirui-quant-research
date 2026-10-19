@@ -22,11 +22,12 @@ def original_accelerator_frame(windows, serial, *, top_n=5, trade_lookback_ms=10
                                emitted_event_legs=('order','trade_bid','trade_ask','cancel')):
     """原B输入沿用加速前态，并与后态回放同时产生的前态逐值精确核对。"""
     from .event_prestate_accel import build_event_prestate_accelerated
+    from .replay_options import ReplayOptions
     if windows.canonical_block is None:raise ValueError('accelerator certification requires canonical events')
     block=windows.canonical_block
     accelerated=build_event_prestate_accelerated(windows,block.frame.iloc[block.replay_positions],
         top_n=top_n,trade_lookback_ms=trade_lookback_ms,event_prestate_columns=tuple(serial.columns),
-        emitted_event_legs=tuple(emitted_event_legs))
+        emitted_event_legs=tuple(emitted_event_legs), replay_options=ReplayOptions())
     if accelerated is None:raise ValueError('original accelerator unavailable for exactness certification')
     accelerated.attrs=serial.attrs.copy()
     try:pd.testing.assert_frame_equal(accelerated,serial,check_exact=True)
@@ -332,11 +333,14 @@ def replay_context(plan, *, fix_a, fix_c, post_state=False, certify_original=Fal
     from . import (event_prestate, formal_engine, formal_window_states_v2,
                    formal_event_replay, formal_open5m_observation, depth_match_panel, algorithm_purpose_factors)
     native = event_prestate.build_event_prestate
+    from .replay_options import ReplayOptions, MATCHING_EPISODES_REPLAY, LIMIT_EPISODES_REPLAY, ORIGINAL_REPLAY
+    options = ReplayOptions(MATCHING_EPISODES_REPLAY if fix_c else
+        LIMIT_EPISODES_REPLAY if fix_a else ORIGINAL_REPLAY, post_state)
     books = []
     def build(*args, **kwargs):
         book = SZSEReplayBook(plan, fix_a=fix_a, fix_c=fix_c, validate=False)
         books.append(book)
-        kwargs.update(accelerated=False, _replay_book=book, _capture_post=post_state)
+        kwargs.update(accelerated=False, _replay_book=book, _capture_post=post_state, replay_options=options)
         result=native(*args, **kwargs)
         if certify_original:
             if fix_a or fix_c:raise ValueError('original certification requires the original book')
@@ -369,7 +373,7 @@ def replay_context(plan, *, fix_a, fix_c, post_state=False, certify_original=Fal
         book = SZSEReplayBook(plan, fix_a=fix_a, fix_c=fix_c, validate=False)
         book.capture_checkpoints = True
         pre = native(windows, top_n=top_n, projected_columns=event_prestate_columns,
-            emitted_event_legs=emitted_event_legs, accelerated=False, _replay_book=book)
+            emitted_event_legs=emitted_event_legs, accelerated=False, _replay_book=book, replay_options=options)
         times = np.asarray([r[0] for r in book.checkpoints], dtype=np.int64)
         seq = np.asarray([r[1] for r in book.checkpoints], dtype=np.int64)
         states = np.asarray([r[2] for r in book.checkpoints], dtype=np.int64)
