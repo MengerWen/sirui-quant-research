@@ -116,6 +116,16 @@ def test_corrected_shadow_replay_carries_execution_prices(numeric_kernel):
     assert frame.loc[frame.event_leg.eq('trade_bid'), 'trade_price_tick'].tolist() == [100000, 100100]
 
 
+def test_corrected_numeric_pre_and_post_states_match_reference_exactly(numeric_kernel):
+    windows = split_event_windows(canonicalize_event_block(normalized(sweeping_limit())))
+    options = ReplayOptions.corrected()
+    reference = build_event_prestate(windows, replay_options=options, accelerated=False)
+    numeric = build_event_prestate(windows, replay_options=options, accelerated=True)
+    pd.testing.assert_frame_equal(numeric, reference, check_exact=True)
+    pd.testing.assert_frame_equal(numeric.attrs['szse_post_state_frame'].frame,
+        reference.attrs['szse_post_state_frame'].frame, check_exact=True)
+
+
 def test_execution_contract_ignores_future_trade_price_values():
     frame = trade_rows([100000, 101000] * 6, [100000] * 12)
     baseline = states(frame)
@@ -145,6 +155,22 @@ def test_corrected_replay_rejects_unknown_references_instead_of_disabling_fixes(
     with pytest.raises(ValueError, match='unknown.*reference'):
         build_event_prestate(split_event_windows(canonicalize_event_block(normalized(raw))),
             replay_options=options, accelerated=False)
+
+
+@pytest.mark.parametrize('kind', ['ambiguous', 'uncertain'])
+def test_corrected_replay_rejects_unresolved_order_type_classifications(kind):
+    from test_szse_visible_tables import b_case
+    raw = b_case() if kind == 'ambiguous' else frames(
+        [(1, 1, 'S', 100, 10., 'L', '09:29:00'),
+         (2, 2, 'S', 100, 10.01, 'L', '09:29:00'),
+         (3, 10, 'B', 300, 0., 'M', '09:30:00'),
+         (6, 20, 'B', 100, 9.9, 'L', '09:30:01')],
+        [(4, 10, 1, 100, 10., 'N', '09:30:00'),
+         (5, 10, 2, 100, 10.01, 'N', '09:30:00')],
+        [(8, 10, 'B', 100, '09:30:00')])
+    with pytest.raises(ValueError, match='ambiguous|uncertain'):
+        build_event_prestate(split_event_windows(canonicalize_event_block(normalized(raw))),
+            replay_options=ReplayOptions.corrected(), accelerated=False)
 
 
 def test_corrected_replay_checks_hand_derived_market_remainder_and_own_best():

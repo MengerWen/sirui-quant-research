@@ -68,6 +68,10 @@ def validate_replay_plan(options, plan):
         raise ValueError("corrected replay has unknown order references")
     if any(int(row.initial_quantity) > 0 and not row.initial_block_contiguous for row in plan.orders.values()):
         raise ValueError("corrected replay has noncontiguous initial matching blocks")
+    if any(row.uncertain or row.ambiguous for row in plan.classifications.values()):
+        raise ValueError("corrected replay has uncertain or ambiguous order types")
+    if plan.diagnostics.get('resting_market_price_inference_mismatches', 0):
+        raise ValueError("corrected replay has conflicting market-order resting prices")
 
 
 def execution_event_fields(events, event_positions):
