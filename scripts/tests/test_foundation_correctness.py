@@ -101,6 +101,20 @@ def test_execution_fields_keep_native_sequence_precision():
     assert directions[source.etype.eq('trade')].tolist() == [1, 1]
 
 
+@pytest.mark.parametrize('field', ['trade_price', 'limit_price', 'quantity'])
+def test_corrected_replay_rejects_nonpositive_prices_and_quantities(field):
+    events = normalized(sweeping_limit())
+    if field == 'trade_price':
+        events.loc[events.etype.eq('trade'), 'price_tick'] = 0
+    elif field == 'limit_price':
+        events.loc[events.etype.eq('order'), 'price_tick'] = 0
+    else:
+        events.loc[events.etype.eq('trade'), 'qty'] = 0
+    with pytest.raises(ValueError, match='positive'):
+        build_event_prestate(split_event_windows(canonicalize_event_block(events)),
+            replay_options=ReplayOptions.corrected(), accelerated=False)
+
+
 def test_original_and_acb_contracts_keep_their_price_source():
     assert 'trade_price_source' not in ReplayOptions().metadata()
     assert 'trade_price_source' not in ReplayOptions('szse-matching-episodes-v2', True).metadata()

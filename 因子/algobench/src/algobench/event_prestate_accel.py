@@ -586,6 +586,8 @@ def count_lagged_opponent_depth_accelerated(
 def _prepare_episodes(events, order_ids, prices, options, plan):
     if not isinstance(options, ReplayOptions):
         raise TypeError("replay_options must be ReplayOptions")
+    from .replay_options import validate_replay_events
+    validate_replay_events(options, events)
     deferred = np.zeros(len(order_ids), dtype=np.bool_)
     releases = np.full(len(events), -1, dtype=np.int64)
     release_prices = np.zeros(len(order_ids), dtype=np.int64)

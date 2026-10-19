@@ -58,6 +58,24 @@ DEFAULT_REPLAY_OPTIONS = ReplayOptions()
 CORRECTED_RESEARCH_REPLAY_OPTIONS = ReplayOptions.corrected()
 
 
+def validate_replay_events(options, events):
+    """零价 M/U 委托合法；成交、限价委托和消息数量必须为正。"""
+    if not options.execution_prices or events.empty:
+        return
+    if events.seq.le(0).any() or events.qty.le(0).any():
+        raise ValueError("corrected replay requires positive native sequences and quantities")
+    order = events.etype.eq('order')
+    trade = events.etype.eq('trade')
+    cancel = events.etype.eq('cancel')
+    if events.loc[order | cancel, 'order_id'].le(0).any() or (
+        events.loc[trade, ['bid_id', 'ask_id']].le(0).to_numpy().any()
+    ):
+        raise ValueError("corrected replay requires positive order references")
+    priced = trade | (order & events.ord_type.eq('L'))
+    if events.loc[priced, 'price_tick'].le(0).any():
+        raise ValueError("corrected replay requires positive execution and limit prices")
+
+
 def validate_replay_plan(options, plan):
     """正确研究版本不允许未知引用使整股修复退回原盘口。"""
     if not options.execution_prices:

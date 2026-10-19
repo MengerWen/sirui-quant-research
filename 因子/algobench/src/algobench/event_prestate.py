@@ -527,6 +527,8 @@ def build_event_prestate(
     is_sse = is_sse_frame(events)
     if is_sse and (replay_options.enabled or replay_plan is not None):
         raise ValueError("SZSE replay options require native SZSE events")
+    from .replay_options import validate_replay_events
+    validate_replay_events(replay_options, events)
     if replay_plan is None and (replay_options.enabled or capture_post):
         from .szse_replay import ReplayPlan
         replay_plan = ReplayPlan.from_events(events)

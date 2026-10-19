@@ -1,0 +1,20 @@
+{"console_isolated": true, "console_pids": [4976], "pid": 4976, "console_signal_audit": true}
+FFF                                                                      [100%]
+================================== FAILURES ===================================
+_ test_corrected_replay_rejects_nonpositive_prices_and_quantities[trade_price] _
+scripts\tests\test_foundation_correctness.py:113: in test_corrected_replay_rejects_nonpositive_prices_and_quantities
+    with pytest.raises(ValueError, match='positive'):
+E   Failed: DID NOT RAISE <class 'ValueError'>
+_ test_corrected_replay_rejects_nonpositive_prices_and_quantities[limit_price] _
+scripts\tests\test_foundation_correctness.py:113: in test_corrected_replay_rejects_nonpositive_prices_and_quantities
+    with pytest.raises(ValueError, match='positive'):
+E   Failed: DID NOT RAISE <class 'ValueError'>
+__ test_corrected_replay_rejects_nonpositive_prices_and_quantities[quantity] __
+scripts\tests\test_foundation_correctness.py:113: in test_corrected_replay_rejects_nonpositive_prices_and_quantities
+    with pytest.raises(ValueError, match='positive'):
+E   Failed: DID NOT RAISE <class 'ValueError'>
+=========================== short test summary info ===========================
+FAILED scripts/tests/test_foundation_correctness.py::test_corrected_replay_rejects_nonpositive_prices_and_quantities[trade_price]
+FAILED scripts/tests/test_foundation_correctness.py::test_corrected_replay_rejects_nonpositive_prices_and_quantities[limit_price]
+FAILED scripts/tests/test_foundation_correctness.py::test_corrected_replay_rejects_nonpositive_prices_and_quantities[quantity]
+3 failed, 17 deselected in 3.88s
