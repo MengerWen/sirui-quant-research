@@ -1,0 +1,152 @@
+{
+  "base_revision": "377b2b40b7717e7bb635e5ef9b9efcb799cbec8a",
+  "code_target": "12757d61571876c330b2107a4a2a3e12347914d0",
+  "test_summary": {
+    "passed": 217,
+    "failed": 8,
+    "failed_also_at_base": [
+      "因子/algobench/tests/test_cancel_lag_distribution.py::test_consumer_handles_szse_and_sse_identity_and_trade_missing_refs",
+      "因子/algobench/tests/test_formal_calibration_scratch.py::test_stage_a_fragment_roundtrip_hashes_schema_and_marginals",
+      "因子/algobench/tests/test_formal_calibration_scratch.py::test_stage_b_uses_global_cdfs_and_only_derived_code_scans",
+      "因子/algobench/tests/test_run_formal_panel.py::test_v2_calibration_uses_explicit_sweep_gate_and_never_builds_labels",
+      "因子/algobench/tests/test_run_formal_panel.py::test_v2_evaluation_loads_gate_and_hash_only_from_frozen_bundle",
+      "因子/algobench/tests/test_run_formal_panel.py::test_v2_frozen_calibration_replay_uses_evaluation_gate_without_labels",
+      "因子/algobench/tests/test_run_formal_panel.py::test_v2_guarded_canary_allows_only_bounded_single_day_debug_override",
+      "因子/algobench/tests/test_run_formal_panel.py::test_v3_calibration_enables_fail_closed_daily_quote_validation"
+    ],
+    "all_passed": false,
+    "baseline_checkout": "独立 detached worktree，HEAD 为开工 SHA；两次基准测试复现全部 8 项失败，检出已清理",
+    "final_run": {
+      "started_at": "2026-10-19T09:38:01.731272+00:00",
+      "command": [
+        "D:\\miniconda\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "因子/algobench/tests/test_shared_io_contract.py",
+        "因子/algobench/tests/test_audit_package_compatibility.py",
+        "因子/algobench/tests/test_formal_package_compatibility.py",
+        "因子/algobench/tests/test_formal_run_specs.py",
+        "因子/algobench/tests/test_formal_panel_runner.py",
+        "因子/algobench/tests/test_run_formal_panel.py",
+        "因子/algobench/tests/test_formal_reference.py",
+        "因子/algobench/tests/test_formal_evaluation_specs.py",
+        "因子/algobench/tests/test_formal_label_pipeline.py",
+        "因子/algobench/tests/test_formal_labels.py",
+        "因子/algobench/tests/test_intraday_labels.py",
+        "因子/algobench/tests/test_intraday_label_pipeline.py",
+        "因子/algobench/tests/test_l1_turnover_artifact.py",
+        "因子/algobench/tests/test_historical_baseline_fallback.py",
+        "因子/algobench/tests/test_formal_calibration_scratch.py",
+        "因子/algobench/tests/test_cancel_lag_distribution.py",
+        "因子/algobench/tests/test_refactored_source_provenance.py",
+        "scripts/tests/test_szse_replay_factor_contract.py",
+        "scripts/tests/test_probe_sse_visibility_reuse.py",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 300.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 43588,
+      "exit_code": 1,
+      "wall_seconds": 24.92199999999866
+    }
+  },
+  "static_checks": {
+    "base": "377b2b40b7717e7bb635e5ef9b9efcb799cbec8a",
+    "head": "12757d61571876c330b2107a4a2a3e12347914d0",
+    "remote_main": "12757d61571876c330b2107a4a2a3e12347914d0",
+    "protected_files_unchanged": 27,
+    "changed_files": 113,
+    "compiled_python_files": 106,
+    "body_checks": {
+      "run_formal_panel": {
+        "argument_count_before": 40,
+        "argument_count_after": 1,
+        "original_body_ast_preserved": true
+      },
+      "run_formal_windows": {
+        "argument_count_before": 60,
+        "argument_count_after": 1,
+        "original_body_ast_preserved": true
+      }
+    },
+    "local_document_links_verified": true,
+    "model_record": {
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    }
+  },
+  "commits": [
+    {
+      "sha": "c5463ed226f065b9813804be75b51f49d86e6568",
+      "subject": "修订 README 的服务器运行与查询规约说明"
+    },
+    {
+      "sha": "82fde606bd3e9865e34ac92cd5e4a7f62c182c16",
+      "subject": "记录 IO 函数合同与源码身份约束"
+    },
+    {
+      "sha": "23c0a4c0e49fdda874df45b47195e1223d7a94c3",
+      "subject": "复用已核对合同的哈希与标签产物 IO"
+    },
+    {
+      "sha": "058c4c21d319a1dbd794b074aa01086b344dc996",
+      "subject": "将可见性审计共享逻辑迁入包并保留旧入口"
+    },
+    {
+      "sha": "fd2a957b6354a4d3ac449473fa0fb02e83a8b14c",
+      "subject": "将正式评价编排与配置迁入 formal 子包"
+    },
+    {
+      "sha": "a084812d73768f12df9e4ea0bee0f155a674adfd",
+      "subject": "用分组运行配置承接正式评价的宽参数入口"
+    },
+    {
+      "sha": "12757d61571876c330b2107a4a2a3e12347914d0",
+      "subject": "让迁移后的审计证据绑定真实实现源码"
+    }
+  ],
+  "shell_syntax": {
+    "status": "passed",
+    "executable": "D:\\MG\\Git\\bin\\bash.exe",
+    "files": [
+      "scripts/run_single_day_benchmark.sh",
+      "scripts/run_2026q2_logic_study.sh",
+      "scripts/run_2026q2_intraday_continuation.sh"
+    ]
+  },
+  "local_environment": {
+    "pytest": "8.4.2",
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "pyarrow": "24.0.0"
+  },
+  "server_state": {
+    "connected": false,
+    "synchronized": false,
+    "business_run_started": false,
+    "recomputed": false,
+    "current_server_sha_verified": false
+  },
+  "not_verified": [
+    "Numba 加速路径（本地未安装）",
+    "Linux forkserver",
+    "真实公司数据与 Doris",
+    "真实 S3FS 写入/并发/失败语义",
+    "端到端性能"
+  ],
+  "cleanup": {
+    "terminated_owned_readers": [
+      43288,
+      43356
+    ],
+    "removed_validation_worktree": "C:\\Users\\19927\\Documents\\Codex\\2026-10-19\\zi-xi\\work\\baseline-checkout",
+    "ignored_test_cache_files": 104,
+    "other_worktrees_untouched": true
+  }
+}

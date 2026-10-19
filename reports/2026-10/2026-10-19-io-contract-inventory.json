@@ -2724,7 +2724,7 @@
       "name": "sha256_file",
       "line": 69,
       "end_line": 71,
-      "source_sha256": "d44b43a0388a463da3e0aa220ef36350718ff7d0ea54a36e33212f1eb3bbf20b",
+      "source_sha256": "abaf39851bc50a2853b055f88c0f2fbc702e1d0baa0022552d16685499e7df60",
       "canonical_sha256": "2fc44392605e457cbc166f6501b00bb8f744a5327c91c270a86b36020d1eb3cb",
       "operations": [
         "file_sha256"
@@ -6338,7 +6338,7 @@
       "name": "write_json",
       "line": 29,
       "end_line": 42,
-      "source_sha256": "c043c1c4bf119565987be69d4072a0fe6f4f831214b857d3e249c7bdaab83351",
+      "source_sha256": "c8b4ee98d4b37b482db45494dfba88fa1e8eaa11e054bab89d763f545a28f928",
       "canonical_sha256": "349a6448c9e43c473633446d2b75802a263b81cf9a22a8e9112a347d13d63a05",
       "operations": [
         "json.dumps",
@@ -7118,7 +7118,7 @@
       "name": "atomic_json",
       "line": 48,
       "end_line": 53,
-      "source_sha256": "5f6ef9e846a2f1c709109441404dd57456429980c663b32ac9f029b9eb723ece",
+      "source_sha256": "8d860beb17da8c81ef9e0433a2d5c3c2057d644fcdd9dda40c59968ca27ac105",
       "canonical_sha256": "f8566fe3dbcfb484d5503b0a3c6cdcc58799b3cced1a724bae431d46da5dfe0e",
       "operations": [
         "json.dumps",
@@ -25116,5 +25116,6 @@
         340
       ]
     ]
-  }
+  },
+  "source_bytes": "source_sha256 统一取 base_revision 中 Git blob 原始字节；不是当前 Windows 或服务器部署文件的运行哈希。"
 }
