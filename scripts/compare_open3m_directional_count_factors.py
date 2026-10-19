@@ -553,11 +553,7 @@ def _write_both(frame: pd.DataFrame, stem: Path) -> None:
     _atomic_write_parquet(frame, stem.with_suffix(".parquet"))
 
 
-def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.tmp")
-    frame.to_parquet(temporary, index=False)
-    temporary.replace(path)
+from algobench.prescreen_runtime import write_plain_parquet as _atomic_write_parquet
 
 
 def _atomic_write_csv(frame: pd.DataFrame, path: Path) -> None:

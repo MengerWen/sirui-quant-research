@@ -32,6 +32,32 @@ def write_json(path: Path, value: object, *, allow_nan=True) -> None:
     os.replace(temporary, path)
 
 
+def write_label_manifest_json(payload, path: Path) -> None:
+    """保留标签清单格式：排序键、无末尾换行、固定同目录临时名。
+
+    调用方须串行写同一目标。保留旧协议的异常传播和失败临时文件，
+    不提供 fsync、回读或 S3FS 原子性保证。
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f"{path.name}.tmp")
+    temporary.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True),
+        encoding="utf-8",
+    )
+    os.replace(temporary, path)
+
+
+def write_plain_parquet(frame, path: Path) -> None:
+    """复用既有无索引 Parquet 写入；同一目标需由调用方串行提交。
+
+    固定临时名、replace 与失败遗留均保持原合同；不增加发布或持久化保证。
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.tmp")
+    frame.to_parquet(temporary, index=False)
+    temporary.replace(path)
+
+
 def git_revision(repo) -> str:
     return subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=repo, text=True
