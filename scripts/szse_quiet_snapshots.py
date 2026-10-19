@@ -34,14 +34,17 @@ def snapshot_gateway(*, day=DAY, columns=None):
         yield
 
 
-def read_snapshots(codes, *, day=DAY, columns=None):
+def read_snapshots(codes, *, day=DAY, columns=None, intervals=None):
     """逐完整页解析，按已返回行字节预算调整下一页宽度。"""
     from snapshot.io import DataTimeInterval, StreamMetrics, load_table_code_range
     columns = COLUMNS if columns is None else tuple(columns)
     frames,telemetry={},[]
     with snapshot_gateway(day=day, columns=columns):
+        selected = (DataTimeInterval(day+' 09:30:00',day+' 09:35:00'),) if intervals is None else tuple(intervals)
+        if not selected:
+            raise ValueError('snapshot research intervals cannot be empty')
         plan=QueryPlan.for_research(day,codes,tables=('snapshot',),columns_by_table={'snapshot':columns},
-            data_time_intervals_by_table={'snapshot':(DataTimeInterval(day+' 09:30:00',day+' 09:35:00'),)})
+            data_time_intervals_by_table={'snapshot':selected})
         for block in plan.code_range_blocks():
             offset,width=0,80
             while offset<len(block):
