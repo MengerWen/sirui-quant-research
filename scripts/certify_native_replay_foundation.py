@@ -16,7 +16,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from sse_stage1_common import ROOT, write
+from sse_stage1_common import ROOT, write, load_raw, sha
 from snapshot.events import build_event_stream
 from snapshot.io import DataTimeInterval, process_peak_rss_bytes
 from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
@@ -220,14 +220,92 @@ def run_pool(keys, workers, *, prefix_only=False):
         input_rows_per_second=count/wall, records=sorted(records, key=lambda r:(r['date'],r['code'])))
 
 
+def certify_quote_consumer(key):
+    """只认证报价和时间网格；不调用生命周期、聚类或因子评分。"""
+    from algobench.bars import build_l1_series, sample_bars
+    from lowlat.book_replay import replay_best_quotes
+    begin,cpu = time.perf_counter(),time.process_time()
+    day,code = key
+    source,_ = INPUTS[key]
+    events = build_event_stream(*source)
+    result = dict(date=day,code=code,source_events=len(events),
+        source_sha256=hashlib.sha256(pd.util.hash_pandas_object(events,index=False).to_numpy(np.uint64).tobytes()).hexdigest())
+    try:
+        normalized = events.rename(columns={'evtype':'etype','price_i':'price_tick'})
+        normalized['event_pos'] = np.arange(len(normalized),dtype=np.int64)
+        reference = build_event_prestate(split_event_windows(canonicalize_event_block(normalized)))
+        if event_prestate_accel.njit is None or not reference.attrs.get('szse_replay_accelerated'):
+            raise ValueError('consumer certification requires actual Numba replay')
+        post = reference.attrs['szse_post_state_frame'].frame.drop_duplicates('seq').set_index('seq')
+        pre = reference.drop_duplicates('seq').set_index('seq')
+        l1 = build_l1_series(events)
+        low = replay_best_quotes(events).set_index('seq')
+        selected = l1.set_index('seq').loc[post.index]
+        for name,target in (('bid','best_bid_tick_pre'),('ask','best_ask_tick_pre'),
+            ('bidqty','best_bid_qty_pre'),('askqty','best_ask_qty_pre')):
+            if not np.array_equal(selected[name].to_numpy(np.int64),post[target].fillna(0).clip(lower=0).to_numpy(np.int64)):
+                raise ValueError('L1 differs from numeric post-state: '+name)
+        for side in ('bid','ask'):
+            for phase,expected in (('before',pre),('after',post)):
+                actual = low.loc[expected.index,'best_'+side+'_'+phase].to_numpy(np.int64)
+                wanted = expected['best_'+side+'_tick_pre'].fillna(0).clip(lower=0).to_numpy(np.int64)
+                if not np.array_equal(actual,wanted):
+                    raise ValueError('lowlat differs from numeric '+phase+' state')
+        bars = sample_bars(events,seconds=1)
+        ordered = l1.sort_values(['ts','event_pos'],kind='stable')
+        positions = np.searchsorted(pd.to_datetime(ordered.ts).astype('int64').to_numpy(),
+            pd.to_datetime(bars.bucket_ts).astype('int64').to_numpy(),side='right')-1
+        selected = positions >= 0
+        for source_name,bar_name in (('bid','bid_1s'),('ask','ask_1s'),('bidqty','bidqty_1s'),('askqty','askqty_1s')):
+            if not np.array_equal(bars.loc[selected,bar_name].to_numpy(np.int64),
+                ordered.iloc[positions[selected]][source_name].to_numpy(np.int64)):
+                raise ValueError('second grid violates causal asof: '+bar_name)
+        result.update(status='exact',numeric_rows=len(reference),checked_event_states=len(post),checked_bars=len(bars))
+    except (ValueError,AssertionError) as exc:
+        result.update(status='rejected',error=str(exc)[:1200])
+    result.update(wall_seconds=time.perf_counter()-begin,cpu_seconds=time.process_time()-cpu)
+    return result
+
+
+def certify_existing_consumers(root,output):
+    day = '2026-06-30'
+    codes = (*CODES,'302132')
+    manifests = {}
+    for table in TABLES:
+        path = root/(table+'-complete.json')
+        manifest = json.loads(path.read_text())
+        if manifest['date'] != day or manifest['market'] != 'XSHE':
+            raise ValueError('existing cache source identity differs')
+        manifests[table] = dict(manifest_sha256=sha(path),files=len(manifest['files']),fields=manifest['fields'])
+    frames = {table:load_raw(root,table,codes=codes) for table in TABLES}
+    for frame in frames.values():
+        stamps = pd.to_datetime(frame.data_time)
+        if stamps.isna().any() or not stamps.dt.normalize().eq(pd.Timestamp(day)).all() or stamps.ge(pd.Timestamp(day+' 09:35:00')).any():
+            raise ValueError('existing cache exceeds the fixed evidence cutoff')
+    for code in codes:
+        INPUTS[(day,code)] = (tuple(frames[table].loc[frames[table].code.astype(str).eq(code)].copy() for table in TABLES),pd.DataFrame())
+    started = time.perf_counter()
+    with ProcessPoolExecutor(max_workers=4,mp_context=multiprocessing.get_context('fork')) as pool:
+        records = list(pool.map(certify_quote_consumer,[(day,code) for code in codes]))
+    result = dict(source_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+        source_root=str(root),manifests=manifests,new_queries=0,raw_persistence=False,factor_recomputation=False,
+        wall_seconds=time.perf_counter()-started,workers=4,records=records)
+    write(output/'consumer-certificate.json',result)
+    print(json.dumps(result),flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--days', nargs='+', choices=DAYS, default=list(DAYS))
+    parser.add_argument('--consumer-cache',type=Path)
     args = parser.parse_args()
     if os.name != 'posix' or 'guard-native-replay-' not in Path('/proc/self/cgroup').read_text():
         raise SystemExit('company-server guard is required')
     args.output.mkdir(parents=True, exist_ok=True)
+    if args.consumer_cache is not None:
+        certify_existing_consumers(args.consumer_cache,args.output)
+        return
     started = time.perf_counter()
     query_metrics = []
     result = dict(source_commit=subprocess.check_output(['git','rev-parse','HEAD'], cwd=ROOT, text=True).strip(),

@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from test_native_replay_migration import afternoon_market
+from test_szse_replay_production import numeric_kernel
 from test_szse_replay_book import normalized
 import certify_native_replay_foundation as cert
 
@@ -45,3 +46,16 @@ def test_full_day_certificate_uses_public_entry_and_no_factor_consumer(monkeypat
     assert result['public_full_day']['different_full_books'] == 0
     # 本机没有 Numba 时明确拒绝该项；不能把 Python 降级算作实核认证。
     assert result['numeric_open5m']['status'] in ('exact','rejected')
+
+
+def test_quote_consumer_certificate_requires_actual_numeric_kernel(monkeypatch,numeric_kernel):
+    from test_szse_replay_production import market_source
+    key = ('2026-06-30','000001')
+    monkeypatch.setitem(cert.INPUTS,key,(market_source(),pd.DataFrame()))
+    result = cert.certify_quote_consumer(key)
+    if cert.event_prestate_accel.njit is None:
+        assert result['status'] == 'rejected'
+        assert 'actual Numba' in result['error']
+    else:
+        assert result['status'] == 'exact'
+        assert result['checked_event_states'] > 0
