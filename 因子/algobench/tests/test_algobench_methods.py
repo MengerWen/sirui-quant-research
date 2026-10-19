@@ -20,7 +20,7 @@ def synthetic_events() -> pd.DataFrame:
         _row(4, "09:30:00.250", "order", "B", 10000, 1000, 3),
         _row(5, "09:30:00.400", "cancel", "", 0, 1000, 3),
         _row(6, "09:30:01.000", "order", "B", 10010, 1000, 4),
-        _trade(7, "09:30:01.020", 4, 2, 500, 10010),
+        _trade(7, "09:30:01.020", 4, 2, 1000, 10010),
         _row(8, "09:30:02.000", "order", "S", 10020, 1000, 5),
         _row(9, "09:30:02.200", "cancel", "", 0, 1000, 5),
         _row(10, "09:30:02.300", "order", "S", 10020, 1000, 6),
@@ -168,8 +168,8 @@ def test_ccp_sresp_counts_window_responses_not_improvements():
 def test_kx_burst_uses_event_l1_not_1s_bars():
     rows = []
     for i in range(40):
-        price = 10000 + i * 100
         side = "B" if i % 2 == 0 else "S"
+        price = 10000 + i * 100 if side == 'B' else 20000 - i * 100
         rows.append(_row(i + 1, f"09:30:00.{i:03d}", "order", side, price, 100, i + 1))
     ev = pd.DataFrame(rows)
     ev["ts"] = pd.to_datetime("2024-01-02 " + ev["time"])

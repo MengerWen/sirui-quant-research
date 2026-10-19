@@ -320,7 +320,8 @@ def test_response_hazard_classifies_three_response_types():
             _event(5, 40, "order", order_id=5, side="B", price_tick=10070),
             _event(6, 50, "cancel", order_id=5),
             _event(7, 60, "order", order_id=7, side="B", price_tick=10080),
-            _event(8, 70, "trade", bid_id=7, ask_id=99, qty=100, price_tick=10080),
+            _event(8, 65, "order", order_id=99, side="S", qty=100, price_tick=10080),
+            _event(9, 70, "trade", bid_id=7, ask_id=99, qty=100, price_tick=10080),
         ]
     )
     lifecycle = build_lifecycle(events)

@@ -30,11 +30,17 @@ def replay_day(
     strict: bool = True,
     continuous_only: bool = True,
     synthetic_orders: pd.DataFrame | None = None,
+    replay_version: str = 'native-corrected-v1',
 ) -> ReplayResult:
     add_snapshot_engine_path(snapshot_engine_root)
-    from snapshot.orderbook import OrderBook
+    from snapshot.native_replay import prepare_replay, apply_replay_event
 
-    book = OrderBook(strict=strict)
+    if price_scale != 10000 and replay_version == 'native-corrected-v1':
+        raise ValueError('native replay requires price_scale=10000')
+    if synthetic_orders is not None and len(synthetic_orders) and replay_version == 'native-corrected-v1':
+        raise ValueError('synthetic mutation requires an explicit simulation replay contract')
+    book,native = prepare_replay(events,code=code,date=date,replay_version=replay_version,strict=strict)
+    events = native.rename(columns={'etype':'evtype','price_tick':'price_i'})
     feature_state = FeatureState()
     clusterable_types = {x.upper()[:1] for x in event_types_for_cluster}
 
@@ -64,19 +70,7 @@ def replay_day(
         sess = session_name(ts)
         in_continuous = sess is not None
 
-        mid = midpoint_i(book)
-        midpoint_rows.append(
-            {
-                "code": code,
-                "date": date,
-                "data_time": ts,
-                "channel_no": int(row.channel_no),
-                "seq": int(row.seq),
-                "mid_tick": float(mid) if mid is not None else 0.0,
-                "best_bid_tick": int(book.best_price(BUY) or 0),
-                "best_ask_tick": int(book.best_price(SELL) or 0),
-            }
-        )
+        quote_before = (midpoint_i(book),book.best_price(BUY),book.best_price(SELL))
 
         if evtype == "order":
             side = normalize_side(row.side)
@@ -108,18 +102,20 @@ def replay_day(
                     "at_best": bool(feat["at_best"]),
                 }
             )
-            book.apply_order(int(row.order_id), side, int(row.price_i), int(row.qty), ord_type)
-            update_mid_change_state(feature_state, book, ts)
         elif evtype == "trade":
             event_rows.extend(_trade_rows(book, code, date, row, ts))
-            book.apply_trade(int(row.bid_id), int(row.ask_id), int(row.qty))
-            update_mid_change_state(feature_state, book, ts)
         elif evtype == "cancel":
             event_rows.append(_cancel_row(book, code, date, row, ts))
-            book.apply_cancel(int(row.order_id), int(row.qty))
-            update_mid_change_state(feature_state, book, ts)
         else:
             raise ValueError(f"unknown evtype={evtype!r}")
+        from types import SimpleNamespace
+        event = SimpleNamespace(**row._asdict())
+        event.etype,event.price_tick = evtype,row.price_i
+        apply_replay_event(book,event)
+        update_mid_change_state(feature_state, book, ts)
+        mid,bid,ask = quote_before if replay_version == 'original' else (midpoint_i(book),book.best_price(BUY),book.best_price(SELL))
+        midpoint_rows.append(dict(code=code,date=date,data_time=ts,channel_no=int(row.channel_no),seq=int(row.seq),
+            mid_tick=float(mid) if mid is not None else 0.0,best_bid_tick=int(bid or 0),best_ask_tick=int(ask or 0)))
 
     while synthetic_idx < len(synthetic):
         syn_row = synthetic.iloc[synthetic_idx]
@@ -148,6 +144,8 @@ def replay_day(
         "n_event_records": int(len(event_records)),
         "missing_refs": int(getattr(book, "missing_refs", 0)),
         "n_synthetic_orders": int(len(synthetic)),
+        "native_replay_contract": replay_version,
+        "temporal_state_contract": 'post-event-hold-v1' if replay_version != 'original' else 'pre-event-hold-v1',
     }
     return ReplayResult(order_features, event_records, midpoints, lifecycle, quality)
 
@@ -177,7 +175,7 @@ def _trade_rows(book: object, code: str, date: str, row: object, ts: pd.Timestam
                 "order_id": order_id,
                 "maker_order_id": order_id,
                 "side": side,
-                "price_tick": int(state.price_i),
+                "price_tick": int(row.price_i),
                 "qty": int(row.qty),
                 "ord_type": normalize_ord_type(state.ord_type),
                 "at_best": bool(best is not None and int(state.price_i) == int(best)),

@@ -134,14 +134,15 @@ def build_lifecycle(events: pd.DataFrame, cfg: BenchConfig | None = None) -> pd.
     return extend_lifecycle(events, life, cfg=cfg)
 
 
-def extend_lifecycle(events: pd.DataFrame, lifecycle: pd.DataFrame, cfg: BenchConfig | None = None) -> pd.DataFrame:
+def extend_lifecycle(events: pd.DataFrame, lifecycle: pd.DataFrame, cfg: BenchConfig | None = None, *, replay_version='native-corrected-v1') -> pd.DataFrame:
     """Add algobench-only lifecycle columns without modifying lowlat outputs."""
     if cfg is not None:
         ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
     else:
         ensure_reuse_paths()
     from lowlat.events import standardize_events
-    from snapshot.orderbook import BUY, SELL, OrderBook
+    from snapshot.orderbook import BUY, SELL
+    from snapshot.native_replay import prepare_replay, apply_replay_event
 
     ev = standardize_events(events)
     life = lifecycle.copy()
@@ -171,12 +172,14 @@ def extend_lifecycle(events: pd.DataFrame, lifecycle: pd.DataFrame, cfg: BenchCo
         code=codes[0],
     )
     order_meta: dict[int, dict[str, Any]] = {}
-    book = OrderBook(strict=False)
+    book,ev = prepare_replay(ev,replay_version=replay_version)
     for row in ev.itertuples(index=False):
         if row.etype == "order":
             side = str(row.side)
             price = int(row.price_tick)
             best_same = int(book.best_price(BUY if side == "B" else SELL) or 0)
+            if replay_version != 'original' and row.ord_type == 'U':
+                price = best_same
             depth_prices = book.depth(BUY if side == "B" else SELL)[0]
             try:
                 depth_rank = depth_prices.index(price) + 1
@@ -198,12 +201,7 @@ def extend_lifecycle(events: pd.DataFrame, lifecycle: pd.DataFrame, cfg: BenchCo
                 "depth_rank": int(depth_rank),
                 "best_same_side_tick": int(best_same),
             }
-        if row.etype == "order":
-            book.apply_order(row.order_id, row.side, row.price_tick, row.qty, row.ord_type)
-        elif row.etype == "trade":
-            book.apply_trade(row.bid_id, row.ask_id, row.qty)
-        elif row.etype == "cancel":
-            book.apply_cancel(row.order_id, row.qty)
+        apply_replay_event(book,row)
 
     meta = pd.DataFrame.from_dict(order_meta, orient="index").rename_axis("order_id").reset_index()
     life = life.merge(meta, on="order_id", how="left")
@@ -235,6 +233,7 @@ def extend_lifecycle(events: pd.DataFrame, lifecycle: pd.DataFrame, cfg: BenchCo
     price = pd.to_numeric(life["submit_price_tick"], errors="coerce").fillna(0).astype("int64")
     life["is_round_price"] = (price % 10000 == 0) | (price % 1000 == 0)
     life["tod_bucket"] = _tod_bucket(pd.to_datetime(life["submit_ts"]))
+    life.attrs['native_replay_contract'] = replay_version
     return life
 
 

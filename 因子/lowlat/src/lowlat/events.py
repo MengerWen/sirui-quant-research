@@ -133,9 +133,9 @@ def load_day_tables(
         ensure_snapshot_on_path(snapshot_src)
     else:
         ensure_snapshot_on_path()
-    from snapshot.io import read_day_code
+    from snapshot.snapshot import read_snapshot_source_tables
 
-    return read_day_code(date, normalize_code(code))
+    return read_snapshot_source_tables(date, normalize_code(code))
 
 
 def load_day_events(

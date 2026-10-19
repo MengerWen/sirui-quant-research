@@ -8,23 +8,19 @@ from .events import standardize_events
 from .paths import ensure_snapshot_on_path
 
 
-def replay_best_quotes(events: pd.DataFrame, *, strict: bool = False, snapshot_src: str | Path | None = None) -> pd.DataFrame:
-    """Replay events through the validated snapshot OrderBook and record best quotes."""
+def replay_best_quotes(events: pd.DataFrame, *, strict: bool = True, snapshot_src: str | Path | None = None, replay_version='native-corrected-v1') -> pd.DataFrame:
+    """记录原生消息前后最优价；历史原版本必须显式指定。"""
     ensure_snapshot_on_path(snapshot_src) if snapshot_src is not None else ensure_snapshot_on_path()
-    from snapshot.orderbook import BUY, SELL, OrderBook
+    from snapshot.orderbook import BUY, SELL
+    from snapshot.native_replay import prepare_replay, apply_replay_event
 
     ev = standardize_events(events)
-    book = OrderBook(strict=strict)
+    book,ev = prepare_replay(ev,replay_version=replay_version,strict=strict)
     rows: list[dict[str, object]] = []
     for row in ev.itertuples(index=False):
         before_bid = book.best_price(BUY)
         before_ask = book.best_price(SELL)
-        if row.etype == "order":
-            book.apply_order(row.order_id, row.side, row.price_tick, row.qty, row.ord_type)
-        elif row.etype == "trade":
-            book.apply_trade(row.bid_id, row.ask_id, row.qty)
-        elif row.etype == "cancel":
-            book.apply_cancel(row.order_id, row.qty)
+        apply_replay_event(book,row)
         after_bid = book.best_price(BUY)
         after_ask = book.best_price(SELL)
         rows.append(
@@ -41,4 +37,6 @@ def replay_best_quotes(events: pd.DataFrame, *, strict: bool = False, snapshot_s
                 "ask_improved": bool(after_ask and before_ask and after_ask < before_ask),
             }
         )
-    return pd.DataFrame(rows)
+    result = pd.DataFrame(rows)
+    result.attrs['native_replay_contract'] = replay_version
+    return result
