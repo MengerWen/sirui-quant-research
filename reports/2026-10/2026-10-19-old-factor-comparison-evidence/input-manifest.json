@@ -1,0 +1,2574 @@
+[
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\daily\\2026-09-16.show.html",
+    "bytes": 4067057,
+    "sha256": "ab9046b7af1aeb16b969c1d5b81eed1bb15dcd963e6b4b8c476f60f3291b5f4a",
+    "payload_sha256": "9ed481610eef267618aa69085b7f2ad226f605945e797d6a6057ec42a2b8bc9f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\daily\\2026-10-18.show.html",
+    "bytes": 5117451,
+    "sha256": "cd4535385c6719461afad2d362e5fea620690a44abe05d26bbb051d4b1438ade",
+    "payload_sha256": "a85dacd99a4ee2790ab24189a33791edb57df8f30e499434ccecda701fbc89dc"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f03_curg_hybrid_c__buy.js",
+    "bytes": 466180,
+    "sha256": "c5842a55875a4118316e5fcb4703ef1cb0896a08a21fe928191a64311cc3c979"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f03_curg_hybrid_c__buy.js",
+    "bytes": 467076,
+    "sha256": "f710dce3cd54ae95c1c69ecec1f9f670079cd6a0d087d88d2164b4ecd6cc2fd0"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f03_curg_hybrid_c__sell.js",
+    "bytes": 466181,
+    "sha256": "29a8932b2f97ae1a07ea9254cc2829b2863bb72d41ecc3c8d63a1f6b17666785"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f03_curg_hybrid_c__sell.js",
+    "bytes": 467089,
+    "sha256": "8ecbe1365c4a6aa86166bf0ca976f060b468b1b1d30674552dd973f9543e6dde"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f04_fastcancel_1s_c__buy.js",
+    "bytes": 463946,
+    "sha256": "5c1176b9b8c43538978824996908629e5df1b160a1af706f5f543648a33105e8"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f04_fastcancel_1s_c__buy.js",
+    "bytes": 464430,
+    "sha256": "5cc73dfd00c21776c605611058f104e7e59bb8ed66154a51057f4870e3220372"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f04_fastcancel_1s_c__sell.js",
+    "bytes": 463463,
+    "sha256": "933d3ff00ac5ad5faa3a055375815fdcc6f568b3d5dc75f055faa0db9ec88dda"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f04_fastcancel_1s_c__sell.js",
+    "bytes": 463971,
+    "sha256": "ff051226e7127c47799d82565e497ba7d51c123499d0d2519a3ccc73c7e70704"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f05_fleet_c__buy.js",
+    "bytes": 466174,
+    "sha256": "4fc816b28349577ea70363d5bb2b66ae2a3f43d78908d646ec93223101f81043"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f05_fleet_c__buy.js",
+    "bytes": 467070,
+    "sha256": "7c46ab1007761a8337ff9bec9b63fe7ef3363d16057dfd78ba899c27cfb57e74"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f05_fleet_c__sell.js",
+    "bytes": 466171,
+    "sha256": "3921fd1dc575aefc7b543caff2ab18d5eb285001174864da58e9d1667a1c6314"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f05_fleet_c__sell.js",
+    "bytes": 467083,
+    "sha256": "9a6cd992910aa43aac0f7eb881e1d071c8606d4b6b75c5fde2e734457c6888a9"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f06_touchfleet_c__buy.js",
+    "bytes": 465739,
+    "sha256": "3f502f8fed602312f5f66e38fd35c0c0c572d58f6ff7bea0483aad904c321098"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f06_touchfleet_c__buy.js",
+    "bytes": 466267,
+    "sha256": "e8e66b48969d972e2c62b642739a0d902f571b7bf5e64d3b8e53164138400312"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f06_touchfleet_c__sell.js",
+    "bytes": 464628,
+    "sha256": "2ee60cfdb123ffd66ece41c0d6bdf54f03659ec1ef1b62fa6e02f701bab7ba16"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f06_touchfleet_c__sell.js",
+    "bytes": 464992,
+    "sha256": "5cf646ad6551c7436fd09cc47dfd4c30d92cd1bdb1890177ca65c0a96813dd0c"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f07_pfexit_c__buy.js",
+    "bytes": 467291,
+    "sha256": "a387464bcbf3d61d91c7b8079bb75e15cbd9252432b9a7e1125c704cfc29c42b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f07_pfexit_c__buy.js",
+    "bytes": 468091,
+    "sha256": "212b7427caee8e9be800e6fc2c3bf63985e9478fe1fad5c85438e32adfebe78c"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f07_pfexit_c__sell.js",
+    "bytes": 466788,
+    "sha256": "c374edfdb14aca70ce36bffdca7955124a439d71788da08828c5af6b8a819e6e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f07_pfexit_c__sell.js",
+    "bytes": 467828,
+    "sha256": "d13bda63e3d2e75f1f82171d77086f12b4da27e996e3dacb3f0849b783587352"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f10_repost_cf_c__buy.js",
+    "bytes": 473922,
+    "sha256": "a7ec93869f64a333946594a8b3fd5e9f00377a6c30d3cd575cf9c407d9ee73bd"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f10_repost_cf_c__buy.js",
+    "bytes": 474810,
+    "sha256": "4b53a932f07292101c1ef5b87285597ff578d6cc9bad0e18452c1202255cd3e2"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f10_repost_cf_c__sell.js",
+    "bytes": 472867,
+    "sha256": "0e0f943cc2e79b281d1eb8e61f19972c11f87a6aff26a1b6320a198b1b52f006"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f10_repost_cf_c__sell.js",
+    "bytes": 473895,
+    "sha256": "f6b4c52cf1f4455d41e1187ac37f5fac750d5d2d54ff1d44962bc63205737a45"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f10_repost_rf_c__buy.js",
+    "bytes": 474190,
+    "sha256": "d8275e1cd5e2c0170f18b16401dad851ca03f0e18d5e087b2ea4af16aab534a7"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f10_repost_rf_c__buy.js",
+    "bytes": 475174,
+    "sha256": "77934a16e7ca461ee4f699d88b8251ee56cdfea132999246b861d1c50e1c361d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f10_repost_rf_c__sell.js",
+    "bytes": 476151,
+    "sha256": "0e1d64eb725a852806ef95226771a300f37acf880db3e45e8f707582c0ae1f4f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f10_repost_rf_c__sell.js",
+    "bytes": 477271,
+    "sha256": "b53eb45ade069a8c2f92ec3a8c8499fbfdf87c9cb7daac43e20034a16abb3701"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f10_repost_both_c__buy.js",
+    "bytes": 475576,
+    "sha256": "b9d7f51142abc31c3c9d64b4c7ed4adb4765e29c804c8e4f75dd4f887ebe7295"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f10_repost_both_c__buy.js",
+    "bytes": 476448,
+    "sha256": "9a670cccc6a1a1dc717c397f9eecbd4fce8c844f8a14c312e7d376c20826f31b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f10_repost_both_c__sell.js",
+    "bytes": 475229,
+    "sha256": "7dd0616e4b7ce4ac01c2bb912a9ce47fda5b04f0f8baacfbabaa78f817634b87"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f10_repost_both_c__sell.js",
+    "bytes": 476401,
+    "sha256": "fe5c27b0b498f8848ee268e9c9ca849b4ec2f978d6e459524aff04cc829ce8c0"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f11_urgentrep_c__buy.js",
+    "bytes": 465630,
+    "sha256": "e9a763b604208ef18dceabff50b694e3ef24375aa2006407312ba69ab8783673"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f11_urgentrep_c__buy.js",
+    "bytes": 466762,
+    "sha256": "c4d5e9dfca8c5d56deafa843408b82559b917b8a1c298ed0d6bd69ed0c381518"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f11_urgentrep_c__sell.js",
+    "bytes": 465635,
+    "sha256": "333da781dad0f7bc4f728f351c27c8386e873c95e0bce79c05d68586ff1c843d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f11_urgentrep_c__sell.js",
+    "bytes": 465923,
+    "sha256": "15ce772a6647f53719fab13d814528c8916aaa4bfcce8cffe1a7e95056d4e2ca"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f12_residrep_c__buy.js",
+    "bytes": 475585,
+    "sha256": "197cbd2b7be40b8f886dd7d357e1cf392dc7c0974c46b27a738408c06be4f35a"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f12_residrep_c__buy.js",
+    "bytes": 476453,
+    "sha256": "c27b7c1173877aa7a2c53874ace4046fd4549bf2cc60f843983973c9741dce0e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f12_residrep_c__sell.js",
+    "bytes": 475238,
+    "sha256": "ef06982249edafec4aba7381589140814210b5daff2be9f6d0f11dc8d1775237"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f12_residrep_c__sell.js",
+    "bytes": 476406,
+    "sha256": "125a09294666a6c249ffda11d25abe91e67535a62853c9848da8bfee2ae54c28"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f13_refresh_c__buy.js",
+    "bytes": 469780,
+    "sha256": "38f2e3c2c09fbe4747023744331f8822362582910b8fd14698fe486b19da712b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f13_refresh_c__buy.js",
+    "bytes": 470876,
+    "sha256": "b310d9e29993916d02b9eb8683e554fc83444127b71d38dbb2305ef47a8c3b9e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f13_refresh_c__sell.js",
+    "bytes": 469461,
+    "sha256": "bb024da64c1b5539a072b68ae457463796e967da46a134734f8093fd95bf4284"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f13_refresh_c__sell.js",
+    "bytes": 470317,
+    "sha256": "02edf5851de25bfdbc393d1aa77cd673a228364100e5316ed58420ea5e630278"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f14_pricesave_c__buy.js",
+    "bytes": 467138,
+    "sha256": "a4979a6d11cd810e39944c54052af28d2710f8e6710a0ef1e548227411ea3843"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f14_pricesave_c__buy.js",
+    "bytes": 467174,
+    "sha256": "5edf4dcbd566ee072ba2f7a5bf98f55cdf32d880fc01fec9d1c7216f4ccfbc87"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f14_pricesave_c__sell.js",
+    "bytes": 468867,
+    "sha256": "9a9d4f4faf526aa7f781c9cd8376052b7e636f296afdfed939d4a7ab04761d18"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f14_pricesave_c__sell.js",
+    "bytes": 469147,
+    "sha256": "d100729f388381092991209561562202121e9ea6a07c314989b2fded5d155226"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f15_aggrep_c__buy.js",
+    "bytes": 475895,
+    "sha256": "77305265a5e5e0d238661537171fb5d52f24c99ace9e408179810af7ec6e0e80"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f15_aggrep_c__buy.js",
+    "bytes": 476079,
+    "sha256": "da8a62757db922863adc6511cc19e79c4bc4053fa2c26ca1b097bb162ea82dfc"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f15_aggrep_c__sell.js",
+    "bytes": 476496,
+    "sha256": "e0b13ace33924e7a0807180266cd5179455185503e93e2124761b3cd1f792443"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f15_aggrep_c__sell.js",
+    "bytes": 476856,
+    "sha256": "fab911e312691a5269add084b7c92c7194ce6a4cdc9e5885fac39c6f75440b3e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f16_queueimp_same_c__buy.js",
+    "bytes": 400374,
+    "sha256": "d8c9b82b690019be3edc5fe583c11ea58cbc1ecec0627951ccd6d1dc34da062f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f16_queueimp_same_c__buy.js",
+    "bytes": 401670,
+    "sha256": "72e0c8ff9057e2d4654eb06d5caa536fbb45bbb540df900bed0c60148e39328b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f16_queueimp_same_c__sell.js",
+    "bytes": 399319,
+    "sha256": "0f71a4e623c78c0a6f23dc6929bd3a4d3421a7d4cfd9b189b33d28ee05a12d16"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f16_queueimp_same_c__sell.js",
+    "bytes": 399859,
+    "sha256": "8e14b27ff6435499c6457c7cfa0cf9a32b694f1e26b9f986e7b21d1f1c45acd3"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f16_priceprio_c__buy.js",
+    "bytes": 477302,
+    "sha256": "8c2d69513db981d06bcba4fc1349e355ced2be1ef32cb30600e4938c0a598c9d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f16_priceprio_c__buy.js",
+    "bytes": 478342,
+    "sha256": "6bb5395dbf89aea757f268379295754762ddc4c207d09453ddbbd425500bb49a"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f16_priceprio_c__sell.js",
+    "bytes": 476731,
+    "sha256": "97feb7c218b64a1853d4a354b7b338c8172ee4720526cf6572cc8912b8095588"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f16_priceprio_c__sell.js",
+    "bytes": 477527,
+    "sha256": "37c70a77101499447d781d9912f255e6e5781b14f9de4a60670d32833bc495e9"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f16_frontkeep_c__buy.js",
+    "bytes": 272418,
+    "sha256": "a7ccf76fc41a43be72dbd16315f67b61216e823d2e6a4344b487bc81fdde5d31"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f16_frontkeep_c__buy.js",
+    "bytes": 273142,
+    "sha256": "60c0d4a2acb2f796f648f83fdd05f40e1fe08a29df08c6de61a51103a8c02968"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f16_frontkeep_c__sell.js",
+    "bytes": 280675,
+    "sha256": "df798efe2093335185e2baf352d4eea69bf33636847a2e5767bbb0e1ebffba64"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f16_frontkeep_c__sell.js",
+    "bytes": 281931,
+    "sha256": "971c547d857d53891c577b561e693275b6cccf446e4f46d3620460751a288ef4"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f16_priorityworse_c__buy.js",
+    "bytes": 465818,
+    "sha256": "d8126019a6c1f465f60bfe5991aa471b945cd5b3628f651165bfd6cb90d2eee6"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f16_priorityworse_c__buy.js",
+    "bytes": 466138,
+    "sha256": "595aeef9e4950c7ee4265918718313bf76b9780834f171f0b9bad1dead0be4bb"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f16_priorityworse_c__sell.js",
+    "bytes": 467711,
+    "sha256": "ffe9271447d2221dc122b81aaf3b77a4664b77de8fe145b6902f63300010a659"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f16_priorityworse_c__sell.js",
+    "bytes": 468455,
+    "sha256": "d938c76e0171deb58983c31a03e230b30e823464f755f9f96d6efe1ec68b6d09"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f19_c2mkt_c__buy.js",
+    "bytes": 476718,
+    "sha256": "d2b95e5bad8b62272bdc01b10ffef91bacc395826d6292bab6445a5aee2885fa"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f19_c2mkt_c__buy.js",
+    "bytes": 477350,
+    "sha256": "57877c9cc5d1eccddd8fd7c6540d83ad68ec09b41ab5d61190a4decc967c02a2"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f19_c2mkt_c__sell.js",
+    "bytes": 474691,
+    "sha256": "bd9e5ac5b547ccc792b62e547a1a2098c43629ab1953182ea0e6469d7dfb7682"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f19_c2mkt_c__sell.js",
+    "bytes": 475111,
+    "sha256": "404c30a9969b65bef1061f1265315ef8dd10849034611d8b235d7021d504769b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f51_revcycle_c__buy.js",
+    "bytes": 475313,
+    "sha256": "376c8f637ab22a7a57717a9e960fef504dc4df3212470ac6dfab337e65aed2ca"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f51_revcycle_c__buy.js",
+    "bytes": 475321,
+    "sha256": "8936082488ebda3dc05b56f497d6c6b10cdf7c62bf45c31b5e093b551b43dda8"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f51_revcycle_c__sell.js",
+    "bytes": 474498,
+    "sha256": "d804074991fc68bcb8357e9f7baa436551fd067fa258a8401135b508df7e8cea"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f51_revcycle_c__sell.js",
+    "bytes": 474998,
+    "sha256": "75214c123766907b0511ff0d5792afe3b0e6654f07037cbf52419de8f409325d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f26_aggburst_c__buy.js",
+    "bytes": 417285,
+    "sha256": "30896e48e8bc402a4deca714f324e26408e067a6186b508ec4a1cfe42da4e0be"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f26_aggburst_c__buy.js",
+    "bytes": 423653,
+    "sha256": "93c6ec45b115ef95d05ba6fbf592d086abafc0fd8bc4da9de2904dcee24ae1ef"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f26_aggburst_c__sell.js",
+    "bytes": 413166,
+    "sha256": "a9657fdb2cedbd44105d4c2fe939e72989b3c7daafc836f3a8d5044cff1620c1"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f26_aggburst_c__sell.js",
+    "bytes": 415854,
+    "sha256": "862b8583435abfeb5db2e871220f09c17bc0ac4ad94d8530028064ed6a90852c"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f27_childseq_c__buy.js",
+    "bytes": 415017,
+    "sha256": "681c558bf6e7af7d2bf03c2e789be9d151496eaca344e5f78fe075c04e02a4d1"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f27_childseq_c__buy.js",
+    "bytes": 421193,
+    "sha256": "367b675d563007308ff84c037224b4e8c9e3ece4261b5f44f9cb03b90155a940"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f27_childseq_c__sell.js",
+    "bytes": 412270,
+    "sha256": "28877a9c082f97641c5f555ae99025a08ce88ddbb1b0d2117dea1899720bef28"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f27_childseq_c__sell.js",
+    "bytes": 414994,
+    "sha256": "41b8070cad1a01dfbb53df7e79648445a7d60033ae8a6d7406ee47c521b5ce68"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f28_liqswitch_c__buy.js",
+    "bytes": 471786,
+    "sha256": "4f5b15a54d1010e6a021cfab3e939c15d7734c2100987c7831e359070278d0a6"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f28_liqswitch_c__buy.js",
+    "bytes": 472334,
+    "sha256": "35f4fc5b3a205f1b24b9bf1392f58c5ee609707a491d4806299cd07f48799557"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f28_liqswitch_c__sell.js",
+    "bytes": 472115,
+    "sha256": "ea3fca3c021bd8aee2318b41cee31e327eb4be2ba045c6af8faece2530e101d7"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f28_liqswitch_c__sell.js",
+    "bytes": 472455,
+    "sha256": "51b914e376b7249a05dcee794d5550f73703e85a3521c593a2fc1e6efe83e5d6"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f29_softrun_c__buy.js",
+    "bytes": 473520,
+    "sha256": "589a02566b4c451ff928814b7836c5fb11c6bc89c56cba82469ba0279c09d759"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f29_softrun_c__buy.js",
+    "bytes": 474568,
+    "sha256": "214e344f5d9835230224452ab0e3343254b232237b661c431fe8fae2df6006c3"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f29_softrun_c__sell.js",
+    "bytes": 475449,
+    "sha256": "21d3af276b547668b329c9cfaec857f70c733ddd331fd12774b3bfb20cad8fe2"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f29_softrun_c__sell.js",
+    "bytes": 476525,
+    "sha256": "b8cc836370b94a8e7c249fd79c54c2036ac7e99ed6bba4cd231e836f763b13e4"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f30_longrun_c__buy.js",
+    "bytes": 416316,
+    "sha256": "9a2b0778e3ffc7e7f45a8ad1dd5caab3ea7375aa7a750f6d1434d730834b18e7"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f30_longrun_c__buy.js",
+    "bytes": 416560,
+    "sha256": "c6dfad0ec8cf7621714742c5e6b5c6e3f85b707b885360957cc629362703e798"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f30_longrun_c__sell.js",
+    "bytes": 428065,
+    "sha256": "6e681db7204577186f9a50499c0336eb2a1f84007939d94b46f4248b5a91ff76"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f30_longrun_c__sell.js",
+    "bytes": 428045,
+    "sha256": "ddbb575104a0fb7a49d8466e8272f1808524065fc9a61ec81d2363c030996e6c"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f31_hcrun_c__buy.js",
+    "bytes": 278358,
+    "sha256": "f4fc65892ace2cce591ad754d4d1bdccce915e03a668318dfbe99b7ccfeb2470"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f31_hcrun_c__buy.js",
+    "bytes": 281874,
+    "sha256": "35d91f0154328b8d056223639e8a2de5774fbad4bfa6e539ed4beed84b5a76e0"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f31_hcrun_c__sell.js",
+    "bytes": 298167,
+    "sha256": "71bb20a99feaaf9538437753ce221ef88e6947a1ad79dacd5ee4ba8369ded27f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f31_hcrun_c__sell.js",
+    "bytes": 302107,
+    "sha256": "5b66f9dc0c9b4a4d2f35e52fa5aa41fc24bbcc8439e70c88ed5a42beb1500211"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f32_reprice_c__buy.js",
+    "bytes": 474640,
+    "sha256": "ffcb4111b44c8151618a224eb9ad398933bb1262c2796020c17be3334258a5d6"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f32_reprice_c__buy.js",
+    "bytes": 475864,
+    "sha256": "56e9720c3170179cb85d271f14bd06c3f105429b4059c5295de3d0d1752f4315"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f32_reprice_c__sell.js",
+    "bytes": 473449,
+    "sha256": "fb5a557d8353586687ebb3dd50c702244faaf82da19be013e3545a02af61d40d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f32_reprice_c__sell.js",
+    "bytes": 473581,
+    "sha256": "9ba8532a5230eed5b5591fc1192d8e1585842fa485ddb5c5bf6d7282ad86a6f8"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f33_bbofollow_c__buy.js",
+    "bytes": 458650,
+    "sha256": "966f523215cc10a9f4744bcbbb2c84ef4c97f433f88adf30224200dc7710373d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f33_bbofollow_c__buy.js",
+    "bytes": 459318,
+    "sha256": "b683e151b91f5b237bee083a2844a158f10bd5c081d9babd7251cdc57419b59f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f33_bbofollow_c__sell.js",
+    "bytes": 459251,
+    "sha256": "617211a05dd0b5b4462cf76f8b31ac8ee81aedf400a7129c4e04c9bdcde0c657"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f33_bbofollow_c__sell.js",
+    "bytes": 461991,
+    "sha256": "6985c225e34c1340dd0513f2b3e5f59b3d26f131771f787f3e79cd1147a3719c"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f34_queueopt_c__buy.js",
+    "bytes": 473725,
+    "sha256": "efe0fda4ae9f6769f8c478cc33a572fd9d359a66707ba6cdaf5eff923486f24d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f34_queueopt_c__buy.js",
+    "bytes": 474269,
+    "sha256": "3e33fb9170b07a5abfaee742d0490a2200b6bded60ec517d4a008d7f15472525"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f34_queueopt_c__sell.js",
+    "bytes": 473502,
+    "sha256": "ce62047e752f962f2b32fc58d5e755e438468c6f0cfce90775e20e93d6861494"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f34_queueopt_c__sell.js",
+    "bytes": 474154,
+    "sha256": "77aaaff95e6d908e2a5ff0d7cd217c7de266644b942be1c1af468ec811ce3763"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f35_costsave_c__buy.js",
+    "bytes": 427261,
+    "sha256": "11eaaf567bb661e56ec60a4f62685a76fcb4788569374921bd1870a1a33453b7"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f35_costsave_c__buy.js",
+    "bytes": 427577,
+    "sha256": "022931e1e5fd34913d07ef61e5a9c10edb4fbb24d7700141465b19912d47a98b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f35_costsave_c__sell.js",
+    "bytes": 418354,
+    "sha256": "0dbe876bfed8a0d24c04f23cf6cdf9d7b8f49d8c4342b0ea95158d43a5d9848e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f35_costsave_c__sell.js",
+    "bytes": 416518,
+    "sha256": "aefe8f4bdd75dbc80e08d4eff27ee67ddb98c33e7b749e44d9e930d90861c76d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f36_escalate_c__buy.js",
+    "bytes": 475689,
+    "sha256": "86488d7655cb958ab009835f40a4cefae6402eb67b2ea3dc2c207e7b3fbffbfa"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f36_escalate_c__buy.js",
+    "bytes": 476385,
+    "sha256": "664c46e962f538e4ede96ca3eb15d2f99c6382b01754a4a34a5b518a71507f28"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f36_escalate_c__sell.js",
+    "bytes": 475702,
+    "sha256": "9ea51a98288e3296b93fe3b053a006c273dde3d6bfbc8a9f5c8f4f3fc45707a8"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f36_escalate_c__sell.js",
+    "bytes": 476446,
+    "sha256": "ea3df3945e630f4d0999cd2ed485f81e4c3d6c6015bdbd8e7c035a1d5df306ab"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f37_complete_c__buy.js",
+    "bytes": 469797,
+    "sha256": "71c223222c0ae741b28a95a75b1efc77897db93062d538df1c4520e713cd07be"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f37_complete_c__buy.js",
+    "bytes": 470993,
+    "sha256": "5f1a9b2519b003b70da51be823b5ced5f8eda97f5d87f625689b4d55fdd94aa3"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f37_complete_c__sell.js",
+    "bytes": 469342,
+    "sha256": "d4c1075c9ebfaf72d38e2d9952293bbbda61c06307a37188fa40bfabcde55000"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f37_complete_c__sell.js",
+    "bytes": 469830,
+    "sha256": "844ccdb2a418cc39022bcbefab2babd4c57ace24cad946900233d41589e5f5f6"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f38_adaptive_c__buy.js",
+    "bytes": 472461,
+    "sha256": "dee86c3a014568c3c1d360950d7c233acde4ca50557a6deb0040cce74b022b64"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f38_adaptive_c__buy.js",
+    "bytes": 472425,
+    "sha256": "9af72005829c302a397cc879641f14340712c4b7dd70f6030dd4bedd3702e6ef"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f38_adaptive_c__sell.js",
+    "bytes": 470142,
+    "sha256": "1abbe2f033f73ab32252e1a85995f88f9c7a641d8ef4b862532c91fb3b635d8d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f38_adaptive_c__sell.js",
+    "bytes": 470354,
+    "sha256": "bd585c053b5e8e07ef0fa3b37004de2cf7e4913fa6252af49d25502bbb2e8d95"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f40_iceberg_c__buy.js",
+    "bytes": 480556,
+    "sha256": "16ce6219e23fe0b6f8985a05fd8a6984883d24e8c2aa068afc474868977074fa"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f40_iceberg_c__buy.js",
+    "bytes": 482172,
+    "sha256": "13cda50fce671831c734358c089b68abf9e319fa8272fd64fcb645b017dc1105"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f40_iceberg_c__sell.js",
+    "bytes": 479937,
+    "sha256": "129d61e98817498a027a99c847c5fc210cd9f870a0e14665998a8329dd4ba0dd"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f40_iceberg_c__sell.js",
+    "bytes": 482097,
+    "sha256": "a9797f785fcb427cb4db966f4c00ccc8dd89fcbd4bbfad1f8d0a16a299499f26"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f41_reactive_c__buy.js",
+    "bytes": 464477,
+    "sha256": "b72fd1dc09ba30f751f1fc50e81cdd45683d18bdea788e0c638b08923cd73b68"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f41_reactive_c__buy.js",
+    "bytes": 464833,
+    "sha256": "827e0dbe9aecc04210dbccdfa2d8e89f502ada9f262ff769f03218b3ac4c543e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f41_reactive_c__sell.js",
+    "bytes": 464334,
+    "sha256": "ed81179f4d9b6a10f94b97d9fdd8a8614bef684476260841ad714c8c8c4c12ce"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f41_reactive_c__sell.js",
+    "bytes": 465002,
+    "sha256": "af84096b15fd4b4fe205dff3c83e654b888a857378b0229d28dab39ce0066fb4"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f42_bq_own_c__buy.js",
+    "bytes": 468095,
+    "sha256": "7f79e99298e90ab089dc2b1e33e2f7fb5911e7eaaec750803e25b4ca0e1a73a0"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f42_bq_own_c__buy.js",
+    "bytes": 472171,
+    "sha256": "73b217d7547e42d68d04ab9c3cec808c372ccb244fb41a2b065e79ddb968f9bd"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f42_bq_own_c__sell.js",
+    "bytes": 466496,
+    "sha256": "0731112bd46ccccdafae5cce3f282a00e604186d66f2a15df5973b703a5102e1"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f42_bq_own_c__sell.js",
+    "bytes": 467784,
+    "sha256": "2545ce10985914dbefeac60f57e5faceada1d1597cd9f76a43af205520d18114"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f42_bq_opp_c__buy.js",
+    "bytes": 450819,
+    "sha256": "6f7622d418fe46323036cfcae97d0807a85ce550ecd01712b40250582d7a268f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f42_bq_opp_c__buy.js",
+    "bytes": 454535,
+    "sha256": "fd33c66c0aa06a3281cdcee84f113ec24e4e5c423a542a05a660ba51cc8195d4"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f42_bq_opp_c__sell.js",
+    "bytes": 455480,
+    "sha256": "730ada3a7d9110e10a28aac6b68f0352b0861a9e74e952ab714425878da971fd"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f42_bq_opp_c__sell.js",
+    "bytes": 455724,
+    "sha256": "87467b7aa7d1d4e9add860cf4cd279ebccfb836acde1147e2ce6c39911392ff6"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f42_bq_own_eventmatch_c__buy.js",
+    "bytes": 480070,
+    "sha256": "ba768acbbe6274356839b754319200967e4e78a047abefeaff44bfd731d8b654"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f42_bq_own_eventmatch_c__buy.js",
+    "bytes": 480330,
+    "sha256": "f586c2d170ab1b7af439109196268b6bca699054d027be3ee789c1458f2927c2"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f42_bq_own_eventmatch_c__sell.js",
+    "bytes": 478771,
+    "sha256": "78e4975467b653f41ae8978a9dd6fdae36e017c8fa253b462e6adf672a82a2f6"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f42_bq_own_eventmatch_c__sell.js",
+    "bytes": 479891,
+    "sha256": "99d5f09cf060c16fbe70db1190af6c0019c9e9d3a21ad9ed1906f710dd6c6949"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f42_bq_opp_eventmatch_c__buy.js",
+    "bytes": 480270,
+    "sha256": "49f992a4d801e93469c648351b54233967cd0554e38473202bbbc6a82d88fcae"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f42_bq_opp_eventmatch_c__buy.js",
+    "bytes": 480214,
+    "sha256": "426d9fc871582eb9ad978046c6889f9ed9027d8436cfc78ce85d296221b2de65"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f42_bq_opp_eventmatch_c__sell.js",
+    "bytes": 478447,
+    "sha256": "768071e68fe74892272365e208293ef75f301f6b992d6598a95e145c7d9964dd"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f42_bq_opp_eventmatch_c__sell.js",
+    "bytes": 479571,
+    "sha256": "1f3b1b8a4f6fe901cfa94cb3cffea06f47ed6b389b0aad06c45cffafc5663189"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f42_bq_own_targetrepair_c__buy.js",
+    "bytes": 472212,
+    "sha256": "4631ee40d4cc9ace8ed6e190d65f9d51501aa1698ca88bdb965bd42ea5040edc"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f42_bq_own_targetrepair_c__buy.js",
+    "bytes": 472932,
+    "sha256": "23531d6627c746b35e83174ede6b1375408cd7803247383d1e1ef0dbcc8456f5"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f42_bq_own_targetrepair_c__sell.js",
+    "bytes": 469013,
+    "sha256": "75ee10cecc9622f024f097e65d50cd0438bc0a304003b55e0f61adadbb6c978a"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f42_bq_own_targetrepair_c__sell.js",
+    "bytes": 469937,
+    "sha256": "50cafb222eca49708e5aa2b7e6635122083c388569e9329885a3b7adaa1ae056"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f42_bq_opp_targetrepair_c__buy.js",
+    "bytes": 468312,
+    "sha256": "dfbc6359cb08297483edb2a8360b8c4934598ef0e80e18283f025e46dedbab1a"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f42_bq_opp_targetrepair_c__buy.js",
+    "bytes": 468560,
+    "sha256": "2553243a9cb390eebe326cdf8681c111ffec20d855b323283457743fff2908d0"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f42_bq_opp_targetrepair_c__sell.js",
+    "bytes": 467165,
+    "sha256": "a001a3d2a7523b811ce1901a481e974fcb94beecf51fd91da14b5042a23b6dfc"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f42_bq_opp_targetrepair_c__sell.js",
+    "bytes": 467533,
+    "sha256": "cc3307a93c5e7a7f2d87deebfa2b2b03e3becb06d52103da3cdbe43e274a8802"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f43_qdformal_c__buy.js",
+    "bytes": 470361,
+    "sha256": "1418396be040ecd66ada5780d0582c79fb5963efe940f20e383cbf3323e46775"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f43_qdformal_c__buy.js",
+    "bytes": 471501,
+    "sha256": "b3a7899fdeb511086dc08b92251fe19c381f608855324c7ca4a841df3b32cb03"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f43_qdformal_c__sell.js",
+    "bytes": 468018,
+    "sha256": "323d4083771d0792b15ca7e5783a1290f31020740a76174b4eac14a4217d7b58"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f43_qdformal_c__sell.js",
+    "bytes": 468634,
+    "sha256": "6d05cb2a61e1f812ba592c948c872b4b799f83b9ab362777bfb4ab040a3e9197"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f43_qdformal_eventmatch_c__buy.js",
+    "bytes": 473796,
+    "sha256": "c9e259bce7ab4acfb95455325a106d18cb692a5b9826ec855a1367befa4abfc1"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f43_qdformal_eventmatch_c__buy.js",
+    "bytes": 475396,
+    "sha256": "936c29a58b30d71de70eb046a617f846b2ce00398328513e99953219055125a6"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f43_qdformal_eventmatch_c__sell.js",
+    "bytes": 471477,
+    "sha256": "1d4d60a75a552c9d26644574f182c9237e15903d5afdb6a76342b886efca828f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f43_qdformal_eventmatch_c__sell.js",
+    "bytes": 471849,
+    "sha256": "9a0c4d41783be57df9a7a68abc2cec9afa39b5f4a2ec24f0c7aeb97d542c4b7d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f44_deplete_c__buy.js",
+    "bytes": 476240,
+    "sha256": "9ed73c5e92619612657e6e23e4ddb85149f4b1ce122325a608a55d5cd56e5489"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f44_deplete_c__buy.js",
+    "bytes": 476804,
+    "sha256": "e64f27d59966246f9ef73434299ea1b37b559bd47c15fbee7c69327c759c766d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f44_deplete_c__sell.js",
+    "bytes": 473809,
+    "sha256": "e6022ea2691e7d7821059ccd35852ed1125900dc67df936a5b704d4731deea25"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f44_deplete_c__sell.js",
+    "bytes": 474401,
+    "sha256": "e2b6cfe39da9e5ad54e87f650c872cf02a9e9b39214e83ff4d4ac5093e7bed29"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f44_deplete_eventmatch_c__buy.js",
+    "bytes": 478991,
+    "sha256": "f605ff6fa0a3f395bfbd806e90e4acea307315cc7ddc06453d622606d4ff1e18"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f44_deplete_eventmatch_c__buy.js",
+    "bytes": 479223,
+    "sha256": "b57820e12fa5b509e845233b25ae900ea3be2fac1171e352081bdd166e2b0255"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f44_deplete_eventmatch_c__sell.js",
+    "bytes": 477564,
+    "sha256": "f7e85ecccdd99a174dc26d716ea3e0336d1e8ab4ffd879797f3a657cf42a50ba"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f44_deplete_eventmatch_c__sell.js",
+    "bytes": 478632,
+    "sha256": "678c19527dc3d0bf58a257b70881b96fbdc1aa4a7012b240ba7b6a4ee9e82f78"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f45_spread_nar_c__buy.js",
+    "bytes": 478515,
+    "sha256": "7849fed59adb37e04c5c728149a42139a2c00a5ee9eb53592102907f86254120"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f45_spread_nar_c__buy.js",
+    "bytes": 477619,
+    "sha256": "3b8574f807aeafd9e149ad51215971c3359fda84f1e2100a970278f88bd633b3"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f45_spread_nar_c__sell.js",
+    "bytes": 474660,
+    "sha256": "17afaaddf6025d973dffa54b4717118f85c7abcbe6c6ba55d3630487a92e4983"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f45_spread_nar_c__sell.js",
+    "bytes": 474932,
+    "sha256": "e6c74dd325660e14ca33299945ec9014077602e537510f3d819de92a6e2aff85"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f45_spread_wid_c__buy.js",
+    "bytes": 467639,
+    "sha256": "eddace10f44884caa4c8dea3afaf1c7d025aaba018d37952170e9e3393d06f79"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f45_spread_wid_c__buy.js",
+    "bytes": 467951,
+    "sha256": "a1a12c16b57cb0972548ba75a226cedd773ff5db00a3d60f50c96eb64438969c"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f45_spread_wid_c__sell.js",
+    "bytes": 468236,
+    "sha256": "89b68e80ef44206695227576b27095cba3c00126ed8b7dbb9528ed4f52f9c223"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f45_spread_wid_c__sell.js",
+    "bytes": 469184,
+    "sha256": "dd46d1b86353f46a67a329fd6df744ae0517696e04aa4978b580bee1a69aee65"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f45_spread_nar_eventmatch_c__buy.js",
+    "bytes": 475306,
+    "sha256": "fa4230548324fdab11752dcb955144aa228dbe657d3aee46db07c5b7926478c8"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f45_spread_nar_eventmatch_c__buy.js",
+    "bytes": 475806,
+    "sha256": "6b6b64ebe67e3f8709491082fe79c50836fb5eaa9ff5532a8f90387c93c4cdf9"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f45_spread_nar_eventmatch_c__sell.js",
+    "bytes": 470859,
+    "sha256": "d20f447e493236a3b781109e29bab6f189009c90627a2af6be1631bb642bdaff"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f45_spread_nar_eventmatch_c__sell.js",
+    "bytes": 471567,
+    "sha256": "81a4e91623f09b69b13bb5541a3e1ba8119b8e6e526949241be30390e891519d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f45_spread_wid_eventmatch_c__buy.js",
+    "bytes": 480014,
+    "sha256": "1cccc5f6922538f80a8ec80b148609cf82fcb0af22f8a4fb2dca3566cd412adf"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f45_spread_wid_eventmatch_c__buy.js",
+    "bytes": 480018,
+    "sha256": "9d9b21233096695f456dc69ab919814403d9c3943b1eddc5a446ce66f2a5f041"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f45_spread_wid_eventmatch_c__sell.js",
+    "bytes": 479371,
+    "sha256": "7ab189c6b5761f983b4d6d9c5c2bb55f63eb8b020f4cec8cdfbc4f9a181f12e3"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f45_spread_wid_eventmatch_c__sell.js",
+    "bytes": 479671,
+    "sha256": "dc22e11eeac9f10b2e14475ba61eed47eec771754bcb6e00ce5719b9b5f26e23"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f46_imbflip_c__buy.js",
+    "bytes": 463848,
+    "sha256": "8b5a4e43429125fd93ced26eda529190bbadf0fde89b9a12677385d6d5035e0d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f46_imbflip_c__buy.js",
+    "bytes": 463836,
+    "sha256": "b7f7944b997627a892f86960adeea3ef8677ba7213dcefa8c47b54b02cdc5a63"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f46_imbflip_c__sell.js",
+    "bytes": 462069,
+    "sha256": "2c401e728b9b968284ea1ce3d780cb977b74616ffbc1897b8f2fbbb17d99a118"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f46_imbflip_c__sell.js",
+    "bytes": 462189,
+    "sha256": "df971fbb829359d175eb7b7d6bde2608c0a84fe6b24c51daca6fb720a4481506"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f46_imbflip_eventmatch_c__buy.js",
+    "bytes": 474799,
+    "sha256": "9777e5a843c741dd2e98238be53589dc0ed201c0d7beed73c5722c3dc0dbd42e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f46_imbflip_eventmatch_c__buy.js",
+    "bytes": 475971,
+    "sha256": "6be4f19c8d03f1bfea07f897e629d270e698972ba13641f1ac30019dff73802c"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f46_imbflip_eventmatch_c__sell.js",
+    "bytes": 472268,
+    "sha256": "e3c814aaa2ef295c9cc863a4ef106dd699b47bedcf7777c9cc754cb81f91ca8b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f46_imbflip_eventmatch_c__sell.js",
+    "bytes": 473264,
+    "sha256": "a69544d3ec45ee067d331888aeb35d328d0965e73f8798130498d5cc087ac6ae"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f47_voljump_c__buy.js",
+    "bytes": 466244,
+    "sha256": "856dafb5c6f8c1035695350bca8f0961842daacc06852461663c7f658cbb950e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f47_voljump_c__buy.js",
+    "bytes": 466936,
+    "sha256": "77e5822efad6bbca810c95f77cf191573de194d0ca92149940bc014c378a4a83"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f47_voljump_c__sell.js",
+    "bytes": 467305,
+    "sha256": "140a259bc2e97cd0d208384999cdcbf4f2f5b26fe2c3662bfd13fec0083ae35a"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f47_voljump_c__sell.js",
+    "bytes": 467765,
+    "sha256": "9f45f4377f873539994cadbddf0c1c1fb38193ad3bcc42dbb6e926ee55e3559d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f47_voljump_eventmatch_c__buy.js",
+    "bytes": 479387,
+    "sha256": "f3d6cabfba7ae97f10e961d9fa02a61476023515e8151ebc99f5e011aa357922"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f47_voljump_eventmatch_c__buy.js",
+    "bytes": 480083,
+    "sha256": "99b8ea529c2d1f97da02be3e9f1c73b93c78ef72c80e801de026075cf0cee5e8"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f47_voljump_eventmatch_c__sell.js",
+    "bytes": 479096,
+    "sha256": "596771f23de5b0c2f4e7ffce58b3709b018c9717d555a41ecccd68a244fbca63"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f47_voljump_eventmatch_c__sell.js",
+    "bytes": 479596,
+    "sha256": "65e9efa7ee303e91cba09d9a99baa8a114219e852e582cd51e795dc4ba20046f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f81_algo_recent_jump_eventmatch_c__buy.js",
+    "bytes": 480696,
+    "sha256": "c924b4c4f1294605470a133923d6aa2d49908549b16f6263159d003b79ce8543"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f81_algo_recent_jump_eventmatch_c__buy.js",
+    "bytes": 481540,
+    "sha256": "7448bb41a738b4e33ef6f963e7f8a9a57960edf98eac2a87065a2e916b375fcb"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f81_algo_recent_jump_eventmatch_c__sell.js",
+    "bytes": 480853,
+    "sha256": "8864ae52bbcf723209a1a971c2b10332136c2a179c7f655aa90b57f2ef87b96a"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f81_algo_recent_jump_eventmatch_c__sell.js",
+    "bytes": 481517,
+    "sha256": "3c5e609738a87a96d12e1dd5186819ef7b531e6a54188d5d104c9e1d1d8702e8"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f66_algo_ofi8_align_eventmatch_c__buy.js",
+    "bytes": 475267,
+    "sha256": "c4b9373db4a7e96892a21dda29474b17bf96dc7daac4621010e6e7c93bee2571"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f66_algo_ofi8_align_eventmatch_c__buy.js",
+    "bytes": 475999,
+    "sha256": "606bb60af4bbd645c8e4643d6696e7930f8d8beec2515653dcc69717a48f7dd4"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f66_algo_ofi8_align_eventmatch_c__sell.js",
+    "bytes": 470712,
+    "sha256": "0d179c13dcb6821d53cd6912d804bad38efd5e339343946547cf1e52cdfd41bd"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f66_algo_ofi8_align_eventmatch_c__sell.js",
+    "bytes": 471148,
+    "sha256": "96ae4f922a6eb08bfe8396aa9fded8d1da8d8cc0dac9ac8712955111e3b42b86"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f67_algo_ofi8_oppose_eventmatch_c__buy.js",
+    "bytes": 481164,
+    "sha256": "d932cf16b7dfa26fcb76c459f9bf40b52356a9ba5e94ec49b82cc5269daa4959"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f67_algo_ofi8_oppose_eventmatch_c__buy.js",
+    "bytes": 481572,
+    "sha256": "824fbadccaa0c36ab2b37cefff8a3e3f7f777232cb0977af4bb6b71340229c56"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f67_algo_ofi8_oppose_eventmatch_c__sell.js",
+    "bytes": 480557,
+    "sha256": "2c614f4b89aea839e47baa9d668a7c70d29b64abf96338806e1f5b85d0e67a16"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f67_algo_ofi8_oppose_eventmatch_c__sell.js",
+    "bytes": 481117,
+    "sha256": "0dcd56035f8533461e1531d95f72e75869e4e8f12a9ea1eb46d732e00de3c155"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f68_algo_ofi32_align_eventmatch_c__buy.js",
+    "bytes": 475432,
+    "sha256": "829b09b0f73a589721664233566505ad9ae66f5a74a4c66de00177b4fdf50378"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f68_algo_ofi32_align_eventmatch_c__buy.js",
+    "bytes": 475992,
+    "sha256": "2099157728bb0b2b3d5e05e15b5091d96330042e88dc4ef25f6b5a663cb614c7"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f68_algo_ofi32_align_eventmatch_c__sell.js",
+    "bytes": 470781,
+    "sha256": "08fc9fb21cc29ded10d062dd656172a1bdec5a2e4594c237edd3003a46826c78"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f68_algo_ofi32_align_eventmatch_c__sell.js",
+    "bytes": 471105,
+    "sha256": "68da7bcafeaf6f713379376b52abdea61fe57d0f994694bc9ebb32f9e010472b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f69_algo_ofi32_oppose_eventmatch_c__buy.js",
+    "bytes": 480697,
+    "sha256": "88c97b5601fc6b8c272f711de0cccd5c0816b7594293b0ecc3a58e4f07553301"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f69_algo_ofi32_oppose_eventmatch_c__buy.js",
+    "bytes": 480813,
+    "sha256": "28e250a5b68cb73c24299ad7d61c586d743688f71ddc140c07856c7169ab3d87"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f69_algo_ofi32_oppose_eventmatch_c__sell.js",
+    "bytes": 480482,
+    "sha256": "d60f916e5807a53ff46b6887ccd2a7351c4910610efc9428ef44a59b21e0af68"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f69_algo_ofi32_oppose_eventmatch_c__sell.js",
+    "bytes": 481258,
+    "sha256": "3d78934235b267262e5fddc47a57693c8051534483d460ce3f6f98a53900d2f5"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f70_algo_tradeflow8_align_eventmatch_c__buy.js",
+    "bytes": 474553,
+    "sha256": "4b4fe03c552130d106d2ec51a371c11437162054320cdee84dcb969e4999478c"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f70_algo_tradeflow8_align_eventmatch_c__buy.js",
+    "bytes": 474977,
+    "sha256": "73396518206dbc58f6b7e818bebdd3dd1c65e6df9e747cffa438c1c4580b8212"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f70_algo_tradeflow8_align_eventmatch_c__sell.js",
+    "bytes": 470682,
+    "sha256": "ee45c9b31de8870e461afeecff103489b3a2cd765a985edf312790fb6cb83809"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f70_algo_tradeflow8_align_eventmatch_c__sell.js",
+    "bytes": 470558,
+    "sha256": "eb425cfe8b4d5dd77dd59bf55b11c8d97761351b7d7604ddc987223e3eaeeb2b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f71_algo_tradeflow8_oppose_eventmatch_c__buy.js",
+    "bytes": 479358,
+    "sha256": "0bf709e8351d2ab0d1ff3e9d15dde10785eb947002c98303aca90f8571c068d0"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f71_algo_tradeflow8_oppose_eventmatch_c__buy.js",
+    "bytes": 480206,
+    "sha256": "b51cd1d27acece4da827b146b8561cf46af90264433e0dc2e90ef48f549bdc83"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f71_algo_tradeflow8_oppose_eventmatch_c__sell.js",
+    "bytes": 477931,
+    "sha256": "48b04cd92de3a2e00c94affb03fe2e450dfa453fa367eb60f428cc5313fd111f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f71_algo_tradeflow8_oppose_eventmatch_c__sell.js",
+    "bytes": 478459,
+    "sha256": "9da7e020c405872c4851018b649029464816ee6442f89a5f7523aac22d555d71"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f76_algo_trend8_align_eventmatch_c__buy.js",
+    "bytes": 474641,
+    "sha256": "018ba61d65057b38a4eb30878f8f0876957df746789b3a64d373a162b68085bf"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f76_algo_trend8_align_eventmatch_c__buy.js",
+    "bytes": 475569,
+    "sha256": "e373f19006aebc1b258877e42ad2ba98588ad0b4314a73af577dcf0529ec58e3"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f76_algo_trend8_align_eventmatch_c__sell.js",
+    "bytes": 470354,
+    "sha256": "36472b4ae79ee3515979a885e2071b79d039d122699014445916a22f08cb3513"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f76_algo_trend8_align_eventmatch_c__sell.js",
+    "bytes": 470658,
+    "sha256": "10f8926eb44745bca7402b4b8b9771fd73246c910b7f30552dd10873283ff76e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f77_algo_trend8_oppose_eventmatch_c__buy.js",
+    "bytes": 480850,
+    "sha256": "05acde24b3f0e6f9d2faad2e58ca08c0a60288159c71d783e4b74d853f969871"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f77_algo_trend8_oppose_eventmatch_c__buy.js",
+    "bytes": 481418,
+    "sha256": "7ab6375f1c4ae612eb7ab9722d2c60a57732351602813f728a738c632926fcad"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f77_algo_trend8_oppose_eventmatch_c__sell.js",
+    "bytes": 480163,
+    "sha256": "c5a2c9732706475b00bf4f46c1eafe7880cb8ad21c1937fcfc429e380984b5be"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f77_algo_trend8_oppose_eventmatch_c__sell.js",
+    "bytes": 481219,
+    "sha256": "7d735661226dc60b5f44a258c0e6f75dbe193e78b50bf5ab1f83e1abd56c2fec"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f78_algo_trend32_align_eventmatch_c__buy.js",
+    "bytes": 474674,
+    "sha256": "c03214d4dcd6afe061f3ae67c4e7ecfd93630b31a5f2a7156919d51535c06c25"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f78_algo_trend32_align_eventmatch_c__buy.js",
+    "bytes": 475510,
+    "sha256": "aa40841cf4e2027a61a303bfcde2e5ca5d949bedcf6a700be3a820af54c6763a"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f78_algo_trend32_align_eventmatch_c__sell.js",
+    "bytes": 469855,
+    "sha256": "c04ec24c8a84e940e93b88319361c397ee4127d65281244c44b5db0cc817a976"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f78_algo_trend32_align_eventmatch_c__sell.js",
+    "bytes": 470651,
+    "sha256": "3a3fe52cb63f7b9d27feb3c28412df9f20d032d45ba99a5725fd92980dee7aca"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f79_algo_trend32_oppose_eventmatch_c__buy.js",
+    "bytes": 480483,
+    "sha256": "250a77ffe24fc2ae4b90076ef66238e3a94baef560aa43009f63803107b472b8"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f79_algo_trend32_oppose_eventmatch_c__buy.js",
+    "bytes": 480731,
+    "sha256": "9fa35b7c5e0d391e12316a89303fbeb087c2061c7fb5c4fb6ae0d0dd2a0cc22d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f79_algo_trend32_oppose_eventmatch_c__sell.js",
+    "bytes": 480300,
+    "sha256": "02ffcbdd0c4d01e9d6fa3ec3da88a7973cc6583a71507326c99f7f0ea95412e3"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f79_algo_trend32_oppose_eventmatch_c__sell.js",
+    "bytes": 480840,
+    "sha256": "9fa7111bfeb928425d03dce5cf8bfbf4e6697e7d0a1e80059a0eec18b6e50fc5"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f02_cfrac_c__buy.js",
+    "bytes": 478446,
+    "sha256": "48e29333047a5bbc2cf8739605ceca1a511ef977f10864173f3c9f500ad07edc"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f02_cfrac_c__buy.js",
+    "bytes": 479218,
+    "sha256": "ed2910af885cf52ca79729df46487bccf0762131def57098def36c0dee32424e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f02_cfrac_c__sell.js",
+    "bytes": 479559,
+    "sha256": "e10d70a37f617e2b3481e8e0f2141d731dac886c0fdf69a8ce4682af5c1ffd49"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f02_cfrac_c__sell.js",
+    "bytes": 479787,
+    "sha256": "2ba82353128828d1d1d96bcc9d777ced134272a7851eecb0390cdfef652f872f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f04_fastcancel_3s_c__buy.js",
+    "bytes": 468078,
+    "sha256": "34d4f1f08f945b26fc05f3de3da14a58a2c2f2d7d23b362c0ede472995b7811a"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f04_fastcancel_3s_c__buy.js",
+    "bytes": 468518,
+    "sha256": "5fe5436a74fa2766aedac3236e276d1270f001ddfa02f8822fdf9b14d90fe09a"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f04_fastcancel_3s_c__sell.js",
+    "bytes": 468599,
+    "sha256": "d123b5f699148f221091693a5f6c9f14f6bd78e02470cf117c10a904e06cbd5e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f04_fastcancel_3s_c__sell.js",
+    "bytes": 469063,
+    "sha256": "20dc45f9f3468fc0e178df50c089a4666b6214f90c5eababe39de8a7393ca02d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f54_algo_union_strength__buy.js",
+    "bytes": 482742,
+    "sha256": "7cd225d1b199ff71a018777073e336ea6b0ce4e96e0467e3816238b934e5d533"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f54_algo_union_strength__buy.js",
+    "bytes": 483590,
+    "sha256": "b510a47d98fc47949d8f1fdb44bbb7b6a7bc8fa1d647724b40e4376bb33deefe"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f54_algo_union_strength__sell.js",
+    "bytes": 483423,
+    "sha256": "072dcdf34b713b3a189eb29d8904e8872db5884263cee32e912bbaf72c1f0486"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f54_algo_union_strength__sell.js",
+    "bytes": 484463,
+    "sha256": "4ed8eac197c122673c0d2e9369c5be6242c49a172da74483e4bfdc0bf2a1b252"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f55_algo_family_breadth__buy.js",
+    "bytes": 475230,
+    "sha256": "4fe4c3af97883f1818f371264da46afae2ba6110db08e3de61dc18ae32a94d26"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f55_algo_family_breadth__buy.js",
+    "bytes": 475946,
+    "sha256": "e1ba89cdbfce071645b28b9f4ebcf3f8f783099827ca7690e0734625e5a32e64"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f55_algo_family_breadth__sell.js",
+    "bytes": 478519,
+    "sha256": "bb9ee1339e9bd265136a6faabffc5c930fcb196bbb1c531bc173dbea106a25a0"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f55_algo_family_breadth__sell.js",
+    "bytes": 479783,
+    "sha256": "0a9d251cc02b392220f1ab7b228f236a0a157e72365340aa9aa305dfebb92352"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f56_algo_second_strongest_family__buy.js",
+    "bytes": 478475,
+    "sha256": "d70bd642955b29353aefd7b00c15d116cf9de32f5eb9e4ce37433faa05507be8"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f56_algo_second_strongest_family__buy.js",
+    "bytes": 479639,
+    "sha256": "424fc31fcfd93a08fede5592605d246b348cffb119678f2addca4148e439c889"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f56_algo_second_strongest_family__sell.js",
+    "bytes": 478284,
+    "sha256": "85cd30dfb76e7c5da956f87b4d481c081220a9a12f56f522b535deca5338428a"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f56_algo_second_strongest_family__sell.js",
+    "bytes": 479140,
+    "sha256": "ed0e6a097bf288fcd3ad89de75634fa84e92e2d2b23e1c0a2e54dde98c030322"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f57_algo_third_strongest_family__buy.js",
+    "bytes": 474134,
+    "sha256": "46aaf01a624da82f25f5d35f634340f8ddba62b6a36e3979ab8754d5a8b5d61d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f57_algo_third_strongest_family__buy.js",
+    "bytes": 474962,
+    "sha256": "105bd91d6b7866bc017c07a67494765b784099a9ecf3197420b4d903490a67f0"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f57_algo_third_strongest_family__sell.js",
+    "bytes": 477903,
+    "sha256": "38023dabb7198ae91b666e90b0973e142a9a7c52016d561f59cd8b4c9fbef3ed"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f57_algo_third_strongest_family__sell.js",
+    "bytes": 479039,
+    "sha256": "e2b2297859ae57746cf1bc4fc4f14b71ca53823148d6548676f1296724f9dc56"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f58_algo_spread_wide__buy.js",
+    "bytes": 483479,
+    "sha256": "026475d6483afee2291dd51fdd957cc26ce03463523c28f05a36fc857c07d3f1"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f58_algo_spread_wide__buy.js",
+    "bytes": 484443,
+    "sha256": "32289d6be518bd06c654da26d34ee6e9fd8812e2c167fe5a2ce9da0397b25097"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f58_algo_spread_wide__sell.js",
+    "bytes": 482500,
+    "sha256": "3e1f15a46db73648da36e3bbcade9c6fe6819303dede51170867ee265705d79a"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f58_algo_spread_wide__sell.js",
+    "bytes": 483912,
+    "sha256": "116529adfb27ce8e457213df6419fdc13020d527864ece5add2c901b68db7852"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f59_algo_queue_crowded__buy.js",
+    "bytes": 479393,
+    "sha256": "f383be4ee5002fa377696bf437a669d6fbd970e9f5238e5ad841a3f0291569b9"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f59_algo_queue_crowded__buy.js",
+    "bytes": 479757,
+    "sha256": "efe2aa93596d42aad350ea368244e7c1b9b47659d00d67859ecaf6c46d5b732b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f59_algo_queue_crowded__sell.js",
+    "bytes": 481318,
+    "sha256": "529f1398782f2dcdb153bd2396aecd9afbacd5a1b09f3edaccb585d69142a654"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f59_algo_queue_crowded__sell.js",
+    "bytes": 482050,
+    "sha256": "7fec9e1c5b957a571a16ac09c2af766fc47b00e6d78acbc9de0e41fd0a1ffe73"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f60_algo_opponent_thin__buy.js",
+    "bytes": 464897,
+    "sha256": "154c18c4402727cd0951d73b5883aa9c3f599c38ae025d62414f10f7ef057510"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f60_algo_opponent_thin__buy.js",
+    "bytes": 465097,
+    "sha256": "8f076d8c13bdd45571f7ddf57741cc9e2dfbb74201b5e11992fbdbcfb408146e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f60_algo_opponent_thin__sell.js",
+    "bytes": 463302,
+    "sha256": "9fce03c38ed99f8725174b6a97f28b7244736695337cc8c7215651e34e267b83"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f60_algo_opponent_thin__sell.js",
+    "bytes": 463614,
+    "sha256": "ca1423bca7b8a038ed028af8c931d06fa9229237803a71fa9ab1f4ba26798c94"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f61_algo_book_align__buy.js",
+    "bytes": 470838,
+    "sha256": "d4b7424773918338688df843961dd74313e17dbd6d6e9aaad1e2f4d914751e1e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f61_algo_book_align__buy.js",
+    "bytes": 472050,
+    "sha256": "22050ad8152d2d045fd35a5207c2130c88494a46acf364f152bf018228782b72"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f61_algo_book_align__sell.js",
+    "bytes": 471195,
+    "sha256": "59c5080306fe886897a547d8470ed201a3a4e40a421534fef7771788bc1b1731"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f61_algo_book_align__sell.js",
+    "bytes": 472007,
+    "sha256": "f2f157cc8a97aeb53b624ece2625a6d7f24021317c4fc0d30b94bb38722e2c0d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f62_algo_book_oppose__buy.js",
+    "bytes": 473215,
+    "sha256": "06c51ed5fbd00bb8051d884dac8df9598db16a5fde8178e1c218bdc7a04f9a14"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f62_algo_book_oppose__buy.js",
+    "bytes": 473971,
+    "sha256": "4ca5ec3703cf874b36d9f4ce2e7f40ef092f19d4c363105d7b1778185e04a606"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f62_algo_book_oppose__sell.js",
+    "bytes": 471720,
+    "sha256": "551f5ad5ce6fc8ba035489b45652524f2ae289c6b5386db02d469b19befb4e7f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f62_algo_book_oppose__sell.js",
+    "bytes": 472340,
+    "sha256": "56daeb5f02b8eccda28281fea9722aedcf9e4ce18814868d61fc69ba7e36d264"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f63_algo_passive_neartouch__buy.js",
+    "bytes": 476345,
+    "sha256": "1b88794dc2d341dae9a3e5a196b95987d94d17c9bc43db33a273d8ca2e378c0c"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f63_algo_passive_neartouch__buy.js",
+    "bytes": 477265,
+    "sha256": "64c1049c24198ce204783666ed821a1fdfd5e2dae932cd639702f701b4bdb581"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f63_algo_passive_neartouch__sell.js",
+    "bytes": 475918,
+    "sha256": "8ca23dcdb93c705eceef3c44c90c7d152b0bf12b27090c3e853cade76d9b6b43"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f63_algo_passive_neartouch__sell.js",
+    "bytes": 477378,
+    "sha256": "7f41ca2f187128edf219c02376c9c8338dbc87337f08c48ae63bc1a92cdb2423"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f64_algo_stale_quote_250ms__buy.js",
+    "bytes": 472465,
+    "sha256": "8737a2addb7cd9f67b16c26511570df1d12053e84d4157d3b835505f2e31819f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f64_algo_stale_quote_250ms__buy.js",
+    "bytes": 472777,
+    "sha256": "3c69bd6e735a6c927f4f8c6e571cc01a868cc2b490d018e5199d18ab673e5687"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f64_algo_stale_quote_250ms__sell.js",
+    "bytes": 471802,
+    "sha256": "858eb98e01e03dd2bc459c2f613639e5f09b9afe532639888a4a21c71d1aeb1b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f64_algo_stale_quote_250ms__sell.js",
+    "bytes": 472474,
+    "sha256": "d88a91387fc19f14403ddf91501246b79ae60f5d662fd01ce3cd239477f5555b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f65_algo_stale_quote_1000ms__buy.js",
+    "bytes": 467974,
+    "sha256": "7f2835164a78954204fa3d5ecf0de581d4d7d996224c44a258956a01059ce401"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f65_algo_stale_quote_1000ms__buy.js",
+    "bytes": 468310,
+    "sha256": "a3c4cb3f8e86a284137c394368873983e8637d4d54b3770421d8b19d8074f13e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f65_algo_stale_quote_1000ms__sell.js",
+    "bytes": 467835,
+    "sha256": "c635831b5b4a77ada3c7500ecdbc0d3f77b1bfdea954a6d91f8c83c6bd79489a"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f65_algo_stale_quote_1000ms__sell.js",
+    "bytes": 468047,
+    "sha256": "dc1ae6ae3ce21530250d19d0b2c259871537b2313392fe5835ded6a8a68bc6fc"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f66_algo_ofi8_align__buy.js",
+    "bytes": 466382,
+    "sha256": "4778c89abe593a696d213b80848b758c2650edec8c7d534880c8c325caf94643"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f66_algo_ofi8_align__buy.js",
+    "bytes": 467126,
+    "sha256": "a5e96e4eb4caa84c139e5dc4301f6e938e7597fa2a4a33ee7c93c1017a0bbbd5"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f66_algo_ofi8_align__sell.js",
+    "bytes": 467043,
+    "sha256": "cb617af4f442effd950af4b8c7defebc46fa554b5cb2dc845e7cc3a10d867f28"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f66_algo_ofi8_align__sell.js",
+    "bytes": 467779,
+    "sha256": "331a837d857015a4e65d917000660c39ed28264f1d054464d897812d9dd871f4"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f67_algo_ofi8_oppose__buy.js",
+    "bytes": 468391,
+    "sha256": "25ff969551894e2ae5aac698ee2fe1c823429926991101fe985f02249669d0e7"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f67_algo_ofi8_oppose__buy.js",
+    "bytes": 468827,
+    "sha256": "dfd277b9aefd850ecbcb6aa3b786481443d2eec2763a3fa18abf4cfda05330ca"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f67_algo_ofi8_oppose__sell.js",
+    "bytes": 466988,
+    "sha256": "b9fd5990959e00fa6f22f0c6eca27129510455bbcf708f3d81620aadd644f394"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f67_algo_ofi8_oppose__sell.js",
+    "bytes": 467820,
+    "sha256": "d82ab6da0c3c37a11b584ff6a2f672d055265d75d1a4332b1cd0603f1a8da202"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f68_algo_ofi32_align__buy.js",
+    "bytes": 468463,
+    "sha256": "42b58241c212d9da43f1929e865393b5b95ae4771b0dda7c5938a66ffa28c50e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f68_algo_ofi32_align__buy.js",
+    "bytes": 468947,
+    "sha256": "320ecb2eefee1f6232da597cb483ff4ce43f75ecaa00452811eda6e30530fd01"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f68_algo_ofi32_align__sell.js",
+    "bytes": 469732,
+    "sha256": "812e9c933466ffba476d3906c0168a6184deb8fb4511a3b32214a5b6ea5d1f37"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f68_algo_ofi32_align__sell.js",
+    "bytes": 470180,
+    "sha256": "05d53d5c8ec7e12b527ce65e4e92adbf7a1be230647b3eb7adfbf88dc7d553cb"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f69_algo_ofi32_oppose__buy.js",
+    "bytes": 468868,
+    "sha256": "a03ee435e2dd60ef8ff0ef42e956f0a9d364356989d56af9486e74e591d7b603"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f69_algo_ofi32_oppose__buy.js",
+    "bytes": 470100,
+    "sha256": "3b36c0f5ea787404715a53ef1bbbf8b5833bf3147fbbd874cce749f0cc457989"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f69_algo_ofi32_oppose__sell.js",
+    "bytes": 470213,
+    "sha256": "fc94f941692e20c6619c6cf249a582a22f84be67c3452d083551edd8550c202e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f69_algo_ofi32_oppose__sell.js",
+    "bytes": 471613,
+    "sha256": "fb8bb53ac65d2d7fb03142d74f36c9630f6f909ec4e86a4f87fafe5be7ecc58e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f70_algo_tradeflow8_align__buy.js",
+    "bytes": 477852,
+    "sha256": "a104b88acc6b7421f3777bb12857ad2eef5ddb31b3ddd75f5e34d6d8f95a5329"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f70_algo_tradeflow8_align__buy.js",
+    "bytes": 479108,
+    "sha256": "eabf76285748fc3edba93718e4a9e6f1c0a872b53efc2186c2e01d31001b29a0"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f70_algo_tradeflow8_align__sell.js",
+    "bytes": 477153,
+    "sha256": "7cc12fc65ff71b0e869a5db493416ba0bdba8bb758d8091638c0a7c916bb1d86"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f70_algo_tradeflow8_align__sell.js",
+    "bytes": 478229,
+    "sha256": "9130df3f4aadae71b7a26b96ec465c49dc7a7cc2c69efdaeb3670bef6155b58f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f71_algo_tradeflow8_oppose__buy.js",
+    "bytes": 476241,
+    "sha256": "88604f503e27cad7d8ca0d49d0c0434e7f9c9100815d6eff4e1741f484cc62b3"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f71_algo_tradeflow8_oppose__buy.js",
+    "bytes": 476865,
+    "sha256": "5b3cec11d2004ea3e1454d92c254398a2b2a34aa05224b9cd85809361b97ac1b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f71_algo_tradeflow8_oppose__sell.js",
+    "bytes": 477910,
+    "sha256": "18f21803f1f690101942bdd14b4ec0ef30d1fa811f4ed36cd9f61279e674bb0f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f71_algo_tradeflow8_oppose__sell.js",
+    "bytes": 478478,
+    "sha256": "34a1315f841defea63a94069666dd1ea30d4dba85990dea70007522ae8106660"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f72_algo_aggressive__buy.js",
+    "bytes": 473166,
+    "sha256": "fae6ba72093c57c38c8e3f114293dc1b87e4434a48b5fe75d994431f4ec486e8"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f72_algo_aggressive__buy.js",
+    "bytes": 473326,
+    "sha256": "21a5168d68f5e5c2b2f69df212c7daffae652117ec6e1003141d83d25efa9143"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f72_algo_aggressive__sell.js",
+    "bytes": 473507,
+    "sha256": "b1c3d09beb9df98ff71681ccf147a2319bc2d0d029f5b156b14add573054738d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f72_algo_aggressive__sell.js",
+    "bytes": 472755,
+    "sha256": "55d537b0355fd6c1dc26e78d977f8e5f2ced9a5c74ee9ec66cf48b5fef070ef5"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f73_algo_depth_consuming__buy.js",
+    "bytes": 469783,
+    "sha256": "ab78058c16eec1412819ab50944d7fc394b366827c136aa844ca13d9f2e5fc1a"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f73_algo_depth_consuming__buy.js",
+    "bytes": 471291,
+    "sha256": "1fd322c9eb3b31837c4dca549544fc8515748707b694f4b20eddb7e13ef80f17"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f73_algo_depth_consuming__sell.js",
+    "bytes": 468692,
+    "sha256": "8bf1f2c0d5b3e45cb12623b4e5129789ca5873df1417904414e01b7814b6c30d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f73_algo_depth_consuming__sell.js",
+    "bytes": 470220,
+    "sha256": "9cbb1570829b213b86140c2514c36757f58e96184a6a2f871810905f878c1ce8"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f74_algo_multilevel_sweep__buy.js",
+    "bytes": 465364,
+    "sha256": "90dc6ef9df55c2568648d436d50f0fa81956e125649a8dc5f064402100ade5af"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f74_algo_multilevel_sweep__buy.js",
+    "bytes": 466540,
+    "sha256": "3691a6b46d61bbe3df3d9f0db5c87760fc5ec4f80fa7cf49ed1234477d797aab"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f74_algo_multilevel_sweep__sell.js",
+    "bytes": 469777,
+    "sha256": "0050569adeaa65521a7547f5828ea6f9bca9350495880f39c7710c49e65445ed"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f74_algo_multilevel_sweep__sell.js",
+    "bytes": 471645,
+    "sha256": "b5fcafeffbe92e692711e96aef340ff24bd7fc84353da925ce619077fb9564f8"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f75_algo_instant_fill__buy.js",
+    "bytes": 478872,
+    "sha256": "f3dcd434e93fc770186e54de9e01270b64b9a1216155c6f372ea8b31b3a156c6"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f75_algo_instant_fill__buy.js",
+    "bytes": 479672,
+    "sha256": "3970dddc089245957fdbb8d972da509e0f260ba4f378dc77267bb7bb9947fa2c"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f75_algo_instant_fill__sell.js",
+    "bytes": 480125,
+    "sha256": "58d3ab147e647897cbd7782c1730e5f1d9e79d730b7c556b84f6c61b900fd69b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f75_algo_instant_fill__sell.js",
+    "bytes": 481145,
+    "sha256": "0d494016f92afe9c87a55daf9d21f77af202d71ab409068b63b0474ffc14fd48"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f76_algo_trend8_align__buy.js",
+    "bytes": 476912,
+    "sha256": "7bc58dcf89eaeb348d2f67e16dd447387f69ad67d53ebdfd09d8224f08f140ef"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f76_algo_trend8_align__buy.js",
+    "bytes": 477832,
+    "sha256": "6d7c9a4b268a5ffcd5cc8122c1a9444a940d8fa1f3e20e6929f57b4bb6125f19"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f76_algo_trend8_align__sell.js",
+    "bytes": 473493,
+    "sha256": "49d0edb289b9de7c12728a5a694f480f7b4d999776f9a0af2decb06c352a2aa6"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f76_algo_trend8_align__sell.js",
+    "bytes": 473993,
+    "sha256": "9c743057b1e9086a60a511513fa41ccf776b88ccc0493c9cc3f0d09ff0b651db"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f77_algo_trend8_oppose__buy.js",
+    "bytes": 473689,
+    "sha256": "d990e524c8176809461a5bcec11c084355b4621e2f4cbbc76d57cbd3587fe207"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f77_algo_trend8_oppose__buy.js",
+    "bytes": 475469,
+    "sha256": "e8d9d4fa09d2881762b8c85e424a227838b0a3c9bb9334d179c37aa408ba0ae0"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f77_algo_trend8_oppose__sell.js",
+    "bytes": 473974,
+    "sha256": "edda6f9eac9b0e813aa51d89a91ff2b74a85f17db0d214402be00a77f229856c"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f77_algo_trend8_oppose__sell.js",
+    "bytes": 475342,
+    "sha256": "a2c3296c4238c48c1aa776fc3c966ea0536846c78b67d6c1ed33efa0a9a52a38"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f78_algo_trend32_align__buy.js",
+    "bytes": 478853,
+    "sha256": "e191c8e76ddca4b9c6010dc73e09f6dcdce0be221653a4d143418e301375b437"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f78_algo_trend32_align__buy.js",
+    "bytes": 479337,
+    "sha256": "76af6a2281451bb08f27163b79e64161ac1b8c107f6583921ac292cfe301cb3e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f78_algo_trend32_align__sell.js",
+    "bytes": 476998,
+    "sha256": "81ee1f093a8588491bc9fcbae07918095f9e5e12f47df9a6f22482708b463fe6"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f78_algo_trend32_align__sell.js",
+    "bytes": 477734,
+    "sha256": "1d8d62b4e95ba06b8dbcf2e1ec2155551ca1fa5d59c79ad4c8a23c61d2d32b10"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f79_algo_trend32_oppose__buy.js",
+    "bytes": 476078,
+    "sha256": "d8eedf476a0e6ffb399dd075f040111bb741bffda39585d0acd2ad71f7d9bb13"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f79_algo_trend32_oppose__buy.js",
+    "bytes": 477270,
+    "sha256": "a77c0316b8de940e51fcbbadbe5f4fa0df282f2596e59f14da14c0124e365ac8"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f79_algo_trend32_oppose__sell.js",
+    "bytes": 472903,
+    "sha256": "eaffe9758329707cafa6a5018b3e98c88a535c6f9a4d39b790b8620bc684d114"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f79_algo_trend32_oppose__sell.js",
+    "bytes": 473703,
+    "sha256": "4c85bf395865dca28b33cae43fc565b01c302eff27d2350db94c9e3be8e2a8eb"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f80_algo_short_volatility__buy.js",
+    "bytes": 481396,
+    "sha256": "d802829829d5132b67a50de50a8bb9ce8e37cef548d7b777ec86e69566b9b3c2"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f80_algo_short_volatility__buy.js",
+    "bytes": 482444,
+    "sha256": "b58a781d4f0b44d116df951c41542fff9092d1bd4fe0e3adc5762df7414d5fdf"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f80_algo_short_volatility__sell.js",
+    "bytes": 481501,
+    "sha256": "874d3a09a36f7a717eeee0be739822cc91346e5039a7d97d648d94b5191c073e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f80_algo_short_volatility__sell.js",
+    "bytes": 482461,
+    "sha256": "63c3806a169d431f7d636ab0b8801c8b88f7b9add0498c523ba3b7b0f54147f3"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f81_algo_recent_jump__buy.js",
+    "bytes": 478687,
+    "sha256": "381c27218e42e8add97fb3f428170093680d51fc68f5e63bb276f29956b6a1d2"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f81_algo_recent_jump__buy.js",
+    "bytes": 479243,
+    "sha256": "0d9c0978b6da940aa4f7c910b088f581aab1b331676815e806f92952556e8a8b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f81_algo_recent_jump__sell.js",
+    "bytes": 478104,
+    "sha256": "1e3d7d61ed9e349acd7d3979e789898c714abde085af11bc520d44144bdf9c56"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f81_algo_recent_jump__sell.js",
+    "bytes": 479632,
+    "sha256": "9d1093cd333487b86978affea53edc36006b6a3367b98ab27b139cf4a7e75280"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f82_algo_same_book_frontloaded__buy.js",
+    "bytes": 479357,
+    "sha256": "7551f9ba5d27cae97231c0f2417a3d4e0670bdc85c059aa12d93472d5f1a15e2"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f82_algo_same_book_frontloaded__buy.js",
+    "bytes": 483017,
+    "sha256": "e3e98b1a120d816337be61cec5b104c49e2b7575dcf02b6201630a9e08b892f0"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f82_algo_same_book_frontloaded__sell.js",
+    "bytes": 477718,
+    "sha256": "223ad4e202c92e857a2aadb1c9e1be8a677ec8b9910aec778b118faff026f0bc"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f82_algo_same_book_frontloaded__sell.js",
+    "bytes": 480386,
+    "sha256": "75ec53cffd784551991acbff8d859557e7f9f43eb198a78a574df6241aef460e"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f83_algo_opponent_book_frontloaded__buy.js",
+    "bytes": 468621,
+    "sha256": "bc577f0f2d5179f1f337390baa6a5294c871d67645ad85996a77e4d1e5df5587"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f83_algo_opponent_book_frontloaded__buy.js",
+    "bytes": 469665,
+    "sha256": "e9d4d0d31f0c487f0dcd4e753455a7743dd176d32c3ce5256ad955d0441f826c"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f83_algo_opponent_book_frontloaded__sell.js",
+    "bytes": 468726,
+    "sha256": "7dc00055ab5ae9398c143f939fac51f0eb681294938b27a3641a780703948d28"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f83_algo_opponent_book_frontloaded__sell.js",
+    "bytes": 469242,
+    "sha256": "b6628f90a906cb5d83b0ab1f87a451e33ed1cd48189d9fb5c1b6fa1cc73e48a2"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f84_algo_same_best_thickness__buy.js",
+    "bytes": 469119,
+    "sha256": "9d03d069819d903c751e9141e1d74b2d76723fe17d174f34649c02b47915b773"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f84_algo_same_best_thickness__buy.js",
+    "bytes": 469459,
+    "sha256": "f94698c7437caf928c12ac80f66e6c5e965f66715eecaeae2505aff6b273cbff"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f84_algo_same_best_thickness__sell.js",
+    "bytes": 468620,
+    "sha256": "836127c3199b1a6f0b28b6a09044c230d2463c50959832d74bfa3045c8a7a895"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f84_algo_same_best_thickness__sell.js",
+    "bytes": 468640,
+    "sha256": "05109bb961dbb4c9d3c874151e1b12af2a64678f7b8d70d55011a3c1b179f134"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f85_algo_opponent_best_thickness__buy.js",
+    "bytes": 480799,
+    "sha256": "d980c611134f8f5d3cf64f9d82719628fbb443958e24c2be02a0581ff9e48e25"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f85_algo_opponent_best_thickness__buy.js",
+    "bytes": 481399,
+    "sha256": "804da9287ba42e0463c06f3ea1cf2af29704d9065d092785d659495399418eee"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f85_algo_opponent_best_thickness__sell.js",
+    "bytes": 478924,
+    "sha256": "48c45fe9f241a6f0ca803eb6db424f7a40362a4d0252dcadd5c8e01c8d9036bb"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f85_algo_opponent_best_thickness__sell.js",
+    "bytes": 479432,
+    "sha256": "594b72d90648c83746755c57b2fa236e1e67f02a78c85f4d579c2199333f3e74"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f91_algo_trade_price_concentration__buy.js",
+    "bytes": 465505,
+    "sha256": "9358b0591cc751676487b53eef107bfca5ad051236cb6cfa5bb253b65cd67552"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f91_algo_trade_price_concentration__buy.js",
+    "bytes": 466357,
+    "sha256": "2632eb5a2bdceb81fb27c7c55c724427c0175c1f886ea3cea5c3c29e1d072e3c"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f91_algo_trade_price_concentration__sell.js",
+    "bytes": 465514,
+    "sha256": "7d154e85ea733fc095944853e01779e30171fcb6c96eec437d9a1df1dd3a09b8"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f91_algo_trade_price_concentration__sell.js",
+    "bytes": 465962,
+    "sha256": "9d53c60f03e6ec0a4c3905d5eb6161ee7dfb2f3e6fa0b8a7a816500589d2aada"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f92_algo_trade_direction_price_change_alignment__buy.js",
+    "bytes": 473306,
+    "sha256": "3eb3fce44344ee8a561f394518ec42735f9d2ae3e974fea48d731b1b151cac21"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f92_algo_trade_direction_price_change_alignment__buy.js",
+    "bytes": 474186,
+    "sha256": "d95fbd5f1394d5ae6d9180ee17252756aef8bb50c89e426b30b234eca1ae533c"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f92_algo_trade_direction_price_change_alignment__sell.js",
+    "bytes": 472219,
+    "sha256": "19390452f68517dc7f01604be768ef0893b86c18e5875338d212bdf5b2e06607"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f92_algo_trade_direction_price_change_alignment__sell.js",
+    "bytes": 473039,
+    "sha256": "05f1265ada6d9cc60db97bf25b04484283aa9daf321713f567cf815cea2252ff"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f96_algo_time_weighted_spread_wide__buy.js",
+    "bytes": 426385,
+    "sha256": "96a8a1ce826c984f76f2c8fa99f0e1fbfde1331458c72beb8ed12499630ffa41"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f96_algo_time_weighted_spread_wide__buy.js",
+    "bytes": 427489,
+    "sha256": "723b9d0af673836bcc08e401bd427477d7ee232e1df6ab3356fa91e47ffec825"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f96_algo_time_weighted_spread_wide__sell.js",
+    "bytes": 426218,
+    "sha256": "043b5d3f42d34b507cb6507bd6954cacacb5bd313e5b231b997236e15b96fb2f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f96_algo_time_weighted_spread_wide__sell.js",
+    "bytes": 427190,
+    "sha256": "9e7f77724f756690419174d70d7e137c25e0b6707077a9984dd1c5b078be0636"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f98_maker_wide_spread__buy.js",
+    "bytes": 474832,
+    "sha256": "940285a236d12ef672b0db8666d90ffa4c869e71bdc970f1f6f6867e3696a31d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f98_maker_wide_spread__buy.js",
+    "bytes": 475032,
+    "sha256": "cb899882612e39f746a5cb4c7abf5f20e712628d466b3fdfbb406db788281347"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f98_maker_wide_spread__sell.js",
+    "bytes": 474305,
+    "sha256": "35e8416a18b0173e2d003b52c3d4979cd7c1261fe98bd597287cc2fc66cbd978"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f98_maker_wide_spread__sell.js",
+    "bytes": 474745,
+    "sha256": "b31fd84c52687e6f2bb126ad071fc5391062b891ad4a8a666b15d7a8b419b2b1"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f99_maker_refresh__buy.js",
+    "bytes": 472748,
+    "sha256": "7d20dcaa77eb81145a130deaedcff82cd5bb5a12269ef4841e0e88d1e38aed52"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f99_maker_refresh__buy.js",
+    "bytes": 475268,
+    "sha256": "5c375184aae57818b1d8cf6f05d4c511952102909aa86b574ad60c6c1f35e8b9"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f99_maker_refresh__sell.js",
+    "bytes": 469129,
+    "sha256": "e19c8d97636292bd85c1386762e9c65b77b77c0e80d52d05b26954a5ce729190"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f99_maker_refresh__sell.js",
+    "bytes": 471333,
+    "sha256": "f8e6bc75d4f647ee811bfd6d8d9f90cd77624a7e9ceda61cf0339941da809e97"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f100_maker_depletion_refill__buy.js",
+    "bytes": 466022,
+    "sha256": "c2d03c047b2c4cfbfbee79791604551fe61a4acccb737652b95d0aaa37c6822d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f100_maker_depletion_refill__buy.js",
+    "bytes": 467674,
+    "sha256": "2fcc426290cc529f40eeb04b01c31b4326a1abbb93a5264f74c444ffca055be5"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f100_maker_depletion_refill__sell.js",
+    "bytes": 468787,
+    "sha256": "4a4dab014b523bf6f19c4d3ccc9d5cb3769eec9a03ebce2690f7d078593d5eba"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f100_maker_depletion_refill__sell.js",
+    "bytes": 468391,
+    "sha256": "785cf55f9f4d903c018696a41209bd5a0b20345e1d6b6fc132b19c132a7b0dd0"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f101_maker_against_book__buy.js",
+    "bytes": 467146,
+    "sha256": "968bf6034e29d33f173c7fd98efa7982fd775c81066a04b65a48542dad233487"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f101_maker_against_book__buy.js",
+    "bytes": 467626,
+    "sha256": "808dff869e59cf7a0699d7f1cbc74f28325f8835899623f3b964fe79e5d47f50"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f101_maker_against_book__sell.js",
+    "bytes": 466915,
+    "sha256": "ec54d1409e288bc4193d9be876ad70fb4b3cf44de4901cd2fbac9572214cca42"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f101_maker_against_book__sell.js",
+    "bytes": 467719,
+    "sha256": "e8987a70885c85beb4ac6529a709b475d25cc5510ccd51b39206d3430f3f9ef3"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f103_maker_balanced_sides__buy.js",
+    "bytes": 473936,
+    "sha256": "c1df85703e771ce241158b65ddec148f4729f97cf43e63f597a6f72ebab45f10"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f103_maker_balanced_sides__buy.js",
+    "bytes": 473688,
+    "sha256": "39f52d6668b583d93469ee9f8dd7df1641d4d8cbf46b1d51a014c73e76b69f8b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f103_maker_balanced_sides__sell.js",
+    "bytes": 473929,
+    "sha256": "9a314f15eafaa11ba297ad71003e5eb1c4893e04b3bcba5fd90e9ce257ed3572"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f103_maker_balanced_sides__sell.js",
+    "bytes": 473681,
+    "sha256": "5b26d3473546c98672893c062fa3ba74744416596070f27f3edb5de2feb9b6ae"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f104_stale_quote_refresh__buy.js",
+    "bytes": 463819,
+    "sha256": "3181e83ec594e6bb58a578cdac1403c587b9a743173ec6c797a6ff505a3d6d7d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f104_stale_quote_refresh__buy.js",
+    "bytes": 464927,
+    "sha256": "702c725cc6ca79991647db9796c138419b4ededbc21597acf6be88bd07094045"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f104_stale_quote_refresh__sell.js",
+    "bytes": 464188,
+    "sha256": "c38a324ed23ac09149594247cdfb409b11c903be45672380baa6418fbe6bcf60"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f104_stale_quote_refresh__sell.js",
+    "bytes": 465052,
+    "sha256": "e7716606b0eead31519e062627ff4391bcd7dc7c545b67a70b8108b72ca575f1"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f105_queue_competition__buy.js",
+    "bytes": 471077,
+    "sha256": "e14794d6b69d796dbcf6745de207e734560468bf518eecd68f07e23c774f056b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f105_queue_competition__buy.js",
+    "bytes": 471661,
+    "sha256": "b162c030f9fe05d2ecbd0a8327391d1ce0a39b621b021812cfe66719db24c7b4"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f105_queue_competition__sell.js",
+    "bytes": 470642,
+    "sha256": "b68ea9fdf96c0b0aea0cb4dad3f63fbf46a2f37b06b6e19763afc53d740ba6a6"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f105_queue_competition__sell.js",
+    "bytes": 471926,
+    "sha256": "690193fa878090effd694a2dd8a632d668d1dcd9d7ffd8634ca0f18b86ff63db"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f106_taker_aggressive__buy.js",
+    "bytes": 473168,
+    "sha256": "79531eeea5a674c8294882f3275b8010ae1b8a5e33058e85dc6f25a46b5e1515"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f106_taker_aggressive__buy.js",
+    "bytes": 473384,
+    "sha256": "17aeadc2b4cb287e98e25350ddbf6385646830a6840e05f3504fc0c985097941"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f106_taker_aggressive__sell.js",
+    "bytes": 473581,
+    "sha256": "6e0bc71feb050f366e0a003fedb25a14e59227f672ae9342923cc2a8fd64d524"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f106_taker_aggressive__sell.js",
+    "bytes": 472789,
+    "sha256": "688459905cab8794404c88c66185ecb0fde9f8e0e421ae274486158499660587"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f107_taker_depth_consuming__buy.js",
+    "bytes": 469881,
+    "sha256": "674d868d796e26ac94d881dd86aac4c45ab16a8ab1af8fc89a3391e65a5ed9ed"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f107_taker_depth_consuming__buy.js",
+    "bytes": 471309,
+    "sha256": "22fb138f1856c00965e8ee33c8fc415bf6ca178f629ed6ad0fedcc64e6ebe1b3"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f107_taker_depth_consuming__sell.js",
+    "bytes": 468702,
+    "sha256": "7050b71c12c204b669afb53342481fa0f2c9c9724165f2d6419f91f564d15bab"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f107_taker_depth_consuming__sell.js",
+    "bytes": 470222,
+    "sha256": "cb2353c5017e3cdf08a51dd92ec0f960e0cfd38f7eaf630d7788209a5cd1d401"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f108_taker_multilevel_sweep__buy.js",
+    "bytes": 465402,
+    "sha256": "050d5d6045a5af46289dd0f57346b02de960e9a88c7e9c543960d8f637f94526"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f108_taker_multilevel_sweep__buy.js",
+    "bytes": 466594,
+    "sha256": "ceb6d951e18ba1c6d26b82fecd28f1edef815070563aed9c8074c0c951f7e03f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f108_taker_multilevel_sweep__sell.js",
+    "bytes": 469791,
+    "sha256": "aabbfb11b4c8eb21ca354525c06eb6969f7c3bc563a4b6dfa6cf630c799c209f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f108_taker_multilevel_sweep__sell.js",
+    "bytes": 471739,
+    "sha256": "53a019919f7bdb90023baccefe67e5f0685b3db7dc16a7ce9d74a7d338fb0a2b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f109_taker_child_execution__buy.js",
+    "bytes": 469721,
+    "sha256": "2a5567a5479d61a9f9d2dba2bb2fb25510b5f1bebc89c4171d608c7f6dc06106"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f109_taker_child_execution__buy.js",
+    "bytes": 468797,
+    "sha256": "85732d21e50731568f12f321f2bc8ec4cfced476a6a2d72e40bc9e0a61ade1ec"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f109_taker_child_execution__sell.js",
+    "bytes": 468582,
+    "sha256": "128f8bbf34288da16e9c1b89c6a7f33b3a42950e981897b9578203a9e853212b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f109_taker_child_execution__sell.js",
+    "bytes": 469710,
+    "sha256": "365584511632cf0e2e767d46f35342ff1d760e9a4b1a9a5b0be29392dcc9b89c"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f110_taker_buy_pressure__buy.js",
+    "bytes": 466790,
+    "sha256": "138c2dc1ecbaa625bf8469af0b3d0820507b9d8b44648a32ab8a1dc203e05452"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f110_taker_buy_pressure__buy.js",
+    "bytes": 467506,
+    "sha256": "a3df27d3843a35c2f3c9c0f93a9884114d8352e96b251121b0b39ef7e2a4b319"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f111_taker_sell_pressure__sell.js",
+    "bytes": 465524,
+    "sha256": "0d377fc97192913087c738b4a42d7c37bc196b02c55ecc960ac8a29a6763c2d3"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f111_taker_sell_pressure__sell.js",
+    "bytes": 466244,
+    "sha256": "1e6cd04439b626bd5d03d7c89e3bb2224b8e47be203c78c8e81bed8dd6183904"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f112_trend_execution_buy__buy.js",
+    "bytes": 469735,
+    "sha256": "f62345756d3f7364e745aa9a6b09283a72c2abd9c566d5d7d29a52c6a414ccd0"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f112_trend_execution_buy__buy.js",
+    "bytes": 469563,
+    "sha256": "645b4a20644da8c6b2baa260412de85325a6fbf090df22ce33722134121fc844"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f113_trend_execution_sell__sell.js",
+    "bytes": 469069,
+    "sha256": "a7b3b1acfd511b01968599c904b0fd0dddb8dfd9090bf3282dc66824621b7f83"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f113_trend_execution_sell__sell.js",
+    "bytes": 470557,
+    "sha256": "582f1a5192a8bde1efe343f7c935cf5da24a28492fba90b87940b7e8b853c3f0"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f114_counterflow_buy_liquidity__buy.js",
+    "bytes": 462573,
+    "sha256": "fe57eecf8ee7a957adc8adfe0cd5c087b5f46a7e95e32a05a5337074917f034c"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f114_counterflow_buy_liquidity__buy.js",
+    "bytes": 463081,
+    "sha256": "454f2e7b042163bf19ff9d5ec29874a90ebefc0eed9fd7934b6b3a7eab789dc6"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f115_counterflow_sell_liquidity__sell.js",
+    "bytes": 460243,
+    "sha256": "50ede36be496549d81fe10054ed685bd2bd5fa3e058a7806e6f06fa6768e6aca"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f115_counterflow_sell_liquidity__sell.js",
+    "bytes": 461355,
+    "sha256": "46156459e13fde2ef42b6bda9545330f39233f86d3939051b3bf0b832231edaf"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f118_withdraw_spread_widening__buy.js",
+    "bytes": 467860,
+    "sha256": "b03ef771962ec48fc516bd321e1c4d99f910ade3cb1a95460fe5cf474e2d2096"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f118_withdraw_spread_widening__buy.js",
+    "bytes": 468760,
+    "sha256": "d3e1aacb2b2214224842c177fcc59532a4e10f80d50e2e6e8d8d75a62496ef7d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f118_withdraw_spread_widening__sell.js",
+    "bytes": 467697,
+    "sha256": "3d6da425f4e412f0d842cade43b1ddf2972299937a957da963d4c27887c022c8"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f118_withdraw_spread_widening__sell.js",
+    "bytes": 469141,
+    "sha256": "0d0a438991c8ea96d6da1834a58b398333d5a9e0c7d52532096404108320bf55"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f119_withdraw_volatility_jump__buy.js",
+    "bytes": 466624,
+    "sha256": "1a6d4b7a9e61bd4c698937ae164bee76d70672dacd58c16a7f0c837ffc469fb1"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f119_withdraw_volatility_jump__buy.js",
+    "bytes": 467488,
+    "sha256": "ef4788f7bea39a6ebf0f8629f42c85a022e5201060e9ce6c0df8c0374ce62d36"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f119_withdraw_volatility_jump__sell.js",
+    "bytes": 466893,
+    "sha256": "0fd8c6ae69c91efc3be8a5e1c2c16cbb3f8f529a904262fa217cf94a09a95572"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f119_withdraw_volatility_jump__sell.js",
+    "bytes": 468105,
+    "sha256": "b79c136d5c20422e6356254f478c995ad536204b559560d58f97c2fe19034827"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f120_withdraw_imbalance_flip__buy.js",
+    "bytes": 459043,
+    "sha256": "cc171232283ceec78fb26b07733cbd345aae719af4d30c24fdd54fdbe423a546"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f120_withdraw_imbalance_flip__buy.js",
+    "bytes": 459407,
+    "sha256": "f469805df8edbd49483531eb73f46d9014846ebe10a5de63fe0e89c06e8c75f4"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f120_withdraw_imbalance_flip__sell.js",
+    "bytes": 457860,
+    "sha256": "877b48f66c11bbc8372c6d5ce247a510d4d3414e896c24465de6487f6c2801fe"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f120_withdraw_imbalance_flip__sell.js",
+    "bytes": 458664,
+    "sha256": "376dd04d9bc513c5ab6847ead9ce13caef1084d4041da650ead58699b2e70915"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f121_cancel_impact_signed_250ms__buy.js",
+    "bytes": 463402,
+    "sha256": "349d23f32689fde3c91eb6dddef1b9b4413b7f08cff9f104eec8bd69ddbe48ae"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f121_cancel_impact_signed_250ms__buy.js",
+    "bytes": 464118,
+    "sha256": "8f80634afcfb261a8dc86e4e9bd2efa2aaaacc4715f9d669f6f0cfbcbd8a27c6"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f121_cancel_impact_signed_250ms__sell.js",
+    "bytes": 462519,
+    "sha256": "96e7bb802363b4b5eac5336114feea35da33e09df07f6e004350c51e8d963e6b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f121_cancel_impact_signed_250ms__sell.js",
+    "bytes": 462799,
+    "sha256": "a53b9c1bb27c9189147ebffdd23114d9d95fa0e463680fdc92e8d820396e93df"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f122_cancel_impact_abs_250ms__buy.js",
+    "bytes": 465871,
+    "sha256": "3c54bf94d422519c0fd00af3aa6f5154ae4e0839e494c828dd3aa4dda8385890"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f122_cancel_impact_abs_250ms__buy.js",
+    "bytes": 466443,
+    "sha256": "33bc1482217ac12fe21461fe9bee8f2cbeac3bb6b0cea38f52ba5f430417561b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f122_cancel_impact_abs_250ms__sell.js",
+    "bytes": 464468,
+    "sha256": "c1bfb7621d9f89cebe5a4a015e494de479b8cf2be62a508c36946df3349c448d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f122_cancel_impact_abs_250ms__sell.js",
+    "bytes": 465460,
+    "sha256": "02dc462ef921b50dc0a0ebd51581d8519cd6d6af9f421e4a6b3a9050d400eece"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f123_algo_refill_100ms__buy.js",
+    "bytes": 472809,
+    "sha256": "2dd0b6c459e8edd97898c03e6b266f664cf6369fca3f27720fd384068bba2ae8"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f123_algo_refill_100ms__buy.js",
+    "bytes": 474817,
+    "sha256": "5da6339929648aa6ba51e8a4e6b064e0ff407daeb1840184ec9ed9c154076213"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f123_algo_refill_100ms__sell.js",
+    "bytes": 474062,
+    "sha256": "020048f4ef9be222a005ad76a40bb40c9df9c7e65319ad441eb5cc5b221e1f35"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f123_algo_refill_100ms__sell.js",
+    "bytes": 474798,
+    "sha256": "c3b98680db29914f10bfd28faef5ae7c44b9e7e5a958c759d01697ab0a860ee1"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f124_algo_refill_500ms__buy.js",
+    "bytes": 474977,
+    "sha256": "df511612819ab424457a1a2739b07d82efa0466d0bca517cc3de9a545a5c6a06"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f124_algo_refill_500ms__buy.js",
+    "bytes": 477041,
+    "sha256": "ffd21299ad2d0e7b1a8e4c8b11b8b5982ebc25e4b5227585a3a1cf955b1b7b05"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f124_algo_refill_500ms__sell.js",
+    "bytes": 475226,
+    "sha256": "ed701b9d1cd4de9e1062550ea3753b1595a8ff34d91195169c069e213f08b9b3"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f124_algo_refill_500ms__sell.js",
+    "bytes": 477190,
+    "sha256": "2c289de623918a77b1ae221927e4488dc23066e406d9535257637ef743a11357"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f125_algo_refill_1000ms__buy.js",
+    "bytes": 474818,
+    "sha256": "e9b1ba39347ec70a8c52063936d90197f9b5862b778fec21deeec119fdf6046f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f125_algo_refill_1000ms__buy.js",
+    "bytes": 475838,
+    "sha256": "06183eb24e920c5b4b87bae040b154b4f84c1cecafb70e84b0b03682bcfe7cf9"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f125_algo_refill_1000ms__sell.js",
+    "bytes": 475415,
+    "sha256": "c8c8aab8f40eba3a22418d7aa4bc60a075d3240f382688d782e45658a8cb6725"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f125_algo_refill_1000ms__sell.js",
+    "bytes": 477087,
+    "sha256": "4249cc5e254e3e66cd4d3a2f942b7a5aaa63ec1d663a18c34b5b4b924393417a"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f126_algo_shock_withdrawal__buy.js",
+    "bytes": 467929,
+    "sha256": "81658a72353e9974ccd1eeb9aad59ca5c83bd3d0499d7b00e228919fee7d6aaf"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f126_algo_shock_withdrawal__buy.js",
+    "bytes": 468901,
+    "sha256": "6bb7f4d3da425f2d21394aea1ce4c0988e92791bce215b7081687e2b3e206d9d"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f126_algo_shock_withdrawal__sell.js",
+    "bytes": 467790,
+    "sha256": "de76f4097b7db4a1df79d61677d9fd2a63908822f839688814663111410b38d9"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f126_algo_shock_withdrawal__sell.js",
+    "bytes": 468766,
+    "sha256": "d0658e183d7a97ec77f5f184ae95616088439d39340e20ca54a6697ccbb7af67"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f127_algo_herding_follow__buy.js",
+    "bytes": 477743,
+    "sha256": "462795996094793e2104340a56d2339ae4fb471a566d7d092d83c99abcd634c5"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f127_algo_herding_follow__buy.js",
+    "bytes": 478683,
+    "sha256": "d5dae4e07cddb6b9875099850eac51958d6a88cf1b85e20f20ec744f589c6877"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f127_algo_herding_follow__sell.js",
+    "bytes": 476328,
+    "sha256": "187351a3b6a4e8e6bfc4ce14ca0c465f06ee827d8e888c1a6f6051e9bb8ca689"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f127_algo_herding_follow__sell.js",
+    "bytes": 477064,
+    "sha256": "543c027da2742692c067c1a3712fd423000a7aa257fec6ca277d000c383c2684"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f128_algo_herding_contrarian__buy.js",
+    "bytes": 478611,
+    "sha256": "4e7cab30a757472b32c34c06978d9cd4f2f8737f95abf8b30cd1a186d66c20fd"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f128_algo_herding_contrarian__buy.js",
+    "bytes": 479351,
+    "sha256": "f93d17439f0cb6fe2d9b9962138ac9b29006c1b4578ee3fc043d25d76da06131"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f128_algo_herding_contrarian__sell.js",
+    "bytes": 478124,
+    "sha256": "3c3d93e6eb993cf927055d0c0b9244d4d07e10949bbba692659aa90ece78e73f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f128_algo_herding_contrarian__sell.js",
+    "bytes": 478736,
+    "sha256": "0672186add235d2430a59cad81dab7a783b006869c98a683e20e2a919153ce06"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f131_maker_minus_taker__buy.js",
+    "bytes": 491669,
+    "sha256": "478ed33b486df69dce7fad8fee1879c93d419684c8807608004729b7d1812032"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f131_maker_minus_taker__buy.js",
+    "bytes": 493177,
+    "sha256": "d4f269a44cfcc0f2cb560c29327132628d433e2bffe3b3c3b053f042ab2a7f3f"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f131_maker_minus_taker__sell.js",
+    "bytes": 491854,
+    "sha256": "2bf2c0626f42670733a1fb1a13bf0b717b1ecb7c52204bafa89a18db9bd01f28"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f131_maker_minus_taker__sell.js",
+    "bytes": 493034,
+    "sha256": "8171d3630c149aa702f2e02a893312e1c0e9f19d70104d5eb9317da1110d7f83"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f132_refill_minus_withdrawal__buy.js",
+    "bytes": 488959,
+    "sha256": "77387f2162378f2997e1c0b8e871172d93a416d9638ef957fd5514e281ca5c35"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f132_refill_minus_withdrawal__buy.js",
+    "bytes": 491879,
+    "sha256": "119dffa11f886ea8371dd8c28a7f7537813f19810937bb077de29667c4dd3846"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f132_refill_minus_withdrawal__sell.js",
+    "bytes": 488224,
+    "sha256": "337c5c5cc6b8497cf9278e02fa3165df384e7926a9abfd9ba7da752d64429b33"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f132_refill_minus_withdrawal__sell.js",
+    "bytes": 490772,
+    "sha256": "1e9e505b40d44362bb9178aef1bf33ca62e2e9c30b377cbfce2b37c42ffd18f2"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f133_directional_taker_net__buy.js",
+    "bytes": 495897,
+    "sha256": "faf0b12c12df66192dec66e3002c59180eb5bd88d8f43003d16377e000d5904b"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f133_directional_taker_net__buy.js",
+    "bytes": 496641,
+    "sha256": "6bfeb8dfd1bcfcf1e29dca1b22bead1d0944eea1c42f03d0e4d4b489353a87ff"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\raw-bank-2026-09-16\\factors\\f133_directional_taker_net__sell.js",
+    "bytes": 495850,
+    "sha256": "d512fe4561d783f73d317cff65b7d00d63de5bc46389ae53312fa317790121dd"
+  },
+  {
+    "path": "D:\\MG\\！Internship\\BUILD\\汇报\\content\\assets\\model328-2026-10-18\\factors\\f133_directional_taker_net__sell.js",
+    "bytes": 496422,
+    "sha256": "0c39e8c16071f4ec8d215de6606f6a6a7dd02cf47dd062f5d5e4cb72bcbc027e"
+  }
+]

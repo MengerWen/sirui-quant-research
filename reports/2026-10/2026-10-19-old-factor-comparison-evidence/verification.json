@@ -1,0 +1,105 @@
+{
+  "passed": true,
+  "independent_paired_nw_checks": [
+    {
+      "factor": "f99_maker_refresh__sell",
+      "metric": "rank",
+      "mean": 0.0046578433149706755,
+      "t_lag1": 1.5110768628367381,
+      "t_lag5": 1.4042799625258298,
+      "t_lag10": 1.3577522228551497
+    },
+    {
+      "factor": "f99_maker_refresh__sell",
+      "metric": "g10",
+      "mean": 0.00017527545364742593,
+      "t_lag1": 2.271284410795057,
+      "t_lag5": 2.1817642525571004,
+      "t_lag10": 2.1076004334415672
+    },
+    {
+      "factor": "f100_maker_depletion_refill__sell",
+      "metric": "rank",
+      "mean": 0.0005548869318253225,
+      "t_lag1": 0.22710014396844155,
+      "t_lag5": 0.21474717027376192,
+      "t_lag10": 0.20650388703408445
+    },
+    {
+      "factor": "f100_maker_depletion_refill__sell",
+      "metric": "g10",
+      "mean": -0.00011221347449581513,
+      "t_lag1": -1.8885954859658989,
+      "t_lag5": -1.810360379488038,
+      "t_lag10": -1.6918372598034037
+    },
+    {
+      "factor": "f73_algo_depth_consuming__buy",
+      "metric": "rank",
+      "mean": -0.002000722884088465,
+      "t_lag1": -5.244412917088884,
+      "t_lag5": -5.228408759457611,
+      "t_lag10": -5.012250369461453
+    },
+    {
+      "factor": "f73_algo_depth_consuming__buy",
+      "metric": "g10",
+      "mean": 9.78664883813907e-05,
+      "t_lag1": 3.7490484913234865,
+      "t_lag5": 3.748788195313745,
+      "t_lag10": 3.4930602794326155
+    },
+    {
+      "factor": "f74_algo_multilevel_sweep__buy",
+      "metric": "rank",
+      "mean": -0.001309609941790384,
+      "t_lag1": -5.1545299399740045,
+      "t_lag5": -5.1876635611596456,
+      "t_lag10": -5.223630948233813
+    },
+    {
+      "factor": "f74_algo_multilevel_sweep__buy",
+      "metric": "g10",
+      "mean": 7.658460388916368e-07,
+      "t_lag1": 0.03683271803295936,
+      "t_lag5": 0.0396832899016779,
+      "t_lag10": 0.042894843610669885
+    }
+  ],
+  "csv_rows": 1024,
+  "unique_keys": 1024,
+  "aggregate_summary_checks": true,
+  "aggregate_common_support_checks": 20,
+  "markdown_tables": [
+    {
+      "columns": 5,
+      "rows": 5
+    },
+    {
+      "columns": 6,
+      "rows": 5
+    },
+    {
+      "columns": 8,
+      "rows": 5
+    },
+    {
+      "columns": 6,
+      "rows": 9
+    },
+    {
+      "columns": 5,
+      "rows": 4
+    },
+    {
+      "columns": 6,
+      "rows": 4
+    },
+    {
+      "columns": 5,
+      "rows": 3
+    }
+  ],
+  "report_sha256": "6e33d6660167fbe9fbf13aaa56029d5959df9d0c4f198735cadf0c8e08553d7e",
+  "analysis_script_sha256": "6ae11010805d22d0898298b7b53f3327b597dd64bd5c1f25b2c758c6d548c540"
+}
