@@ -27,7 +27,7 @@ class OrderState: # 单个订单的小档案
 
 
 class OrderBook:
-    """Full-depth order book state machine fed by standardized events."""
+    """订单余量与价位容器；完整原生回放须由源市场状态机控制发布。"""
 
     def __init__(self, *, strict: bool = True) -> None:
         self.orders: dict[int, OrderState] = {}
@@ -54,11 +54,9 @@ class OrderBook:
                 resting = True
             else:
                 resting = False
-        elif ord_type == "M": # 如果是不会挂单的市价单，就只记录订单状态，不增加买卖盘深度
+        elif ord_type == "M": # 此原语登记尚未发布的订单，源市场回放器处理后续余量发布
             resting = False
-            # 市价单的意思是“马上去成交”，不是“在某个固定价格排队”。
-            # 如果它成交了，后面的 `trade` 事件会告诉我们成交量，然后 `apply_trade()` 去扣两边订单数量。
-            # 它不应该自己变成一个 0 价格档位
+            # 尚未确定发布时间和价格的订单不能创建零价档。
 
         state = OrderState(side=side, price_i=price_i, initial_qty=qty, remaining=qty, resting=resting, ord_type=ord_type)
         self.orders[int(order_id)] = state

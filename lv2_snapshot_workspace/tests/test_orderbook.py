@@ -294,7 +294,7 @@ def test_eventwise_ref_match_uses_event_cut_signature():
     assert bool(detail.iloc[0]["matched"]) is True
 
 
-def test_eventwise_volume_keyed_no_window():
+def test_legacy_eventwise_volume_keyed_no_window():
     order = pd.DataFrame(
         [
             {"seq": 1, "channel_no": 1, "code": b"600000", "qty": 100, "price": 1.00, "data_time": "2024-01-02T01:30:00.010Z", "received_time": "2024-01-02T01:30:00.010Z", "side": b"B", "order_id": 1, "ord_type": b"L"},
@@ -325,8 +325,8 @@ def test_eventwise_volume_keyed_no_window():
         ]
     )
 
-    window_detail, window_summary = validate_against_ref_eventwise(events, ref, window_ms=0, lookback_ms=0, prev_close_i=10000)
-    volume_detail, volume_summary = validate_against_ref_eventwise(events, ref, window_ms=0, lookback_ms=0, prev_close_i=10000, cont_no_window=True)
+    window_detail, window_summary = validate_against_ref_eventwise(events, ref, window_ms=0, lookback_ms=0, prev_close_i=10000, replay_version='original')
+    volume_detail, volume_summary = validate_against_ref_eventwise(events, ref, window_ms=0, lookback_ms=0, prev_close_i=10000, cont_no_window=True, replay_version='original')
 
     assert window_summary["cont_hit_rate"] == 0.0
     assert bool(window_detail.iloc[0]["matched"]) is False

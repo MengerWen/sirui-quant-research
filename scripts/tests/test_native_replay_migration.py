@@ -96,3 +96,60 @@ def test_explicit_original_retains_its_historical_identity():
     result = build_event_prestate(windows, replay_options=ReplayOptions(), accelerated=False)
     assert result.loc[result.seq.eq(5), 'best_bid_tick_pre'].eq(100100).all()
     assert 'trade_price_tick' not in result
+
+
+def test_resume_rejects_legacy_or_unidentified_snapshots(tmp_path):
+    from snapshot.snapshot import read_snapshot_for_resume
+    path = tmp_path / 'old.parquet'
+    pd.DataFrame({'dt': [pd.Timestamp(DAY+' 09:30:00')], 'b1': [100000]}).to_parquet(path)
+    with pytest.raises(ValueError, match='contract|identity'):
+        read_snapshot_for_resume(path, code='000001', date=DAY, grid_ms=100, top_n=5, price_scale=10000)
+
+
+def test_cli_skip_existing_rejects_an_old_snapshot_before_any_data_read(tmp_path, monkeypatch):
+    from snapshot import cli
+    path = tmp_path / 'legacy.parquet'
+    pd.DataFrame(dict(dt=[pd.Timestamp(DAY+' 09:30:00')], phase=['cont'],
+        b1=[100000], a1=[100100], b1_v=[100], a1_v=[100])).to_parquet(path)
+    monkeypatch.setattr(cli, '_sample_path', lambda *args: path)
+    monkeypatch.setattr(cli, 'build_day_snapshots', lambda *a, **kw: pytest.fail('cannot query or rebuild during resume identity rejection'))
+    with pytest.raises(ValueError, match='contract|identity'):
+        cli.main(['--output-root', str(tmp_path), 'build-day', '--code', '000001', '--date', DAY, '--skip-existing'])
+
+
+def test_reference_compatibility_replays_the_correct_afternoon_book():
+    from snapshot.validate import validate_against_ref_eventwise
+    reference = dict(dt=pd.Timestamp(DAY+' 13:30:01'), volume=500)
+    for side in ('a', 'b'):
+        for level in range(1, 6):
+            reference[f'{side}{level}_i'] = 0
+            reference[f'{side}{level}_v'] = 0
+    reference.update(b1_i=100100, b1_v=500, b2_i=100000, b2_v=1000)
+    detail, summary = validate_against_ref_eventwise(build_event_stream(*afternoon_market()),
+        pd.DataFrame([reference]), window_ms=0)
+    assert detail.matched.tolist() == [True]
+    assert summary['replay_contract'] == 'native-corrected-v1'
+    assert summary['proof_kind'] == 'reference-event-cut-compatibility'
+
+
+def test_resume_binds_native_code_and_sampling_identity(tmp_path):
+    from snapshot.snapshot import read_snapshot_for_resume, write_snapshots
+    from snapshot.paths import DEFAULT_OUTPUT_ROOT
+    path = DEFAULT_OUTPUT_ROOT / 'sample' / (tmp_path.name+'-native.parquet')
+    result = build_snapshots(build_event_stream(*afternoon_market()), code='000001', date=DAY,
+        grid_ms=3000, sample_times=pd.DatetimeIndex([DAY+' 13:30:01']))
+    try:
+        write_snapshots(result, path)
+        found = read_snapshot_for_resume(path, code='000001', date=DAY, grid_ms=3000, top_n=5, price_scale=10000,
+            sample_times=pd.DatetimeIndex([DAY+' 13:30:01']))
+        assert found.b1_v.tolist() == [500]
+        with pytest.raises(ValueError, match='identity'):
+            read_snapshot_for_resume(path, code='000002', date=DAY, grid_ms=3000, top_n=5, price_scale=10000,
+                sample_times=pd.DatetimeIndex([DAY+' 13:30:01']))
+        result.attrs['snapshot_code_identity'] = 'wrong-source'
+        result.to_parquet(path, index=False)
+        with pytest.raises(ValueError, match='identity'):
+            read_snapshot_for_resume(path, code='000001', date=DAY, grid_ms=3000, top_n=5, price_scale=10000,
+                sample_times=pd.DatetimeIndex([DAY+' 13:30:01']))
+    finally:
+        path.unlink(missing_ok=True)

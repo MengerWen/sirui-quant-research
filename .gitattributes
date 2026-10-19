@@ -25,3 +25,4 @@ reports/2026-10/2026-10-10-sse-structural-calibration-plan-evidence/** -text whi
 reports/2026-10/2026-10-16-sse-factor-static-dependencies.csv -text whitespace=cr-at-eol,-blank-at-eof
 reports/2026-10/2026-10-18-szse-replay-production-multiday-evidence/** -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
 reports/2026-10/2026-10-19-foundation-correctness-audit-evidence/native-* -text whitespace=cr-at-eol,-blank-at-eof
+reports/2026-10/2026-10-19-native-replay-entry-migration-evidence/** -text whitespace=cr-at-eol,-blank-at-eof

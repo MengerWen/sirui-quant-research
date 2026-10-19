@@ -216,8 +216,9 @@ def validate_against_ref_eventwise(
     lookback_ms: int = 0,
     prev_close_i: int = 0,
     price_scale: int = 10000,
-    strict: bool = False,
+    strict: bool = True,
     cont_no_window: bool = False,
+    replay_version: str = 'native-corrected-v1',
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
     # 按事件回放证明（连续竞价时，它主要按“累计成交量”找对应位置）
     """Replay events once and prove Ricequant snapshots exist at event cuts.
@@ -232,27 +233,40 @@ def validate_against_ref_eventwise(
         detail = pd.DataFrame(columns=["ref_dt", "phase", "ref_volume", "matched", "match_ts", "lag_ms", "reason"])
         return detail, _eventwise_summary(detail)
 
-    book = OrderBook(strict=strict)
+    from .snapshot import _native_snapshot_book, _validate_snapshot_input, apply_native_snapshot_event
+    if replay_version == 'native-corrected-v1':
+        day = pd.Timestamp(events.ts.iloc[0]).date().isoformat() if len(events) else pd.Timestamp(ref_rows.dt.iloc[0]).date().isoformat()
+        code = str(events.code.iloc[0]) if len(events) else ''
+        _validate_snapshot_input(events, code=code, date=day, price_scale=price_scale, strict=strict)
+        book, native = _native_snapshot_book(events, date=day)
+        native_rows = list(native.itertuples(index=False)) if native is not None else None
+    elif replay_version == 'original':
+        book, native_rows = OrderBook(strict=strict), None
+    else:
+        raise ValueError('unknown reference replay contract')
     stats = TradeStats(prev_close_i=prev_close_i, last_px=prev_close_i, price_scale=price_scale)
     cont_ref_vols = {int(v) for v in ref_rows.loc[ref_rows["phase"] == "cont", "volume"].fillna(0)}
     cont_captures: dict[int, list[dict[str, Any]]] = defaultdict(list)
     call_captures: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
-    for _, event in events.iterrows():
+    for index, (_, event) in enumerate(events.iterrows()):
         evtype = event["evtype"]
-        if evtype == "order":
+        if native_rows is not None:
+            apply_native_snapshot_event(book, native_rows[index])
+        elif evtype == "order":
             book.apply_order(event["order_id"], event["side"], event["price_i"], event["qty"], event["ord_type"])
         elif evtype == "trade":
             book.apply_trade(event["bid_id"], event["ask_id"], event["qty"])
-            stats.apply_trade(event["price_i"], event["qty"])
         elif evtype == "cancel":
             book.apply_cancel(event["order_id"], event["qty"])
         else:
             raise ValueError(f"unknown evtype={evtype!r}")
+        if evtype == 'trade':
+            stats.apply_trade(event['price_i'], event['qty'])
 
         ts = pd.Timestamp(event["ts"])
         phase = _safe_phase(ts)
-        if phase == "cont" and stats.cum_vol in cont_ref_vols:
+        if phase in {'cont', 'break', 'closed'} and stats.cum_vol in cont_ref_vols:
             cont_captures[stats.cum_vol].append({"ts": ts, "sig": _book_signature(book, top_n=top_n)})
         elif phase in {"open_call", "close_call"}:
             call_captures[phase].append({"ts": ts, "sig": _call_signature(book, stats=stats, top_n=top_n)})
@@ -286,7 +300,9 @@ def validate_against_ref_eventwise(
             }
         )
     detail = pd.DataFrame(detail_rows)
-    return detail, _eventwise_summary(detail)
+    summary = _eventwise_summary(detail)
+    summary.update(replay_contract=replay_version, proof_kind='reference-event-cut-compatibility')
+    return detail, summary
 
 
 def _comparison_specs(top_n: int, turnover_tolerance: float) -> list[dict[str, object]]:

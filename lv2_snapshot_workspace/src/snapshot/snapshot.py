@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 import sys
+import hashlib
 
 import numpy as np
 import pandas as pd
@@ -96,20 +97,8 @@ def build_snapshots(
     for t in grid:
         while idx < n_events and pd.Timestamp(events.at[idx, "ts"]) <= t:
             evtype = events.at[idx, "evtype"]
-            if records is not None and hasattr(book, 'apply_source_event'):
-                book.apply_source_event(records[idx])
-            elif records is not None:
-                event = records[idx]
-                book.begin_event(event)
-                if evtype == 'order':
-                    book.apply_order(event.order_id, event.side, event.price_tick, event.qty, event.ord_type)
-                elif evtype == 'trade':
-                    book.apply_trade(event.bid_id, event.ask_id, event.qty)
-                else:
-                    book.apply_cancel(event.order_id, event.qty)
-                book.finish_event()
-                if book.counts:
-                    raise ValueError('native snapshot replay violates book invariants: '+str(dict(book.counts)))
+            if records is not None:
+                apply_native_snapshot_event(book, records[idx])
             elif evtype == "order":
                 book.apply_order(events.at[idx, "order_id"], events.at[idx, "side"], events.at[idx, "price_i"], events.at[idx, "qty"], events.at[idx, "ord_type"])
             elif evtype == "trade":
@@ -128,7 +117,43 @@ def build_snapshots(
     result.attrs.update(snapshot_replay_contract=replay_version,
         snapshot_time_contract='post-event-asof-source-time-v1', source_date=date, source_code=str(code),
         price_scale=int(price_scale), top_n=int(top_n), grid_ms=int(grid_ms))
+    result.attrs['snapshot_code_identity'] = snapshot_code_identity()
+    result.attrs['sampling_identity'] = _sampling_identity(sample_times)
     return result
+
+
+def snapshot_code_identity():
+    from .paths import REPO_ROOT
+    paths = ['lv2_snapshot_workspace/src/snapshot/'+name for name in
+        ('snapshot.py', 'sessions.py', 'auction.py', 'events.py', 'orderbook.py', 'sse_orderbook.py')]
+    paths += ['因子/algobench/src/algobench/'+name for name in
+        ('replay_options.py', 'szse_replay.py', 'visible_order_flow.py')]
+    digest = hashlib.sha256()
+    for name in paths:
+        digest.update(name.encode('utf-8'))
+        digest.update((REPO_ROOT/name).read_bytes())
+    return digest.hexdigest()
+
+
+def _sampling_identity(sample_times):
+    if sample_times is None:
+        return 'trading-grid-with-observed-close-v1'
+    return 'explicit-times-v1:'+hashlib.sha256(pd.DatetimeIndex(sample_times).asi8.tobytes()).hexdigest()
+
+
+def read_snapshot_for_resume(path, *, code, date, grid_ms, top_n, price_scale,
+                             replay_version='native-corrected-v1', sample_times=None):
+    """复用前核对科学源码、源身份和采样合同，旧文件不能仅凭存在被签收。"""
+    frame = pd.read_parquet(path)
+    expected = dict(snapshot_replay_contract=replay_version,
+        snapshot_time_contract='post-event-asof-source-time-v1',
+        source_date=date, source_code=str(code), price_scale=int(price_scale),
+        grid_ms=int(grid_ms), top_n=int(top_n), snapshot_code_identity=snapshot_code_identity(),
+        sampling_identity=_sampling_identity(sample_times))
+    mismatch = [name for name, value in expected.items() if frame.attrs.get(name) != value]
+    if mismatch:
+        raise ValueError('snapshot resume contract/identity differs: '+', '.join(mismatch))
+    return frame
 
 
 def _validate_snapshot_input(events, *, code, date, price_scale, strict):
@@ -174,6 +199,23 @@ def _native_snapshot_book(events, *, date):
     book = SZSEReplayBook(plan, validate=True)
     book.strict = True
     return book, native
+
+
+def apply_native_snapshot_event(book, event):
+    """快照采样和参考匹配使用同一源事件发布边界。"""
+    if hasattr(book, 'apply_source_event'):
+        book.apply_source_event(event)
+        return
+    book.begin_event(event)
+    if event.etype == 'order':
+        book.apply_order(event.order_id, event.side, event.price_tick, event.qty, event.ord_type)
+    elif event.etype == 'trade':
+        book.apply_trade(event.bid_id, event.ask_id, event.qty)
+    else:
+        book.apply_cancel(event.order_id, event.qty)
+    book.finish_event()
+    if book.counts:
+        raise ValueError('native snapshot replay violates book invariants: '+str(dict(book.counts)))
 
 
 def build_trade_stat_boundary_snapshots(
@@ -261,7 +303,7 @@ def build_day_snapshots(
 ) -> pd.DataFrame:
     # Single-stock debugging compatibility. Batch callers must preload one day
     # through snapshot.query_plan and call build_snapshots_from_tables instead.
-    order, trade, cancel = read_day_code(date, code)
+    order, trade, cancel = read_snapshot_source_tables(date, code)
     return build_snapshots_from_tables(
         order,
         trade,
@@ -276,6 +318,16 @@ def build_day_snapshots(
         replay_version=replay_version,
         sample_times=sample_times,
     )
+
+
+def read_snapshot_source_tables(date, code):
+    from .query_plan import QueryPlan, load_raw_day
+    from .io import DataTimeInterval
+    interval = (DataTimeInterval(date+' 09:15:00', date+' 15:05:00'),)
+    tables = ('order', 'trade', 'cancel')
+    raw = load_raw_day(QueryPlan.for_research(date, (code,), tables=tables,
+        data_time_intervals_by_table={table: interval for table in tables}))
+    return raw.for_code(code)
 
 
 def build_snapshots_from_tables(

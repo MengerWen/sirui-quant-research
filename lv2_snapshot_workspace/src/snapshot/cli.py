@@ -9,10 +9,11 @@ from pathlib import Path
 import pandas as pd
 
 from .rqref import load_ref
-from .snapshot import build_day_snapshots, build_snapshots_from_tables, write_snapshots
+from .snapshot import build_day_snapshots, build_snapshots_from_tables, write_snapshots, read_snapshot_for_resume
 from .validate import compare_three_way, compare_to_ref, internal_checks, validate_against_ref_eventwise
 from .events import build_event_stream
-from .io import read_day_code, validate_explicit_dates
+from .io import validate_explicit_dates
+from .snapshot import read_snapshot_source_tables as read_day_code
 from .paths import DEFAULT_OUTPUT_ROOT
 
 
@@ -124,7 +125,8 @@ def main(argv: list[str] | None = None) -> int:
         output_root = Path(args.output_root)
         out = _sample_path(output_root, args.code, args.date, args.grid_ms)
         if args.skip_existing and out.exists():
-            df = pd.read_parquet(out)
+            df = read_snapshot_for_resume(out, code=args.code, date=args.date, grid_ms=args.grid_ms,
+                top_n=args.top_n, price_scale=args.price_scale)
             print(f"skipped existing {len(df):,} rows at {out}")
         else:
             prev_close_i = _resolve_prev_close_i(args.code, args.date, args.prev_close, output_root=output_root, price_scale=args.price_scale)
@@ -146,7 +148,9 @@ def main(argv: list[str] | None = None) -> int:
 
         output_root = Path(args.output_root)
         codes = tuple(x.strip() for x in args.codes.split(",") if x.strip()) if args.codes else None
-        plan = QueryPlan.create(args.date, codes)
+        if not codes:
+            raise ValueError('native universe snapshots require an explicit accepted code universe')
+        plan = QueryPlan.for_research(args.date, codes, tables=('order', 'trade', 'cancel'))
         raw = load_raw_day(
             plan,
             telemetry_sink=lambda row: append_query_telemetry(row, output_root=output_root),
@@ -163,6 +167,8 @@ def main(argv: list[str] | None = None) -> int:
                 / "snapshots.parquet"
             )
             if args.skip_existing and out.exists():
+                read_snapshot_for_resume(out, code=code, date=args.date, grid_ms=args.grid_ms,
+                    top_n=args.top_n, price_scale=args.price_scale)
                 skipped += 1
                 continue
             order, trade, cancel = raw.for_code(code)
@@ -318,7 +324,8 @@ def main(argv: list[str] | None = None) -> int:
                     if "prev_close_i" in ref.columns and len(ref):
                         prev_close_i = int(ref["prev_close_i"].iloc[0])
                 if args.skip_existing and out.exists():
-                    df = pd.read_parquet(out)
+                    df = read_snapshot_for_resume(out, code=args.code, date=date, grid_ms=args.grid_ms,
+                        top_n=args.top_n, price_scale=args.price_scale)
                     row["status"] = "skipped_existing"
                 else:
                     df = build_day_snapshots(

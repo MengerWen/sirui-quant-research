@@ -59,4 +59,3 @@ def test_worker_payload_keeps_the_explicit_replay_contract_after_pickle(monkeypa
     consumer = formal_panel.FormalPanelConsumer(cfg=SimpleNamespace(), output_root=tmp_path,
         replay_options=ReplayOptions('szse-matching-episodes-v2', True))
     assert pickle.loads(pickle.dumps(consumer)).replay_options == consumer.replay_options
-
