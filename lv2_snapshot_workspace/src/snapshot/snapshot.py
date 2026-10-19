@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-import sys
 import hashlib
 
 import numpy as np
@@ -125,8 +124,8 @@ def snapshot_code_identity():
     from .paths import REPO_ROOT
     paths = ['lv2_snapshot_workspace/src/snapshot/'+name for name in
         ('snapshot.py', 'sessions.py', 'auction.py', 'events.py', 'orderbook.py', 'sse_orderbook.py')]
-    paths += ['因子/algobench/src/algobench/'+name for name in
-        ('replay_options.py', 'szse_replay.py', 'visible_order_flow.py')]
+    paths += ['lv2_snapshot_workspace/src/snapshot/'+name for name in
+        ('order_semantics.py', 'replay/__init__.py', 'replay/options.py', 'replay/szse.py', 'replay/visible.py')]
     digest = hashlib.sha256()
     for name in paths:
         digest.update(name.encode('utf-8'))
@@ -176,13 +175,8 @@ def _validate_snapshot_input(events, *, code, date, price_scale, strict):
 
 
 def _native_snapshot_book(events, *, date):
-    # 权威研究检出中直接复用同一回放实现，避免维护另一套撮合规则。
-    from .paths import REPO_ROOT
-    src = REPO_ROOT / '因子/algobench/src'
-    if str(src) not in sys.path:
-        sys.path.insert(0, str(src))
-    from algobench.replay_options import ReplayOptions, validate_replay_events, validate_replay_plan
-    from algobench.szse_replay import ReplayPlan, SZSEReplayBook
+    from .replay.options import ReplayOptions, validate_replay_events, validate_replay_plan
+    from .replay.szse import ReplayPlan, SZSEReplayBook
     from .order_semantics import is_native_sse_frame, is_adapted_frame
     if is_adapted_frame(events):
         raise ValueError('adapted order flow cannot certify native snapshots')

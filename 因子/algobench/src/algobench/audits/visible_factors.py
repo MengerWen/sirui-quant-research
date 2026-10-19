@@ -183,7 +183,7 @@ def main():
     COLUMNS = tuple(candidates.column)
     fingerprint = {name: sha(ROOT / path) for name, path in {
         'script': Path(__file__).relative_to(ROOT).as_posix(), 'static': str(STATIC.relative_to(ROOT)),
-        'visible': '因子/algobench/src/algobench/visible_order_flow.py',
+        'visible': 'lv2_snapshot_workspace/src/snapshot/replay/visible.py',
         'contract': '因子/algobench/src/algobench/visible_factor_contract.py',
         'engine': '因子/algobench/src/algobench/formal_engine.py',
         'reduction': '因子/algobench/src/algobench/formal_proxy_bank.py'}.items()}
