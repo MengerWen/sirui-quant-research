@@ -2299,1140 +2299,9 @@ def run_formal_panel(
 
 def run_panel(spec: FormalPanelSpec) -> FormalPanelRun:
     """按已校验的分组配置执行，科学计算与签收流程沿用现有实现。"""
-    cfg = spec.cfg
-    start = spec.scope.start
-    end = spec.scope.end
-    workers = spec.resources.workers
-    compute_workers = spec.resources.compute_workers
-    compute_queue_depth = spec.resources.compute_queue_depth
-    parser_threads_per_stream = spec.resources.parser_threads_per_stream
-    materialized_day_limit = spec.resources.materialized_day_limit
-    worker_internal_threads = spec.resources.worker_internal_threads
-    resume = spec.resume
-    phase = spec.scope.phase
-    output_root = spec.output_root
-    dates = spec.scope.dates
-    excluded_dates = spec.scope.excluded_dates
-    codes = spec.scope.codes
-    universe_loader = spec.dependencies.universe_loader
-    date_loader = spec.dependencies.date_loader
-    scheduler_factory = spec.dependencies.scheduler_factory
-    settings_factory = spec.dependencies.settings_factory
-    engine = spec.engine
-    extra_consumers = spec.extra_consumers
-    emit_stock_day_progress = spec.execution.emit_stock_day_progress
-    train_artifact_mode = spec.execution.train_artifact_mode
-    pair_scoring_mode = spec.execution.pair_scoring_mode
-    event_replay_mode = spec.execution.event_replay_mode
-    response_execution_mode = spec.execution.response_execution_mode
-    capture_exactness_evidence = spec.execution.capture_exactness_evidence
-    derived_scratch_root = spec.execution.derived_scratch_root
-    derived_bucket_count = spec.execution.derived_bucket_count
-    query_data_time_upper_bound = spec.query_data_time_upper_bound
-    research_queries = spec.execution.research_queries
-    sse_clock_profiles_by_date = spec.sse_clock_profiles_by_date
-    profile_code = spec.execution.profile_code
-    profile_date = spec.execution.profile_date
-    profile_output = spec.execution.profile_output
-    candidate_gate_config = spec.candidate_gate_config
-    frozen_gate_bundle_hash = spec.frozen_gate_bundle_hash
-    frozen_calibration_replay_through_date = spec.frozen_calibration_replay_through_date
-    require_quote_tick_daily_validation = spec.execution.require_quote_tick_daily_validation
-    quote_tick_validation_loader = spec.dependencies.quote_tick_validation_loader
-
-    preflight_started = time.perf_counter()
-    sse_profiles = dict(sse_clock_profiles_by_date or {})
-    include_sse = bool(sse_profiles)
-    research_queries = bool(research_queries or include_sse)
-    start_day, end_day = resolve_phase_bounds(start, end, phase)
-    worker_count = int(workers)
-    if worker_count <= 0:
-        raise ValueError("workers must be positive")
-    root = Path(output_root or DEFAULT_OUTPUT_ROOT).expanduser().resolve()
-    durable = persisted_artifacts(_engine_phase(phase))
-    artifact_mode = str(train_artifact_mode).strip().lower()
-    if artifact_mode not in TRAIN_ARTIFACT_MODES:
-        raise ValueError(
-            "train_artifact_mode must be one of: "
-            + ", ".join(TRAIN_ARTIFACT_MODES)
-        )
-    scoring_mode = str(pair_scoring_mode).strip().lower()
-    if scoring_mode not in PAIR_SCORING_MODES:
-        raise ValueError(
-            "pair_scoring_mode must be one of: " + ", ".join(PAIR_SCORING_MODES)
-        )
-    replay_mode = str(event_replay_mode).strip().lower()
-    if replay_mode not in EVENT_REPLAY_MODES:
-        raise ValueError(
-            "event_replay_mode must be one of: " + ", ".join(EVENT_REPLAY_MODES)
-        )
-    response_mode = str(response_execution_mode).strip().lower()
-    if response_mode not in RESPONSE_EXECUTION_MODES:
-        raise ValueError(
-            "response_execution_mode must be one of: "
-            + ", ".join(sorted(RESPONSE_EXECUTION_MODES))
-        )
-    runtime_gate = candidate_gate_config or CandidateGateConfig()
-    if not isinstance(runtime_gate, CandidateGateConfig):
-        raise TypeError("candidate_gate_config must be a CandidateGateConfig")
-    current_engine = engine or FormalFactorEngine.from_defaults(
-        config=EngineConfig(
-            output_root=root,
-            phase=_engine_phase(phase),
-            train_artifact_mode=artifact_mode,
-            pair_scoring_mode=scoring_mode,
-            event_replay_mode=replay_mode,
-            response_execution_mode=response_mode,
-            capture_exactness_evidence=bool(
-                capture_exactness_evidence
-            ),
-            pair_candidate_window_seconds=runtime_gate.pair_horizon_seconds,
-            pair_candidate_window_events=runtime_gate.event_horizon,
-            quantity_gate_fraction=runtime_gate.quantity_gate_fraction,
-            limit_price_gate_ticks=runtime_gate.limit_price_gate_ticks,
-            response_lookback_seconds=runtime_gate.response_lookback_seconds,
-            frozen_gate_bundle_hash=frozen_gate_bundle_hash,
-            frozen_calibration_replay_through_date=(
-                frozen_calibration_replay_through_date
-            ),
-        )
-    )
-    if engine is not None and candidate_gate_config is not None:
-        if current_engine.config.candidate_gate_config != runtime_gate:
-            raise ValueError("provided engine candidate gate differs from runner contract")
-        if current_engine.config.frozen_gate_bundle_hash != str(
-            frozen_gate_bundle_hash
-        ).strip().lower():
-            raise ValueError("provided engine frozen gate hash differs from runner contract")
-    active_candidate_gate = getattr(
-        current_engine.config,
-        "candidate_gate_config",
-        runtime_gate,
-    )
-    active_frozen_gate_hash = getattr(
-        current_engine.config,
-        "frozen_gate_bundle_hash",
-        str(frozen_gate_bundle_hash).strip().lower(),
-    )
-    active_frozen_calibration_replay_through_date = getattr(
-        current_engine.config,
-        "frozen_calibration_replay_through_date",
-        str(frozen_calibration_replay_through_date).strip(),
-    )
-    window_spec = getattr(
-        current_engine.config, "window_spec", default_factor_window_spec()
-    )
-    consumer_name = formal_panel_consumer_name(window_spec)
-    query_cutoff = _query_cutoff_text(
-        query_data_time_upper_bound or window_spec.evidence_end_exclusive
-    )
-    if include_sse and query_cutoff > "09:35:00":
-        raise ValueError("adapted SSE scoring must exclude data at and after 09:35")
-    engine_planner = getattr(current_engine, "pair_execution_plan", None)
-    if callable(engine_planner):
-        preflight_pair_execution = engine_planner(
-            phase=_engine_phase(phase),
-            train_artifact_mode=artifact_mode,
-            pair_scoring_mode=scoring_mode,
-        )
-    else:
-        preflight_pair_execution = plan_pair_execution(
-            phase=_engine_phase(phase),
-            train_artifact_mode=artifact_mode,
-            pair_scoring_mode=scoring_mode,
-            has_active_pair_specs=False,
-        )
-    preflight_pair_execution.require_valid()
-    bucket_count = int(derived_bucket_count)
-    if bucket_count <= 0:
-        raise ValueError("derived_bucket_count must be positive")
-    configured_scratch = derived_scratch_root or os.environ.get(
-        "SIRUI_DERIVED_SCRATCH_ROOT"
-    )
-    if configured_scratch is None or not str(configured_scratch).strip():
-        raise ValueError(
-            "derived scratch is required: pass --derived-scratch-root or set "
-            "SIRUI_DERIVED_SCRATCH_ROOT"
-        )
-    scratch_root = validate_derived_scratch_root(
-        configured_scratch,
-        output_root=root,
-    )
-    derived_run_id = f"formal-{uuid4().hex}"
-    progress_hot_root = _resolve_progress_hot_root(
-        derived_scratch_root=scratch_root,
-        output_root=root,
-        run_id=derived_run_id,
-    )
-
-    if date_loader is None:
-        from .reference import load_formal_dates as date_loader
-    if universe_loader is None:
-        from .reference import load_formal_universe as universe_loader
-        if include_sse:
-            from functools import partial
-            universe_loader = partial(universe_loader, exchanges=("XSHE", "XSHG"))
-    if scheduler_factory is None or settings_factory is None:
-        from ..paths import ensure_reuse_paths
-
-        ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
-        from snapshot.scheduler import DailyScheduler, SchedulerSettings
-
-        scheduler_factory = scheduler_factory or DailyScheduler
-        settings_factory = settings_factory or SchedulerSettings.from_env
-
-    if dates is None:
-        requested_dates = tuple(
-            sorted(
-                dict.fromkeys(
-                    str(day)
-                    for day in date_loader(
-                        cfg, start_date=start_day, end_date=end_day
-                    )
-                )
-            )
-        )
-    else:
-        requested_dates = tuple(
-            sorted(
-                dict.fromkeys(
-                    day
-                    for day in (_normalise_date(value) for value in dates)
-                    if day and start_day <= day <= end_day
-                )
-            )
-        )
-    excluded = {
-        day
-        for day in (_normalise_date(value) for value in excluded_dates)
-        if day
-    }
-    requested_dates = tuple(day for day in requested_dates if day not in excluded)
-    if not requested_dates:
-        raise ValueError("formal panel range contains no accepted L1 trading dates")
-    day_preflight_seconds = time.perf_counter() - preflight_started
-
-    universe_prepare_started = time.perf_counter()
-    universe = universe_loader(cfg, requested_dates).copy()
-    required_universe = {"code", "date"}
-    missing_universe = sorted(required_universe.difference(universe.columns))
-    if missing_universe:
-        raise ValueError(f"formal universe missing columns: {missing_universe}")
-    universe["date"] = universe["date"].map(_normalise_date)
-    universe["code"] = universe["code"].astype(str).str.zfill(6)
-    assert_formal_codes(universe["code"].unique(), label="Doris L1 formal universe", allow_sse=include_sse)
-    requested_code_filter = (
-        set(assert_formal_codes(codes, label="requested formal codes", allow_sse=include_sse))
-        if codes is not None
-        else None
-    )
-    if requested_code_filter is not None:
-        universe = universe[universe["code"].isin(requested_code_filter)].copy()
-    quote_tick_daily_validations = _load_quote_tick_daily_validations(
-        universe,
-        requested_dates,
-        required=bool(require_quote_tick_daily_validation),
-        loader=quote_tick_validation_loader,
-    )
-
-    formal_columns = tuple(current_engine.formal_columns)
-    if not formal_columns or len(formal_columns) != len(set(formal_columns)):
-        raise ValueError("formal engine must expose unique YAML-backed formal columns")
-
-    contexts: dict[str, dict[str, object]] = {}
-    processed: list[str] = []
-    skipped: list[str] = []
-    failed: list[str] = []
-    shard_paths: list[Path] = []
-    manifests: list[dict[str, object]] = []
-    for day in requested_dates:
-        day_universe = universe.loc[universe["date"].eq(day)].copy()
-        expected_codes = sorted(day_universe["code"].astype(str).unique())
-        assert_formal_codes(expected_codes, label=f"formal universe {day}", allow_sse=include_sse)
-        if not expected_codes:
-            raise ValueError(f"formal universe is empty for {day}")
-        if requested_code_filter is not None:
-            missing_codes = sorted(requested_code_filter.difference(expected_codes))
-            if missing_codes:
-                raise ValueError(
-                    f"requested pilot/formal codes are not eligible on {day}: {missing_codes}"
-                )
-        universe_identity = _universe_identity(day_universe)
-        if include_sse:
-            from dataclasses import asdict
-            universe_identity = {**universe_identity, "sse_adapter_clock": {
-                str(k): v.identity for k, v in sse_profiles.get(day, {}).items()}}
-        fingerprint = _day_fingerprint(
-            date=day,
-            phase=phase,
-            expected_codes=expected_codes,
-            universe_identity=universe_identity,
-            engine=current_engine,
-            formal_columns=formal_columns,
-            train_artifact_mode=artifact_mode,
-            pair_scoring_mode=scoring_mode,
-            derived_bucket_count=bucket_count,
-            query_data_time_upper_bound=f"{day} {query_cutoff}",
-        )
-        shard = formal_panel_shard_path(
-            root, day, window_token=window_spec.output_token
-        )
-        telemetry = formal_panel_telemetry_path(
-            root, day, window_token=window_spec.output_token
-        )
-        availability = formal_l2_availability_path(
-            root, day, window_token=window_spec.output_token
-        )
-        availability_manifest = formal_l2_availability_manifest_path(
-            root, day, window_token=window_spec.output_token
-        )
-        if resume and _completed_day_matches(
-            shard,
-            telemetry,
-            availability,
-            availability_manifest,
-            fingerprint=fingerprint,
-            expected_codes=expected_codes,
-            formal_columns=formal_columns,
-        ):
-            skipped.append(day)
-            shard_paths.append(shard)
-            manifests.append(_read_json(telemetry))
-            continue
-        contexts[day] = {
-            "expected_codes": expected_codes,
-            "universe": universe_identity,
-            "fingerprint": fingerprint,
-            "shard": shard,
-            "telemetry": telemetry,
-            "availability": availability,
-            "availability_manifest": availability_manifest,
-            **(
-                {
-                    "quote_tick_daily_validation": (
-                        quote_tick_daily_validations[day]
-                    )
-                }
-                if day in quote_tick_daily_validations
-                else {}
-            ),
-        }
-    day_universe_prepare_seconds = (
-        time.perf_counter() - universe_prepare_started
-    )
-    telemetry_day_count = max(1, len(requested_dates))
-    day_preflight_per_day = day_preflight_seconds / telemetry_day_count
-    day_universe_prepare_per_day = (
-        day_universe_prepare_seconds / telemetry_day_count
-    )
-
-    scheduler_run = None
-    query_telemetry: dict[str, list[object]] = defaultdict(list)
-    query_telemetry_lock = threading.Lock()
-    finalized_days: set[str] = set()
-    if contexts:
-        from snapshot.query_plan import QueryPlan, append_query_telemetry
-
-        l2_database = os.environ.get("SIRUI_DB_NAME", "l2").strip()
-        if l2_database != "l2":
-            raise ValueError(
-                "formal panel L2 extraction requires SIRUI_DB_NAME=l2, "
-                f"got {l2_database!r}"
-            )
-
-        def capture_query_telemetry(row: object) -> None:
-            append_query_telemetry(row, output_root=root)
-            with query_telemetry_lock:
-                query_telemetry[str(getattr(row, "date"))].append(row)
-
-        plans = [
-            (QueryPlan.for_research(
-                day, context["expected_codes"], tables=("order", "trade", "cancel"),
-                data_time_upper_bound=f"{day} {query_cutoff}",
-                columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
-            ) if research_queries else QueryPlan.create(
-                day,
-                context["expected_codes"],
-                priority_codes=_formal_stream_priority_codes(
-                    root,
-                    day,
-                    context["expected_codes"],
-                    window_tokens=(window_spec.output_token,),
-                ),
-                data_time_upper_bound=(
-                    f"{day} {query_cutoff}"
-                ),
-                columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
-                table_parallelism=FORMAL_L2_TABLE_PARALLELISM,
-            ))
-            for day, context in contexts.items()
-        ]
-        settings = settings_factory(
-            extract_workers=worker_count,
-            compute_workers=compute_workers,
-            compute_queue_depth=compute_queue_depth,
-            parser_threads_per_stream=parser_threads_per_stream,
-            materialized_day_limit=materialized_day_limit,
-            worker_internal_threads=worker_internal_threads,
-        )
-        scheduler = scheduler_factory(
-            settings,
-            telemetry_sink=capture_query_telemetry,
-        )
-        scheduler.register(
-            consumer_name,
-            FormalPanelConsumer(
-                cfg=cfg,
-                replay_options=getattr(current_engine.config, 'replay_options', DEFAULT_REPLAY_OPTIONS),
-                sse_clock_profiles_by_date=sse_profiles,
-                output_root=root,
-                phase=phase,
-                emit_progress=bool(emit_stock_day_progress),
-                train_artifact_mode=artifact_mode,
-                pair_scoring_mode=scoring_mode,
-                event_replay_mode=replay_mode,
-                response_execution_mode=response_mode,
-                capture_exactness_evidence=bool(
-                    capture_exactness_evidence
-                ),
-                derived_scratch_root=scratch_root,
-                derived_run_id=derived_run_id,
-                profile_code=profile_code,
-                profile_date=profile_date,
-                profile_output=(
-                    Path(profile_output) if profile_output is not None else None
-                ),
-                window_spec=window_spec,
-                candidate_gate_config=active_candidate_gate,
-                frozen_gate_bundle_hash=active_frozen_gate_hash,
-                frozen_calibration_replay_through_date=(
-                    active_frozen_calibration_replay_through_date
-                ),
-            ),
-        )
-        for name, consumer in extra_consumers:
-            scheduler.register(
-                name,
-                consumer,
-                depends_on_success_of=(consumer_name,),
-            )
-        scheduler_manifest = (
-            formal_panel_root(root, window_token=window_spec.output_token)
-            / "scheduler"
-            / f"scheduler_{min(contexts)}_{max(contexts)}.jsonl"
-        )
-
-        def finalize_completed_day(date_record, day_tasks) -> None:
-            day = str(date_record.date)
-            context = contexts[day]
-            callback_started = time.perf_counter()
-            manifest = _finalize_formal_day(
-                root=root,
-                phase=phase,
-                durable=durable,
-                current_engine=current_engine,
-                preflight_pair_execution=preflight_pair_execution,
-                formal_columns=formal_columns,
-                context=context,
-                date_record=date_record,
-                day_tasks=day_tasks,
-                query_records=query_telemetry.get(day, ()),
-                scheduler_settings=settings,
-                day_preflight_seconds=day_preflight_per_day,
-                day_universe_prepare_seconds=day_universe_prepare_per_day,
-                derived_scratch_root=scratch_root,
-                derived_bucket_count=bucket_count,
-                derived_run_id=derived_run_id,
-                consumer_name=consumer_name,
-                window_spec=window_spec,
-                query_data_time_upper_bound=f"{day} {query_cutoff}",
-            )
-            callback_elapsed = time.perf_counter() - callback_started
-            manifest["timing_seconds"]["day_callback"] = float(
-                callback_elapsed
-            )
-            manifest["timing_seconds"]["day_commit"] = float(
-                callback_elapsed
-            )
-            _atomic_write_json(manifest, context["telemetry"])
-            processed.append(day)
-            shard_paths.append(context["shard"])
-            manifests.append(manifest)
-            finalized_days.add(day)
-
-        scheduler_run = _run_scheduler(
-            scheduler,
-            plans,
-            manifest_path=scheduler_manifest,
-            progress_hot_root=progress_hot_root,
-            on_day_complete=finalize_completed_day,
-        )
-
-    task_records = (
-        {
-            (task.date, task.code): task
-            for task in scheduler_run.tasks
-            if task.consumer == consumer_name
-        }
-        if scheduler_run is not None
-        else {}
-    )
-    date_records = (
-        {record.date: record for record in scheduler_run.dates}
-        if scheduler_run is not None
-        else {}
-    )
-    for day, context in contexts.items():
-        if day in finalized_days:
-            continue
-        day_result_validation_started = time.perf_counter()
-        date_record = date_records.get(day)
-        if date_record is None or date_record.status == "failed":
-            failed.append(day)
-            continue
-        rows: list[pd.DataFrame] = []
-        stock_seconds: list[float] = []
-        stock_phase_values: dict[str, list[float]] = {
-            phase: [] for phase in _STOCK_DAY_PHASE_FIELDS
-        }
-        stock_phase_rows: list[dict[str, object]] = []
-        scheduler_phase_values: dict[str, list[float]] = {
-            phase: [] for phase in _SCHEDULER_PHASE_FIELDS
-        }
-        scheduler_phase_rows: list[dict[str, object]] = []
-        cache_counts: Counter[str] = Counter()
-        cache_retained_bytes: Counter[str] = Counter()
-        cache_retained_rows: list[dict[str, object]] = []
-        pair_reduction_counts: Counter[str] = Counter()
-        pair_reduction_scalars: Counter[str] = Counter()
-        pair_reduction_signatures: dict[str, Counter[str]] = defaultdict(Counter)
-        pair_reduction_transforms: dict[str, dict[str, object]] = {}
-        scorer_phase_totals: Counter[str] = Counter()
-        table_rows: Counter[str] = Counter()
-        table_codes: dict[str, set[str]] = {table: set() for table in L2_TABLES}
-        available_codes: list[str] = []
-        no_evidence_codes: list[str] = []
-        factor_counts: dict[str, Counter[str]] = defaultdict(Counter)
-        pending_calibration_count = 0
-        pair_candidate_stocks: list[dict[str, object]] = []
-        stock_response_telemetry: list[dict[str, object]] = []
-        stock_proxy_bank_telemetry: list[dict[str, object]] = []
-        stock_day_exactness_evidence: list[dict[str, object]] = []
-        artifact_commit_contract_complete = True
-        day_error = ""
-        for code in context["expected_codes"]:
-            task = task_records.get((day, code))
-            if task is None:
-                day_error = f"missing formal scheduler task for {day} {code}"
-                break
-            if task.status == "done":
-                payload = task.payload
-                artifact_commit_contract_complete = (
-                    artifact_commit_contract_complete
-                    and payload.get("artifact_commit_schema")
-                    == COMMIT_SCHEMA_VERSION
-                )
-                row = payload["row"].copy()
-                payload_table_rows = {
-                    str(table): int(count)
-                    for table, count in payload.get("table_rows", {}).items()
-                }
-                unexpected_tables = sorted(
-                    set(payload_table_rows).difference(L2_TABLES)
-                )
-                if unexpected_tables:
-                    day_error = (
-                        f"unexpected L2 table counts for {day} {code}: "
-                        f"{unexpected_tables}"
-                    )
-                    break
-                complete_table_rows = {
-                    table: payload_table_rows.get(table, 0) for table in L2_TABLES
-                }
-                if (
-                    any(count < 0 for count in complete_table_rows.values())
-                    or sum(complete_table_rows.values()) <= 0
-                    or sum(complete_table_rows.values()) != int(task.input_rows)
-                ):
-                    day_error = (
-                        f"inconsistent L2 row counts for {day} {code}: "
-                        f"task={task.input_rows} tables={complete_table_rows}"
-                    )
-                    break
-                available_codes.append(code)
-                for table, count in complete_table_rows.items():
-                    table_rows[table] += count
-                    if count:
-                        table_codes[table].add(code)
-                payload_phases = {
-                    str(name): float(value)
-                    for name, value in payload.get("stock_day_phases", {}).items()
-                    if name in _STOCK_DAY_PHASE_FIELDS
-                }
-                if "worker_total" not in payload_phases:
-                    payload_phases["worker_total"] = float(
-                        payload.get("factor_seconds", task.elapsed_seconds)
-                    )
-                stock_seconds.append(payload_phases["worker_total"])
-                phase_row: dict[str, object] = {
-                    "code": code,
-                    "evidence_status": "available",
-                    "event_rows": int(task.input_rows),
-                    "order_rows": int(complete_table_rows["order"]),
-                    "trade_rows": int(complete_table_rows["trade"]),
-                    "cancel_rows": int(complete_table_rows["cancel"]),
-                    "raw_pair_count": int(
-                        payload.get("pair_candidate_raw_pair_count", 0)
-                    ),
-                    "accepted_pair_count": int(
-                        payload.get("pair_candidate_accepted_pair_count", 0)
-                    ),
-                }
-                for phase_name in _STOCK_DAY_PHASE_FIELDS:
-                    value = float(payload_phases.get(phase_name, 0.0))
-                    stock_phase_values[phase_name].append(value)
-                    phase_row[phase_name] = value
-                stock_phase_rows.append(phase_row)
-                for name, value in payload.get("cache_counts", {}).items():
-                    cache_counts[str(name)] += int(value)
-                retained = {
-                    str(name): int(value)
-                    for name, value in payload.get(
-                        "retained_bytes_by_cache", {}
-                    ).items()
-                }
-                cache_retained_bytes.update(retained)
-                cache_retained_rows.append(
-                    {
-                        "code": code,
-                        "total_bytes": sum(retained.values()),
-                        "by_cache": retained,
-                    }
-                )
-                for name, value in payload.get(
-                    "pair_reduction_counts", {}
-                ).items():
-                    pair_reduction_counts[str(name)] += int(value)
-                _accumulate_pair_reduction_telemetry(
-                    payload.get("pair_reduction_telemetry", {}),
-                    scalars=pair_reduction_scalars,
-                    signatures=pair_reduction_signatures,
-                    transforms=pair_reduction_transforms,
-                )
-                for name, value in payload.get(
-                    "scorer_phase_seconds", {}
-                ).items():
-                    scorer_phase_totals[str(name)] += float(value)
-                scheduler_phase_row: dict[str, object] = {"code": code}
-                for phase_name in _SCHEDULER_PHASE_FIELDS:
-                    value = getattr(task, phase_name, None)
-                    if value is not None:
-                        scheduler_phase_values[phase_name].append(float(value))
-                        scheduler_phase_row[phase_name] = float(value)
-                scheduler_phase_rows.append(scheduler_phase_row)
-                try:
-                    pair_candidate_stocks.append(
-                        _pair_candidate_payload_for_day(payload, code=code)
-                    )
-                except (KeyError, TypeError, ValueError) as exc:
-                    day_error = (
-                        f"invalid pair candidate telemetry for {day} {code}: {exc}"
-                    )
-                    break
-                stock_response_telemetry.append(
-                    _stock_response_telemetry_for_day(
-                        payload,
-                        code=code,
-                    )
-                )
-                raw_proxy_telemetry = payload.get("proxy_bank_telemetry", {})
-                if isinstance(raw_proxy_telemetry, Mapping) and raw_proxy_telemetry:
-                    stock_proxy_bank_telemetry.append(
-                        {"code": code, **restore_feature_scope_transfer(raw_proxy_telemetry,
-                            scope=getattr(current_engine, "feature_scope", None),
-                            scope_sha256=getattr(current_engine, "feature_scope_sha256", None))}
-                    )
-                raw_exactness = payload.get("exactness_evidence", {})
-                if isinstance(raw_exactness, Mapping) and raw_exactness:
-                    stock_day_exactness_evidence.append(
-                        {
-                            "code": code,
-                            **dict(raw_exactness),
-                        }
-                    )
-                for value in payload.get("factor_telemetry", ()):
-                    factor_counts[str(value.get("specification_id", ""))][
-                        str(value.get("status", "unknown"))
-                    ] += 1
-                    if str(value.get("reason", "")) == "pending_calibration":
-                        pending_calibration_count += 1
-            elif task.status == "skipped_no_data":
-                pair_root: Path | None = None
-                pair_generation = None
-                pair_target: PairCandidateBuildTarget | None = None
-                if preflight_pair_execution.create_parquet_sink:
-                    pair_root = formal_pair_candidate_root(
-                        root,
-                        code,
-                        day,
-                        window_token=window_spec.output_token,
-                    )
-                    pair_generation = begin_artifact_generation(pair_root)
-                    pair_target = PairCandidateBuildTarget(
-                        path=pair_generation.component_path(
-                            "components.parquet"
-                        ),
-                        is_uncommitted_unique_component=True,
-                    )
-                empty_calibration_sink = (
-                    CalibrationSufficientSink()
-                    if preflight_pair_execution.create_calibration_sink
-                    else None
-                )
-                empty_kwargs: dict[str, object] = dict(
-                    code=code,
-                    date=day,
-                )
-                if pair_target is not None:
-                    empty_kwargs["pair_candidate_staging_path"] = pair_target
-                if empty_calibration_sink is not None:
-                    empty_kwargs["pair_candidate_sinks"] = (
-                        empty_calibration_sink,
-                    )
-                empty = current_engine.empty_stock_day_result(**empty_kwargs)
-                row = empty.row.copy()
-                if (
-                    isinstance(empty.pair_candidates, PairCandidateStore)
-                    and Artifact.PAIRS in durable
-                    and preflight_pair_execution.persist_full_pairs
-                ):
-                    if pair_root is None:
-                        raise RuntimeError(
-                            "empty materialized source is missing artifact root"
-                        )
-                    write_pair_candidates(
-                        empty.pair_candidates,
-                        pair_root,
-                        artifact_metadata={
-                            "factor_window_id": window_spec.window_id,
-                            "factor_window_token": window_spec.output_token,
-                            "factor_window_spec_hash": window_spec.spec_hash,
-                            "return_labels_read": False,
-                        },
-                    )
-                if (
-                    empty_calibration_sink is not None
-                    and empty_calibration_sink.result is not None
-                ):
-                    write_calibration_sufficient(
-                        begin_artifact_generation(
-                            formal_calibration_pair_sufficient_root(
-                                root,
-                                code,
-                                day,
-                                window_token=window_spec.output_token,
-                            )
-                        ),
-                        empty_calibration_sink.result,
-                        date=day,
-                        code=code,
-                        artifact_metadata={
-                            "factor_window_id": window_spec.window_id,
-                            "factor_window_token": window_spec.output_token,
-                            "factor_window_spec_hash": window_spec.spec_hash,
-                            "return_labels_read": False,
-                        },
-                    )
-                pair_candidate_stocks.append(
-                    {
-                        "code": code,
-                        **_pair_candidate_telemetry(empty.pair_candidates),
-                    }
-                )
-                if hasattr(empty.pair_candidates, "close"):
-                    empty.pair_candidates.close(
-                        remove_owned_staging=(
-                            Artifact.PAIRS not in durable
-                            or not preflight_pair_execution.persist_full_pairs
-                        )
-                    )
-                elif pair_generation is not None:
-                    _discard_empty_generation(pair_generation.generation_root)
-                no_evidence_codes.append(code)
-                stock_seconds.append(0.0)
-                stock_phase_rows.append(
-                    {
-                        "code": code,
-                        "evidence_status": "no_evidence",
-                        "event_rows": 0,
-                        "order_rows": 0,
-                        "trade_rows": 0,
-                        "cancel_rows": 0,
-                        "raw_pair_count": 0,
-                        "accepted_pair_count": 0,
-                        **dict.fromkeys(_STOCK_DAY_PHASE_FIELDS, 0.0),
-                    }
-                )
-                for phase_name in _STOCK_DAY_PHASE_FIELDS:
-                    stock_phase_values[phase_name].append(0.0)
-                for value in empty.telemetry:
-                    factor_counts[value.specification_id][value.status] += 1
-            else:
-                day_error = f"formal task failed for {day} {code}: {task.error}"
-                break
-            _validate_stock_day_row(
-                row,
-                expected_code=code,
-                expected_date=day,
-                formal_columns=formal_columns,
-            )
-            rows.append(row)
-        if day_error:
-            failed.append(day)
-            continue
-
-        try:
-            l2_audit = _validate_l2_query_audit(
-                day=day,
-                query_records=query_telemetry.get(day, ()),
-                expected_codes=context["expected_codes"],
-                available_codes=available_codes,
-                no_evidence_codes=no_evidence_codes,
-                table_rows=table_rows,
-                table_codes=table_codes,
-                query_data_time_upper_bound=f"{day} {query_cutoff}",
-            )
-        except ValueError:
-            failed.append(day)
-            continue
-
-        panel = pd.concat(rows, ignore_index=True)
-        panel = panel.sort_values(["date", "code"], kind="mergesort").reset_index(
-            drop=True
-        )
-        _validate_day_panel(
-            panel,
-            expected_codes=context["expected_codes"],
-            expected_date=day,
-            formal_columns=formal_columns,
-        )
-        day_result_validation_seconds = (
-            time.perf_counter() - day_result_validation_started
-        )
-        day_manifest_finalize_started = time.perf_counter()
-        write_started = time.perf_counter()
-        _atomic_write_parquet(panel, context["shard"])
-        panel_sha256 = _sha256_file(context["shard"])
-        factor_block_manifest = _write_count_proxy_factor_blocks(
-            root=root,
-            day=day,
-            engine=current_engine,
-            window_spec=window_spec,
-            panel=panel,
-            formal_columns=formal_columns,
-            stock_telemetry=stock_proxy_bank_telemetry,
-        )
-        availability = _availability_frame(day, available_codes)
-        _atomic_write_parquet(availability, context["availability"])
-        availability_sha256 = _sha256_file(context["availability"])
-        availability_manifest = {
-            "schema_version": FORMAL_L2_AVAILABILITY_SCHEMA_VERSION,
-            "status": "success",
-            "provider": L2_PROVIDER,
-            "database": "l2",
-            "source_gateway": L2_SOURCE_GATEWAY,
-            "date": day,
-            "factor_window_id": window_spec.window_id,
-            "factor_window_token": window_spec.output_token,
-            "factor_window_spec_hash": window_spec.spec_hash,
-            "code_scope": "explicit formal L1 eligible universe",
-            "candidate_code_count": len(context["expected_codes"]),
-            "candidate_codes_hash": _codes_hash(context["expected_codes"]),
-            "available_code_count": len(available_codes),
-            "available_codes_hash": _codes_hash(available_codes),
-            "no_evidence_code_count": len(no_evidence_codes),
-            "no_evidence_codes_hash": _codes_hash(no_evidence_codes),
-            "table_rows": l2_audit["table_rows"],
-            "l2_queries_per_table": l2_audit["l2_queries_per_table"],
-            "l2_query_count": l2_audit["l2_query_count"],
-            "l2_data_time_upper_bound": l2_audit[
-                "l2_data_time_upper_bound"
-            ],
-            "l2_data_time_intervals": l2_audit[
-                "l2_data_time_intervals"
-            ],
-            "l2_data_time_interval_fingerprints": l2_audit[
-                "l2_data_time_interval_fingerprints"
-            ],
-            "l2_query_read_rows": l2_audit["l2_query_read_rows"],
-            "l2_query_retained_rows": l2_audit[
-                "l2_query_retained_rows"
-            ],
-            "l2_query_discarded_rows": l2_audit[
-                "l2_query_discarded_rows"
-            ],
-            "l2_table_parallelism": l2_audit["l2_table_parallelism"],
-            "l2_replay_count": 0,
-            "parquet_sha256": availability_sha256,
-            "created_at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat(),
-        }
-        _atomic_write_json(
-            availability_manifest, context["availability_manifest"]
-        )
-        write_seconds = time.perf_counter() - write_started
-        output_rows = int(len(panel))
-        day_cleanup_started = time.perf_counter()
-        rows.clear()
-        del panel
-        day_cleanup_seconds = time.perf_counter() - day_cleanup_started
-        hot_scratch_warning_bytes, hot_scratch_hard_limit_bytes = (
-            _hot_scratch_limits()
-        )
-        _validate_stock_progress_contract(
-            expected_codes=context["expected_codes"],
-            available_codes=available_codes,
-            no_evidence_codes=no_evidence_codes,
-            stock_phase_rows=stock_phase_rows,
-        )
-        manifest = {
-            **context["fingerprint"],
-            "schema_version": FORMAL_PANEL_RUNNER_SCHEMA_VERSION,
-            "status": "success",
-            "date": day,
-            "phase": phase,
-            "engine_phase": _engine_phase(phase),
-            "expected_codes": list(context["expected_codes"]),
-            "expected_stock_count": len(context["expected_codes"]),
-            "available_codes": list(available_codes),
-            "available_stock_count": len(available_codes),
-            "available_codes_hash": _codes_hash(available_codes),
-            "no_evidence_codes": list(no_evidence_codes),
-            "no_evidence_stock_count": len(no_evidence_codes),
-            "no_evidence_codes_hash": _codes_hash(no_evidence_codes),
-            "stock_day_progress_count": len(stock_phase_rows),
-            "output_rows": output_rows,
-            "panel_parquet_sha256": panel_sha256,
-            "factor_block_schema_version": (
-                FACTOR_BLOCK_SCHEMA_VERSION
-                if factor_block_manifest is not None
-                else None
-            ),
-            "factor_block_manifest": (
-                str(factor_block_manifest)
-                if factor_block_manifest is not None
-                else None
-            ),
-            "formal_columns": list(formal_columns),
-            "universe": context["universe"],
-            "provider": L2_PROVIDER,
-            "database": "l2",
-            "source_gateway": L2_SOURCE_GATEWAY,
-            "l2_query_status": "success",
-            "l2_queries_per_table": l2_audit["l2_queries_per_table"],
-            "l2_query_count": l2_audit["l2_query_count"],
-            "l2_data_time_upper_bound": l2_audit[
-                "l2_data_time_upper_bound"
-            ],
-            "l2_data_time_intervals": l2_audit[
-                "l2_data_time_intervals"
-            ],
-            "l2_data_time_interval_fingerprints": l2_audit[
-                "l2_data_time_interval_fingerprints"
-            ],
-            "l2_table_parallelism": l2_audit["l2_table_parallelism"],
-            "l2_replay_count": 0,
-            "table_rows": l2_audit["table_rows"],
-            "availability_schema_version": FORMAL_L2_AVAILABILITY_SCHEMA_VERSION,
-            "availability_parquet_sha256": availability_sha256,
-            "factor_status_counts": {
-                key: dict(value) for key, value in sorted(factor_counts.items()) if key
-            },
-            "stock_day_factor_timing_seconds": _timing_distribution(stock_seconds),
-            "stock_day_phase_timing_seconds": {
-                phase: _timing_distribution_with_top_stocks(
-                    values,
-                    stock_phase_rows,
-                    phase=phase,
-                )
-                for phase, values in stock_phase_values.items()
-            },
-            "scheduler_phase_timing_seconds": {
-                phase: _timing_distribution_with_top_stocks(
-                    values,
-                    scheduler_phase_rows,
-                    phase=phase,
-                )
-                for phase, values in scheduler_phase_values.items()
-            },
-            "stock_day_phase_rows": sorted(
-                (dict(row) for row in stock_phase_rows),
-                key=lambda value: str(value["code"]),
-            ),
-            "top_slow_stocks": sorted(
-                (
-                    {
-                        **row,
-                        "raw_to_accepted_ratio": (
-                            int(row["raw_pair_count"])
-                            / int(row["accepted_pair_count"])
-                            if int(row["accepted_pair_count"]) > 0
-                            else None
-                        ),
-                    }
-                    for row in stock_phase_rows
-                ),
-                key=lambda value: (
-                    -float(value["worker_total"]),
-                    str(value["code"]),
-                ),
-            )[:20],
-            "scorer_phase_seconds": dict(sorted(scorer_phase_totals.items())),
-            "cache_counts": dict(sorted(cache_counts.items())),
-            "cache_retained_bytes": dict(
-                sorted(cache_retained_bytes.items())
-            ),
-            "top_cache_retained_stocks": sorted(
-                cache_retained_rows,
-                key=lambda value: (
-                    -int(value["total_bytes"]),
-                    str(value["code"]),
-                ),
-            )[:20],
-            "pair_reduction_counts": dict(
-                sorted(pair_reduction_counts.items())
-            ),
-            "pair_reduction_telemetry": _pair_reduction_telemetry_payload(
-                pair_reduction_scalars,
-                pair_reduction_signatures,
-                pair_reduction_transforms,
-            ),
-            "stock_response_telemetry": sorted(
-                stock_response_telemetry,
-                key=lambda value: str(value["code"]),
-            ),
-            "stock_proxy_bank_telemetry": sorted(
-                stock_proxy_bank_telemetry,
-                key=lambda value: str(value["code"]),
-            ),
-            "stock_day_exactness_evidence": sorted(
-                stock_day_exactness_evidence,
-                key=lambda value: str(value["code"]),
-            ),
-            "resource_configuration": {
-                "cpu_quota": int(scheduler_run.settings.quota.cpu_cores)
-                if hasattr(scheduler_run.settings, "quota")
-                else None,
-                "extract_workers": getattr(
-                    scheduler_run.settings, "extract_workers", None
-                ),
-                "compute_workers": getattr(
-                    scheduler_run.settings, "compute_workers", None
-                ),
-                "compute_queue_depth": getattr(
-                    scheduler_run.settings, "compute_queue_depth", None
-                ),
-                "parser_threads_per_stream": getattr(
-                    scheduler_run.settings, "parser_threads_per_stream", None
-                ),
-                "materialized_day_limit": getattr(
-                    scheduler_run.settings, "materialized_day_limit", None
-                ),
-                "worker_internal_threads": getattr(
-                    scheduler_run.settings, "worker_internal_threads", None
-                ),
-                "hot_scratch_warning_bytes": hot_scratch_warning_bytes,
-                "hot_scratch_hard_limit_bytes": hot_scratch_hard_limit_bytes,
-            },
-            "max_compute_tasks_in_flight_observed": getattr(
-                scheduler_run, "max_compute_tasks_in_flight_observed", 0
-            ),
-            "max_busy_workers_observed": getattr(
-                scheduler_run, "max_busy_workers_observed", 0
-            ),
-            "retained_accounting_seconds": float(
-                getattr(scheduler_run, "retained_accounting_seconds", 0.0)
-            ),
-            "retained_accounting_measured_frame_count": int(
-                getattr(
-                    scheduler_run,
-                    "retained_accounting_measured_frame_count",
-                    0,
-                )
-            ),
-            "scheduler_queue_fill_seconds": float(
-                getattr(scheduler_run, "scheduler_queue_fill_seconds", 0.0)
-            ),
-            "scheduler_initial_queue_fill_seconds": float(
-                getattr(
-                    scheduler_run,
-                    "scheduler_initial_queue_fill_seconds",
-                    0.0,
-                )
-            ),
-            "scheduler_queue_ramp_seconds": float(
-                getattr(scheduler_run, "scheduler_queue_ramp_seconds", 0.0)
-            ),
-            "pending_calibration_specification_count": pending_calibration_count,
-            "pair_execution_plan": asdict(preflight_pair_execution),
-            "computed_specification_count": sum(
-                counts.get("computed", 0) for counts in factor_counts.values()
-            ),
-            "skipped_specification_count": sum(
-                counts.get("skipped", 0) for counts in factor_counts.values()
-            ),
-            **(
-                {
-                    "quote_tick_daily_validation": context[
-                        "quote_tick_daily_validation"
-                    ]
-                }
-                if "quote_tick_daily_validation" in context
-                else {}
-            ),
-            **_aggregate_pair_candidate_telemetry(
-                pair_candidate_stocks,
-                calibration_sweep_only=phase == "calibration",
-            ),
-            "timing_seconds": {
-                "daily_extraction": float(date_record.elapsed_seconds),
-                "daily_compute": float(
-                    getattr(date_record, "compute_seconds", sum(stock_seconds))
-                ),
-                "factor_sum": float(sum(stock_seconds)),
-                "shard_write": float(write_seconds),
-                "day_preflight": float(day_preflight_per_day),
-                "day_universe_prepare": float(day_universe_prepare_per_day),
-                "day_result_validation": float(
-                    day_result_validation_seconds
-                ),
-                "day_manifest_finalize": 0.0,
-                "day_cleanup": float(day_cleanup_seconds),
-            },
-            "created_at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat(),
-        }
-        if artifact_commit_contract_complete:
-            manifest["artifact_commit_schema"] = COMMIT_SCHEMA_VERSION
-        manifest["timing_seconds"]["day_manifest_finalize"] = float(
-            time.perf_counter() - day_manifest_finalize_started
-        )
-        _atomic_write_json(manifest, context["telemetry"])
-        processed.append(day)
-        shard_paths.append(context["shard"])
-        manifests.append(manifest)
-
-    order = {day: index for index, day in enumerate(requested_dates)}
-    paired = sorted(
-        zip(shard_paths, manifests), key=lambda value: order[str(value[1]["date"])]
-    )
-    return FormalPanelRun(
-        dates=requested_dates,
-        processed_dates=tuple(processed),
-        skipped_dates=tuple(skipped),
-        failed_dates=tuple(failed),
-        shard_paths=tuple(value[0] for value in paired),
-        manifests=tuple(value[1] for value in paired),
-        scheduler_run=scheduler_run,
-    )
+    return _PanelExecution(
+        spec=spec,
+    ).run()
 
 
 def resolve_day_manifest(record: Mapping[str, object], *, object_publication=None, staging_root=None,
@@ -3633,1153 +2502,9 @@ def run_formal_windows(
 
 def run_windows(spec: FormalRunSpec) -> FormalMultiWindowRun:
     """按已校验的分组配置执行，科学计算与签收流程沿用现有实现。"""
-    cfg = spec.cfg
-    evaluation_config = spec.evaluation_config
-    evaluation_ids = spec.evaluation_ids
-    window_specs = spec.window_specs
-    evaluation_specs = spec.evaluation_specs
-    label_consumers = spec.label_consumers
-    build_labels = spec.build_labels
-    research_queries = spec.execution.research_queries
-    sse_clock_profiles_by_date = spec.sse_clock_profiles_by_date
-    retain_full_day_manifests = spec.execution.retain_full_day_manifests
-    object_publication = spec.object_publication
-    compress_day_manifests = spec.execution.compress_day_manifests
-    release_worker_memory = spec.resources.release_worker_memory
-    worker_reclaim_threshold_bytes = spec.resources.worker_reclaim_threshold_bytes
-    formal_label_price_batch = spec.formal_label_price_batch
-    formal_label_config_path = spec.formal_label_config_path
-    formal_label_audit_report = spec.formal_label_audit_report
-    start = spec.scope.start
-    end = spec.scope.end
-    workers = spec.resources.workers
-    compute_workers = spec.resources.compute_workers
-    compute_queue_depth = spec.resources.compute_queue_depth
-    parser_threads_per_stream = spec.resources.parser_threads_per_stream
-    materialized_day_limit = spec.resources.materialized_day_limit
-    worker_internal_threads = spec.resources.worker_internal_threads
-    resume = spec.resume
-    phase = spec.scope.phase
-    output_root = spec.output_root
-    dates = spec.scope.dates
-    excluded_dates = spec.scope.excluded_dates
-    codes = spec.scope.codes
-    universe_loader = spec.dependencies.universe_loader
-    date_loader = spec.dependencies.date_loader
-    scheduler_factory = spec.dependencies.scheduler_factory
-    settings_factory = spec.dependencies.settings_factory
-    engines = spec.engines
-    day_finalizer = spec.dependencies.day_finalizer
-    day_manifest_ready = spec.dependencies.day_manifest_ready
-    preregister_path = spec.preregister_path
-    feature_manifest_path = spec.feature_manifest_path
-    priority_dates = spec.scope.priority_dates
-    range_priority_codes_by_date = spec.scope.range_priority_codes_by_date
-    frozen_parameters_by_window = spec.frozen_parameters_by_window
-    candidate_gate_configs_by_window = spec.candidate_gate_configs_by_window
-    frozen_gate_bundle_hashes_by_window = spec.frozen_gate_bundle_hashes_by_window
-    emit_stock_day_progress = spec.execution.emit_stock_day_progress
-    train_artifact_mode = spec.execution.train_artifact_mode
-    pair_scoring_mode = spec.execution.pair_scoring_mode
-    event_replay_mode = spec.execution.event_replay_mode
-    response_execution_mode = spec.execution.response_execution_mode
-    capture_exactness_evidence = spec.execution.capture_exactness_evidence
-    frozen_calibration_replay_through_date = spec.frozen_calibration_replay_through_date
-    derived_scratch_root = spec.execution.derived_scratch_root
-    derived_bucket_count = spec.execution.derived_bucket_count
-    streaming_day_bucket_bytes = spec.resources.streaming_day_bucket_bytes
-    profile_code = spec.execution.profile_code
-    profile_date = spec.execution.profile_date
-    profile_output = spec.execution.profile_output
-    require_quote_tick_daily_validation = spec.execution.require_quote_tick_daily_validation
-    quote_tick_validation_loader = spec.dependencies.quote_tick_validation_loader
-
-    preflight_started = time.perf_counter()
-    sse_profiles = dict(sse_clock_profiles_by_date or {})
-    include_sse = bool(sse_profiles)
-    research_queries = bool(research_queries or include_sse)
-    if include_sse and build_labels:
-        raise ValueError("SSE adapter scoring requires a separately accepted label contract")
-    spec_bundle = (
-        evaluation_config
-        if isinstance(evaluation_config, FormalEvaluationSpecs)
-        else load_formal_evaluation_specs(evaluation_config)
-    )
-    if evaluation_specs is not None and evaluation_ids is not None:
-        raise ValueError(
-            "pass evaluation_ids or evaluation_specs, not both"
-        )
-    if streaming_day_bucket_bytes and not research_queries:
-        raise ValueError("streaming day publication requires the bounded research stream")
-    if type(streaming_day_bucket_bytes) is not int or not 0 <= streaming_day_bucket_bytes <= 512 * 1024**2:
-        raise ValueError("streaming day bucket bytes must be an integer within 512 MiB")
-    bindings = (
-        tuple(evaluation_specs)
-        if evaluation_specs is not None
-        else spec_bundle.selected_evaluations(evaluation_ids)
-    )
-    if not bindings:
-        raise ValueError("at least one evaluation binding must be active")
-    for binding in bindings:
-        if not isinstance(binding, EvaluationBinding):
-            raise TypeError("evaluation_specs must contain EvaluationBinding values")
-        configured = spec_bundle.evaluation(binding.evaluation_id)
-        if configured != binding:
-            raise ValueError(
-                f"evaluation binding differs from frozen config: {binding.evaluation_id}"
-            )
-
-    if window_specs is None:
-        windows = tuple(
-            spec_bundle.factor_windows[window_id]
-            for window_id in dict.fromkeys(
-                binding.factor_window_id for binding in bindings
-            )
-        )
-    else:
-        windows = tuple(window_specs)
-    if not windows or not all(isinstance(value, FactorWindowSpec) for value in windows):
-        raise ValueError("window_specs must contain at least one FactorWindowSpec")
-    window_ids = tuple(value.window_id for value in windows)
-    if len(set(window_ids)) != len(window_ids):
-        raise ValueError("window_specs must have unique window_id values")
-    if len({value.output_token for value in windows}) != len(windows):
-        raise ValueError("window_specs must have unique output_token values")
-    configured_windows = spec_bundle.factor_windows
-    for window in windows:
-        if configured_windows.get(window.window_id) != window:
-            raise ValueError(
-                f"factor window differs from frozen config: {window.window_id}"
-            )
-    missing_binding_windows = sorted(
-        {binding.factor_window_id for binding in bindings}.difference(window_ids)
-    )
-    if missing_binding_windows:
-        raise ValueError(
-            "active evaluations are missing factor windows: "
-            + ", ".join(missing_binding_windows)
-        )
-
-    selected_ids = tuple(binding.evaluation_id for binding in bindings)
-    active_label_specs = tuple(
-        spec_bundle.label_families[family_id]
-        for family_id in dict.fromkeys(
-            binding.label_family_id for binding in bindings
-        )
-    ) if build_labels else ()
-    query_wall_intervals = spec_bundle.consumer_required_time_intervals(
-        selected_ids,
-        build_labels=bool(active_label_specs),
-    )
-    query_cutoff = max(
-        end
-        for intervals in query_wall_intervals.values()
-        for _, end in intervals
-    )
-    if include_sse and query_cutoff > "09:35:00":
-        raise ValueError("adapted SSE scoring must exclude data at and after 09:35")
-    start_day, end_day = resolve_phase_bounds(start, end, phase)
-    worker_count = int(workers)
-    if worker_count <= 0:
-        raise ValueError("workers must be positive")
-    artifact_mode = str(train_artifact_mode).strip().lower()
-    if artifact_mode not in TRAIN_ARTIFACT_MODES:
-        raise ValueError(
-            "train_artifact_mode must be one of: "
-            + ", ".join(TRAIN_ARTIFACT_MODES)
-        )
-    scoring_mode = str(pair_scoring_mode).strip().lower()
-    if scoring_mode not in PAIR_SCORING_MODES:
-        raise ValueError(
-            "pair_scoring_mode must be one of: " + ", ".join(PAIR_SCORING_MODES)
-        )
-    replay_mode = str(event_replay_mode).strip().lower()
-    if replay_mode not in EVENT_REPLAY_MODES:
-        raise ValueError(
-            "event_replay_mode must be one of: " + ", ".join(EVENT_REPLAY_MODES)
-        )
-    response_mode = str(response_execution_mode).strip().lower()
-    if response_mode not in RESPONSE_EXECUTION_MODES:
-        raise ValueError(
-            "response_execution_mode must be one of: "
-            + ", ".join(sorted(RESPONSE_EXECUTION_MODES))
-        )
-    bucket_count = int(derived_bucket_count)
-    if bucket_count <= 0:
-        raise ValueError("derived_bucket_count must be positive")
-    root = Path(output_root or DEFAULT_OUTPUT_ROOT).expanduser().resolve()
-    durable = persisted_artifacts(_engine_phase(phase))
-    configured_scratch = derived_scratch_root or os.environ.get(
-        "SIRUI_DERIVED_SCRATCH_ROOT"
-    )
-    if configured_scratch is None or not str(configured_scratch).strip():
-        raise ValueError(
-            "derived scratch is required: pass --derived-scratch-root or set "
-            "SIRUI_DERIVED_SCRATCH_ROOT"
-        )
-    scratch_root = validate_derived_scratch_root(
-        configured_scratch, output_root=root
-    )
-
-    formal_label_module = None
-    intraday_label_module = None
-    intraday_code_revision = ""
-    formal_label_runtime: dict[str, object] = {}
-    if any(isinstance(value, FormalLabelSpec) for value in active_label_specs):
-        from .. import formal_label_pipeline as formal_label_module
-
-        label_cfg = formal_label_module.load_formal_label_config(
-            formal_label_config_path,
-            output_root=root,
-        )
-        if label_cfg.vwap_source != "rqdata":
-            raise ValueError(
-                "shared formal-panel scheduling requires formal9 vwap.source=rqdata; "
-                "a bounded Doris slice is not a full-day VWAP"
-            )
-        price_batch = formal_label_price_batch
-        if price_batch is None:
-            price_batch = formal_label_module.load_rqdata_price_batch(label_cfg)
-        audit_report = formal_label_audit_report
-        if audit_report is None:
-            audit_report = formal_label_module.read_rqdata_vwap_audit(root)
-        formal_label_module._validate_audit(
-            audit_report,
-            price_batch.fingerprint,
-        )
-        formal_label_runtime = {
-            "config": label_cfg,
-            "price_batch": price_batch,
-            "audit_report": audit_report,
-            "implementation_hash": formal_label_module._implementation_hash(),
-            "audit_hash": formal_label_module._mapping_hash(audit_report),
-        }
-    if any(isinstance(value, IntradayLabelSpec) for value in active_label_specs):
-        from .. import intraday_label_pipeline as intraday_label_module
-
-        intraday_code_revision = (
-            intraday_label_module.intraday_label_code_revision()
-        )
-
-    provided_engines = dict(engines or {})
-    unknown_engines = sorted(set(provided_engines).difference(window_ids))
-    if unknown_engines:
-        raise ValueError(
-            "engines contains unknown window ids: " + ", ".join(unknown_engines)
-        )
-    frozen_by_window = dict(frozen_parameters_by_window or {})
-    unknown_frozen = sorted(set(frozen_by_window).difference(window_ids))
-    if unknown_frozen:
-        raise ValueError(
-            "frozen_parameters_by_window contains unknown window ids: "
-            + ", ".join(unknown_frozen)
-        )
-    gate_by_window = dict(candidate_gate_configs_by_window or {})
-    unknown_gates = sorted(set(gate_by_window).difference(window_ids))
-    if unknown_gates:
-        raise ValueError(
-            "candidate_gate_configs_by_window contains unknown window ids: "
-            + ", ".join(unknown_gates)
-        )
-    bundle_hash_by_window = dict(frozen_gate_bundle_hashes_by_window or {})
-    unknown_bundle_hashes = sorted(set(bundle_hash_by_window).difference(window_ids))
-    if unknown_bundle_hashes:
-        raise ValueError(
-            "frozen_gate_bundle_hashes_by_window contains unknown window ids: "
-            + ", ".join(unknown_bundle_hashes)
-        )
-    active_engines: dict[str, FormalFactorEngine] = {}
-    pair_plans: dict[str, PairExecutionPlan] = {}
-    formal_columns_by_window: dict[str, tuple[str, ...]] = {}
-    for window in windows:
-        engine = provided_engines.get(window.window_id)
-        runtime_gate = gate_by_window.get(
-            window.window_id,
-            CandidateGateConfig(),
-        )
-        if not isinstance(runtime_gate, CandidateGateConfig):
-            raise TypeError(
-                f"candidate gate for {window.window_id} must be CandidateGateConfig"
-            )
-        frozen_gate_hash = bundle_hash_by_window.get(window.window_id, "")
-        if engine is None:
-            from ..formal_scorers import build_formal_scorer_registry
-
-            frozen_path = (
-                frozen_by_window[window.window_id]
-                if window.window_id in frozen_by_window
-                else DEFAULT_FORMAL_PARAMS_FROZEN
-            )
-            engine = FormalFactorEngine(
-                catalog=PreregisterCatalog.from_path(
-                    preregister_path,
-                    frozen_parameters_path=frozen_path,
-                    window_spec=window,
-                    feature_manifest_path=feature_manifest_path,
-                ),
-                scorer_registry=build_formal_scorer_registry(),
-                config=EngineConfig(
-                    output_root=root,
-                    phase=_engine_phase(phase),
-                    train_artifact_mode=artifact_mode,
-                    pair_scoring_mode=scoring_mode,
-                    event_replay_mode=replay_mode,
-                    response_execution_mode=response_mode,
-                    capture_exactness_evidence=bool(
-                        capture_exactness_evidence
-                    ),
-                    pair_candidate_window_seconds=(
-                        runtime_gate.pair_horizon_seconds
-                    ),
-                    pair_candidate_window_events=runtime_gate.event_horizon,
-                    quantity_gate_fraction=runtime_gate.quantity_gate_fraction,
-                    limit_price_gate_ticks=runtime_gate.limit_price_gate_ticks,
-                    response_lookback_seconds=(
-                        runtime_gate.response_lookback_seconds
-                    ),
-                    frozen_gate_bundle_hash=frozen_gate_hash,
-                    frozen_calibration_replay_through_date=(
-                        frozen_calibration_replay_through_date
-                    ),
-                    window_spec=window,
-                ),
-            )
-        elif window.window_id in gate_by_window:
-            if engine.config.candidate_gate_config != runtime_gate:
-                raise ValueError(
-                    f"engine candidate gate mismatch for {window.window_id}"
-                )
-            if engine.config.frozen_gate_bundle_hash != str(
-                frozen_gate_hash
-            ).strip().lower():
-                raise ValueError(
-                    f"engine frozen gate hash mismatch for {window.window_id}"
-                )
-        engine_window = getattr(engine.config, "window_spec", None)
-        if engine_window != window:
-            raise ValueError(
-                f"engine window_spec mismatch for {window.window_id}"
-            )
-        columns = tuple(engine.formal_columns)
-        if not columns or len(columns) != len(set(columns)):
-            raise ValueError(
-                f"formal engine must expose unique columns for {window.window_id}"
-            )
-        planner = getattr(engine, "pair_execution_plan", None)
-        plan = (
-            planner(
-                phase=_engine_phase(phase),
-                train_artifact_mode=artifact_mode,
-                pair_scoring_mode=scoring_mode,
-            )
-            if callable(planner)
-            else plan_pair_execution(
-                phase=_engine_phase(phase),
-                train_artifact_mode=artifact_mode,
-                pair_scoring_mode=scoring_mode,
-                has_active_pair_specs=False,
-            )
-        ).require_valid()
-        active_engines[window.window_id] = engine
-        pair_plans[window.window_id] = plan
-        formal_columns_by_window[window.window_id] = columns
-
-    if date_loader is None:
-        from .reference import load_formal_dates as date_loader
-    if universe_loader is None:
-        from .reference import load_formal_universe as universe_loader
-        if include_sse:
-            from functools import partial
-            universe_loader = partial(universe_loader, exchanges=("XSHE", "XSHG"))
-    if scheduler_factory is None or settings_factory is None:
-        from ..paths import ensure_reuse_paths
-
-        ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
-        from snapshot.scheduler import DailyScheduler, SchedulerSettings
-
-        scheduler_factory = scheduler_factory or DailyScheduler
-        settings_factory = settings_factory or SchedulerSettings.from_env
-
-    if dates is None:
-        requested_dates = tuple(
-            sorted(
-                dict.fromkeys(
-                    str(day)
-                    for day in date_loader(
-                        cfg, start_date=start_day, end_date=end_day
-                    )
-                )
-            )
-        )
-    else:
-        requested_dates = tuple(
-            sorted(
-                dict.fromkeys(
-                    day
-                    for day in (_normalise_date(value) for value in dates)
-                    if day and start_day <= day <= end_day
-                )
-            )
-        )
-    excluded = {
-        day
-        for day in (_normalise_date(value) for value in excluded_dates)
-        if day
-    }
-    requested_dates = tuple(day for day in requested_dates if day not in excluded)
-    if not requested_dates:
-        raise ValueError("formal panel range contains no accepted L1 trading dates")
-    day_preflight_seconds = time.perf_counter() - preflight_started
-
-    universe_prepare_started = time.perf_counter()
-    universe = universe_loader(cfg, requested_dates).copy()
-    missing_universe = sorted({"code", "date"}.difference(universe.columns))
-    if missing_universe:
-        raise ValueError(f"formal universe missing columns: {missing_universe}")
-    universe["date"] = universe["date"].map(_normalise_date)
-    universe["code"] = universe["code"].astype(str).str.zfill(6)
-    assert_formal_codes(universe["code"].unique(), label="Doris L1 formal universe", allow_sse=include_sse)
-    requested_code_filter = (
-        set(assert_formal_codes(codes, label="requested formal codes", allow_sse=include_sse))
-        if codes is not None
-        else None
-    )
-    if requested_code_filter is not None:
-        universe = universe[universe["code"].isin(requested_code_filter)].copy()
-    quote_tick_daily_validations = _load_quote_tick_daily_validations(
-        universe,
-        requested_dates,
-        required=bool(require_quote_tick_daily_validation),
-        loader=quote_tick_validation_loader,
-    )
-
-    contexts: dict[str, dict[str, dict[str, object]]] = {
-        window.window_id: {} for window in windows
-    }
-    processed: dict[str, list[str]] = {window.window_id: [] for window in windows}
-    skipped: dict[str, list[str]] = {window.window_id: [] for window in windows}
-    failed: dict[str, list[str]] = {window.window_id: [] for window in windows}
-    shard_paths: dict[str, list[Path]] = {window.window_id: [] for window in windows}
-    manifests: dict[str, list[dict[str, object]]] = {
-        window.window_id: [] for window in windows
-    }
-    label_contexts: dict[str, dict[str, dict[str, object]]] = {
-        value.family_id: {} for value in active_label_specs
-    }
-    label_processed: dict[str, list[str]] = {
-        value.family_id: [] for value in active_label_specs
-    }
-    label_skipped: dict[str, list[str]] = {
-        value.family_id: [] for value in active_label_specs
-    }
-    label_failed: dict[str, list[str]] = {
-        value.family_id: [] for value in active_label_specs
-    }
-    label_shard_paths: dict[str, list[Path]] = {
-        value.family_id: [] for value in active_label_specs
-    }
-    label_manifests: dict[str, list[dict[str, object]]] = {
-        value.family_id: [] for value in active_label_specs
-    }
-    for day in requested_dates:
-        day_universe = universe.loc[universe["date"].eq(day)].copy()
-        expected_codes = sorted(day_universe["code"].astype(str).unique())
-        assert_formal_codes(expected_codes, label=f"formal universe {day}", allow_sse=include_sse)
-        if not expected_codes:
-            raise ValueError(f"formal universe is empty for {day}")
-        if requested_code_filter is not None:
-            missing_codes = sorted(requested_code_filter.difference(expected_codes))
-            if missing_codes:
-                raise ValueError(
-                    f"requested pilot/formal codes are not eligible on {day}: {missing_codes}"
-                )
-        universe_identity = _universe_identity(day_universe)
-        if include_sse:
-            from dataclasses import asdict
-            universe_identity = {**universe_identity, "sse_adapter_clock": {
-                str(k): v.identity for k, v in sse_profiles.get(day, {}).items()}}
-        for window in windows:
-            window_id = window.window_id
-            columns = formal_columns_by_window[window_id]
-            fingerprint = _day_fingerprint(
-                date=day,
-                phase=phase,
-                expected_codes=expected_codes,
-                universe_identity=universe_identity,
-                engine=active_engines[window_id],
-                formal_columns=columns,
-                train_artifact_mode=artifact_mode,
-                pair_scoring_mode=scoring_mode,
-                derived_bucket_count=bucket_count,
-                query_data_time_upper_bound=f"{day} {query_cutoff}",
-            )
-            shard = formal_panel_shard_path(
-                root, day, window_token=window.output_token
-            )
-            telemetry = formal_panel_telemetry_path(
-                root, day, window_token=window.output_token
-            )
-            if compress_day_manifests:
-                telemetry = telemetry.with_suffix(".json.gz")
-            availability = formal_l2_availability_path(
-                root, day, window_token=window.output_token
-            )
-            availability_manifest = formal_l2_availability_manifest_path(
-                root, day, window_token=window.output_token
-            )
-            if resume and _completed_day_matches(
-                shard,
-                telemetry,
-                availability,
-                availability_manifest,
-                fingerprint=fingerprint,
-                expected_codes=expected_codes,
-                formal_columns=columns,
-            ):
-                skipped[window_id].append(day)
-                shard_paths[window_id].append(shard)
-                manifests[window_id].append(_day_manifest_record(
-                    _read_json(telemetry), telemetry, retain_full_day_manifests))
-                continue
-            contexts[window_id][day] = {
-                "expected_codes": expected_codes,
-                "universe": universe_identity,
-                "fingerprint": fingerprint,
-                "shard": shard,
-                "telemetry": telemetry,
-                "availability": availability,
-                "availability_manifest": availability_manifest,
-                **(
-                    {
-                        "quote_tick_daily_validation": (
-                            quote_tick_daily_validations[day]
-                        )
-                    }
-                    if day in quote_tick_daily_validations
-                    else {}
-                ),
-            }
-        for label_spec in active_label_specs:
-            family_id = label_spec.family_id
-            if isinstance(label_spec, FormalLabelSpec):
-                assert formal_label_module is not None
-                label_cfg = formal_label_runtime["config"]
-                price_batch = formal_label_runtime["price_batch"]
-                label_fingerprint = formal_label_module._day_fingerprint(
-                    date=day,
-                    codes=expected_codes,
-                    config_hash=label_cfg.config_hash,
-                    price_batch_fingerprint=price_batch.fingerprint,
-                    vwap_source="rqdata",
-                    implementation_hash=formal_label_runtime[
-                        "implementation_hash"
-                    ],
-                    audit_hash=formal_label_runtime["audit_hash"],
-                )
-                label_fingerprint.update(
-                    {
-                        "label_family_id": family_id,
-                        "factor_window_id": label_spec.factor_window_id,
-                        "label_spec_hash": label_spec.spec_hash,
-                    }
-                )
-                label_fingerprint["fingerprint"] = (
-                    formal_label_module._mapping_hash(label_fingerprint)
-                )
-                label_shard = formal_label_shard_path(root, day)
-                label_manifest_path = formal_label_shard_manifest_path(root, day)
-                label_complete = formal_label_module._completed_shard_matches(
-                    label_shard,
-                    label_manifest_path,
-                    label_fingerprint,
-                    len(expected_codes),
-                )
-            elif isinstance(label_spec, IntradayLabelSpec):
-                assert intraday_label_module is not None
-                label_fingerprint = intraday_label_module._day_fingerprint(
-                    date=day,
-                    codes=expected_codes,
-                    spec=label_spec,
-                    code_revision=intraday_code_revision,
-                )
-                label_shard = intraday_label_module.intraday_label_shard_path(
-                    root, family_id, day
-                )
-                label_manifest_path = (
-                    intraday_label_module.intraday_label_shard_manifest_path(
-                        root, family_id, day
-                    )
-                )
-                label_complete = intraday_label_module._completed_shard_matches(
-                    label_shard,
-                    label_manifest_path,
-                    expected=label_fingerprint,
-                    expected_rows=len(expected_codes),
-                    spec=label_spec,
-                )
-            else:
-                raise TypeError(f"unsupported label spec: {type(label_spec)!r}")
-            if resume and label_complete:
-                label_skipped[family_id].append(day)
-                label_shard_paths[family_id].append(label_shard)
-                label_manifests[family_id].append(
-                    _read_json(label_manifest_path)
-                )
-                continue
-            label_contexts[family_id][day] = {
-                "expected_codes": expected_codes,
-                "fingerprint": label_fingerprint,
-                "shard": label_shard,
-                "manifest": label_manifest_path,
-            }
-    universe_prepare_seconds = time.perf_counter() - universe_prepare_started
-    telemetry_day_count = max(1, len(requested_dates))
-    day_preflight_per_day = day_preflight_seconds / telemetry_day_count
-    day_universe_prepare_per_day = universe_prepare_seconds / telemetry_day_count
-
-    panel_consumer_names = tuple(formal_panel_consumer_name(value) for value in windows)
-    auto_label_consumer_names = tuple(
-        (
-            formal_label_module.CONSUMER_NAME
-            if isinstance(value, FormalLabelSpec)
-            else intraday_label_module.intraday_label_consumer_name(value)
-        )
-        for value in active_label_specs
-    )
-    label_names = auto_label_consumer_names + tuple(
-        str(name) for name, _ in label_consumers
-    )
-    consumer_order = panel_consumer_names + label_names
-    if len(set(consumer_order)) != len(consumer_order):
-        raise ValueError("formal and label consumer names must be unique")
-    derived_run_ids = {
-        window.window_id: f"formal-{window.output_token}-{uuid4().hex}"
-        for window in windows
-    }
-    progress_hot_root = _resolve_progress_hot_root(
-        derived_scratch_root=scratch_root,
-        output_root=root,
-        run_id=f"formal-multi-{uuid4().hex}",
-    )
-    plan_days = tuple(
-        day
-        for day in requested_dates
-        if (
-            any(day in contexts[window.window_id] for window in windows)
-            or any(
-                day in label_contexts[value.family_id]
-                for value in active_label_specs
-            )
-        )
-    )
-    scheduler_run = None
-    finalized: dict[str, set[str]] = {
-        window.window_id: set() for window in windows
-    }
-    labels_finalized: dict[str, set[str]] = {
-        value.family_id: set() for value in active_label_specs
-    }
-    query_telemetry: dict[str, list[object]] = defaultdict(list)
-    query_telemetry_lock = threading.Lock()
-    if plan_days:
-        from snapshot.query_plan import QueryPlan, append_query_telemetry
-
-        l2_database = os.environ.get("SIRUI_DB_NAME", "l2").strip()
-        if l2_database != "l2":
-            raise ValueError(
-                "formal panel L2 extraction requires SIRUI_DB_NAME=l2, "
-                f"got {l2_database!r}"
-            )
-
-        def capture_query_telemetry(row: object) -> None:
-            append_query_telemetry(row, output_root=root)
-            with query_telemetry_lock:
-                query_telemetry[str(getattr(row, "date"))].append(row)
-
-        expected_codes_by_day = {
-            day: next(
-                context["expected_codes"]
-                for context in (
-                    *(
-                        contexts[window.window_id][day]
-                        for window in windows
-                        if day in contexts[window.window_id]
-                    ),
-                    *(
-                        label_contexts[value.family_id][day]
-                        for value in active_label_specs
-                        if day in label_contexts[value.family_id]
-                    ),
-                )
-            )
-            for day in plan_days
-        }
-        plans = [
-            (QueryPlan.for_research(
-                day, expected_codes_by_day[day], tables=("order", "trade", "cancel"),
-                data_time_intervals_by_table=_dated_query_intervals(day, query_wall_intervals),
-                columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
-                range_priority_codes=(range_priority_codes_by_date or {}).get(day, ()),
-            ) if research_queries else QueryPlan.create(
-                day,
-                expected_codes_by_day[day],
-                priority_codes=_formal_stream_priority_codes(
-                    root,
-                    day,
-                    expected_codes_by_day[day],
-                    window_tokens=tuple(
-                        window.output_token for window in windows
-                    ),
-                ),
-                data_time_intervals_by_table=_dated_query_intervals(
-                    day, query_wall_intervals
-                ),
-                columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
-                table_parallelism=FORMAL_L2_TABLE_PARALLELISM,
-            ))
-            for day in plan_days
-        ]
-        if priority_dates:
-            from ..formal_factor_run_schedule import apply_plan_priority
-            plans = apply_plan_priority(plans, priority_dates, requested_dates)
-        settings = settings_factory(
-            extract_workers=worker_count,
-            compute_workers=compute_workers,
-            compute_queue_depth=compute_queue_depth,
-            parser_threads_per_stream=parser_threads_per_stream,
-            materialized_day_limit=materialized_day_limit,
-            worker_internal_threads=worker_internal_threads,
-        )
-        scheduler = scheduler_factory(settings, telemetry_sink=capture_query_telemetry)
-        bucket_pipelines = {}
-        if streaming_day_bucket_bytes:
-            from ..formal_day_buckets import DayBucketPipeline
-            if not hasattr(scheduler, "completed_code_sink") or scheduler.completed_code_sink is not None:
-                raise ValueError("streaming day publication requires an unused scheduler completion sink")
-            def receive_completed_code(records, executor, *, extraction_finished):
-                for task in records:
-                    if task.consumer not in panel_consumer_names or task.status != "done" or not task.payload:
-                        continue
-                    fragments = tuple(DerivedFragment.from_payload(value)
-                        for value in task.payload.get("derived_fragments", ()))
-                    if not fragments:
-                        continue
-                    window = windows[panel_consumer_names.index(task.consumer)]
-                    key = (str(task.date), window.window_id)
-                    if key not in bucket_pipelines:
-                        bucket_pipelines[key] = DayBucketPipeline(output_root=root, scratch_root=scratch_root,
-                            date=task.date, bucket_count=bucket_count, target_bytes=streaming_day_bucket_bytes,
-                            scratch_hard_limit_bytes=_hot_scratch_limits()[1], window_token=window.output_token,
-                            object_publication=object_publication)
-                    bucket_pipelines[key].observe(fragments, executor, extraction_finished=extraction_finished)
-            scheduler.completed_code_sink = receive_completed_code
-        for window, consumer_name in zip(windows, panel_consumer_names):
-            handler = FormalPanelConsumer(
-                cfg=cfg,
-                replay_options=getattr(active_engines[window.window_id].config, 'replay_options', DEFAULT_REPLAY_OPTIONS),
-                sse_clock_profiles_by_date=sse_profiles,
-                release_worker_memory=release_worker_memory,
-                worker_reclaim_threshold_bytes=worker_reclaim_threshold_bytes,
-                output_root=root,
-                preregister_path=Path(preregister_path),
-                feature_manifest_path=Path(feature_manifest_path) if feature_manifest_path else None,
-                frozen_parameters_path=Path(
-                    (
-                        frozen_by_window[window.window_id]
-                        if window.window_id in frozen_by_window
-                        else DEFAULT_FORMAL_PARAMS_FROZEN
-                    )
-                )
-                if (
-                    frozen_by_window[window.window_id]
-                    if window.window_id in frozen_by_window
-                    else DEFAULT_FORMAL_PARAMS_FROZEN
-                )
-                is not None
-                else None,
-                phase=phase,
-                emit_progress=bool(emit_stock_day_progress),
-                train_artifact_mode=artifact_mode,
-                pair_scoring_mode=scoring_mode,
-                event_replay_mode=replay_mode,
-                response_execution_mode=response_mode,
-                capture_exactness_evidence=bool(
-                    capture_exactness_evidence
-                ),
-                derived_scratch_root=scratch_root,
-                derived_run_id=derived_run_ids[window.window_id],
-                profile_code=profile_code,
-                profile_date=profile_date,
-                profile_output=(
-                    Path(profile_output) if profile_output is not None else None
-                ),
-                window_spec=window,
-                candidate_gate_config=getattr(
-                    active_engines[window.window_id].config,
-                    "candidate_gate_config",
-                    gate_by_window.get(
-                        window.window_id, CandidateGateConfig()
-                    ),
-                ),
-                frozen_gate_bundle_hash=getattr(
-                    active_engines[window.window_id].config,
-                    "frozen_gate_bundle_hash",
-                    bundle_hash_by_window.get(window.window_id, ""),
-                ),
-                frozen_calibration_replay_through_date=getattr(
-                    active_engines[window.window_id].config,
-                    "frozen_calibration_replay_through_date",
-                    "",
-                ),
-            )
-            scheduler.register(
-                consumer_name,
-                _DateFilteredConsumer(
-                    handler=handler,
-                    active_dates=frozenset(contexts[window.window_id]),
-                ),
-            )
-        for label_spec, consumer_name in zip(
-            active_label_specs, auto_label_consumer_names
-        ):
-            if isinstance(label_spec, FormalLabelSpec):
-                handler = formal_label_module.FormalLabelPriceConsumer(
-                    emit_progress=bool(emit_stock_day_progress),
-                    include_full_day_vwap=False,
-                )
-            else:
-                handler = intraday_label_module.IntradayLabelPriceConsumer(
-                    spec=label_spec,
-                    emit_progress=bool(emit_stock_day_progress),
-                )
-            scheduler.register(
-                consumer_name,
-                _DateFilteredConsumer(
-                    handler=handler,
-                    active_dates=frozenset(
-                        label_contexts[label_spec.family_id]
-                    ),
-                ),
-                depends_on_success_of=(
-                    formal_panel_consumer_name(
-                        spec_bundle.factor_windows[
-                            label_spec.factor_window_id
-                        ]
-                    ),
-                ),
-            )
-        for name, consumer in label_consumers:
-            scheduler.register(
-                str(name),
-                consumer,
-                depends_on_success_of=panel_consumer_names,
-            )
-
-        scheduler_manifest = (
-            root
-            / "formal_multiwindow"
-            / FORMAL_MULTIWINDOW_RUNNER_SCHEMA_VERSION
-            / "scheduler"
-            / f"scheduler_{min(plan_days)}_{max(plan_days)}.jsonl"
-        )
-
-        def finalize_completed_day(date_record, day_tasks) -> None:
-            day = str(date_record.date)
-            for window, consumer_name in zip(windows, panel_consumer_names):
-                window_id = window.window_id
-                context = contexts[window_id].get(day)
-                if context is None:
-                    continue
-                callback_started = time.perf_counter()
-                manifest = _finalize_formal_day(
-                    root=root,
-                    phase=phase,
-                    durable=durable,
-                    current_engine=active_engines[window_id],
-                    preflight_pair_execution=pair_plans[window_id],
-                    formal_columns=formal_columns_by_window[window_id],
-                    context=context,
-                    date_record=date_record,
-                    day_tasks=day_tasks,
-                    query_records=query_telemetry.get(day, ()),
-                    scheduler_settings=settings,
-                    day_preflight_seconds=day_preflight_per_day,
-                    day_universe_prepare_seconds=day_universe_prepare_per_day,
-                    derived_scratch_root=scratch_root,
-                    derived_bucket_count=bucket_count,
-                    derived_run_id=derived_run_ids[window_id],
-                    object_publication=object_publication,
-                    consumer_name=consumer_name,
-                    window_spec=window,
-                    query_data_time_upper_bound=f"{day} {query_cutoff}",
-                    publication_pipeline=bucket_pipelines.get((day, window_id)),
-                    query_data_time_intervals_by_table=_dated_query_intervals(
-                        day, query_wall_intervals
-                    ),
-                )
-                callback_elapsed = time.perf_counter() - callback_started
-                manifest["timing_seconds"]["day_callback"] = float(
-                    callback_elapsed
-                )
-                manifest["timing_seconds"]["day_commit"] = float(
-                    callback_elapsed
-                )
-                manifest["multi_window_execution"] = {
-                    "schema_version": FORMAL_MULTIWINDOW_RUNNER_SCHEMA_VERSION,
-                    "evaluation_config_hash": spec_bundle.config_hash,
-                    "evaluation_ids": list(selected_ids),
-                    "query_data_time_upper_bound": f"{day} {query_cutoff}",
-                    "query_data_time_intervals": _query_intervals_payload(
-                        day, query_wall_intervals
-                    ),
-                    "raw_extraction_shared": True,
-                    "consumer_order": list(consumer_order),
-                    "window_consumer_index": consumer_order.index(consumer_name),
-                }
-                if day_manifest_ready is not None:
-                    day_manifest_ready(manifest)
-                manifest_sha256 = _atomic_write_json(manifest, context["telemetry"],
-                    object_publication=object_publication, staging_root=derived_scratch_root)
-                processed[window_id].append(day)
-                shard_paths[window_id].append(context["shard"])
-                manifests[window_id].append(_day_manifest_record(
-                    manifest, context["telemetry"], retain_full_day_manifests, file_sha256=manifest_sha256))
-                finalized[window_id].add(day)
-
-            for label_spec, consumer_name in zip(
-                active_label_specs, auto_label_consumer_names
-            ):
-                family_id = label_spec.family_id
-                context = label_contexts[family_id].get(day)
-                if context is None:
-                    continue
-                family_tasks = [
-                    task
-                    for task in day_tasks
-                    if str(getattr(task, "consumer", "")) == consumer_name
-                ]
-                failed_tasks = [
-                    task
-                    for task in family_tasks
-                    if str(getattr(task, "status", "")) == "failed"
-                ]
-                if failed_tasks:
-                    sample = failed_tasks[0]
-                    raise RuntimeError(
-                        f"label consumer failed for {day} {sample.code}: "
-                        f"{sample.error}"
-                    )
-                payloads = {
-                    str(task.code): task.payload
-                    for task in family_tasks
-                    if str(getattr(task, "status", "")) == "done"
-                    and isinstance(getattr(task, "payload", None), Mapping)
-                    and not task.payload.get("resume_skipped")
-                }
-                if isinstance(label_spec, FormalLabelSpec):
-                    labels, label_manifest = (
-                        formal_label_module.finalize_formal_label_day(
-                            output_root=root,
-                            date=day,
-                            expected_codes=context["expected_codes"],
-                            payloads=payloads,
-                            price_batch=formal_label_runtime["price_batch"],
-                            vwap_source="rqdata",
-                            config_hash=formal_label_runtime["config"].config_hash,
-                            fingerprint=context["fingerprint"],
-                            label_spec=label_spec,
-                            write=False,
-                        )
-                    )
-                else:
-                    labels, label_manifest = (
-                        intraday_label_module.finalize_intraday_label_day(
-                            output_root=root,
-                            date=day,
-                            expected_codes=context["expected_codes"],
-                            payloads=payloads,
-                            spec=label_spec,
-                            code_revision=intraday_code_revision,
-                            query_data_time_upper_bound=f"{day} {query_cutoff}",
-                            write=False,
-                        )
-                    )
-                    label_manifest = {
-                        **context["fingerprint"],
-                        **label_manifest,
-                    }
-                label_manifest["multi_window_execution"] = {
-                    "schema_version": FORMAL_MULTIWINDOW_RUNNER_SCHEMA_VERSION,
-                    "evaluation_config_hash": spec_bundle.config_hash,
-                    "evaluation_ids": list(selected_ids),
-                    "query_data_time_upper_bound": f"{day} {query_cutoff}",
-                    "query_data_time_intervals": _query_intervals_payload(
-                        day, query_wall_intervals
-                    ),
-                    "raw_extraction_shared": True,
-                    "consumer_order": list(consumer_order),
-                    "label_consumer_index": consumer_order.index(consumer_name),
-                }
-                _atomic_write_parquet(labels, context["shard"])
-                label_manifest["parquet_sha256"] = _sha256_file(
-                    context["shard"]
-                )
-                _atomic_write_json(label_manifest, context["manifest"])
-                label_processed[family_id].append(day)
-                label_shard_paths[family_id].append(context["shard"])
-                label_manifests[family_id].append(label_manifest)
-                labels_finalized[family_id].add(day)
-
-            if day_finalizer is not None:
-                # The scheduler releases day payloads after this callback returns.
-                day_finalizer(date_record, day_tasks, settings)
-
-        scheduler_run = _run_scheduler(
-            scheduler,
-            plans,
-            manifest_path=scheduler_manifest,
-            progress_hot_root=progress_hot_root,
-            on_day_complete=finalize_completed_day,
-        )
-
-    date_records = (
-        {str(record.date): record for record in scheduler_run.dates}
-        if scheduler_run is not None
-        else {}
-    )
-    for window in windows:
-        window_id = window.window_id
-        for day in contexts[window_id]:
-            if day in finalized[window_id]:
-                continue
-            record = date_records.get(day)
-            if record is None or str(getattr(record, "status", "")) != "done":
-                failed[window_id].append(day)
-            else:
-                failed[window_id].append(day)
-    for label_spec in active_label_specs:
-        family_id = label_spec.family_id
-        for day in label_contexts[family_id]:
-            if day in labels_finalized[family_id]:
-                continue
-            label_failed[family_id].append(day)
-
-    order = {day: index for index, day in enumerate(requested_dates)}
-    window_runs: dict[str, FormalPanelRun] = {}
-    for window in windows:
-        window_id = window.window_id
-        paired = sorted(
-            zip(shard_paths[window_id], manifests[window_id]),
-            key=lambda value: order[str(value[1]["date"])],
-        )
-        window_runs[window_id] = FormalPanelRun(
-            dates=requested_dates,
-            processed_dates=tuple(processed[window_id]),
-            skipped_dates=tuple(skipped[window_id]),
-            failed_dates=tuple(failed[window_id]),
-            shard_paths=tuple(value[0] for value in paired),
-            manifests=tuple(value[1] for value in paired),
-            scheduler_run=scheduler_run,
-        )
-
-    label_runs: dict[str, FormalLabelFamilyRun] = {}
-    for label_spec in active_label_specs:
-        family_id = label_spec.family_id
-        paired = sorted(
-            zip(label_shard_paths[family_id], label_manifests[family_id]),
-            key=lambda value: order[str(value[1]["date"])],
-        )
-        label_runs[family_id] = FormalLabelFamilyRun(
-            dates=requested_dates,
-            processed_dates=tuple(label_processed[family_id]),
-            skipped_dates=tuple(label_skipped[family_id]),
-            failed_dates=tuple(label_failed[family_id]),
-            shard_paths=tuple(value[0] for value in paired),
-            manifests=tuple(value[1] for value in paired),
-        )
-
-    complete_manifest_path: Path | None = None
-    if not any(run.failed_dates for run in window_runs.values()) and not any(
-        run.failed_dates for run in label_runs.values()
-    ):
-        complete_manifest_path = (
-            root
-            / "formal_multiwindow"
-            / FORMAL_MULTIWINDOW_RUNNER_SCHEMA_VERSION
-            / f"complete_{min(requested_dates)}_{max(requested_dates)}.json"
-        )
-        complete_payload = {
-            "schema_version": FORMAL_MULTIWINDOW_RUNNER_SCHEMA_VERSION,
-            "status": "success",
-            "evaluation_config_hash": spec_bundle.config_hash,
-            "evaluation_ids": list(selected_ids),
-            "dates": list(requested_dates),
-            "query_data_time_upper_bound": query_cutoff,
-            "query_data_time_intervals": {
-                table: [
-                    {
-                        "start_inclusive": start,
-                        "end_exclusive": end,
-                    }
-                    for start, end in intervals
-                ]
-                for table, intervals in query_wall_intervals.items()
-            },
-            "consumer_order": list(consumer_order),
-            "raw_extraction_shared": True,
-            "windows": {
-                window.window_id: {
-                    "output_token": window.output_token,
-                    "spec_hash": window.spec_hash,
-                    "processed_dates": list(processed[window.window_id]),
-                    "skipped_dates": list(skipped[window.window_id]),
-                    "telemetry_paths": [
-                        str(value["telemetry"])
-                        for value in (
-                            contexts[window.window_id].get(day, {})
-                            for day in processed[window.window_id]
-                        )
-                    ],
-                }
-                for window in windows
-            },
-            "labels": {
-                label_spec.family_id: {
-                    "schema_version": label_spec.schema_version,
-                    "factor_window_id": label_spec.factor_window_id,
-                    "spec_hash": label_spec.spec_hash,
-                    "processed_dates": list(
-                        label_processed[label_spec.family_id]
-                    ),
-                    "skipped_dates": list(
-                        label_skipped[label_spec.family_id]
-                    ),
-                    "manifest_paths": [
-                        str(
-                            label_contexts[label_spec.family_id][day][
-                                "manifest"
-                            ]
-                        )
-                        for day in label_processed[label_spec.family_id]
-                    ],
-                }
-                for label_spec in active_label_specs
-            },
-            "created_at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat(),
-        }
-        _atomic_write_json(complete_payload, complete_manifest_path,
-            object_publication=object_publication, staging_root=derived_scratch_root)
-
-    return FormalMultiWindowRun(
-        dates=requested_dates,
-        window_runs=MappingProxyType(window_runs),
-        query_data_time_upper_bound=query_cutoff,
-        query_data_time_intervals=query_wall_intervals,
-        consumer_order=consumer_order,
-        scheduler_run=scheduler_run,
-        label_runs=MappingProxyType(label_runs),
-        complete_manifest_path=complete_manifest_path,
-    )
+    return _WindowExecution(
+        spec=spec,
+    ).run()
 
 
 def _finalize_formal_day(
@@ -6563,3 +4288,2410 @@ def _read_json(path: Path, *, restore_content=True) -> dict[str, object]:
     if not isinstance(value, dict):
         raise ValueError(f"JSON object required: {path}")
     return value
+
+
+@dataclass
+class _PanelExecution:
+    """单窗口面板的准备、调度和逐日验收发布。"""
+    spec: FormalPanelSpec
+
+    def run(self):
+        try:
+            result = self._prepare_execution()
+            if result is not None:
+                return result
+            result = self._prepare_dates()
+            if result is not None:
+                return result
+            result = self._prepare_universe()
+            if result is not None:
+                return result
+            result = self._run_scheduler()
+            if result is not None:
+                return result
+            result = self._publish_days()
+            if result is not None:
+                return result
+            return self._assemble_result()
+        finally:
+            # 回调只在本次执行内使用，及时解除状态与闭包的相互引用。
+            self.__dict__.clear()
+
+    def _prepare_execution(self):
+        self.cfg = self.spec.cfg
+        self.start = self.spec.scope.start
+        self.end = self.spec.scope.end
+        self.workers = self.spec.resources.workers
+        self.compute_workers = self.spec.resources.compute_workers
+        self.compute_queue_depth = self.spec.resources.compute_queue_depth
+        self.parser_threads_per_stream = self.spec.resources.parser_threads_per_stream
+        self.materialized_day_limit = self.spec.resources.materialized_day_limit
+        self.worker_internal_threads = self.spec.resources.worker_internal_threads
+        self.resume = self.spec.resume
+        self.phase = self.spec.scope.phase
+        self.output_root = self.spec.output_root
+        self.dates = self.spec.scope.dates
+        self.excluded_dates = self.spec.scope.excluded_dates
+        self.codes = self.spec.scope.codes
+        self.universe_loader = self.spec.dependencies.universe_loader
+        self.date_loader = self.spec.dependencies.date_loader
+        self.scheduler_factory = self.spec.dependencies.scheduler_factory
+        self.settings_factory = self.spec.dependencies.settings_factory
+        self.engine = self.spec.engine
+        self.extra_consumers = self.spec.extra_consumers
+        self.emit_stock_day_progress = self.spec.execution.emit_stock_day_progress
+        self.train_artifact_mode = self.spec.execution.train_artifact_mode
+        self.pair_scoring_mode = self.spec.execution.pair_scoring_mode
+        self.event_replay_mode = self.spec.execution.event_replay_mode
+        self.response_execution_mode = self.spec.execution.response_execution_mode
+        self.capture_exactness_evidence = self.spec.execution.capture_exactness_evidence
+        self.derived_scratch_root = self.spec.execution.derived_scratch_root
+        self.derived_bucket_count = self.spec.execution.derived_bucket_count
+        self.query_data_time_upper_bound = self.spec.query_data_time_upper_bound
+        self.research_queries = self.spec.execution.research_queries
+        self.sse_clock_profiles_by_date = self.spec.sse_clock_profiles_by_date
+        self.profile_code = self.spec.execution.profile_code
+        self.profile_date = self.spec.execution.profile_date
+        self.profile_output = self.spec.execution.profile_output
+        self.candidate_gate_config = self.spec.candidate_gate_config
+        self.frozen_gate_bundle_hash = self.spec.frozen_gate_bundle_hash
+        self.frozen_calibration_replay_through_date = self.spec.frozen_calibration_replay_through_date
+        self.require_quote_tick_daily_validation = self.spec.execution.require_quote_tick_daily_validation
+        self.quote_tick_validation_loader = self.spec.dependencies.quote_tick_validation_loader
+
+        self.preflight_started = time.perf_counter()
+        self.sse_profiles = dict(self.sse_clock_profiles_by_date or {})
+        self.include_sse = bool(self.sse_profiles)
+        self.research_queries = bool(self.research_queries or self.include_sse)
+        self.start_day, self.end_day = resolve_phase_bounds(self.start, self.end, self.phase)
+        self.worker_count = int(self.workers)
+        if self.worker_count <= 0:
+            raise ValueError("workers must be positive")
+        self.root = Path(self.output_root or DEFAULT_OUTPUT_ROOT).expanduser().resolve()
+        self.durable = persisted_artifacts(_engine_phase(self.phase))
+        self.artifact_mode = str(self.train_artifact_mode).strip().lower()
+        if self.artifact_mode not in TRAIN_ARTIFACT_MODES:
+            raise ValueError(
+                "train_artifact_mode must be one of: "
+                + ", ".join(TRAIN_ARTIFACT_MODES)
+            )
+        self.scoring_mode = str(self.pair_scoring_mode).strip().lower()
+        if self.scoring_mode not in PAIR_SCORING_MODES:
+            raise ValueError(
+                "pair_scoring_mode must be one of: " + ", ".join(PAIR_SCORING_MODES)
+            )
+        self.replay_mode = str(self.event_replay_mode).strip().lower()
+        if self.replay_mode not in EVENT_REPLAY_MODES:
+            raise ValueError(
+                "event_replay_mode must be one of: " + ", ".join(EVENT_REPLAY_MODES)
+            )
+        self.response_mode = str(self.response_execution_mode).strip().lower()
+        if self.response_mode not in RESPONSE_EXECUTION_MODES:
+            raise ValueError(
+                "response_execution_mode must be one of: "
+                + ", ".join(sorted(RESPONSE_EXECUTION_MODES))
+            )
+        self.runtime_gate = self.candidate_gate_config or CandidateGateConfig()
+        if not isinstance(self.runtime_gate, CandidateGateConfig):
+            raise TypeError("candidate_gate_config must be a CandidateGateConfig")
+        self.current_engine = self.engine or FormalFactorEngine.from_defaults(
+            config=EngineConfig(
+                output_root=self.root,
+                phase=_engine_phase(self.phase),
+                train_artifact_mode=self.artifact_mode,
+                pair_scoring_mode=self.scoring_mode,
+                event_replay_mode=self.replay_mode,
+                response_execution_mode=self.response_mode,
+                capture_exactness_evidence=bool(
+                    self.capture_exactness_evidence
+                ),
+                pair_candidate_window_seconds=self.runtime_gate.pair_horizon_seconds,
+                pair_candidate_window_events=self.runtime_gate.event_horizon,
+                quantity_gate_fraction=self.runtime_gate.quantity_gate_fraction,
+                limit_price_gate_ticks=self.runtime_gate.limit_price_gate_ticks,
+                response_lookback_seconds=self.runtime_gate.response_lookback_seconds,
+                frozen_gate_bundle_hash=self.frozen_gate_bundle_hash,
+                frozen_calibration_replay_through_date=(
+                    self.frozen_calibration_replay_through_date
+                ),
+            )
+        )
+        if self.engine is not None and self.candidate_gate_config is not None:
+            if self.current_engine.config.candidate_gate_config != self.runtime_gate:
+                raise ValueError("provided engine candidate gate differs from runner contract")
+            if self.current_engine.config.frozen_gate_bundle_hash != str(
+                self.frozen_gate_bundle_hash
+            ).strip().lower():
+                raise ValueError("provided engine frozen gate hash differs from runner contract")
+        self.active_candidate_gate = getattr(
+            self.current_engine.config,
+            "candidate_gate_config",
+            self.runtime_gate,
+        )
+        self.active_frozen_gate_hash = getattr(
+            self.current_engine.config,
+            "frozen_gate_bundle_hash",
+            str(self.frozen_gate_bundle_hash).strip().lower(),
+        )
+        self.active_frozen_calibration_replay_through_date = getattr(
+            self.current_engine.config,
+            "frozen_calibration_replay_through_date",
+            str(self.frozen_calibration_replay_through_date).strip(),
+        )
+        self.window_spec = getattr(
+            self.current_engine.config, "window_spec", default_factor_window_spec()
+        )
+        self.consumer_name = formal_panel_consumer_name(self.window_spec)
+        self.query_cutoff = _query_cutoff_text(
+            self.query_data_time_upper_bound or self.window_spec.evidence_end_exclusive
+        )
+        if self.include_sse and self.query_cutoff > "09:35:00":
+            raise ValueError("adapted SSE scoring must exclude data at and after 09:35")
+        self.engine_planner = getattr(self.current_engine, "pair_execution_plan", None)
+        if callable(self.engine_planner):
+            self.preflight_pair_execution = self.engine_planner(
+                phase=_engine_phase(self.phase),
+                train_artifact_mode=self.artifact_mode,
+                pair_scoring_mode=self.scoring_mode,
+            )
+        else:
+            self.preflight_pair_execution = plan_pair_execution(
+                phase=_engine_phase(self.phase),
+                train_artifact_mode=self.artifact_mode,
+                pair_scoring_mode=self.scoring_mode,
+                has_active_pair_specs=False,
+            )
+        self.preflight_pair_execution.require_valid()
+        self.bucket_count = int(self.derived_bucket_count)
+        if self.bucket_count <= 0:
+            raise ValueError("derived_bucket_count must be positive")
+        self.configured_scratch = self.derived_scratch_root or os.environ.get(
+            "SIRUI_DERIVED_SCRATCH_ROOT"
+        )
+        if self.configured_scratch is None or not str(self.configured_scratch).strip():
+            raise ValueError(
+                "derived scratch is required: pass --derived-scratch-root or set "
+                "SIRUI_DERIVED_SCRATCH_ROOT"
+            )
+        self.scratch_root = validate_derived_scratch_root(
+            self.configured_scratch,
+            output_root=self.root,
+        )
+        self.derived_run_id = f"formal-{uuid4().hex}"
+        self.progress_hot_root = _resolve_progress_hot_root(
+            derived_scratch_root=self.scratch_root,
+            output_root=self.root,
+            run_id=self.derived_run_id,
+        )
+
+
+    def _prepare_dates(self):
+        if self.date_loader is None:
+            from .reference import load_formal_dates as date_loader
+            self.date_loader = date_loader
+        if self.universe_loader is None:
+            from .reference import load_formal_universe as universe_loader
+            self.universe_loader = universe_loader
+            if self.include_sse:
+                from functools import partial
+                self.partial = partial
+                self.universe_loader = self.partial(self.universe_loader, exchanges=("XSHE", "XSHG"))
+        if self.scheduler_factory is None or self.settings_factory is None:
+            from ..paths import ensure_reuse_paths
+            self.ensure_reuse_paths = ensure_reuse_paths
+
+            self.ensure_reuse_paths(lowlat_src=self.cfg.lowlat_src, snapshot_src=self.cfg.snapshot_src)
+            from snapshot.scheduler import DailyScheduler, SchedulerSettings
+            self.DailyScheduler = DailyScheduler
+            self.SchedulerSettings = SchedulerSettings
+
+            self.scheduler_factory = self.scheduler_factory or self.DailyScheduler
+            self.settings_factory = self.settings_factory or self.SchedulerSettings.from_env
+
+        if self.dates is None:
+            self.requested_dates = tuple(
+                sorted(
+                    dict.fromkeys(
+                        str(day)
+                        for day in self.date_loader(
+                            self.cfg, start_date=self.start_day, end_date=self.end_day
+                        )
+                    )
+                )
+            )
+        else:
+            self.requested_dates = tuple(
+                sorted(
+                    dict.fromkeys(
+                        day
+                        for day in (_normalise_date(value) for value in self.dates)
+                        if day and self.start_day <= day <= self.end_day
+                    )
+                )
+            )
+        self.excluded = {
+            day
+            for day in (_normalise_date(value) for value in self.excluded_dates)
+            if day
+        }
+        self.requested_dates = tuple(day for day in self.requested_dates if day not in self.excluded)
+        if not self.requested_dates:
+            raise ValueError("formal panel range contains no accepted L1 trading dates")
+        self.day_preflight_seconds = time.perf_counter() - self.preflight_started
+
+
+    def _prepare_universe(self):
+        self.universe_prepare_started = time.perf_counter()
+        self.universe = self.universe_loader(self.cfg, self.requested_dates).copy()
+        self.required_universe = {"code", "date"}
+        self.missing_universe = sorted(self.required_universe.difference(self.universe.columns))
+        if self.missing_universe:
+            raise ValueError(f"formal universe missing columns: {self.missing_universe}")
+        self.universe["date"] = self.universe["date"].map(_normalise_date)
+        self.universe["code"] = self.universe["code"].astype(str).str.zfill(6)
+        assert_formal_codes(self.universe["code"].unique(), label="Doris L1 formal universe", allow_sse=self.include_sse)
+        self.requested_code_filter = (
+            set(assert_formal_codes(self.codes, label="requested formal codes", allow_sse=self.include_sse))
+            if self.codes is not None
+            else None
+        )
+        if self.requested_code_filter is not None:
+            self.universe = self.universe[self.universe["code"].isin(self.requested_code_filter)].copy()
+        self.quote_tick_daily_validations = _load_quote_tick_daily_validations(
+            self.universe,
+            self.requested_dates,
+            required=bool(self.require_quote_tick_daily_validation),
+            loader=self.quote_tick_validation_loader,
+        )
+
+        self.formal_columns = tuple(self.current_engine.formal_columns)
+        if not self.formal_columns or len(self.formal_columns) != len(set(self.formal_columns)):
+            raise ValueError("formal engine must expose unique YAML-backed formal columns")
+
+        self.contexts: dict[str, dict[str, object]] = {}
+        self.processed: list[str] = []
+        self.skipped: list[str] = []
+        self.failed: list[str] = []
+        self.shard_paths: list[Path] = []
+        self.manifests: list[dict[str, object]] = []
+        for self.day in self.requested_dates:
+            self.day_universe = self.universe.loc[self.universe["date"].eq(self.day)].copy()
+            self.expected_codes = sorted(self.day_universe["code"].astype(str).unique())
+            assert_formal_codes(self.expected_codes, label=f"formal universe {self.day}", allow_sse=self.include_sse)
+            if not self.expected_codes:
+                raise ValueError(f"formal universe is empty for {self.day}")
+            if self.requested_code_filter is not None:
+                self.missing_codes = sorted(self.requested_code_filter.difference(self.expected_codes))
+                if self.missing_codes:
+                    raise ValueError(
+                        f"requested pilot/formal codes are not eligible on {self.day}: {self.missing_codes}"
+                    )
+            self.universe_identity = _universe_identity(self.day_universe)
+            if self.include_sse:
+                from dataclasses import asdict
+                self.asdict = asdict
+                self.universe_identity = {**self.universe_identity, "sse_adapter_clock": {
+                    str(k): v.identity for k, v in self.sse_profiles.get(self.day, {}).items()}}
+            self.fingerprint = _day_fingerprint(
+                date=self.day,
+                phase=self.phase,
+                expected_codes=self.expected_codes,
+                universe_identity=self.universe_identity,
+                engine=self.current_engine,
+                formal_columns=self.formal_columns,
+                train_artifact_mode=self.artifact_mode,
+                pair_scoring_mode=self.scoring_mode,
+                derived_bucket_count=self.bucket_count,
+                query_data_time_upper_bound=f"{self.day} {self.query_cutoff}",
+            )
+            self.shard = formal_panel_shard_path(
+                self.root, self.day, window_token=self.window_spec.output_token
+            )
+            self.telemetry = formal_panel_telemetry_path(
+                self.root, self.day, window_token=self.window_spec.output_token
+            )
+            self.availability = formal_l2_availability_path(
+                self.root, self.day, window_token=self.window_spec.output_token
+            )
+            self.availability_manifest = formal_l2_availability_manifest_path(
+                self.root, self.day, window_token=self.window_spec.output_token
+            )
+            if self.resume and _completed_day_matches(
+                self.shard,
+                self.telemetry,
+                self.availability,
+                self.availability_manifest,
+                fingerprint=self.fingerprint,
+                expected_codes=self.expected_codes,
+                formal_columns=self.formal_columns,
+            ):
+                self.skipped.append(self.day)
+                self.shard_paths.append(self.shard)
+                self.manifests.append(_read_json(self.telemetry))
+                continue
+            self.contexts[self.day] = {
+                "expected_codes": self.expected_codes,
+                "universe": self.universe_identity,
+                "fingerprint": self.fingerprint,
+                "shard": self.shard,
+                "telemetry": self.telemetry,
+                "availability": self.availability,
+                "availability_manifest": self.availability_manifest,
+                **(
+                    {
+                        "quote_tick_daily_validation": (
+                            self.quote_tick_daily_validations[self.day]
+                        )
+                    }
+                    if self.day in self.quote_tick_daily_validations
+                    else {}
+                ),
+            }
+        self.day_universe_prepare_seconds = (
+            time.perf_counter() - self.universe_prepare_started
+        )
+        self.telemetry_day_count = max(1, len(self.requested_dates))
+        self.day_preflight_per_day = self.day_preflight_seconds / self.telemetry_day_count
+        self.day_universe_prepare_per_day = (
+            self.day_universe_prepare_seconds / self.telemetry_day_count
+        )
+
+
+    def _run_scheduler(self):
+        self.scheduler_run = None
+        self.query_telemetry: dict[str, list[object]] = defaultdict(list)
+        self.query_telemetry_lock = threading.Lock()
+        self.finalized_days: set[str] = set()
+        if self.contexts:
+            from snapshot.query_plan import QueryPlan, append_query_telemetry
+            self.QueryPlan = QueryPlan
+            self.append_query_telemetry = append_query_telemetry
+
+            self.l2_database = os.environ.get("SIRUI_DB_NAME", "l2").strip()
+            if self.l2_database != "l2":
+                raise ValueError(
+                    "formal panel L2 extraction requires SIRUI_DB_NAME=l2, "
+                    f"got {self.l2_database!r}"
+                )
+
+            def capture_query_telemetry(row: object) -> None:
+                self.append_query_telemetry(row, output_root=self.root)
+                with self.query_telemetry_lock:
+                    self.query_telemetry[str(getattr(row, "date"))].append(row)
+            self.capture_query_telemetry = capture_query_telemetry
+
+            self.plans = [
+                (self.QueryPlan.for_research(
+                    day, context["expected_codes"], tables=("order", "trade", "cancel"),
+                    data_time_upper_bound=f"{day} {self.query_cutoff}",
+                    columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
+                ) if self.research_queries else self.QueryPlan.create(
+                    day,
+                    context["expected_codes"],
+                    priority_codes=_formal_stream_priority_codes(
+                        self.root,
+                        day,
+                        context["expected_codes"],
+                        window_tokens=(self.window_spec.output_token,),
+                    ),
+                    data_time_upper_bound=(
+                        f"{day} {self.query_cutoff}"
+                    ),
+                    columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
+                    table_parallelism=FORMAL_L2_TABLE_PARALLELISM,
+                ))
+                for day, context in self.contexts.items()
+            ]
+            self.settings = self.settings_factory(
+                extract_workers=self.worker_count,
+                compute_workers=self.compute_workers,
+                compute_queue_depth=self.compute_queue_depth,
+                parser_threads_per_stream=self.parser_threads_per_stream,
+                materialized_day_limit=self.materialized_day_limit,
+                worker_internal_threads=self.worker_internal_threads,
+            )
+            self.scheduler = self.scheduler_factory(
+                self.settings,
+                telemetry_sink=self.capture_query_telemetry,
+            )
+            self.scheduler.register(
+                self.consumer_name,
+                FormalPanelConsumer(
+                    cfg=self.cfg,
+                    replay_options=getattr(self.current_engine.config, 'replay_options', DEFAULT_REPLAY_OPTIONS),
+                    sse_clock_profiles_by_date=self.sse_profiles,
+                    output_root=self.root,
+                    phase=self.phase,
+                    emit_progress=bool(self.emit_stock_day_progress),
+                    train_artifact_mode=self.artifact_mode,
+                    pair_scoring_mode=self.scoring_mode,
+                    event_replay_mode=self.replay_mode,
+                    response_execution_mode=self.response_mode,
+                    capture_exactness_evidence=bool(
+                        self.capture_exactness_evidence
+                    ),
+                    derived_scratch_root=self.scratch_root,
+                    derived_run_id=self.derived_run_id,
+                    profile_code=self.profile_code,
+                    profile_date=self.profile_date,
+                    profile_output=(
+                        Path(self.profile_output) if self.profile_output is not None else None
+                    ),
+                    window_spec=self.window_spec,
+                    candidate_gate_config=self.active_candidate_gate,
+                    frozen_gate_bundle_hash=self.active_frozen_gate_hash,
+                    frozen_calibration_replay_through_date=(
+                        self.active_frozen_calibration_replay_through_date
+                    ),
+                ),
+            )
+            for self.name, self.consumer in self.extra_consumers:
+                self.scheduler.register(
+                    self.name,
+                    self.consumer,
+                    depends_on_success_of=(self.consumer_name,),
+                )
+            self.scheduler_manifest = (
+                formal_panel_root(self.root, window_token=self.window_spec.output_token)
+                / "scheduler"
+                / f"scheduler_{min(self.contexts)}_{max(self.contexts)}.jsonl"
+            )
+
+            def finalize_completed_day(date_record, day_tasks) -> None:
+                day = str(date_record.date)
+                context = self.contexts[day]
+                callback_started = time.perf_counter()
+                manifest = _finalize_formal_day(
+                    root=self.root,
+                    phase=self.phase,
+                    durable=self.durable,
+                    current_engine=self.current_engine,
+                    preflight_pair_execution=self.preflight_pair_execution,
+                    formal_columns=self.formal_columns,
+                    context=context,
+                    date_record=date_record,
+                    day_tasks=day_tasks,
+                    query_records=self.query_telemetry.get(day, ()),
+                    scheduler_settings=self.settings,
+                    day_preflight_seconds=self.day_preflight_per_day,
+                    day_universe_prepare_seconds=self.day_universe_prepare_per_day,
+                    derived_scratch_root=self.scratch_root,
+                    derived_bucket_count=self.bucket_count,
+                    derived_run_id=self.derived_run_id,
+                    consumer_name=self.consumer_name,
+                    window_spec=self.window_spec,
+                    query_data_time_upper_bound=f"{day} {self.query_cutoff}",
+                )
+                callback_elapsed = time.perf_counter() - callback_started
+                manifest["timing_seconds"]["day_callback"] = float(
+                    callback_elapsed
+                )
+                manifest["timing_seconds"]["day_commit"] = float(
+                    callback_elapsed
+                )
+                _atomic_write_json(manifest, context["telemetry"])
+                self.processed.append(day)
+                self.shard_paths.append(context["shard"])
+                self.manifests.append(manifest)
+                self.finalized_days.add(day)
+            self.finalize_completed_day = finalize_completed_day
+
+            self.scheduler_run = _run_scheduler(
+                self.scheduler,
+                self.plans,
+                manifest_path=self.scheduler_manifest,
+                progress_hot_root=self.progress_hot_root,
+                on_day_complete=self.finalize_completed_day,
+            )
+
+
+    def _publish_days(self):
+        self.task_records = (
+            {
+                (task.date, task.code): task
+                for task in self.scheduler_run.tasks
+                if task.consumer == self.consumer_name
+            }
+            if self.scheduler_run is not None
+            else {}
+        )
+        self.date_records = (
+            {record.date: record for record in self.scheduler_run.dates}
+            if self.scheduler_run is not None
+            else {}
+        )
+        for self.day, self.context in self.contexts.items():
+            if self.day in self.finalized_days:
+                continue
+            self.day_result_validation_started = time.perf_counter()
+            self.date_record = self.date_records.get(self.day)
+            if self.date_record is None or self.date_record.status == "failed":
+                self.failed.append(self.day)
+                continue
+            self.rows: list[pd.DataFrame] = []
+            self.stock_seconds: list[float] = []
+            self.stock_phase_values: dict[str, list[float]] = {
+                phase: [] for phase in _STOCK_DAY_PHASE_FIELDS
+            }
+            self.stock_phase_rows: list[dict[str, object]] = []
+            self.scheduler_phase_values: dict[str, list[float]] = {
+                phase: [] for phase in _SCHEDULER_PHASE_FIELDS
+            }
+            self.scheduler_phase_rows: list[dict[str, object]] = []
+            self.cache_counts: Counter[str] = Counter()
+            self.cache_retained_bytes: Counter[str] = Counter()
+            self.cache_retained_rows: list[dict[str, object]] = []
+            self.pair_reduction_counts: Counter[str] = Counter()
+            self.pair_reduction_scalars: Counter[str] = Counter()
+            self.pair_reduction_signatures: dict[str, Counter[str]] = defaultdict(Counter)
+            self.pair_reduction_transforms: dict[str, dict[str, object]] = {}
+            self.scorer_phase_totals: Counter[str] = Counter()
+            self.table_rows: Counter[str] = Counter()
+            self.table_codes: dict[str, set[str]] = {table: set() for table in L2_TABLES}
+            self.available_codes: list[str] = []
+            self.no_evidence_codes: list[str] = []
+            self.factor_counts: dict[str, Counter[str]] = defaultdict(Counter)
+            self.pending_calibration_count = 0
+            self.pair_candidate_stocks: list[dict[str, object]] = []
+            self.stock_response_telemetry: list[dict[str, object]] = []
+            self.stock_proxy_bank_telemetry: list[dict[str, object]] = []
+            self.stock_day_exactness_evidence: list[dict[str, object]] = []
+            self.artifact_commit_contract_complete = True
+            self.day_error = ""
+            for self.code in self.context["expected_codes"]:
+                if not self._collect_stock_result():
+                    break
+            if self.day_error:
+                self.failed.append(self.day)
+                continue
+
+            try:
+                self.l2_audit = _validate_l2_query_audit(
+                    day=self.day,
+                    query_records=self.query_telemetry.get(self.day, ()),
+                    expected_codes=self.context["expected_codes"],
+                    available_codes=self.available_codes,
+                    no_evidence_codes=self.no_evidence_codes,
+                    table_rows=self.table_rows,
+                    table_codes=self.table_codes,
+                    query_data_time_upper_bound=f"{self.day} {self.query_cutoff}",
+                )
+            except ValueError:
+                self.failed.append(self.day)
+                continue
+
+            self.panel = pd.concat(self.rows, ignore_index=True)
+            self.panel = self.panel.sort_values(["date", "code"], kind="mergesort").reset_index(
+                drop=True
+            )
+            _validate_day_panel(
+                self.panel,
+                expected_codes=self.context["expected_codes"],
+                expected_date=self.day,
+                formal_columns=self.formal_columns,
+            )
+            self.day_result_validation_seconds = (
+                time.perf_counter() - self.day_result_validation_started
+            )
+            self.day_manifest_finalize_started = time.perf_counter()
+            self.write_started = time.perf_counter()
+            _atomic_write_parquet(self.panel, self.context["shard"])
+            self.panel_sha256 = _sha256_file(self.context["shard"])
+            self.factor_block_manifest = _write_count_proxy_factor_blocks(
+                root=self.root,
+                day=self.day,
+                engine=self.current_engine,
+                window_spec=self.window_spec,
+                panel=self.panel,
+                formal_columns=self.formal_columns,
+                stock_telemetry=self.stock_proxy_bank_telemetry,
+            )
+            self.availability = _availability_frame(self.day, self.available_codes)
+            _atomic_write_parquet(self.availability, self.context["availability"])
+            self.availability_sha256 = _sha256_file(self.context["availability"])
+            self.availability_manifest = {
+                "schema_version": FORMAL_L2_AVAILABILITY_SCHEMA_VERSION,
+                "status": "success",
+                "provider": L2_PROVIDER,
+                "database": "l2",
+                "source_gateway": L2_SOURCE_GATEWAY,
+                "date": self.day,
+                "factor_window_id": self.window_spec.window_id,
+                "factor_window_token": self.window_spec.output_token,
+                "factor_window_spec_hash": self.window_spec.spec_hash,
+                "code_scope": "explicit formal L1 eligible universe",
+                "candidate_code_count": len(self.context["expected_codes"]),
+                "candidate_codes_hash": _codes_hash(self.context["expected_codes"]),
+                "available_code_count": len(self.available_codes),
+                "available_codes_hash": _codes_hash(self.available_codes),
+                "no_evidence_code_count": len(self.no_evidence_codes),
+                "no_evidence_codes_hash": _codes_hash(self.no_evidence_codes),
+                "table_rows": self.l2_audit["table_rows"],
+                "l2_queries_per_table": self.l2_audit["l2_queries_per_table"],
+                "l2_query_count": self.l2_audit["l2_query_count"],
+                "l2_data_time_upper_bound": self.l2_audit[
+                    "l2_data_time_upper_bound"
+                ],
+                "l2_data_time_intervals": self.l2_audit[
+                    "l2_data_time_intervals"
+                ],
+                "l2_data_time_interval_fingerprints": self.l2_audit[
+                    "l2_data_time_interval_fingerprints"
+                ],
+                "l2_query_read_rows": self.l2_audit["l2_query_read_rows"],
+                "l2_query_retained_rows": self.l2_audit[
+                    "l2_query_retained_rows"
+                ],
+                "l2_query_discarded_rows": self.l2_audit[
+                    "l2_query_discarded_rows"
+                ],
+                "l2_table_parallelism": self.l2_audit["l2_table_parallelism"],
+                "l2_replay_count": 0,
+                "parquet_sha256": self.availability_sha256,
+                "created_at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat(),
+            }
+            _atomic_write_json(
+                self.availability_manifest, self.context["availability_manifest"]
+            )
+            self.write_seconds = time.perf_counter() - self.write_started
+            self.output_rows = int(len(self.panel))
+            self.day_cleanup_started = time.perf_counter()
+            self.rows.clear()
+            del self.panel
+            self.day_cleanup_seconds = time.perf_counter() - self.day_cleanup_started
+            self.hot_scratch_warning_bytes, self.hot_scratch_hard_limit_bytes = (
+                _hot_scratch_limits()
+            )
+            _validate_stock_progress_contract(
+                expected_codes=self.context["expected_codes"],
+                available_codes=self.available_codes,
+                no_evidence_codes=self.no_evidence_codes,
+                stock_phase_rows=self.stock_phase_rows,
+            )
+            self._build_day_manifest()
+            if self.artifact_commit_contract_complete:
+                self.manifest["artifact_commit_schema"] = COMMIT_SCHEMA_VERSION
+            self.manifest["timing_seconds"]["day_manifest_finalize"] = float(
+                time.perf_counter() - self.day_manifest_finalize_started
+            )
+            _atomic_write_json(self.manifest, self.context["telemetry"])
+            self.processed.append(self.day)
+            self.shard_paths.append(self.context["shard"])
+            self.manifests.append(self.manifest)
+
+
+    def _assemble_result(self):
+        self.order = {day: index for index, day in enumerate(self.requested_dates)}
+        self.paired = sorted(
+            zip(self.shard_paths, self.manifests), key=lambda value: self.order[str(value[1]["date"])]
+        )
+        return FormalPanelRun(
+            dates=self.requested_dates,
+            processed_dates=tuple(self.processed),
+            skipped_dates=tuple(self.skipped),
+            failed_dates=tuple(self.failed),
+            shard_paths=tuple(value[0] for value in self.paired),
+            manifests=tuple(value[1] for value in self.paired),
+            scheduler_run=self.scheduler_run,
+        )
+
+    def _collect_stock_result(self):
+        self.task = self.task_records.get((self.day, self.code))
+        if self.task is None:
+            self.day_error = f"missing formal scheduler task for {self.day} {self.code}"
+            return False
+        if self.task.status == "done":
+            self.payload = self.task.payload
+            self.artifact_commit_contract_complete = (
+                self.artifact_commit_contract_complete
+                and self.payload.get("artifact_commit_schema")
+                == COMMIT_SCHEMA_VERSION
+            )
+            self.row = self.payload["row"].copy()
+            self.payload_table_rows = {
+                str(table): int(count)
+                for table, count in self.payload.get("table_rows", {}).items()
+            }
+            self.unexpected_tables = sorted(
+                set(self.payload_table_rows).difference(L2_TABLES)
+            )
+            if self.unexpected_tables:
+                self.day_error = (
+                    f"unexpected L2 table counts for {self.day} {self.code}: "
+                    f"{self.unexpected_tables}"
+                )
+                return False
+            self.complete_table_rows = {
+                table: self.payload_table_rows.get(table, 0) for table in L2_TABLES
+            }
+            if (
+                any(count < 0 for count in self.complete_table_rows.values())
+                or sum(self.complete_table_rows.values()) <= 0
+                or sum(self.complete_table_rows.values()) != int(self.task.input_rows)
+            ):
+                self.day_error = (
+                    f"inconsistent L2 row counts for {self.day} {self.code}: "
+                    f"task={self.task.input_rows} tables={self.complete_table_rows}"
+                )
+                return False
+            self.available_codes.append(self.code)
+            for self.table, self.count in self.complete_table_rows.items():
+                self.table_rows[self.table] += self.count
+                if self.count:
+                    self.table_codes[self.table].add(self.code)
+            self.payload_phases = {
+                str(name): float(value)
+                for name, value in self.payload.get("stock_day_phases", {}).items()
+                if name in _STOCK_DAY_PHASE_FIELDS
+            }
+            if "worker_total" not in self.payload_phases:
+                self.payload_phases["worker_total"] = float(
+                    self.payload.get("factor_seconds", self.task.elapsed_seconds)
+                )
+            self.stock_seconds.append(self.payload_phases["worker_total"])
+            self.phase_row: dict[str, object] = {
+                "code": self.code,
+                "evidence_status": "available",
+                "event_rows": int(self.task.input_rows),
+                "order_rows": int(self.complete_table_rows["order"]),
+                "trade_rows": int(self.complete_table_rows["trade"]),
+                "cancel_rows": int(self.complete_table_rows["cancel"]),
+                "raw_pair_count": int(
+                    self.payload.get("pair_candidate_raw_pair_count", 0)
+                ),
+                "accepted_pair_count": int(
+                    self.payload.get("pair_candidate_accepted_pair_count", 0)
+                ),
+            }
+            for self.phase_name in _STOCK_DAY_PHASE_FIELDS:
+                self.value = float(self.payload_phases.get(self.phase_name, 0.0))
+                self.stock_phase_values[self.phase_name].append(self.value)
+                self.phase_row[self.phase_name] = self.value
+            self.stock_phase_rows.append(self.phase_row)
+            for self.name, self.value in self.payload.get("cache_counts", {}).items():
+                self.cache_counts[str(self.name)] += int(self.value)
+            self.retained = {
+                str(name): int(value)
+                for name, value in self.payload.get(
+                    "retained_bytes_by_cache", {}
+                ).items()
+            }
+            self.cache_retained_bytes.update(self.retained)
+            self.cache_retained_rows.append(
+                {
+                    "code": self.code,
+                    "total_bytes": sum(self.retained.values()),
+                    "by_cache": self.retained,
+                }
+            )
+            for self.name, self.value in self.payload.get(
+                "pair_reduction_counts", {}
+            ).items():
+                self.pair_reduction_counts[str(self.name)] += int(self.value)
+            _accumulate_pair_reduction_telemetry(
+                self.payload.get("pair_reduction_telemetry", {}),
+                scalars=self.pair_reduction_scalars,
+                signatures=self.pair_reduction_signatures,
+                transforms=self.pair_reduction_transforms,
+            )
+            for self.name, self.value in self.payload.get(
+                "scorer_phase_seconds", {}
+            ).items():
+                self.scorer_phase_totals[str(self.name)] += float(self.value)
+            self.scheduler_phase_row: dict[str, object] = {"code": self.code}
+            for self.phase_name in _SCHEDULER_PHASE_FIELDS:
+                self.value = getattr(self.task, self.phase_name, None)
+                if self.value is not None:
+                    self.scheduler_phase_values[self.phase_name].append(float(self.value))
+                    self.scheduler_phase_row[self.phase_name] = float(self.value)
+            self.scheduler_phase_rows.append(self.scheduler_phase_row)
+            try:
+                self.pair_candidate_stocks.append(
+                    _pair_candidate_payload_for_day(self.payload, code=self.code)
+                )
+            except (KeyError, TypeError, ValueError) as exc:
+                self.day_error = (
+                    f"invalid pair candidate telemetry for {self.day} {self.code}: {exc}"
+                )
+                return False
+            self.stock_response_telemetry.append(
+                _stock_response_telemetry_for_day(
+                    self.payload,
+                    code=self.code,
+                )
+            )
+            self.raw_proxy_telemetry = self.payload.get("proxy_bank_telemetry", {})
+            if isinstance(self.raw_proxy_telemetry, Mapping) and self.raw_proxy_telemetry:
+                self.stock_proxy_bank_telemetry.append(
+                    {"code": self.code, **restore_feature_scope_transfer(self.raw_proxy_telemetry,
+                        scope=getattr(self.current_engine, "feature_scope", None),
+                        scope_sha256=getattr(self.current_engine, "feature_scope_sha256", None))}
+                )
+            self.raw_exactness = self.payload.get("exactness_evidence", {})
+            if isinstance(self.raw_exactness, Mapping) and self.raw_exactness:
+                self.stock_day_exactness_evidence.append(
+                    {
+                        "code": self.code,
+                        **dict(self.raw_exactness),
+                    }
+                )
+            for self.value in self.payload.get("factor_telemetry", ()):
+                self.factor_counts[str(self.value.get("specification_id", ""))][
+                    str(self.value.get("status", "unknown"))
+                ] += 1
+                if str(self.value.get("reason", "")) == "pending_calibration":
+                    self.pending_calibration_count += 1
+        elif self.task.status == "skipped_no_data":
+            self.pair_root: Path | None = None
+            self.pair_generation = None
+            self.pair_target: PairCandidateBuildTarget | None = None
+            if self.preflight_pair_execution.create_parquet_sink:
+                self.pair_root = formal_pair_candidate_root(
+                    self.root,
+                    self.code,
+                    self.day,
+                    window_token=self.window_spec.output_token,
+                )
+                self.pair_generation = begin_artifact_generation(self.pair_root)
+                self.pair_target = PairCandidateBuildTarget(
+                    path=self.pair_generation.component_path(
+                        "components.parquet"
+                    ),
+                    is_uncommitted_unique_component=True,
+                )
+            self.empty_calibration_sink = (
+                CalibrationSufficientSink()
+                if self.preflight_pair_execution.create_calibration_sink
+                else None
+            )
+            self.empty_kwargs: dict[str, object] = dict(
+                code=self.code,
+                date=self.day,
+            )
+            if self.pair_target is not None:
+                self.empty_kwargs["pair_candidate_staging_path"] = self.pair_target
+            if self.empty_calibration_sink is not None:
+                self.empty_kwargs["pair_candidate_sinks"] = (
+                    self.empty_calibration_sink,
+                )
+            self.empty = self.current_engine.empty_stock_day_result(**self.empty_kwargs)
+            self.row = self.empty.row.copy()
+            if (
+                isinstance(self.empty.pair_candidates, PairCandidateStore)
+                and Artifact.PAIRS in self.durable
+                and self.preflight_pair_execution.persist_full_pairs
+            ):
+                if self.pair_root is None:
+                    raise RuntimeError(
+                        "empty materialized source is missing artifact root"
+                    )
+                write_pair_candidates(
+                    self.empty.pair_candidates,
+                    self.pair_root,
+                    artifact_metadata={
+                        "factor_window_id": self.window_spec.window_id,
+                        "factor_window_token": self.window_spec.output_token,
+                        "factor_window_spec_hash": self.window_spec.spec_hash,
+                        "return_labels_read": False,
+                    },
+                )
+            if (
+                self.empty_calibration_sink is not None
+                and self.empty_calibration_sink.result is not None
+            ):
+                write_calibration_sufficient(
+                    begin_artifact_generation(
+                        formal_calibration_pair_sufficient_root(
+                            self.root,
+                            self.code,
+                            self.day,
+                            window_token=self.window_spec.output_token,
+                        )
+                    ),
+                    self.empty_calibration_sink.result,
+                    date=self.day,
+                    code=self.code,
+                    artifact_metadata={
+                        "factor_window_id": self.window_spec.window_id,
+                        "factor_window_token": self.window_spec.output_token,
+                        "factor_window_spec_hash": self.window_spec.spec_hash,
+                        "return_labels_read": False,
+                    },
+                )
+            self.pair_candidate_stocks.append(
+                {
+                    "code": self.code,
+                    **_pair_candidate_telemetry(self.empty.pair_candidates),
+                }
+            )
+            if hasattr(self.empty.pair_candidates, "close"):
+                self.empty.pair_candidates.close(
+                    remove_owned_staging=(
+                        Artifact.PAIRS not in self.durable
+                        or not self.preflight_pair_execution.persist_full_pairs
+                    )
+                )
+            elif self.pair_generation is not None:
+                _discard_empty_generation(self.pair_generation.generation_root)
+            self.no_evidence_codes.append(self.code)
+            self.stock_seconds.append(0.0)
+            self.stock_phase_rows.append(
+                {
+                    "code": self.code,
+                    "evidence_status": "no_evidence",
+                    "event_rows": 0,
+                    "order_rows": 0,
+                    "trade_rows": 0,
+                    "cancel_rows": 0,
+                    "raw_pair_count": 0,
+                    "accepted_pair_count": 0,
+                    **dict.fromkeys(_STOCK_DAY_PHASE_FIELDS, 0.0),
+                }
+            )
+            for self.phase_name in _STOCK_DAY_PHASE_FIELDS:
+                self.stock_phase_values[self.phase_name].append(0.0)
+            for self.value in self.empty.telemetry:
+                self.factor_counts[self.value.specification_id][self.value.status] += 1
+        else:
+            self.day_error = f"formal task failed for {self.day} {self.code}: {self.task.error}"
+            return False
+        _validate_stock_day_row(
+            self.row,
+            expected_code=self.code,
+            expected_date=self.day,
+            formal_columns=self.formal_columns,
+        )
+        self.rows.append(self.row)
+        return True
+
+    def _build_day_manifest(self):
+        self.manifest = {
+            **self.context["fingerprint"],
+            "schema_version": FORMAL_PANEL_RUNNER_SCHEMA_VERSION,
+            "status": "success",
+            "date": self.day,
+            "phase": self.phase,
+            "engine_phase": _engine_phase(self.phase),
+            "expected_codes": list(self.context["expected_codes"]),
+            "expected_stock_count": len(self.context["expected_codes"]),
+            "available_codes": list(self.available_codes),
+            "available_stock_count": len(self.available_codes),
+            "available_codes_hash": _codes_hash(self.available_codes),
+            "no_evidence_codes": list(self.no_evidence_codes),
+            "no_evidence_stock_count": len(self.no_evidence_codes),
+            "no_evidence_codes_hash": _codes_hash(self.no_evidence_codes),
+            "stock_day_progress_count": len(self.stock_phase_rows),
+            "output_rows": self.output_rows,
+            "panel_parquet_sha256": self.panel_sha256,
+            "factor_block_schema_version": (
+                FACTOR_BLOCK_SCHEMA_VERSION
+                if self.factor_block_manifest is not None
+                else None
+            ),
+            "factor_block_manifest": (
+                str(self.factor_block_manifest)
+                if self.factor_block_manifest is not None
+                else None
+            ),
+            "formal_columns": list(self.formal_columns),
+            "universe": self.context["universe"],
+            "provider": L2_PROVIDER,
+            "database": "l2",
+            "source_gateway": L2_SOURCE_GATEWAY,
+            "l2_query_status": "success",
+            "l2_queries_per_table": self.l2_audit["l2_queries_per_table"],
+            "l2_query_count": self.l2_audit["l2_query_count"],
+            "l2_data_time_upper_bound": self.l2_audit[
+                "l2_data_time_upper_bound"
+            ],
+            "l2_data_time_intervals": self.l2_audit[
+                "l2_data_time_intervals"
+            ],
+            "l2_data_time_interval_fingerprints": self.l2_audit[
+                "l2_data_time_interval_fingerprints"
+            ],
+            "l2_table_parallelism": self.l2_audit["l2_table_parallelism"],
+            "l2_replay_count": 0,
+            "table_rows": self.l2_audit["table_rows"],
+            "availability_schema_version": FORMAL_L2_AVAILABILITY_SCHEMA_VERSION,
+            "availability_parquet_sha256": self.availability_sha256,
+            "factor_status_counts": {
+                key: dict(value) for key, value in sorted(self.factor_counts.items()) if key
+            },
+            "stock_day_factor_timing_seconds": _timing_distribution(self.stock_seconds),
+            "stock_day_phase_timing_seconds": {
+                phase: _timing_distribution_with_top_stocks(
+                    values,
+                    self.stock_phase_rows,
+                    phase=phase,
+                )
+                for phase, values in self.stock_phase_values.items()
+            },
+            "scheduler_phase_timing_seconds": {
+                phase: _timing_distribution_with_top_stocks(
+                    values,
+                    self.scheduler_phase_rows,
+                    phase=phase,
+                )
+                for phase, values in self.scheduler_phase_values.items()
+            },
+            "stock_day_phase_rows": sorted(
+                (dict(row) for row in self.stock_phase_rows),
+                key=lambda value: str(value["code"]),
+            ),
+            "top_slow_stocks": sorted(
+                (
+                    {
+                        **row,
+                        "raw_to_accepted_ratio": (
+                            int(row["raw_pair_count"])
+                            / int(row["accepted_pair_count"])
+                            if int(row["accepted_pair_count"]) > 0
+                            else None
+                        ),
+                    }
+                    for row in self.stock_phase_rows
+                ),
+                key=lambda value: (
+                    -float(value["worker_total"]),
+                    str(value["code"]),
+                ),
+            )[:20],
+            "scorer_phase_seconds": dict(sorted(self.scorer_phase_totals.items())),
+            "cache_counts": dict(sorted(self.cache_counts.items())),
+            "cache_retained_bytes": dict(
+                sorted(self.cache_retained_bytes.items())
+            ),
+            "top_cache_retained_stocks": sorted(
+                self.cache_retained_rows,
+                key=lambda value: (
+                    -int(value["total_bytes"]),
+                    str(value["code"]),
+                ),
+            )[:20],
+            "pair_reduction_counts": dict(
+                sorted(self.pair_reduction_counts.items())
+            ),
+            "pair_reduction_telemetry": _pair_reduction_telemetry_payload(
+                self.pair_reduction_scalars,
+                self.pair_reduction_signatures,
+                self.pair_reduction_transforms,
+            ),
+            "stock_response_telemetry": sorted(
+                self.stock_response_telemetry,
+                key=lambda value: str(value["code"]),
+            ),
+            "stock_proxy_bank_telemetry": sorted(
+                self.stock_proxy_bank_telemetry,
+                key=lambda value: str(value["code"]),
+            ),
+            "stock_day_exactness_evidence": sorted(
+                self.stock_day_exactness_evidence,
+                key=lambda value: str(value["code"]),
+            ),
+            "resource_configuration": {
+                "cpu_quota": int(self.scheduler_run.settings.quota.cpu_cores)
+                if hasattr(self.scheduler_run.settings, "quota")
+                else None,
+                "extract_workers": getattr(
+                    self.scheduler_run.settings, "extract_workers", None
+                ),
+                "compute_workers": getattr(
+                    self.scheduler_run.settings, "compute_workers", None
+                ),
+                "compute_queue_depth": getattr(
+                    self.scheduler_run.settings, "compute_queue_depth", None
+                ),
+                "parser_threads_per_stream": getattr(
+                    self.scheduler_run.settings, "parser_threads_per_stream", None
+                ),
+                "materialized_day_limit": getattr(
+                    self.scheduler_run.settings, "materialized_day_limit", None
+                ),
+                "worker_internal_threads": getattr(
+                    self.scheduler_run.settings, "worker_internal_threads", None
+                ),
+                "hot_scratch_warning_bytes": self.hot_scratch_warning_bytes,
+                "hot_scratch_hard_limit_bytes": self.hot_scratch_hard_limit_bytes,
+            },
+            "max_compute_tasks_in_flight_observed": getattr(
+                self.scheduler_run, "max_compute_tasks_in_flight_observed", 0
+            ),
+            "max_busy_workers_observed": getattr(
+                self.scheduler_run, "max_busy_workers_observed", 0
+            ),
+            "retained_accounting_seconds": float(
+                getattr(self.scheduler_run, "retained_accounting_seconds", 0.0)
+            ),
+            "retained_accounting_measured_frame_count": int(
+                getattr(
+                    self.scheduler_run,
+                    "retained_accounting_measured_frame_count",
+                    0,
+                )
+            ),
+            "scheduler_queue_fill_seconds": float(
+                getattr(self.scheduler_run, "scheduler_queue_fill_seconds", 0.0)
+            ),
+            "scheduler_initial_queue_fill_seconds": float(
+                getattr(
+                    self.scheduler_run,
+                    "scheduler_initial_queue_fill_seconds",
+                    0.0,
+                )
+            ),
+            "scheduler_queue_ramp_seconds": float(
+                getattr(self.scheduler_run, "scheduler_queue_ramp_seconds", 0.0)
+            ),
+            "pending_calibration_specification_count": self.pending_calibration_count,
+            "pair_execution_plan": self.asdict(self.preflight_pair_execution),
+            "computed_specification_count": sum(
+                counts.get("computed", 0) for counts in self.factor_counts.values()
+            ),
+            "skipped_specification_count": sum(
+                counts.get("skipped", 0) for counts in self.factor_counts.values()
+            ),
+            **(
+                {
+                    "quote_tick_daily_validation": self.context[
+                        "quote_tick_daily_validation"
+                    ]
+                }
+                if "quote_tick_daily_validation" in self.context
+                else {}
+            ),
+            **_aggregate_pair_candidate_telemetry(
+                self.pair_candidate_stocks,
+                calibration_sweep_only=self.phase == "calibration",
+            ),
+            "timing_seconds": {
+                "daily_extraction": float(self.date_record.elapsed_seconds),
+                "daily_compute": float(
+                    getattr(self.date_record, "compute_seconds", sum(self.stock_seconds))
+                ),
+                "factor_sum": float(sum(self.stock_seconds)),
+                "shard_write": float(self.write_seconds),
+                "day_preflight": float(self.day_preflight_per_day),
+                "day_universe_prepare": float(self.day_universe_prepare_per_day),
+                "day_result_validation": float(
+                    self.day_result_validation_seconds
+                ),
+                "day_manifest_finalize": 0.0,
+                "day_cleanup": float(self.day_cleanup_seconds),
+            },
+            "created_at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat(),
+        }
+
+
+
+
+@dataclass
+class _WindowExecution:
+    """多窗口共享取数、标签消费和最终完整提交。"""
+    spec: FormalRunSpec
+
+    def run(self):
+        try:
+            result = self._prepare_bindings()
+            if result is not None:
+                return result
+            result = self._prepare_execution()
+            if result is not None:
+                return result
+            result = self._prepare_engines()
+            if result is not None:
+                return result
+            result = self._prepare_dates()
+            if result is not None:
+                return result
+            result = self._prepare_universe()
+            if result is not None:
+                return result
+            result = self._run_scheduler()
+            if result is not None:
+                return result
+            return self._assemble_result()
+        finally:
+            # 回调只在本次执行内使用，及时解除状态与闭包的相互引用。
+            self.__dict__.clear()
+
+    def _prepare_bindings(self):
+        self.cfg = self.spec.cfg
+        self.evaluation_config = self.spec.evaluation_config
+        self.evaluation_ids = self.spec.evaluation_ids
+        self.window_specs = self.spec.window_specs
+        self.evaluation_specs = self.spec.evaluation_specs
+        self.label_consumers = self.spec.label_consumers
+        self.build_labels = self.spec.build_labels
+        self.research_queries = self.spec.execution.research_queries
+        self.sse_clock_profiles_by_date = self.spec.sse_clock_profiles_by_date
+        self.retain_full_day_manifests = self.spec.execution.retain_full_day_manifests
+        self.object_publication = self.spec.object_publication
+        self.compress_day_manifests = self.spec.execution.compress_day_manifests
+        self.release_worker_memory = self.spec.resources.release_worker_memory
+        self.worker_reclaim_threshold_bytes = self.spec.resources.worker_reclaim_threshold_bytes
+        self.formal_label_price_batch = self.spec.formal_label_price_batch
+        self.formal_label_config_path = self.spec.formal_label_config_path
+        self.formal_label_audit_report = self.spec.formal_label_audit_report
+        self.start = self.spec.scope.start
+        self.end = self.spec.scope.end
+        self.workers = self.spec.resources.workers
+        self.compute_workers = self.spec.resources.compute_workers
+        self.compute_queue_depth = self.spec.resources.compute_queue_depth
+        self.parser_threads_per_stream = self.spec.resources.parser_threads_per_stream
+        self.materialized_day_limit = self.spec.resources.materialized_day_limit
+        self.worker_internal_threads = self.spec.resources.worker_internal_threads
+        self.resume = self.spec.resume
+        self.phase = self.spec.scope.phase
+        self.output_root = self.spec.output_root
+        self.dates = self.spec.scope.dates
+        self.excluded_dates = self.spec.scope.excluded_dates
+        self.codes = self.spec.scope.codes
+        self.universe_loader = self.spec.dependencies.universe_loader
+        self.date_loader = self.spec.dependencies.date_loader
+        self.scheduler_factory = self.spec.dependencies.scheduler_factory
+        self.settings_factory = self.spec.dependencies.settings_factory
+        self.engines = self.spec.engines
+        self.day_finalizer = self.spec.dependencies.day_finalizer
+        self.day_manifest_ready = self.spec.dependencies.day_manifest_ready
+        self.preregister_path = self.spec.preregister_path
+        self.feature_manifest_path = self.spec.feature_manifest_path
+        self.priority_dates = self.spec.scope.priority_dates
+        self.range_priority_codes_by_date = self.spec.scope.range_priority_codes_by_date
+        self.frozen_parameters_by_window = self.spec.frozen_parameters_by_window
+        self.candidate_gate_configs_by_window = self.spec.candidate_gate_configs_by_window
+        self.frozen_gate_bundle_hashes_by_window = self.spec.frozen_gate_bundle_hashes_by_window
+        self.emit_stock_day_progress = self.spec.execution.emit_stock_day_progress
+        self.train_artifact_mode = self.spec.execution.train_artifact_mode
+        self.pair_scoring_mode = self.spec.execution.pair_scoring_mode
+        self.event_replay_mode = self.spec.execution.event_replay_mode
+        self.response_execution_mode = self.spec.execution.response_execution_mode
+        self.capture_exactness_evidence = self.spec.execution.capture_exactness_evidence
+        self.frozen_calibration_replay_through_date = self.spec.frozen_calibration_replay_through_date
+        self.derived_scratch_root = self.spec.execution.derived_scratch_root
+        self.derived_bucket_count = self.spec.execution.derived_bucket_count
+        self.streaming_day_bucket_bytes = self.spec.resources.streaming_day_bucket_bytes
+        self.profile_code = self.spec.execution.profile_code
+        self.profile_date = self.spec.execution.profile_date
+        self.profile_output = self.spec.execution.profile_output
+        self.require_quote_tick_daily_validation = self.spec.execution.require_quote_tick_daily_validation
+        self.quote_tick_validation_loader = self.spec.dependencies.quote_tick_validation_loader
+
+        self.preflight_started = time.perf_counter()
+        self.sse_profiles = dict(self.sse_clock_profiles_by_date or {})
+        self.include_sse = bool(self.sse_profiles)
+        self.research_queries = bool(self.research_queries or self.include_sse)
+        if self.include_sse and self.build_labels:
+            raise ValueError("SSE adapter scoring requires a separately accepted label contract")
+        self.spec_bundle = (
+            self.evaluation_config
+            if isinstance(self.evaluation_config, FormalEvaluationSpecs)
+            else load_formal_evaluation_specs(self.evaluation_config)
+        )
+        if self.evaluation_specs is not None and self.evaluation_ids is not None:
+            raise ValueError(
+                "pass evaluation_ids or evaluation_specs, not both"
+            )
+        if self.streaming_day_bucket_bytes and not self.research_queries:
+            raise ValueError("streaming day publication requires the bounded research stream")
+        if type(self.streaming_day_bucket_bytes) is not int or not 0 <= self.streaming_day_bucket_bytes <= 512 * 1024**2:
+            raise ValueError("streaming day bucket bytes must be an integer within 512 MiB")
+        self.bindings = (
+            tuple(self.evaluation_specs)
+            if self.evaluation_specs is not None
+            else self.spec_bundle.selected_evaluations(self.evaluation_ids)
+        )
+        if not self.bindings:
+            raise ValueError("at least one evaluation binding must be active")
+        for self.binding in self.bindings:
+            if not isinstance(self.binding, EvaluationBinding):
+                raise TypeError("evaluation_specs must contain EvaluationBinding values")
+            self.configured = self.spec_bundle.evaluation(self.binding.evaluation_id)
+            if self.configured != self.binding:
+                raise ValueError(
+                    f"evaluation binding differs from frozen config: {self.binding.evaluation_id}"
+                )
+
+        if self.window_specs is None:
+            self.windows = tuple(
+                self.spec_bundle.factor_windows[window_id]
+                for window_id in dict.fromkeys(
+                    binding.factor_window_id for binding in self.bindings
+                )
+            )
+        else:
+            self.windows = tuple(self.window_specs)
+        if not self.windows or not all(isinstance(value, FactorWindowSpec) for value in self.windows):
+            raise ValueError("window_specs must contain at least one FactorWindowSpec")
+        self.window_ids = tuple(value.window_id for value in self.windows)
+        if len(set(self.window_ids)) != len(self.window_ids):
+            raise ValueError("window_specs must have unique window_id values")
+        if len({value.output_token for value in self.windows}) != len(self.windows):
+            raise ValueError("window_specs must have unique output_token values")
+        self.configured_windows = self.spec_bundle.factor_windows
+        for self.window in self.windows:
+            if self.configured_windows.get(self.window.window_id) != self.window:
+                raise ValueError(
+                    f"factor window differs from frozen config: {self.window.window_id}"
+                )
+        self.missing_binding_windows = sorted(
+            {binding.factor_window_id for binding in self.bindings}.difference(self.window_ids)
+        )
+        if self.missing_binding_windows:
+            raise ValueError(
+                "active evaluations are missing factor windows: "
+                + ", ".join(self.missing_binding_windows)
+            )
+
+        self.selected_ids = tuple(binding.evaluation_id for binding in self.bindings)
+        self.active_label_specs = tuple(
+            self.spec_bundle.label_families[family_id]
+            for family_id in dict.fromkeys(
+                binding.label_family_id for binding in self.bindings
+            )
+        ) if self.build_labels else ()
+        self.query_wall_intervals = self.spec_bundle.consumer_required_time_intervals(
+            self.selected_ids,
+            build_labels=bool(self.active_label_specs),
+        )
+        self.query_cutoff = max(
+            end
+            for intervals in self.query_wall_intervals.values()
+            for _, end in intervals
+        )
+        if self.include_sse and self.query_cutoff > "09:35:00":
+            raise ValueError("adapted SSE scoring must exclude data at and after 09:35")
+
+    def _prepare_execution(self):
+        self.start_day, self.end_day = resolve_phase_bounds(self.start, self.end, self.phase)
+        self.worker_count = int(self.workers)
+        if self.worker_count <= 0:
+            raise ValueError("workers must be positive")
+        self.artifact_mode = str(self.train_artifact_mode).strip().lower()
+        if self.artifact_mode not in TRAIN_ARTIFACT_MODES:
+            raise ValueError(
+                "train_artifact_mode must be one of: "
+                + ", ".join(TRAIN_ARTIFACT_MODES)
+            )
+        self.scoring_mode = str(self.pair_scoring_mode).strip().lower()
+        if self.scoring_mode not in PAIR_SCORING_MODES:
+            raise ValueError(
+                "pair_scoring_mode must be one of: " + ", ".join(PAIR_SCORING_MODES)
+            )
+        self.replay_mode = str(self.event_replay_mode).strip().lower()
+        if self.replay_mode not in EVENT_REPLAY_MODES:
+            raise ValueError(
+                "event_replay_mode must be one of: " + ", ".join(EVENT_REPLAY_MODES)
+            )
+        self.response_mode = str(self.response_execution_mode).strip().lower()
+        if self.response_mode not in RESPONSE_EXECUTION_MODES:
+            raise ValueError(
+                "response_execution_mode must be one of: "
+                + ", ".join(sorted(RESPONSE_EXECUTION_MODES))
+            )
+        self.bucket_count = int(self.derived_bucket_count)
+        if self.bucket_count <= 0:
+            raise ValueError("derived_bucket_count must be positive")
+        self.root = Path(self.output_root or DEFAULT_OUTPUT_ROOT).expanduser().resolve()
+        self.durable = persisted_artifacts(_engine_phase(self.phase))
+        self.configured_scratch = self.derived_scratch_root or os.environ.get(
+            "SIRUI_DERIVED_SCRATCH_ROOT"
+        )
+        if self.configured_scratch is None or not str(self.configured_scratch).strip():
+            raise ValueError(
+                "derived scratch is required: pass --derived-scratch-root or set "
+                "SIRUI_DERIVED_SCRATCH_ROOT"
+            )
+        self.scratch_root = validate_derived_scratch_root(
+            self.configured_scratch, output_root=self.root
+        )
+
+        self.formal_label_module = None
+        self.intraday_label_module = None
+        self.intraday_code_revision = ""
+        self.formal_label_runtime: dict[str, object] = {}
+        if any(isinstance(value, FormalLabelSpec) for value in self.active_label_specs):
+            from .. import formal_label_pipeline as formal_label_module
+            self.formal_label_module = formal_label_module
+
+            self.label_cfg = self.formal_label_module.load_formal_label_config(
+                self.formal_label_config_path,
+                output_root=self.root,
+            )
+            if self.label_cfg.vwap_source != "rqdata":
+                raise ValueError(
+                    "shared formal-panel scheduling requires formal9 vwap.source=rqdata; "
+                    "a bounded Doris slice is not a full-day VWAP"
+                )
+            self.price_batch = self.formal_label_price_batch
+            if self.price_batch is None:
+                self.price_batch = self.formal_label_module.load_rqdata_price_batch(self.label_cfg)
+            self.audit_report = self.formal_label_audit_report
+            if self.audit_report is None:
+                self.audit_report = self.formal_label_module.read_rqdata_vwap_audit(self.root)
+            self.formal_label_module._validate_audit(
+                self.audit_report,
+                self.price_batch.fingerprint,
+            )
+            self.formal_label_runtime = {
+                "config": self.label_cfg,
+                "price_batch": self.price_batch,
+                "audit_report": self.audit_report,
+                "implementation_hash": self.formal_label_module._implementation_hash(),
+                "audit_hash": self.formal_label_module._mapping_hash(self.audit_report),
+            }
+        if any(isinstance(value, IntradayLabelSpec) for value in self.active_label_specs):
+            from .. import intraday_label_pipeline as intraday_label_module
+            self.intraday_label_module = intraday_label_module
+
+            self.intraday_code_revision = (
+                self.intraday_label_module.intraday_label_code_revision()
+            )
+
+
+    def _prepare_engines(self):
+        self.provided_engines = dict(self.engines or {})
+        self.unknown_engines = sorted(set(self.provided_engines).difference(self.window_ids))
+        if self.unknown_engines:
+            raise ValueError(
+                "engines contains unknown window ids: " + ", ".join(self.unknown_engines)
+            )
+        self.frozen_by_window = dict(self.frozen_parameters_by_window or {})
+        self.unknown_frozen = sorted(set(self.frozen_by_window).difference(self.window_ids))
+        if self.unknown_frozen:
+            raise ValueError(
+                "frozen_parameters_by_window contains unknown window ids: "
+                + ", ".join(self.unknown_frozen)
+            )
+        self.gate_by_window = dict(self.candidate_gate_configs_by_window or {})
+        self.unknown_gates = sorted(set(self.gate_by_window).difference(self.window_ids))
+        if self.unknown_gates:
+            raise ValueError(
+                "candidate_gate_configs_by_window contains unknown window ids: "
+                + ", ".join(self.unknown_gates)
+            )
+        self.bundle_hash_by_window = dict(self.frozen_gate_bundle_hashes_by_window or {})
+        self.unknown_bundle_hashes = sorted(set(self.bundle_hash_by_window).difference(self.window_ids))
+        if self.unknown_bundle_hashes:
+            raise ValueError(
+                "frozen_gate_bundle_hashes_by_window contains unknown window ids: "
+                + ", ".join(self.unknown_bundle_hashes)
+            )
+        self.active_engines: dict[str, FormalFactorEngine] = {}
+        self.pair_plans: dict[str, PairExecutionPlan] = {}
+        self.formal_columns_by_window: dict[str, tuple[str, ...]] = {}
+        for self.window in self.windows:
+            self.engine = self.provided_engines.get(self.window.window_id)
+            self.runtime_gate = self.gate_by_window.get(
+                self.window.window_id,
+                CandidateGateConfig(),
+            )
+            if not isinstance(self.runtime_gate, CandidateGateConfig):
+                raise TypeError(
+                    f"candidate gate for {self.window.window_id} must be CandidateGateConfig"
+                )
+            self.frozen_gate_hash = self.bundle_hash_by_window.get(self.window.window_id, "")
+            if self.engine is None:
+                from ..formal_scorers import build_formal_scorer_registry
+                self.build_formal_scorer_registry = build_formal_scorer_registry
+
+                self.frozen_path = (
+                    self.frozen_by_window[self.window.window_id]
+                    if self.window.window_id in self.frozen_by_window
+                    else DEFAULT_FORMAL_PARAMS_FROZEN
+                )
+                self.engine = FormalFactorEngine(
+                    catalog=PreregisterCatalog.from_path(
+                        self.preregister_path,
+                        frozen_parameters_path=self.frozen_path,
+                        window_spec=self.window,
+                        feature_manifest_path=self.feature_manifest_path,
+                    ),
+                    scorer_registry=self.build_formal_scorer_registry(),
+                    config=EngineConfig(
+                        output_root=self.root,
+                        phase=_engine_phase(self.phase),
+                        train_artifact_mode=self.artifact_mode,
+                        pair_scoring_mode=self.scoring_mode,
+                        event_replay_mode=self.replay_mode,
+                        response_execution_mode=self.response_mode,
+                        capture_exactness_evidence=bool(
+                            self.capture_exactness_evidence
+                        ),
+                        pair_candidate_window_seconds=(
+                            self.runtime_gate.pair_horizon_seconds
+                        ),
+                        pair_candidate_window_events=self.runtime_gate.event_horizon,
+                        quantity_gate_fraction=self.runtime_gate.quantity_gate_fraction,
+                        limit_price_gate_ticks=self.runtime_gate.limit_price_gate_ticks,
+                        response_lookback_seconds=(
+                            self.runtime_gate.response_lookback_seconds
+                        ),
+                        frozen_gate_bundle_hash=self.frozen_gate_hash,
+                        frozen_calibration_replay_through_date=(
+                            self.frozen_calibration_replay_through_date
+                        ),
+                        window_spec=self.window,
+                    ),
+                )
+            elif self.window.window_id in self.gate_by_window:
+                if self.engine.config.candidate_gate_config != self.runtime_gate:
+                    raise ValueError(
+                        f"engine candidate gate mismatch for {self.window.window_id}"
+                    )
+                if self.engine.config.frozen_gate_bundle_hash != str(
+                    self.frozen_gate_hash
+                ).strip().lower():
+                    raise ValueError(
+                        f"engine frozen gate hash mismatch for {self.window.window_id}"
+                    )
+            self.engine_window = getattr(self.engine.config, "window_spec", None)
+            if self.engine_window != self.window:
+                raise ValueError(
+                    f"engine window_spec mismatch for {self.window.window_id}"
+                )
+            self.columns = tuple(self.engine.formal_columns)
+            if not self.columns or len(self.columns) != len(set(self.columns)):
+                raise ValueError(
+                    f"formal engine must expose unique columns for {self.window.window_id}"
+                )
+            self.planner = getattr(self.engine, "pair_execution_plan", None)
+            self.plan = (
+                self.planner(
+                    phase=_engine_phase(self.phase),
+                    train_artifact_mode=self.artifact_mode,
+                    pair_scoring_mode=self.scoring_mode,
+                )
+                if callable(self.planner)
+                else plan_pair_execution(
+                    phase=_engine_phase(self.phase),
+                    train_artifact_mode=self.artifact_mode,
+                    pair_scoring_mode=self.scoring_mode,
+                    has_active_pair_specs=False,
+                )
+            ).require_valid()
+            self.active_engines[self.window.window_id] = self.engine
+            self.pair_plans[self.window.window_id] = self.plan
+            self.formal_columns_by_window[self.window.window_id] = self.columns
+
+
+    def _prepare_dates(self):
+        if self.date_loader is None:
+            from .reference import load_formal_dates as date_loader
+            self.date_loader = date_loader
+        if self.universe_loader is None:
+            from .reference import load_formal_universe as universe_loader
+            self.universe_loader = universe_loader
+            if self.include_sse:
+                from functools import partial
+                self.partial = partial
+                self.universe_loader = self.partial(self.universe_loader, exchanges=("XSHE", "XSHG"))
+        if self.scheduler_factory is None or self.settings_factory is None:
+            from ..paths import ensure_reuse_paths
+            self.ensure_reuse_paths = ensure_reuse_paths
+
+            self.ensure_reuse_paths(lowlat_src=self.cfg.lowlat_src, snapshot_src=self.cfg.snapshot_src)
+            from snapshot.scheduler import DailyScheduler, SchedulerSettings
+            self.DailyScheduler = DailyScheduler
+            self.SchedulerSettings = SchedulerSettings
+
+            self.scheduler_factory = self.scheduler_factory or self.DailyScheduler
+            self.settings_factory = self.settings_factory or self.SchedulerSettings.from_env
+
+        if self.dates is None:
+            self.requested_dates = tuple(
+                sorted(
+                    dict.fromkeys(
+                        str(day)
+                        for day in self.date_loader(
+                            self.cfg, start_date=self.start_day, end_date=self.end_day
+                        )
+                    )
+                )
+            )
+        else:
+            self.requested_dates = tuple(
+                sorted(
+                    dict.fromkeys(
+                        day
+                        for day in (_normalise_date(value) for value in self.dates)
+                        if day and self.start_day <= day <= self.end_day
+                    )
+                )
+            )
+        self.excluded = {
+            day
+            for day in (_normalise_date(value) for value in self.excluded_dates)
+            if day
+        }
+        self.requested_dates = tuple(day for day in self.requested_dates if day not in self.excluded)
+        if not self.requested_dates:
+            raise ValueError("formal panel range contains no accepted L1 trading dates")
+        self.day_preflight_seconds = time.perf_counter() - self.preflight_started
+
+
+    def _prepare_universe(self):
+        self.universe_prepare_started = time.perf_counter()
+        self.universe = self.universe_loader(self.cfg, self.requested_dates).copy()
+        self.missing_universe = sorted({"code", "date"}.difference(self.universe.columns))
+        if self.missing_universe:
+            raise ValueError(f"formal universe missing columns: {self.missing_universe}")
+        self.universe["date"] = self.universe["date"].map(_normalise_date)
+        self.universe["code"] = self.universe["code"].astype(str).str.zfill(6)
+        assert_formal_codes(self.universe["code"].unique(), label="Doris L1 formal universe", allow_sse=self.include_sse)
+        self.requested_code_filter = (
+            set(assert_formal_codes(self.codes, label="requested formal codes", allow_sse=self.include_sse))
+            if self.codes is not None
+            else None
+        )
+        if self.requested_code_filter is not None:
+            self.universe = self.universe[self.universe["code"].isin(self.requested_code_filter)].copy()
+        self.quote_tick_daily_validations = _load_quote_tick_daily_validations(
+            self.universe,
+            self.requested_dates,
+            required=bool(self.require_quote_tick_daily_validation),
+            loader=self.quote_tick_validation_loader,
+        )
+
+        self.contexts: dict[str, dict[str, dict[str, object]]] = {
+            window.window_id: {} for window in self.windows
+        }
+        self.processed: dict[str, list[str]] = {window.window_id: [] for window in self.windows}
+        self.skipped: dict[str, list[str]] = {window.window_id: [] for window in self.windows}
+        self.failed: dict[str, list[str]] = {window.window_id: [] for window in self.windows}
+        self.shard_paths: dict[str, list[Path]] = {window.window_id: [] for window in self.windows}
+        self.manifests: dict[str, list[dict[str, object]]] = {
+            window.window_id: [] for window in self.windows
+        }
+        self.label_contexts: dict[str, dict[str, dict[str, object]]] = {
+            value.family_id: {} for value in self.active_label_specs
+        }
+        self.label_processed: dict[str, list[str]] = {
+            value.family_id: [] for value in self.active_label_specs
+        }
+        self.label_skipped: dict[str, list[str]] = {
+            value.family_id: [] for value in self.active_label_specs
+        }
+        self.label_failed: dict[str, list[str]] = {
+            value.family_id: [] for value in self.active_label_specs
+        }
+        self.label_shard_paths: dict[str, list[Path]] = {
+            value.family_id: [] for value in self.active_label_specs
+        }
+        self.label_manifests: dict[str, list[dict[str, object]]] = {
+            value.family_id: [] for value in self.active_label_specs
+        }
+        for self.day in self.requested_dates:
+            self.day_universe = self.universe.loc[self.universe["date"].eq(self.day)].copy()
+            self.expected_codes = sorted(self.day_universe["code"].astype(str).unique())
+            assert_formal_codes(self.expected_codes, label=f"formal universe {self.day}", allow_sse=self.include_sse)
+            if not self.expected_codes:
+                raise ValueError(f"formal universe is empty for {self.day}")
+            if self.requested_code_filter is not None:
+                self.missing_codes = sorted(self.requested_code_filter.difference(self.expected_codes))
+                if self.missing_codes:
+                    raise ValueError(
+                        f"requested pilot/formal codes are not eligible on {self.day}: {self.missing_codes}"
+                    )
+            self.universe_identity = _universe_identity(self.day_universe)
+            if self.include_sse:
+                from dataclasses import asdict
+                self.asdict = asdict
+                self.universe_identity = {**self.universe_identity, "sse_adapter_clock": {
+                    str(k): v.identity for k, v in self.sse_profiles.get(self.day, {}).items()}}
+            for self.window in self.windows:
+                self.window_id = self.window.window_id
+                self.columns = self.formal_columns_by_window[self.window_id]
+                self.fingerprint = _day_fingerprint(
+                    date=self.day,
+                    phase=self.phase,
+                    expected_codes=self.expected_codes,
+                    universe_identity=self.universe_identity,
+                    engine=self.active_engines[self.window_id],
+                    formal_columns=self.columns,
+                    train_artifact_mode=self.artifact_mode,
+                    pair_scoring_mode=self.scoring_mode,
+                    derived_bucket_count=self.bucket_count,
+                    query_data_time_upper_bound=f"{self.day} {self.query_cutoff}",
+                )
+                self.shard = formal_panel_shard_path(
+                    self.root, self.day, window_token=self.window.output_token
+                )
+                self.telemetry = formal_panel_telemetry_path(
+                    self.root, self.day, window_token=self.window.output_token
+                )
+                if self.compress_day_manifests:
+                    self.telemetry = self.telemetry.with_suffix(".json.gz")
+                self.availability = formal_l2_availability_path(
+                    self.root, self.day, window_token=self.window.output_token
+                )
+                self.availability_manifest = formal_l2_availability_manifest_path(
+                    self.root, self.day, window_token=self.window.output_token
+                )
+                if self.resume and _completed_day_matches(
+                    self.shard,
+                    self.telemetry,
+                    self.availability,
+                    self.availability_manifest,
+                    fingerprint=self.fingerprint,
+                    expected_codes=self.expected_codes,
+                    formal_columns=self.columns,
+                ):
+                    self.skipped[self.window_id].append(self.day)
+                    self.shard_paths[self.window_id].append(self.shard)
+                    self.manifests[self.window_id].append(_day_manifest_record(
+                        _read_json(self.telemetry), self.telemetry, self.retain_full_day_manifests))
+                    continue
+                self.contexts[self.window_id][self.day] = {
+                    "expected_codes": self.expected_codes,
+                    "universe": self.universe_identity,
+                    "fingerprint": self.fingerprint,
+                    "shard": self.shard,
+                    "telemetry": self.telemetry,
+                    "availability": self.availability,
+                    "availability_manifest": self.availability_manifest,
+                    **(
+                        {
+                            "quote_tick_daily_validation": (
+                                self.quote_tick_daily_validations[self.day]
+                            )
+                        }
+                        if self.day in self.quote_tick_daily_validations
+                        else {}
+                    ),
+                }
+            for self.label_spec in self.active_label_specs:
+                self.family_id = self.label_spec.family_id
+                if isinstance(self.label_spec, FormalLabelSpec):
+                    assert self.formal_label_module is not None
+                    self.label_cfg = self.formal_label_runtime["config"]
+                    self.price_batch = self.formal_label_runtime["price_batch"]
+                    self.label_fingerprint = self.formal_label_module._day_fingerprint(
+                        date=self.day,
+                        codes=self.expected_codes,
+                        config_hash=self.label_cfg.config_hash,
+                        price_batch_fingerprint=self.price_batch.fingerprint,
+                        vwap_source="rqdata",
+                        implementation_hash=self.formal_label_runtime[
+                            "implementation_hash"
+                        ],
+                        audit_hash=self.formal_label_runtime["audit_hash"],
+                    )
+                    self.label_fingerprint.update(
+                        {
+                            "label_family_id": self.family_id,
+                            "factor_window_id": self.label_spec.factor_window_id,
+                            "label_spec_hash": self.label_spec.spec_hash,
+                        }
+                    )
+                    self.label_fingerprint["fingerprint"] = (
+                        self.formal_label_module._mapping_hash(self.label_fingerprint)
+                    )
+                    self.label_shard = formal_label_shard_path(self.root, self.day)
+                    self.label_manifest_path = formal_label_shard_manifest_path(self.root, self.day)
+                    self.label_complete = self.formal_label_module._completed_shard_matches(
+                        self.label_shard,
+                        self.label_manifest_path,
+                        self.label_fingerprint,
+                        len(self.expected_codes),
+                    )
+                elif isinstance(self.label_spec, IntradayLabelSpec):
+                    assert self.intraday_label_module is not None
+                    self.label_fingerprint = self.intraday_label_module._day_fingerprint(
+                        date=self.day,
+                        codes=self.expected_codes,
+                        spec=self.label_spec,
+                        code_revision=self.intraday_code_revision,
+                    )
+                    self.label_shard = self.intraday_label_module.intraday_label_shard_path(
+                        self.root, self.family_id, self.day
+                    )
+                    self.label_manifest_path = (
+                        self.intraday_label_module.intraday_label_shard_manifest_path(
+                            self.root, self.family_id, self.day
+                        )
+                    )
+                    self.label_complete = self.intraday_label_module._completed_shard_matches(
+                        self.label_shard,
+                        self.label_manifest_path,
+                        expected=self.label_fingerprint,
+                        expected_rows=len(self.expected_codes),
+                        spec=self.label_spec,
+                    )
+                else:
+                    raise TypeError(f"unsupported label spec: {type(self.label_spec)!r}")
+                if self.resume and self.label_complete:
+                    self.label_skipped[self.family_id].append(self.day)
+                    self.label_shard_paths[self.family_id].append(self.label_shard)
+                    self.label_manifests[self.family_id].append(
+                        _read_json(self.label_manifest_path)
+                    )
+                    continue
+                self.label_contexts[self.family_id][self.day] = {
+                    "expected_codes": self.expected_codes,
+                    "fingerprint": self.label_fingerprint,
+                    "shard": self.label_shard,
+                    "manifest": self.label_manifest_path,
+                }
+        self.universe_prepare_seconds = time.perf_counter() - self.universe_prepare_started
+        self.telemetry_day_count = max(1, len(self.requested_dates))
+        self.day_preflight_per_day = self.day_preflight_seconds / self.telemetry_day_count
+        self.day_universe_prepare_per_day = self.universe_prepare_seconds / self.telemetry_day_count
+
+
+    def _run_scheduler(self):
+        self.panel_consumer_names = tuple(formal_panel_consumer_name(value) for value in self.windows)
+        self.auto_label_consumer_names = tuple(
+            (
+                self.formal_label_module.CONSUMER_NAME
+                if isinstance(value, FormalLabelSpec)
+                else self.intraday_label_module.intraday_label_consumer_name(value)
+            )
+            for value in self.active_label_specs
+        )
+        self.label_names = self.auto_label_consumer_names + tuple(
+            str(name) for name, _ in self.label_consumers
+        )
+        self.consumer_order = self.panel_consumer_names + self.label_names
+        if len(set(self.consumer_order)) != len(self.consumer_order):
+            raise ValueError("formal and label consumer names must be unique")
+        self.derived_run_ids = {
+            window.window_id: f"formal-{window.output_token}-{uuid4().hex}"
+            for window in self.windows
+        }
+        self.progress_hot_root = _resolve_progress_hot_root(
+            derived_scratch_root=self.scratch_root,
+            output_root=self.root,
+            run_id=f"formal-multi-{uuid4().hex}",
+        )
+        self.plan_days = tuple(
+            day
+            for day in self.requested_dates
+            if (
+                any(day in self.contexts[window.window_id] for window in self.windows)
+                or any(
+                    day in self.label_contexts[value.family_id]
+                    for value in self.active_label_specs
+                )
+            )
+        )
+        self.scheduler_run = None
+        self.finalized: dict[str, set[str]] = {
+            window.window_id: set() for window in self.windows
+        }
+        self.labels_finalized: dict[str, set[str]] = {
+            value.family_id: set() for value in self.active_label_specs
+        }
+        self.query_telemetry: dict[str, list[object]] = defaultdict(list)
+        self.query_telemetry_lock = threading.Lock()
+        if self.plan_days:
+            from snapshot.query_plan import QueryPlan, append_query_telemetry
+            self.QueryPlan = QueryPlan
+            self.append_query_telemetry = append_query_telemetry
+
+            self.l2_database = os.environ.get("SIRUI_DB_NAME", "l2").strip()
+            if self.l2_database != "l2":
+                raise ValueError(
+                    "formal panel L2 extraction requires SIRUI_DB_NAME=l2, "
+                    f"got {self.l2_database!r}"
+                )
+
+            def capture_query_telemetry(row: object) -> None:
+                self.append_query_telemetry(row, output_root=self.root)
+                with self.query_telemetry_lock:
+                    self.query_telemetry[str(getattr(row, "date"))].append(row)
+            self.capture_query_telemetry = capture_query_telemetry
+
+            self.expected_codes_by_day = {
+                day: next(
+                    context["expected_codes"]
+                    for context in (
+                        *(
+                            self.contexts[window.window_id][day]
+                            for window in self.windows
+                            if day in self.contexts[window.window_id]
+                        ),
+                        *(
+                            self.label_contexts[value.family_id][day]
+                            for value in self.active_label_specs
+                            if day in self.label_contexts[value.family_id]
+                        ),
+                    )
+                )
+                for day in self.plan_days
+            }
+            self.plans = [
+                (self.QueryPlan.for_research(
+                    day, self.expected_codes_by_day[day], tables=("order", "trade", "cancel"),
+                    data_time_intervals_by_table=_dated_query_intervals(day, self.query_wall_intervals),
+                    columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
+                    range_priority_codes=(self.range_priority_codes_by_date or {}).get(day, ()),
+                ) if self.research_queries else self.QueryPlan.create(
+                    day,
+                    self.expected_codes_by_day[day],
+                    priority_codes=_formal_stream_priority_codes(
+                        self.root,
+                        day,
+                        self.expected_codes_by_day[day],
+                        window_tokens=tuple(
+                            window.output_token for window in self.windows
+                        ),
+                    ),
+                    data_time_intervals_by_table=_dated_query_intervals(
+                        day, self.query_wall_intervals
+                    ),
+                    columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
+                    table_parallelism=FORMAL_L2_TABLE_PARALLELISM,
+                ))
+                for day in self.plan_days
+            ]
+            if self.priority_dates:
+                from ..formal_factor_run_schedule import apply_plan_priority
+                self.apply_plan_priority = apply_plan_priority
+                self.plans = self.apply_plan_priority(self.plans, self.priority_dates, self.requested_dates)
+            self.settings = self.settings_factory(
+                extract_workers=self.worker_count,
+                compute_workers=self.compute_workers,
+                compute_queue_depth=self.compute_queue_depth,
+                parser_threads_per_stream=self.parser_threads_per_stream,
+                materialized_day_limit=self.materialized_day_limit,
+                worker_internal_threads=self.worker_internal_threads,
+            )
+            self.scheduler = self.scheduler_factory(self.settings, telemetry_sink=self.capture_query_telemetry)
+            self.bucket_pipelines = {}
+            if self.streaming_day_bucket_bytes:
+                from ..formal_day_buckets import DayBucketPipeline
+                self.DayBucketPipeline = DayBucketPipeline
+                if not hasattr(self.scheduler, "completed_code_sink") or self.scheduler.completed_code_sink is not None:
+                    raise ValueError("streaming day publication requires an unused scheduler completion sink")
+                def receive_completed_code(records, executor, *, extraction_finished):
+                    for task in records:
+                        if task.consumer not in self.panel_consumer_names or task.status != "done" or not task.payload:
+                            continue
+                        fragments = tuple(DerivedFragment.from_payload(value)
+                            for value in task.payload.get("derived_fragments", ()))
+                        if not fragments:
+                            continue
+                        window = self.windows[self.panel_consumer_names.index(task.consumer)]
+                        key = (str(task.date), window.window_id)
+                        if key not in self.bucket_pipelines:
+                            self.bucket_pipelines[key] = self.DayBucketPipeline(output_root=self.root, scratch_root=self.scratch_root,
+                                date=task.date, bucket_count=self.bucket_count, target_bytes=self.streaming_day_bucket_bytes,
+                                scratch_hard_limit_bytes=_hot_scratch_limits()[1], window_token=window.output_token,
+                                object_publication=self.object_publication)
+                        self.bucket_pipelines[key].observe(fragments, executor, extraction_finished=extraction_finished)
+                self.receive_completed_code = receive_completed_code
+                self.scheduler.completed_code_sink = self.receive_completed_code
+            for self.window, self.consumer_name in zip(self.windows, self.panel_consumer_names):
+                self.handler = FormalPanelConsumer(
+                    cfg=self.cfg,
+                    replay_options=getattr(self.active_engines[self.window.window_id].config, 'replay_options', DEFAULT_REPLAY_OPTIONS),
+                    sse_clock_profiles_by_date=self.sse_profiles,
+                    release_worker_memory=self.release_worker_memory,
+                    worker_reclaim_threshold_bytes=self.worker_reclaim_threshold_bytes,
+                    output_root=self.root,
+                    preregister_path=Path(self.preregister_path),
+                    feature_manifest_path=Path(self.feature_manifest_path) if self.feature_manifest_path else None,
+                    frozen_parameters_path=Path(
+                        (
+                            self.frozen_by_window[self.window.window_id]
+                            if self.window.window_id in self.frozen_by_window
+                            else DEFAULT_FORMAL_PARAMS_FROZEN
+                        )
+                    )
+                    if (
+                        self.frozen_by_window[self.window.window_id]
+                        if self.window.window_id in self.frozen_by_window
+                        else DEFAULT_FORMAL_PARAMS_FROZEN
+                    )
+                    is not None
+                    else None,
+                    phase=self.phase,
+                    emit_progress=bool(self.emit_stock_day_progress),
+                    train_artifact_mode=self.artifact_mode,
+                    pair_scoring_mode=self.scoring_mode,
+                    event_replay_mode=self.replay_mode,
+                    response_execution_mode=self.response_mode,
+                    capture_exactness_evidence=bool(
+                        self.capture_exactness_evidence
+                    ),
+                    derived_scratch_root=self.scratch_root,
+                    derived_run_id=self.derived_run_ids[self.window.window_id],
+                    profile_code=self.profile_code,
+                    profile_date=self.profile_date,
+                    profile_output=(
+                        Path(self.profile_output) if self.profile_output is not None else None
+                    ),
+                    window_spec=self.window,
+                    candidate_gate_config=getattr(
+                        self.active_engines[self.window.window_id].config,
+                        "candidate_gate_config",
+                        self.gate_by_window.get(
+                            self.window.window_id, CandidateGateConfig()
+                        ),
+                    ),
+                    frozen_gate_bundle_hash=getattr(
+                        self.active_engines[self.window.window_id].config,
+                        "frozen_gate_bundle_hash",
+                        self.bundle_hash_by_window.get(self.window.window_id, ""),
+                    ),
+                    frozen_calibration_replay_through_date=getattr(
+                        self.active_engines[self.window.window_id].config,
+                        "frozen_calibration_replay_through_date",
+                        "",
+                    ),
+                )
+                self.scheduler.register(
+                    self.consumer_name,
+                    _DateFilteredConsumer(
+                        handler=self.handler,
+                        active_dates=frozenset(self.contexts[self.window.window_id]),
+                    ),
+                )
+            for self.label_spec, self.consumer_name in zip(
+                self.active_label_specs, self.auto_label_consumer_names
+            ):
+                if isinstance(self.label_spec, FormalLabelSpec):
+                    self.handler = self.formal_label_module.FormalLabelPriceConsumer(
+                        emit_progress=bool(self.emit_stock_day_progress),
+                        include_full_day_vwap=False,
+                    )
+                else:
+                    self.handler = self.intraday_label_module.IntradayLabelPriceConsumer(
+                        spec=self.label_spec,
+                        emit_progress=bool(self.emit_stock_day_progress),
+                    )
+                self.scheduler.register(
+                    self.consumer_name,
+                    _DateFilteredConsumer(
+                        handler=self.handler,
+                        active_dates=frozenset(
+                            self.label_contexts[self.label_spec.family_id]
+                        ),
+                    ),
+                    depends_on_success_of=(
+                        formal_panel_consumer_name(
+                            self.spec_bundle.factor_windows[
+                                self.label_spec.factor_window_id
+                            ]
+                        ),
+                    ),
+                )
+            for self.name, self.consumer in self.label_consumers:
+                self.scheduler.register(
+                    str(self.name),
+                    self.consumer,
+                    depends_on_success_of=self.panel_consumer_names,
+                )
+
+            self.scheduler_manifest = (
+                self.root
+                / "formal_multiwindow"
+                / FORMAL_MULTIWINDOW_RUNNER_SCHEMA_VERSION
+                / "scheduler"
+                / f"scheduler_{min(self.plan_days)}_{max(self.plan_days)}.jsonl"
+            )
+
+            def finalize_completed_day(date_record, day_tasks) -> None:
+                return self._finalize_completed_day(date_record, day_tasks)
+            self.finalize_completed_day = finalize_completed_day
+
+            self.scheduler_run = _run_scheduler(
+                self.scheduler,
+                self.plans,
+                manifest_path=self.scheduler_manifest,
+                progress_hot_root=self.progress_hot_root,
+                on_day_complete=self.finalize_completed_day,
+            )
+
+
+    def _assemble_result(self):
+        self.date_records = (
+            {str(record.date): record for record in self.scheduler_run.dates}
+            if self.scheduler_run is not None
+            else {}
+        )
+        for self.window in self.windows:
+            self.window_id = self.window.window_id
+            for self.day in self.contexts[self.window_id]:
+                if self.day in self.finalized[self.window_id]:
+                    continue
+                self.record = self.date_records.get(self.day)
+                if self.record is None or str(getattr(self.record, "status", "")) != "done":
+                    self.failed[self.window_id].append(self.day)
+                else:
+                    self.failed[self.window_id].append(self.day)
+        for self.label_spec in self.active_label_specs:
+            self.family_id = self.label_spec.family_id
+            for self.day in self.label_contexts[self.family_id]:
+                if self.day in self.labels_finalized[self.family_id]:
+                    continue
+                self.label_failed[self.family_id].append(self.day)
+
+        self.order = {day: index for index, day in enumerate(self.requested_dates)}
+        self.window_runs: dict[str, FormalPanelRun] = {}
+        for self.window in self.windows:
+            self.window_id = self.window.window_id
+            self.paired = sorted(
+                zip(self.shard_paths[self.window_id], self.manifests[self.window_id]),
+                key=lambda value: self.order[str(value[1]["date"])],
+            )
+            self.window_runs[self.window_id] = FormalPanelRun(
+                dates=self.requested_dates,
+                processed_dates=tuple(self.processed[self.window_id]),
+                skipped_dates=tuple(self.skipped[self.window_id]),
+                failed_dates=tuple(self.failed[self.window_id]),
+                shard_paths=tuple(value[0] for value in self.paired),
+                manifests=tuple(value[1] for value in self.paired),
+                scheduler_run=self.scheduler_run,
+            )
+
+        self.label_runs: dict[str, FormalLabelFamilyRun] = {}
+        for self.label_spec in self.active_label_specs:
+            self.family_id = self.label_spec.family_id
+            self.paired = sorted(
+                zip(self.label_shard_paths[self.family_id], self.label_manifests[self.family_id]),
+                key=lambda value: self.order[str(value[1]["date"])],
+            )
+            self.label_runs[self.family_id] = FormalLabelFamilyRun(
+                dates=self.requested_dates,
+                processed_dates=tuple(self.label_processed[self.family_id]),
+                skipped_dates=tuple(self.label_skipped[self.family_id]),
+                failed_dates=tuple(self.label_failed[self.family_id]),
+                shard_paths=tuple(value[0] for value in self.paired),
+                manifests=tuple(value[1] for value in self.paired),
+            )
+
+        self.complete_manifest_path: Path | None = None
+        if not any(run.failed_dates for run in self.window_runs.values()) and not any(
+            run.failed_dates for run in self.label_runs.values()
+        ):
+            self.complete_manifest_path = (
+                self.root
+                / "formal_multiwindow"
+                / FORMAL_MULTIWINDOW_RUNNER_SCHEMA_VERSION
+                / f"complete_{min(self.requested_dates)}_{max(self.requested_dates)}.json"
+            )
+            self.complete_payload = {
+                "schema_version": FORMAL_MULTIWINDOW_RUNNER_SCHEMA_VERSION,
+                "status": "success",
+                "evaluation_config_hash": self.spec_bundle.config_hash,
+                "evaluation_ids": list(self.selected_ids),
+                "dates": list(self.requested_dates),
+                "query_data_time_upper_bound": self.query_cutoff,
+                "query_data_time_intervals": {
+                    table: [
+                        {
+                            "start_inclusive": start,
+                            "end_exclusive": end,
+                        }
+                        for start, end in intervals
+                    ]
+                    for table, intervals in self.query_wall_intervals.items()
+                },
+                "consumer_order": list(self.consumer_order),
+                "raw_extraction_shared": True,
+                "windows": {
+                    window.window_id: {
+                        "output_token": window.output_token,
+                        "spec_hash": window.spec_hash,
+                        "processed_dates": list(self.processed[window.window_id]),
+                        "skipped_dates": list(self.skipped[window.window_id]),
+                        "telemetry_paths": [
+                            str(value["telemetry"])
+                            for value in (
+                                self.contexts[window.window_id].get(day, {})
+                                for day in self.processed[window.window_id]
+                            )
+                        ],
+                    }
+                    for window in self.windows
+                },
+                "labels": {
+                    label_spec.family_id: {
+                        "schema_version": label_spec.schema_version,
+                        "factor_window_id": label_spec.factor_window_id,
+                        "spec_hash": label_spec.spec_hash,
+                        "processed_dates": list(
+                            self.label_processed[label_spec.family_id]
+                        ),
+                        "skipped_dates": list(
+                            self.label_skipped[label_spec.family_id]
+                        ),
+                        "manifest_paths": [
+                            str(
+                                self.label_contexts[label_spec.family_id][day][
+                                    "manifest"
+                                ]
+                            )
+                            for day in self.label_processed[label_spec.family_id]
+                        ],
+                    }
+                    for label_spec in self.active_label_specs
+                },
+                "created_at": pd.Timestamp.now(tz="Asia/Shanghai").isoformat(),
+            }
+            _atomic_write_json(self.complete_payload, self.complete_manifest_path,
+                object_publication=self.object_publication, staging_root=self.derived_scratch_root)
+
+        return FormalMultiWindowRun(
+            dates=self.requested_dates,
+            window_runs=MappingProxyType(self.window_runs),
+            query_data_time_upper_bound=self.query_cutoff,
+            query_data_time_intervals=self.query_wall_intervals,
+            consumer_order=self.consumer_order,
+            scheduler_run=self.scheduler_run,
+            label_runs=MappingProxyType(self.label_runs),
+            complete_manifest_path=self.complete_manifest_path,
+        )
+
+    def _finalize_completed_day(self, date_record, day_tasks) -> None:
+        day = str(date_record.date)
+        for window, consumer_name in zip(self.windows, self.panel_consumer_names):
+            window_id = window.window_id
+            context = self.contexts[window_id].get(day)
+            if context is None:
+                continue
+            callback_started = time.perf_counter()
+            manifest = _finalize_formal_day(
+                root=self.root,
+                phase=self.phase,
+                durable=self.durable,
+                current_engine=self.active_engines[window_id],
+                preflight_pair_execution=self.pair_plans[window_id],
+                formal_columns=self.formal_columns_by_window[window_id],
+                context=context,
+                date_record=date_record,
+                day_tasks=day_tasks,
+                query_records=self.query_telemetry.get(day, ()),
+                scheduler_settings=self.settings,
+                day_preflight_seconds=self.day_preflight_per_day,
+                day_universe_prepare_seconds=self.day_universe_prepare_per_day,
+                derived_scratch_root=self.scratch_root,
+                derived_bucket_count=self.bucket_count,
+                derived_run_id=self.derived_run_ids[window_id],
+                object_publication=self.object_publication,
+                consumer_name=consumer_name,
+                window_spec=window,
+                query_data_time_upper_bound=f"{day} {self.query_cutoff}",
+                publication_pipeline=self.bucket_pipelines.get((day, window_id)),
+                query_data_time_intervals_by_table=_dated_query_intervals(
+                    day, self.query_wall_intervals
+                ),
+            )
+            callback_elapsed = time.perf_counter() - callback_started
+            manifest["timing_seconds"]["day_callback"] = float(
+                callback_elapsed
+            )
+            manifest["timing_seconds"]["day_commit"] = float(
+                callback_elapsed
+            )
+            manifest["multi_window_execution"] = {
+                "schema_version": FORMAL_MULTIWINDOW_RUNNER_SCHEMA_VERSION,
+                "evaluation_config_hash": self.spec_bundle.config_hash,
+                "evaluation_ids": list(self.selected_ids),
+                "query_data_time_upper_bound": f"{day} {self.query_cutoff}",
+                "query_data_time_intervals": _query_intervals_payload(
+                    day, self.query_wall_intervals
+                ),
+                "raw_extraction_shared": True,
+                "consumer_order": list(self.consumer_order),
+                "window_consumer_index": self.consumer_order.index(consumer_name),
+            }
+            if self.day_manifest_ready is not None:
+                self.day_manifest_ready(manifest)
+            manifest_sha256 = _atomic_write_json(manifest, context["telemetry"],
+                object_publication=self.object_publication, staging_root=self.derived_scratch_root)
+            self.processed[window_id].append(day)
+            self.shard_paths[window_id].append(context["shard"])
+            self.manifests[window_id].append(_day_manifest_record(
+                manifest, context["telemetry"], self.retain_full_day_manifests, file_sha256=manifest_sha256))
+            self.finalized[window_id].add(day)
+
+        for label_spec, consumer_name in zip(
+            self.active_label_specs, self.auto_label_consumer_names
+        ):
+            family_id = label_spec.family_id
+            context = self.label_contexts[family_id].get(day)
+            if context is None:
+                continue
+            family_tasks = [
+                task
+                for task in day_tasks
+                if str(getattr(task, "consumer", "")) == consumer_name
+            ]
+            failed_tasks = [
+                task
+                for task in family_tasks
+                if str(getattr(task, "status", "")) == "failed"
+            ]
+            if failed_tasks:
+                sample = failed_tasks[0]
+                raise RuntimeError(
+                    f"label consumer failed for {day} {sample.code}: "
+                    f"{sample.error}"
+                )
+            payloads = {
+                str(task.code): task.payload
+                for task in family_tasks
+                if str(getattr(task, "status", "")) == "done"
+                and isinstance(getattr(task, "payload", None), Mapping)
+                and not task.payload.get("resume_skipped")
+            }
+            if isinstance(label_spec, FormalLabelSpec):
+                labels, label_manifest = (
+                    self.formal_label_module.finalize_formal_label_day(
+                        output_root=self.root,
+                        date=day,
+                        expected_codes=context["expected_codes"],
+                        payloads=payloads,
+                        price_batch=self.formal_label_runtime["price_batch"],
+                        vwap_source="rqdata",
+                        config_hash=self.formal_label_runtime["config"].config_hash,
+                        fingerprint=context["fingerprint"],
+                        label_spec=label_spec,
+                        write=False,
+                    )
+                )
+            else:
+                labels, label_manifest = (
+                    self.intraday_label_module.finalize_intraday_label_day(
+                        output_root=self.root,
+                        date=day,
+                        expected_codes=context["expected_codes"],
+                        payloads=payloads,
+                        spec=label_spec,
+                        code_revision=self.intraday_code_revision,
+                        query_data_time_upper_bound=f"{day} {self.query_cutoff}",
+                        write=False,
+                    )
+                )
+                label_manifest = {
+                    **context["fingerprint"],
+                    **label_manifest,
+                }
+            label_manifest["multi_window_execution"] = {
+                "schema_version": FORMAL_MULTIWINDOW_RUNNER_SCHEMA_VERSION,
+                "evaluation_config_hash": self.spec_bundle.config_hash,
+                "evaluation_ids": list(self.selected_ids),
+                "query_data_time_upper_bound": f"{day} {self.query_cutoff}",
+                "query_data_time_intervals": _query_intervals_payload(
+                    day, self.query_wall_intervals
+                ),
+                "raw_extraction_shared": True,
+                "consumer_order": list(self.consumer_order),
+                "label_consumer_index": self.consumer_order.index(consumer_name),
+            }
+            _atomic_write_parquet(labels, context["shard"])
+            label_manifest["parquet_sha256"] = _sha256_file(
+                context["shard"]
+            )
+            _atomic_write_json(label_manifest, context["manifest"])
+            self.label_processed[family_id].append(day)
+            self.label_shard_paths[family_id].append(context["shard"])
+            self.label_manifests[family_id].append(label_manifest)
+            self.labels_finalized[family_id].add(day)
+
+        if self.day_finalizer is not None:
+            # The scheduler releases day payloads after this callback returns.
+            self.day_finalizer(date_record, day_tasks, self.settings)
