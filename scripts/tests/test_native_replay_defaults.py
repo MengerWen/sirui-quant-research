@@ -105,3 +105,13 @@ def test_channel_closure_proof_is_bound_to_the_same_trading_day():
     evidence = ChannelClosureEvidence.from_tables(pd.concat([source[0], witness]), source[1], source[2])
     with pytest.raises(ValueError, match='closure.*date|date.*closure'):
         plan.with_channel_closures(evidence)
+
+
+@pytest.mark.parametrize('accelerated',[False,True])
+def test_native_default_validates_limit_prices_during_opening_match(numeric_kernel,accelerated):
+    from test_szse_visible_tables import frames
+    source = frames([(1,1,'B',100,10.,'L','09:24:00'),
+        (2,2,'S',100,9.,'L','09:24:00')],[(3,1,2,100,11.,'N','09:25:00')])
+    windows = split_event_windows(canonicalize_event_block(normalized(source)))
+    with pytest.raises(ValueError,match='limit_price'):
+        build_event_prestate(windows,accelerated=accelerated)

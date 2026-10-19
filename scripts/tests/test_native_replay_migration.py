@@ -173,3 +173,11 @@ def test_full_day_source_pages_disjoint_intervals_and_preserves_every_native_row
     assert len(plans) == 5
     for actual,expected in zip(found,source):
         pd.testing.assert_frame_equal(actual.sort_values('seq').reset_index(drop=True),expected.sort_values('seq').reset_index(drop=True))
+
+
+def test_call_auction_execution_cannot_violate_either_order_limit():
+    source = frames([(1,1,'B',100,10.,'L','09:24:00'),
+        (2,2,'S',100,9.,'L','09:24:00')],[(3,1,2,100,11.,'N','09:25:00')])
+    with pytest.raises(ValueError,match='limit_price'):
+        build_snapshots(build_event_stream(*source),code='000001',date=DAY,
+            sample_times=pd.DatetimeIndex([DAY+' 09:25:00']))

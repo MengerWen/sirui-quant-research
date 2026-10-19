@@ -101,6 +101,8 @@ def validate_replay_plan(options, plan, *, events=None):
         raise ValueError("corrected replay requires a certified replay plan")
     if plan.diagnostics.get('unknown_trade_references', 0):
         raise ValueError("corrected replay has unknown order references")
+    if plan.diagnostics.get('limit_price_violations', 0):
+        raise ValueError('corrected replay has source limit_price violations')
     if any(int(row.initial_quantity) > 0 and not row.initial_block_contiguous for row in plan.orders.values()):
         raise ValueError("corrected replay has noncontiguous initial matching blocks")
     if any(row.uncertain or row.ambiguous for row in plan.classifications.values()):

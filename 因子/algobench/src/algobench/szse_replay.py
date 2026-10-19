@@ -127,6 +127,13 @@ class ReplayPlan:
                        dict(unknown_trade_references=unknown), source_identity=identity,
                        source_day=day, cutoff_exclusive=boundary)
         visible = szse_visible_tables(order, trade, cancel, day=day, anomalies='automatic', cutoff=cutoff)
+        by_id = initial.set_index('order_id')
+        execution_prices = np.rint(trade.price.to_numpy(np.float64)*10000).astype(np.int64)
+        bid_limits = np.rint(trade.bid_id.map(by_id.price).to_numpy(np.float64)*10000).astype(np.int64)
+        ask_limits = np.rint(trade.ask_id.map(by_id.price).to_numpy(np.float64)*10000).astype(np.int64)
+        violations = (trade.bid_id.map(by_id.ord_type).eq('L').to_numpy() & (execution_prices > bid_limits))
+        violations |= (trade.ask_id.map(by_id.ord_type).eq('L').to_numpy() & (execution_prices < ask_limits))
+        visible.diagnostics['limit_price_violations'] = int(violations.sum())
         sequence=initial.set_index('order_id').seq
         active=np.where(trade.bid_id.map(sequence).to_numpy()>trade.ask_id.map(sequence).to_numpy(),
                         trade.bid_id.to_numpy(np.int64),trade.ask_id.to_numpy(np.int64))
@@ -304,6 +311,16 @@ class SZSEReplayBook(OrderBook):
                         limit = int(round(float(active.price)*10000))
                         if (side == 'S' and event.price_tick > limit) or (side == 'B' and event.price_tick < limit):
                             self.note('active_limit_price', order_id=int(active.order_id))
+        elif self.validate:
+            for oid,side in ((bid_id,'B'),(ask_id,'S')):
+                state = self.orders.get(oid)
+                if state is None:
+                    self.note('call_unknown_order_reference',order_id=oid)
+                    continue
+                if (side == 'B' and state.price_i < event.price_tick) or (side == 'S' and state.price_i > event.price_tick):
+                    self.note('call_limit_price',order_id=oid)
+                for kind in passive_priority_conflicts(self,oid,side,int(state.price_i)):
+                    self.note('call_'+kind,order_id=oid)
         self.executed[bid_id] += qty
         self.executed[ask_id] += qty
         super().apply_trade(bid_id, ask_id, qty)
