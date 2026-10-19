@@ -8,6 +8,10 @@ installed RQData implementation before any L2 work starts.
 
 from __future__ import annotations
 
+from .run_spec import (FormalResources, FormalScope, FormalExecution, FormalDependencies,
+    FormalPanelSpec, FormalRunSpec, RESEARCH_START, RESEARCH_END, PHASE_BOUNDS,
+    _normalise_date, resolve_phase_bounds)
+
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass, field
 from datetime import time as wall_time
@@ -261,16 +265,6 @@ def _formal_stream_priority_codes(
         key=lambda code: (-combined[code], code),
     )[: min(int(limit), len(expected))]
     return tuple(sorted(hottest))
-RESEARCH_START = "2020-01-02"
-RESEARCH_END = "2026-07-01"
-PHASE_BOUNDS: Mapping[str, tuple[str, str]] = {
-    "all": (RESEARCH_START, RESEARCH_END),
-    "train": ("2020-01-02", "2022-12-31"),
-    "validation": ("2023-01-01", "2024-12-31"),
-    "holdout": ("2025-01-01", "2026-07-01"),
-    "calibration": ("0001-01-01", "9999-12-31"),
-    "evaluation": ("0001-01-01", "9999-12-31"),
-}
 
 
 def _engine_historical_baseline_kinds(engine: object) -> tuple[str, ...]:
@@ -2127,20 +2121,6 @@ def assert_szse_extracted_frame(
         )
 
 
-def resolve_phase_bounds(start: str, end: str, phase: str) -> tuple[str, str]:
-    if phase not in PHASE_BOUNDS:
-        raise ValueError(f"phase must be one of {sorted(PHASE_BOUNDS)}, got {phase!r}")
-    start_day = _normalise_date(start)
-    end_day = _normalise_date(end)
-    if not start_day or not end_day or start_day > end_day:
-        raise ValueError(f"invalid formal panel range: {start!r} to {end!r}")
-    phase_start, phase_end = PHASE_BOUNDS[phase]
-    resolved = max(start_day, phase_start), min(end_day, phase_end)
-    if resolved[0] > resolved[1]:
-        raise ValueError(
-            f"requested range {start_day}..{end_day} does not overlap phase {phase}"
-        )
-    return resolved
 
 
 def _engine_phase(phase: str) -> str:
@@ -2264,7 +2244,101 @@ def run_formal_panel(
         | None
     ) = None,
 ) -> FormalPanelRun:
-    """Run missing day shards with explicitly selected order-flow semantics."""
+    """兼容旧关键字入口；新调用可直接传入分组配置。"""
+    return run_panel(FormalPanelSpec(
+        cfg=cfg,
+        resources=FormalResources(
+            workers=workers,
+            compute_workers=compute_workers,
+            compute_queue_depth=compute_queue_depth,
+            parser_threads_per_stream=parser_threads_per_stream,
+            materialized_day_limit=materialized_day_limit,
+            worker_internal_threads=worker_internal_threads,
+        ),
+        scope=FormalScope(
+            start=start,
+            end=end,
+            phase=phase,
+            dates=dates,
+            excluded_dates=excluded_dates,
+            codes=codes,
+        ),
+        execution=FormalExecution(
+            emit_stock_day_progress=emit_stock_day_progress,
+            train_artifact_mode=train_artifact_mode,
+            pair_scoring_mode=pair_scoring_mode,
+            event_replay_mode=event_replay_mode,
+            response_execution_mode=response_execution_mode,
+            capture_exactness_evidence=capture_exactness_evidence,
+            derived_scratch_root=derived_scratch_root,
+            derived_bucket_count=derived_bucket_count,
+            research_queries=research_queries,
+            profile_code=profile_code,
+            profile_date=profile_date,
+            profile_output=profile_output,
+            require_quote_tick_daily_validation=require_quote_tick_daily_validation,
+        ),
+        dependencies=FormalDependencies(
+            universe_loader=universe_loader,
+            date_loader=date_loader,
+            scheduler_factory=scheduler_factory,
+            settings_factory=settings_factory,
+            quote_tick_validation_loader=quote_tick_validation_loader,
+        ),
+        resume=resume,
+        output_root=output_root,
+        engine=engine,
+        extra_consumers=extra_consumers,
+        query_data_time_upper_bound=query_data_time_upper_bound,
+        sse_clock_profiles_by_date=sse_clock_profiles_by_date,
+        candidate_gate_config=candidate_gate_config,
+        frozen_gate_bundle_hash=frozen_gate_bundle_hash,
+        frozen_calibration_replay_through_date=frozen_calibration_replay_through_date,
+    ))
+
+
+def run_panel(spec: FormalPanelSpec) -> FormalPanelRun:
+    """按已校验的分组配置执行，科学计算与签收流程沿用现有实现。"""
+    cfg = spec.cfg
+    start = spec.scope.start
+    end = spec.scope.end
+    workers = spec.resources.workers
+    compute_workers = spec.resources.compute_workers
+    compute_queue_depth = spec.resources.compute_queue_depth
+    parser_threads_per_stream = spec.resources.parser_threads_per_stream
+    materialized_day_limit = spec.resources.materialized_day_limit
+    worker_internal_threads = spec.resources.worker_internal_threads
+    resume = spec.resume
+    phase = spec.scope.phase
+    output_root = spec.output_root
+    dates = spec.scope.dates
+    excluded_dates = spec.scope.excluded_dates
+    codes = spec.scope.codes
+    universe_loader = spec.dependencies.universe_loader
+    date_loader = spec.dependencies.date_loader
+    scheduler_factory = spec.dependencies.scheduler_factory
+    settings_factory = spec.dependencies.settings_factory
+    engine = spec.engine
+    extra_consumers = spec.extra_consumers
+    emit_stock_day_progress = spec.execution.emit_stock_day_progress
+    train_artifact_mode = spec.execution.train_artifact_mode
+    pair_scoring_mode = spec.execution.pair_scoring_mode
+    event_replay_mode = spec.execution.event_replay_mode
+    response_execution_mode = spec.execution.response_execution_mode
+    capture_exactness_evidence = spec.execution.capture_exactness_evidence
+    derived_scratch_root = spec.execution.derived_scratch_root
+    derived_bucket_count = spec.execution.derived_bucket_count
+    query_data_time_upper_bound = spec.query_data_time_upper_bound
+    research_queries = spec.execution.research_queries
+    sse_clock_profiles_by_date = spec.sse_clock_profiles_by_date
+    profile_code = spec.execution.profile_code
+    profile_date = spec.execution.profile_date
+    profile_output = spec.execution.profile_output
+    candidate_gate_config = spec.candidate_gate_config
+    frozen_gate_bundle_hash = spec.frozen_gate_bundle_hash
+    frozen_calibration_replay_through_date = spec.frozen_calibration_replay_through_date
+    require_quote_tick_daily_validation = spec.execution.require_quote_tick_daily_validation
+    quote_tick_validation_loader = spec.dependencies.quote_tick_validation_loader
 
     preflight_started = time.perf_counter()
     sse_profiles = dict(sse_clock_profiles_by_date or {})
@@ -3484,13 +3558,141 @@ def run_formal_windows(
         | None
     ) = None,
 ) -> FormalMultiWindowRun:
-    """Build multiple formal windows from one extracted stock-day slice.
+    """兼容旧关键字入口；新调用可直接传入分组配置。"""
+    return run_windows(FormalRunSpec(
+        cfg=cfg,
+        resources=FormalResources(
+            release_worker_memory=release_worker_memory,
+            worker_reclaim_threshold_bytes=worker_reclaim_threshold_bytes,
+            workers=workers,
+            compute_workers=compute_workers,
+            compute_queue_depth=compute_queue_depth,
+            parser_threads_per_stream=parser_threads_per_stream,
+            materialized_day_limit=materialized_day_limit,
+            worker_internal_threads=worker_internal_threads,
+            streaming_day_bucket_bytes=streaming_day_bucket_bytes,
+        ),
+        scope=FormalScope(
+            start=start,
+            end=end,
+            phase=phase,
+            dates=dates,
+            excluded_dates=excluded_dates,
+            codes=codes,
+            priority_dates=priority_dates,
+            range_priority_codes_by_date=range_priority_codes_by_date,
+        ),
+        execution=FormalExecution(
+            research_queries=research_queries,
+            retain_full_day_manifests=retain_full_day_manifests,
+            compress_day_manifests=compress_day_manifests,
+            emit_stock_day_progress=emit_stock_day_progress,
+            train_artifact_mode=train_artifact_mode,
+            pair_scoring_mode=pair_scoring_mode,
+            event_replay_mode=event_replay_mode,
+            response_execution_mode=response_execution_mode,
+            capture_exactness_evidence=capture_exactness_evidence,
+            derived_scratch_root=derived_scratch_root,
+            derived_bucket_count=derived_bucket_count,
+            profile_code=profile_code,
+            profile_date=profile_date,
+            profile_output=profile_output,
+            require_quote_tick_daily_validation=require_quote_tick_daily_validation,
+        ),
+        dependencies=FormalDependencies(
+            universe_loader=universe_loader,
+            date_loader=date_loader,
+            scheduler_factory=scheduler_factory,
+            settings_factory=settings_factory,
+            day_finalizer=day_finalizer,
+            day_manifest_ready=day_manifest_ready,
+            quote_tick_validation_loader=quote_tick_validation_loader,
+        ),
+        evaluation_config=evaluation_config,
+        evaluation_ids=evaluation_ids,
+        window_specs=window_specs,
+        evaluation_specs=evaluation_specs,
+        label_consumers=label_consumers,
+        build_labels=build_labels,
+        sse_clock_profiles_by_date=sse_clock_profiles_by_date,
+        object_publication=object_publication,
+        formal_label_price_batch=formal_label_price_batch,
+        formal_label_config_path=formal_label_config_path,
+        formal_label_audit_report=formal_label_audit_report,
+        resume=resume,
+        output_root=output_root,
+        engines=engines,
+        preregister_path=preregister_path,
+        feature_manifest_path=feature_manifest_path,
+        frozen_parameters_by_window=frozen_parameters_by_window,
+        candidate_gate_configs_by_window=candidate_gate_configs_by_window,
+        frozen_gate_bundle_hashes_by_window=frozen_gate_bundle_hashes_by_window,
+        frozen_calibration_replay_through_date=frozen_calibration_replay_through_date,
+    ))
 
-    Each requested date owns exactly one :class:`QueryPlan`.  Window consumers
-    run in configuration order and their day artifacts are finalized
-    sequentially, so raw L2 extraction is shared while every window-dependent
-    artifact remains isolated.
-    """
+
+def run_windows(spec: FormalRunSpec) -> FormalMultiWindowRun:
+    """按已校验的分组配置执行，科学计算与签收流程沿用现有实现。"""
+    cfg = spec.cfg
+    evaluation_config = spec.evaluation_config
+    evaluation_ids = spec.evaluation_ids
+    window_specs = spec.window_specs
+    evaluation_specs = spec.evaluation_specs
+    label_consumers = spec.label_consumers
+    build_labels = spec.build_labels
+    research_queries = spec.execution.research_queries
+    sse_clock_profiles_by_date = spec.sse_clock_profiles_by_date
+    retain_full_day_manifests = spec.execution.retain_full_day_manifests
+    object_publication = spec.object_publication
+    compress_day_manifests = spec.execution.compress_day_manifests
+    release_worker_memory = spec.resources.release_worker_memory
+    worker_reclaim_threshold_bytes = spec.resources.worker_reclaim_threshold_bytes
+    formal_label_price_batch = spec.formal_label_price_batch
+    formal_label_config_path = spec.formal_label_config_path
+    formal_label_audit_report = spec.formal_label_audit_report
+    start = spec.scope.start
+    end = spec.scope.end
+    workers = spec.resources.workers
+    compute_workers = spec.resources.compute_workers
+    compute_queue_depth = spec.resources.compute_queue_depth
+    parser_threads_per_stream = spec.resources.parser_threads_per_stream
+    materialized_day_limit = spec.resources.materialized_day_limit
+    worker_internal_threads = spec.resources.worker_internal_threads
+    resume = spec.resume
+    phase = spec.scope.phase
+    output_root = spec.output_root
+    dates = spec.scope.dates
+    excluded_dates = spec.scope.excluded_dates
+    codes = spec.scope.codes
+    universe_loader = spec.dependencies.universe_loader
+    date_loader = spec.dependencies.date_loader
+    scheduler_factory = spec.dependencies.scheduler_factory
+    settings_factory = spec.dependencies.settings_factory
+    engines = spec.engines
+    day_finalizer = spec.dependencies.day_finalizer
+    day_manifest_ready = spec.dependencies.day_manifest_ready
+    preregister_path = spec.preregister_path
+    feature_manifest_path = spec.feature_manifest_path
+    priority_dates = spec.scope.priority_dates
+    range_priority_codes_by_date = spec.scope.range_priority_codes_by_date
+    frozen_parameters_by_window = spec.frozen_parameters_by_window
+    candidate_gate_configs_by_window = spec.candidate_gate_configs_by_window
+    frozen_gate_bundle_hashes_by_window = spec.frozen_gate_bundle_hashes_by_window
+    emit_stock_day_progress = spec.execution.emit_stock_day_progress
+    train_artifact_mode = spec.execution.train_artifact_mode
+    pair_scoring_mode = spec.execution.pair_scoring_mode
+    event_replay_mode = spec.execution.event_replay_mode
+    response_execution_mode = spec.execution.response_execution_mode
+    capture_exactness_evidence = spec.execution.capture_exactness_evidence
+    frozen_calibration_replay_through_date = spec.frozen_calibration_replay_through_date
+    derived_scratch_root = spec.execution.derived_scratch_root
+    derived_bucket_count = spec.execution.derived_bucket_count
+    streaming_day_bucket_bytes = spec.resources.streaming_day_bucket_bytes
+    profile_code = spec.execution.profile_code
+    profile_date = spec.execution.profile_date
+    profile_output = spec.execution.profile_output
+    require_quote_tick_daily_validation = spec.execution.require_quote_tick_daily_validation
+    quote_tick_validation_loader = spec.dependencies.quote_tick_validation_loader
 
     preflight_started = time.perf_counter()
     sse_profiles = dict(sse_clock_profiles_by_date or {})
@@ -6258,9 +6460,6 @@ def _timing_distribution_with_top_stocks(
     return result
 
 
-def _normalise_date(value: object) -> str:
-    parsed = pd.to_datetime(value, errors="coerce")
-    return "" if pd.isna(parsed) else parsed.date().isoformat()
 
 
 def _query_cutoff_text(value: wall_time | str) -> str:
