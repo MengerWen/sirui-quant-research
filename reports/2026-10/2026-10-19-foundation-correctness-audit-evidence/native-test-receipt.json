@@ -1,0 +1,26 @@
+{
+  "tested_revision": "c596b15378316c99cab3f0f93c90291f644dffce",
+  "tests": "156 passed, 4 deselected",
+  "guard_manifest": "/home/wenjie/hdd-store/outputs/sirui/foundation-correctness-audit-20261019/algobench/reports/guard/foundation-correctness-native-r06_20261019T022807Z_bc3c6cfebbdd4916a847a99d26205ae0.json",
+  "guard_sha256": "9e3eb82fd272fc38522d8209c88ec05edd0e6a29ff20d2391fa8955e8c97de02",
+  "log": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/foundation-correctness-audit-20261019/native-tests-r06.log",
+    "sha256": "1a94433517e079a37a21203c9c7d9b5f8c35c58e0337ce1856b40f0884529f12",
+    "bytes": 396
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.9904470831369231,
+    "cpu_system_seconds": 0.477885,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 20.832689,
+    "cpu_user_seconds": 20.354804,
+    "io_read_bytes": 65536,
+    "io_read_operations": 9282,
+    "io_write_bytes": 8192,
+    "io_write_operations": 29582,
+    "memory_current_end_bytes": 16207872,
+    "memory_peak_bytes": 531124224,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 21.03362143691629
+  }
+}
