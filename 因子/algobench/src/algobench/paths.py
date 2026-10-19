@@ -49,19 +49,22 @@ def resolve_path(value: str | Path, *, base: str | Path = ALGOBENCH_ROOT) -> Pat
     return (Path(base) / path).resolve()
 
 
-def ensure_on_path(path: str | Path) -> Path:
+def ensure_on_path(path: str | Path, *, prefer: bool = False) -> Path:
     resolved = Path(path).resolve()
     if not resolved.exists():
         raise FileNotFoundError(resolved)
     text = str(resolved)
+    if prefer:
+        sys.path[:] = [entry for entry in sys.path if entry != text]
     if text not in sys.path:
         sys.path.insert(0, text)
     return resolved
 
 
-def ensure_reuse_paths(*, lowlat_src: str | Path | None = None, snapshot_src: str | Path | None = None) -> None:
-    ensure_on_path(lowlat_src or DEFAULT_LOWLAT_SRC)
-    ensure_on_path(snapshot_src or DEFAULT_SNAPSHOT_SRC)
+def ensure_reuse_paths(*, lowlat_src: str | Path | None = None, snapshot_src: str | Path | None = None,
+                       prefer: bool = False) -> None:
+    ensure_on_path(lowlat_src or DEFAULT_LOWLAT_SRC, prefer=prefer)
+    ensure_on_path(snapshot_src or DEFAULT_SNAPSHOT_SRC, prefer=prefer)
 
 
 def day_output_dir(output_root: str | Path, code: str, date: str) -> Path:

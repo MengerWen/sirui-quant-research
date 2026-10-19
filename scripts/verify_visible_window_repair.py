@@ -9,6 +9,10 @@ import subprocess
 import numpy as np
 
 from analyze_visible_factor_ranks import load_values
+# 从当前检出直接启动，优先使用此检出的业务包。
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[1] / "因子/algobench/src"))
 from algobench.audits.visible_factors import read_receipt, save_receipt
 from algobench.audits.server_inputs import sha
 

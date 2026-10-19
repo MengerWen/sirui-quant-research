@@ -13,6 +13,10 @@ import subprocess
 import numpy as np
 import pandas as pd
 
+# 从当前检出直接启动，优先使用此检出的业务包。
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[1] / "因子/algobench/src"))
 from algobench.audits.server_inputs import sha, write
 from cleanup_calibration_storage import checked_stat, digest, no_references, verify_row
 

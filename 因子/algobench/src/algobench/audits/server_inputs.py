@@ -12,7 +12,15 @@ import sys
 import threading
 import time
 
-from algobench.paths import WORKSPACE_ROOT as ROOT
+from algobench.paths import WORKSPACE_ROOT as ROOT, ensure_reuse_paths
+
+# 数据根目录可配置，源码依赖始终跟随当前导入的检出。
+_CHECKOUT_ROOT = Path(__file__).resolve().parents[5]
+ensure_reuse_paths(
+    lowlat_src=_CHECKOUT_ROOT / '因子/lowlat/src',
+    snapshot_src=_CHECKOUT_ROOT / 'lv2_snapshot_workspace/src',
+    prefer=True,
+)
 import pandas as pd
 from algobench.config import load_config
 from algobench.formal_reference import load_formal_universe

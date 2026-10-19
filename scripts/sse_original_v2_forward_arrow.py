@@ -13,6 +13,10 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
+# 从当前检出直接启动，优先使用此检出的业务包。
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[1] / "因子/algobench/src"))
 from algobench.arrow_stocks import stock_row_runs
 from algobench.formal_exactness import canonical_table_frame
 from sirui_trading_window import active_monotonic
