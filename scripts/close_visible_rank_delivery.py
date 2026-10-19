@@ -10,9 +10,9 @@ import os
 from pathlib import Path
 import subprocess
 
-from audit_visible_factor_dependencies import read_receipt,save_receipt
+from algobench.audits.visible_factors import read_receipt, save_receipt
 from analyze_visible_factor_ranks import load_values
-from sse_stage1_common import ROOT,sha
+from algobench.audits.server_inputs import ROOT, sha
 from cleanup_calibration_storage import checked_stat,digest,no_references
 from finalize_visible_g1_storage import owned_pytest_alias
 

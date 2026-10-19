@@ -15,10 +15,10 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-import benchmark_visible_g1 as B
+import algobench.audits.visible_g1 as B
 from visible_g1_audit_common import prepare, evaluate
-from audit_visible_factor_dependencies import read_receipt, save_receipt
-from sse_stage1_common import ROOT
+from algobench.audits.visible_factors import read_receipt, save_receipt
+from algobench.audits.server_inputs import ROOT
 from algobench.formal_open5m_observation import causal_quote_rows, quote_microprice_spread, grid_from_causal_quote_rows
 
 DAY='2026-06-30'
@@ -168,8 +168,8 @@ def lightweight_worker(code):
 
 def additional_day_inventory():
     """只检查已登记来源和旧任务恢复目录，不把掩蔽结果当作认证三表。"""
-    from sse_stage1_common import OLD, RUN
-    from probe_sse_visibility_reuse import LEGACY
+    from algobench.audits.server_inputs import OLD, RUN
+    from algobench.audits.visibility_reuse import LEGACY
     base=OLD.parent
     rows=[]
     for day in ('2024-07-08','2025-06-30'):

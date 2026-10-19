@@ -13,7 +13,7 @@ import subprocess
 import numpy as np
 import pandas as pd
 
-from sse_stage1_common import sha, write
+from algobench.audits.server_inputs import sha, write
 from cleanup_calibration_storage import checked_stat, digest, no_references, verify_row
 
 RUN = Path('/home/wenjie/hdd-store/outputs/sirui/szse-chinext-snapshot-diagnosis-20261017')

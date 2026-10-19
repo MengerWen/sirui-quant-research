@@ -10,7 +10,7 @@ from pathlib import Path
 import time
 import numpy as np
 import pandas as pd
-from sse_stage1_common import sha,write
+from algobench.audits.server_inputs import sha, write
 from sirui_trading_window import active_monotonic
 from sse_original_v2_inputs import ROOT,SNAPSHOT_DATES,save_payload
 from sse_original_v2_replay import stage_inputs,stock_group

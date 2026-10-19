@@ -8,9 +8,9 @@ import time
 
 import pandas as pd
 
-from probe_sse_visibility_reuse import DAY, LEGACY, ROOT
-from run_sse_visibility_z_probe import error_summary
-from sse_stage1_common import sha, write
+from algobench.audits.visibility_reuse import DAY, LEGACY, ROOT
+from algobench.audits.comparison import error_summary
+from algobench.audits.server_inputs import sha, write
 from algobench.formal_preregister_loader import load_count_proxy_registry
 
 

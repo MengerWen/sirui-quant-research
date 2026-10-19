@@ -17,7 +17,7 @@ import time
 import numpy as np
 import pyarrow as pa
 
-from sse_stage1_common import OLD, RUN, TABLES, load_raw, sha, write
+from algobench.audits.server_inputs import OLD, RUN, TABLES, load_raw, sha, write
 from algobench.sse_channel_sequence import build_channel_index, ChannelSequenceIndex, EQUITY_CLOCK
 from algobench.sse_channel_effect import corrected_event_distance
 

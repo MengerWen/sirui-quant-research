@@ -15,11 +15,11 @@ import time
 import numpy as np
 import pandas as pd
 
-import benchmark_visible_g1 as B
+import algobench.audits.visible_g1 as B
 from visible_g1_audit_common import prepare, evaluate
-from audit_visible_factor_dependencies import read_receipt, save_receipt, reference_values
-from run_sse_visibility_z_probe import error_summary
-from sse_stage1_common import ROOT
+from algobench.audits.visible_factors import read_receipt, save_receipt, reference_values
+from algobench.audits.comparison import error_summary
+from algobench.audits.server_inputs import ROOT
 
 OUTPUT = MODE = V2_RESULTS = None
 COLUMNS = ()

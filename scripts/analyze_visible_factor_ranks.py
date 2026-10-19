@@ -12,9 +12,9 @@ import time
 import numpy as np
 import pandas as pd
 
-from sse_stage1_common import ROOT, sha
-from audit_visible_factor_dependencies import read_receipt, save_receipt, reference_values
-from run_sse_visibility_z_probe import error_summary
+from algobench.audits.server_inputs import ROOT, sha
+from algobench.audits.visible_factors import read_receipt, save_receipt, reference_values
+from algobench.audits.comparison import error_summary
 from summarize_visible_g1_acceptance import write_csv
 
 DAY = '2026-06-30'

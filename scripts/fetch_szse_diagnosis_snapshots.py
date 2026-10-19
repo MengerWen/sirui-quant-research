@@ -10,7 +10,7 @@ import subprocess
 import time
 from unittest.mock import patch
 
-from sse_stage1_common import sha, write
+from algobench.audits.server_inputs import sha, write
 import szse_quiet_snapshots as quiet
 import pandas as pd
 

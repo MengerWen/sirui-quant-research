@@ -2,7 +2,7 @@
 from __future__ import annotations
 import json
 import pandas as pd
-from sse_stage1_common import RUN, load_raw, write
+from algobench.audits.server_inputs import RUN, load_raw, write
 
 
 def boundary_diagnostic(row, trade):

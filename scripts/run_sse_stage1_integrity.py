@@ -6,7 +6,7 @@ from pathlib import Path
 import time
 import numpy as np
 import pandas as pd
-from sse_stage1_common import Budget, OLD, RUN, TABLES, collect, load_raw, write, sha, bounded_snapshot_sql
+from algobench.audits.server_inputs import Budget, OLD, RUN, TABLES, collect, load_raw, write, sha, bounded_snapshot_sql
 from algobench.sse_channel_sequence import EQUITY_CLOCK, EQUITY_PREFIXES, build_channel_index, descriptive_kappas
 
 def coverage(day, raw, out):

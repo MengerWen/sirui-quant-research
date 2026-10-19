@@ -9,7 +9,7 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-from sse_stage1_common import ROOT
+from algobench.audits.server_inputs import ROOT
 from snapshot import io as gateway
 from snapshot.query_plan import QueryPlan
 

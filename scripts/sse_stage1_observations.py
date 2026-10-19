@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import math
 import numpy as np
 import pandas as pd
-from sse_stage1_common import OLD,ROOT,TABLES,sha
+from algobench.audits.server_inputs import OLD, ROOT, TABLES, sha
 from algobench.cancel_phase_panel import WINDOW
 from algobench.event_windows import canonicalize_event_block
 from algobench.formal_artifact_graph import Artifact

@@ -8,7 +8,7 @@ from pathlib import Path
 import time
 import numpy as np
 import pandas as pd
-from sse_stage1_common import sha,write
+from algobench.audits.server_inputs import sha, write
 from sirui_trading_window import active_monotonic
 from sse_original_v2_replay import stock_group as full_page_group,stage_inputs
 from sse_original_v2_inputs import ROOT

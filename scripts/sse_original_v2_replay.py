@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
-from sse_stage1_common import sha,write,cfg,universe,load_raw
+from algobench.audits.server_inputs import sha, write, cfg, universe, load_raw
 from sirui_trading_window import active_monotonic
 from sse_original_v2_inputs import ROOT,DATES,FIT_DATES,HOLDOUT_DATES,save_payload
 from algobench.sse_order_research import project_stock_day

@@ -8,7 +8,7 @@ from pathlib import Path
 import time
 
 from visible_g1_audit_common import prepare,evaluate
-from audit_visible_factor_dependencies import save_receipt
+from algobench.audits.visible_factors import save_receipt
 
 
 def job(task):

@@ -12,8 +12,8 @@ from pathlib import Path
 import subprocess
 import time
 
-from sse_stage1_common import ROOT, OLD, load_raw, sha
-from audit_visible_factor_dependencies import save_receipt
+from algobench.audits.server_inputs import ROOT, OLD, load_raw, sha
+from algobench.audits.visible_factors import save_receipt
 from algobench.sse_original_order_rules import RuleContext, Observation, feasible_set, rule_identity
 from algobench.visible_order_flow import szse_visible_tables
 from algobench.visible_order_predicates import Truth, decide, marketable, types_in, price_comparison, native_truth

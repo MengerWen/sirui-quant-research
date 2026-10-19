@@ -13,11 +13,11 @@ import time
 import numpy as np
 import pandas as pd
 
-from sse_stage1_common import ROOT, OLD, load_raw, sha, universe
-from audit_visible_factor_dependencies import read_receipt, save_receipt
+from algobench.audits.server_inputs import ROOT, OLD, load_raw, sha, universe
+from algobench.audits.visible_factors import read_receipt, save_receipt
 from quantify_szse_replay_factors import column_inventory
 from summarize_szse_replay_factors import load_records, comparison_rows
-from probe_sse_visibility_reuse import LEGACY, PARAMETERS, matching_resources
+from algobench.audits.visibility_reuse import LEGACY, PARAMETERS, matching_resources
 from algobench.replay_options import ReplayOptions, LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY
 
 DATES = ('2024-07-08', '2025-06-30', '2026-06-30')

@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from sse_stage1_common import Budget, RUN, SAMPLE, TABLES, collect, load_raw, bounded_snapshot_sql, write
+from algobench.audits.server_inputs import Budget, RUN, SAMPLE, TABLES, collect, load_raw, bounded_snapshot_sql, write
 from snapshot.io import TABLE_COLUMNS
 
 FLOW = {t:tuple(c for c in TABLE_COLUMNS[t] if c!='received_time') for t in TABLES}

@@ -16,7 +16,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from sse_stage1_common import ROOT, write, load_raw, sha
+from algobench.audits.server_inputs import ROOT, write, load_raw, sha
 from snapshot.events import build_event_stream
 from snapshot.io import DataTimeInterval, process_peak_rss_bytes
 from snapshot.query_plan import QueryPlan, iter_raw_day_by_code

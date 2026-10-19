@@ -2,7 +2,7 @@
 from __future__ import annotations
 import json
 from pathlib import Path
-from sse_stage1_common import Budget, RUN, TABLES, collect, write
+from algobench.audits.server_inputs import Budget, RUN, TABLES, collect, write
 from run_sse_stage1_integrity import coverage
 
 

@@ -6,7 +6,7 @@ from pathlib import Path
 import time
 import numpy as np
 import pandas as pd
-from sse_stage1_common import RUN,TABLES,universe,cfg,sha,write,Budget
+from algobench.audits.server_inputs import RUN, TABLES, universe, cfg, sha, write, Budget
 from algobench.formal_reference import _read_l1_dataset,_latest_dataset_records,_record_overlaps
 from algobench.sse_channel_effect import channel_regression,adopt_kappa
 from sse_stage1_observations import OBSERVATION

@@ -7,7 +7,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 from benchmark_sse_original_v2 import assert_scores,measure
-from sse_stage1_common import write,sha
+from algobench.audits.server_inputs import write, sha
 from sse_original_v2_models import (WORK,REPLAY_WORK,ROOT,SCORING_COLUMNS,ORDER_KEYS,records,load_model,
                                   EstimateScorecard,source_order_page,estimate_page_path,verify_estimate_page)
 

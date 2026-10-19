@@ -16,7 +16,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from sse_stage1_common import OLD, load_raw, sha, write
+from algobench.audits.server_inputs import OLD, load_raw, sha, write
 from algobench.szse_replay import ReplayPlan, SZSEReplayBook
 from snapshot.events import build_event_stream
 from szse_quiet_snapshots import DAY, quiet_frames

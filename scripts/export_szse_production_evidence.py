@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 import szse_production_common as C
-from sse_stage1_common import write
+from algobench.audits.server_inputs import write
 from export_szse_snapshot_diagnosis import csv as write_csv
 
 

@@ -11,7 +11,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from sse_stage1_common import ROOT, OLD, cfg, load_raw, sha, write
+from algobench.audits.server_inputs import ROOT, OLD, cfg, load_raw, sha, write
 from algobench.formal_reference import load_formal_dates
 from algobench.sse_original_order_rules import half_up_ratio
 

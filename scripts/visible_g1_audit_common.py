@@ -15,7 +15,7 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-import benchmark_visible_g1 as B
+import algobench.audits.visible_g1 as B
 from algobench.sse_visible_definitions import visible_union_inventory
 from algobench.depth_match_panel import project_depth_match_events
 from algobench.depth_match_factors import aggregate_depth_match
@@ -23,9 +23,9 @@ from algobench.formal_engine import load_frozen_gate_bundle
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_panel import _cached_engine
 from algobench.config import BenchConfig
-from sse_stage1_common import ROOT, OLD, load_raw, sha
-from probe_sse_visibility_reuse import DAY, LEGACY, PARAMETERS
-from audit_visible_factor_dependencies import read_receipt
+from algobench.audits.server_inputs import ROOT, OLD, load_raw, sha
+from algobench.audits.visibility_reuse import DAY, LEGACY, PARAMETERS
+from algobench.audits.visible_factors import read_receipt
 
 MEMBERS = tuple(m for g in visible_union_inventory().values() for m in g['G1_visible'])
 

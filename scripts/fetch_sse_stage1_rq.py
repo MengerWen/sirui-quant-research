@@ -6,7 +6,7 @@ import json
 import time
 import numpy as np
 import pandas as pd
-from sse_stage1_common import RUN,sha,write
+from algobench.audits.server_inputs import RUN, sha, write
 from fetch_grouped_calibration_precheck_rqdata import normalize_response
 
 REQUESTS={

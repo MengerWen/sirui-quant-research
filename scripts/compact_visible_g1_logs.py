@@ -6,7 +6,7 @@ import json
 import os
 from pathlib import Path
 
-from audit_visible_factor_dependencies import save_receipt
+from algobench.audits.visible_factors import save_receipt
 
 
 ROOT = Path('/home/wenjie/hdd-store/outputs/sirui/sse-visible-g1-overnight-20261017')

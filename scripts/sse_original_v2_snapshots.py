@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import time
 import pandas as pd
-from sse_stage1_common import bounded_snapshot_sql,sha,write,universe
+from algobench.audits.server_inputs import bounded_snapshot_sql, sha, write, universe
 from sirui_trading_window import active_monotonic
 from sse_original_v2_inputs import ROOT,SNAPSHOT_DATES,ResearchBudget,collect_day,save_payload
 from snapshot.io import TABLE_COLUMNS

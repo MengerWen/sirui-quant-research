@@ -15,11 +15,11 @@ import time
 import numpy as np
 import pandas as pd
 
-import benchmark_visible_g1 as B
+import algobench.audits.visible_g1 as B
 from visible_g1_audit_common import prepare
-from sse_stage1_common import ROOT,sha
-from audit_visible_factor_dependencies import read_receipt,save_receipt,reference_values
-from probe_sse_visibility_reuse import DAY,LEGACY,matching_resources
+from algobench.audits.server_inputs import ROOT, sha
+from algobench.audits.visible_factors import read_receipt, save_receipt, reference_values
+from algobench.audits.visibility_reuse import DAY, LEGACY, matching_resources
 from algobench.formal_f40_execution import f40_execution
 from algobench.formal_pair_batch_execution import PairBatchExecution,pair_batch_execution
 from algobench.cancel_phase_panel import compute_cancel_phase_directions_stock_day

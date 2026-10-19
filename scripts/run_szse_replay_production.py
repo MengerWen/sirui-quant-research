@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 import szse_production_common as C
-from sse_stage1_common import ROOT, cfg, write
+from algobench.audits.server_inputs import ROOT, cfg, write
 from algobench.config import BenchConfig
 from algobench.data import events_from_tables
 from algobench.event_prestate import build_event_prestate

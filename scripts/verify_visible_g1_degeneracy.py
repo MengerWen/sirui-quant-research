@@ -10,9 +10,9 @@ from pathlib import Path
 import subprocess
 import time
 
-from sse_stage1_common import ROOT
-from audit_visible_factor_dependencies import save_receipt
-from probe_sse_visibility_reuse import DAY, LEGACY, PARAMETERS
+from algobench.audits.server_inputs import ROOT
+from algobench.audits.visible_factors import save_receipt
+from algobench.audits.visibility_reuse import DAY, LEGACY, PARAMETERS
 from algobench.config import BenchConfig
 from algobench.data import events_from_tables
 from algobench.formal_engine import EngineConfig, FormalFactorEngine, PreregisterCatalog, load_frozen_gate_bundle

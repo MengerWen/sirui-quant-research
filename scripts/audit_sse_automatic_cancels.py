@@ -15,7 +15,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from sse_stage1_common import OLD, load_raw, sha, write
+from algobench.audits.server_inputs import OLD, load_raw, sha, write
 
 SOURCE = Path('/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013')
 HOT = Path('/tmp/wenjie-sse-original-v2-20261013')

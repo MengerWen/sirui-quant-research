@@ -9,8 +9,8 @@ import subprocess
 import numpy as np
 
 from analyze_visible_factor_ranks import load_values
-from audit_visible_factor_dependencies import read_receipt,save_receipt
-from sse_stage1_common import sha
+from algobench.audits.visible_factors import read_receipt, save_receipt
+from algobench.audits.server_inputs import sha
 
 
 def same(left,right):

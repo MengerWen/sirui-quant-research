@@ -2,7 +2,7 @@
 import argparse
 import subprocess
 
-from audit_visible_factor_dependencies import read_receipt, save_receipt
+from algobench.audits.visible_factors import read_receipt, save_receipt
 
 
 def main():

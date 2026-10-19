@@ -12,9 +12,9 @@ import numpy as np
 import pandas as pd
 
 from analyze_visible_factor_ranks import DAY, load_values
-from audit_visible_factor_dependencies import read_receipt, save_receipt
+from algobench.audits.visible_factors import read_receipt, save_receipt
 from summarize_visible_g1_acceptance import write_csv
-from sse_stage1_common import ROOT,sha
+from algobench.audits.server_inputs import ROOT, sha
 from algobench.sse_visible_definitions import visible_union_inventory
 
 FAITHFUL='可见口径忠实版本'

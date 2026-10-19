@@ -12,8 +12,8 @@ import time
 
 import pandas as pd
 
-from probe_sse_visibility_reuse import DAY, LEGACY, ROOT, matching_input
-from sse_stage1_common import OLD, cfg, load_raw, sha, write
+from algobench.audits.visibility_reuse import DAY, LEGACY, ROOT, matching_input
+from algobench.audits.server_inputs import OLD, cfg, load_raw, sha, write
 from algobench.data import events_from_tables
 from algobench.formal_exactness import frame_exactness_identity
 
@@ -105,10 +105,8 @@ def main():
         TABLES[table] = load_raw(OLD / "szse-input", table, columns=columns)
         INDICES[table] = TABLES[table].groupby("code", sort=False, observed=True).indices
     read_seconds = time.perf_counter()-read_started
-    source = ROOT / "reports/2026-10/2026-10-07-old-factor-sse-visibility-evidence/sse_visibility_mask.py"
-    spec = importlib.util.spec_from_file_location("legacy_visibility_mask", source)
-    MASK = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(MASK)
+    from algobench.audits import legacy_visibility as MASK
+    source = Path(MASK.__file__)
     CONFIG = cfg()
     compute_started = time.perf_counter()
     with ProcessPoolExecutor(max_workers=args.workers, mp_context=multiprocessing.get_context("fork")) as pool:

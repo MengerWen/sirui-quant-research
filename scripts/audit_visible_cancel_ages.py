@@ -10,7 +10,7 @@ import time
 
 import pandas as pd
 
-from sse_stage1_common import OLD, load_raw, sha, write
+from algobench.audits.server_inputs import OLD, load_raw, sha, write
 from algobench.visible_order_flow import szse_initial_processing
 
 TABLES, INDICES = {}, {}

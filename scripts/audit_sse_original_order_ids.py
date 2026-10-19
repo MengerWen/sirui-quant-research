@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import time
 
-from sse_stage1_common import OLD, TABLES, load_raw, sha, write
+from algobench.audits.server_inputs import OLD, TABLES, load_raw, sha, write
 from algobench.sse_order_id_audit import first_appearances, collision_summary, audit_scope, gap_summary
 
 

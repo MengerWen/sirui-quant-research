@@ -13,7 +13,7 @@ from pathlib import Path
 import time
 import numpy as np
 import pandas as pd
-from sse_stage1_common import sha,write
+from algobench.audits.server_inputs import sha, write
 from sirui_trading_window import active_monotonic
 from sse_original_v2_inputs import ROOT,DATES,HOLDOUT_DATES,SNAPSHOT_DATES,save_payload
 from algobench.sse_original_v2 import VERSION,SEED,M
@@ -120,7 +120,7 @@ def zero_market_strata(order,trade_keys,cancel,previous_close):
 
 def zero_market_evidence(replay,base):
     from algobench.formal_reference import load_formal_dates,_read_l1_dataset
-    from sse_stage1_common import cfg
+    from algobench.audits.server_inputs import cfg
     calendar=load_formal_dates(cfg(),start_date=DATES[0],end_date=DATES[-1])
     prior={d:(calendar[calendar.index(d)-1] if calendar.index(d)>0 else None) for d in DATES}
     daily=_read_l1_dataset(cfg(),'daily_price',required_columns=('date','code','close'),start_date=DATES[0],end_date=DATES[-1])

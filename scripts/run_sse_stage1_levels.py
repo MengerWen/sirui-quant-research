@@ -14,7 +14,7 @@ import threading
 import time
 import numpy as np
 import pandas as pd
-from sse_stage1_common import Budget,RUN,OLD,SAMPLE,TABLES,bounded,collect,universe,write,sha
+from algobench.audits.server_inputs import Budget, RUN, OLD, SAMPLE, TABLES, bounded, collect, universe, write, sha
 from algobench.cancel_phase_panel import WINDOW
 from algobench.sse_channel_sequence import ChannelSequenceIndex,EQUITY_CLOCK
 from algobench.sse_channel_effect import SSEEventDistanceOption

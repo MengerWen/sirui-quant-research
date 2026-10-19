@@ -2,7 +2,7 @@
 from pathlib import Path
 import time
 import numpy as np
-from sse_stage1_common import OLD,RUN,TABLES,load_raw,sha,write
+from algobench.audits.server_inputs import OLD, RUN, TABLES, load_raw, sha, write
 from algobench.sse_channel_sequence import build_channel_index,ChannelSequenceIndex,EQUITY_CLOCK
 
 

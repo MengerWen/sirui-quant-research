@@ -8,7 +8,7 @@ from pathlib import Path
 import shutil
 import pandas as pd
 
-from sse_stage1_common import Budget, OLD, RUN, TABLES, universe, sha, write
+from algobench.audits.server_inputs import Budget, OLD, RUN, TABLES, universe, sha, write
 from sirui_trading_window import active_monotonic
 from snapshot.io import TABLE_COLUMNS
 from snapshot.io import StreamMetrics,load_table_code_range

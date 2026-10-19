@@ -4,7 +4,7 @@ from collections import Counter
 import os
 from pathlib import Path
 
-from audit_visible_factor_dependencies import save_receipt
+from algobench.audits.visible_factors import save_receipt
 from cleanup_calibration_storage import checked_stat, digest, no_references
 from compact_visible_g1_logs import ROOT
 

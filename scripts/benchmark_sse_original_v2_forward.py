@@ -12,7 +12,7 @@ import subprocess
 import types
 from functools import lru_cache
 from time import perf_counter
-from sse_stage1_common import sha,write
+from algobench.audits.server_inputs import sha, write
 from sse_original_v2_inputs import ROOT,save_payload
 import sse_original_v2_forward as current
 

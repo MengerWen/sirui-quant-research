@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from audit_visible_factor_dependencies import read_receipt,save_receipt
-from sse_stage1_common import ROOT,sha
+from algobench.audits.visible_factors import read_receipt, save_receipt
+from algobench.audits.server_inputs import ROOT, sha
 from algobench.szse_replay import TEMPORAL_STATE_CONTRACT
 
 

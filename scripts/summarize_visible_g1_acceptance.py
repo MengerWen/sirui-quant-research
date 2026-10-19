@@ -13,9 +13,9 @@ import subprocess
 import numpy as np
 import pandas as pd
 
-from audit_visible_factor_dependencies import read_receipt, save_receipt, reference_values
-from run_sse_visibility_z_probe import error_summary
-from sse_stage1_common import ROOT
+from algobench.audits.visible_factors import read_receipt, save_receipt, reference_values
+from algobench.audits.comparison import error_summary
+from algobench.audits.server_inputs import ROOT
 
 
 def write_csv(path, rows):

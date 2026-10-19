@@ -14,8 +14,8 @@ import numpy as np
 import pandas as pd
 
 import audit_szse_replay_rules as common
-from audit_visible_factor_dependencies import save_receipt
-from sse_stage1_common import OLD, load_raw, sha
+from algobench.audits.visible_factors import save_receipt
+from algobench.audits.server_inputs import OLD, load_raw, sha
 from algobench.szse_replay import ReplayPlan, SZSEReplayBook
 from snapshot.events import build_event_stream
 

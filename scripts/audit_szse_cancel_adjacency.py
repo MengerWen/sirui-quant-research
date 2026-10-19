@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 import time
 
-from sse_stage1_common import OLD, load_raw, sha, write
+from algobench.audits.server_inputs import OLD, load_raw, sha, write
 from algobench.visible_order_flow import szse_cancel_adjacency
 
 TABLES = {}

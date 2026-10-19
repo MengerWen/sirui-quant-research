@@ -7,7 +7,7 @@ from pathlib import Path
 import time
 import numpy as np
 import pandas as pd
-from sse_stage1_common import Budget,RUN,SAMPLE,cfg,sha,universe,write
+from algobench.audits.server_inputs import Budget, RUN, SAMPLE, cfg, sha, universe, write
 from algobench.anchors import l1_io
 from algobench.anchors.sse_reference import load_reference,reference_root,ORDINARY_CODE
 from algobench.sse_stage1_metadata import board_history,build_metadata,causal_features,market_feature
