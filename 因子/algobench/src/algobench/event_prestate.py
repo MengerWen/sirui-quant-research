@@ -535,7 +535,7 @@ def build_event_prestate(
         from .replay_options import evidence_cutoff
         replay_plan = ReplayPlan.from_events(events, cutoff=evidence_cutoff(windows, events))
     from .replay_options import validate_replay_plan
-    validate_replay_plan(replay_options, replay_plan)
+    validate_replay_plan(replay_options, replay_plan, events=events)
     day_text = day.date().isoformat()
     _validate_views(events, day, windows.window_spec)
     if events.duplicated(["channel_no", "seq"]).any():

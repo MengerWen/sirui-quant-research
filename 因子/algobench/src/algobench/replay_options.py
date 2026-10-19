@@ -93,7 +93,7 @@ def validate_replay_events(options, events):
         raise ValueError("corrected replay requires positive execution and limit prices")
 
 
-def validate_replay_plan(options, plan):
+def validate_replay_plan(options, plan, *, events=None):
     """正确研究版本不允许未知引用使整股修复退回原盘口。"""
     if not options.execution_prices or options.version == NATIVE_SSE_REPLAY:
         return
@@ -107,6 +107,12 @@ def validate_replay_plan(options, plan):
         raise ValueError("corrected replay has uncertain or ambiguous order types")
     if plan.diagnostics.get('resting_market_price_inference_mismatches', 0):
         raise ValueError("corrected replay has conflicting market-order resting prices")
+    if any(row.terminal_incomplete for row in plan.classifications.values()):
+        raise ValueError('corrected replay requires closure of every terminal matching block')
+    if events is not None:
+        from .szse_replay import replay_source_identity
+        if not plan.source_identity or replay_source_identity(events) != plan.source_identity:
+            raise ValueError('corrected replay source identity differs from its matching plan')
 
 
 def execution_event_fields(events, event_positions):

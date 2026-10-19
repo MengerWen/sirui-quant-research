@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
+import hashlib
 
 from .paths import ensure_reuse_paths
 ensure_reuse_paths()
@@ -16,6 +17,30 @@ from .visible_order_flow import szse_initial_processing, szse_visible_tables
 
 REPLAY_VERSION = 'szse-matching-episodes-v1'
 TEMPORAL_STATE_CONTRACT = 'post-event-hold-grid-lag-v1'
+
+
+def replay_source_identity(events):
+    """绑定实际原生整数、源时刻和订单字段，不能把旧计划用于另一份输入。"""
+    frame = events if events.seq.is_monotonic_increasing else events.sort_values('seq', kind='stable')
+    kinds = frame.etype.map({'order': 1, 'trade': 2, 'cancel': 3}).to_numpy(np.int8)
+    digest = hashlib.sha256(kinds.tobytes())
+    digest.update(pd.to_datetime(frame.ts).to_numpy(dtype='datetime64[ns]').astype(np.int64).tobytes())
+    digest.update(str(frame.code.iloc[0]).split('.')[0].zfill(6).encode('ascii'))
+    for name in ('channel_no', 'seq', 'qty', 'price_tick', 'order_id', 'bid_id', 'ask_id'):
+        values = frame[name].fillna(0).to_numpy(np.int64).copy()
+        if name in ('bid_id', 'ask_id'):
+            values[kinds != 2] = 0
+        elif name == 'order_id':
+            values[kinds == 2] = 0
+        elif name == 'price_tick':
+            values[kinds == 3] = 0
+        digest.update(values.tobytes())
+    sides = frame.side.map({'B': 1, 'S': -1}).fillna(0).to_numpy(np.int8)
+    sides[kinds != 1] = 0
+    types = frame.ord_type.map({'L': 1, 'M': 2, 'U': 3}).fillna(0).to_numpy(np.int8)
+    types[kinds != 1] = 0
+    digest.update(sides.tobytes()); digest.update(types.tobytes())
+    return digest.hexdigest()
 
 
 def original_accelerator_frame(windows, serial, *, top_n=5, trade_lookback_ms=1000,
@@ -45,6 +70,7 @@ class ReplayPlan:
     market_prices: dict = field(default_factory=dict)
     closure_proofs: dict = field(default_factory=dict)
     closure_diagnostics: dict = field(default_factory=dict)
+    source_identity: str = ''
 
     @classmethod
     def from_events(cls, events, *, cutoff=None):
@@ -83,11 +109,14 @@ class ReplayPlan:
 
     @classmethod
     def from_tables(cls, order, trade, cancel, *, day, cutoff=None):
+        from snapshot.events import build_event_stream
+        source = build_event_stream(order, trade, cancel).rename(columns={'evtype': 'etype', 'price_i': 'price_tick'})
+        identity = replay_source_identity(source)
         initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
         unknown = initial.attrs['trade_messages_with_unknown_order_reference']
         if unknown:
             return cls({int(r.order_id):r for r in initial.itertuples(index=False)}, {},
-                       dict(unknown_trade_references=unknown))
+                       dict(unknown_trade_references=unknown), source_identity=identity)
         visible = szse_visible_tables(order, trade, cancel, day=day, anomalies='automatic', cutoff=cutoff)
         sequence=initial.set_index('order_id').seq
         active=np.where(trade.bid_id.map(sequence).to_numpy()>trade.ask_id.map(sequence).to_numpy(),
@@ -105,7 +134,7 @@ class ReplayPlan:
             for r in visible.classifications.itertuples(index=False))
         return cls({int(r.order_id):r for r in initial.itertuples(index=False)},
             {int(r.order_id):r for r in visible.classifications.itertuples(index=False)},
-            visible.diagnostics,market_prices)
+            visible.diagnostics,market_prices, source_identity=identity)
 
 
 @dataclass(frozen=True)

@@ -602,7 +602,7 @@ def _prepare_episodes(events, order_ids, prices, options, plan, *, cutoff=None):
         from .szse_replay import ReplayPlan
         plan = ReplayPlan.from_events(events, cutoff=cutoff)
     from .replay_options import validate_replay_plan
-    validate_replay_plan(options, plan)
+    validate_replay_plan(options, plan, events=events)
     sequence = events.seq.to_numpy(np.int64)
     for oid, classification in plan.classifications.items():
         order = plan.orders[oid]

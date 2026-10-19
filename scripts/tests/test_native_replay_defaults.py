@@ -59,3 +59,34 @@ def test_worker_payload_keeps_the_explicit_replay_contract_after_pickle(monkeypa
     consumer = formal_panel.FormalPanelConsumer(cfg=SimpleNamespace(), output_root=tmp_path,
         replay_options=ReplayOptions('szse-matching-episodes-v2', True))
     assert pickle.loads(pickle.dumps(consumer)).replay_options == consumer.replay_options
+
+
+@pytest.mark.parametrize('accelerated', [False, True])
+def test_native_replay_rejects_a_plan_built_from_different_source_values(numeric_kernel, accelerated):
+    from test_szse_replay_production import market_source
+    from algobench.szse_replay import ReplayPlan
+    original = market_source()
+    plan = ReplayPlan.from_tables(*original, day='2026-06-30')
+    changed = tuple(frame.copy() for frame in original)
+    for frame in changed[:2]:
+        frame.loc[frame.price.gt(0), 'price'] += .01
+    windows = split_event_windows(canonicalize_event_block(normalized(changed)))
+    with pytest.raises(ValueError, match='source.*identity'):
+        build_event_prestate(windows, accelerated=accelerated, replay_plan=plan)
+
+
+def test_native_replay_requires_a_cutoff_matching_block_closure(numeric_kernel):
+    from test_szse_visible_tables import frames
+    from algobench.szse_replay import ReplayPlan, ChannelClosureEvidence
+    source = frames([(1, 1, 'S', 100, 10., 'L', '09:24:00'),
+        (2, 10, 'B', 200, 10., 'L', '09:34:59.900')],
+        [(3, 10, 1, 100, 10., 'N', '09:34:59.900')])
+    windows = split_event_windows(canonicalize_event_block(normalized(source)))
+    plan = ReplayPlan.from_tables(*source, day='2026-06-30')
+    with pytest.raises(ValueError, match='terminal|closure'):
+        build_event_prestate(windows, replay_plan=plan)
+    witness = frames([(4, 40, 'B', 100, 9.9, 'L', '09:34:59.950')])[0]
+    witness['code'] = '000002'
+    evidence = ChannelClosureEvidence.from_tables(pd.concat([source[0], witness]), source[1], source[2])
+    result = build_event_prestate(windows, replay_plan=plan.with_channel_closures(evidence))
+    assert result.attrs['szse_post_state_frame'].frame.bid_prices_topn_pre.iloc[-1] == [100000]
