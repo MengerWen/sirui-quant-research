@@ -464,12 +464,15 @@ def build_event_prestate(
         getattr(lifecycle_replay, "consume", None)
     ):
         raise TypeError("lifecycle_replay must expose consume(row, submit_pre=...)")
+    allowed_columns = EVENT_PRESTATE_COLUMNS + (("trade_price_tick", "trade_direction") if replay_options.execution_prices else ())
     columns = (
-        EVENT_PRESTATE_COLUMNS
+        allowed_columns
         if projected_columns is None
         else tuple(dict.fromkeys(str(value) for value in projected_columns))
     )
-    unknown_columns = sorted(set(columns) - set(EVENT_PRESTATE_COLUMNS))
+    if replay_options.execution_prices:
+        columns = tuple(dict.fromkeys((*columns, 'trade_price_tick', 'trade_direction')))
+    unknown_columns = sorted(set(columns) - set(allowed_columns))
     if unknown_columns or not columns:
         raise ValueError(
             "event prestate projection contains invalid columns: "
@@ -491,12 +494,13 @@ def build_event_prestate(
     context = windows.context_events
     evidence = windows.evidence_events
     if context.empty and evidence.empty:
+        empty = _empty_event_prestate(top_n=top_n, trade_lookback_ms=trade_lookback_ms,
+            window_spec=windows.window_spec)
+        if replay_options.execution_prices:
+            for field in ('trade_price_tick', 'trade_direction'):
+                empty[field] = pd.Series(dtype='int64')
         result = _project_event_prestate(
-            _empty_event_prestate(
-                top_n=top_n,
-                trade_lookback_ms=trade_lookback_ms,
-                window_spec=windows.window_spec,
-            ),
+            empty,
             columns=columns,
             legs=legs,
         )
@@ -526,6 +530,8 @@ def build_event_prestate(
     if replay_plan is None and (replay_options.enabled or capture_post):
         from .szse_replay import ReplayPlan
         replay_plan = ReplayPlan.from_events(events)
+    from .replay_options import validate_replay_plan
+    validate_replay_plan(replay_options, replay_plan)
     day_text = day.date().isoformat()
     _validate_views(events, day, windows.window_spec)
     if events.duplicated(["channel_no", "seq"]).any():
@@ -815,11 +821,16 @@ def build_event_prestate(
         book.assert_conservation()
     result = pd.DataFrame(rows, columns=EVENT_PRESTATE_COLUMNS)
     if result.empty:
-        return _empty_event_prestate(
+        empty = _empty_event_prestate(
             top_n=top_n,
             trade_lookback_ms=trade_lookback_ms,
             window_spec=windows.window_spec,
         )
+        if replay_options.execution_prices:
+            for field in ('trade_price_tick', 'trade_direction'):
+                empty[field] = pd.Series(dtype='int64')
+        return attach_replay_metadata(_project_event_prestate(empty, columns=columns, legs=legs),
+            replay_options, accelerated=False, plan=replay_plan)
     for column in (
         "best_bid_tick_pre",
         "best_ask_tick_pre",
@@ -861,6 +872,9 @@ def build_event_prestate(
         result.attrs['szse_post_state_frame'] = _PostStateFrame(post)
     if replay_options.enabled or replay_plan is not None or capture_post:
         attach_replay_metadata(result, replay_options, accelerated=False, plan=replay_plan)
+    if replay_options.execution_prices:
+        from .replay_options import execution_event_fields
+        result['trade_price_tick'], result['trade_direction'] = execution_event_fields(events, result.event_pos)
     if is_sse:
         result.attrs["order_event_semantics"] = "native_resting_add"
         result.attrs["original_submissions_established"] = False

@@ -111,7 +111,11 @@ def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float, bi
         return pd.to_numeric(rows[name], errors="coerce").to_numpy(dtype=float, na_value=np.nan)
 
     trade_mask = rows.event_leg.astype(str).str.startswith("trade").to_numpy()
-    trade_prices = numeric("price_tick")[trade_mask]
+    execution_prices = event_prestate.attrs.get('trade_price_source') == 'execution-v1'
+    if execution_prices and 'trade_price_tick' not in rows:
+        raise ValueError('execution price contract requires trade_price_tick')
+    trade_prices = numeric("trade_price_tick" if execution_prices else "price_tick")[trade_mask]
+    telemetry['trade_price_source'] = 'execution-v1' if execution_prices else 'order-action-v1'
     finite_prices = trade_prices[np.isfinite(trade_prices) & (trade_prices > 0)]
     if "z06" in positions and len(finite_prices) and trade_price_concentration:
         _, counts = np.unique(finite_prices, return_counts=True)

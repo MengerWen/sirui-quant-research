@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass
 ORIGINAL_REPLAY = "original"
 LIMIT_EPISODES_REPLAY = "szse-limit-episodes-v2"
 MATCHING_EPISODES_REPLAY = "szse-matching-episodes-v2"
+CORRECTED_REPLAY = "szse-matching-episodes-v3"
 POST_EVENT_CONTRACT = "post-event-hold-grid-lag-v1"
 
 
@@ -16,10 +17,21 @@ class ReplayOptions:
     post_event_hold: bool = False
 
     def __post_init__(self):
-        if self.version not in (ORIGINAL_REPLAY, LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY):
+        if self.version not in (ORIGINAL_REPLAY, LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY):
             raise ValueError(f"unknown SZSE replay version: {self.version}")
         if not isinstance(self.post_event_hold, bool):
             raise TypeError("post_event_hold must be bool")
+        if self.version == CORRECTED_REPLAY and not self.post_event_hold:
+            raise ValueError("corrected replay requires post-event holding")
+
+    @classmethod
+    def corrected(cls):
+        """新研究使用实际成交价与严格输入合同。"""
+        return cls(CORRECTED_REPLAY, True)
+
+    @property
+    def execution_prices(self):
+        return self.version == CORRECTED_REPLAY
 
     @property
     def fix_a(self):
@@ -27,19 +39,56 @@ class ReplayOptions:
 
     @property
     def fix_c(self):
-        return self.version == MATCHING_EPISODES_REPLAY
+        return self.version in (MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY)
 
     @property
     def enabled(self):
         return self.fix_a or self.post_event_hold
 
     def metadata(self):
-        return {**asdict(self), "fix_a": self.fix_a, "fix_c": self.fix_c,
+        result = {**asdict(self), "fix_a": self.fix_a, "fix_c": self.fix_c,
                 "temporal_state_contract": POST_EVENT_CONTRACT if self.post_event_hold else "pre-event-hold-v1",
                 "terminal_closure_contract": "same-channel-native-successor-v1"}
+        if self.execution_prices:
+            result.update(trade_price_source="execution-v1", input_quality_contract="complete-known-contiguous-v1")
+        return result
 
 
 DEFAULT_REPLAY_OPTIONS = ReplayOptions()
+CORRECTED_RESEARCH_REPLAY_OPTIONS = ReplayOptions.corrected()
+
+
+def validate_replay_plan(options, plan):
+    """正确研究版本不允许未知引用使整股修复退回原盘口。"""
+    if not options.execution_prices:
+        return
+    if plan is None:
+        raise ValueError("corrected replay requires a certified replay plan")
+    if plan.diagnostics.get('unknown_trade_references', 0):
+        raise ValueError("corrected replay has unknown order references")
+    if any(int(row.initial_quantity) > 0 and not row.initial_block_contiguous for row in plan.orders.values()):
+        raise ValueError("corrected replay has noncontiguous initial matching blocks")
+
+
+def execution_event_fields(events, event_positions):
+    """按原生事件身份取成交价和主动方向，买卖动作腿共用一笔成交。"""
+    import numpy as np
+    source = events.set_index('event_pos').loc[event_positions]
+    trade = source.etype.eq('trade').to_numpy()
+    prices = np.where(trade, source.price_tick.to_numpy(np.int64), 0)
+    orders = events.loc[events.etype.eq('order')]
+    import pandas as pd
+    identities = pd.Index(orders.order_id)
+    sequence = orders.seq.to_numpy(np.int64)
+    def order_sequence(values):
+        positions = identities.get_indexer(values)
+        result = np.full(len(values), -1, np.int64)
+        known = positions >= 0
+        result[known] = sequence[positions[known]]
+        return result
+    buy, sell = order_sequence(source.bid_id), order_sequence(source.ask_id)
+    direction = np.where(trade & (buy > sell), 1, np.where(trade & (sell > buy), -1, 0)).astype(np.int64)
+    return prices, direction
 
 
 def temporal_quote_frame(frame):
@@ -61,6 +110,8 @@ def attach_replay_metadata(frame, options, *, accelerated, plan=None):
         frame.attrs.update(szse_replay_version=options.version, szse_replay_fix_a=options.fix_a,
             szse_replay_fix_c=options.fix_c, szse_post_event_hold=options.post_event_hold,
             replay_options=options.metadata(), szse_replay_accelerated=bool(accelerated))
+        if options.execution_prices:
+            frame.attrs['trade_price_source'] = 'execution-v1'
         if plan is not None:
             frame.attrs["szse_closure_diagnostics"] = dict(plan.closure_diagnostics)
     return frame

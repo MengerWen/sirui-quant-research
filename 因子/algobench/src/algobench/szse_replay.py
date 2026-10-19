@@ -114,6 +114,11 @@ class ChannelClosureEvidence:
     @classmethod
     def from_tables(cls, order, trade, cancel):
         """保留频道原生身份；其他股票的消息同样能够提供闭合证明。"""
+        times = pd.concat([pd.to_datetime(frame.data_time) for frame in (order, trade, cancel)], ignore_index=True)
+        if times.isna().any() or len(times.dt.normalize().unique()) > 1:
+            raise ValueError('closure evidence requires one valid trading date')
+        if len(times) and times.ge(times.iloc[0].normalize() + pd.Timedelta(hours=9, minutes=35)).any():
+            raise ValueError('closure evidence reaches the exclusive cutoff')
         channels = {}
         frames = []
         for frame, kind in ((order, 'order'), (trade, 'trade'), (cancel, 'cancel')):

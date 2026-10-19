@@ -182,6 +182,8 @@ def build_event_prestate_accelerated(
 ) -> pd.DataFrame | None:
     """Return an exact accelerated prestate, or ``None`` for safe fallback."""
 
+    if replay_options.execution_prices:
+        event_prestate_columns = tuple(dict.fromkeys((*event_prestate_columns, 'trade_price_tick', 'trade_direction')))
     if not NUMBA_EVENT_PRESTATE_AVAILABLE or events.empty:
         return None
     from .sse_reconstruction import is_sse_frame
@@ -287,6 +289,8 @@ def build_event_prestate_with_depth_accelerated(
 ] | None:
     """Build evidence prestate and full causal checkpoints in one replay."""
 
+    if replay_options.execution_prices and event_prestate_columns:
+        event_prestate_columns = tuple(dict.fromkeys((*event_prestate_columns, 'trade_price_tick', 'trade_direction')))
     if checkpoint_top_n not in (0, 5):
         raise ValueError('checkpoint_top_n must be 0 or 5')
     if checkpoint_level_counts and checkpoint_top_n != 5:
@@ -590,6 +594,8 @@ def _prepare_episodes(events, order_ids, prices, options, plan):
     if plan is None:
         from .szse_replay import ReplayPlan
         plan = ReplayPlan.from_events(events)
+    from .replay_options import validate_replay_plan
+    validate_replay_plan(options, plan)
     sequence = events.seq.to_numpy(np.int64)
     for oid, classification in plan.classifications.items():
         order = plan.orders[oid]
@@ -1728,6 +1734,11 @@ def _materialize(
             scalar[:, _AMOUNT_ELIGIBLE]
         ),
     }
+    if 'trade_price_tick' in columns or 'trade_direction' in columns:
+        from .replay_options import execution_event_fields
+        execution_price, execution_direction = execution_event_fields(events, selected.event_pos)
+        factories['trade_price_tick'] = lambda: execution_price
+        factories['trade_direction'] = lambda: execution_direction
     result = pd.DataFrame(
         {name: factories[name]() for name in columns},
         columns=columns,

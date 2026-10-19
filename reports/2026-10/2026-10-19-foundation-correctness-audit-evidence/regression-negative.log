@@ -1,0 +1,59 @@
+{"console_isolated": true, "console_pids": [63316], "pid": 63316, "console_signal_audit": true}
+FFFFFFF                                                                  [100%]
+================================== FAILURES ===================================
+___ test_trade_concentration_counts_market_executions_and_deduplicates_legs ___
+scripts\tests\test_foundation_correctness.py:46: in test_trade_concentration_counts_market_executions_and_deduplicates_legs
+    assert result.values[0] == pytest.approx(expected)
+E   assert np.float64(0.0) == 0.08170416594551055 ± 8.2e-08
+E     
+E     comparison failed
+E     Obtained: 0.0
+E     Expected: 0.08170416594551055 ± 8.2e-08
+__ test_price_direction_uses_execution_changes_instead_of_buy_limit_changes ___
+scripts\tests\test_foundation_correctness.py:52: in test_price_direction_uses_execution_changes_instead_of_buy_limit_changes
+    assert result.values[0] == 1.
+E   assert np.float64(0.0) == 1.0
+______________ test_execution_contract_requires_execution_column ______________
+scripts\tests\test_foundation_correctness.py:58: in test_execution_contract_requires_execution_column
+    with pytest.raises(ValueError, match='trade_price_tick'):
+E   Failed: DID NOT RAISE <class 'ValueError'>
+_______ test_channel_closure_rejects_messages_at_or_after_factor_cutoff _______
+scripts\tests\test_foundation_correctness.py:68: in test_channel_closure_rejects_messages_at_or_after_factor_cutoff
+    with pytest.raises(ValueError, match='exclusive cutoff'):
+E   Failed: DID NOT RAISE <class 'ValueError'>
+_ test_corrected_replay_exposes_actual_price_without_changing_order_action_price _
+scripts\tests\test_foundation_correctness.py:73: in test_corrected_replay_exposes_actual_price_without_changing_order_action_price
+    options = ReplayOptions('szse-matching-episodes-v3', True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<string>:5: in __init__
+    ???
+因子\algobench\src\algobench\replay_options.py:20: in __post_init__
+    raise ValueError(f"unknown SZSE replay version: {self.version}")
+E   ValueError: unknown SZSE replay version: szse-matching-episodes-v3
+_ test_corrected_replay_rejects_unknown_references_instead_of_disabling_fixes _
+scripts\tests\test_foundation_correctness.py:86: in test_corrected_replay_rejects_unknown_references_instead_of_disabling_fixes
+    options = ReplayOptions('szse-matching-episodes-v3', True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<string>:5: in __init__
+    ???
+因子\algobench\src\algobench\replay_options.py:20: in __post_init__
+    raise ValueError(f"unknown SZSE replay version: {self.version}")
+E   ValueError: unknown SZSE replay version: szse-matching-episodes-v3
+___ test_corrected_replay_checks_hand_derived_market_remainder_and_own_best ___
+scripts\tests\test_foundation_correctness.py:99: in test_corrected_replay_checks_hand_derived_market_remainder_and_own_best
+    replay_options=ReplayOptions('szse-matching-episodes-v3', True), accelerated=False)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<string>:5: in __init__
+    ???
+因子\algobench\src\algobench\replay_options.py:20: in __post_init__
+    raise ValueError(f"unknown SZSE replay version: {self.version}")
+E   ValueError: unknown SZSE replay version: szse-matching-episodes-v3
+=========================== short test summary info ===========================
+FAILED scripts/tests/test_foundation_correctness.py::test_trade_concentration_counts_market_executions_and_deduplicates_legs
+FAILED scripts/tests/test_foundation_correctness.py::test_price_direction_uses_execution_changes_instead_of_buy_limit_changes
+FAILED scripts/tests/test_foundation_correctness.py::test_execution_contract_requires_execution_column
+FAILED scripts/tests/test_foundation_correctness.py::test_channel_closure_rejects_messages_at_or_after_factor_cutoff
+FAILED scripts/tests/test_foundation_correctness.py::test_corrected_replay_exposes_actual_price_without_changing_order_action_price
+FAILED scripts/tests/test_foundation_correctness.py::test_corrected_replay_rejects_unknown_references_instead_of_disabling_fixes
+FAILED scripts/tests/test_foundation_correctness.py::test_corrected_replay_checks_hand_derived_market_remainder_and_own_best
+7 failed in 3.30s
