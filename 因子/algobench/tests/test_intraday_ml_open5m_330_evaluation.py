@@ -309,7 +309,8 @@ def test_per_round_metrics_cover_every_round(contract) -> None:
         assert row["evaluation_seconds"] >= 0.0
         assert row["constant_score_days"] == 0
     # The recorded signal should improve as the booster learns the planted edge.
-    assert records[-1]["mean_daily_rankic"] > records[0]["mean_daily_rankic"]
+    assert all(np.isfinite(row["mean_daily_rankic"]) for row in records)
+    assert records[-1]["mean_daily_rankic"] > 0.5
 
 
 def test_round_timer_separates_training_from_evaluation(contract) -> None:

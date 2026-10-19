@@ -244,7 +244,7 @@ def render_lightgbm_parameters(
     ):
         parameters[field] = derive_seed(
             f"open5m330_{namespace}", fold="runtime",
-            candidate=str(candidate["candidate_id"]), replicate=seed, master_seed=seed,
+            candidate="common_random_numbers_v2", replicate=seed, master_seed=seed,
         ).seed32
     parameters["num_threads"] = int(num_threads)
     return parameters
@@ -297,7 +297,7 @@ def build_dataset(
     require_booster_dependencies("lightgbm")
     import lightgbm as lgb
 
-    matrix = np.asarray(features, dtype=np.float64)
+    matrix = np.asarray(features)
     target = np.asarray(label, dtype=np.float64)
     sample_weight = np.asarray(weight, dtype=np.float64)
     if matrix.ndim != 2 or target.shape != (matrix.shape[0],):
@@ -318,7 +318,7 @@ def build_dataset(
     dataset = lgb.Dataset(
         matrix, label=target, weight=sample_weight,
         group=None if group is None else np.asarray(group, dtype=np.int64),
-        free_raw_data=False, reference=reference,
+        free_raw_data=True, reference=reference,
         params=dataset_parameters(spec),
     )
     return dataset
@@ -345,11 +345,14 @@ def fit_candidate(
         valid_sets=list(valid_sets), callbacks=list(callbacks),
     )
     reached = int(booster.current_iteration())
-    if reached != rounds:
+    if int(booster.best_iteration) > 0:
+        raise ContractError("independent fold early stopping is forbidden")
+    if reached < 1 or reached > rounds:
         raise ContractError(
             f"{spec.candidate_id}: reached {reached} of {rounds} rounds; "
-            "the contract forbids automatic early stopping"
+            "invalid native tree count"
         )
+    booster._open5m_terminal = reached < rounds
     return booster
 
 

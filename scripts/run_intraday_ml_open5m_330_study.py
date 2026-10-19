@@ -1,13 +1,17 @@
 """Run the whole 330-factor study as one continuous state machine.
 
-    inputs -> development -> development_validation -> automatic_selection
-           -> monthly_test_refit_prediction -> test_evaluation
+    inputs -> development -> development_validation -> winner_selection
+           -> final_refit -> frozen_test_prediction -> test_evaluation
            -> review -> final_validation
 
-Each stage runs only after the previous one passed, and the run does not stop
-between Development and Test to wait for a human.  On resume, a stage is
-skipped only when its own validator already passed against the same four
-identities.
+Every candidate finishes Development.  Inside each of the 133 method
+configurations the best tree and round are chosen on the concatenated
+Development OOF Sharpe, every selected result is refit once on the full
+Development range, and the frozen models are scored across Test in a single
+pass.  Each stage runs only after the
+previous one passed, and the run does not stop between Development and Test to
+wait for a human.  On resume, a stage is skipped only when its own validator
+already passed against the same four identities.
 """
 
 from __future__ import annotations
@@ -32,8 +36,9 @@ STAGES = (
     "inputs",
     "development",
     "development_validation",
-    "automatic_selection",
-    "monthly_test_refit_prediction",
+    "strategy_selection",
+    "final_refit",
+    "frozen_test_prediction",
     "test_evaluation",
     "review",
     "final_validation",
@@ -54,12 +59,18 @@ def main(argv: list[str] | None = None) -> int:
     add_common_arguments(parser)
     parser.add_argument("--progress", type=Path, required=True)
     parser.add_argument("--limit-candidates", type=int, default=None)
-    parser.add_argument("--peak-task-gib", type=float, default=8.0)
+    parser.add_argument("--limit-results", type=int, default=None)
+    parser.add_argument("--limit-trees", type=int, default=None)
+    parser.add_argument("--group-id", action="append", default=None)
+    parser.add_argument("--strategy-result-id", action="append",
+                        default=None)
+    parser.add_argument("--peak-task-gib", type=float, default=28.0)
     args = parser.parse_args(argv)
 
     study = load_study(args)
     identities = study["identities"]
     development_output = args.output / "development"
+    final_refit_output = args.output / "final_refit"
     test_output = args.output / "test"
     state = {
         "schema_version": "open5m_330_study_progress_v1",
@@ -85,6 +96,15 @@ def main(argv: list[str] | None = None) -> int:
         ["--limit-candidates", str(args.limit_candidates)]
         if args.limit_candidates else []
     )
+    result_limit = (
+        ["--limit-results", str(args.limit_results)] if args.limit_results else []
+    )
+    for identifier in args.strategy_result_id or ():
+        result_limit += ["--strategy-result-id", identifier]
+    if args.limit_trees:
+        limit += ["--limit-trees", str(args.limit_trees)]
+    for identifier in args.group_id or ():
+        limit += ["--group-id", identifier]
     advance("inputs", "complete", input_hash=identities["input_hash"])
 
     code = _run(
@@ -111,10 +131,24 @@ def main(argv: list[str] | None = None) -> int:
         [sys.executable, str(SCRIPTS / "build_intraday_ml_open5m_330_review.py"),
          *common, "--output", str(args.output),
          "--development-output", str(development_output), "--stage", "selection",
-         *limit],
+         *result_limit],
         log=args.run_root / "selection.log",
     )
-    advance("automatic_selection", "complete" if code == 0 else "failed")
+    advance("strategy_selection", "complete" if code == 0 else "failed")
+    if code != 0:
+        return _finish(args, state, 1)
+    receipt = read_json(development_output / "development_selection.json")
+    state["strategy_result_count"] = receipt.get("strategy_result_count")
+    state["model_count"] = receipt.get("model_count")
+
+    code = _run(
+        [sys.executable,
+         str(SCRIPTS / "run_intraday_ml_open5m_330_final_refit.py"),
+         *common, "--output", str(final_refit_output),
+         "--development-output", str(development_output)],
+        log=args.run_root / "final_refit.log",
+    )
+    advance("final_refit", "complete" if code == 0 else "failed")
     if code != 0:
         return _finish(args, state, 1)
 
@@ -122,10 +156,10 @@ def main(argv: list[str] | None = None) -> int:
         [sys.executable, str(SCRIPTS / "run_intraday_ml_open5m_330_test.py"),
          *common, "--output", str(test_output),
          "--development-output", str(development_output),
-         "--peak-task-gib", str(args.peak_task_gib), *limit],
+         "--final-refit-output", str(final_refit_output)],
         log=args.run_root / "test.log",
     )
-    advance("monthly_test_refit_prediction", "complete" if code == 0 else "failed")
+    advance("frozen_test_prediction", "complete" if code == 0 else "failed")
     if code != 0:
         return _finish(args, state, 1)
     test_result = read_json(test_output / "test_result.json")
@@ -140,7 +174,9 @@ def main(argv: list[str] | None = None) -> int:
         [sys.executable, str(SCRIPTS / "build_intraday_ml_open5m_330_review.py"),
          *common, "--output", str(args.output),
          "--development-output", str(development_output),
-         "--test-output", str(test_output), "--stage", "review", *limit],
+         "--test-output", str(test_output),
+         "--final-refit-output", str(final_refit_output),
+         "--stage", "review", *result_limit],
         log=args.run_root / "review.log",
     )
     advance("review", "complete" if code == 0 else "failed")
@@ -151,7 +187,8 @@ def main(argv: list[str] | None = None) -> int:
         [sys.executable, str(SCRIPTS / "validate_intraday_ml_open5m_330_study.py"),
          *common, "--output", str(args.output),
          "--development-output", str(development_output),
-         "--test-output", str(test_output), *limit],
+         "--final-refit-output", str(final_refit_output),
+         "--test-output", str(test_output), *result_limit],
         log=args.run_root / "final_validation.log",
     )
     advance("final_validation", "complete" if code == 0 else "failed")

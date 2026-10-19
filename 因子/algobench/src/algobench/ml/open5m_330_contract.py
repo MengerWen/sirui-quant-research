@@ -19,6 +19,11 @@ import yaml
 from .contracts import ContractError, logical_hash
 
 
+SHARPE_METRICS = ("long_sharpe", "short_sharpe", "long_short_sharpe")
+REQUIRED_FROZEN_FIELDS = (
+    "objective", "history_policy", "tree_params", "seed", "backend_identity",
+    "selected_iteration", "preprocessing",
+)
 CONTRACT_SCHEMA_VERSION = "intraday_ml_open5m_330_lightgbm_v1"
 CONFIG_DIR = Path(__file__).resolve().parents[3] / "configs"
 DEFAULT_CONFIG_PATH = CONFIG_DIR / "intraday_ml_open5m_330_lightgbm_v1.yaml"
@@ -57,6 +62,12 @@ def _parse_date(value: Any, where: str) -> date:
 def _positive_int(value: Any, where: str) -> int:
     if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
         raise ContractError(f"{where} must be a positive integer: {value!r}")
+    return int(value)
+
+
+def _non_negative_int(value: Any, where: str) -> int:
+    if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+        raise ContractError(f"{where} must be a non-negative integer: {value!r}")
     return int(value)
 
 
@@ -562,6 +573,7 @@ class TreeGeneration:
     legacy_anchor_count: int
     legacy_anchor_values_preserved: bool
     naive_baseline: Mapping[str, Any]
+    regularization_probes: tuple[Mapping[str, Any], ...]
 
 
 @dataclass(frozen=True)
@@ -572,8 +584,15 @@ class RoundContract:
     per_round_metrics_recorded: bool
     per_round_full_predictions_persisted: bool
     refit_per_round_forbidden: bool
+    cohort_stopping: Mapping[str, Any]
 
     def __post_init__(self) -> None:
+        policy = self.cohort_stopping
+        _exact_keys(policy, ("enabled", "minimum_learning_time", "patience_learning_time", "checkpoint_learning_time", "min_sharpe_improvement"), "cohort_stopping")
+        _bool(policy["enabled"], "cohort stopping enabled")
+        for key in ("minimum_learning_time", "patience_learning_time", "checkpoint_learning_time"):
+            _require(math.isfinite(float(policy[key])) and float(policy[key]) > 0, f"invalid {key}")
+        _require(math.isfinite(float(policy["min_sharpe_improvement"])) and float(policy["min_sharpe_improvement"]) >= 0, "invalid Sharpe improvement")
         _require(
             self.automatic_early_stopping is False,
             "LightGBM automatic early stopping is forbidden",
@@ -704,15 +723,62 @@ class EvaluationContract:
 
 
 @dataclass(frozen=True)
+class StrategyResult:
+    """One selection lane: a portfolio, its Sharpe, and who competes in it."""
+
+    result_id: str
+    applies_to: tuple[str, ...]
+    portfolio_id: str
+    sharpe_metric: str
+    joint_targets: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        _require(bool(self.applies_to), f"{self.result_id} applies to no target")
+        _require(
+            self.sharpe_metric in SHARPE_METRICS,
+            f"{self.result_id} uses an unknown Sharpe metric: {self.sharpe_metric}",
+        )
+        if self.joint_targets:
+            _require(
+                set(self.joint_targets) == set(self.applies_to),
+                f"{self.result_id} must join exactly the targets it applies to",
+            )
+            _require(
+                len(self.joint_targets) == 2,
+                f"{self.result_id} joins {len(self.joint_targets)} targets; "
+                "a joint result is a pair",
+            )
+
+    @property
+    def is_joint(self) -> bool:
+        return bool(self.joint_targets)
+
+    def manifest(self) -> dict[str, Any]:
+        return {
+            "result_id": self.result_id,
+            "applies_to": list(self.applies_to),
+            "portfolio_id": self.portfolio_id,
+            "sharpe_metric": self.sharpe_metric,
+            "joint_targets": list(self.joint_targets),
+            "is_joint": self.is_joint,
+        }
+
+
+@dataclass(frozen=True)
 class SelectionContract:
     scope: str
+    method_configurations_preserved: int
     cross_candidate_elimination: bool
-    regression_primary_metric: str
-    long20_primary_metric: str
-    long10_primary_metric: str
-    short20_primary_metric: str
-    short10_primary_metric: str
+    selection_axis: tuple[str, ...]
+    primary_metric_family: str
+    sharpe_formula: str
+    sharpe_source: str
+    fold_sharpe_averaging_forbidden: bool
     metric_source: str
+    diagnostic_metrics: tuple[str, ...]
+    diagnostics_may_not_select: bool
+    pair_requires_identical: tuple[str, ...]
+    strategy_results: tuple[StrategyResult, ...]
     tie_tolerance: float
     tie_break_order: tuple[str, ...]
     outputs: tuple[str, ...]
@@ -721,55 +787,163 @@ class SelectionContract:
     def __post_init__(self) -> None:
         _require(
             self.cross_candidate_elimination is False,
-            "Development must not eliminate candidates",
+            "no candidate may be dropped before it has finished every fold",
         )
         _require(
             self.metric_source == "development_oof",
             "selection metrics come from the full Development OOF",
         )
+        _require(
+            self.scope == "per_method_strategy_result",
+            "selection happens inside a method configuration, not across all of them",
+        )
+        _require(
+            self.method_configurations_preserved == 133,
+            "all 133 method configurations survive selection",
+        )
+        _require(
+            self.primary_metric_family == "sharpe",
+            "the selection metric is a Sharpe ratio",
+        )
+        _require(
+            self.sharpe_source == "concatenated_development_oof_daily_returns"
+            and self.fold_sharpe_averaging_forbidden is True,
+            "Sharpe is taken once over the concatenated OOF day series, never "
+            "as an average of per-fold Sharpes",
+        )
+        _require(
+            self.sharpe_formula == "sqrt(252) * mean / std(ddof=1)",
+            "the frozen Sharpe formula is sqrt(252) * mean / std(ddof=1)",
+        )
+        _require(
+            set(self.selection_axis) == {"tree_candidate", "boost_round"},
+            "selection ranges over tree candidates and boosting rounds",
+        )
+        _require(
+            self.diagnostics_may_not_select is True,
+            "RankIC and NDCG are diagnostics and must not choose a model",
+        )
+        for name in self.diagnostic_metrics:
+            _require(
+                name not in SHARPE_METRICS,
+                f"{name} cannot be both a diagnostic and a selection metric",
+            )
+        _require(bool(self.strategy_results), "at least one strategy result is needed")
+        identifiers = [row.result_id for row in self.strategy_results]
+        _require(
+            len(set(identifiers)) == len(identifiers),
+            "strategy result ids must be unique",
+        )
+        _require(
+            "tree_id_asc" in self.tie_break_order,
+            "the tie-break must end deterministically on tree_id",
+        )
+        for field in ("tree_candidate", "history_policy", "boost_round", "seed",
+                      "backend_identity"):
+            _require(
+                field in self.pair_requires_identical,
+                f"a ranker pair must be pinned on {field}",
+            )
 
-    def primary_metric_for(self, target_id: str) -> str:
-        if target_id in REGRESSION_TARGET_IDS:
-            return self.regression_primary_metric
-        mapping = {
-            "LONG20": self.long20_primary_metric,
-            "LONG10": self.long10_primary_metric,
-            "SHORT20": self.short20_primary_metric,
-            "SHORT10": self.short10_primary_metric,
-        }
-        if target_id not in mapping:
-            raise ContractError(f"unknown target id: {target_id}")
-        return mapping[target_id]
+    def results_for(self, target_id: str) -> tuple[StrategyResult, ...]:
+        """Every selection lane this target competes in, in contract order."""
+
+        rows = tuple(
+            row for row in self.strategy_results if target_id in row.applies_to
+        )
+        if not rows:
+            raise ContractError(f"no strategy result covers target {target_id}")
+        return rows
+
+    def joint_results(self) -> tuple[StrategyResult, ...]:
+        return tuple(row for row in self.strategy_results if row.is_joint)
+
+
+@dataclass(frozen=True)
+class FinalRefitContract:
+    """The single training run that stands between Development and Test."""
+
+    scope: str
+    refit_count_rule: str
+    history_end: str
+    uses_full_development_history: bool
+    rolling_history_window_preserved: bool
+    boost_rounds: str
+    frozen_fields: tuple[str, ...]
+    preprocessing_is_per_day_cross_sectional: bool
+    outputs: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        _require(
+            self.scope == "every_selected_strategy_result"
+            and self.refit_count_rule == "one_per_selected_model",
+            "every selected strategy result is refit exactly once",
+        )
+        _require(
+            self.history_end == "development_end"
+            and self.uses_full_development_history is True,
+            "the final refit stops at the Development end date",
+        )
+        _require(
+            self.boost_rounds == "selected_iteration_of_each_strategy_result",
+            "each final refit uses the iteration its own result selected",
+        )
+        missing = [
+            name for name in REQUIRED_FROZEN_FIELDS
+            if name not in self.frozen_fields
+        ]
+        _require(not missing, f"the final refit must freeze {missing}")
 
 
 @dataclass(frozen=True)
 class TestContract:
     mode: str
-    refit_boundary: str
-    refit_uses_selected_iteration: bool
-    rolling_history_window_preserved: bool
-    first_refit_uses_full_development_history: bool
-    later_refits_include_elapsed_test_history: bool
+    models_entering_test_rule: str
+    retraining_forbidden: bool
+    test_refit_count: int
+    model_source: str
+    prediction_only: bool
+    single_pass_over_full_test_range: bool
+    test_informs_any_selection: bool
     is_final_model_selection_set: bool
     is_untouched_confirmatory_holdout: bool
+    holdout_caveat: str
     automatic_winner_declaration: bool
-    ranking_columns: tuple[str, ...]
     composite_score_forbidden: bool
 
     def __post_init__(self) -> None:
         _require(
-            self.mode == "monthly_expanding_refit",
-            "the frozen Test schedule is monthly expanding refit",
+            self.mode == "frozen_model_prediction",
+            "Test scores frozen models and predicts; it does not train",
+        )
+        _require(
+            self.models_entering_test_rule
+            == "every_selected_strategy_result_model",
+            "Test scores exactly the models Development selected",
+        )
+        _require(
+            self.retraining_forbidden is True and self.test_refit_count == 0
+            and self.prediction_only is True,
+            "no retraining of any kind is permitted inside Test",
+        )
+        _require(
+            self.model_source == "development_final_refit",
+            "the Test model comes from the Development final refit",
+        )
+        _require(
+            self.test_informs_any_selection is False
+            and self.is_final_model_selection_set is False,
+            "Test must not feed back into any selection",
         )
         _require(
             self.is_untouched_confirmatory_holdout is False
-            and self.is_final_model_selection_set is True,
-            "Test is this study's final selection set, not a clean holdout",
+            and bool(self.holdout_caveat.strip()),
+            "Test is a one-shot evaluation and must carry its own caveat",
         )
         _require(
             self.automatic_winner_declaration is False
             and self.composite_score_forbidden is True,
-            "the study must not declare an overall champion",
+            "Test must not rank or score competing configurations",
         )
 
 
@@ -860,6 +1034,7 @@ class Open5m330Contract:
     backend_identity: BackendIdentity
     evaluation: EvaluationContract
     selection: SelectionContract
+    final_refit: FinalRefitContract
     test: TestContract
     execution: ExecutionContract
     storage: StorageContract
@@ -893,8 +1068,8 @@ _ROOT_SECTIONS = (
     "schema_version", "study_id", "study_title", "dates", "features", "label",
     "label_source", "preprocessing", "methods", "tree_axes", "tree_constraints",
     "tree_generation",
-    "rounds", "backend_identity", "evaluation", "selection", "test", "execution",
-    "storage", "unapproved_defaults",
+    "rounds", "backend_identity", "evaluation", "selection", "final_refit", "test",
+    "execution", "storage", "unapproved_defaults",
 )
 
 
@@ -930,6 +1105,7 @@ def load_open5m_330_contract(path: str | Path) -> Open5m330Contract:
     backend_identity = _load_backend(payload["backend_identity"])
     evaluation = _load_evaluation(payload["evaluation"])
     selection = _load_selection(payload["selection"])
+    final_refit = _load_final_refit(payload["final_refit"])
     test = _load_test(payload["test"])
     execution = _load_execution(payload["execution"])
     storage = _load_storage(payload["storage"])
@@ -944,7 +1120,8 @@ def load_open5m_330_contract(path: str | Path) -> Open5m330Contract:
         methods=methods, tree_axes=tree_axes, tree_constraints=tree_constraints,
         tree_generation=tree_generation, rounds=rounds,
         backend_identity=backend_identity, evaluation=evaluation,
-        selection=selection, test=test, execution=execution, storage=storage,
+        selection=selection, final_refit=final_refit, test=test,
+        execution=execution, storage=storage,
         unapproved_defaults=unapproved, raw_payload=_normalize(payload),
     )
 
@@ -1330,6 +1507,7 @@ def _load_tree_generation(payload: Any, axes: TreeAxes) -> TreeGeneration:
             payload["legacy_anchor_values_preserved"], "legacy_anchor_values_preserved"
         ),
         naive_baseline=baseline,
+        regularization_probes=tuple(dict(row) for row in payload["regularization_probes"]),
     )
 
 
@@ -1346,6 +1524,7 @@ def _load_rounds(payload: Any, axes: TreeAxes) -> RoundContract:
             f"axis learning_rate={rate} has no tabled round ceiling",
         )
     return RoundContract(
+        cohort_stopping=dict(payload["cohort_stopping"]),
         automatic_early_stopping=_bool(
             payload["automatic_early_stopping"], "automatic_early_stopping"
         ),
@@ -1468,27 +1647,51 @@ def _load_evaluation(payload: Any) -> EvaluationContract:
 def _load_selection(payload: Any) -> SelectionContract:
     _require(isinstance(payload, Mapping), "selection must be a mapping")
     _exact_keys(payload, tuple(SelectionContract.__dataclass_fields__), "selection")
+    results = []
+    for row in payload["strategy_results"]:
+        _exact_keys(
+            row,
+            ("result_id", "applies_to", "portfolio_id", "sharpe_metric",
+             "joint_targets"),
+            "strategy_results[]",
+        )
+        results.append(StrategyResult(
+            result_id=_str(row["result_id"], "result_id"),
+            applies_to=_str_tuple(row["applies_to"], "applies_to"),
+            portfolio_id=_str(row["portfolio_id"], "portfolio_id"),
+            sharpe_metric=_str(row["sharpe_metric"], "sharpe_metric"),
+            joint_targets=_str_tuple(row["joint_targets"] or [], "joint_targets"),
+        ))
     return SelectionContract(
         scope=_str(payload["scope"], "selection.scope"),
+        method_configurations_preserved=_positive_int(
+            payload["method_configurations_preserved"],
+            "method_configurations_preserved",
+        ),
         cross_candidate_elimination=_bool(
             payload["cross_candidate_elimination"], "cross_candidate_elimination"
         ),
-        regression_primary_metric=_str(
-            payload["regression_primary_metric"], "regression_primary_metric"
+        selection_axis=_str_tuple(payload["selection_axis"], "selection_axis"),
+        primary_metric_family=_str(
+            payload["primary_metric_family"], "primary_metric_family"
         ),
-        long20_primary_metric=_str(
-            payload["long20_primary_metric"], "long20_primary_metric"
-        ),
-        long10_primary_metric=_str(
-            payload["long10_primary_metric"], "long10_primary_metric"
-        ),
-        short20_primary_metric=_str(
-            payload["short20_primary_metric"], "short20_primary_metric"
-        ),
-        short10_primary_metric=_str(
-            payload["short10_primary_metric"], "short10_primary_metric"
+        sharpe_formula=_str(payload["sharpe_formula"], "selection.sharpe_formula"),
+        sharpe_source=_str(payload["sharpe_source"], "sharpe_source"),
+        fold_sharpe_averaging_forbidden=_bool(
+            payload["fold_sharpe_averaging_forbidden"],
+            "fold_sharpe_averaging_forbidden",
         ),
         metric_source=_str(payload["metric_source"], "metric_source"),
+        diagnostic_metrics=_str_tuple(
+            payload["diagnostic_metrics"], "diagnostic_metrics"
+        ),
+        diagnostics_may_not_select=_bool(
+            payload["diagnostics_may_not_select"], "diagnostics_may_not_select"
+        ),
+        pair_requires_identical=_str_tuple(
+            payload["pair_requires_identical"], "pair_requires_identical"
+        ),
+        strategy_results=tuple(results),
         tie_tolerance=_float(payload["tie_tolerance"], "tie_tolerance"),
         tie_break_order=_str_tuple(payload["tie_break_order"], "tie_break_order"),
         outputs=_str_tuple(payload["outputs"], "selection.outputs"),
@@ -1498,25 +1701,57 @@ def _load_selection(payload: Any) -> SelectionContract:
     )
 
 
+def _load_final_refit(payload: Any) -> FinalRefitContract:
+    _require(isinstance(payload, Mapping), "final_refit must be a mapping")
+    _exact_keys(
+        payload, tuple(FinalRefitContract.__dataclass_fields__), "final_refit",
+    )
+    return FinalRefitContract(
+        scope=_str(payload["scope"], "final_refit.scope"),
+        refit_count_rule=_str(
+            payload["refit_count_rule"], "final_refit.refit_count_rule"
+        ),
+        history_end=_str(payload["history_end"], "final_refit.history_end"),
+        uses_full_development_history=_bool(
+            payload["uses_full_development_history"],
+            "uses_full_development_history",
+        ),
+        rolling_history_window_preserved=_bool(
+            payload["rolling_history_window_preserved"],
+            "final_refit.rolling_history_window_preserved",
+        ),
+        boost_rounds=_str(payload["boost_rounds"], "final_refit.boost_rounds"),
+        frozen_fields=_str_tuple(payload["frozen_fields"], "frozen_fields"),
+        preprocessing_is_per_day_cross_sectional=_bool(
+            payload["preprocessing_is_per_day_cross_sectional"],
+            "preprocessing_is_per_day_cross_sectional",
+        ),
+        outputs=_str_tuple(payload["outputs"], "final_refit.outputs"),
+    )
+
+
 def _load_test(payload: Any) -> TestContract:
     _require(isinstance(payload, Mapping), "test must be a mapping")
     _exact_keys(payload, tuple(TestContract.__dataclass_fields__), "test")
     return TestContract(
         mode=_str(payload["mode"], "test.mode"),
-        refit_boundary=_str(payload["refit_boundary"], "refit_boundary"),
-        refit_uses_selected_iteration=_bool(
-            payload["refit_uses_selected_iteration"], "refit_uses_selected_iteration"
+        models_entering_test_rule=_str(
+            payload["models_entering_test_rule"], "models_entering_test_rule"
         ),
-        rolling_history_window_preserved=_bool(
-            payload["rolling_history_window_preserved"], "rolling_history_window_preserved"
+        retraining_forbidden=_bool(
+            payload["retraining_forbidden"], "retraining_forbidden"
         ),
-        first_refit_uses_full_development_history=_bool(
-            payload["first_refit_uses_full_development_history"],
-            "first_refit_uses_full_development_history",
+        test_refit_count=_non_negative_int(
+            payload["test_refit_count"], "test_refit_count"
         ),
-        later_refits_include_elapsed_test_history=_bool(
-            payload["later_refits_include_elapsed_test_history"],
-            "later_refits_include_elapsed_test_history",
+        model_source=_str(payload["model_source"], "test.model_source"),
+        prediction_only=_bool(payload["prediction_only"], "prediction_only"),
+        single_pass_over_full_test_range=_bool(
+            payload["single_pass_over_full_test_range"],
+            "single_pass_over_full_test_range",
+        ),
+        test_informs_any_selection=_bool(
+            payload["test_informs_any_selection"], "test_informs_any_selection"
         ),
         is_final_model_selection_set=_bool(
             payload["is_final_model_selection_set"], "is_final_model_selection_set"
@@ -1525,10 +1760,10 @@ def _load_test(payload: Any) -> TestContract:
             payload["is_untouched_confirmatory_holdout"],
             "is_untouched_confirmatory_holdout",
         ),
+        holdout_caveat=_str(payload["holdout_caveat"], "holdout_caveat"),
         automatic_winner_declaration=_bool(
             payload["automatic_winner_declaration"], "automatic_winner_declaration"
         ),
-        ranking_columns=_str_tuple(payload["ranking_columns"], "ranking_columns"),
         composite_score_forbidden=_bool(
             payload["composite_score_forbidden"], "composite_score_forbidden"
         ),
@@ -1588,7 +1823,7 @@ def _load_storage(payload: Any) -> StorageContract:
 
 
 def _load_unapproved(payload: Any) -> tuple[UnapprovedDefault, ...]:
-    _require(isinstance(payload, (list, tuple)) and payload, "unapproved_defaults must be a nonempty list")
+    _require(isinstance(payload, (list, tuple)), "unapproved_defaults must be a list")
     rows = []
     for row in payload:
         _exact_keys(row, ("key", "value", "status", "source"), "unapproved_defaults[]")
@@ -1626,18 +1861,26 @@ class ExpandingFold:
 
 
 @dataclass(frozen=True)
-class TestMonth:
-    month_id: str
-    refit_cutoff: date
+class FrozenTestWindow:
+    """The whole Test range, scored once by one model that never retrains."""
+
     prediction_dates: tuple[date, ...]
+    model_history_end: date
+
+    def __post_init__(self) -> None:
+        _require(
+            self.prediction_dates[0] > self.model_history_end,
+            "every Test date must fall after the frozen model's history",
+        )
 
     def manifest(self) -> dict[str, Any]:
         return {
-            "month_id": self.month_id,
-            "refit_cutoff": self.refit_cutoff.isoformat(),
+            "window_id": "test_full_range",
+            "model_history_end": self.model_history_end.isoformat(),
             "prediction_start": self.prediction_dates[0].isoformat(),
             "prediction_end": self.prediction_dates[-1].isoformat(),
             "n_prediction_dates": len(self.prediction_dates),
+            "refit_count": 0,
         }
 
 
@@ -1680,19 +1923,29 @@ def monthly_expanding_folds(
     return tuple(folds)
 
 
-def monthly_test_refit_schedule(test_dates: Sequence[date]) -> tuple[TestMonth, ...]:
-    """One monthly expanding refit boundary per natural Test month."""
+def frozen_test_window(
+    test_dates: Sequence[date], *, development_end: date,
+) -> FrozenTestWindow:
+    """The single Test pass: no month boundaries, because nothing is refit."""
 
     days = canonical_trading_days(test_dates)
-    months: list[TestMonth] = []
-    for month_id in _ordered_months(days):
-        prediction = tuple(day for day in days if _month_id(day) == month_id)
-        year, month = (int(part) for part in month_id.split("-"))
-        cutoff = date(year, month, 1) - _ONE_DAY
-        months.append(TestMonth(
-            month_id=month_id, refit_cutoff=cutoff, prediction_dates=prediction,
-        ))
-    return tuple(months)
+    return FrozenTestWindow(prediction_dates=days, model_history_end=development_end)
+
+
+def final_refit_history(
+    development_dates: Sequence[date], *, development_end: date,
+) -> tuple[date, ...]:
+    """Development-only history available to each selected model's final refit."""
+
+    days = canonical_trading_days(development_dates)
+    history = tuple(day for day in days if day <= development_end)
+    if not history:
+        raise ContractError("the final refit has no Development history")
+    if history[-1] != days[-1]:
+        raise ContractError(
+            "the final refit must consume the Development range to its end"
+        )
+    return history
 
 
 _ONE_DAY = __import__("datetime").timedelta(days=1)

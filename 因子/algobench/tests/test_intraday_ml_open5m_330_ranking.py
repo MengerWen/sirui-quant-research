@@ -301,15 +301,15 @@ def test_early_stopping_cannot_be_configured_under_this_contract(
         )
 
 
-def test_fit_fails_when_the_round_ceiling_is_not_reached(contract, manifest) -> None:
-    """A candidate that cannot grow to its ceiling is a failure, not a result."""
+def test_native_split_exhaustion_returns_the_terminal_model(contract, manifest) -> None:
+    """Native split exhaustion is distinct from validation-based fold stopping."""
 
     candidate = _candidate(manifest, target_id="R1", min_data_in_leaf=3000)
     spec = build_training_spec(contract, candidate, num_threads=1)
     row_dates, x, raw_return = _panel(days=3, per_day=40, features=5)
     dataset = build_dataset(spec, x, raw_return, np.ones(len(raw_return)))
-    with pytest.raises(ContractError, match="early stopping"):
-        fit_candidate(spec, dataset, num_boost_round=20)
+    booster = fit_candidate(spec, dataset, num_boost_round=20)
+    assert 1 <= booster.current_iteration() < 20
 
 
 def test_dataset_parameters_expose_max_bin_as_identity(contract, manifest) -> None:

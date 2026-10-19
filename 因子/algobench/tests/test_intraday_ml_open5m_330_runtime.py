@@ -31,7 +31,8 @@ from algobench.ml.open5m_330_runtime import (
     filesystem_snapshot,
     mechanical_projection,
     resource_snapshot,
-    monthly_test_task_identities,
+    final_refit_task_identities,
+    frozen_test_task_identities,
 )
 
 
@@ -76,7 +77,7 @@ def test_task_identity_excludes_runtime_fields() -> None:
     payload = identity.payload()
     assert set(payload) == {
         "stage", "candidate_id", "fold_id", "seed", "backend_identity",
-        "contract_hash", "input_hash", "candidate_hash",
+        "contract_hash", "input_hash", "candidate_hash", "selection_hash",
     }
     assert "num_threads" not in payload and "worker" not in json.dumps(payload)
     assert len(identity.key()) == 64
@@ -273,31 +274,51 @@ def test_development_and_test_cover_every_candidate(contract, manifest) -> None:
     development = development_task_identities(
         contract, manifest, folds, input_hash="i" * 64, backend_identity="b" * 64,
     )
-    expected = manifest["counts"]["formal_candidate_count"]
-    assert len(development) == expected * 15 == manifest["counts"]["fold_fit_count"]
+    # Tasks are method groups crossed with trees, not raw candidates.
+    groups = manifest["counts"]["method_group_count"]
+    trees = manifest["counts"]["tree_candidate_count"]
+    assert len(development) == groups * trees * 15
+    assert len(development) == manifest["counts"]["development_task_count"]
     assert len({item.key() for item in development}) == len(development)
-    assert len({item.candidate_id for item in development}) == expected
+    assert len({item.candidate_id for item in development}) == groups * trees
 
-    months = [
-        "2025-10", "2025-11", "2025-12", "2026-01", "2026-02",
-        "2026-03", "2026-04", "2026-05", "2026-06",
+    selection = [
+        {"strategy_result_id": row["strategy_result_id"],
+         "tree_id": manifest["tree_candidates"][0]["tree_id"],
+         "method_id": "+".join(row["method_ids"]), "selected_iteration": 100}
+        for row in manifest["strategy_results"]
     ]
-    tests = monthly_test_task_identities(
-        contract, manifest, months, input_hash="i" * 64, backend_identity="b" * 64,
+    refits = final_refit_task_identities(
+        contract, manifest, selection,
+        input_hash="i" * 64, backend_identity="b" * 64,
     )
-    assert len(tests) == expected * 9 == manifest["counts"]["test_refit_count"]
-    assert {item.stage for item in tests} == {"test"}
+    # One training run per selected model, pairs counted twice.
+    assert len(refits) == manifest["counts"]["final_refit_count"] == 238
+    assert {item.stage for item in refits} == {"final_refit"}
+    assert len({item.key() for item in refits}) == len(refits)
+
+    scored = frozen_test_task_identities(
+        contract, manifest, selection,
+        input_hash="i" * 64, backend_identity="b" * 64,
+    )
+    # One Test task per strategy result, and a joint result scores both legs.
+    assert len(scored) == manifest["counts"]["test_prediction_task_count"] == 231
+    assert {item.stage for item in scored} == {"test"}
+    assert {item.fold_id for item in scored} == {"test_full_range"}
 
     with pytest.raises(ContractError):
         development_task_identities(
             contract, manifest, folds[:14], input_hash="i" * 64,
             backend_identity="b" * 64,
         )
-    with pytest.raises(ContractError):
-        monthly_test_task_identities(
-            contract, manifest, months[:8], input_hash="i" * 64,
-            backend_identity="b" * 64,
-        )
+    for builder in (final_refit_task_identities, frozen_test_task_identities):
+        with pytest.raises(ContractError):
+            builder(
+                contract, manifest,
+                [{"strategy_result_id": "not-a-real-result",
+                  "tree_id": "t", "method_id": "m"}],
+                input_hash="i" * 64, backend_identity="b" * 64,
+            )
 
 
 # --------------------------------------------------------------------------
@@ -354,14 +375,14 @@ def test_admission_throttles_down_instead_of_breaching_the_guard() -> None:
         peak_task_bytes=10 * GIB, cache_budget_bytes=10 * GIB,
         max_concurrent_tasks=8,
     )
-    assert controller.safe_slots(hot_root_bytes=0) == 8
+    assert controller.safe_slots(hot_root_bytes=0) == 7
     # A hot cache that overruns its budget eats into the admission budget.
-    assert controller.safe_slots(hot_root_bytes=40 * GIB) == 5
+    assert controller.safe_slots(hot_root_bytes=40 * GIB) == 3
     assert controller.safe_slots(hot_root_bytes=90 * GIB) == 0
     admitted = 0
     while controller.admit(hot_root_bytes=40 * GIB):
         admitted += 1
-    assert admitted == 5
+    assert admitted == 3
     assert controller.throttle_events
     controller.release()
     assert controller.admit(hot_root_bytes=40 * GIB) is True

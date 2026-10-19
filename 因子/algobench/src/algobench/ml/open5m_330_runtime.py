@@ -20,6 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import json
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -70,6 +71,7 @@ class TaskIdentity:
     contract_hash: str
     input_hash: str
     candidate_hash: str
+    selection_hash: str = ""
 
     def __post_init__(self) -> None:
         for name in (
@@ -91,6 +93,7 @@ class TaskIdentity:
             "contract_hash": self.contract_hash,
             "input_hash": self.input_hash,
             "candidate_hash": self.candidate_hash,
+            "selection_hash": self.selection_hash,
         }
 
     def key(self) -> str:
@@ -101,10 +104,19 @@ class TaskIdentity:
 
 
 def backend_identity_string(contract: Open5m330Contract, lightgbm_version: str) -> str:
+    scripts = Path(__file__).resolve().parents[5] / "scripts"
     return logical_hash({
         **contract.backend_identity.as_parameters(),
         "lightgbm_version": lightgbm_version,
+        "implementation": {p.name: file_sha256(p) for p in sorted(
+            Path(__file__).parent.glob("open5m_330_*.py"))},
+        "entry_points": {p.name: file_sha256(p) for p in sorted(scripts.glob("*open5m_330*.py"))},
     })
+
+
+def file_sha256(path: str | Path) -> str:
+    with Path(path).open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def _now() -> str:
@@ -169,15 +181,21 @@ class TaskStore:
                 f"{identity.candidate_id}/{identity.fold_id}: receipt is missing "
                 f"{missing}; a partial directory is not a complete task"
             )
-        for name in ("model_path", "metrics_path"):
+        if payload["validator"].get("passed") is not True:
+            raise ContractError("a failed validator cannot complete a task")
+        payload["artifact_sha256"] = {}
+        for name in ("model_path", "metrics_path", "short_model_path", "freeze_path", "summary_path", "predictions_path", "prediction_receipt_path"):
+            if name not in payload:
+                continue
             target = Path(payload[name])
             if not target.is_absolute():
                 target = directory / target
-            if not target.exists():
+            if not target.is_file():
                 raise ContractError(
                     f"{identity.candidate_id}/{identity.fold_id}: {name} does not "
                     f"exist: {target}"
                 )
+            payload["artifact_sha256"][name] = file_sha256(target)
         _atomic_write_json(directory / RECEIPT_NAME, payload)
         (directory / RUNNING_NAME).unlink(missing_ok=True)
         return directory
@@ -212,11 +230,15 @@ class TaskStore:
         for key, value in identity.payload().items():
             if receipt.get(key) != value:
                 return False
-        for name in ("model_path", "metrics_path"):
+        if receipt["validator"].get("passed") is not True:
+            return False
+        for name in ("model_path", "metrics_path", "short_model_path", "freeze_path", "summary_path", "predictions_path", "prediction_receipt_path"):
+            if name not in receipt:
+                continue
             target = Path(receipt[name])
             if not target.is_absolute():
                 target = directory / target
-            if not target.exists():
+            if not target.is_file() or receipt.get("artifact_sha256", {}).get(name) != file_sha256(target):
                 return False
         return True
 
@@ -233,7 +255,11 @@ class TaskStore:
 
         directory = identity.directory(self.root)
         if (directory / RECEIPT_NAME).is_file():
-            raise ContractError("a complete task must not be discarded")
+            if self.reusable(identity):
+                raise ContractError("a complete task must not be discarded")
+            archive = directory.with_name(directory.name + ".invalid-" + str(time.time_ns()))
+            directory.rename(archive)
+            return
         (directory / RUNNING_NAME).unlink(missing_ok=True)
 
     # -- reporting ------------------------------------------------------
@@ -242,6 +268,8 @@ class TaskStore:
         failures: list[dict[str, Any]] = []
         for identity in identities:
             state = self.state(identity)
+            if state == STATE_COMPLETE and not self.reusable(identity):
+                state = STATE_PENDING
             counts[state] += 1
             if state == STATE_FAILED:
                 failures.append(json.loads(
@@ -269,6 +297,8 @@ class TaskStore:
         for candidate in self.root.rglob("*"):
             if not candidate.is_dir():
                 continue
+            if any(".invalid-" in part or ".partial-" in part for part in candidate.parts):
+                continue
             if any(
                 (candidate / name).is_file()
                 for name in (RECEIPT_NAME, RUNNING_NAME, FAILURE_NAME)
@@ -285,7 +315,12 @@ def development_task_identities(
     input_hash: str,
     backend_identity: str,
 ) -> tuple[TaskIdentity, ...]:
-    """One task per formal candidate and fold; no candidate is left out."""
+    """One task per method group, tree and fold.
+
+    A group is one method, or the Long-10/Short-10 pair that has to be scored
+    together.  Grouping changes how boosters are batched into tasks, not how
+    many are trained: a pair task trains two.
+    """
 
     if len(fold_ids) != contract.dates.development_fold_count:
         raise ContractError(
@@ -296,46 +331,92 @@ def development_task_identities(
     contract_hash = manifest["contract_hash"]
     return tuple(
         TaskIdentity(
-            stage="development", candidate_id=row["candidate_id"], fold_id=fold_id,
+            stage="development",
+            candidate_id=f"{tree['tree_id']}__{group['group_id']}",
+            fold_id=fold_id,
             seed=contract.execution.seed, backend_identity=backend_identity,
             contract_hash=contract_hash, input_hash=input_hash,
             candidate_hash=candidate_hash,
         )
-        for row in manifest["formal_candidates"]
+        for group in manifest["method_groups"]
+        for tree in manifest["tree_candidates"]
         for fold_id in fold_ids
     )
 
 
-def monthly_test_task_identities(
+def final_refit_task_identities(
     contract: Open5m330Contract,
     manifest: Mapping[str, Any],
-    month_ids: Sequence[str],
+    selection: Sequence[Mapping[str, Any]],
     *,
     input_hash: str,
     backend_identity: str,
 ) -> tuple[TaskIdentity, ...]:
-    """One monthly expanding refit per formal candidate and Test month."""
+    """One training run per selected model, and none for anything else."""
 
-    if len(month_ids) != contract.dates.test_month_count:
-        raise ContractError(
-            f"expected {contract.dates.test_month_count} Test months, "
-            f"received {len(month_ids)}"
-        )
-    return tuple(
-        TaskIdentity(
-            stage="test", candidate_id=row["candidate_id"], fold_id=month_id,
+    if contract.final_refit.scope != "every_selected_strategy_result":
+        raise ContractError("the contract no longer refits every selected result")
+    known = {row["strategy_result_id"] for row in manifest["strategy_results"]}
+    identities: list[TaskIdentity] = []
+    for row in selection:
+        identifier = row["strategy_result_id"]
+        if identifier not in known:
+            raise ContractError(
+                f"{identifier} is not in the strategy result manifest"
+            )
+        for method_id in str(row["method_id"]).split("+"):
+            identities.append(TaskIdentity(
+                stage="final_refit",
+                candidate_id=f"{row['tree_id']}__{method_id}",
+                fold_id=identifier,
+                seed=contract.execution.seed, backend_identity=backend_identity,
+                contract_hash=manifest["contract_hash"], input_hash=input_hash,
+                candidate_hash=manifest["manifest_sha256"],
+                selection_hash=selection_identity(row),
+            ))
+    if len({item.key() for item in identities}) != len(identities):
+        raise ContractError("two final refits collided on one identity")
+    return tuple(identities)
+
+
+def frozen_test_task_identities(
+    contract: Open5m330Contract,
+    manifest: Mapping[str, Any],
+    selection: Sequence[Mapping[str, Any]],
+    *,
+    input_hash: str,
+    backend_identity: str,
+) -> tuple[TaskIdentity, ...]:
+    """One Test task per strategy result; a joint result scores both legs."""
+
+    if contract.test.test_refit_count != 0:
+        raise ContractError("the Test stage must not carry a refit budget")
+    known = {row["strategy_result_id"] for row in manifest["strategy_results"]}
+    identities: list[TaskIdentity] = []
+    for row in selection:
+        identifier = row["strategy_result_id"]
+        if identifier not in known:
+            raise ContractError(
+                f"{identifier} is not in the strategy result manifest"
+            )
+        identities.append(TaskIdentity(
+            stage="test", candidate_id=identifier, fold_id="test_full_range",
             seed=contract.execution.seed, backend_identity=backend_identity,
             contract_hash=manifest["contract_hash"], input_hash=input_hash,
             candidate_hash=manifest["manifest_sha256"],
-        )
-        for row in manifest["formal_candidates"]
-        for month_id in month_ids
-    )
+            selection_hash=selection_identity(row),
+        ))
+    return tuple(identities)
 
 
 # --------------------------------------------------------------------------
 # Resource snapshot and admission
 # --------------------------------------------------------------------------
+
+def selection_identity(row: Mapping[str, Any]) -> str:
+    return logical_hash({key: row[key] for key in (
+        "strategy_result_id", "tree_id", "method_id", "selected_iteration",
+    )})
 
 def _read_first_line(path: Path) -> str | None:
     try:
@@ -582,9 +663,7 @@ class AdmissionController:
             raise ContractError("the guard must exceed the parent reserve")
 
     def safe_slots(self, *, hot_root_bytes: int) -> int:
-        budget = self.guard_bytes - self.reserve_bytes - max(
-            0, hot_root_bytes - self.cache_budget_bytes
-        )
+        budget = self.guard_bytes - self.reserve_bytes - hot_root_bytes - self.cache_budget_bytes
         if budget <= 0:
             return 0
         return max(0, min(self.max_concurrent_tasks, budget // self.peak_task_bytes))
@@ -642,8 +721,7 @@ def mechanical_projection(
 #
 # Assembling a training block is where the method row, the history policy and
 # the eligibility filter meet.  Keeping it in one place means the Development
-# fold and the monthly Test refit cannot drift apart: the Test runner calls the
-# same assembler with a later cutoff and the selected iteration.
+# fold and final Development refit use the same history and eligibility rules.
 # --------------------------------------------------------------------------
 
 import numpy as np
@@ -661,6 +739,7 @@ from .open5m_330_data import (
 )
 from .open5m_330_evaluation import (
     daily_rankic,
+    evaluate_round_pair,
     evaluate_rounds,
     proportional_ndcg,
 )
@@ -711,16 +790,24 @@ def load_day_block(
     if not label_path.is_file():
         raise ContractError(f"{trade_date}: labels have not been built")
     labels = pd.read_parquet(label_path)
+    matrix, _ = standardize_day_features(contract, panel, list(feature_columns))
     merged = panel.merge(
-        labels, on="stock_code", how="inner", validate="one_to_one",
+        labels, on="stock_code", how="left", validate="one_to_one", indicator=True,
     )
+    if not merged["_merge"].eq("both").all():
+        raise ContractError(f"{trade_date}: labels do not cover the full factor universe")
+    minimum = contract.label.minimum_valid_labels(len(panel))
+    if int(merged["label_valid"].sum()) < minimum:
+        raise ContractError(f"{trade_date}: valid labels below daily floor {minimum}")
     if merged.empty:
         raise ContractError(f"{trade_date}: panel and labels do not intersect")
     eligible = selection_set(merged)
+    matrix = matrix[np.asarray(eligible, dtype=bool)]
     merged = merged.loc[eligible].reset_index(drop=True)
     if merged.empty:
         raise ContractError(f"{trade_date}: the 09:35 candidate set is empty")
-    matrix, _ = standardize_day_features(contract, merged, list(feature_columns))
+    if not np.isfinite(merged.loc[merged["label_valid"], "raw_return"]).all():
+        raise ContractError(f"{trade_date}: a valid label has no finite return")
     return DayBlock(
         trade_date=trade_date,
         features=matrix,
@@ -763,6 +850,7 @@ def assemble_training_block(
     targets: list[Any] = []
     row_dates: list[Any] = []
     group_sizes: list[int] = []
+    daily_counts: list[int] = []
     for block in blocks:
         if block.trade_date not in admitted_dates:
             continue
@@ -770,6 +858,7 @@ def assemble_training_block(
         count = int(rows.sum())
         if count == 0:
             continue
+        daily_counts.append(count)
         features.append(block.features[rows])
         if method["family"] == "ranking":
             targets.append(relevance_levels(
@@ -812,9 +901,7 @@ def assemble_training_block(
             if method["family"] == "ranking" else None
         ),
         "row_dates": row_dates,
-        "max_daily_cross_section": max(group_sizes) if group_sizes else max(
-            row_dates.count(day) for day in set(row_dates)
-        ),
+        "max_daily_cross_section": max(daily_counts),
     }
 
 
@@ -878,23 +965,23 @@ def run_development_fold(
     validation_blocks: Sequence[DayBlock],
     num_threads: int,
 ) -> dict[str, Any]:
-    """One Development fold: fit to the round ceiling, record every round."""
+    """Train one candidate on a fold and score every round it produced."""
 
     training = assemble_training_block(contract, candidate, train_blocks)
     booster, spec, timing = run_fit(
         contract, candidate, training, num_threads=num_threads,
     )
     validation = assemble_validation_block(contract, validation_blocks)
-    started = time.perf_counter()
+    evaluation_started = time.perf_counter()
     rounds = evaluate_rounds(
         contract, booster, candidate=candidate,
         features=validation["features"], raw_return=validation["raw_return"],
         group_sizes=validation["group_sizes"],
         tradable_long=validation["tradable_long"],
         tradable_short=validation["tradable_short"],
-        rounds=int(spec.num_boost_round), num_threads=num_threads,
+        rounds=spec.num_boost_round, num_threads=num_threads,
     )
-    timing["evaluation_seconds"] = time.perf_counter() - started
+    timing["evaluation_seconds"] = time.perf_counter() - evaluation_started
     return {
         "booster": booster,
         "spec": spec,
@@ -904,29 +991,126 @@ def run_development_fold(
     }
 
 
-def run_test_month_refit(
+def run_development_fold_pair(
+    contract: Open5m330Contract,
+    long_candidate: Mapping[str, Any],
+    short_candidate: Mapping[str, Any],
+    *,
+    train_blocks: Sequence[DayBlock],
+    validation_blocks: Sequence[DayBlock],
+    num_threads: int,
+) -> dict[str, Any]:
+    """Train a Long-10/Short-10 pair together and score the spread they trade.
+
+    Both boosters have to exist at the same round for the paired portfolio to
+    be formed at all, which is why the pair is one task.  Each model still
+    gets its own per-round diagnostics.
+    """
+
+    long_result = run_development_fold(
+        contract, long_candidate, train_blocks=train_blocks,
+        validation_blocks=validation_blocks, num_threads=num_threads,
+    )
+    short_result = run_development_fold(
+        contract, short_candidate, train_blocks=train_blocks,
+        validation_blocks=validation_blocks, num_threads=num_threads,
+    )
+    if long_result["spec"].num_boost_round != short_result["spec"].num_boost_round:
+        raise ContractError(
+            "a ranker pair must share its boosting round ceiling"
+        )
+    validation = assemble_validation_block(contract, validation_blocks)
+    paired = evaluate_round_pair(
+        contract,
+        long_booster=long_result["booster"], short_booster=short_result["booster"],
+        long_candidate=long_candidate, short_candidate=short_candidate,
+        features=validation["features"], raw_return=validation["raw_return"],
+        group_sizes=validation["group_sizes"],
+        tradable_long=validation["tradable_long"],
+        tradable_short=validation["tradable_short"],
+        rounds=long_result["spec"].num_boost_round, num_threads=num_threads,
+    )
+    return {
+        "long": long_result,
+        "short": short_result,
+        "paired_round_metrics": paired,
+        "oof_date_count": len(validation_blocks),
+    }
+
+
+def run_final_refit(
     contract: Open5m330Contract,
     candidate: Mapping[str, Any],
     *,
-    history_blocks: Sequence[DayBlock],
-    prediction_blocks: Sequence[DayBlock],
+    development_blocks: Sequence[DayBlock],
     selected_iteration: int,
     num_threads: int,
 ) -> dict[str, Any]:
-    """Refit to the selected iteration on history available before the month."""
+    """Train a selected model on Development at its frozen iteration.
+
+    This is the last time any model in the study sees a label.  Everything the
+    booster needs is fixed before the call: the candidate row carries the
+    objective, history policy and tree parameters, and ``selected_iteration``
+    comes from the Development selection table.
+    """
 
     if selected_iteration < 1:
         raise ContractError(
             f"{candidate['candidate_id']}: selected iteration must be positive"
         )
-    training = assemble_training_block(contract, candidate, history_blocks)
+    if not development_blocks:
+        raise ContractError("the final refit needs Development history")
+    history_end = max(block.trade_date for block in development_blocks)
+    if history_end > contract.dates.development_end:
+        raise ContractError(
+            "the final refit may not read a day after the Development end"
+        )
+    training = assemble_training_block(contract, candidate, development_blocks)
     booster, spec, timing = run_fit(
         contract, candidate, training, num_threads=num_threads,
         num_boost_round=selected_iteration,
     )
+    trained_rounds = int(booster.num_trees())
+    return {
+        "booster": booster,
+        "spec": spec,
+        "timing": timing,
+        "selected_iteration": int(selected_iteration),
+        "trained_rounds": trained_rounds,
+        "history_dates": sorted(set(training["row_dates"])),
+        "history_end": history_end,
+        "training_row_count": int(training["features"].shape[0]),
+    }
+
+
+def run_frozen_test_prediction(
+    contract: Open5m330Contract,
+    *,
+    booster: Any,
+    prediction_blocks: Sequence[DayBlock],
+    num_threads: int,
+) -> dict[str, Any]:
+    """Score the Test range with a model this function cannot modify.
+
+    No label, weight or dataset is built here: the only call made against the
+    booster is ``predict``, so there is no path by which a Test day could reach
+    a tree.
+    """
+
+    if contract.test.retraining_forbidden is not True:
+        raise ContractError("the contract must forbid retraining inside Test")
+    if not prediction_blocks:
+        raise ContractError("the Test pass needs prediction days")
+    frozen_trees = int(booster.num_trees())
     predictions: list[dict[str, Any]] = []
     for block in prediction_blocks:
-        score = booster.predict(block.features, raw_score=True, num_threads=num_threads)
+        if block.trade_date < contract.dates.test_start:
+            raise ContractError(
+                f"{block.trade_date} is not inside the Test range"
+            )
+        score = booster.predict(
+            block.features, raw_score=True, num_threads=num_threads,
+        )
         predictions.append({
             "trade_date": block.trade_date,
             "stock_code": block.stock_codes,
@@ -935,11 +1119,11 @@ def run_test_month_refit(
             "no_long": block.no_long,
             "no_short": block.no_short,
         })
+    if int(booster.num_trees()) != frozen_trees:
+        raise ContractError("the Test pass changed the booster; it must not")
     return {
-        "booster": booster,
-        "spec": spec,
         "predictions": predictions,
-        "timing": timing,
-        "selected_iteration": int(selected_iteration),
-        "history_dates": sorted({block.trade_date for block in history_blocks}),
+        "frozen_tree_count": frozen_trees,
+        "prediction_dates": [block.trade_date for block in prediction_blocks],
+        "retraining_in_test": False,
     }

@@ -203,7 +203,10 @@ def _off_axis_fields(axes: TreeAxes, row: Mapping[str, Any]) -> tuple[str, ...]:
 
 
 def _tree_signature(row: Mapping[str, Any]) -> tuple[Any, ...]:
-    return tuple(_axis_value(name, row[name]) for name in AXIS_ORDER)
+    effective = dict(row)
+    if effective["max_depth"] >= effective["num_leaves"] - 1:
+        effective["max_depth"] = -1
+    return tuple(_axis_value(name, effective[name]) for name in AXIS_ORDER)
 
 
 def build_tree_candidates(contract: Open5m330Contract) -> tuple[dict[str, Any], ...]:
@@ -222,6 +225,13 @@ def build_tree_candidates(contract: Open5m330Contract) -> tuple[dict[str, Any], 
     if not constraints.is_legal(baseline):
         raise ContractError("the naive baseline violates the depth constraint")
     named.append((ROLE_BASELINE, baseline))
+    for overrides in contract.tree_generation.regularization_probes:
+        if set(overrides) - set(AXIS_ORDER):
+            raise ContractError("regularization probe contains an unknown tree parameter")
+        probe = {**baseline, **overrides}
+        if not constraints.is_legal(probe):
+            raise ContractError("regularization probe violates depth constraints")
+        named.append(("regularization_probe", probe))
 
     ordered: list[dict[str, Any]] = []
     by_signature: dict[tuple[Any, ...], dict[str, Any]] = {}
@@ -335,7 +345,7 @@ def build_coverage_receipt(
         {row[name] for row in generated} == set(axis_map[name]) for name in AXIS_ORDER
     )
     rejected = rejected_value_pairs(axes, constraints)
-    named_rows = len(legacy_anchor_rows(contract)) + 1
+    named_rows = len(legacy_anchor_rows(contract)) + 1 + len(contract.tree_generation.regularization_probes)
     return {
         "algorithm": contract.tree_generation.algorithm,
         "algorithm_version": contract.tree_generation.algorithm_version,
@@ -369,6 +379,111 @@ def _cartesian_size(axis_map: Mapping[str, Sequence[Any]]) -> int:
     return total
 
 
+def build_method_groups(contract: Open5m330Contract, methods) -> list[dict]:
+    """Training groups: a lone method, or a Long-10/Short-10 pair.
+
+    A joint strategy result needs both rankers scored on the same day at the
+    same round, so the pair has to be one training unit.  Grouping does not
+    change how many boosters are trained; it only decides which ones share a
+    task so their paired portfolio can be formed at all.
+    """
+
+    joint = contract.selection.joint_results()
+    paired_targets = {
+        target for row in joint for target in row.joint_targets
+    }
+    groups: list[dict] = []
+    singles = [row for row in methods if row["target_id"] not in paired_targets]
+    for row in singles:
+        groups.append({
+            "group_id": row["method_id"],
+            "kind": "single",
+            "method_ids": [row["method_id"]],
+            "target_ids": [row["target_id"]],
+            "history_id": row["history_id"],
+        })
+    for result in joint:
+        long_target, short_target = result.joint_targets
+        by_history = {}
+        for row in methods:
+            if row["target_id"] in (long_target, short_target):
+                by_history.setdefault(row["history_id"], {})[row["target_id"]] = row
+        for history_id in sorted(by_history):
+            members = by_history[history_id]
+            if set(members) != {long_target, short_target}:
+                raise ContractError(
+                    f"{result.result_id}: history {history_id} has no complete "
+                    f"{long_target}/{short_target} pair"
+                )
+            groups.append({
+                "group_id": f"{result.result_id}-{history_id}",
+                "kind": "pair",
+                "result_id": result.result_id,
+                "method_ids": [
+                    members[long_target]["method_id"],
+                    members[short_target]["method_id"],
+                ],
+                "target_ids": [long_target, short_target],
+                "history_id": history_id,
+            })
+    return groups
+
+
+def build_strategy_result_rows(contract: Open5m330Contract, methods) -> list[dict]:
+    """Every selection lane that will produce one frozen result.
+
+    A regression method appears twice, once per Sharpe it is judged on, so the
+    two lanes can choose different trees and different rounds.  A Long-10 and
+    its Short-10 partner appear once, together.
+    """
+
+    joint = {
+        target for row in contract.selection.joint_results()
+        for target in row.joint_targets
+    }
+    rows: list[dict] = []
+    seen_joint: set[tuple[str, str]] = set()
+    for method in methods:
+        for result in contract.selection.results_for(method["target_id"]):
+            if result.is_joint:
+                key = (result.result_id, method["history_id"])
+                if key in seen_joint:
+                    continue
+                seen_joint.add(key)
+                members = sorted(
+                    row["method_id"] for row in methods
+                    if row["target_id"] in joint
+                    and row["history_id"] == method["history_id"]
+                )
+                rows.append({
+                    "strategy_result_id": (
+                        f"{result.result_id}-{method['history_id']}"
+                    ),
+                    "result_id": result.result_id,
+                    "portfolio_id": result.portfolio_id,
+                    "sharpe_metric": result.sharpe_metric,
+                    "is_joint": True,
+                    "history_id": method["history_id"],
+                    "method_ids": members,
+                    "model_count": len(members),
+                })
+                continue
+            rows.append({
+                "strategy_result_id": f"{result.result_id}-{method['method_id']}",
+                "result_id": result.result_id,
+                "portfolio_id": result.portfolio_id,
+                "sharpe_metric": result.sharpe_metric,
+                "is_joint": False,
+                "history_id": method["history_id"],
+                "method_ids": [method["method_id"]],
+                "model_count": 1,
+            })
+    identifiers = [row["strategy_result_id"] for row in rows]
+    if len(set(identifiers)) != len(identifiers):
+        raise ContractError("strategy result ids are not unique")
+    return rows
+
+
 def build_candidate_manifest(contract: Open5m330Contract) -> dict[str, Any]:
     """The four immutable manifest sections plus their closing counts."""
 
@@ -377,12 +492,22 @@ def build_candidate_manifest(contract: Open5m330Contract) -> dict[str, Any]:
     trees = [_jsonable(row) for row in build_tree_candidates(contract)]
     formal = [_jsonable(row) for row in build_formal_candidates(contract, trees, methods)]
     receipt = build_coverage_receipt(contract, generated, trees)
+    groups = build_method_groups(contract, methods)
+    strategy_results = build_strategy_result_rows(contract, methods)
+    folds = contract.dates.development_fold_count
+    model_count = sum(row["model_count"] for row in strategy_results)
     counts = {
         "method_candidate_count": len(methods),
         "tree_candidate_count": len(trees),
         "formal_candidate_count": len(formal),
-        "fold_fit_count": len(formal) * contract.dates.development_fold_count,
-        "test_refit_count": len(formal) * contract.dates.test_month_count,
+        "method_group_count": len(groups),
+        "pair_group_count": sum(1 for row in groups if row["kind"] == "pair"),
+        # One booster per formal candidate per fold, unchanged by grouping.
+        "fold_fit_count": len(formal) * folds,
+        "development_task_count": len(groups) * len(trees) * folds,
+        "strategy_result_count": len(strategy_results),
+        "final_refit_count": model_count,
+        "test_prediction_task_count": len(strategy_results),
     }
     if counts["formal_candidate_count"] != counts["tree_candidate_count"] * 133:
         raise ContractError("formal candidate count is not tree rows times 133")
@@ -392,6 +517,8 @@ def build_candidate_manifest(contract: Open5m330Contract) -> dict[str, Any]:
         "contract_hash": contract.contract_hash(),
         "counts": counts,
         "method_candidates": methods,
+        "method_groups": groups,
+        "strategy_results": strategy_results,
         "tree_candidates": trees,
         "formal_candidates": formal,
         "coverage_receipt": receipt,

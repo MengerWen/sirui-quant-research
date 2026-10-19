@@ -44,10 +44,13 @@ def main(argv: list[str] | None = None) -> int:
     add_common_arguments(parser)
     parser.add_argument("--bundle-candidate", action="append", default=None)
     parser.add_argument("--bundle-size", type=int, default=8)
+    parser.add_argument("--benchmark-rounds", type=int, default=200)
+    parser.add_argument("--peak-task-gib", type=float, default=28.0)
     parser.add_argument("--fold-id", default=None)
     parser.add_argument("--cache-budget-gib-list", default=None)
     args = parser.parse_args(argv)
 
+    args.run_root.mkdir(parents=True, exist_ok=True)
     study = load_study(args)
     contract = study["contract"]
     available = cpu_snapshot()["effective_cpus"] or 1
@@ -59,73 +62,68 @@ def main(argv: list[str] | None = None) -> int:
         (item for item in study["folds"] if item.fold_id == args.fold_id),
         study["folds"][0],
     )
-    blocks: dict = {}
-
-    def block_for(trade_date):
-        if trade_date not in blocks:
-            blocks[trade_date] = load_day_block(
-                contract, hot_root=args.hot_root, labels_root=args.labels_root,
-                trade_date=trade_date, feature_columns=study["feature_columns"],
-            )
-        return blocks[trade_date]
-
-    train_blocks = [block_for(day) for day in fold.train_dates]
-    validation_blocks = [block_for(day) for day in fold.validation_dates]
-
+    import subprocess
+    import psutil
+    import tempfile
     comparisons: list[dict] = []
     for topology in contract.execution.resource_topologies:
-        runtime = build_runtime_config(
-            contract, topology.topology_id, available_cpus=available,
-            cache_budget_bytes=args.cache_budget_gib * 1024 ** 3,
-        )
+        run = Path(tempfile.mkdtemp(prefix=topology.topology_id + "-", dir=args.run_root))
+        command = [sys.executable, str(Path(__file__).with_name("run_intraday_ml_open5m_330_development.py")),
+            "--config", str(args.config), "--inputs", str(args.inputs), "--hot-root", str(args.hot_root),
+            "--labels-root", str(args.labels_root), "--run-root", str(run), "--output", str(run / "development"),
+            "--topology", topology.topology_id, "--cache-budget-gib", str(args.cache_budget_gib),
+            "--canary", "--benchmark-rounds", str(args.benchmark_rounds),
+            "--peak-task-gib", str(args.peak_task_gib)]
+        if args.fold_id:
+            command += ["--fold-id", fold.fold_id]
+        for candidate in bundle:
+            command += ["--candidate-id", candidate["candidate_id"]]
         oom_before = oom_kill_count()
         started = time.perf_counter()
-        cpu_started = time.process_time()
         peak_rss = 0
-        digests: list[str] = []
-        failures: list[str] = []
-        train_seconds = evaluation_seconds = 0.0
-        for candidate in bundle:
-            try:
-                result = run_development_fold(
-                    contract, candidate, train_blocks=train_blocks,
-                    validation_blocks=validation_blocks,
-                    num_threads=runtime.threads_per_task,
-                )
-            except Exception as error:  # noqa: BLE001
-                failures.append(f"{candidate['candidate_id']}: {error}")
-                continue
-            train_seconds += result["timing"]["train_seconds"]
-            evaluation_seconds += result["timing"]["evaluation_seconds"]
-            digests.append(logical_hash([
-                {key: round(float(row[key]), 12) for key in (
-                    "mean_daily_rankic", "mean_ndcg_at_10", "mean_ndcg_at_20",
-                )}
-                for row in result["per_round_metrics"]
-            ]))
-            rss = process_tree_rss_bytes()
-            if rss:
-                peak_rss = max(peak_rss, rss)
+        cpu_seconds = 0.0
+        seen_cpu = {}
+        with (run / "process.log").open("w", encoding="utf-8") as log:
+            child = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
+            while child.poll() is None:
+                try:
+                    processes = [psutil.Process(child.pid)]
+                    processes += processes[0].children(recursive=True)
+                    rss = 0
+                    for process in processes:
+                        try:
+                            rss += process.memory_info().rss
+                            cpu = process.cpu_times()
+                            key = (process.pid, process.create_time())
+                            seen_cpu[key] = max(seen_cpu.get(key, 0.), cpu.user + cpu.system)
+                        except psutil.Error:
+                            pass
+                    peak_rss = max(peak_rss, rss)
+                except psutil.Error:
+                    pass
+                time.sleep(.1)
         wall = time.perf_counter() - started
-        comparisons.append({
-            "topology_id": topology.topology_id,
-            "concurrent_tasks": runtime.concurrent_tasks,
-            "threads_per_task": runtime.threads_per_task,
-            "bundle_size": len(bundle),
-            "business_wall_seconds": wall,
-            "cpu_seconds": time.process_time() - cpu_started,
-            "effective_cores": (time.process_time() - cpu_started) / wall if wall else 0.0,
-            "train_seconds": train_seconds,
-            "evaluation_seconds": evaluation_seconds,
-            "peak_process_tree_rss_bytes": peak_rss,
-            "hot_root_peak_bytes": directory_bytes(args.hot_root),
-            "oom_kill_delta": oom_kill_count() - oom_before,
-            "result_digest": logical_hash(digests),
-            "failures": failures,
-            "throughput_tasks_per_hour": (len(bundle) - len(failures)) / wall * 3600
-            if wall else 0.0,
-        })
-
+        cpu_seconds = sum(seen_cpu.values())
+        result_path = run / "development/development_result.json"
+        result = json.loads(result_path.read_text(encoding="utf-8")) if result_path.is_file() else {}
+        failures = result.get("failures", [])
+        if child.returncode or not result:
+            failures = [*failures, {"exit_code": child.returncode, "log": str(run / "process.log")}]
+        digests = []
+        if not failures:
+            metrics = pd.read_parquet(run / "development/metrics/per_round_metrics.parquet")
+            columns = [c for c in metrics if c.endswith(("_n", "_sum", "_sum_sq"))]
+            ordered = metrics.sort_values(["method_id", "tree_id", "fold_id", "iteration"])
+            digests = ordered[["method_id", "tree_id", "fold_id", "iteration", *columns]].round(10).fillna(0).to_dict("records")
+        comparisons.append(dict(topology_id=topology.topology_id,
+            concurrent_tasks=result.get("actual_concurrent_cohorts"), threads_per_task=result.get("runtime_config", {}).get("threads_per_task"),
+            bundle_size=len(bundle), business_wall_seconds=wall, cpu_seconds=cpu_seconds, effective_cores=cpu_seconds/wall,
+            train_seconds=sum(c.get("timing", {}).get("train_seconds", 0.) for c in result.get("cohorts", [])),
+            evaluation_seconds=sum(c.get("timing", {}).get("evaluation_seconds", 0.) for c in result.get("cohorts", [])),
+            peak_process_tree_rss_bytes=peak_rss, hot_root_peak_bytes=directory_bytes(args.hot_root),
+            oom_kill_delta=oom_kill_count()-oom_before, result_digest=logical_hash(digests), failures=failures,
+            throughput_tasks_per_hour=result.get("completed_task_count", 0)/wall*3600,
+            measured_fold_tasks=result.get("completed_task_count", 0), output=str(run)))
     digests = {row["result_digest"] for row in comparisons if not row["failures"]}
     consistent = len(digests) <= 1
     eligible = [
@@ -149,12 +147,14 @@ def main(argv: list[str] | None = None) -> int:
     counts = study["manifest"]["counts"]
     projection = mechanical_projection(
         measured_bundle_wall_seconds=selected["business_wall_seconds"],
-        bundle_equivalent_work=float(len(bundle)),
-        total_equivalent_work=float(counts["fold_fit_count"]),
+        bundle_equivalent_work=float(selected["measured_fold_tasks"]),
+        total_equivalent_work=float(counts["development_task_count"]),
     )
     comparison = {
         "schema_version": "open5m_330_resource_comparison_v1",
         "comparison_is_observational": True,
+        "round_budget": args.benchmark_rounds,
+        "projection_caveat": "fixed-budget bundle only; formal stopping lengths are unmeasured",
         **study["identities"],
         "fold_id": fold.fold_id,
         "bundle": [row["candidate_id"] for row in bundle],
@@ -163,8 +163,8 @@ def main(argv: list[str] | None = None) -> int:
         "topologies": comparisons,
         "results_consistent_across_topologies": consistent,
         "selected_topology": selected["topology_id"],
-        "development_mechanical_projection": projection,
-        "six_hour_target_met_by_projection": projection["projected_hours"] <= 6.0,
+        "fixed_budget_mechanical_projection": projection,
+        "formal_completion_time_estimated": False,
     }
     args.output.mkdir(parents=True, exist_ok=True)
     write_json(args.output / "resource_comparison.json", comparison)
@@ -184,7 +184,7 @@ def main(argv: list[str] | None = None) -> int:
         "selected_topology": selected["topology_id"],
         "throughput_tasks_per_hour": selected["throughput_tasks_per_hour"],
         "results_consistent_across_topologies": consistent,
-        "development_mechanical_projection_hours": projection["projected_hours"],
+        "fixed_budget_projection_hours": projection["projected_hours"],
         "is_commitment": False,
         "output": str(args.output),
     }, ensure_ascii=False, indent=2))

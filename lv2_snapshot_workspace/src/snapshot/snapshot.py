@@ -375,7 +375,9 @@ def _snapshot_row(book: OrderBook, stats: TradeStats, *, code: str, t: pd.Timest
     # 两种输出形式
     if phase in {"open_call", "close_call"}:
         # 全深度列表，保留了所有价位
-        indic = indicative_auction(book, reference_price_i=int(row["last_px"]) if row["last_px"] else stats.prev_close_i)
+        market = 'XSHG' if str(code).startswith('6') else 'XSHE'
+        indic = indicative_auction(book, reference_price_i=int(row["last_px"]) if row["last_px"] else stats.prev_close_i,
+            market=market)
         row["indic_px"] = indic.price_i
         row["indic_matched_vol"] = indic.matched_vol
         row["indic_imbalance"] = indic.imbalance

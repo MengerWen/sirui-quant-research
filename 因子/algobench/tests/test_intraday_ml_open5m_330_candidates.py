@@ -124,7 +124,7 @@ def test_tree_candidates_derive_bagging_freq_and_rounds(manifest) -> None:
     for row in manifest["tree_candidates"]:
         expected_freq = 0 if row["bagging_fraction"] >= 1.0 else 1
         assert row["bagging_freq"] == expected_freq
-        assert row["max_boost_round"] in {1000, 2000, 4000, 10000}
+        assert row["max_boost_round"] in {1000, 2000, 4000, 5000, 10000}
         assert row["max_bin"] in {63, 127, 255}
     by_rate = {
         row["learning_rate"]: row["max_boost_round"]
@@ -152,7 +152,16 @@ def test_formal_candidates_are_the_full_cross_product(contract, manifest) -> Non
     assert counts["tree_candidate_count"] == len(trees)
     assert counts["formal_candidate_count"] == len(trees) * 133 == len(formal)
     assert counts["fold_fit_count"] == counts["formal_candidate_count"] * 15
-    assert counts["test_refit_count"] == counts["formal_candidate_count"] * 9
+    # 105 regression methods x 2 lanes + 7 Long-20 + 7 Short-20 + 7 pairs.
+    assert counts["strategy_result_count"] == 231
+    # A pair result freezes two models, so models outnumber results by seven.
+    assert counts["final_refit_count"] == 238
+    assert counts["test_prediction_task_count"] == 231
+    # Grouping the pairs does not change how many boosters are trained.
+    assert counts["method_group_count"] == 126
+    assert counts["pair_group_count"] == 7
+    assert counts["development_task_count"] == 126 * len(trees) * 15
+    assert counts["fold_fit_count"] == counts["formal_candidate_count"] * 15
     assert len({row["candidate_id"] for row in formal}) == len(formal)
     observed = {(row["tree_id"], row["method_id"]) for row in formal}
     assert observed == {

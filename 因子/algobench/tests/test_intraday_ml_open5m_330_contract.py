@@ -15,7 +15,8 @@ from algobench.ml.open5m_330_contract import (
     load_open5m_330_contract,
     max_boost_round_for_learning_rate,
     monthly_expanding_folds,
-    monthly_test_refit_schedule,
+    frozen_test_window,
+    final_refit_history,
 )
 
 
@@ -102,15 +103,27 @@ def test_monthly_expanding_folds_reject_unsorted_or_duplicated_dates() -> None:
         )
 
 
-def test_monthly_refit_schedule_covers_nine_natural_months() -> None:
+def test_frozen_test_window_is_one_pass_with_no_refit_boundary() -> None:
     test_days = _synthetic_trading_days(date(2025, 10, 9), date(2026, 6, 30))
-    months = monthly_test_refit_schedule(test_days)
-    assert len(months) == 9
-    assert [month.month_id for month in months][0] == "2025-10"
-    assert [month.month_id for month in months][-1] == "2026-06"
-    assert sum(len(month.prediction_dates) for month in months) == len(test_days)
-    for month in months:
-        assert month.refit_cutoff < min(month.prediction_dates)
+    window = frozen_test_window(test_days, development_end=date(2025, 9, 30))
+    assert window.prediction_dates == tuple(test_days)
+    assert window.model_history_end == date(2025, 9, 30)
+    assert window.manifest()["refit_count"] == 0
+    assert window.manifest()["n_prediction_dates"] == len(test_days)
+
+
+def test_frozen_test_window_rejects_a_model_trained_into_test() -> None:
+    test_days = _synthetic_trading_days(date(2025, 10, 9), date(2026, 6, 30))
+    with pytest.raises(ContractError):
+        frozen_test_window(test_days, development_end=test_days[0])
+
+
+def test_final_refit_history_runs_to_the_development_end() -> None:
+    development = _synthetic_trading_days(date(2024, 1, 2), date(2025, 9, 30))
+    history = final_refit_history(development, development_end=date(2025, 9, 30))
+    assert history == tuple(development)
+    with pytest.raises(ContractError):
+        final_refit_history(development, development_end=date(2025, 6, 30))
 
 
 def test_three_sources_and_330_columns(contract) -> None:
@@ -246,7 +259,7 @@ def test_round_paths_follow_the_learning_rate_table(contract) -> None:
     assert max_boost_round_for_learning_rate(0.01, rounds) == 10000
     # Legacy anchors carry off-axis learning rates; the derived rule keeps the
     # tabled ceiling rather than inventing an untabled round count.
-    assert max_boost_round_for_learning_rate(0.02, rounds) == 10000
+    assert max_boost_round_for_learning_rate(0.02, rounds) == 5000
     with pytest.raises(ContractError):
         max_boost_round_for_learning_rate(0.0, rounds)
 
@@ -267,37 +280,107 @@ def test_evaluation_rules_are_frozen(contract) -> None:
     ]
 
 
-def test_development_selector_is_per_candidate(contract) -> None:
+def test_development_selector_is_per_method_lane(contract) -> None:
     selection = contract.selection
-    assert selection.scope == "per_formal_candidate"
+    assert selection.scope == "per_method_strategy_result"
     assert selection.cross_candidate_elimination is False
-    assert selection.regression_primary_metric == "mean_daily_rankic"
     assert selection.metric_source == "development_oof"
     assert selection.tie_tolerance == pytest.approx(1e-12)
     assert selection.tie_break_order == (
-        "worst_fold_metric_desc", "fold_std_asc", "iteration_asc",
+        "effective_days_desc", "sharpe_std_asc", "iteration_asc", "tree_id_asc",
     )
     assert selection.automatic_continue_to_test is True
-    assert selection.primary_metric_for("R1") == "mean_daily_rankic"
-    assert selection.primary_metric_for("R5") == "mean_daily_rankic"
-    assert selection.primary_metric_for("LONG20") == "mean_ndcg_at_20"
-    assert selection.primary_metric_for("LONG10") == "mean_ndcg_at_10"
-    assert selection.primary_metric_for("SHORT20") == "mean_ndcg_at_20_short"
-    assert selection.primary_metric_for("SHORT10") == "mean_ndcg_at_10_short"
     with pytest.raises(ContractError):
-        selection.primary_metric_for("R9")
+        selection.results_for("R9")
 
 
-def test_test_stage_is_monthly_expanding_and_is_the_selection_set(contract) -> None:
+def test_test_stage_scores_frozen_models_and_never_trains(contract) -> None:
     test = contract.test
-    assert test.mode == "monthly_expanding_refit"
-    assert test.refit_boundary == "first_trading_day_of_each_test_month"
-    assert test.rolling_history_window_preserved is True
-    assert test.is_final_model_selection_set is True
+    assert test.mode == "frozen_model_prediction"
+    assert test.models_entering_test_rule == "every_selected_strategy_result_model"
+    assert test.retraining_forbidden is True
+    assert test.test_refit_count == 0
+    assert test.prediction_only is True
+    assert test.single_pass_over_full_test_range is True
+    assert test.model_source == "development_final_refit"
+    assert test.test_informs_any_selection is False
+    assert test.is_final_model_selection_set is False
     assert test.is_untouched_confirmatory_holdout is False
+    assert test.holdout_caveat.strip()
     assert test.automatic_winner_declaration is False
     assert test.composite_score_forbidden is True
-    assert "rank_long_short" in test.ranking_columns
+
+
+def test_selection_keeps_every_method_and_chooses_on_sharpe(contract) -> None:
+    selection = contract.selection
+    assert selection.scope == "per_method_strategy_result"
+    assert selection.method_configurations_preserved == 133
+    assert selection.primary_metric_family == "sharpe"
+    assert selection.sharpe_formula == "sqrt(252) * mean / std(ddof=1)"
+    assert selection.sharpe_source == "concatenated_development_oof_daily_returns"
+    assert selection.fold_sharpe_averaging_forbidden is True
+    assert set(selection.selection_axis) == {"tree_candidate", "boost_round"}
+    assert selection.tie_break_order[-1] == "tree_id_asc"
+    # Nothing is dropped before it has finished every fold.
+    assert selection.cross_candidate_elimination is False
+
+
+def test_rankic_and_ndcg_are_diagnostics_only(contract) -> None:
+    selection = contract.selection
+    assert selection.diagnostics_may_not_select is True
+    assert set(selection.diagnostic_metrics) == {
+        "mean_daily_rankic", "mean_ndcg_at_10", "mean_ndcg_at_20",
+    }
+    for row in selection.strategy_results:
+        assert row.sharpe_metric in {
+            "long_sharpe", "short_sharpe", "long_short_sharpe",
+        }
+        assert row.sharpe_metric not in selection.diagnostic_metrics
+
+
+def test_regression_has_two_independent_lanes(contract) -> None:
+    for target in ("R1", "R2", "R3", "R4", "R5"):
+        lanes = contract.selection.results_for(target)
+        assert [row.result_id for row in lanes] == [
+            "regression_pure_long", "regression_long_short",
+        ]
+        assert [row.sharpe_metric for row in lanes] == [
+            "long_sharpe", "long_short_sharpe",
+        ]
+        assert all(not row.is_joint for row in lanes)
+
+
+def test_rankers_use_their_own_strategy_sharpe(contract) -> None:
+    selection = contract.selection
+    (long20,) = selection.results_for("LONG20")
+    assert long20.sharpe_metric == "long_sharpe"
+    assert long20.portfolio_id == "pure_long_top20"
+    (short20,) = selection.results_for("SHORT20")
+    assert short20.sharpe_metric == "short_sharpe"
+    assert short20.portfolio_id == "pure_short_bottom20"
+    (pair,) = selection.results_for("LONG10")
+    assert pair is selection.results_for("SHORT10")[0]
+    assert pair.is_joint
+    assert set(pair.joint_targets) == {"LONG10", "SHORT10"}
+    assert pair.sharpe_metric == "long_short_sharpe"
+    for field in ("tree_candidate", "history_policy", "boost_round", "seed",
+                  "backend_identity"):
+        assert field in selection.pair_requires_identical
+
+
+def test_final_refit_covers_every_selected_result(contract) -> None:
+    refit = contract.final_refit
+    assert refit.scope == "every_selected_strategy_result"
+    assert refit.refit_count_rule == "one_per_selected_model"
+    assert refit.history_end == "development_end"
+    assert refit.uses_full_development_history is True
+    assert refit.boost_rounds == "selected_iteration_of_each_strategy_result"
+    assert refit.preprocessing_is_per_day_cross_sectional is True
+    for field in (
+        "objective", "history_policy", "tree_params", "seed", "backend_identity",
+        "selected_iteration", "preprocessing",
+    ):
+        assert field in refit.frozen_fields
 
 
 def test_execution_forbids_runtime_pruning(contract) -> None:
@@ -315,15 +398,8 @@ def test_execution_forbids_runtime_pruning(contract) -> None:
     assert "threads_per_task" in execution.runtime_config_may_change
 
 
-def test_unapproved_defaults_are_declared(contract) -> None:
-    keys = {row.key for row in contract.unapproved_defaults}
-    assert {
-        "candidate_generator", "max_boost_round_path", "seed",
-        "seeds_per_candidate", "ranker_subsampling", "test_refit_schedule",
-    } <= keys
-    for row in contract.unapproved_defaults:
-        assert row.status.endswith("not_user_approved")
-        assert row.source
+def test_delegated_settings_do_not_require_reapproval(contract) -> None:
+    assert contract.unapproved_defaults == ()
 
 
 def test_contract_hash_is_stable_and_content_bound(contract, tmp_path) -> None:
@@ -364,7 +440,7 @@ def test_unknown_fields_and_old_schema_are_rejected(tmp_path) -> None:
 
 def test_contract_does_not_reuse_the_old_127_factor_identity(contract) -> None:
     normalized = contract.normalized_payload()
-    assert normalized["study_id"] == "open5m_330_v1"
+    assert normalized["study_id"] == "open5m_330_v2"
     assert normalized["storage"]["output_prefix"] == "open5m-330-lightgbm"
     text = repr(normalized)
     assert "clip10" not in text

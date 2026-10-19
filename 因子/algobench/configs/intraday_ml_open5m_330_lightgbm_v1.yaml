@@ -1,5 +1,5 @@
 schema_version: intraday_ml_open5m_330_lightgbm_v1
-study_id: open5m_330_v1
+study_id: open5m_330_v2
 study_title: 330-Factor Open5m LightGBM Full Candidate Study
 
 dates:
@@ -159,7 +159,7 @@ tree_axes:
   feature_fraction: [0.6, 0.8, 1.0]
   bagging_fraction: [0.7, 1.0]
   lambda_l1: [0, 0.1, 1, 10]
-  lambda_l2: [0, 0.1, 1, 10]
+  lambda_l2: [0, 1, 10, 100, 1000]
 
 tree_constraints:
   num_leaves_bounded_by_depth: true
@@ -179,6 +179,10 @@ tree_generation:
   legacy_anchor_family: lightgbm
   legacy_anchor_count: 16
   legacy_anchor_values_preserved: true
+  regularization_probes:
+    - {num_leaves: 3, max_depth: -1, min_data_in_leaf: 3000, lambda_l2: 100, learning_rate: 0.05}
+    - {num_leaves: 7, max_depth: -1, min_data_in_leaf: 10000, lambda_l2: 1000, learning_rate: 0.05}
+    - {num_leaves: 31, max_depth: -1, min_data_in_leaf: 10000, lambda_l2: 100, learning_rate: 0.05}
   naive_baseline:
     num_leaves: 31
     max_depth: -1
@@ -191,14 +195,21 @@ tree_generation:
     learning_rate: 0.05
 
 rounds:
+  cohort_stopping:
+    enabled: true
+    minimum_learning_time: 20.0
+    patience_learning_time: 20.0
+    checkpoint_learning_time: 1.0
+    min_sharpe_improvement: 0.01
   automatic_early_stopping: false
   max_boost_round_by_learning_rate:
+    '0.02': 5000
     '0.10': 1000
     '0.05': 2000
     '0.03': 4000
     '0.01': 10000
   off_axis_learning_rate_rule: smallest tabled max_boost_round not below 100 / learning_rate
-  per_round_metrics_recorded: true
+  per_round_metrics_recorded: false
   per_round_full_predictions_persisted: false
   refit_per_round_forbidden: true
 
@@ -247,30 +258,88 @@ evaluation:
   report_mean_std_effective_days: true
 
 selection:
-  scope: per_formal_candidate
+  scope: per_method_strategy_result
+  method_configurations_preserved: 133
   cross_candidate_elimination: false
-  regression_primary_metric: mean_daily_rankic
-  long20_primary_metric: mean_ndcg_at_20
-  long10_primary_metric: mean_ndcg_at_10
-  short20_primary_metric: mean_ndcg_at_20_short
-  short10_primary_metric: mean_ndcg_at_10_short
+  selection_axis: [tree_candidate, boost_round]
+  primary_metric_family: sharpe
+  sharpe_formula: sqrt(252) * mean / std(ddof=1)
+  sharpe_source: concatenated_development_oof_daily_returns
+  fold_sharpe_averaging_forbidden: true
   metric_source: development_oof
+  diagnostic_metrics: [mean_daily_rankic, mean_ndcg_at_10, mean_ndcg_at_20]
+  diagnostics_may_not_select: true
+  pair_requires_identical:
+    [tree_candidate, history_policy, boost_round, seed, backend_identity]
+  strategy_results:
+    - result_id: regression_pure_long
+      applies_to: [R1, R2, R3, R4, R5]
+      portfolio_id: pure_long_top20
+      sharpe_metric: long_sharpe
+      joint_targets: []
+    - result_id: regression_long_short
+      applies_to: [R1, R2, R3, R4, R5]
+      portfolio_id: long_short_top10_bottom10
+      sharpe_metric: long_short_sharpe
+      joint_targets: []
+    - result_id: long20_pure_long
+      applies_to: [LONG20]
+      portfolio_id: pure_long_top20
+      sharpe_metric: long_sharpe
+      joint_targets: []
+    - result_id: short20_pure_short
+      applies_to: [SHORT20]
+      portfolio_id: pure_short_bottom20
+      sharpe_metric: short_sharpe
+      joint_targets: []
+    - result_id: rank10_pair_long_short
+      applies_to: [LONG10, SHORT10]
+      portfolio_id: long_short_top10_bottom10
+      sharpe_metric: long_short_sharpe
+      joint_targets: [LONG10, SHORT10]
   tie_tolerance: 1.0e-12
-  tie_break_order: [worst_fold_metric_desc, fold_std_asc, iteration_asc]
-  outputs: [development_selection.parquet, development_selection.json]
+  tie_break_order: [effective_days_desc, sharpe_std_asc, iteration_asc, tree_id_asc]
+  outputs:
+    - development_selection.parquet
+    - development_selection.json
+    - development_strategy_results.parquet
   automatic_continue_to_test: true
 
-test:
-  mode: monthly_expanding_refit
-  refit_boundary: first_trading_day_of_each_test_month
-  refit_uses_selected_iteration: true
+final_refit:
+  scope: every_selected_strategy_result
+  refit_count_rule: one_per_selected_model
+  history_end: development_end
+  uses_full_development_history: true
   rolling_history_window_preserved: true
-  first_refit_uses_full_development_history: true
-  later_refits_include_elapsed_test_history: true
-  is_final_model_selection_set: true
+  boost_rounds: selected_iteration_of_each_strategy_result
+  frozen_fields:
+    - objective
+    - history_policy
+    - tree_params
+    - seed
+    - backend_identity
+    - selected_iteration
+    - preprocessing
+  preprocessing_is_per_day_cross_sectional: true
+  outputs: [final_model.txt, final_model.json]
+
+test:
+  mode: frozen_model_prediction
+  models_entering_test_rule: every_selected_strategy_result_model
+  retraining_forbidden: true
+  test_refit_count: 0
+  model_source: development_final_refit
+  prediction_only: true
+  single_pass_over_full_test_range: true
+  test_informs_any_selection: false
+  is_final_model_selection_set: false
   is_untouched_confirmatory_holdout: false
+  holdout_caveat: >
+    Test never feeds back into any parameter, iteration, candidate, threshold or
+    model choice in this study. It is still not a pristine holdout: the Test
+    window was already known when the factor set and the candidate grid were
+    frozen, so read it as a one-shot out-of-sample evaluation.
   automatic_winner_declaration: false
-  ranking_columns: [rank_rankic, rank_ndcg, rank_long, rank_short, rank_long_short]
   composite_score_forbidden: true
 
 execution:
@@ -279,6 +348,7 @@ execution:
   automatic_seed_expansion: false
   successive_halving_forbidden: true
   runtime_early_stopping_forbidden: true
+  # Resource tuning must preserve the declared cohort stopping policy.
   runtime_candidate_elimination_forbidden: true
   guard_memory_max: 100G
   parent_cgroup_reserve_gib: 20
@@ -300,36 +370,4 @@ storage:
   hot_root_template: /tmp/sirui-open5m-330/{run_id}
   run_id_template: open5m-330-lgbm-{stage}-{timestamp}-{short_revision}
 
-unapproved_defaults:
-  - key: candidate_generator
-    value: constrained_pairwise_coverage
-    status: plan_recommended_not_user_approved
-    source: PLAN/2026-09-20-open5m-330-lightgbm-full-candidate-study.md#3
-  - key: max_boost_round_path
-    value: learning_rate_indexed_round_ceiling
-    status: plan_recommended_not_user_approved
-    source: PLAN/2026-09-20-open5m-330-lightgbm-full-candidate-study.md#3
-  - key: seed
-    value: 20260918
-    status: plan_recommended_not_user_approved
-    source: PLAN/2026-09-20-open5m-330-lightgbm-full-candidate-study.md#3
-  - key: seeds_per_candidate
-    value: 1
-    status: plan_recommended_not_user_approved
-    source: PLAN/2026-09-20-open5m-330-lightgbm-full-candidate-study.md#3
-  - key: ranker_subsampling
-    value: query_level_bagging
-    status: plan_recommended_not_user_approved
-    source: PLAN/2026-09-20-open5m-330-lightgbm-full-candidate-study.md#3
-  - key: test_refit_schedule
-    value: monthly_expanding_refit
-    status: plan_recommended_not_user_approved
-    source: PLAN/2026-09-20-open5m-330-lightgbm-full-candidate-study.md#3
-  - key: off_axis_learning_rate_rounds
-    value: smallest tabled max_boost_round not below 100 / learning_rate
-    status: derived_by_implementation_not_user_approved
-    source: PLAN/2026-09-20-open5m-330-lightgbm-full-candidate-study.md#2.2
-  - key: missing_exit_return_accounting
-    value: selected name without a 09:45 exit is excluded from the equal-notional mean and counted
-    status: derived_by_implementation_not_user_approved
-    source: PLAN/2026-09-20-open5m-330-lightgbm-full-candidate-study.md#4.1
+unapproved_defaults: []

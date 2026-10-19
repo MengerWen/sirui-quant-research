@@ -275,10 +275,21 @@ def file_signature(path: str | Path) -> dict[str, Any]:
 def read_source_day(
     path: str | Path, *, key_columns: Sequence[str],
 ) -> pd.DataFrame:
-    frame = pd.read_parquet(path)
+    import pyarrow.parquet as pq
+    metadata = {"engine_schema_version", "config_hash", "registry_hash", "scorer_registry_hash"}
+    columns = [name for name in pq.ParquetFile(path).schema_arrow.names
+               if name not in metadata and not name.startswith("diag__")]
+    frame = pd.read_parquet(path, columns=columns)
+    for old, canonical in (("date", "trade_date"), ("code", "stock_code")):
+        if canonical in key_columns and canonical not in frame and old in frame:
+            frame = frame.rename(columns={old: canonical})
+    metadata = {"engine_schema_version", "config_hash", "registry_hash", "scorer_registry_hash"}
+    frame = frame.drop(columns=[name for name in metadata if name in frame])
     missing = [column for column in key_columns if column not in frame.columns]
     if missing:
         raise ContractError(f"{path}: missing key columns {missing}")
+    frame["stock_code"] = frame["stock_code"].astype(str).str.replace(r"\.(XSHE|XSHG)$", "", regex=True).str.zfill(6)
+    frame["trade_date"] = pd.to_datetime(frame["trade_date"]).dt.date
     return frame
 
 
@@ -293,6 +304,8 @@ def join_day_panel(
         frame = frames.get(source_id)
         if frame is None:
             raise ContractError(f"{trade_date}: source frame is missing: {source_id}")
+        if not pd.to_datetime(frame["trade_date"]).dt.date.eq(trade_date).all():
+            raise ContractError(f"{trade_date}/{source_id}: source contains foreign dates")
         selected = plan.by_source(source_id)
         rename = {item.source_column: item.model_column for item in selected}
         missing = [item.source_column for item in selected if item.source_column not in frame.columns]
@@ -447,7 +460,13 @@ def read_hot_day(hot_root: str | Path, trade_date: date) -> pd.DataFrame:
     destination = hot_day_path(hot_root, trade_date)
     if not (destination / HOT_DAY_MARKER).is_file():
         raise ContractError(f"{trade_date}: hot cache day is not complete")
-    return pd.read_parquet(destination / "panel.parquet")
+    marker = json.loads((destination / HOT_DAY_MARKER).read_text(encoding="utf-8"))
+    if marker.get("panel_sha256") != file_signature(destination / "panel.parquet")["sha256"]:
+        raise ContractError(f"{trade_date}: hot panel content hash mismatch")
+    panel = pd.read_parquet(destination / "panel.parquet")
+    if len(panel) != marker["row_count"]:
+        raise ContractError(f"{trade_date}: hot panel row count mismatch")
+    return panel
 
 
 def dataset_cache_key(
@@ -1017,7 +1036,9 @@ def labels_from_window_aggregates(
         raise ContractError(f"{trade_date}: common universe contains duplicate codes")
     if universe.empty:
         raise ContractError(f"{trade_date}: common universe is empty")
-    frame = aggregates.drop_duplicates(subset=["stock_code"]).set_index("stock_code")
+    if aggregates["stock_code"].duplicated().any():
+        raise ContractError(f"{trade_date}: duplicate aggregate stock keys")
+    frame = aggregates.set_index("stock_code")
     if not universe.isin(frame.index).all():
         absent = sorted(set(universe) - set(frame.index))
         raise ContractError(f"{trade_date}: aggregates are missing {absent[:5]}")
@@ -1032,8 +1053,9 @@ def labels_from_window_aggregates(
     daily_volume = frame["daily_volume"].astype("float64").to_numpy()
     halted = ~(daily_volume > 0)
     new_listing = (
-        frame["listing_session"].astype("float64").to_numpy()
-        <= contract.label_source.new_listing_sessions
+        (frame["listing_session"].astype("float64").to_numpy() > 0)
+        & (frame["listing_session"].astype("float64").to_numpy()
+        <= contract.label_source.new_listing_sessions)
     )
 
     tolerance = float(label.limit_band_tolerance)
@@ -1044,8 +1066,8 @@ def labels_from_window_aggregates(
     entry_max = frame["entry_max"].astype("float64").to_numpy()
     # Every print sits on the band exactly when the cheapest print is already
     # at the ceiling, or the dearest print is already at the floor.
-    no_long = known & entry_present & (entry_min >= limit_up - tolerance)
-    no_short = known & entry_present & (entry_max <= limit_down + tolerance)
+    no_long = known & entry_present & (entry_min >= limit_up - tolerance) & (entry_max <= limit_up + tolerance)
+    no_short = known & entry_present & (entry_max <= limit_down + tolerance) & (entry_min >= limit_down - tolerance)
 
     with np.errstate(invalid="ignore", divide="ignore"):
         raw_return = exit_vwap / entry_vwap - 1.0

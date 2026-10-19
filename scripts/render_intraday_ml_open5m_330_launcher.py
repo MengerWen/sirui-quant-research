@@ -47,6 +47,8 @@ printf '%s\\n' "$RUN_ID" > "$HOT_ROOT/OWNER"
 exec {python} scripts/run_guarded.py \\
   --name "$RUN_ID" \\
   --memory-max {memory_max} \\
+  --memory-swap-max 0 \\
+  --cpu-quota 1600% \\
   --manifest-out "$RUN_ROOT/guard_manifest.json" \\
   --log "$RUN_ROOT/formal.log" \\
   --lock-name heavy_task \\
@@ -69,9 +71,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--labels-root", required=True)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--python", default="python3")
-    parser.add_argument("--topology", default="4x4")
+    parser.add_argument("--topology", default="2x8")
     parser.add_argument("--cache-budget-gib", type=int, default=16)
-    parser.add_argument("--peak-task-gib", type=float, default=8.0)
+    parser.add_argument("--peak-task-gib", type=float, default=28.0)
     parser.add_argument("--watchdog-timeout", type=int, default=7200)
     parser.add_argument("--limit-candidates", type=int, default=None)
     parser.add_argument("--out", type=Path, required=True)
