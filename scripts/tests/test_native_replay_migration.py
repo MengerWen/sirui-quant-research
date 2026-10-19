@@ -153,3 +153,23 @@ def test_resume_binds_native_code_and_sampling_identity(tmp_path):
                 sample_times=pd.DatetimeIndex([DAY+' 13:30:01']))
     finally:
         path.unlink(missing_ok=True)
+
+
+def test_full_day_source_pages_disjoint_intervals_and_preserves_every_native_row(monkeypatch):
+    from snapshot import query_plan
+    from snapshot.snapshot import read_snapshot_source_day
+    source = afternoon_market()
+    plans = []
+    def loader(plan, **kwargs):
+        plans.append(plan)
+        interval = plan.data_time_intervals_by_table['order'][0]
+        lo,hi = interval.start_inclusive,interval.end_exclusive
+        frames = {name:{'000001':frame.loc[pd.to_datetime(frame.data_time).ge(pd.Timestamp(lo)) &
+            pd.to_datetime(frame.data_time).lt(pd.Timestamp(hi))].copy()}
+            for name,frame in zip(('order','trade','cancel'),source)}
+        return query_plan.RawDaySlice(plan=plan,table_frames=frames)
+    monkeypatch.setattr(query_plan,'load_raw_day',loader)
+    found = read_snapshot_source_day(DAY,('000001',)).for_code('000001')
+    assert len(plans) == 5
+    for actual,expected in zip(found,source):
+        pd.testing.assert_frame_equal(actual.sort_values('seq').reset_index(drop=True),expected.sort_values('seq').reset_index(drop=True))

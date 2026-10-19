@@ -10,7 +10,6 @@ import pandas as pd
 
 from .auction import indicative_auction
 from .events import build_event_stream
-from .io import read_day_code
 from .orderbook import BUY, SELL, OrderBook
 from .sessions import phase_for_time, trading_grid
 from .storage_policy import assert_allowed_derived_artifact
@@ -321,13 +320,34 @@ def build_day_snapshots(
 
 
 def read_snapshot_source_tables(date, code):
-    from .query_plan import QueryPlan, load_raw_day
+    return read_snapshot_source_day(date, (code,)).for_code(code)
+
+
+def snapshot_source_intervals(date):
     from .io import DataTimeInterval
-    interval = (DataTimeInterval(date+' 09:15:00', date+' 15:05:00'),)
+    clocks = ('09:15:00','09:30:00','10:30:00','13:00:00','14:00:00','15:05:00')
+    return tuple(DataTimeInterval(date+' '+low,date+' '+high) for low,high in zip(clocks,clocks[1:]))
+
+
+def read_snapshot_source_day(date, codes, *, telemetry_sink=None):
+    """按互不重叠的时段和代码范围分页，合并完整单日三表。"""
+    from .query_plan import QueryPlan, RawDaySlice, load_raw_day
+    codes = tuple(codes)
+    if not codes:
+        raise ValueError('full-day snapshot source requires explicit security codes')
     tables = ('order', 'trade', 'cancel')
-    raw = load_raw_day(QueryPlan.for_research(date, (code,), tables=tables,
-        data_time_intervals_by_table={table: interval for table in tables}))
-    return raw.for_code(code)
+    fragments = {table:{} for table in tables}
+    for interval in snapshot_source_intervals(date):
+        plan = QueryPlan.for_research(date, codes, tables=tables,
+            data_time_intervals_by_table={table:(interval,) for table in tables})
+        raw = load_raw_day(plan,telemetry_sink=telemetry_sink)
+        for table in tables:
+            for code, frame in raw.table_frames[table].items():
+                fragments[table].setdefault(code,[]).append(frame)
+    frames = {table:{code:pd.concat([frame for frame in parts if len(frame)] or parts[:1],ignore_index=True)
+        for code,parts in grouped.items()} for table,grouped in fragments.items()}
+    return RawDaySlice(plan=QueryPlan.for_research(date,codes,tables=tables,
+        data_time_intervals_by_table={table:snapshot_source_intervals(date) for table in tables}), table_frames=frames)
 
 
 def build_snapshots_from_tables(

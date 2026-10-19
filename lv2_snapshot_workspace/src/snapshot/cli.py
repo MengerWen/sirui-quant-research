@@ -144,15 +144,15 @@ def main(argv: list[str] | None = None) -> int:
         print(internal_checks(df))
         return 0
     if args.command == "build-day-universe":
-        from .query_plan import QueryPlan, append_query_telemetry, load_raw_day
+        from .query_plan import append_query_telemetry
+        from .snapshot import read_snapshot_source_day
 
         output_root = Path(args.output_root)
         codes = tuple(x.strip() for x in args.codes.split(",") if x.strip()) if args.codes else None
         if not codes:
             raise ValueError('native universe snapshots require an explicit accepted code universe')
-        plan = QueryPlan.for_research(args.date, codes, tables=('order', 'trade', 'cancel'))
-        raw = load_raw_day(
-            plan,
+        raw = read_snapshot_source_day(
+            args.date, codes,
             telemetry_sink=lambda row: append_query_telemetry(row, output_root=output_root),
         )
         built = 0
