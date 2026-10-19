@@ -1794,444 +1794,49 @@ def build_shared_artifacts(
     pair_direct_preparation: bool = False,
 ) -> SharedArtifacts:
     """Lazily build the selected shared artifacts once for one stock-day."""
-
-    window = window_spec or default_factor_window_spec()
-    if not isinstance(window, FactorWindowSpec):
-        raise TypeError("window_spec must be a FactorWindowSpec")
-    if pair_lifecycle_projection and event_replay_mode != "legacy":
-        raise ValueError("pair lifecycle projection requires legacy replay mode")
-    if pair_lifecycle_projection and build_pair_stock_context_on_return:
-        raise ValueError(
-            "pair lifecycle projection cannot build a general pair stock context"
-        )
-    if (prepared_event_prestate is None) != (prepared_pair_lifecycle is None):
-        raise ValueError(
-            "prepared event prestate and pair lifecycle must be supplied together"
-        )
-    if prepared_pair_lifecycle is not None and not pair_lifecycle_projection:
-        raise ValueError(
-            "prepared pair lifecycle requires pair lifecycle projection"
-        )
-    if pair_direct_preparation and not pair_lifecycle_projection:
-        raise ValueError(
-            "direct pair preparation requires pair lifecycle projection"
-        )
-    candidate_gate_config = CandidateGateConfig(
-        pair_horizon_seconds=pair_candidate_window_seconds,
-        event_horizon=pair_candidate_window_events,
+    return _SharedArtifactBuild(
+        events=events,
+        prestate_top_n=prestate_top_n,
+        trade_lookback_ms=trade_lookback_ms,
+        event_replay_mode=event_replay_mode,
+        replay_options=replay_options,
+        replay_plan=replay_plan,
+        event_prestate_observer=event_prestate_observer,
+        pair_candidate_window_seconds=pair_candidate_window_seconds,
+        pair_candidate_window_events=pair_candidate_window_events,
         quantity_gate_fraction=quantity_gate_fraction,
         limit_price_gate_ticks=limit_price_gate_ticks,
         response_lookback_seconds=response_lookback_seconds,
-    )
-    phase_seconds = {name: 0.0 for name in SHARED_ARTIFACT_PHASES}
-    phase_started = time.perf_counter()
-    if isinstance(events, CanonicalEventBlock):
-        if events.window_spec.spec_hash == window.spec_hash:
-            canonical_events = events
-        else:
-            canonical_events = split_event_windows(
-                events, window_spec=window
-            ).canonical_block
-            if canonical_events is None:
-                raise RuntimeError(
-                    "canonical event retargeting lost its source block"
-                )
-    else:
-        canonical_events = canonicalize_event_block(events, window_spec=window)
-    windows = split_event_windows(canonical_events)
-    replay_kwargs = dict(replay_options=replay_options, replay_plan=replay_plan,
-        capture_post=event_prestate_observer is not None)
-    phase_seconds["event_window_prepare"] = (
-        time.perf_counter() - phase_started
-    )
-    selected = dependency_closure(
-        ALL_ARTIFACTS if required_artifacts is None else required_artifacts
-    )
-    if Artifact.LIFECYCLE not in selected:
-        raise ValueError("shared artifacts require lifecycle identity")
-
-    identity: dict[str, str] = {}
-    replay_result: FormalEventReplayResult | None = None
-    pair_stock_context: object | None = None
-    direct_pair_inputs: PreparedPairCandidateInputs | None = None
-    order_prestate_positions: np.ndarray | None = None
-    prestate_column_hashes = {} if capture_exactness_evidence else None
-    lifecycle_column_hashes = {} if capture_exactness_evidence else None
-
-    def resolved_quote_metadata() -> QuoteTickMetadata:
-        value = quote_tick_metadata or resolve_quote_tick_metadata(
-            date=identity["date"],
-            code=identity["code"],
-            exchange='XSHG' if identity['code'].startswith('6') else 'XSHE',
-        )
-        if value.date != identity["date"] or value.code != identity["code"]:
-            raise ValueError(
-                "quote tick metadata identity does not match formal stock-day"
-            )
-        return value
-
-    def shared_replay() -> FormalEventReplayResult:
-        nonlocal replay_result
-        if replay_result is None:
-            replay_result = build_formal_event_replay(
-                windows,
-                mode=event_replay_mode,
-                top_n=prestate_top_n,
-                trade_lookback_ms=trade_lookback_ms,
-                projected_columns=event_prestate_projected_columns,
-                emitted_event_legs=event_prestate_emitted_legs,
-                _column_hashes=prestate_column_hashes,
-                _lifecycle_column_hashes=lifecycle_column_hashes,
-                **replay_kwargs,
-            )
-            phase_seconds.update(replay_result.phase_seconds)
-        return replay_result
-
-    def build_prestate(_: ArtifactGraph) -> pd.DataFrame:
-        if prepared_event_prestate is not None:
-            return prepared_event_prestate
-        if event_replay_mode != "legacy":
-            value = shared_replay().event_prestate
-            if event_prestate_observer is not None:
-                event_prestate_observer(windows, value)
-            return value
-        started = time.perf_counter()
-        value = build_event_prestate(
-            windows,
-            top_n=prestate_top_n,
-            trade_lookback_ms=trade_lookback_ms,
-            projected_columns=event_prestate_projected_columns,
-            emitted_event_legs=event_prestate_emitted_legs,
-            _column_hashes=prestate_column_hashes,
-            **replay_kwargs,
-        )
-        phase_seconds["event_prestate_build"] = time.perf_counter() - started
-        if event_prestate_observer is not None:
-            event_prestate_observer(windows, value)
-        return value
-
-    def build_lifecycle(graph: ArtifactGraph) -> pd.DataFrame:
-        nonlocal direct_pair_inputs
-        if prepared_pair_lifecycle is not None:
-            graph.get(Artifact.PRESTATE)
-            value = prepared_pair_lifecycle
-        elif pair_direct_preparation:
-            started = time.perf_counter()
-            value, direct_pair_inputs = _prepare_direct_pair_inputs(
-                windows,
-                graph.get(Artifact.PRESTATE),
-            )
-            phase_seconds["lifecycle_build"] = time.perf_counter() - started
-        elif event_replay_mode != "legacy":
-            graph.get(Artifact.PRESTATE)
-            value = shared_replay().lifecycle
-        else:
-            started = time.perf_counter()
-            value = (
-                build_pair_lifecycle(
-                    windows, event_prestate=graph.get(Artifact.PRESTATE)
-                )
-                if pair_lifecycle_projection
-                else build_formal_lifecycle(
-                    windows, event_prestate=graph.get(Artifact.PRESTATE),
-                    _column_hashes=lifecycle_column_hashes,
-                )
-            )
-            phase_seconds["lifecycle_build"] = time.perf_counter() - started
-        if value.empty:
-            raise NoEvidenceOrders("formal stock-day has no evidence-window order")
-        codes = value["code"].astype(str).unique().tolist()
-        dates = value["date"].astype(str).unique().tolist()
-        if len(codes) != 1 or len(dates) != 1:
-            raise ValueError("shared artifacts require exactly one code and date")
-        identity.update(code=codes[0], date=dates[0])
-        from .visible_candidate_policy import active_policy
-        visibility = active_policy()
-        if visibility is not None:
-            value = visibility.lifecycle(value)
-        return value
-
-    def build_order_prestate(graph: ArtifactGraph) -> pd.DataFrame:
-        nonlocal order_prestate_positions
-        value = graph.get(Artifact.PRESTATE)
-        order_prestate_positions = np.flatnonzero(value["event_leg"].eq("order").to_numpy())
-        result = value.iloc[order_prestate_positions].copy()
-        if result["action_order_id"].duplicated().any():
-            raise ValueError("order prestate must contain one submit row per order_id")
-        result = result.set_index("action_order_id", drop=False)
-        result.index = pd.Index(result.index.astype("int64"), name="order_id")
-        return result
-
-    execution = (
-        pair_execution_plan
-        or plan_pair_execution(
-            phase="all",
-            train_artifact_mode="full",
-            pair_scoring_mode=pair_scoring_mode,
-            has_active_pair_specs=True,
-        )
-    ).require_valid()
-    from .visible_candidate_policy import active_policy
-    if active_policy() is not None:
-        execution = replace(execution, create_parquet_sink=False,
-            create_reducer_sink=active_policy().online_pair_reduction, persist_full_pairs=False,
-            require_exact_shadow_compare=False)
-
-    def build_pairs(
-        graph: ArtifactGraph,
-    ) -> PairCandidateStore | ReducedPairCandidateSource:
-        nonlocal pair_stock_context
-        lifecycle = graph.get(Artifact.LIFECYCLE)
-        event_prestate = graph.get(Artifact.PRESTATE)
-        from .formal_pair_reducers import PairReducerSink
-
-        reduction_sinks = tuple(
-            sink for sink in pair_candidate_sinks if isinstance(sink, PairReducerSink)
-        )
-        if reduction_sinks:
-            if "terminal_ts" not in lifecycle and any(sink.plan.bbo_specs for sink in reduction_sinks):
-                full_lifecycle = build_formal_lifecycle(windows, event_prestate=event_prestate).set_index("order_id")
-                lifecycle = lifecycle.copy()
-                lifecycle["terminal_ts"] = lifecycle.order_id.map(full_lifecycle.terminal_ts)
-                lifecycle["terminal_seq"] = lifecycle.order_id.map(full_lifecycle.terminal_seq)
-            impact_logics = {
-                "best_quote_response",
-                "depletion_or_large_trade_response",
-                "spread_regime_response",
-                "imbalance_flip_response",
-                "volatility_jump_response",
-                "unexpected_response",
-            }
-            needs_impacts = Artifact.IMPACTS in selected or any(
-                spec.base_logic in impact_logics
-                for sink in reduction_sinks
-                for spec in sink.plan.transform_specs
-            )
-            market_impacts = (
-                graph.get(Artifact.IMPACTS) if needs_impacts else pd.DataFrame()
-            )
-            transform_context = SharedArtifacts(
-                code=identity["code"],
-                date=identity["date"],
-                lifecycle=lifecycle,
-                event_prestate=event_prestate,
-                order_prestate=graph.get(Artifact.ORDER_PRESTATE),
-                pair_candidates=None,
-                quote_tick_metadata=resolved_quote_metadata(),
-                market_impacts=market_impacts,
-                historical_baselines=MappingProxyType(
-                    {
-                        str(kind): frame.copy()
-                        for kind, frame in (historical_baselines or {}).items()
-                    }
-                ),
-                phase_seconds=MappingProxyType(dict(phase_seconds)),
-                factor_window_id=window.window_id,
-                factor_window_token=window.output_token,
-                factor_window_spec_hash=window.spec_hash,
-                factor_window_spec=window,
-                response_lookback_seconds=(
-                    candidate_gate_config.response_lookback_seconds
-                ),
-            )
-            from .formal_response_engine import build_pair_stock_context
-
-            pair_stock_context = build_pair_stock_context(transform_context)
-            released_market_impacts = market_impacts.iloc[0:0].copy()
-            released_market_impacts.attrs.update(market_impacts.attrs)
-            transform_context = replace(
-                transform_context,
-                market_impacts=released_market_impacts,
-                pair_stock_context=pair_stock_context,
-            )
-            for sink in reduction_sinks:
-                sink.bind_context(transform_context)
-        producer_arguments = dict(
-            execution=execution,
-            pair_scoring_mode=pair_scoring_mode,
-            pair_candidate_staging_path=pair_candidate_staging_path,
-            source_events=windows.evidence_events,
-            max_wall_seconds=pair_candidate_window_seconds,
-            max_event_count=pair_candidate_window_events,
-            candidate_gate_config=candidate_gate_config,
-            date=identity["date"],
-            code=identity["code"],
-            window_token=window.output_token,
-            quote_tick_metadata=resolved_quote_metadata(),
-            batch_config=pair_candidate_batch_config,
-            compute_logical_fingerprint=compute_pair_logical_fingerprint,
-            collect_replacement_order_ids=collect_pair_replacement_order_ids,
-            full_enumeration_audit=full_pair_enumeration_audit,
-            candidate_batch_workers=pair_candidate_batch_workers,
-            candidate_batch_queue_depth=pair_candidate_batch_queue_depth,
-            prepared_inputs=(
-                direct_pair_inputs
-                if pair_direct_preparation
-                else None
-            ),
-            projected_columns=pair_candidate_projected_columns,
-        )
-        if pair_cancel_workers > 1:
-            if len(reduction_sinks) != 1 or len(pair_candidate_sinks) != 1 or pair_cancel_shard_count != 1 or execution.create_parquet_sink or compute_pair_logical_fingerprint or collect_pair_replacement_order_ids:
-                raise ValueError("parallel structural pairs require one support sink and no persisted pair rows")
-            from .formal_parallel_structural_pairs import produce_parallel_structural_pairs
-            value = produce_parallel_structural_pairs(lifecycle=lifecycle, prestate=event_prestate,
-                context=transform_context, plan=reduction_sinks[0].plan, workers=pair_cancel_workers,
-                cpu_slots=pair_cpu_slot_root, **producer_arguments)
-        else:
-            value = _produce_pair_candidate_source(lifecycle, event_prestate, pair_candidate_sinks=pair_candidate_sinks,
-                cancel_shard_index=pair_cancel_shard_index, cancel_shard_count=pair_cancel_shard_count,
-                cancel_shard_mode=pair_cancel_shard_mode, **producer_arguments)
-        stats = value.stats
-        stream_telemetry = dict(value.stream_telemetry)
-        stream_phases = dict(stream_telemetry.get("phase_seconds", {}))
-        phase_seconds.update(
-            {
-                "pair_prepare": float(stats.prepare_seconds),
-                "pair_parquet_write": float(stats.parquet_write_seconds),
-                **{
-                    name: float(stream_phases.get(name, 0.0))
-                    for name in PAIR_STREAM_TELEMETRY_PHASES
-                },
-            }
-        )
-        return value
-
-    def build_impacts(graph: ArtifactGraph) -> pd.DataFrame:
-        started = time.perf_counter()
-        value = build_market_impacts(graph.get(Artifact.PRESTATE))
-        phase_seconds["market_impacts_build"] = time.perf_counter() - started
-        return value
-
-    graph = ArtifactGraph(
-        {
-            Artifact.PRESTATE: build_prestate,
-            Artifact.LIFECYCLE: build_lifecycle,
-            Artifact.ORDER_PRESTATE: build_order_prestate,
-            Artifact.PAIRS: build_pairs,
-            Artifact.IMPACTS: build_impacts,
-        }
-    )
-    graph.build(selected)
-    lifecycle = graph.get(Artifact.LIFECYCLE)
-    event_prestate = graph.get(Artifact.PRESTATE)
-    market_impacts = graph.peek(Artifact.IMPACTS, pd.DataFrame())
-    pair_candidates = graph.peek(Artifact.PAIRS)
-    exactness_evidence: dict[str, object] = {}
-    if capture_exactness_evidence:
-        exactness_started = time.perf_counter()
-        pair_fingerprint = (
-            None
-            if pair_candidates is None
-            else getattr(
-                pair_candidates,
-                "_logical_fingerprint",
-                None,
-            )
-            or getattr(
-                pair_candidates,
-                "logical_fingerprint",
-                None,
-            )
-        )
-        event_positions = canonical_events.evidence_positions
-        if np.all(event_positions[1:] > event_positions[:-1]):
-            event_identities = frame_exactness_identities(canonical_events.frame,
-                {name: tuple(canonical_events.frame.columns) for name in ("canonical", "evidence")},
-                row_positions={"evidence": event_positions})
-        else:
-            event_identities = {"canonical": frame_exactness_identity(canonical_events.frame),
-                "evidence": frame_exactness_identity(windows.evidence_events)}
-        input_frame = events.frame if isinstance(events, CanonicalEventBlock) else events
-        input_identity = (event_identities["canonical"] if input_frame is canonical_events.frame
-            else frame_exactness_identity(input_frame))
-        prestate_projections = {"event_prestate": tuple(event_prestate.columns)}
-        if order_prestate_positions is not None:
-            prestate_projections["order_prestate"] = tuple(event_prestate.columns)
-        prestate_identities = frame_exactness_identities(event_prestate, prestate_projections,
-            _column_hashes=prestate_column_hashes,
-            row_positions=({"order_prestate": order_prestate_positions}
-                if order_prestate_positions is not None else None))
-        if order_prestate_positions is None:
-            prestate_identities["order_prestate"] = frame_exactness_identity(pd.DataFrame())
-        artifact_identities = {
-            "input_events": input_identity,
-            "canonical_events": {
-                **event_identities["canonical"],
-                "context_rows": int(
-                    len(canonical_events.context_positions)
-                ),
-                "evidence_rows": int(
-                    len(canonical_events.evidence_positions)
-                ),
-                "future_rows": int(
-                    len(canonical_events.future_positions)
-                ),
-            },
-            "evidence_events": event_identities["evidence"],
-            "event_prestate": prestate_identities["event_prestate"],
-            "lifecycle": frame_exactness_identities(lifecycle, {"frame": tuple(lifecycle.columns)},
-                _column_hashes=lifecycle_column_hashes)["frame"],
-            "order_prestate": prestate_identities["order_prestate"],
-            "market_impacts": frame_exactness_identity(market_impacts),
-            "pair_candidates": {
-                "rows": int(
-                    0
-                    if pair_candidates is None
-                    else pair_candidates.stats.candidate_row_count
-                ),
-                    "logical_fingerprint": str(
-                        pair_fingerprint or ""
-                    ),
-            },
-        }
-        exactness_evidence = {
-            "schema_version": "formal-shared-artifact-exactness-v1",
-            "artifacts": artifact_identities,
-            "artifacts_sha256": identities_sha256(
-                artifact_identities
-            ),
-        }
-        phase_seconds["shared_exactness_identity"] = time.perf_counter() - exactness_started
-    from .formal_response_engine import build_pair_stock_context
-
-    artifacts = SharedArtifacts(
-        code=identity["code"],
-        date=identity["date"],
-        lifecycle=lifecycle,
-        event_prestate=event_prestate,
-        order_prestate=graph.peek(Artifact.ORDER_PRESTATE, pd.DataFrame()),
-        pair_candidates=pair_candidates,
-        quote_tick_metadata=resolved_quote_metadata(),
-        market_impacts=market_impacts,
-        historical_baselines=MappingProxyType(
-            {
-                str(kind): frame.copy()
-                for kind, frame in (historical_baselines or {}).items()
-            }
-        ),
-        phase_seconds=MappingProxyType(dict(phase_seconds)),
-        factor_window_id=window.window_id,
-        factor_window_token=window.output_token,
-        factor_window_spec_hash=window.spec_hash,
-        factor_window_spec=window,
-        response_lookback_seconds=(
-            candidate_gate_config.response_lookback_seconds
-        ),
-        exactness_evidence=MappingProxyType(exactness_evidence),
-        canonical_events=canonical_events.frame,
-    )
-    if pair_stock_context is None and build_pair_stock_context_on_return:
-        pair_stock_context = build_pair_stock_context(artifacts)
-    retained_market_impacts = market_impacts
-    if not retain_market_impacts_dataframe:
-        retained_market_impacts = market_impacts.iloc[0:0].copy()
-        retained_market_impacts.attrs.update(market_impacts.attrs)
-    return replace(
-        artifacts,
-        market_impacts=retained_market_impacts,
-        pair_stock_context=pair_stock_context,
-    )
+        historical_baselines=historical_baselines,
+        pair_candidate_staging_path=pair_candidate_staging_path,
+        pair_candidate_sinks=pair_candidate_sinks,
+        pair_execution_plan=pair_execution_plan,
+        pair_scoring_mode=pair_scoring_mode,
+        required_artifacts=required_artifacts,
+        window_spec=window_spec,
+        retain_market_impacts_dataframe=retain_market_impacts_dataframe,
+        capture_exactness_evidence=capture_exactness_evidence,
+        compute_pair_logical_fingerprint=compute_pair_logical_fingerprint,
+        collect_pair_replacement_order_ids=collect_pair_replacement_order_ids,
+        full_pair_enumeration_audit=full_pair_enumeration_audit,
+        pair_candidate_batch_workers=pair_candidate_batch_workers,
+        pair_candidate_batch_queue_depth=pair_candidate_batch_queue_depth,
+        pair_cancel_shard_index=pair_cancel_shard_index,
+        pair_cancel_shard_count=pair_cancel_shard_count,
+        pair_cancel_shard_mode=pair_cancel_shard_mode,
+        pair_cancel_workers=pair_cancel_workers,
+        pair_cpu_slot_root=pair_cpu_slot_root,
+        quote_tick_metadata=quote_tick_metadata,
+        pair_candidate_batch_config=pair_candidate_batch_config,
+        pair_candidate_projected_columns=pair_candidate_projected_columns,
+        event_prestate_projected_columns=event_prestate_projected_columns,
+        event_prestate_emitted_legs=event_prestate_emitted_legs,
+        prepared_event_prestate=prepared_event_prestate,
+        prepared_pair_lifecycle=prepared_pair_lifecycle,
+        build_pair_stock_context_on_return=build_pair_stock_context_on_return,
+        pair_lifecycle_projection=pair_lifecycle_projection,
+        pair_direct_preparation=pair_direct_preparation,
+    ).run()
 
 
 class FormalFactorEngine:
@@ -2435,1142 +2040,18 @@ class FormalFactorEngine:
                     event_prestate_observer=event_prestate_observer)
             if self._bound_stock_day != (str(resolved_date)[:10], str(resolved_code).zfill(6)):
                 raise ValueError("bound kernel identity differs from replay stock-day")
-        if source_projections_only and (self.count_proxy_registry is None or self.config.capture_order_scores
-                                        or self.config.phase != 'score'):
-            raise ValueError('source projections require a score-phase count-proxy engine')
-        phase_seconds = {
-            **{name: 0.0 for name in SHARED_ARTIFACT_PHASES},
-            "shared_artifact_build_total": 0.0,
-            "baseline_validation": 0.0,
-            "scorer_total": 0.0,
-            "aggregation_total": 0.0,
-        }
-        baseline_views = historical_baselines or {}
-        pre_artifact_skip_reasons = {
-            specification.specification_id: _pre_artifact_skip_reason(
-                specification,
-                self.scorer_registry[specification.base_logic],
-                baseline_views,
-            )
-            for specification in self.specifications
-        }
-        if source_projections_only and any(pre_artifact_skip_reasons.values()):
-            raise ValueError('source projection requires every selected frozen scorer to be available')
-        if self.config.capture_order_scores and self.count_proxy_registry is None:
-            raise ValueError("order-score capture requires a count-proxy registry")
-        captured_member_set = (
-            set(self.count_proxy_registry.scorers)
-            if self.config.capture_order_scores
-            else set()
-        )
-        active_specifications = tuple(
-            specification
-            for specification in self.specifications
-            if pre_artifact_skip_reasons[specification.specification_id] is None
-            and (
-                not self.config.capture_order_scores
-                or self._count_proxy_alias_by_specification.get(
-                    specification.specification_id
-                ) in captured_member_set
-            )
-        )
-        if self.config.capture_order_scores:
-            active_ids = {
-                specification.specification_id
-                for specification in active_specifications
-            }
-            pre_artifact_skip_reasons = {
-                **pre_artifact_skip_reasons,
-                **{
-                    specification.specification_id: "calibration_capture_not_required"
-                    for specification in self.specifications
-                    if specification.specification_id not in active_ids
-                    and pre_artifact_skip_reasons[specification.specification_id] is None
-                },
-            }
-        pair_execution = self.pair_execution_plan(
-            active_specifications=active_specifications
-        ).require_valid()
-        from .visible_candidate_policy import active_policy
-        visibility = active_policy()
-        if visibility is not None:
-            pair_execution = replace(pair_execution, create_parquet_sink=False,
-                create_reducer_sink=visibility.online_pair_reduction, persist_full_pairs=False,
-                require_exact_shadow_compare=False)
-        reduction_sink = None
-        pair_projected_columns: Sequence[str] | None = None
-        if pair_execution.create_reducer_sink:
-            from .formal_pair_reducers import (
-                PAIR_REDUCER_STREAM_COLUMNS,
-                PairReducerSink,
-                PairReductionPlan,
-            )
-            if self.count_proxy_registry is not None:
-                pair_projected_columns = PAIR_REDUCER_STREAM_COLUMNS
-
-            reduction_parameters: list[tuple[str, ScoreParameters]] = []
-            for specification in active_specifications:
-                registration = self.scorer_registry[specification.base_logic]
-                if Artifact.PAIRS not in registration.artifacts:
-                    continue
-                reduction_parameters.append(
-                    (
-                        specification.base_logic,
-                        ScoreParameters.from_mapping(
-                            specification.parameters,
-                            registered_scale=specification.scale,
-                            registered_sequence=specification.sequence,
-                            registered_matching=specification.matching,
-                            registered_calibration=specification.calibration,
-                            registered_logic=specification.logic,
-                        ),
-                    )
-                )
-            reduction_plan = PairReductionPlan.from_parameter_specs(
-                reduction_parameters
-            )
-            if reduction_plan.signatures:
-                reduction_sink = PairReducerSink(
-                    reduction_plan,
-                    response_execution_mode=(
-                        self.config.response_execution_mode
-                    ),
-                    capture_exactness_evidence=(
-                        self.config.capture_exactness_evidence
-                    ),
-                    enable_adaptive_response_prelookup=(
-                        self.config.response_execution_mode == "optimized"
-                    ),
-                )
-                if visibility is not None and visibility.online_pair_reduction:
-                    from .visible_stream_execution import VisiblePairReducerSink
-                    reduction_sink = VisiblePairReducerSink(reduction_parameters,policy=visibility,
-                        response_execution_mode=self.config.response_execution_mode,
-                        capture_exactness_evidence=self.config.capture_exactness_evidence)
-                if self.config.capture_order_scores:
-                    reduction_sink.set_telemetry_enabled(False)
-        required = set(persisted_artifacts(self.config.phase))
-        observation_kinds = self.historical_baseline_kinds
-        if (
-            self.config.phase == "train"
-            and "response_latency" in observation_kinds
-        ):
-            # Historical observation primitives are a formal calibration
-            # artifact.  Response latency is the only observation kind that
-            # independently requires market impacts.  Other active response
-            # factors may still request impacts through their scorer graph.
-            required.add(Artifact.IMPACTS)
-        if active_specifications:
-            required.add(Artifact.LIFECYCLE)
-            for specification in active_specifications:
-                required.update(
-                    self.scorer_registry[specification.base_logic].artifacts
-                )
-        if not required:
-            resolved_code, resolved_date = _stock_day_identity(
-                events, code=code, date=date
-            )
-            return self._static_skipped_stock_day_result(
-                resolved_code,
-                resolved_date,
-                skip_reasons=pre_artifact_skip_reasons,
-                phase_seconds=phase_seconds,
-            )
-        combined_pair_sinks = (
-            *pair_candidate_sinks,
-            *((reduction_sink,) if reduction_sink is not None else ()),
-        )
-        shared_started = time.perf_counter()
-        try:
-            artifacts = build_shared_artifacts(
-                events,
-                prestate_top_n=self.config.prestate_top_n,
-                trade_lookback_ms=self.config.trade_lookback_ms,
-                event_replay_mode=self.config.event_replay_mode,
-                **(dict(event_prestate_observer=event_prestate_observer)
-                   if event_prestate_observer is not None else {}),
-                replay_options=self.config.replay_options, replay_plan=replay_plan,
-                pair_candidate_window_seconds=self.config.pair_candidate_window_seconds,
-                pair_candidate_window_events=self.config.pair_candidate_window_events,
-                quantity_gate_fraction=self.config.quantity_gate_fraction,
-                limit_price_gate_ticks=self.config.limit_price_gate_ticks,
-                response_lookback_seconds=self.config.response_lookback_seconds,
-                historical_baselines=historical_baselines,
-                required_artifacts=required,
-                pair_candidate_staging_path=(
-                    (
-                        pair_candidate_staging_path
-                        if pair_candidate_staging_path is not None
-                        else _unique_pair_staging_path(
-                            formal_pair_candidate_staging_root(
-                                self.config.output_root,
-                                window_token=self.config.window_spec.output_token,
-                            )
-                            / "components.parquet"
-                        )
-                    )
-                    if pair_execution.create_parquet_sink
-                    else None
-                ),
-                pair_candidate_sinks=combined_pair_sinks,
-                pair_execution_plan=pair_execution,
-                pair_scoring_mode=self.config.pair_scoring_mode,
-                window_spec=self.config.window_spec,
-                retain_market_impacts_dataframe=(
-                    self.config.phase == "train"
-                    or self.count_proxy_registry is not None
-                ),
-                capture_exactness_evidence=(
-                    self.config.capture_exactness_evidence
-                ),
-                compute_pair_logical_fingerprint=(
-                    self.count_proxy_registry is None
-                    or self.config.capture_exactness_evidence
-                ),
-                full_pair_enumeration_audit=(
-                    not self.config.capture_order_scores
-                ),
-                pair_candidate_batch_config=(
-                    COUNT_PROXY_PAIR_BATCH_CONFIG
-                    if self.count_proxy_registry is not None
-                    else PairCandidateBatchConfig()
-                ),
-                pair_candidate_projected_columns=pair_projected_columns,
-            )
-        except NoEvidenceOrders:
-            if source_projections_only:
-                raise ValueError('source projection requires evidence orders') from None
-            phase_seconds["shared_artifact_build_total"] = (
-                time.perf_counter() - shared_started
-            )
-            phase_seconds["shared_artifact_unattributed"] = phase_seconds[
-                "shared_artifact_build_total"
-            ]
-            resolved_code, resolved_date = _stock_day_identity(events, code=code, date=date)
-            return self._empty_stock_day_result(
-                resolved_code,
-                resolved_date,
-                pair_candidate_staging_path=pair_candidate_staging_path,
-                pair_candidate_sinks=combined_pair_sinks,
-                pair_execution_plan=pair_execution,
-                phase_seconds=phase_seconds,
-            )
-        phase_seconds["shared_artifact_build_total"] = (
-            time.perf_counter() - shared_started
-        )
-        if self.raw_bank:
-            if self.structural_parameters["benchmark_only"] and artifacts.date not in self.structural_parameters["bundle"]["dates"]:
-                raise ValueError("benchmark parameters cannot run outside their benchmark date")
-            artifacts = replace(artifacts, structural_parameters=self.structural_parameters)
-        if artifacts.pair_candidates is not None:
-            from .formal_memory_pairs import MemoryPairCandidateStore
-            artifacts.pair_candidates._pair_scoring_mode = (
-                "stream" if visibility is not None and visibility.online_pair_reduction else
-                "store" if isinstance(artifacts.pair_candidates, MemoryPairCandidateStore)
-                else self.config.pair_scoring_mode
-            )
-        phase_seconds.update(
-            {
-                name: float(value)
-                for name, value in artifacts.phase_seconds.items()
-            }
-        )
-        phase_seconds["shared_artifact_unattributed"] = max(
-            0.0,
-            phase_seconds["shared_artifact_build_total"]
-            - sum(
-                phase_seconds[name]
-                for name in SHARED_ARTIFACT_EXCLUSIVE_PHASES
-                if name != "shared_artifact_unattributed"
-            ),
-        )
-        baseline_validation_started = time.perf_counter()
-        validate_hist_baseline_bundle(
-            artifacts.historical_baselines,
-            current_date=artifacts.date,
-            code=artifacts.code,
-            window_spec=self.config.window_spec,
-            frozen_calibration_replay_through_date=(
-                self.config.frozen_calibration_replay_through_date
-            ),
-        )
-        phase_seconds["baseline_validation"] = (
-            time.perf_counter() - baseline_validation_started
-        )
-        workspace = ScoringWorkspace()
-        aggregation_context: AggregationContext | None = None
-        capture_order_ids: np.ndarray | None = None
-        capture_quality_mask: np.ndarray | None = None
-        if active_specifications:
-            aggregation_context_started = time.perf_counter()
-            if self.config.capture_order_scores:
-                required_capture_columns = {"order_id", "observable_for_lifecycle"}
-                missing_capture_columns = sorted(
-                    required_capture_columns.difference(artifacts.lifecycle.columns)
-                )
-                if missing_capture_columns:
-                    raise KeyError(
-                        "lifecycle is missing required capture columns: "
-                        f"{missing_capture_columns}"
-                    )
-                if artifacts.lifecycle["order_id"].duplicated().any():
-                    raise ValueError("lifecycle order_id must be unique")
-                capture_order_ids = pd.to_numeric(
-                    artifacts.lifecycle["order_id"], errors="raise"
-                ).to_numpy(dtype=np.int64, copy=False)
-                capture_quality_mask = (
-                    artifacts.lifecycle["observable_for_lifecycle"]
-                    .astype("boolean")
-                    .fillna(False)
-                    .to_numpy(dtype=bool, copy=False)
-                )
-                capture_order_ids.setflags(write=False)
-                capture_quality_mask.setflags(write=False)
-            else:
-                aggregation_context = AggregationContext.from_lifecycle(
-                    artifacts.lifecycle,
-                    price_tick_scale=self.config.price_tick_scale,
-                )
-            aggregation_context_seconds = (
-                time.perf_counter() - aggregation_context_started
-            )
-            phase_seconds["aggregation_total"] += aggregation_context_seconds
-            workspace.add_phase("aggregation", aggregation_context_seconds)
-            workspace.record_count(
-                "aggregation_position_map_build_count"
-            )
-        planned_scorers: dict[str, _PlannedScorerRun] = {}
-        for specification in active_specifications:
-            registration = self.scorer_registry[
-                specification.base_logic
-            ]
-            params = ScoreParameters.from_mapping(
-                specification.parameters,
-                registered_scale=specification.scale,
-                registered_sequence=specification.sequence,
-                registered_matching=specification.matching,
-                registered_calibration=specification.calibration,
-                registered_logic=specification.logic,
-            )
-            horizon = HorizonSpec(
-                logic=specification.specification_id,
-                anchor_column=registration.horizon_anchor_column,
-                theta_wall_seconds=params.theta_wall_seconds,
-                p=params.p,
-                kernel_floor=self.config.kernel_floor,
-            )
-            planned_scorers[specification.specification_id] = (
-                _PlannedScorerRun(
-                    params=params,
-                    horizon=horizon,
-                    cache_key=scorer_output_cache_key(
-                        base_logic=specification.base_logic,
-                        params=params,
-                        scorer_variant=(
-                            f"{registration.scorer.__module__}."
-                            f"{registration.scorer.__qualname__}",
-                            registration.horizon_anchor_column,
-                        ),
-                    ),
-                )
-            )
-        scorer_cache_plan = workspace.plan_scorer_output_cache(
-            [
-                plan.cache_key
-                for plan in planned_scorers.values()
-            ]
-        )
-        row: dict[str, object] = {
-            "date": artifacts.date,
-            "code": artifacts.code,
-            "engine_schema_version": FORMAL_ENGINE_SCHEMA_VERSION,
-            "config_hash": self.config.config_hash,
-            "registry_hash": self.catalog.registry_hash,
-            "scorer_registry_hash": self.scorer_registry.registry_hash,
-        }
-        telemetry: list[FactorTelemetry] = []
-        proxy_scores: dict[str, np.ndarray] = {}
-        fast_cancel_raw_scores: dict[str, np.ndarray] = {}
-        proxy_observable: dict[str, np.ndarray] = {}
-        proxy_bank_telemetry: dict[str, object] = {}
-        scorer_execution_seconds: dict[str, float] = {}
-        audit_tables: dict[str, object] = {}
-        execution_specifications = (
-            active_specifications
-            if self.config.capture_order_scores
-            else self.specifications
-        )
-        for specification in execution_specifications:
-            registration = self.scorer_registry[specification.base_logic]
-            if self.count_proxy_registry is None:
-                row.update(
-                    {
-                        column: math.nan
-                        for column in specification.formal_columns.values()
-                    }
-                )
-                row.update(
-                    {
-                        diagnostic_column(specification.specification_id, name): math.nan
-                        for name in _diagnostic_names()
-                    }
-                )
-            skip_reason = pre_artifact_skip_reasons[
-                specification.specification_id
-            ]
-            if skip_reason is not None:
-                telemetry.append(
-                    FactorTelemetry(
-                        specification_id=specification.specification_id,
-                        base_logic=specification.base_logic,
-                        status="skipped",
-                        reason=skip_reason,
-                        horizon_anchor_column=registration.horizon_anchor_column,
-                        horizon_seconds=None,
-                        score_na_count=0,
-                        right_censored_count=0,
-                    )
-                )
-                if (
-                    self.count_proxy_registry is not None
-                    and not self.config.capture_order_scores
-                    and skip_reason.startswith("blocked: missing_hist_baseline")
-                ):
-                    alias = self._count_proxy_alias_by_specification.get(
-                        specification.specification_id
-                    )
-                    if alias is None or aggregation_context is None:
-                        raise ValueError(
-                            "count proxy registry is missing a baseline-blocked scorer"
-                        )
-                    proxy_scores[alias] = np.zeros(
-                        len(aggregation_context.order_id), dtype=np.float64
-                    )
-                    proxy_observable[alias] = np.zeros(
-                        len(aggregation_context.order_id), dtype=bool
-                    )
-                continue
-
-            planned_scorer = planned_scorers[
-                specification.specification_id
-            ]
-            params = planned_scorer.params
-            horizon = planned_scorer.horizon
-            scorer_key = planned_scorer.cache_key
-            scorer_started = time.perf_counter()
-            scorer_phase_before = sum(workspace.phase_seconds.values())
-            _emit_formal_progress(
-                # Per-factor synchronous appends serialize all worker
-                # processes on one JSONL lock.  The reporter still keeps this
-                # state for its bounded heartbeat and the scheduler emits the
-                # stock completion event synchronously.
-                immediate=False,
-                phase="formal_scorer_start",
-                specification_id=specification.specification_id,
-                base_logic=specification.base_logic,
-                scorer_total_seconds=float(
-                    phase_seconds["scorer_total"]
-                ),
-                aggregation_total_seconds=float(
-                    phase_seconds["aggregation_total"]
-                ),
-            )
-            try:
-                def compute_scorer_output() -> pd.Series | ScorerOutput:
-                    with workspace.activate():
-                        if visibility is not None:
-                            member = self._count_proxy_alias_by_specification.get(
-                                specification.specification_id, specification.specification_id)
-                            with visibility.scorer(member, specification.base_logic):
-                                return registration.scorer(artifacts, params)
-                        return registration.scorer(artifacts, params)
-
-                raw_output = workspace.scorer_output(
-                    scorer_cache_plan,
-                    scorer_key,
-                    compute_scorer_output,
-                )
-            except HistoricalBaselineBlocked as exc:
-                scorer_seconds = time.perf_counter() - scorer_started
-                scorer_execution_seconds[specification.specification_id] = scorer_seconds
-                phase_seconds["scorer_total"] += scorer_seconds
-                _record_scorer_remainder(
-                    workspace,
-                    base_logic=specification.base_logic,
-                    elapsed_seconds=scorer_seconds,
-                    phase_before=scorer_phase_before,
-                )
-                telemetry.append(
-                    FactorTelemetry(
-                        specification_id=specification.specification_id,
-                        base_logic=specification.base_logic,
-                        status="skipped",
-                        reason=f"blocked: {exc}",
-                        horizon_anchor_column=registration.horizon_anchor_column,
-                        horizon_seconds=None,
-                        score_na_count=0,
-                        right_censored_count=0,
-                    )
-                )
-                if self.count_proxy_registry is not None:
-                    alias = self._count_proxy_alias_by_specification.get(
-                        specification.specification_id
-                    )
-                    proxy_order_ids = (
-                        capture_order_ids
-                        if self.config.capture_order_scores
-                        else (
-                            None
-                            if aggregation_context is None
-                            else aggregation_context.order_id
-                        )
-                    )
-                    if alias is None or proxy_order_ids is None:
-                        raise ValueError(
-                            "count proxy registry is missing a baseline-blocked scorer"
-                        )
-                    proxy_scores[alias] = np.zeros(
-                        len(proxy_order_ids), dtype=np.float64
-                    )
-                    proxy_observable[alias] = np.zeros(
-                        len(proxy_order_ids), dtype=bool
-                    )
-                continue
-            scorer_seconds = time.perf_counter() - scorer_started
-            scorer_execution_seconds[specification.specification_id] = scorer_seconds
-            phase_seconds["scorer_total"] += scorer_seconds
-            _record_scorer_remainder(
-                workspace,
-                base_logic=specification.base_logic,
-                elapsed_seconds=scorer_seconds,
-                phase_before=scorer_phase_before,
-            )
-            _emit_formal_progress(
-                immediate=False,
-                phase="formal_scorer_complete",
-                specification_id=specification.specification_id,
-                base_logic=specification.base_logic,
-                scorer_seconds=float(scorer_seconds),
-                scorer_total_seconds=float(
-                    phase_seconds["scorer_total"]
-                ),
-            )
-            aggregation_started = time.perf_counter()
-            if isinstance(raw_output, ScorerOutput):
-                scores = _validated_scores(raw_output.scores)
-                anchors = _validated_horizon_anchors(raw_output.horizon_anchors)
-            else:
-                scores = _validated_scores(raw_output)
-                anchors = None
-            if self.config.capture_order_scores:
-                if capture_order_ids is None:
-                    raise RuntimeError("order-score capture has no lifecycle order ids")
-                score_by_order = _aligned_capture_scores(scores, capture_order_ids)
-            else:
-                if aggregation_context is None:
-                    raise RuntimeError(
-                        "active formal specification missing aggregation context"
-                    )
-                score_by_order = aggregation_context.aligned_scores(scores)
-            workspace.record_count(
-                "aggregation_score_alignment_count"
-            )
-            if registration.horizon_anchor_column in artifacts.lifecycle.columns:
-                horizon_anchors = artifacts.lifecycle[
-                    registration.horizon_anchor_column
-                ]
-                horizon_source_key: tuple[object, ...] = (
-                    "lifecycle",
-                    registration.horizon_anchor_column,
-                )
-            else:
-                if anchors is None:
-                    raise ValueError(
-                        f"{specification.specification_id}: scorer did not supply "
-                        f"dynamic horizon anchors for {registration.horizon_anchor_column!r}"
-                    )
-                horizon_anchors = artifacts.lifecycle["order_id"].map(
-                    anchors
-                )
-                horizon_source_key = ("scorer_output", scorer_key)
-            horizon_key = (
-                horizon_source_key,
-                horizon.horizon_seconds,
-                self.config.window_spec.spec_hash,
-            )
-
-            def build_horizon_mask() -> object:
-                values = factor_observability(
-                    horizon_anchors,
-                    horizon,
-                    window_spec=self.config.window_spec,
-                ).to_numpy(dtype=bool)
-                values.setflags(write=False)
-                return values
-
-            observable = workspace.get_or_compute(
-                "horizon_mask",
-                horizon_key,
-                build_horizon_mask,
-                phase="aggregation",
-            )
-            if self.count_proxy_registry is not None:
-                alias = self._count_proxy_alias_by_specification.get(
-                    specification.specification_id
-                )
-                if alias is None:
-                    raise ValueError(
-                        "count proxy registry has no alias for active "
-                        f"specification {specification.specification_id}"
-                    )
-                quality_mask = (
-                    capture_quality_mask
-                    if self.config.capture_order_scores
-                    else aggregation_context.lifecycle_quality_mask
-                )
-                if quality_mask is None:
-                    raise RuntimeError("count proxy scoring has no lifecycle quality mask")
-                available = (
-                    quality_mask
-                    & np.asarray(observable, dtype=bool)
-                    & np.isfinite(score_by_order)
-                )
-                proxy_score = np.where(available, score_by_order, 0.0).astype(
-                    np.float64,
-                    copy=False,
-                )
-                proxy_score.setflags(write=False)
-                proxy_scores[alias] = proxy_score
-                if self.raw_bank and alias in ("f04_fastcancel_1s_c", "f04_fastcancel_3s_c"):
-                    fast_cancel_raw_scores[alias] = score_by_order
-                proxy_observable_value = np.asarray(available, dtype=bool)
-                proxy_observable_value.setflags(write=False)
-                proxy_observable[alias] = proxy_observable_value
-                telemetry.append(
-                    FactorTelemetry(
-                        specification_id=specification.specification_id,
-                        base_logic=specification.base_logic,
-                        status="computed",
-                        reason="",
-                        horizon_anchor_column=registration.horizon_anchor_column,
-                        horizon_seconds=horizon.horizon_seconds,
-                        score_na_count=int(pd.isna(score_by_order).sum()),
-                        right_censored_count=int(
-                            (
-                                quality_mask
-                                & ~np.asarray(observable, dtype=bool)
-                            ).sum()
-                        ),
-                    )
-                )
-                workspace.record_count("aggregation_aligned_vector_reuse_count")
-                phase_seconds["aggregation_total"] += (
-                    time.perf_counter() - aggregation_started
-                )
-                continue
-            aggregation_key = aggregation_cache_key(
-                score_by_order,
-                observable,
-            )
-            result = workspace.get_or_compute(
-                "aggregation",
-                aggregation_key,
-                lambda: aggregation_context.reduce_aligned(
-                    score_by_order,
-                    horizon_observable_mask=observable,
-                    coverage_thresholds=self.config.coverage_thresholds,
-                ),
-                phase="aggregation",
-            )
-            result_values = result.as_dict()
-            for aggregation, column in specification.formal_columns.items():
-                row[column] = result_values[AGGREGATION_SHARE_FIELDS[aggregation]]
-            row.update(
-                {
-                    diagnostic_column(specification.specification_id, name): value
-                    for name, value in result_values.items()
-                }
-            )
-            row[diagnostic_column(specification.specification_id, "horizon_seconds")] = (
-                horizon.horizon_seconds
-            )
-
-            workspace.record_count(
-                "aggregation_aligned_vector_reuse_count"
-            )
-            quality = aggregation_context.lifecycle_quality_mask
-            telemetry.append(
-                FactorTelemetry(
-                    specification_id=specification.specification_id,
-                    base_logic=specification.base_logic,
-                    status="computed",
-                    reason="",
-                    horizon_anchor_column=registration.horizon_anchor_column,
-                    horizon_seconds=horizon.horizon_seconds,
-                    score_na_count=int(pd.isna(score_by_order).sum()),
-                    right_censored_count=int((quality & ~observable).sum()),
-                )
-            )
-            phase_seconds["aggregation_total"] += (
-                time.perf_counter() - aggregation_started
-            )
-            _emit_formal_progress(
-                immediate=False,
-                phase="formal_aggregation_complete",
-                specification_id=specification.specification_id,
-                base_logic=specification.base_logic,
-                scorer_total_seconds=float(
-                    phase_seconds["scorer_total"]
-                ),
-                aggregation_total_seconds=float(
-                    phase_seconds["aggregation_total"]
-                ),
-            )
-
-        if source_projections_only:
-            from .formal_proxy_bank import reduce_source_projections
-            started = time.perf_counter()
-            if aggregation_context is None or len(proxy_scores) != len(self.specifications):
-                raise ValueError('source projection scorer subset is incomplete')
-            source_values = reduce_source_projections(registry=self.count_proxy_registry,
-                aggregation_context=aggregation_context, scorer_scores=proxy_scores)
-            row.update(source_values)
-            proxy_bank_telemetry['output_scope'] = 'registered_source_projections'
-            proxy_bank_telemetry['source_aliases'] = list(proxy_scores)
-            phase_seconds['aggregation_total'] += time.perf_counter() - started
-        if self.count_proxy_registry is not None and not self.config.capture_order_scores and not source_projections_only:
-            expected_aliases = {
-                *self.count_proxy_registry.scorers,
-                *self.count_proxy_registry.diagnostics,
-            }
-            if set(proxy_scores) != expected_aliases:
-                raise ValueError(
-                    "count proxy scorer matrix is incomplete: "
-                    f"missing={sorted(expected_aliases.difference(proxy_scores))} "
-                    f"unexpected={sorted(set(proxy_scores).difference(expected_aliases))}"
-                )
-            if set(proxy_observable) != expected_aliases:
-                raise ValueError("count proxy scorer observability matrix is incomplete")
-            if aggregation_context is None:
-                raise RuntimeError("count proxy bank requires an aggregation context")
-            proxy_started = time.perf_counter()
-            tick_size = float(
-                artifacts.quote_tick_metadata.raw_units_per_tick
-                if artifacts.quote_tick_metadata is not None
-                else 1.0
-            )
-            if self.raw_bank:
-                from .formal_structural_binding import resolve_stock_structural_scales
-                from .formal_window_states_v2 import build_window_states_v2
-                from .formal_recovery import build_recovery_primitives
-                scales = resolve_stock_structural_scales(self.structural_parameters, artifacts.code, date=artifacts.date)
-                common_params = ScoreParameters.from_mapping(self.specifications[0].parameters)
-                context_options = {"depth_scale": scales["depth_scale"], "marketability_scale_ticks": common_params.theta_marketability_ticks, "book_decay_ticks": common_params.theta_bbo_ticks}
-                recovery = workspace.get_or_compute("recovery_primitives", (artifacts.date, artifacts.code),
-                    lambda: build_recovery_primitives(artifacts.event_prestate, artifacts.market_impacts,
-                        theta_wall=common_params.theta_wall_seconds, theta_events=common_params.theta_events), phase="proxy_context")
-            else:
-                context_options, scales, recovery = {}, {}, None
-            order_contexts = workspace.get_or_compute(
-                "order_context_matrix",
-                (
-                    self.count_proxy_registry.registry_hash,
-                    artifacts.date,
-                    artifacts.code,
-                ),
-                lambda: build_order_context_matrix(
-                    artifacts.lifecycle,
-                    artifacts.order_prestate,
-                    artifacts.event_prestate,
-                    market_impacts=artifacts.market_impacts,
-                    diagnostic_scores=proxy_scores,
-                    tick_size=tick_size,
-                    **context_options,
-                ),
-                phase="proxy_context",
-            )
-            if order_contexts.ids != tuple(self.count_proxy_registry.contexts):
-                raise ValueError("computed context schema differs from proxy registry")
-            window_states = workspace.get_or_compute(
-                "window_state_vector",
-                (
-                    self.count_proxy_registry.registry_hash,
-                    artifacts.date,
-                    artifacts.code,
-                    "window_states",
-                ),
-                lambda: build_window_states_v2(artifacts.event_prestate, lambda_rv=scales["lambda_rv"],
-                    state_ids=self.count_proxy_registry.window_states,
-                    trade_price_concentration=not _adapted_sse_events(artifacts.canonical_events),
-                    bid_depth_scale=scales["bid_depth_scale"], ask_depth_scale=scales["ask_depth_scale"], raw_units_per_tick=tick_size) if self.raw_bank else build_window_state_vector(
-                    artifacts.lifecycle,
-                    artifacts.event_prestate,
-                    order_contexts,
-                    market_impacts=artifacts.market_impacts,
-                ),
-                phase="proxy_context",
-            )
-            if window_states.ids != tuple(self.count_proxy_registry.window_states):
-                raise ValueError("computed window-state schema differs from proxy registry")
-            phase_values: dict[str, float] = {}
-            if self.count_proxy_registry.cancel_phase_specs:
-                phase_event_table = workspace.get_or_compute(
-                    "cancel_phase_event_table",
-                    (
-                        self.count_proxy_registry.registry_hash,
-                        artifacts.date,
-                        artifacts.code,
-                        "events",
-                    ),
-                    lambda: build_cancel_phase_event_table(
-                        artifacts.lifecycle,
-                        artifacts.canonical_events,
-                        window_spec=self.config.window_spec,
-                    ),
-                    phase="proxy_context",
-                )
-                if phase_event_table.all_order_count != int(
-                    aggregation_context.window_count
-                ):
-                    raise ValueError(
-                        "cancel phase all-order denominator differs from aggregation"
-                    )
-                phase_bank = workspace.get_or_compute(
-                    "cancel_phase_bank",
-                    (
-                        self.count_proxy_registry.registry_hash,
-                        artifacts.date,
-                        artifacts.code,
-                        "bank",
-                    ),
-                    lambda: compute_cancel_phase_bank(
-                        lag_ns=phase_event_table.lag_ns,
-                        order_index=phase_event_table.order_index,
-                        all_order_count=phase_event_table.all_order_count,
-                    ),
-                    phase="proxy_reduction",
-                )
-                if np.asarray(phase_bank).shape != (
-                    len(self.count_proxy_registry.cancel_phase_specs),
-                ):
-                    raise ValueError("cancel phase bank returned an invalid inventory")
-                phase_values = {
-                    render_cancel_phase_column(spec): float(value)
-                    for spec, value in zip(
-                        self.count_proxy_registry.cancel_phase_specs,
-                        phase_bank,
-                        strict=True,
-                    )
-                }
-            mechanisms = build_mechanism_evidence(
-                aggregation_context.order_id,
-                proxy_scores,
-                scorer_observable=proxy_observable,
-                calibration=self.count_proxy_registry.consensus_calibration,
-                raw_member_contract=self.raw_bank,
-            )
-            retreat_profile = self._count_proxy_retreat_profile(artifacts)
-            purpose_result = workspace.get_or_compute(
-                "purpose_factor_bank",
-                (
-                    self.count_proxy_registry.registry_hash,
-                    artifacts.date,
-                    artifacts.code,
-                    "purposes",
-                ),
-                lambda: build_algorithm_purpose_factors(
-                    aggregation_context=aggregation_context,
-                    mechanisms=mechanisms,
-                    scorer_scores=proxy_scores,
-                    order_contexts=order_contexts,
-                    window_states=window_states,
-                    lifecycle=artifacts.lifecycle,
-                    event_prestate=artifacts.event_prestate,
-                    market_impacts=artifacts.market_impacts,
-                    retreat_scores=retreat_profile.scores,
-                    retreat_action_timestamps=(
-                        retreat_profile.action_timestamps
-                    ),
-                    retreat_matched_edge_count=retreat_profile.matched_edge_count,
-                    tick_size=tick_size,
-                    raw_bank=self.raw_bank,
-                    compute_illiquidity=any(name.startswith(("p32_", "p33_")) for name in self.count_proxy_registry.purposes),
-                    recovery=recovery,
-                    theta_p03=scales.get("theta_p03"),
-                    scorer_observable=proxy_observable,
-                ),
-                phase="proxy_purpose",
-            )
-            proxy_result = workspace.get_or_compute(
-                "formal_proxy_bank",
-                (
-                    self.count_proxy_registry.registry_hash,
-                    artifacts.date,
-                    artifacts.code,
-                    "bank",
-                ),
-                lambda: build_formal_proxy_bank(
-                    registry=self.count_proxy_registry,
-                    aggregation_context=aggregation_context,
-                    scorer_scores=proxy_scores,
-                    order_contexts=order_contexts,
-                    window_states=window_states,
-                    purpose_values=purpose_result.values,
-                    mechanisms=mechanisms,
-                    scorer_observable=proxy_observable,
-                    phase_values=phase_values,
-                ),
-                phase="proxy_reduction",
-            )
-            row.update(proxy_result.factor_values)
-            workspace.record_count("proxy_scorer_matrix_build_count")
-            workspace.record_count(
-                "proxy_buy_sell_reduction_pass_count",
-                int(proxy_result.telemetry["buy_sell_grouped_sum_passes"]),
-            )
-            proxy_bank_telemetry = {
-                **dict(proxy_result.telemetry),
-                **({"feature_scope": self.catalog._document["feature_scope"]} if "feature_scope" in self.catalog._document else {}),
-                "scorer_execution_seconds": scorer_execution_seconds,
-                "response_templates": list(workspace.cached_values("response_factor_bank_telemetry_v1")),
-                "f40_matching": list(workspace.cached_values("f40_matching_telemetry")),
-                "bbo_matching": list(workspace.cached_values("bbo_matching_telemetry_v2")),
-                "order_contexts": dict(order_contexts.telemetry),
-                "window_states": dict(window_states.telemetry),
-                "purposes": dict(purpose_result.telemetry),
-                "structural_parameter_content_sha256": self.structural_parameters["content_sha256"] if self.raw_bank else None,
-                "structural_parameters_benchmark_only": self.structural_parameters["benchmark_only"] if self.raw_bank else False,
-                "l2_read_count": 1,
-                "event_replay_count": 1,
-                "lifecycle_build_count": 1,
-                "prestate_build_count": 1,
-                "pair_build_count": 1,
-                "chain_shared_count": 1,
-                "impact_build_count": 1,
-                "context_schema_hash": _mapping_hash(order_contexts.ids),
-                "cancel_phase_event_table_build_count": workspace.cache_counts[
-                    "cancel_phase_event_table_cache_miss"
-                ],
-                "cancel_phase_bank_build_count": workspace.cache_counts[
-                    "cancel_phase_bank_cache_miss"
-                ],
-                "window_state_schema_hash": _mapping_hash(window_states.ids),
-                "denominator_schema_hash": _mapping_hash(
-                    {
-                        "aggregation": "count",
-                        "denominator": "all_valid_deduplicated_new_orders",
-                    }
-                ),
-            }
-            if self.raw_bank:
-                from .formal_window_state_comparison import build_state_version_evidence
-                from .formal_context_version_comparison import build_context_version_evidence
-                audit_seconds: dict[str, float] = {}
-                def timed_audit(name, function, *args, **kwargs):
-                    started = time.perf_counter()
-                    try:
-                        return function(*args, **kwargs)
-                    finally:
-                        audit_seconds[name] = time.perf_counter() - started
-                proxy_bank_telemetry["audit_phase_seconds"] = audit_seconds
-                proxy_bank_telemetry["context_version_comparison"] = timed_audit("context_comparison", build_context_version_evidence,
-                    order_contexts, mechanisms, aggregation_context, self.count_proxy_registry.registry_hash)
-                proxy_bank_telemetry["window_state_comparison"] = timed_audit("window_comparison", build_state_version_evidence,
-                    artifacts.lifecycle, artifacts.event_prestate, order_contexts, window_states,
-                    proxy_result.telemetry["window_state_attention"], market_impacts=artifacts.market_impacts)
-                from .formal_scale_invariants import fast_cancel_scale_invariant
-                proxy_bank_telemetry["fast_cancel_scale_invariant"] = timed_audit("fast_cancel_scale", fast_cancel_scale_invariant,
-                    fast_cancel_raw_scores, proxy_observable, aggregation_context)
-                audit_tables["raw_consensus_orders"] = timed_audit("consensus_order_frame", pd.DataFrame, proxy_result.order_audit)
-                from .formal_f63_scale_audit import build_scale_audit
-                f63_specification = next(record for record in self.catalog._document["count_proxy_registry"]["contexts"]
-                    if record["id"] == "x06_passive_neartouch")
-                audit_tables["f63_scale_comparison"], proxy_bank_telemetry["f63_scale_comparison"] = timed_audit("f63_scale_comparison", build_scale_audit,
-                    order_contexts, mechanisms, aggregation_context, f63_specification,
-                    common_params.theta_marketability_ticks)
-                matches = workspace.cached_values("f40_matching_edges")
-                if len(matches) != 1:
-                    raise RuntimeError("raw-bank scoring requires one shared F40 matching result")
-                audit_tables["f40_matching_edges"] = matches[0]
-                from .formal_response_audit import prepare_response_winner_audit
-                response_evidence = workspace.cached_values("response_template_order_evidence")
-                if len(response_evidence) != 1:
-                    raise RuntimeError("raw-bank scoring requires one shared response winner table")
-                audit_tables["response_template_winners"], response_audit = timed_audit("response_winner_audit", prepare_response_winner_audit, response_evidence[0],
-                    common_params.theta_wall_seconds, common_params.theta_events,
-                    date=artifacts.date, code=artifacts.code)
-                if response_audit["quantity_gate_unverifiable"]:
-                    raise ValueError("response winner is missing the inner quantity-gate evidence")
-                response_banks = workspace.cached_values("response_factor_bank_telemetry_v1")
-                if len(response_banks) != 1 or any(response_audit["nonzero_order_count"].get(factor, 0) != count
-                    for factor, count in response_banks[0]["nonzero_order_count"].items()):
-                    raise ValueError("response winner table does not cover every positive template score")
-                proxy_bank_telemetry["response_template_winners"] = response_audit
-            phase_seconds["aggregation_total"] += time.perf_counter() - proxy_started
-
-        formal_columns = tuple(source_values) if source_projections_only else self.formal_columns
-        identity = (
-            "date",
-            "code",
-            "engine_schema_version",
-            "config_hash",
-            "registry_hash",
-            "scorer_registry_hash",
-        )
-        diagnostics = tuple(column for column in row if column.startswith("diag__"))
-        output = pd.DataFrame([row], columns=[*identity, *formal_columns, *diagnostics])
-        scorer_phase_seconds = dict(workspace.phase_seconds)
-        cache_counts = dict(workspace.cache_counts)
-        retained_bytes = dict(workspace.retained_bytes_by_cache())
-        pair_reduction_telemetry = (
-            dict(reduction_sink.result.telemetry_details)
-            if reduction_sink is not None and reduction_sink.result is not None else {}
-        )
-        pair_reduction_counts = (
-            {
-                **dict(reduction_sink.plan.telemetry_counts),
-                "pair_reduction_accepted_batch_count": int(
-                    pair_reduction_telemetry.get("accepted_batch_count", 0)
-                ),
-                "pair_reduction_accepted_pair_rows": int(
-                    pair_reduction_telemetry.get("accepted_pair_rows", 0)
-                ),
-                "pair_reduction_arrow_to_pandas_count": int(
-                    pair_reduction_telemetry.get("arrow_to_pandas_count", 0)
-                ),
-                "pair_reduction_pandas_dataframe_build_count": int(
-                    pair_reduction_telemetry.get(
-                        "pandas_dataframe_build_count", 0
-                    )
-                ),
-                "pair_reduction_pandas_dataframe_copy_count": int(
-                    pair_reduction_telemetry.get(
-                        "pandas_dataframe_copy_count", 0
-                    )
-                ),
-                "pair_reduction_pandas_dataframe_copy_estimated_bytes": int(
-                    pair_reduction_telemetry.get(
-                        "pandas_dataframe_copy_estimated_bytes", 0
-                    )
-                ),
-            }
-            if reduction_sink is not None
-            else {
-                "pair_reduction_signature_count": 0,
-                "pair_reduction_group_count": 0,
-                "pair_reduction_burst_count": 0,
-                "pair_reduction_transform_count": 0,
-                "pair_reduction_accepted_batch_count": 0,
-                "pair_reduction_accepted_pair_rows": 0,
-                "pair_reduction_arrow_to_pandas_count": 0,
-                "pair_reduction_pandas_dataframe_build_count": 0,
-                "pair_reduction_pandas_dataframe_copy_count": 0,
-                "pair_reduction_pandas_dataframe_copy_estimated_bytes": 0,
-            }
-        )
-        historical_observation_primitives = (
-            build_hist_observation_primitives(
-                artifacts.event_prestate,
-                artifacts.lifecycle,
-                artifacts.market_impacts,
-                window_spec=self.config.window_spec,
-                included_kinds=observation_kinds,
-            )
-            if self.config.phase == "train"
-            else None
-        )
-        _emit_formal_progress(
-            immediate=False,
-            phase="formal_stock_day_complete",
-            phase_seconds={
-                name: float(value)
-                for name, value in phase_seconds.items()
-            },
-            scorer_phase_seconds={
-                name: float(value)
-                for name, value in scorer_phase_seconds.items()
-            },
-        )
-        captured_ids = None
-        captured_scores: Mapping[str, np.ndarray] = MappingProxyType({})
-        captured_observable: Mapping[str, np.ndarray] = MappingProxyType({})
-        calibration_primitives: Mapping[str, np.ndarray] = MappingProxyType({})
-        if self.config.capture_order_scores:
-            if capture_order_ids is None:
-                raise RuntimeError("order-score capture has no lifecycle order ids")
-            expected = tuple(self.count_proxy_registry.scorers)
-            if set(proxy_scores) != set(expected) or set(proxy_observable) != set(
-                expected
-            ):
-                raise ValueError("captured scorer inventory differs from the formal order")
-            captured_ids = np.asarray(
-                capture_order_ids, dtype=np.int64
-            )
-            captured_ids.setflags(write=False)
-            captured_scores = MappingProxyType(
-                {
-                    name: np.asarray(proxy_scores[name], dtype=np.float64)
-                    for name in expected
-                }
-            )
-            captured_observable = MappingProxyType(
-                {
-                    name: np.asarray(proxy_observable[name], dtype=bool)
-                    for name in expected
-                }
-            )
-            from .formal_real_data_calibration import (
-                collect_stock_day_calibration_primitives,
-            )
-
-            primitive_started = time.perf_counter()
-            found, f16_primitives = workspace.lookup(
-                "calibration_primitive", (artifacts.date, artifacts.code)
-            )
-            calibration_primitives = collect_stock_day_calibration_primitives(
-                artifacts,
-                scorer_scores=captured_scores,
-                scorer_observable=captured_observable,
-                include_f16=not found,
-            )
-            if found:
-                calibration_primitives = MappingProxyType(
-                    {**dict(calibration_primitives), **dict(f16_primitives)}
-                )
-            scorer_phase_seconds["calibration_primitives"] = (
-                time.perf_counter() - primitive_started
-            )
-        if self.config.replay_options.enabled:
-            output.attrs["replay_options"] = self.config.replay_options.metadata()
-            proxy_bank_telemetry["replay_options"] = self.config.replay_options.metadata()
-        workspace.clear()
-        return FormalStockDayResult(
-            row=output,
-            replay_metadata=MappingProxyType(self.config.replay_options.metadata()),
-            telemetry=tuple(telemetry),
-            formal_columns=formal_columns,
-            pair_candidates=artifacts.pair_candidates,
-            historical_observation_primitives=historical_observation_primitives,
-            historical_observation_kinds=(
-                observation_kinds if self.config.phase == "train" else ()
-            ),
-            phase_seconds=MappingProxyType(dict(phase_seconds)),
-            scorer_phase_seconds=MappingProxyType(scorer_phase_seconds),
-            cache_counts=MappingProxyType(cache_counts),
-            retained_bytes_by_cache=MappingProxyType(retained_bytes),
-            pair_reduction_counts=MappingProxyType(pair_reduction_counts),
-            pair_reduction_telemetry=MappingProxyType(pair_reduction_telemetry),
-            exactness_evidence=artifacts.exactness_evidence,
-            proxy_bank_telemetry=MappingProxyType(proxy_bank_telemetry),
-            audit_tables=MappingProxyType(audit_tables),
-            order_ids=captured_ids,
-            order_scores=captured_scores,
-            order_observable=captured_observable,
-            calibration_primitives=calibration_primitives,
-            factor_window_id=self.config.window_spec.window_id,
-            factor_window_token=self.config.window_spec.output_token,
-            factor_window_spec_hash=self.config.window_spec.spec_hash,
-        )
+        return _StockDayExecution(
+            engine=self,
+            events=events,
+            code=code,
+            date=date,
+            historical_baselines=historical_baselines,
+            pair_candidate_staging_path=pair_candidate_staging_path,
+            pair_candidate_sinks=pair_candidate_sinks,
+            source_projections_only=source_projections_only,
+            replay_plan=replay_plan,
+            event_prestate_observer=event_prestate_observer,
+        ).run()
 
     def _static_skipped_stock_day_result(
         self,
@@ -4577,3 +3058,1726 @@ def _atomic_write_json(value: Mapping[str, object], path: Path) -> None:
         encoding="utf-8",
     )
     temporary.replace(path)
+
+
+@dataclass
+class _SharedArtifactBuild:
+    """一次股票日的惰性产物构建，阶段状态只属于本次调用。"""
+    events: pd.DataFrame | CanonicalEventBlock
+    prestate_top_n: int
+    trade_lookback_ms: int
+    event_replay_mode: str
+    replay_options: ReplayOptions
+    replay_plan: object | None
+    event_prestate_observer: Callable | None
+    pair_candidate_window_seconds: float
+    pair_candidate_window_events: int | None
+    quantity_gate_fraction: float | None
+    limit_price_gate_ticks: int | None
+    response_lookback_seconds: float
+    historical_baselines: Mapping[str, pd.DataFrame] | None
+    pair_candidate_staging_path: str | Path | PairCandidateBuildTarget | None
+    pair_candidate_sinks: Sequence[object]
+    pair_execution_plan: PairExecutionPlan | None
+    pair_scoring_mode: str
+    required_artifacts: Iterable[Artifact | str] | None
+    window_spec: FactorWindowSpec | None
+    retain_market_impacts_dataframe: bool
+    capture_exactness_evidence: bool
+    compute_pair_logical_fingerprint: bool
+    collect_pair_replacement_order_ids: bool
+    full_pair_enumeration_audit: bool
+    pair_candidate_batch_workers: int
+    pair_candidate_batch_queue_depth: int | None
+    pair_cancel_shard_index: int
+    pair_cancel_shard_count: int
+    pair_cancel_shard_mode: str
+    pair_cancel_workers: int
+    pair_cpu_slot_root: str | Path | None
+    quote_tick_metadata: QuoteTickMetadata | None
+    pair_candidate_batch_config: PairCandidateBatchConfig
+    pair_candidate_projected_columns: Sequence[str] | None
+    event_prestate_projected_columns: Sequence[str] | None
+    event_prestate_emitted_legs: Sequence[str] | None
+    prepared_event_prestate: pd.DataFrame | None
+    prepared_pair_lifecycle: pd.DataFrame | None
+    build_pair_stock_context_on_return: bool
+    pair_lifecycle_projection: bool
+    pair_direct_preparation: bool
+
+    def run(self):
+        try:
+            result = self._prepare_events()
+            if result is not None:
+                return result
+            result = self._build_graph()
+            if result is not None:
+                return result
+            result = self._capture_exactness()
+            if result is not None:
+                return result
+            return self._assemble_artifacts()
+        finally:
+            # 回调只在本次执行内使用，及时解除状态与闭包的相互引用。
+            self.__dict__.clear()
+
+    def _prepare_events(self):
+        self.window = self.window_spec or default_factor_window_spec()
+        if not isinstance(self.window, FactorWindowSpec):
+            raise TypeError("window_spec must be a FactorWindowSpec")
+        if self.pair_lifecycle_projection and self.event_replay_mode != "legacy":
+            raise ValueError("pair lifecycle projection requires legacy replay mode")
+        if self.pair_lifecycle_projection and self.build_pair_stock_context_on_return:
+            raise ValueError(
+                "pair lifecycle projection cannot build a general pair stock context"
+            )
+        if (self.prepared_event_prestate is None) != (self.prepared_pair_lifecycle is None):
+            raise ValueError(
+                "prepared event prestate and pair lifecycle must be supplied together"
+            )
+        if self.prepared_pair_lifecycle is not None and not self.pair_lifecycle_projection:
+            raise ValueError(
+                "prepared pair lifecycle requires pair lifecycle projection"
+            )
+        if self.pair_direct_preparation and not self.pair_lifecycle_projection:
+            raise ValueError(
+                "direct pair preparation requires pair lifecycle projection"
+            )
+        self.candidate_gate_config = CandidateGateConfig(
+            pair_horizon_seconds=self.pair_candidate_window_seconds,
+            event_horizon=self.pair_candidate_window_events,
+            quantity_gate_fraction=self.quantity_gate_fraction,
+            limit_price_gate_ticks=self.limit_price_gate_ticks,
+            response_lookback_seconds=self.response_lookback_seconds,
+        )
+        self.phase_seconds = {name: 0.0 for name in SHARED_ARTIFACT_PHASES}
+        self.phase_started = time.perf_counter()
+        if isinstance(self.events, CanonicalEventBlock):
+            if self.events.window_spec.spec_hash == self.window.spec_hash:
+                self.canonical_events = self.events
+            else:
+                self.canonical_events = split_event_windows(
+                    self.events, window_spec=self.window
+                ).canonical_block
+                if self.canonical_events is None:
+                    raise RuntimeError(
+                        "canonical event retargeting lost its source block"
+                    )
+        else:
+            self.canonical_events = canonicalize_event_block(self.events, window_spec=self.window)
+        self.windows = split_event_windows(self.canonical_events)
+        self.replay_kwargs = dict(replay_options=self.replay_options, replay_plan=self.replay_plan,
+            capture_post=self.event_prestate_observer is not None)
+        self.phase_seconds["event_window_prepare"] = (
+            time.perf_counter() - self.phase_started
+        )
+        self.selected = dependency_closure(
+            ALL_ARTIFACTS if self.required_artifacts is None else self.required_artifacts
+        )
+        if Artifact.LIFECYCLE not in self.selected:
+            raise ValueError("shared artifacts require lifecycle identity")
+
+        self.identity: dict[str, str] = {}
+        self.replay_result: FormalEventReplayResult | None = None
+        self.pair_stock_context: object | None = None
+        self.direct_pair_inputs: PreparedPairCandidateInputs | None = None
+        self.order_prestate_positions: np.ndarray | None = None
+        self.prestate_column_hashes = {} if self.capture_exactness_evidence else None
+        self.lifecycle_column_hashes = {} if self.capture_exactness_evidence else None
+
+
+    def _build_graph(self):
+        def resolved_quote_metadata() -> QuoteTickMetadata:
+            value = self.quote_tick_metadata or resolve_quote_tick_metadata(
+                date=self.identity["date"],
+                code=self.identity["code"],
+                exchange='XSHG' if self.identity['code'].startswith('6') else 'XSHE',
+            )
+            if value.date != self.identity["date"] or value.code != self.identity["code"]:
+                raise ValueError(
+                    "quote tick metadata identity does not match formal stock-day"
+                )
+            return value
+        self.resolved_quote_metadata = resolved_quote_metadata
+
+        def shared_replay() -> FormalEventReplayResult:
+
+            if self.replay_result is None:
+                self.replay_result = build_formal_event_replay(
+                    self.windows,
+                    mode=self.event_replay_mode,
+                    top_n=self.prestate_top_n,
+                    trade_lookback_ms=self.trade_lookback_ms,
+                    projected_columns=self.event_prestate_projected_columns,
+                    emitted_event_legs=self.event_prestate_emitted_legs,
+                    _column_hashes=self.prestate_column_hashes,
+                    _lifecycle_column_hashes=self.lifecycle_column_hashes,
+                    **self.replay_kwargs,
+                )
+                self.phase_seconds.update(self.replay_result.phase_seconds)
+            return self.replay_result
+        self.shared_replay = shared_replay
+
+        def build_prestate(_: ArtifactGraph) -> pd.DataFrame:
+            if self.prepared_event_prestate is not None:
+                return self.prepared_event_prestate
+            if self.event_replay_mode != "legacy":
+                value = self.shared_replay().event_prestate
+                if self.event_prestate_observer is not None:
+                    self.event_prestate_observer(self.windows, value)
+                return value
+            started = time.perf_counter()
+            value = build_event_prestate(
+                self.windows,
+                top_n=self.prestate_top_n,
+                trade_lookback_ms=self.trade_lookback_ms,
+                projected_columns=self.event_prestate_projected_columns,
+                emitted_event_legs=self.event_prestate_emitted_legs,
+                _column_hashes=self.prestate_column_hashes,
+                **self.replay_kwargs,
+            )
+            self.phase_seconds["event_prestate_build"] = time.perf_counter() - started
+            if self.event_prestate_observer is not None:
+                self.event_prestate_observer(self.windows, value)
+            return value
+        self.build_prestate = build_prestate
+
+        def build_lifecycle(graph: ArtifactGraph) -> pd.DataFrame:
+
+            if self.prepared_pair_lifecycle is not None:
+                graph.get(Artifact.PRESTATE)
+                value = self.prepared_pair_lifecycle
+            elif self.pair_direct_preparation:
+                started = time.perf_counter()
+                value, self.direct_pair_inputs = _prepare_direct_pair_inputs(
+                    self.windows,
+                    graph.get(Artifact.PRESTATE),
+                )
+                self.phase_seconds["lifecycle_build"] = time.perf_counter() - started
+            elif self.event_replay_mode != "legacy":
+                graph.get(Artifact.PRESTATE)
+                value = self.shared_replay().lifecycle
+            else:
+                started = time.perf_counter()
+                value = (
+                    build_pair_lifecycle(
+                        self.windows, event_prestate=graph.get(Artifact.PRESTATE)
+                    )
+                    if self.pair_lifecycle_projection
+                    else build_formal_lifecycle(
+                        self.windows, event_prestate=graph.get(Artifact.PRESTATE),
+                        _column_hashes=self.lifecycle_column_hashes,
+                    )
+                )
+                self.phase_seconds["lifecycle_build"] = time.perf_counter() - started
+            if value.empty:
+                raise NoEvidenceOrders("formal stock-day has no evidence-window order")
+            codes = value["code"].astype(str).unique().tolist()
+            dates = value["date"].astype(str).unique().tolist()
+            if len(codes) != 1 or len(dates) != 1:
+                raise ValueError("shared artifacts require exactly one code and date")
+            self.identity.update(code=codes[0], date=dates[0])
+            from .visible_candidate_policy import active_policy
+            visibility = active_policy()
+            if visibility is not None:
+                value = visibility.lifecycle(value)
+            return value
+        self.build_lifecycle = build_lifecycle
+
+        def build_order_prestate(graph: ArtifactGraph) -> pd.DataFrame:
+
+            value = graph.get(Artifact.PRESTATE)
+            self.order_prestate_positions = np.flatnonzero(value["event_leg"].eq("order").to_numpy())
+            result = value.iloc[self.order_prestate_positions].copy()
+            if result["action_order_id"].duplicated().any():
+                raise ValueError("order prestate must contain one submit row per order_id")
+            result = result.set_index("action_order_id", drop=False)
+            result.index = pd.Index(result.index.astype("int64"), name="order_id")
+            return result
+        self.build_order_prestate = build_order_prestate
+
+        self.execution = (
+            self.pair_execution_plan
+            or plan_pair_execution(
+                phase="all",
+                train_artifact_mode="full",
+                pair_scoring_mode=self.pair_scoring_mode,
+                has_active_pair_specs=True,
+            )
+        ).require_valid()
+        from .visible_candidate_policy import active_policy
+        self.active_policy = active_policy
+        if self.active_policy() is not None:
+            self.execution = replace(self.execution, create_parquet_sink=False,
+                create_reducer_sink=self.active_policy().online_pair_reduction, persist_full_pairs=False,
+                require_exact_shadow_compare=False)
+
+        def build_pairs(
+            graph: ArtifactGraph,
+        ) -> PairCandidateStore | ReducedPairCandidateSource:
+
+            lifecycle = graph.get(Artifact.LIFECYCLE)
+            event_prestate = graph.get(Artifact.PRESTATE)
+            from .formal_pair_reducers import PairReducerSink
+
+            reduction_sinks = tuple(
+                sink for sink in self.pair_candidate_sinks if isinstance(sink, PairReducerSink)
+            )
+            if reduction_sinks:
+                if "terminal_ts" not in lifecycle and any(sink.plan.bbo_specs for sink in reduction_sinks):
+                    full_lifecycle = build_formal_lifecycle(self.windows, event_prestate=event_prestate).set_index("order_id")
+                    lifecycle = lifecycle.copy()
+                    lifecycle["terminal_ts"] = lifecycle.order_id.map(full_lifecycle.terminal_ts)
+                    lifecycle["terminal_seq"] = lifecycle.order_id.map(full_lifecycle.terminal_seq)
+                impact_logics = {
+                    "best_quote_response",
+                    "depletion_or_large_trade_response",
+                    "spread_regime_response",
+                    "imbalance_flip_response",
+                    "volatility_jump_response",
+                    "unexpected_response",
+                }
+                needs_impacts = Artifact.IMPACTS in self.selected or any(
+                    spec.base_logic in impact_logics
+                    for sink in reduction_sinks
+                    for spec in sink.plan.transform_specs
+                )
+                market_impacts = (
+                    graph.get(Artifact.IMPACTS) if needs_impacts else pd.DataFrame()
+                )
+                transform_context = SharedArtifacts(
+                    code=self.identity["code"],
+                    date=self.identity["date"],
+                    lifecycle=lifecycle,
+                    event_prestate=event_prestate,
+                    order_prestate=graph.get(Artifact.ORDER_PRESTATE),
+                    pair_candidates=None,
+                    quote_tick_metadata=self.resolved_quote_metadata(),
+                    market_impacts=market_impacts,
+                    historical_baselines=MappingProxyType(
+                        {
+                            str(kind): frame.copy()
+                            for kind, frame in (self.historical_baselines or {}).items()
+                        }
+                    ),
+                    phase_seconds=MappingProxyType(dict(self.phase_seconds)),
+                    factor_window_id=self.window.window_id,
+                    factor_window_token=self.window.output_token,
+                    factor_window_spec_hash=self.window.spec_hash,
+                    factor_window_spec=self.window,
+                    response_lookback_seconds=(
+                        self.candidate_gate_config.response_lookback_seconds
+                    ),
+                )
+                from .formal_response_engine import build_pair_stock_context
+
+                self.pair_stock_context = build_pair_stock_context(transform_context)
+                released_market_impacts = market_impacts.iloc[0:0].copy()
+                released_market_impacts.attrs.update(market_impacts.attrs)
+                transform_context = replace(
+                    transform_context,
+                    market_impacts=released_market_impacts,
+                    pair_stock_context=self.pair_stock_context,
+                )
+                for sink in reduction_sinks:
+                    sink.bind_context(transform_context)
+            producer_arguments = dict(
+                execution=self.execution,
+                pair_scoring_mode=self.pair_scoring_mode,
+                pair_candidate_staging_path=self.pair_candidate_staging_path,
+                source_events=self.windows.evidence_events,
+                max_wall_seconds=self.pair_candidate_window_seconds,
+                max_event_count=self.pair_candidate_window_events,
+                candidate_gate_config=self.candidate_gate_config,
+                date=self.identity["date"],
+                code=self.identity["code"],
+                window_token=self.window.output_token,
+                quote_tick_metadata=self.resolved_quote_metadata(),
+                batch_config=self.pair_candidate_batch_config,
+                compute_logical_fingerprint=self.compute_pair_logical_fingerprint,
+                collect_replacement_order_ids=self.collect_pair_replacement_order_ids,
+                full_enumeration_audit=self.full_pair_enumeration_audit,
+                candidate_batch_workers=self.pair_candidate_batch_workers,
+                candidate_batch_queue_depth=self.pair_candidate_batch_queue_depth,
+                prepared_inputs=(
+                    self.direct_pair_inputs
+                    if self.pair_direct_preparation
+                    else None
+                ),
+                projected_columns=self.pair_candidate_projected_columns,
+            )
+            if self.pair_cancel_workers > 1:
+                if len(reduction_sinks) != 1 or len(self.pair_candidate_sinks) != 1 or self.pair_cancel_shard_count != 1 or self.execution.create_parquet_sink or self.compute_pair_logical_fingerprint or self.collect_pair_replacement_order_ids:
+                    raise ValueError("parallel structural pairs require one support sink and no persisted pair rows")
+                from .formal_parallel_structural_pairs import produce_parallel_structural_pairs
+                value = produce_parallel_structural_pairs(lifecycle=lifecycle, prestate=event_prestate,
+                    context=transform_context, plan=reduction_sinks[0].plan, workers=self.pair_cancel_workers,
+                    cpu_slots=self.pair_cpu_slot_root, **producer_arguments)
+            else:
+                value = _produce_pair_candidate_source(lifecycle, event_prestate, pair_candidate_sinks=self.pair_candidate_sinks,
+                    cancel_shard_index=self.pair_cancel_shard_index, cancel_shard_count=self.pair_cancel_shard_count,
+                    cancel_shard_mode=self.pair_cancel_shard_mode, **producer_arguments)
+            stats = value.stats
+            stream_telemetry = dict(value.stream_telemetry)
+            stream_phases = dict(stream_telemetry.get("phase_seconds", {}))
+            self.phase_seconds.update(
+                {
+                    "pair_prepare": float(stats.prepare_seconds),
+                    "pair_parquet_write": float(stats.parquet_write_seconds),
+                    **{
+                        name: float(stream_phases.get(name, 0.0))
+                        for name in PAIR_STREAM_TELEMETRY_PHASES
+                    },
+                }
+            )
+            return value
+        self.build_pairs = build_pairs
+
+        def build_impacts(graph: ArtifactGraph) -> pd.DataFrame:
+            started = time.perf_counter()
+            value = build_market_impacts(graph.get(Artifact.PRESTATE))
+            self.phase_seconds["market_impacts_build"] = time.perf_counter() - started
+            return value
+        self.build_impacts = build_impacts
+
+        self.graph = ArtifactGraph(
+            {
+                Artifact.PRESTATE: self.build_prestate,
+                Artifact.LIFECYCLE: self.build_lifecycle,
+                Artifact.ORDER_PRESTATE: self.build_order_prestate,
+                Artifact.PAIRS: self.build_pairs,
+                Artifact.IMPACTS: self.build_impacts,
+            }
+        )
+        self.graph.build(self.selected)
+        self.lifecycle = self.graph.get(Artifact.LIFECYCLE)
+        self.event_prestate = self.graph.get(Artifact.PRESTATE)
+        self.market_impacts = self.graph.peek(Artifact.IMPACTS, pd.DataFrame())
+        self.pair_candidates = self.graph.peek(Artifact.PAIRS)
+
+    def _capture_exactness(self):
+        self.exactness_evidence: dict[str, object] = {}
+        if self.capture_exactness_evidence:
+            self.exactness_started = time.perf_counter()
+            self.pair_fingerprint = (
+                None
+                if self.pair_candidates is None
+                else getattr(
+                    self.pair_candidates,
+                    "_logical_fingerprint",
+                    None,
+                )
+                or getattr(
+                    self.pair_candidates,
+                    "logical_fingerprint",
+                    None,
+                )
+            )
+            self.event_positions = self.canonical_events.evidence_positions
+            if np.all(self.event_positions[1:] > self.event_positions[:-1]):
+                self.event_identities = frame_exactness_identities(self.canonical_events.frame,
+                    {name: tuple(self.canonical_events.frame.columns) for name in ("canonical", "evidence")},
+                    row_positions={"evidence": self.event_positions})
+            else:
+                self.event_identities = {"canonical": frame_exactness_identity(self.canonical_events.frame),
+                    "evidence": frame_exactness_identity(self.windows.evidence_events)}
+            self.input_frame = self.events.frame if isinstance(self.events, CanonicalEventBlock) else self.events
+            self.input_identity = (self.event_identities["canonical"] if self.input_frame is self.canonical_events.frame
+                else frame_exactness_identity(self.input_frame))
+            self.prestate_projections = {"event_prestate": tuple(self.event_prestate.columns)}
+            if self.order_prestate_positions is not None:
+                self.prestate_projections["order_prestate"] = tuple(self.event_prestate.columns)
+            self.prestate_identities = frame_exactness_identities(self.event_prestate, self.prestate_projections,
+                _column_hashes=self.prestate_column_hashes,
+                row_positions=({"order_prestate": self.order_prestate_positions}
+                    if self.order_prestate_positions is not None else None))
+            if self.order_prestate_positions is None:
+                self.prestate_identities["order_prestate"] = frame_exactness_identity(pd.DataFrame())
+            self.artifact_identities = {
+                "input_events": self.input_identity,
+                "canonical_events": {
+                    **self.event_identities["canonical"],
+                    "context_rows": int(
+                        len(self.canonical_events.context_positions)
+                    ),
+                    "evidence_rows": int(
+                        len(self.canonical_events.evidence_positions)
+                    ),
+                    "future_rows": int(
+                        len(self.canonical_events.future_positions)
+                    ),
+                },
+                "evidence_events": self.event_identities["evidence"],
+                "event_prestate": self.prestate_identities["event_prestate"],
+                "lifecycle": frame_exactness_identities(self.lifecycle, {"frame": tuple(self.lifecycle.columns)},
+                    _column_hashes=self.lifecycle_column_hashes)["frame"],
+                "order_prestate": self.prestate_identities["order_prestate"],
+                "market_impacts": frame_exactness_identity(self.market_impacts),
+                "pair_candidates": {
+                    "rows": int(
+                        0
+                        if self.pair_candidates is None
+                        else self.pair_candidates.stats.candidate_row_count
+                    ),
+                        "logical_fingerprint": str(
+                            self.pair_fingerprint or ""
+                        ),
+                },
+            }
+            self.exactness_evidence = {
+                "schema_version": "formal-shared-artifact-exactness-v1",
+                "artifacts": self.artifact_identities,
+                "artifacts_sha256": identities_sha256(
+                    self.artifact_identities
+                ),
+            }
+            self.phase_seconds["shared_exactness_identity"] = time.perf_counter() - self.exactness_started
+
+    def _assemble_artifacts(self):
+        from .formal_response_engine import build_pair_stock_context
+        self.build_pair_stock_context = build_pair_stock_context
+
+        self.artifacts = SharedArtifacts(
+            code=self.identity["code"],
+            date=self.identity["date"],
+            lifecycle=self.lifecycle,
+            event_prestate=self.event_prestate,
+            order_prestate=self.graph.peek(Artifact.ORDER_PRESTATE, pd.DataFrame()),
+            pair_candidates=self.pair_candidates,
+            quote_tick_metadata=self.resolved_quote_metadata(),
+            market_impacts=self.market_impacts,
+            historical_baselines=MappingProxyType(
+                {
+                    str(kind): frame.copy()
+                    for kind, frame in (self.historical_baselines or {}).items()
+                }
+            ),
+            phase_seconds=MappingProxyType(dict(self.phase_seconds)),
+            factor_window_id=self.window.window_id,
+            factor_window_token=self.window.output_token,
+            factor_window_spec_hash=self.window.spec_hash,
+            factor_window_spec=self.window,
+            response_lookback_seconds=(
+                self.candidate_gate_config.response_lookback_seconds
+            ),
+            exactness_evidence=MappingProxyType(self.exactness_evidence),
+            canonical_events=self.canonical_events.frame,
+        )
+        if self.pair_stock_context is None and self.build_pair_stock_context_on_return:
+            self.pair_stock_context = self.build_pair_stock_context(self.artifacts)
+        self.retained_market_impacts = self.market_impacts
+        if not self.retain_market_impacts_dataframe:
+            self.retained_market_impacts = self.market_impacts.iloc[0:0].copy()
+            self.retained_market_impacts.attrs.update(self.market_impacts.attrs)
+        return replace(
+            self.artifacts,
+            market_impacts=self.retained_market_impacts,
+            pair_stock_context=self.pair_stock_context,
+        )
+
+
+@dataclass
+class _StockDayExecution:
+    """单股单日的计划、共享构建、打分、归约和结果封装。"""
+    engine: FormalFactorEngine
+    events: pd.DataFrame
+    code: str | None
+    date: str | None
+    historical_baselines: Mapping[str, pd.DataFrame] | None
+    pair_candidate_staging_path: str | Path | PairCandidateBuildTarget | None
+    pair_candidate_sinks: Sequence[object]
+    source_projections_only: bool
+    replay_plan: object | None
+    event_prestate_observer: Callable | None
+
+    def run(self):
+        try:
+            result = self._prepare_execution()
+            if result is not None:
+                return result
+            result = self._build_artifacts()
+            if result is not None:
+                return result
+            result = self._prepare_scorers()
+            if result is not None:
+                return result
+            result = self._score_specifications()
+            if result is not None:
+                return result
+            result = self._reduce_outputs()
+            if result is not None:
+                return result
+            return self._assemble_result()
+        finally:
+            # 回调只在本次执行内使用，及时解除状态与闭包的相互引用。
+            self.__dict__.clear()
+
+    def _prepare_execution(self):
+        if self.source_projections_only and (self.engine.count_proxy_registry is None or self.engine.config.capture_order_scores
+                                        or self.engine.config.phase != 'score'):
+            raise ValueError('source projections require a score-phase count-proxy engine')
+        self.phase_seconds = {
+            **{name: 0.0 for name in SHARED_ARTIFACT_PHASES},
+            "shared_artifact_build_total": 0.0,
+            "baseline_validation": 0.0,
+            "scorer_total": 0.0,
+            "aggregation_total": 0.0,
+        }
+        self.baseline_views = self.historical_baselines or {}
+        self.pre_artifact_skip_reasons = {
+            specification.specification_id: _pre_artifact_skip_reason(
+                specification,
+                self.engine.scorer_registry[specification.base_logic],
+                self.baseline_views,
+            )
+            for specification in self.engine.specifications
+        }
+        if self.source_projections_only and any(self.pre_artifact_skip_reasons.values()):
+            raise ValueError('source projection requires every selected frozen scorer to be available')
+        if self.engine.config.capture_order_scores and self.engine.count_proxy_registry is None:
+            raise ValueError("order-score capture requires a count-proxy registry")
+        self.captured_member_set = (
+            set(self.engine.count_proxy_registry.scorers)
+            if self.engine.config.capture_order_scores
+            else set()
+        )
+        self.active_specifications = tuple(
+            specification
+            for specification in self.engine.specifications
+            if self.pre_artifact_skip_reasons[specification.specification_id] is None
+            and (
+                not self.engine.config.capture_order_scores
+                or self.engine._count_proxy_alias_by_specification.get(
+                    specification.specification_id
+                ) in self.captured_member_set
+            )
+        )
+        if self.engine.config.capture_order_scores:
+            self.active_ids = {
+                specification.specification_id
+                for specification in self.active_specifications
+            }
+            self.pre_artifact_skip_reasons = {
+                **self.pre_artifact_skip_reasons,
+                **{
+                    specification.specification_id: "calibration_capture_not_required"
+                    for specification in self.engine.specifications
+                    if specification.specification_id not in self.active_ids
+                    and self.pre_artifact_skip_reasons[specification.specification_id] is None
+                },
+            }
+        self.pair_execution = self.engine.pair_execution_plan(
+            active_specifications=self.active_specifications
+        ).require_valid()
+        from .visible_candidate_policy import active_policy
+        self.active_policy = active_policy
+        self.visibility = self.active_policy()
+        if self.visibility is not None:
+            self.pair_execution = replace(self.pair_execution, create_parquet_sink=False,
+                create_reducer_sink=self.visibility.online_pair_reduction, persist_full_pairs=False,
+                require_exact_shadow_compare=False)
+        self.reduction_sink = None
+        self.pair_projected_columns: Sequence[str] | None = None
+        if self.pair_execution.create_reducer_sink:
+            from .formal_pair_reducers import (
+                PAIR_REDUCER_STREAM_COLUMNS,
+                PairReducerSink,
+                PairReductionPlan,
+            )
+            self.PAIR_REDUCER_STREAM_COLUMNS = PAIR_REDUCER_STREAM_COLUMNS
+            self.PairReducerSink = PairReducerSink
+            self.PairReductionPlan = PairReductionPlan
+            if self.engine.count_proxy_registry is not None:
+                self.pair_projected_columns = self.PAIR_REDUCER_STREAM_COLUMNS
+
+            self.reduction_parameters: list[tuple[str, ScoreParameters]] = []
+            for self.specification in self.active_specifications:
+                self.registration = self.engine.scorer_registry[self.specification.base_logic]
+                if Artifact.PAIRS not in self.registration.artifacts:
+                    continue
+                self.reduction_parameters.append(
+                    (
+                        self.specification.base_logic,
+                        ScoreParameters.from_mapping(
+                            self.specification.parameters,
+                            registered_scale=self.specification.scale,
+                            registered_sequence=self.specification.sequence,
+                            registered_matching=self.specification.matching,
+                            registered_calibration=self.specification.calibration,
+                            registered_logic=self.specification.logic,
+                        ),
+                    )
+                )
+            self.reduction_plan = self.PairReductionPlan.from_parameter_specs(
+                self.reduction_parameters
+            )
+            if self.reduction_plan.signatures:
+                self.reduction_sink = self.PairReducerSink(
+                    self.reduction_plan,
+                    response_execution_mode=(
+                        self.engine.config.response_execution_mode
+                    ),
+                    capture_exactness_evidence=(
+                        self.engine.config.capture_exactness_evidence
+                    ),
+                    enable_adaptive_response_prelookup=(
+                        self.engine.config.response_execution_mode == "optimized"
+                    ),
+                )
+                if self.visibility is not None and self.visibility.online_pair_reduction:
+                    from .visible_stream_execution import VisiblePairReducerSink
+                    self.VisiblePairReducerSink = VisiblePairReducerSink
+                    self.reduction_sink = self.VisiblePairReducerSink(self.reduction_parameters,policy=self.visibility,
+                        response_execution_mode=self.engine.config.response_execution_mode,
+                        capture_exactness_evidence=self.engine.config.capture_exactness_evidence)
+                if self.engine.config.capture_order_scores:
+                    self.reduction_sink.set_telemetry_enabled(False)
+        self.required = set(persisted_artifacts(self.engine.config.phase))
+        self.observation_kinds = self.engine.historical_baseline_kinds
+        if (
+            self.engine.config.phase == "train"
+            and "response_latency" in self.observation_kinds
+        ):
+            # Historical observation primitives are a formal calibration
+            # artifact.  Response latency is the only observation kind that
+            # independently requires market impacts.  Other active response
+            # factors may still request impacts through their scorer graph.
+            self.required.add(Artifact.IMPACTS)
+        if self.active_specifications:
+            self.required.add(Artifact.LIFECYCLE)
+            for self.specification in self.active_specifications:
+                self.required.update(
+                    self.engine.scorer_registry[self.specification.base_logic].artifacts
+                )
+        if not self.required:
+            self.resolved_code, self.resolved_date = _stock_day_identity(
+                self.events, code=self.code, date=self.date
+            )
+            return self.engine._static_skipped_stock_day_result(
+                self.resolved_code,
+                self.resolved_date,
+                skip_reasons=self.pre_artifact_skip_reasons,
+                phase_seconds=self.phase_seconds,
+            )
+        self.combined_pair_sinks = (
+            *self.pair_candidate_sinks,
+            *((self.reduction_sink,) if self.reduction_sink is not None else ()),
+        )
+
+    def _build_artifacts(self):
+        self.shared_started = time.perf_counter()
+        try:
+            self.artifacts = build_shared_artifacts(
+                self.events,
+                prestate_top_n=self.engine.config.prestate_top_n,
+                trade_lookback_ms=self.engine.config.trade_lookback_ms,
+                event_replay_mode=self.engine.config.event_replay_mode,
+                **(dict(event_prestate_observer=self.event_prestate_observer)
+                   if self.event_prestate_observer is not None else {}),
+                replay_options=self.engine.config.replay_options, replay_plan=self.replay_plan,
+                pair_candidate_window_seconds=self.engine.config.pair_candidate_window_seconds,
+                pair_candidate_window_events=self.engine.config.pair_candidate_window_events,
+                quantity_gate_fraction=self.engine.config.quantity_gate_fraction,
+                limit_price_gate_ticks=self.engine.config.limit_price_gate_ticks,
+                response_lookback_seconds=self.engine.config.response_lookback_seconds,
+                historical_baselines=self.historical_baselines,
+                required_artifacts=self.required,
+                pair_candidate_staging_path=(
+                    (
+                        self.pair_candidate_staging_path
+                        if self.pair_candidate_staging_path is not None
+                        else _unique_pair_staging_path(
+                            formal_pair_candidate_staging_root(
+                                self.engine.config.output_root,
+                                window_token=self.engine.config.window_spec.output_token,
+                            )
+                            / "components.parquet"
+                        )
+                    )
+                    if self.pair_execution.create_parquet_sink
+                    else None
+                ),
+                pair_candidate_sinks=self.combined_pair_sinks,
+                pair_execution_plan=self.pair_execution,
+                pair_scoring_mode=self.engine.config.pair_scoring_mode,
+                window_spec=self.engine.config.window_spec,
+                retain_market_impacts_dataframe=(
+                    self.engine.config.phase == "train"
+                    or self.engine.count_proxy_registry is not None
+                ),
+                capture_exactness_evidence=(
+                    self.engine.config.capture_exactness_evidence
+                ),
+                compute_pair_logical_fingerprint=(
+                    self.engine.count_proxy_registry is None
+                    or self.engine.config.capture_exactness_evidence
+                ),
+                full_pair_enumeration_audit=(
+                    not self.engine.config.capture_order_scores
+                ),
+                pair_candidate_batch_config=(
+                    COUNT_PROXY_PAIR_BATCH_CONFIG
+                    if self.engine.count_proxy_registry is not None
+                    else PairCandidateBatchConfig()
+                ),
+                pair_candidate_projected_columns=self.pair_projected_columns,
+            )
+        except NoEvidenceOrders:
+            if self.source_projections_only:
+                raise ValueError('source projection requires evidence orders') from None
+            self.phase_seconds["shared_artifact_build_total"] = (
+                time.perf_counter() - self.shared_started
+            )
+            self.phase_seconds["shared_artifact_unattributed"] = self.phase_seconds[
+                "shared_artifact_build_total"
+            ]
+            self.resolved_code, self.resolved_date = _stock_day_identity(self.events, code=self.code, date=self.date)
+            return self.engine._empty_stock_day_result(
+                self.resolved_code,
+                self.resolved_date,
+                pair_candidate_staging_path=self.pair_candidate_staging_path,
+                pair_candidate_sinks=self.combined_pair_sinks,
+                pair_execution_plan=self.pair_execution,
+                phase_seconds=self.phase_seconds,
+            )
+        self.phase_seconds["shared_artifact_build_total"] = (
+            time.perf_counter() - self.shared_started
+        )
+        if self.engine.raw_bank:
+            if self.engine.structural_parameters["benchmark_only"] and self.artifacts.date not in self.engine.structural_parameters["bundle"]["dates"]:
+                raise ValueError("benchmark parameters cannot run outside their benchmark date")
+            self.artifacts = replace(self.artifacts, structural_parameters=self.engine.structural_parameters)
+        if self.artifacts.pair_candidates is not None:
+            from .formal_memory_pairs import MemoryPairCandidateStore
+            self.MemoryPairCandidateStore = MemoryPairCandidateStore
+            self.artifacts.pair_candidates._pair_scoring_mode = (
+                "stream" if self.visibility is not None and self.visibility.online_pair_reduction else
+                "store" if isinstance(self.artifacts.pair_candidates, self.MemoryPairCandidateStore)
+                else self.engine.config.pair_scoring_mode
+            )
+        self.phase_seconds.update(
+            {
+                name: float(value)
+                for name, value in self.artifacts.phase_seconds.items()
+            }
+        )
+        self.phase_seconds["shared_artifact_unattributed"] = max(
+            0.0,
+            self.phase_seconds["shared_artifact_build_total"]
+            - sum(
+                self.phase_seconds[name]
+                for name in SHARED_ARTIFACT_EXCLUSIVE_PHASES
+                if name != "shared_artifact_unattributed"
+            ),
+        )
+        self.baseline_validation_started = time.perf_counter()
+        validate_hist_baseline_bundle(
+            self.artifacts.historical_baselines,
+            current_date=self.artifacts.date,
+            code=self.artifacts.code,
+            window_spec=self.engine.config.window_spec,
+            frozen_calibration_replay_through_date=(
+                self.engine.config.frozen_calibration_replay_through_date
+            ),
+        )
+        self.phase_seconds["baseline_validation"] = (
+            time.perf_counter() - self.baseline_validation_started
+        )
+
+    def _prepare_scorers(self):
+        self.workspace = ScoringWorkspace()
+        self.aggregation_context: AggregationContext | None = None
+        self.capture_order_ids: np.ndarray | None = None
+        self.capture_quality_mask: np.ndarray | None = None
+        if self.active_specifications:
+            self.aggregation_context_started = time.perf_counter()
+            if self.engine.config.capture_order_scores:
+                self.required_capture_columns = {"order_id", "observable_for_lifecycle"}
+                self.missing_capture_columns = sorted(
+                    self.required_capture_columns.difference(self.artifacts.lifecycle.columns)
+                )
+                if self.missing_capture_columns:
+                    raise KeyError(
+                        "lifecycle is missing required capture columns: "
+                        f"{self.missing_capture_columns}"
+                    )
+                if self.artifacts.lifecycle["order_id"].duplicated().any():
+                    raise ValueError("lifecycle order_id must be unique")
+                self.capture_order_ids = pd.to_numeric(
+                    self.artifacts.lifecycle["order_id"], errors="raise"
+                ).to_numpy(dtype=np.int64, copy=False)
+                self.capture_quality_mask = (
+                    self.artifacts.lifecycle["observable_for_lifecycle"]
+                    .astype("boolean")
+                    .fillna(False)
+                    .to_numpy(dtype=bool, copy=False)
+                )
+                self.capture_order_ids.setflags(write=False)
+                self.capture_quality_mask.setflags(write=False)
+            else:
+                self.aggregation_context = AggregationContext.from_lifecycle(
+                    self.artifacts.lifecycle,
+                    price_tick_scale=self.engine.config.price_tick_scale,
+                )
+            self.aggregation_context_seconds = (
+                time.perf_counter() - self.aggregation_context_started
+            )
+            self.phase_seconds["aggregation_total"] += self.aggregation_context_seconds
+            self.workspace.add_phase("aggregation", self.aggregation_context_seconds)
+            self.workspace.record_count(
+                "aggregation_position_map_build_count"
+            )
+        self.planned_scorers: dict[str, _PlannedScorerRun] = {}
+        for self.specification in self.active_specifications:
+            self.registration = self.engine.scorer_registry[
+                self.specification.base_logic
+            ]
+            self.params = ScoreParameters.from_mapping(
+                self.specification.parameters,
+                registered_scale=self.specification.scale,
+                registered_sequence=self.specification.sequence,
+                registered_matching=self.specification.matching,
+                registered_calibration=self.specification.calibration,
+                registered_logic=self.specification.logic,
+            )
+            self.horizon = HorizonSpec(
+                logic=self.specification.specification_id,
+                anchor_column=self.registration.horizon_anchor_column,
+                theta_wall_seconds=self.params.theta_wall_seconds,
+                p=self.params.p,
+                kernel_floor=self.engine.config.kernel_floor,
+            )
+            self.planned_scorers[self.specification.specification_id] = (
+                _PlannedScorerRun(
+                    params=self.params,
+                    horizon=self.horizon,
+                    cache_key=scorer_output_cache_key(
+                        base_logic=self.specification.base_logic,
+                        params=self.params,
+                        scorer_variant=(
+                            f"{self.registration.scorer.__module__}."
+                            f"{self.registration.scorer.__qualname__}",
+                            self.registration.horizon_anchor_column,
+                        ),
+                    ),
+                )
+            )
+        self.scorer_cache_plan = self.workspace.plan_scorer_output_cache(
+            [
+                plan.cache_key
+                for plan in self.planned_scorers.values()
+            ]
+        )
+        self.row: dict[str, object] = {
+            "date": self.artifacts.date,
+            "code": self.artifacts.code,
+            "engine_schema_version": FORMAL_ENGINE_SCHEMA_VERSION,
+            "config_hash": self.engine.config.config_hash,
+            "registry_hash": self.engine.catalog.registry_hash,
+            "scorer_registry_hash": self.engine.scorer_registry.registry_hash,
+        }
+        self.telemetry: list[FactorTelemetry] = []
+        self.proxy_scores: dict[str, np.ndarray] = {}
+        self.fast_cancel_raw_scores: dict[str, np.ndarray] = {}
+        self.proxy_observable: dict[str, np.ndarray] = {}
+        self.proxy_bank_telemetry: dict[str, object] = {}
+        self.scorer_execution_seconds: dict[str, float] = {}
+        self.audit_tables: dict[str, object] = {}
+        self.execution_specifications = (
+            self.active_specifications
+            if self.engine.config.capture_order_scores
+            else self.engine.specifications
+        )
+
+    def _score_specifications(self):
+        for self.specification in self.execution_specifications:
+            self.registration = self.engine.scorer_registry[self.specification.base_logic]
+            if self.engine.count_proxy_registry is None:
+                self.row.update(
+                    {
+                        column: math.nan
+                        for column in self.specification.formal_columns.values()
+                    }
+                )
+                self.row.update(
+                    {
+                        diagnostic_column(self.specification.specification_id, name): math.nan
+                        for name in _diagnostic_names()
+                    }
+                )
+            self.skip_reason = self.pre_artifact_skip_reasons[
+                self.specification.specification_id
+            ]
+            if self.skip_reason is not None:
+                self.telemetry.append(
+                    FactorTelemetry(
+                        specification_id=self.specification.specification_id,
+                        base_logic=self.specification.base_logic,
+                        status="skipped",
+                        reason=self.skip_reason,
+                        horizon_anchor_column=self.registration.horizon_anchor_column,
+                        horizon_seconds=None,
+                        score_na_count=0,
+                        right_censored_count=0,
+                    )
+                )
+                if (
+                    self.engine.count_proxy_registry is not None
+                    and not self.engine.config.capture_order_scores
+                    and self.skip_reason.startswith("blocked: missing_hist_baseline")
+                ):
+                    self.alias = self.engine._count_proxy_alias_by_specification.get(
+                        self.specification.specification_id
+                    )
+                    if self.alias is None or self.aggregation_context is None:
+                        raise ValueError(
+                            "count proxy registry is missing a baseline-blocked scorer"
+                        )
+                    self.proxy_scores[self.alias] = np.zeros(
+                        len(self.aggregation_context.order_id), dtype=np.float64
+                    )
+                    self.proxy_observable[self.alias] = np.zeros(
+                        len(self.aggregation_context.order_id), dtype=bool
+                    )
+                continue
+
+            self.planned_scorer = self.planned_scorers[
+                self.specification.specification_id
+            ]
+            self.params = self.planned_scorer.params
+            self.horizon = self.planned_scorer.horizon
+            self.scorer_key = self.planned_scorer.cache_key
+            self.scorer_started = time.perf_counter()
+            self.scorer_phase_before = sum(self.workspace.phase_seconds.values())
+            _emit_formal_progress(
+                # Per-factor synchronous appends serialize all worker
+                # processes on one JSONL lock.  The reporter still keeps this
+                # state for its bounded heartbeat and the scheduler emits the
+                # stock completion event synchronously.
+                immediate=False,
+                phase="formal_scorer_start",
+                specification_id=self.specification.specification_id,
+                base_logic=self.specification.base_logic,
+                scorer_total_seconds=float(
+                    self.phase_seconds["scorer_total"]
+                ),
+                aggregation_total_seconds=float(
+                    self.phase_seconds["aggregation_total"]
+                ),
+            )
+            try:
+                def compute_scorer_output() -> pd.Series | ScorerOutput:
+                    with self.workspace.activate():
+                        if self.visibility is not None:
+                            member = self.engine._count_proxy_alias_by_specification.get(
+                                self.specification.specification_id, self.specification.specification_id)
+                            with self.visibility.scorer(member, self.specification.base_logic):
+                                return self.registration.scorer(self.artifacts, self.params)
+                        return self.registration.scorer(self.artifacts, self.params)
+                self.compute_scorer_output = compute_scorer_output
+
+                self.raw_output = self.workspace.scorer_output(
+                    self.scorer_cache_plan,
+                    self.scorer_key,
+                    self.compute_scorer_output,
+                )
+            except HistoricalBaselineBlocked as exc:
+                self.scorer_seconds = time.perf_counter() - self.scorer_started
+                self.scorer_execution_seconds[self.specification.specification_id] = self.scorer_seconds
+                self.phase_seconds["scorer_total"] += self.scorer_seconds
+                _record_scorer_remainder(
+                    self.workspace,
+                    base_logic=self.specification.base_logic,
+                    elapsed_seconds=self.scorer_seconds,
+                    phase_before=self.scorer_phase_before,
+                )
+                self.telemetry.append(
+                    FactorTelemetry(
+                        specification_id=self.specification.specification_id,
+                        base_logic=self.specification.base_logic,
+                        status="skipped",
+                        reason=f"blocked: {exc}",
+                        horizon_anchor_column=self.registration.horizon_anchor_column,
+                        horizon_seconds=None,
+                        score_na_count=0,
+                        right_censored_count=0,
+                    )
+                )
+                if self.engine.count_proxy_registry is not None:
+                    self.alias = self.engine._count_proxy_alias_by_specification.get(
+                        self.specification.specification_id
+                    )
+                    self.proxy_order_ids = (
+                        self.capture_order_ids
+                        if self.engine.config.capture_order_scores
+                        else (
+                            None
+                            if self.aggregation_context is None
+                            else self.aggregation_context.order_id
+                        )
+                    )
+                    if self.alias is None or self.proxy_order_ids is None:
+                        raise ValueError(
+                            "count proxy registry is missing a baseline-blocked scorer"
+                        )
+                    self.proxy_scores[self.alias] = np.zeros(
+                        len(self.proxy_order_ids), dtype=np.float64
+                    )
+                    self.proxy_observable[self.alias] = np.zeros(
+                        len(self.proxy_order_ids), dtype=bool
+                    )
+                continue
+            self.scorer_seconds = time.perf_counter() - self.scorer_started
+            self.scorer_execution_seconds[self.specification.specification_id] = self.scorer_seconds
+            self.phase_seconds["scorer_total"] += self.scorer_seconds
+            _record_scorer_remainder(
+                self.workspace,
+                base_logic=self.specification.base_logic,
+                elapsed_seconds=self.scorer_seconds,
+                phase_before=self.scorer_phase_before,
+            )
+            _emit_formal_progress(
+                immediate=False,
+                phase="formal_scorer_complete",
+                specification_id=self.specification.specification_id,
+                base_logic=self.specification.base_logic,
+                scorer_seconds=float(self.scorer_seconds),
+                scorer_total_seconds=float(
+                    self.phase_seconds["scorer_total"]
+                ),
+            )
+            self._aggregate_specification()
+
+
+    def _reduce_outputs(self):
+        if self.source_projections_only:
+            from .formal_proxy_bank import reduce_source_projections
+            self.reduce_source_projections = reduce_source_projections
+            self.started = time.perf_counter()
+            if self.aggregation_context is None or len(self.proxy_scores) != len(self.engine.specifications):
+                raise ValueError('source projection scorer subset is incomplete')
+            self.source_values = self.reduce_source_projections(registry=self.engine.count_proxy_registry,
+                aggregation_context=self.aggregation_context, scorer_scores=self.proxy_scores)
+            self.row.update(self.source_values)
+            self.proxy_bank_telemetry['output_scope'] = 'registered_source_projections'
+            self.proxy_bank_telemetry['source_aliases'] = list(self.proxy_scores)
+            self.phase_seconds['aggregation_total'] += time.perf_counter() - self.started
+        if self.engine.count_proxy_registry is not None and not self.engine.config.capture_order_scores and not self.source_projections_only:
+            self.expected_aliases = {
+                *self.engine.count_proxy_registry.scorers,
+                *self.engine.count_proxy_registry.diagnostics,
+            }
+            if set(self.proxy_scores) != self.expected_aliases:
+                raise ValueError(
+                    "count proxy scorer matrix is incomplete: "
+                    f"missing={sorted(self.expected_aliases.difference(self.proxy_scores))} "
+                    f"unexpected={sorted(set(self.proxy_scores).difference(self.expected_aliases))}"
+                )
+            if set(self.proxy_observable) != self.expected_aliases:
+                raise ValueError("count proxy scorer observability matrix is incomplete")
+            if self.aggregation_context is None:
+                raise RuntimeError("count proxy bank requires an aggregation context")
+            self.proxy_started = time.perf_counter()
+            self.tick_size = float(
+                self.artifacts.quote_tick_metadata.raw_units_per_tick
+                if self.artifacts.quote_tick_metadata is not None
+                else 1.0
+            )
+            if self.engine.raw_bank:
+                from .formal_structural_binding import resolve_stock_structural_scales
+                self.resolve_stock_structural_scales = resolve_stock_structural_scales
+                from .formal_window_states_v2 import build_window_states_v2
+                self.build_window_states_v2 = build_window_states_v2
+                from .formal_recovery import build_recovery_primitives
+                self.build_recovery_primitives = build_recovery_primitives
+                self.scales = self.resolve_stock_structural_scales(self.engine.structural_parameters, self.artifacts.code, date=self.artifacts.date)
+                self.common_params = ScoreParameters.from_mapping(self.engine.specifications[0].parameters)
+                self.context_options = {"depth_scale": self.scales["depth_scale"], "marketability_scale_ticks": self.common_params.theta_marketability_ticks, "book_decay_ticks": self.common_params.theta_bbo_ticks}
+                self.recovery = self.workspace.get_or_compute("recovery_primitives", (self.artifacts.date, self.artifacts.code),
+                    lambda: self.build_recovery_primitives(self.artifacts.event_prestate, self.artifacts.market_impacts,
+                        theta_wall=self.common_params.theta_wall_seconds, theta_events=self.common_params.theta_events), phase="proxy_context")
+            else:
+                self.context_options, self.scales, self.recovery = {}, {}, None
+            self.order_contexts = self.workspace.get_or_compute(
+                "order_context_matrix",
+                (
+                    self.engine.count_proxy_registry.registry_hash,
+                    self.artifacts.date,
+                    self.artifacts.code,
+                ),
+                lambda: build_order_context_matrix(
+                    self.artifacts.lifecycle,
+                    self.artifacts.order_prestate,
+                    self.artifacts.event_prestate,
+                    market_impacts=self.artifacts.market_impacts,
+                    diagnostic_scores=self.proxy_scores,
+                    tick_size=self.tick_size,
+                    **self.context_options,
+                ),
+                phase="proxy_context",
+            )
+            if self.order_contexts.ids != tuple(self.engine.count_proxy_registry.contexts):
+                raise ValueError("computed context schema differs from proxy registry")
+            self.window_states = self.workspace.get_or_compute(
+                "window_state_vector",
+                (
+                    self.engine.count_proxy_registry.registry_hash,
+                    self.artifacts.date,
+                    self.artifacts.code,
+                    "window_states",
+                ),
+                lambda: self.build_window_states_v2(self.artifacts.event_prestate, lambda_rv=self.scales["lambda_rv"],
+                    state_ids=self.engine.count_proxy_registry.window_states,
+                    trade_price_concentration=not _adapted_sse_events(self.artifacts.canonical_events),
+                    bid_depth_scale=self.scales["bid_depth_scale"], ask_depth_scale=self.scales["ask_depth_scale"], raw_units_per_tick=self.tick_size) if self.engine.raw_bank else build_window_state_vector(
+                    self.artifacts.lifecycle,
+                    self.artifacts.event_prestate,
+                    self.order_contexts,
+                    market_impacts=self.artifacts.market_impacts,
+                ),
+                phase="proxy_context",
+            )
+            if self.window_states.ids != tuple(self.engine.count_proxy_registry.window_states):
+                raise ValueError("computed window-state schema differs from proxy registry")
+            self.phase_values: dict[str, float] = {}
+            if self.engine.count_proxy_registry.cancel_phase_specs:
+                self.phase_event_table = self.workspace.get_or_compute(
+                    "cancel_phase_event_table",
+                    (
+                        self.engine.count_proxy_registry.registry_hash,
+                        self.artifacts.date,
+                        self.artifacts.code,
+                        "events",
+                    ),
+                    lambda: build_cancel_phase_event_table(
+                        self.artifacts.lifecycle,
+                        self.artifacts.canonical_events,
+                        window_spec=self.engine.config.window_spec,
+                    ),
+                    phase="proxy_context",
+                )
+                if self.phase_event_table.all_order_count != int(
+                    self.aggregation_context.window_count
+                ):
+                    raise ValueError(
+                        "cancel phase all-order denominator differs from aggregation"
+                    )
+                self.phase_bank = self.workspace.get_or_compute(
+                    "cancel_phase_bank",
+                    (
+                        self.engine.count_proxy_registry.registry_hash,
+                        self.artifacts.date,
+                        self.artifacts.code,
+                        "bank",
+                    ),
+                    lambda: compute_cancel_phase_bank(
+                        lag_ns=self.phase_event_table.lag_ns,
+                        order_index=self.phase_event_table.order_index,
+                        all_order_count=self.phase_event_table.all_order_count,
+                    ),
+                    phase="proxy_reduction",
+                )
+                if np.asarray(self.phase_bank).shape != (
+                    len(self.engine.count_proxy_registry.cancel_phase_specs),
+                ):
+                    raise ValueError("cancel phase bank returned an invalid inventory")
+                self.phase_values = {
+                    render_cancel_phase_column(spec): float(value)
+                    for spec, value in zip(
+                        self.engine.count_proxy_registry.cancel_phase_specs,
+                        self.phase_bank,
+                        strict=True,
+                    )
+                }
+            self.mechanisms = build_mechanism_evidence(
+                self.aggregation_context.order_id,
+                self.proxy_scores,
+                scorer_observable=self.proxy_observable,
+                calibration=self.engine.count_proxy_registry.consensus_calibration,
+                raw_member_contract=self.engine.raw_bank,
+            )
+            self.retreat_profile = self.engine._count_proxy_retreat_profile(self.artifacts)
+            self.purpose_result = self.workspace.get_or_compute(
+                "purpose_factor_bank",
+                (
+                    self.engine.count_proxy_registry.registry_hash,
+                    self.artifacts.date,
+                    self.artifacts.code,
+                    "purposes",
+                ),
+                lambda: build_algorithm_purpose_factors(
+                    aggregation_context=self.aggregation_context,
+                    mechanisms=self.mechanisms,
+                    scorer_scores=self.proxy_scores,
+                    order_contexts=self.order_contexts,
+                    window_states=self.window_states,
+                    lifecycle=self.artifacts.lifecycle,
+                    event_prestate=self.artifacts.event_prestate,
+                    market_impacts=self.artifacts.market_impacts,
+                    retreat_scores=self.retreat_profile.scores,
+                    retreat_action_timestamps=(
+                        self.retreat_profile.action_timestamps
+                    ),
+                    retreat_matched_edge_count=self.retreat_profile.matched_edge_count,
+                    tick_size=self.tick_size,
+                    raw_bank=self.engine.raw_bank,
+                    compute_illiquidity=any(name.startswith(("p32_", "p33_")) for name in self.engine.count_proxy_registry.purposes),
+                    recovery=self.recovery,
+                    theta_p03=self.scales.get("theta_p03"),
+                    scorer_observable=self.proxy_observable,
+                ),
+                phase="proxy_purpose",
+            )
+            self.proxy_result = self.workspace.get_or_compute(
+                "formal_proxy_bank",
+                (
+                    self.engine.count_proxy_registry.registry_hash,
+                    self.artifacts.date,
+                    self.artifacts.code,
+                    "bank",
+                ),
+                lambda: build_formal_proxy_bank(
+                    registry=self.engine.count_proxy_registry,
+                    aggregation_context=self.aggregation_context,
+                    scorer_scores=self.proxy_scores,
+                    order_contexts=self.order_contexts,
+                    window_states=self.window_states,
+                    purpose_values=self.purpose_result.values,
+                    mechanisms=self.mechanisms,
+                    scorer_observable=self.proxy_observable,
+                    phase_values=self.phase_values,
+                ),
+                phase="proxy_reduction",
+            )
+            self.row.update(self.proxy_result.factor_values)
+            self.workspace.record_count("proxy_scorer_matrix_build_count")
+            self.workspace.record_count(
+                "proxy_buy_sell_reduction_pass_count",
+                int(self.proxy_result.telemetry["buy_sell_grouped_sum_passes"]),
+            )
+            self.proxy_bank_telemetry = {
+                **dict(self.proxy_result.telemetry),
+                **({"feature_scope": self.engine.catalog._document["feature_scope"]} if "feature_scope" in self.engine.catalog._document else {}),
+                "scorer_execution_seconds": self.scorer_execution_seconds,
+                "response_templates": list(self.workspace.cached_values("response_factor_bank_telemetry_v1")),
+                "f40_matching": list(self.workspace.cached_values("f40_matching_telemetry")),
+                "bbo_matching": list(self.workspace.cached_values("bbo_matching_telemetry_v2")),
+                "order_contexts": dict(self.order_contexts.telemetry),
+                "window_states": dict(self.window_states.telemetry),
+                "purposes": dict(self.purpose_result.telemetry),
+                "structural_parameter_content_sha256": self.engine.structural_parameters["content_sha256"] if self.engine.raw_bank else None,
+                "structural_parameters_benchmark_only": self.engine.structural_parameters["benchmark_only"] if self.engine.raw_bank else False,
+                "l2_read_count": 1,
+                "event_replay_count": 1,
+                "lifecycle_build_count": 1,
+                "prestate_build_count": 1,
+                "pair_build_count": 1,
+                "chain_shared_count": 1,
+                "impact_build_count": 1,
+                "context_schema_hash": _mapping_hash(self.order_contexts.ids),
+                "cancel_phase_event_table_build_count": self.workspace.cache_counts[
+                    "cancel_phase_event_table_cache_miss"
+                ],
+                "cancel_phase_bank_build_count": self.workspace.cache_counts[
+                    "cancel_phase_bank_cache_miss"
+                ],
+                "window_state_schema_hash": _mapping_hash(self.window_states.ids),
+                "denominator_schema_hash": _mapping_hash(
+                    {
+                        "aggregation": "count",
+                        "denominator": "all_valid_deduplicated_new_orders",
+                    }
+                ),
+            }
+            if self.engine.raw_bank:
+                from .formal_window_state_comparison import build_state_version_evidence
+                self.build_state_version_evidence = build_state_version_evidence
+                from .formal_context_version_comparison import build_context_version_evidence
+                self.build_context_version_evidence = build_context_version_evidence
+                self.audit_seconds: dict[str, float] = {}
+                def timed_audit(name, function, *args, **kwargs):
+                    started = time.perf_counter()
+                    try:
+                        return function(*args, **kwargs)
+                    finally:
+                        self.audit_seconds[name] = time.perf_counter() - started
+                self.timed_audit = timed_audit
+                self.proxy_bank_telemetry["audit_phase_seconds"] = self.audit_seconds
+                self.proxy_bank_telemetry["context_version_comparison"] = self.timed_audit("context_comparison", self.build_context_version_evidence,
+                    self.order_contexts, self.mechanisms, self.aggregation_context, self.engine.count_proxy_registry.registry_hash)
+                self.proxy_bank_telemetry["window_state_comparison"] = self.timed_audit("window_comparison", self.build_state_version_evidence,
+                    self.artifacts.lifecycle, self.artifacts.event_prestate, self.order_contexts, self.window_states,
+                    self.proxy_result.telemetry["window_state_attention"], market_impacts=self.artifacts.market_impacts)
+                from .formal_scale_invariants import fast_cancel_scale_invariant
+                self.fast_cancel_scale_invariant = fast_cancel_scale_invariant
+                self.proxy_bank_telemetry["fast_cancel_scale_invariant"] = self.timed_audit("fast_cancel_scale", self.fast_cancel_scale_invariant,
+                    self.fast_cancel_raw_scores, self.proxy_observable, self.aggregation_context)
+                self.audit_tables["raw_consensus_orders"] = self.timed_audit("consensus_order_frame", pd.DataFrame, self.proxy_result.order_audit)
+                from .formal_f63_scale_audit import build_scale_audit
+                self.build_scale_audit = build_scale_audit
+                self.f63_specification = next(record for record in self.engine.catalog._document["count_proxy_registry"]["contexts"]
+                    if record["id"] == "x06_passive_neartouch")
+                self.audit_tables["f63_scale_comparison"], self.proxy_bank_telemetry["f63_scale_comparison"] = self.timed_audit("f63_scale_comparison", self.build_scale_audit,
+                    self.order_contexts, self.mechanisms, self.aggregation_context, self.f63_specification,
+                    self.common_params.theta_marketability_ticks)
+                self.matches = self.workspace.cached_values("f40_matching_edges")
+                if len(self.matches) != 1:
+                    raise RuntimeError("raw-bank scoring requires one shared F40 matching result")
+                self.audit_tables["f40_matching_edges"] = self.matches[0]
+                from .formal_response_audit import prepare_response_winner_audit
+                self.prepare_response_winner_audit = prepare_response_winner_audit
+                self.response_evidence = self.workspace.cached_values("response_template_order_evidence")
+                if len(self.response_evidence) != 1:
+                    raise RuntimeError("raw-bank scoring requires one shared response winner table")
+                self.audit_tables["response_template_winners"], self.response_audit = self.timed_audit("response_winner_audit", self.prepare_response_winner_audit, self.response_evidence[0],
+                    self.common_params.theta_wall_seconds, self.common_params.theta_events,
+                    date=self.artifacts.date, code=self.artifacts.code)
+                if self.response_audit["quantity_gate_unverifiable"]:
+                    raise ValueError("response winner is missing the inner quantity-gate evidence")
+                self.response_banks = self.workspace.cached_values("response_factor_bank_telemetry_v1")
+                if len(self.response_banks) != 1 or any(self.response_audit["nonzero_order_count"].get(factor, 0) != count
+                    for factor, count in self.response_banks[0]["nonzero_order_count"].items()):
+                    raise ValueError("response winner table does not cover every positive template score")
+                self.proxy_bank_telemetry["response_template_winners"] = self.response_audit
+            self.phase_seconds["aggregation_total"] += time.perf_counter() - self.proxy_started
+
+
+    def _assemble_result(self):
+        self.formal_columns = tuple(self.source_values) if self.source_projections_only else self.engine.formal_columns
+        self.identity = (
+            "date",
+            "code",
+            "engine_schema_version",
+            "config_hash",
+            "registry_hash",
+            "scorer_registry_hash",
+        )
+        self.diagnostics = tuple(column for column in self.row if column.startswith("diag__"))
+        self.output = pd.DataFrame([self.row], columns=[*self.identity, *self.formal_columns, *self.diagnostics])
+        self.scorer_phase_seconds = dict(self.workspace.phase_seconds)
+        self.cache_counts = dict(self.workspace.cache_counts)
+        self.retained_bytes = dict(self.workspace.retained_bytes_by_cache())
+        self.pair_reduction_telemetry = (
+            dict(self.reduction_sink.result.telemetry_details)
+            if self.reduction_sink is not None and self.reduction_sink.result is not None else {}
+        )
+        self.pair_reduction_counts = (
+            {
+                **dict(self.reduction_sink.plan.telemetry_counts),
+                "pair_reduction_accepted_batch_count": int(
+                    self.pair_reduction_telemetry.get("accepted_batch_count", 0)
+                ),
+                "pair_reduction_accepted_pair_rows": int(
+                    self.pair_reduction_telemetry.get("accepted_pair_rows", 0)
+                ),
+                "pair_reduction_arrow_to_pandas_count": int(
+                    self.pair_reduction_telemetry.get("arrow_to_pandas_count", 0)
+                ),
+                "pair_reduction_pandas_dataframe_build_count": int(
+                    self.pair_reduction_telemetry.get(
+                        "pandas_dataframe_build_count", 0
+                    )
+                ),
+                "pair_reduction_pandas_dataframe_copy_count": int(
+                    self.pair_reduction_telemetry.get(
+                        "pandas_dataframe_copy_count", 0
+                    )
+                ),
+                "pair_reduction_pandas_dataframe_copy_estimated_bytes": int(
+                    self.pair_reduction_telemetry.get(
+                        "pandas_dataframe_copy_estimated_bytes", 0
+                    )
+                ),
+            }
+            if self.reduction_sink is not None
+            else {
+                "pair_reduction_signature_count": 0,
+                "pair_reduction_group_count": 0,
+                "pair_reduction_burst_count": 0,
+                "pair_reduction_transform_count": 0,
+                "pair_reduction_accepted_batch_count": 0,
+                "pair_reduction_accepted_pair_rows": 0,
+                "pair_reduction_arrow_to_pandas_count": 0,
+                "pair_reduction_pandas_dataframe_build_count": 0,
+                "pair_reduction_pandas_dataframe_copy_count": 0,
+                "pair_reduction_pandas_dataframe_copy_estimated_bytes": 0,
+            }
+        )
+        self.historical_observation_primitives = (
+            build_hist_observation_primitives(
+                self.artifacts.event_prestate,
+                self.artifacts.lifecycle,
+                self.artifacts.market_impacts,
+                window_spec=self.engine.config.window_spec,
+                included_kinds=self.observation_kinds,
+            )
+            if self.engine.config.phase == "train"
+            else None
+        )
+        _emit_formal_progress(
+            immediate=False,
+            phase="formal_stock_day_complete",
+            phase_seconds={
+                name: float(value)
+                for name, value in self.phase_seconds.items()
+            },
+            scorer_phase_seconds={
+                name: float(value)
+                for name, value in self.scorer_phase_seconds.items()
+            },
+        )
+        self.captured_ids = None
+        self.captured_scores: Mapping[str, np.ndarray] = MappingProxyType({})
+        self.captured_observable: Mapping[str, np.ndarray] = MappingProxyType({})
+        self.calibration_primitives: Mapping[str, np.ndarray] = MappingProxyType({})
+        if self.engine.config.capture_order_scores:
+            if self.capture_order_ids is None:
+                raise RuntimeError("order-score capture has no lifecycle order ids")
+            self.expected = tuple(self.engine.count_proxy_registry.scorers)
+            if set(self.proxy_scores) != set(self.expected) or set(self.proxy_observable) != set(
+                self.expected
+            ):
+                raise ValueError("captured scorer inventory differs from the formal order")
+            self.captured_ids = np.asarray(
+                self.capture_order_ids, dtype=np.int64
+            )
+            self.captured_ids.setflags(write=False)
+            self.captured_scores = MappingProxyType(
+                {
+                    name: np.asarray(self.proxy_scores[name], dtype=np.float64)
+                    for name in self.expected
+                }
+            )
+            self.captured_observable = MappingProxyType(
+                {
+                    name: np.asarray(self.proxy_observable[name], dtype=bool)
+                    for name in self.expected
+                }
+            )
+            from .formal_real_data_calibration import (
+                collect_stock_day_calibration_primitives,
+            )
+            self.collect_stock_day_calibration_primitives = collect_stock_day_calibration_primitives
+
+            self.primitive_started = time.perf_counter()
+            self.found, self.f16_primitives = self.workspace.lookup(
+                "calibration_primitive", (self.artifacts.date, self.artifacts.code)
+            )
+            self.calibration_primitives = self.collect_stock_day_calibration_primitives(
+                self.artifacts,
+                scorer_scores=self.captured_scores,
+                scorer_observable=self.captured_observable,
+                include_f16=not self.found,
+            )
+            if self.found:
+                self.calibration_primitives = MappingProxyType(
+                    {**dict(self.calibration_primitives), **dict(self.f16_primitives)}
+                )
+            self.scorer_phase_seconds["calibration_primitives"] = (
+                time.perf_counter() - self.primitive_started
+            )
+        if self.engine.config.replay_options.enabled:
+            self.output.attrs["replay_options"] = self.engine.config.replay_options.metadata()
+            self.proxy_bank_telemetry["replay_options"] = self.engine.config.replay_options.metadata()
+        self.workspace.clear()
+        return FormalStockDayResult(
+            row=self.output,
+            replay_metadata=MappingProxyType(self.engine.config.replay_options.metadata()),
+            telemetry=tuple(self.telemetry),
+            formal_columns=self.formal_columns,
+            pair_candidates=self.artifacts.pair_candidates,
+            historical_observation_primitives=self.historical_observation_primitives,
+            historical_observation_kinds=(
+                self.observation_kinds if self.engine.config.phase == "train" else ()
+            ),
+            phase_seconds=MappingProxyType(dict(self.phase_seconds)),
+            scorer_phase_seconds=MappingProxyType(self.scorer_phase_seconds),
+            cache_counts=MappingProxyType(self.cache_counts),
+            retained_bytes_by_cache=MappingProxyType(self.retained_bytes),
+            pair_reduction_counts=MappingProxyType(self.pair_reduction_counts),
+            pair_reduction_telemetry=MappingProxyType(self.pair_reduction_telemetry),
+            exactness_evidence=self.artifacts.exactness_evidence,
+            proxy_bank_telemetry=MappingProxyType(self.proxy_bank_telemetry),
+            audit_tables=MappingProxyType(self.audit_tables),
+            order_ids=self.captured_ids,
+            order_scores=self.captured_scores,
+            order_observable=self.captured_observable,
+            calibration_primitives=self.calibration_primitives,
+            factor_window_id=self.engine.config.window_spec.window_id,
+            factor_window_token=self.engine.config.window_spec.output_token,
+            factor_window_spec_hash=self.engine.config.window_spec.spec_hash,
+        )
+
+    def _aggregate_specification(self):
+        self.aggregation_started = time.perf_counter()
+        if isinstance(self.raw_output, ScorerOutput):
+            self.scores = _validated_scores(self.raw_output.scores)
+            self.anchors = _validated_horizon_anchors(self.raw_output.horizon_anchors)
+        else:
+            self.scores = _validated_scores(self.raw_output)
+            self.anchors = None
+        if self.engine.config.capture_order_scores:
+            if self.capture_order_ids is None:
+                raise RuntimeError("order-score capture has no lifecycle order ids")
+            self.score_by_order = _aligned_capture_scores(self.scores, self.capture_order_ids)
+        else:
+            if self.aggregation_context is None:
+                raise RuntimeError(
+                    "active formal specification missing aggregation context"
+                )
+            self.score_by_order = self.aggregation_context.aligned_scores(self.scores)
+        self.workspace.record_count(
+            "aggregation_score_alignment_count"
+        )
+        if self.registration.horizon_anchor_column in self.artifacts.lifecycle.columns:
+            self.horizon_anchors = self.artifacts.lifecycle[
+                self.registration.horizon_anchor_column
+            ]
+            self.horizon_source_key: tuple[object, ...] = (
+                "lifecycle",
+                self.registration.horizon_anchor_column,
+            )
+        else:
+            if self.anchors is None:
+                raise ValueError(
+                    f"{self.specification.specification_id}: scorer did not supply "
+                    f"dynamic horizon anchors for {self.registration.horizon_anchor_column!r}"
+                )
+            self.horizon_anchors = self.artifacts.lifecycle["order_id"].map(
+                self.anchors
+            )
+            self.horizon_source_key = ("scorer_output", self.scorer_key)
+        self.horizon_key = (
+            self.horizon_source_key,
+            self.horizon.horizon_seconds,
+            self.engine.config.window_spec.spec_hash,
+        )
+
+        def build_horizon_mask() -> object:
+            values = factor_observability(
+                self.horizon_anchors,
+                self.horizon,
+                window_spec=self.engine.config.window_spec,
+            ).to_numpy(dtype=bool)
+            values.setflags(write=False)
+            return values
+        self.build_horizon_mask = build_horizon_mask
+
+        self.observable = self.workspace.get_or_compute(
+            "horizon_mask",
+            self.horizon_key,
+            self.build_horizon_mask,
+            phase="aggregation",
+        )
+        if self.engine.count_proxy_registry is not None:
+            self.alias = self.engine._count_proxy_alias_by_specification.get(
+                self.specification.specification_id
+            )
+            if self.alias is None:
+                raise ValueError(
+                    "count proxy registry has no alias for active "
+                    f"specification {self.specification.specification_id}"
+                )
+            self.quality_mask = (
+                self.capture_quality_mask
+                if self.engine.config.capture_order_scores
+                else self.aggregation_context.lifecycle_quality_mask
+            )
+            if self.quality_mask is None:
+                raise RuntimeError("count proxy scoring has no lifecycle quality mask")
+            self.available = (
+                self.quality_mask
+                & np.asarray(self.observable, dtype=bool)
+                & np.isfinite(self.score_by_order)
+            )
+            self.proxy_score = np.where(self.available, self.score_by_order, 0.0).astype(
+                np.float64,
+                copy=False,
+            )
+            self.proxy_score.setflags(write=False)
+            self.proxy_scores[self.alias] = self.proxy_score
+            if self.engine.raw_bank and self.alias in ("f04_fastcancel_1s_c", "f04_fastcancel_3s_c"):
+                self.fast_cancel_raw_scores[self.alias] = self.score_by_order
+            self.proxy_observable_value = np.asarray(self.available, dtype=bool)
+            self.proxy_observable_value.setflags(write=False)
+            self.proxy_observable[self.alias] = self.proxy_observable_value
+            self.telemetry.append(
+                FactorTelemetry(
+                    specification_id=self.specification.specification_id,
+                    base_logic=self.specification.base_logic,
+                    status="computed",
+                    reason="",
+                    horizon_anchor_column=self.registration.horizon_anchor_column,
+                    horizon_seconds=self.horizon.horizon_seconds,
+                    score_na_count=int(pd.isna(self.score_by_order).sum()),
+                    right_censored_count=int(
+                        (
+                            self.quality_mask
+                            & ~np.asarray(self.observable, dtype=bool)
+                        ).sum()
+                    ),
+                )
+            )
+            self.workspace.record_count("aggregation_aligned_vector_reuse_count")
+            self.phase_seconds["aggregation_total"] += (
+                time.perf_counter() - self.aggregation_started
+            )
+            return
+        self.aggregation_key = aggregation_cache_key(
+            self.score_by_order,
+            self.observable,
+        )
+        self.result = self.workspace.get_or_compute(
+            "aggregation",
+            self.aggregation_key,
+            lambda: self.aggregation_context.reduce_aligned(
+                self.score_by_order,
+                horizon_observable_mask=self.observable,
+                coverage_thresholds=self.engine.config.coverage_thresholds,
+            ),
+            phase="aggregation",
+        )
+        self.result_values = self.result.as_dict()
+        for self.aggregation, self.column in self.specification.formal_columns.items():
+            self.row[self.column] = self.result_values[AGGREGATION_SHARE_FIELDS[self.aggregation]]
+        self.row.update(
+            {
+                diagnostic_column(self.specification.specification_id, name): value
+                for name, value in self.result_values.items()
+            }
+        )
+        self.row[diagnostic_column(self.specification.specification_id, "horizon_seconds")] = (
+            self.horizon.horizon_seconds
+        )
+
+        self.workspace.record_count(
+            "aggregation_aligned_vector_reuse_count"
+        )
+        self.quality = self.aggregation_context.lifecycle_quality_mask
+        self.telemetry.append(
+            FactorTelemetry(
+                specification_id=self.specification.specification_id,
+                base_logic=self.specification.base_logic,
+                status="computed",
+                reason="",
+                horizon_anchor_column=self.registration.horizon_anchor_column,
+                horizon_seconds=self.horizon.horizon_seconds,
+                score_na_count=int(pd.isna(self.score_by_order).sum()),
+                right_censored_count=int((self.quality & ~self.observable).sum()),
+            )
+        )
+        self.phase_seconds["aggregation_total"] += (
+            time.perf_counter() - self.aggregation_started
+        )
+        _emit_formal_progress(
+            immediate=False,
+            phase="formal_aggregation_complete",
+            specification_id=self.specification.specification_id,
+            base_logic=self.specification.base_logic,
+            scorer_total_seconds=float(
+                self.phase_seconds["scorer_total"]
+            ),
+            aggregation_total_seconds=float(
+                self.phase_seconds["aggregation_total"]
+            ),
+        )
