@@ -20,12 +20,13 @@ from sse_stage1_common import ROOT, write
 from snapshot.events import build_event_stream
 from snapshot.io import DataTimeInterval, process_peak_rss_bytes
 from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
-from snapshot.snapshot import _native_snapshot_book, apply_native_snapshot_event, build_snapshots
+from snapshot.snapshot import _native_snapshot_book, apply_native_snapshot_event, build_snapshots, snapshot_source_intervals
+from snapshot.sessions import is_continuous_time, phase_for_time
 from algobench.event_windows import canonicalize_event_block, split_event_windows
 from algobench.event_prestate import build_event_prestate
 from algobench import event_prestate_accel
 from algobench.szse_replay import ReplayPlan
-from diagnose_szse_snapshots import align_positions, levels, signature
+from diagnose_szse_snapshots import align_positions, levels, signature, number
 from szse_quiet_snapshots import COLUMNS, read_snapshots
 
 DAYS = ('2024-07-08', '2025-06-30', '2026-06-30')
@@ -105,6 +106,7 @@ def certify_stock(key, *, prefix_only=False):
             raise ValueError('source timestamp regresses in native sequence')
         positions, _ = align_positions(normalized, snapshots) if len(snapshots) and not prefix_only else ([], stamps)
         output['snapshot_alignment'] = dict(Counter(row['status'] for row in positions))
+        output['snapshot_phase_counts'] = dict(Counter(phase_for_time(pd.Timestamp(row['snapshot_ns'])) for row in positions))
         expected = [signature(levels(row)) for row in snapshots.to_dict('records')] if positions else []
         checks, fits = [], {}
         for name, start, end in (('AM', '09:30:00', '11:30:00'), ('PM', '13:00:00', '14:57:00')):
@@ -118,7 +120,7 @@ def certify_stock(key, *, prefix_only=False):
             if pos >= 0:
                 requests[pos].append(index)
         for index, row in enumerate(positions):
-            if row['volume_position'] < 0:
+            if row['volume_position'] < 0 or not is_continuous_time(pd.Timestamp(row['snapshot_ns'])):
                 continue
             # 区间兼容只证明存在可行切点；结果单列，不能代替留出时间认证。
             lo = row['interval_low']
@@ -158,7 +160,15 @@ def certify_stock(key, *, prefix_only=False):
         output['independent_ledger_state_differences'] = len(differences)
         output['external_ten_levels'] = dict(heldout_compared=sum(map(len, requests.values())),
             heldout_equal=held_equal, interval_compatible=len(compatible),
-            interval_compared=sum(row['volume_position'] >= 0 for row in positions))
+            interval_compared=sum(row['volume_position'] >= 0 and is_continuous_time(pd.Timestamp(row['snapshot_ns'])) for row in positions),
+            interval_scope='continuous-only; auction quotations use a different representation')
+        if len(snapshots) and not prefix_only:
+            last = snapshots.iloc[int(pd.to_datetime(snapshots.source_event_time).argmax())]
+            trades = source[1].sort_values('seq',kind='stable')
+            actual = (int(trades.qty.sum()),len(trades),int(round(float(trades.price.iloc[-1])*10000)) if len(trades) else 0)
+            quoted = (number(last.total_volume),number(last.num_trades),number(last.last_price,10000))
+            output['terminal_trade_statistics'] = dict(equal=actual == quoted,
+                volume_equal=actual[0] == quoted[0], count_equal=actual[1] == quoted[1], last_price_equal=actual[2] == quoted[2])
         if not prefix_only:
             public = build_snapshots(events, code=code, date=day, grid_ms=3000, top_n=10, sample_times=anchors)
             mismatch = 0
@@ -183,6 +193,7 @@ def certify_stock(key, *, prefix_only=False):
                 output['numeric_open5m'] = dict(status='rejected', error=str(exc)[:1200])
         good = not any(ledger[name] for name in ('duplicate_order_ids','unknown_references','negative_remaining_orders'))
         good &= not differences and not book.counts and not output['strict_invariants']['conservation_violations']
+        good &= output.get('terminal_trade_statistics',{}).get('equal',True)
         output['status'] = 'invariants_passed' if good else 'invariant_failure'
     except (ValueError, KeyError, AssertionError) as exc:
         output['status'] = 'rejected'
@@ -227,12 +238,13 @@ def main():
     for day in args.days:
         codes = list(CODES)+[code for d,code in EXCEPTIONS if d == day]
         frames = {code:{table:[] for table in TABLES} for code in codes}
-        for low,high in zip(PARTS,PARTS[1:]):
+        for interval_item in snapshot_source_intervals(day):
+            low,high = interval_item.start_inclusive.split(' ')[1], interval_item.end_exclusive.split(' ')[1]
             if sum(m.get('query_count',1) for m in query_metrics)+len(codes)*3+len(codes) > 300:
                 raise RuntimeError('certification query count budget exhausted')
             if sum(m.get('bytes_read',0) for m in query_metrics)+(len(codes)*3+len(codes))*(64<<20) > 4<<30:
                 raise RuntimeError('certification query byte reservation exhausted')
-            interval = (DataTimeInterval(day+' '+low, day+' '+high),)
+            interval = (interval_item,)
             plan = QueryPlan.for_research(day, codes, tables=TABLES,
                 data_time_intervals_by_table={name:interval for name in TABLES})
             for raw in iter_raw_day_by_code(plan, arrow_threads=4,
