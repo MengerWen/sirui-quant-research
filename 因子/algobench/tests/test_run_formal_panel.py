@@ -16,6 +16,14 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = REPO_ROOT / "scripts" / "run_formal_panel.py"
 
 
+def _configuration_values(spec):
+    groups = ("resources", "scope", "execution", "dependencies")
+    values = {name: value for name, value in vars(spec).items() if name not in groups}
+    for name in groups:
+        values.update(vars(getattr(spec, name)))
+    return values
+
+
 def _load_module():
     spec = importlib.util.spec_from_file_location("run_formal_panel_cli", SCRIPT)
     if spec is None or spec.loader is None:
@@ -131,8 +139,8 @@ def test_cli_forwards_fixed_scheduler_settings(monkeypatch, arguments, expected)
     captured = {}
     monkeypatch.setattr(module, "load_config", lambda path: object())
 
-    def fake_run_formal_panel(cfg, **kwargs):
-        captured.update(kwargs)
+    def fake_run_panel(spec):
+        captured.update(_configuration_values(spec))
         return SimpleNamespace(
             dates=(),
             processed_dates=(),
@@ -140,7 +148,7 @@ def test_cli_forwards_fixed_scheduler_settings(monkeypatch, arguments, expected)
             failed_dates=(),
         )
 
-    monkeypatch.setattr(module, "run_formal_panel", fake_run_formal_panel)
+    monkeypatch.setattr(module, "run_panel", fake_run_panel)
 
     assert module.main(arguments) == 0
     assert {
@@ -165,8 +173,8 @@ def test_cli_forwards_independent_output_root_without_resume(
     captured = {}
     monkeypatch.setattr(module, "load_config", lambda path: object())
 
-    def fake_run_formal_panel(cfg, **kwargs):
-        captured.update(kwargs)
+    def fake_run_panel(spec):
+        captured.update(_configuration_values(spec))
         return SimpleNamespace(
             dates=("2020-01-02",),
             processed_dates=("2020-01-02",),
@@ -174,7 +182,7 @@ def test_cli_forwards_independent_output_root_without_resume(
             failed_dates=(),
         )
 
-    monkeypatch.setattr(module, "run_formal_panel", fake_run_formal_panel)
+    monkeypatch.setattr(module, "run_panel", fake_run_panel)
     canary_root = tmp_path / "independent-canary"
 
     assert module.main(["--output-root", str(canary_root)]) == 0
@@ -187,8 +195,8 @@ def test_cli_normalises_deduplicates_and_forwards_szse_canary_codes(monkeypatch)
     captured = {}
     monkeypatch.setattr(module, "load_config", lambda path: object())
 
-    def fake_run_formal_panel(cfg, **kwargs):
-        captured.update(kwargs)
+    def fake_run_panel(spec):
+        captured.update(_configuration_values(spec))
         return SimpleNamespace(
             dates=(),
             processed_dates=(),
@@ -196,7 +204,7 @@ def test_cli_normalises_deduplicates_and_forwards_szse_canary_codes(monkeypatch)
             failed_dates=(),
         )
 
-    monkeypatch.setattr(module, "run_formal_panel", fake_run_formal_panel)
+    monkeypatch.setattr(module, "run_panel", fake_run_panel)
 
     assert module.main(["--codes", "725,300059,000725"]) == 0
     assert captured["codes"] == ("000725", "300059")
@@ -215,9 +223,9 @@ def test_cli_forwards_complete_worker_profile_target(tmp_path, monkeypatch):
     monkeypatch.setattr(module, "load_config", lambda path: object())
     monkeypatch.setattr(
         module,
-        "run_formal_panel",
-        lambda cfg, **kwargs: (
-            captured.update(kwargs)
+        "run_panel",
+        lambda spec: (
+            captured.update(_configuration_values(spec))
             or SimpleNamespace(
                 dates=(),
                 processed_dates=(),
@@ -270,13 +278,13 @@ def test_cli_train_artifact_mode_defaults_full_and_forwards_explicit_shadow(monk
     captured = {}
     monkeypatch.setattr(module, "load_config", lambda path: object())
 
-    def fake_run_formal_panel(cfg, **kwargs):
-        captured.update(kwargs)
+    def fake_run_panel(spec):
+        captured.update(_configuration_values(spec))
         return SimpleNamespace(
             dates=(), processed_dates=(), skipped_dates=(), failed_dates=()
         )
 
-    monkeypatch.setattr(module, "run_formal_panel", fake_run_formal_panel)
+    monkeypatch.setattr(module, "run_panel", fake_run_panel)
     assert module.main(
         [
             "--train-artifact-mode",
@@ -313,9 +321,9 @@ def test_cli_forwards_required_derived_scratch_and_bucket_count(
     monkeypatch.setattr(module, "load_config", lambda path: object())
     monkeypatch.setattr(
         module,
-        "run_formal_panel",
-        lambda cfg, **kwargs: (
-            captured.update(kwargs)
+        "run_panel",
+        lambda spec: (
+            captured.update(_configuration_values(spec))
             or SimpleNamespace(
                 dates=(),
                 processed_dates=(),
@@ -343,8 +351,8 @@ def test_cli_repeated_evaluation_ids_select_multiwindow_runner(monkeypatch) -> N
     captured = {}
     monkeypatch.setattr(module, "load_config", lambda path: object())
 
-    def fake_run_formal_windows(cfg, **kwargs):
-        captured.update(kwargs)
+    def fake_run_windows(spec):
+        captured.update(_configuration_values(spec))
         return SimpleNamespace(
             dates=("2024-01-02",),
             window_runs={
@@ -362,10 +370,10 @@ def test_cli_repeated_evaluation_ids_select_multiwindow_runner(monkeypatch) -> N
             scheduler_run=None,
         )
 
-    monkeypatch.setattr(module, "run_formal_windows", fake_run_formal_windows)
+    monkeypatch.setattr(module, "run_windows", fake_run_windows)
     monkeypatch.setattr(
         module,
-        "run_formal_panel",
+        "run_panel",
         lambda *_args, **_kwargs: pytest.fail("single-window runner was called"),
     )
     ids = (
@@ -425,9 +433,9 @@ def test_cli_bounds_explicit_frozen_calibration_replay(
     )
     monkeypatch.setattr(
         module,
-        "run_formal_windows",
-        lambda _cfg, **kwargs: (
-            captured.update(kwargs)
+        "run_windows",
+        lambda spec: (
+            captured.update(_configuration_values(spec))
             or SimpleNamespace(
                 dates=("2026-03-25",),
                 window_runs={},
@@ -527,7 +535,8 @@ def _run_fixed_history_panel(tmp_path, monkeypatch, capsys):
         lambda **_kwargs: {"open3m_v1": tmp_path / "params.yaml"},
     )
 
-    def fake_run_formal_windows(_cfg, **kwargs):
+    def fake_run_windows(spec):
+        kwargs = _configuration_values(spec)
         calls.append(kwargs)
         segment_dates = tuple(kwargs["dates"])
         return SimpleNamespace(
@@ -543,7 +552,7 @@ def _run_fixed_history_panel(tmp_path, monkeypatch, capsys):
             scheduler_run=None,
         )
 
-    monkeypatch.setattr(module, "run_formal_windows", fake_run_formal_windows)
+    monkeypatch.setattr(module, "run_windows", fake_run_windows)
     output_root = tmp_path / "output"
     result = module.main(
         [
@@ -686,7 +695,7 @@ def _stub_panel_execution(module, monkeypatch) -> None:
     monkeypatch.setattr(module, "load_config", lambda path: object())
     monkeypatch.setattr(
         module,
-        "run_formal_windows",
+        "run_windows",
         lambda *_args, **_kwargs: SimpleNamespace(
             dates=(),
             window_runs={},
@@ -801,9 +810,9 @@ def test_v3_calibration_enables_fail_closed_daily_quote_validation(
     monkeypatch.setattr(module, "load_config", lambda path: object())
     monkeypatch.setattr(
         module,
-        "run_formal_windows",
-        lambda *_args, **kwargs: (
-            captured.update(kwargs)
+        "run_windows",
+        lambda spec: (
+            captured.update(_configuration_values(spec))
             or SimpleNamespace(
                 dates=(),
                 window_runs={},
@@ -903,9 +912,9 @@ def test_v2_calibration_uses_explicit_sweep_gate_and_never_builds_labels(
     monkeypatch.setattr(module, "load_config", lambda path: object())
     monkeypatch.setattr(
         module,
-        "run_formal_windows",
-        lambda *_args, **kwargs: (
-            captured.update(kwargs)
+        "run_windows",
+        lambda spec: (
+            captured.update(_configuration_values(spec))
             or SimpleNamespace(
                 dates=(),
                 window_runs={},
@@ -941,9 +950,9 @@ def test_v2_guarded_canary_allows_only_bounded_single_day_debug_override(
     monkeypatch.setattr(module, "load_config", lambda path: object())
     monkeypatch.setattr(
         module,
-        "run_formal_windows",
-        lambda *_args, **kwargs: (
-            captured.update(kwargs)
+        "run_windows",
+        lambda spec: (
+            captured.update(_configuration_values(spec))
             or SimpleNamespace(
                 dates=("2026-03-25",),
                 window_runs={},
@@ -1006,9 +1015,9 @@ def test_v2_evaluation_loads_gate_and_hash_only_from_frozen_bundle(
     monkeypatch.setattr(module, "load_config", lambda path: object())
     monkeypatch.setattr(
         module,
-        "run_formal_windows",
-        lambda *_args, **kwargs: (
-            captured.update(kwargs)
+        "run_windows",
+        lambda spec: (
+            captured.update(_configuration_values(spec))
             or SimpleNamespace(
                 dates=(),
                 window_runs={},
@@ -1041,9 +1050,9 @@ def test_v2_frozen_calibration_replay_uses_evaluation_gate_without_labels(
     monkeypatch.setattr(module, "load_config", lambda path: object())
     monkeypatch.setattr(
         module,
-        "run_formal_windows",
-        lambda *_args, **kwargs: (
-            captured.update(kwargs)
+        "run_windows",
+        lambda spec: (
+            captured.update(_configuration_values(spec))
             or SimpleNamespace(
                 dates=("2026-03-25",),
                 window_runs={},

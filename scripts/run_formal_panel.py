@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
 from datetime import date
 import os
 from pathlib import Path
@@ -38,8 +39,10 @@ from algobench.formal_panel import (  # noqa: E402
     TRAIN_ARTIFACT_MODES,
     PAIR_SCORING_MODES,
     assert_szse_codes,
-    run_formal_panel,
-    run_formal_windows,
+)
+from algobench.formal import (  # noqa: E402
+    FormalDependencies, FormalExecution, FormalPanelSpec, FormalResources,
+    FormalRunSpec, FormalScope, run_panel, run_windows,
 )
 from algobench.formal_day_buckets import (  # noqa: E402
     DEFAULT_DERIVED_BUCKET_COUNT,
@@ -688,49 +691,55 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_config(args.config)
     interval_universe_loader = _build_interval_universe_loader(interval)
     common = dict(
-        start=args.start,
-        end=args.end,
-        workers=args.workers,
-        compute_workers=args.compute_workers,
-        compute_queue_depth=args.compute_queue_depth,
-        parser_threads_per_stream=args.parser_threads,
-        materialized_day_limit=args.materialized_day_limit,
-        worker_internal_threads=args.worker_internal_threads,
-        emit_stock_day_progress=args.stock_day_progress,
+        resources=FormalResources(
+            workers=args.workers,
+            compute_workers=args.compute_workers,
+            compute_queue_depth=args.compute_queue_depth,
+            parser_threads_per_stream=args.parser_threads,
+            materialized_day_limit=args.materialized_day_limit,
+            worker_internal_threads=args.worker_internal_threads,
+        ),
+        scope=FormalScope(
+            start=args.start,
+            end=args.end,
+            phase=args.phase,
+            codes=args.codes,
+            dates=(
+                tuple(str(value) for value in interval["trading_dates"])
+                if interval is not None
+                else None
+            ),
+            excluded_dates=tuple(args.exclude_dates),
+        ),
+        execution=FormalExecution(
+            emit_stock_day_progress=args.stock_day_progress,
+            train_artifact_mode=args.train_artifact_mode,
+            pair_scoring_mode=args.pair_scoring_mode,
+            event_replay_mode=args.event_replay_mode,
+            response_execution_mode=args.response_execution_mode,
+            capture_exactness_evidence=args.capture_exactness_evidence,
+            derived_scratch_root=args.derived_scratch_root,
+            derived_bucket_count=args.derived_bucket_count,
+            profile_code=args.profile_code or "",
+            profile_date=args.profile_date or "",
+            profile_output=args.profile_output,
+            require_quote_tick_daily_validation=bool(
+                study is not None
+                and study.frozen_parameter_schema
+                in {
+                    "formal_kernel_params_intraday_gate_v3",
+                    "formal_kernel_params_intraday_fixed_policy_v1",
+                }
+            ),
+        ),
+        dependencies=FormalDependencies(universe_loader=interval_universe_loader),
         resume=args.resume,
-        phase=args.phase,
-        codes=args.codes,
         output_root=args.output_root,
-        train_artifact_mode=args.train_artifact_mode,
-        pair_scoring_mode=args.pair_scoring_mode,
-        event_replay_mode=args.event_replay_mode,
-        response_execution_mode=args.response_execution_mode,
-        capture_exactness_evidence=args.capture_exactness_evidence,
         frozen_calibration_replay_through_date=(
             study.calibration.end
             if frozen_calibration_replay and study is not None
             else ""
         ),
-        derived_scratch_root=args.derived_scratch_root,
-        derived_bucket_count=args.derived_bucket_count,
-        profile_code=args.profile_code or "",
-        profile_date=args.profile_date or "",
-        profile_output=args.profile_output,
-        require_quote_tick_daily_validation=bool(
-            study is not None
-            and study.frozen_parameter_schema
-            in {
-                "formal_kernel_params_intraday_gate_v3",
-                "formal_kernel_params_intraday_fixed_policy_v1",
-            }
-        ),
-        dates=(
-            tuple(str(value) for value in interval["trading_dates"])
-            if interval is not None
-            else None
-        ),
-        excluded_dates=tuple(args.exclude_dates),
-        universe_loader=interval_universe_loader,
     )
     if args.evaluation_ids:
         specs = load_formal_evaluation_specs(args.evaluation_config)
@@ -901,16 +910,17 @@ def main(argv: list[str] | None = None) -> int:
             for segment_dates, replay_through in segments:
                 segment_common = {
                     **common,
-                    "start": segment_dates[0],
-                    "end": segment_dates[-1],
-                    "dates": segment_dates,
+                    "scope": replace(
+                        common["scope"], start=segment_dates[0],
+                        end=segment_dates[-1], dates=segment_dates,
+                    ),
                     "frozen_calibration_replay_through_date": replay_through,
                 }
-                segment_result = run_formal_windows(
-                    cfg,
+                segment_result = run_windows(FormalRunSpec(
+                    cfg=cfg,
                     **multiwindow_common,
                     **segment_common,
-                )
+                ))
                 segment_results.append(segment_result)
                 processed, skipped, segment_failed = (
                     _print_multiwindow_summary(segment_result)
@@ -931,14 +941,14 @@ def main(argv: list[str] | None = None) -> int:
                     "failed=0"
                 )
         else:
-            result = run_formal_windows(
-                cfg,
+            result = run_windows(FormalRunSpec(
+                cfg=cfg,
                 **multiwindow_common,
                 **common,
-            )
+            ))
             _, _, failed_dates = _print_multiwindow_summary(result)
     else:
-        result = run_formal_panel(cfg, **common)
+        result = run_panel(FormalPanelSpec(cfg=cfg, **common))
         failed_dates = result.failed_dates
         print(
             "formal-panel "

@@ -80,7 +80,9 @@ from algobench.formal_labels import (  # noqa: E402
     assemble_formal9_labels,
     audit_rqdata_vwap_units,
 )
-from algobench.formal_panel import run_formal_panel  # noqa: E402
+from algobench.formal import (  # noqa: E402
+    FormalExecution, FormalPanelSpec, FormalResources, FormalScope, run_panel,
+)
 from algobench.paths import (  # noqa: E402
     formal_label_shard_manifest_path,
     formal_label_shard_path,
@@ -227,22 +229,22 @@ def run_pilot(
         "starting one whole-day QueryPlan per date through the existing DailyScheduler",
     )
     progress_event("stock-day-factor", "starting formal stock-day factor consumers")
-    result = run_formal_panel(
-        cfg,
-        start=min(pilot_dates),
-        end=max(pilot_dates),
-        phase="all",
-        workers=workers,
-        compute_workers=compute_workers,
-        parser_threads_per_stream=parser_threads_per_stream,
+    result = run_panel(FormalPanelSpec(
+        cfg=cfg,
+        scope=FormalScope(
+            start=min(pilot_dates), end=max(pilot_dates),
+            phase="all", dates=pilot_dates, codes=pilot_codes,
+        ),
+        resources=FormalResources(
+            workers=workers, compute_workers=compute_workers,
+            parser_threads_per_stream=parser_threads_per_stream,
+        ),
+        execution=FormalExecution(emit_stock_day_progress=True),
         resume=False,
         output_root=output_root,
-        dates=pilot_dates,
-        codes=pilot_codes,
         engine=engine,
         extra_consumers=((LABEL_CONSUMER_NAME, FormalLabelPriceConsumer()),),
-        emit_stock_day_progress=True,
-    )
+    ))
     if result.failed_dates:
         raise RuntimeError(f"pilot formal dates failed: {list(result.failed_dates)}")
     if result.scheduler_run is None:
