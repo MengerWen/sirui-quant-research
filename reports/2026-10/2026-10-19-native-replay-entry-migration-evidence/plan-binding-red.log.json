@@ -1,0 +1,24 @@
+{
+  "started_at": "2026-10-19T03:13:51.304618+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "scripts/tests/test_native_replay_defaults.py",
+    "--basetemp=D:/.pt/nrm-bind01",
+    "-q",
+    "--tb=short",
+    "-k",
+    "different_source or cutoff_matching"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 180.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 68164,
+  "exit_code": 1,
+  "wall_seconds": 5.733999999998559
+}

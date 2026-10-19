@@ -1,0 +1,52 @@
+{
+  "deleted": "/tmp/wenjie-native-replay-20261019",
+  "deleted_regular_files": 1606,
+  "logical_bytes": 45393044,
+  "allocated_bytes": 48975872,
+  "remaining_exists": false,
+  "preserved_logs": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/native-replay-migration-20261019/run-logs/unit-tests.log",
+      "bytes": 294,
+      "sha256": "ee37b88d4064d1cf58c8b46ed80e39105e95c66d7e633deae7b09614709aae4f"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/native-replay-migration-20261019/run-logs/cert.log",
+      "bytes": 11003,
+      "sha256": "9233e282ef44c93d13d0e9bd37d3a3bd1cd2b509c436ff8fd7788211a4d7dbf6"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/native-replay-migration-20261019/run-logs/final.log",
+      "bytes": 12366,
+      "sha256": "fdf68a264d32e2ab1087ed6d9baa1a560a212956ade3dd22dcf4551d03c3327d"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/native-replay-migration-20261019/run-logs/consumers.log",
+      "bytes": 4591,
+      "sha256": "b8b0cc0879f09704e0df7a56646499cf32af3a1f6421248fa24a478844cea975"
+    }
+  ],
+  "scope_states": {
+    "guard-native-replay-cert-175bde1c.scope": "LoadState=not-found\nActiveState=inactive",
+    "guard-native-replay-final-4701035b.scope": "LoadState=not-found\nActiveState=inactive",
+    "guard-native-replay-consumers-b95ddf3c.scope": "LoadState=not-found\nActiveState=inactive",
+    "guard-native-replay-entry-tests-6def1e52.scope": "LoadState=not-found\nActiveState=inactive"
+  },
+  "active_references": [],
+  "proc_permission_exceptions": [
+    [
+      "77727",
+      "systemd"
+    ],
+    [
+      "77729",
+      "(sd-pam)"
+    ],
+    [
+      "152149",
+      "sshd-session"
+    ]
+  ],
+  "raw_cache_deleted": false,
+  "shared_dependency_runtime_deleted": false
+}

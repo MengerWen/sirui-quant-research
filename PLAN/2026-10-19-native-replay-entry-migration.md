@@ -1,7 +1,5 @@
 # 全天快照与正式默认回放迁移 Implementation Plan
 
-> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
-
 **Goal:** 修正全天快照与正式默认回放，用真实数据独立认证底层；不运行因子、定参、标签、模型或全历史面板重算。
 
 **Architecture:** 复用现有初始撮合计划、深市发布状态机、沪市原生剩余簿与数值内核。按交易阶段扩展明确的观察截止，统一正确默认合同、前后态与实际成交字段；旧版本只允许显式历史复现。源数据无法唯一确定的状态必须报错或明确保留证据缺口，不选有利时间或假设凑成通过。
@@ -76,3 +74,9 @@ Files: 有界原生回放认证脚本及其测试、`reports/2026-10/2026-10-19-
 5. 审计时间截断、根旧包、缓存复用、集合阶段与未知数据处理。遇实际新错误先写独立失败反例再修。
 6. 对每个样本保留认证或拒绝状态及原因，不能删除失败股票再声称全通过。无法仅凭现有字段解决的来源缺口明确记录。
 7. 回读必要证据、核对哈希和清理自有暂存后，记录本地/远端/两服务器版本及底层运行状态；明确上层重算未启动。
+
+## 公共消费者的复用与验收
+
+`algobench.bars.build_l1_series`、`algobench.data.extend_lifecycle`、`lowlat.book_replay.replay_best_quotes`、`clusterlob.book_state.replay_day` 都直接调用基础 `OrderBook`。它们改为通过同一个薄适配入口复用 `_native_snapshot_book/apply_native_snapshot_event`，不另写撮合算法。基础类只保留给显式原版本和数量分类内部。clusterlob 的事件成交价使用逐笔成交价；合成插单不能标为原生历史认证，须显式选择仿真原版本。
+
+验收使用手算 M 余量、主动 L 初始块、U 到达前最优价和真实数据报价比较。新增旁路真实验证复用服务器已有 `sse-reconstructed-seq-20261010/szse-input` 哈希清单，不新取 SQL，不保存逐笔行，不调用因子、模型或聚类计算。已有全天两轮认证分别限制 300 SQL/4 GiB，合计实际 440 SQL、6,241,517,880 返回字节；第二轮用于新增集合成交规则的最终验收。

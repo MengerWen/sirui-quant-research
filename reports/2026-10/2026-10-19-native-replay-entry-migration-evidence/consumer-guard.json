@@ -1,0 +1,225 @@
+{
+  "argv": [
+    "/bin/bash",
+    "-c",
+    "/usr/bin/python3.14 -S -m pytest scripts/tests/test_native_auction_rules.py scripts/tests/test_native_replay_certificate.py scripts/tests/test_native_replay_consumers.py scripts/tests/test_native_replay_defaults.py scripts/tests/test_native_replay_migration.py scripts/tests/test_szse_replay_book.py scripts/tests/test_szse_replay_production.py scripts/tests/test_szse_replay_factor_contract.py scripts/tests/test_foundation_correctness.py lv2_snapshot_workspace/tests/test_orderbook.py 因子/algobench/tests/test_sse_replay.py 因子/algobench/tests/test_formal_event_replay.py 因子/algobench/tests/test_formal_window_states_v2.py 因子/algobench/tests/test_formal_open5m_observation.py --basetemp=/tmp/wenjie-native-replay-20261019/pytest-consumers -o cache_dir=/tmp/wenjie-native-replay-20261019/pytest-cache-consumers -q --tb=short && /usr/bin/python3.14 -S scripts/certify_native_replay_foundation.py --consumer-cache /home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input --output /home/wenjie/hdd-store/outputs/sirui/native-replay-migration-20261019/consumer-certificate"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 43.95548352692276,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "/bin/bash",
+      "-c",
+      "/usr/bin/python3.14 -S -m pytest scripts/tests/test_native_auction_rules.py scripts/tests/test_native_replay_certificate.py scripts/tests/test_native_replay_consumers.py scripts/tests/test_native_replay_defaults.py scripts/tests/test_native_replay_migration.py scripts/tests/test_szse_replay_book.py scripts/tests/test_szse_replay_production.py scripts/tests/test_szse_replay_factor_contract.py scripts/tests/test_foundation_correctness.py lv2_snapshot_workspace/tests/test_orderbook.py 因子/algobench/tests/test_sse_replay.py 因子/algobench/tests/test_formal_event_replay.py 因子/algobench/tests/test_formal_window_states_v2.py 因子/algobench/tests/test_formal_open5m_observation.py --basetemp=/tmp/wenjie-native-replay-20261019/pytest-consumers -o cache_dir=/tmp/wenjie-native-replay-20261019/pytest-cache-consumers -q --tb=short && /usr/bin/python3.14 -S scripts/certify_native_replay_foundation.py --consumer-cache /home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input --output /home/wenjie/hdd-store/outputs/sirui/native-replay-migration-20261019/consumer-certificate"
+    ],
+    "end_epoch": 1792382237.128843,
+    "exit_code": 0,
+    "raw_wall_seconds": 43.955472697503865,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1792382193.1733692
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-10-19T03:57:17.375083Z",
+  "exit_code": 0,
+  "git_revision": "aa530243de4c3773e0978cd4fe78c85a30c66895",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "native-replay-consumers",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 22051498,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 22051498,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 30179274752
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.37 avg60=2.04 avg300=2.18 total=17964397575\nfull avg10=0.37 avg60=2.04 avg300=2.18 total=17787823943",
+    "start": "some avg10=4.35 avg60=3.30 avg300=2.36 total=17963786266\nfull avg10=4.35 avg60=3.30 avg300=2.36 total=17787213037"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.8545202200303129,
+    "cpu_system_seconds": 1.495192,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 37.669164,
+    "cpu_user_seconds": 36.173972,
+    "io_read_bytes": 4202496,
+    "io_read_operations": 23980,
+    "io_write_bytes": 158574,
+    "io_write_operations": 2219,
+    "memory_current_end_bytes": 135344128,
+    "memory_peak_bytes": 1626329088,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 44.082238333299756
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 1626329088,
+  "scope_unit": "guard-native-replay-consumers-b95ddf3c.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-10-19T03:56:33.061711Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 44.082238333299756,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-10-19T08:57:00+08:00",
+        "missing_started": "2026-10-19T08:52:00+08:00",
+        "thaw": "2026-10-19T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/run/user/1005/sirui-trading-events/guard-native-replay-consumers-b95ddf3c.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.000276,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 60.0,
+    "cpu_progress": {
+      "enabled": false,
+      "last_observed_delta_usec": null,
+      "marks": 0,
+      "min_delta_usec": null,
+      "usage_baseline_usec": null
+    },
+    "enabled": true,
+    "idle_seconds": 0.3695972841233015,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-10-19T03:57:16.989264Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 7200.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

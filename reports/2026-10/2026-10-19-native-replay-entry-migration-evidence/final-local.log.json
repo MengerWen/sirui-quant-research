@@ -1,0 +1,34 @@
+{
+  "started_at": "2026-10-19T03:33:27.460682+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "scripts/tests/test_native_auction_rules.py",
+    "scripts/tests/test_native_replay_certificate.py",
+    "scripts/tests/test_native_replay_defaults.py",
+    "scripts/tests/test_native_replay_migration.py",
+    "scripts/tests/test_szse_replay_book.py",
+    "scripts/tests/test_szse_replay_production.py",
+    "scripts/tests/test_szse_replay_factor_contract.py",
+    "scripts/tests/test_foundation_correctness.py",
+    "lv2_snapshot_workspace/tests/test_orderbook.py",
+    "因子/algobench/tests/test_sse_replay.py",
+    "因子/algobench/tests/test_formal_event_replay.py",
+    "因子/algobench/tests/test_formal_window_states_v2.py",
+    "因子/algobench/tests/test_formal_open5m_observation.py",
+    "--basetemp=D:/.pt/nrm-fin01",
+    "-q",
+    "--tb=short"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 180.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 64072,
+  "exit_code": 1,
+  "wall_seconds": 21.82799999999952
+}

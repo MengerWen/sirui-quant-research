@@ -1,0 +1,93 @@
+Running as unit: guard-native-replay-final-4701035b.scope; invocation ID: 775622f91c104b87abef8a133a406376
+........................................................................ [ 44%]
+........................................................................ [ 88%]
+...................                                                      [100%]
+=============================== warnings summary ===============================
+::test_full_day_certificate_uses_public_entry_and_no_factor_consumer
+::test_full_day_certificate_uses_public_entry_and_no_factor_consumer
+::test_full_day_certificate_uses_public_entry_and_no_factor_consumer
+::test_full_day_certificate_uses_public_entry_and_no_factor_consumer
+tests/test_orderbook.py::test_eventwise_ref_match_uses_event_cut_signature
+tests/test_orderbook.py::test_eventwise_ref_match_uses_event_cut_signature
+tests/test_orderbook.py::test_eventwise_ref_match_uses_event_cut_signature
+  /home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/events.py:34: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    events = pd.concat(parts, ignore_index=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+163 passed, 7 warnings in 26.22s
+{"event": "source_interval", "day": "2024-07-08", "low": "09:15:00", "high": "09:30:00", "returned_bytes": 15533605}
+{"event": "source_interval", "day": "2024-07-08", "low": "09:30:00", "high": "10:30:00", "returned_bytes": 374758765}
+{"event": "source_interval", "day": "2024-07-08", "low": "10:30:00", "high": "13:00:00", "returned_bytes": 596918155}
+{"event": "source_interval", "day": "2024-07-08", "low": "13:00:00", "high": "14:00:00", "returned_bytes": 817535780}
+{"event": "source_interval", "day": "2024-07-08", "low": "14:00:00", "high": "15:05:00", "returned_bytes": 1087579922}
+/home/wenjie/src/sirui-quant-research/scripts/certify_native_replay_foundation.py:262: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+  INPUTS[(day,code)] = (tuple(pd.concat(frames[code][table],ignore_index=True) for table in TABLES), quotes.get(code,pd.DataFrame()))
+{"event": "source_interval", "day": "2025-06-30", "low": "09:15:00", "high": "09:30:00", "returned_bytes": 1254712864}
+{"event": "source_interval", "day": "2025-06-30", "low": "09:30:00", "high": "10:30:00", "returned_bytes": 1481710368}
+{"event": "source_interval", "day": "2025-06-30", "low": "10:30:00", "high": "13:00:00", "returned_bytes": 1659540148}
+{"event": "source_interval", "day": "2025-06-30", "low": "13:00:00", "high": "14:00:00", "returned_bytes": 1845162406}
+{"event": "source_interval", "day": "2025-06-30", "low": "14:00:00", "high": "15:05:00", "returned_bytes": 2043117482}
+{"event": "source_interval", "day": "2026-06-30", "low": "09:15:00", "high": "09:30:00", "returned_bytes": 2137973293}
+{"event": "source_interval", "day": "2026-06-30", "low": "09:30:00", "high": "10:30:00", "returned_bytes": 2392692143}
+{"event": "source_interval", "day": "2026-06-30", "low": "10:30:00", "high": "13:00:00", "returned_bytes": 2609249672}
+{"event": "source_interval", "day": "2026-06-30", "low": "13:00:00", "high": "14:00:00", "returned_bytes": 2827248598}
+{"event": "source_interval", "day": "2026-06-30", "low": "14:00:00", "high": "15:05:00", "returned_bytes": 3041126474}
+/home/wenjie/src/sirui-quant-research/scripts/certify_native_replay_foundation.py:262: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+  INPUTS[(day,code)] = (tuple(pd.concat(frames[code][table],ignore_index=True) for table in TABLES), quotes.get(code,pd.DataFrame()))
+{"event": "certified", "date": "2024-07-08", "code": "300487", "status": "invariants_passed", "prefix_only": false, "completed": 1, "total": 14}
+{"event": "certified", "date": "2024-07-08", "code": "002131", "status": "invariants_passed", "prefix_only": false, "completed": 2, "total": 14}
+{"event": "certified", "date": "2024-07-08", "code": "002237", "status": "invariants_passed", "prefix_only": false, "completed": 3, "total": 14}
+{"event": "certified", "date": "2024-07-08", "code": "000001", "status": "invariants_passed", "prefix_only": false, "completed": 4, "total": 14}
+{"event": "certified", "date": "2025-06-30", "code": "300487", "status": "invariants_passed", "prefix_only": false, "completed": 5, "total": 14}
+{"event": "certified", "date": "2025-06-30", "code": "002131", "status": "invariants_passed", "prefix_only": false, "completed": 6, "total": 14}
+{"event": "certified", "date": "2025-06-30", "code": "000001", "status": "invariants_passed", "prefix_only": false, "completed": 7, "total": 14}
+{"event": "certified", "date": "2024-07-08", "code": "300750", "status": "invariants_passed", "prefix_only": false, "completed": 8, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "300487", "status": "invariants_passed", "prefix_only": false, "completed": 9, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "000001", "status": "invariants_passed", "prefix_only": false, "completed": 10, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "302132", "status": "rejected", "prefix_only": false, "completed": 11, "total": 14}
+{"event": "certified", "date": "2025-06-30", "code": "300750", "status": "invariants_passed", "prefix_only": false, "completed": 12, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "002131", "status": "invariants_passed", "prefix_only": false, "completed": 13, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "300750", "status": "invariants_passed", "prefix_only": false, "completed": 14, "total": 14}
+{"event": "certified", "date": "2024-07-08", "code": "300487", "status": "invariants_passed", "prefix_only": true, "completed": 1, "total": 14}
+{"event": "certified", "date": "2024-07-08", "code": "002237", "status": "rejected", "prefix_only": true, "completed": 2, "total": 14}
+{"event": "certified", "date": "2024-07-08", "code": "002131", "status": "invariants_passed", "prefix_only": true, "completed": 3, "total": 14}
+{"event": "certified", "date": "2024-07-08", "code": "000001", "status": "invariants_passed", "prefix_only": true, "completed": 4, "total": 14}
+{"event": "certified", "date": "2025-06-30", "code": "300487", "status": "invariants_passed", "prefix_only": true, "completed": 5, "total": 14}
+{"event": "certified", "date": "2024-07-08", "code": "300750", "status": "invariants_passed", "prefix_only": true, "completed": 6, "total": 14}
+{"event": "certified", "date": "2025-06-30", "code": "002131", "status": "invariants_passed", "prefix_only": true, "completed": 7, "total": 14}
+{"event": "certified", "date": "2025-06-30", "code": "300750", "status": "invariants_passed", "prefix_only": true, "completed": 8, "total": 14}
+{"event": "certified", "date": "2025-06-30", "code": "000001", "status": "invariants_passed", "prefix_only": true, "completed": 9, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "000001", "status": "invariants_passed", "prefix_only": true, "completed": 10, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "300487", "status": "invariants_passed", "prefix_only": true, "completed": 11, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "302132", "status": "rejected", "prefix_only": true, "completed": 12, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "002131", "status": "invariants_passed", "prefix_only": true, "completed": 13, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "300750", "status": "invariants_passed", "prefix_only": true, "completed": 14, "total": 14}
+{"event": "certified", "date": "2024-07-08", "code": "300487", "status": "invariants_passed", "prefix_only": true, "completed": 1, "total": 14}
+{"event": "certified", "date": "2025-06-30", "code": "300487", "status": "invariants_passed", "prefix_only": true, "completed": 2, "total": 14}
+{"event": "certified", "date": "2024-07-08", "code": "002237", "status": "rejected", "prefix_only": true, "completed": 3, "total": 14}
+{"event": "certified", "date": "2024-07-08", "code": "002131", "status": "invariants_passed", "prefix_only": true, "completed": 4, "total": 14}
+{"event": "certified", "date": "2024-07-08", "code": "000001", "status": "invariants_passed", "prefix_only": true, "completed": 5, "total": 14}
+{"event": "certified", "date": "2024-07-08", "code": "300750", "status": "invariants_passed", "prefix_only": true, "completed": 6, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "302132", "status": "rejected", "prefix_only": true, "completed": 7, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "300487", "status": "invariants_passed", "prefix_only": true, "completed": 8, "total": 14}
+{"event": "certified", "date": "2025-06-30", "code": "002131", "status": "invariants_passed", "prefix_only": true, "completed": 9, "total": 14}
+{"event": "certified", "date": "2025-06-30", "code": "300750", "status": "invariants_passed", "prefix_only": true, "completed": 10, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "000001", "status": "invariants_passed", "prefix_only": true, "completed": 11, "total": 14}
+{"event": "certified", "date": "2025-06-30", "code": "000001", "status": "invariants_passed", "prefix_only": true, "completed": 12, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "002131", "status": "invariants_passed", "prefix_only": true, "completed": 13, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "300750", "status": "invariants_passed", "prefix_only": true, "completed": 14, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "302132", "status": "rejected", "prefix_only": true, "completed": 1, "total": 14}
+{"event": "certified", "date": "2024-07-08", "code": "300487", "status": "invariants_passed", "prefix_only": true, "completed": 2, "total": 14}
+{"event": "certified", "date": "2025-06-30", "code": "300487", "status": "invariants_passed", "prefix_only": true, "completed": 3, "total": 14}
+{"event": "certified", "date": "2024-07-08", "code": "002131", "status": "invariants_passed", "prefix_only": true, "completed": 4, "total": 14}
+{"event": "certified", "date": "2024-07-08", "code": "002237", "status": "rejected", "prefix_only": true, "completed": 5, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "300487", "status": "invariants_passed", "prefix_only": true, "completed": 6, "total": 14}
+{"event": "certified", "date": "2024-07-08", "code": "000001", "status": "invariants_passed", "prefix_only": true, "completed": 7, "total": 14}
+{"event": "certified", "date": "2024-07-08", "code": "300750", "status": "invariants_passed", "prefix_only": true, "completed": 8, "total": 14}
+{"event": "certified", "date": "2025-06-30", "code": "002131", "status": "invariants_passed", "prefix_only": true, "completed": 9, "total": 14}
+{"event": "certified", "date": "2025-06-30", "code": "300750", "status": "invariants_passed", "prefix_only": true, "completed": 10, "total": 14}
+{"event": "certified", "date": "2025-06-30", "code": "000001", "status": "invariants_passed", "prefix_only": true, "completed": 11, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "000001", "status": "invariants_passed", "prefix_only": true, "completed": 12, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "002131", "status": "invariants_passed", "prefix_only": true, "completed": 13, "total": 14}
+{"event": "certified", "date": "2026-06-30", "code": "300750", "status": "invariants_passed", "prefix_only": true, "completed": 14, "total": 14}
+{"event": "complete", "seconds": 194.54976455960423}

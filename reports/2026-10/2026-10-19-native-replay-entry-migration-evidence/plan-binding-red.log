@@ -1,0 +1,20 @@
+{"console_isolated": true, "console_pids": [68164], "pid": 68164, "console_signal_audit": true}
+FFF                                                                      [100%]
+================================== FAILURES ===================================
+_ test_native_replay_rejects_a_plan_built_from_different_source_values[False] _
+scripts\tests\test_native_replay_defaults.py:74: in test_native_replay_rejects_a_plan_built_from_different_source_values
+    with pytest.raises(ValueError, match='source.*identity'):
+E   Failed: DID NOT RAISE <class 'ValueError'>
+_ test_native_replay_rejects_a_plan_built_from_different_source_values[True] __
+scripts\tests\test_native_replay_defaults.py:74: in test_native_replay_rejects_a_plan_built_from_different_source_values
+    with pytest.raises(ValueError, match='source.*identity'):
+E   Failed: DID NOT RAISE <class 'ValueError'>
+_________ test_native_replay_requires_a_cutoff_matching_block_closure _________
+scripts\tests\test_native_replay_defaults.py:86: in test_native_replay_requires_a_cutoff_matching_block_closure
+    with pytest.raises(ValueError, match='terminal|closure'):
+E   Failed: DID NOT RAISE <class 'ValueError'>
+=========================== short test summary info ===========================
+FAILED scripts/tests/test_native_replay_defaults.py::test_native_replay_rejects_a_plan_built_from_different_source_values[False]
+FAILED scripts/tests/test_native_replay_defaults.py::test_native_replay_rejects_a_plan_built_from_different_source_values[True]
+FAILED scripts/tests/test_native_replay_defaults.py::test_native_replay_requires_a_cutoff_matching_block_closure
+3 failed, 8 deselected in 3.59s

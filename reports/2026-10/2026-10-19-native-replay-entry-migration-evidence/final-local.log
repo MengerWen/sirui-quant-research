@@ -1,0 +1,35 @@
+{"console_isolated": true, "console_pids": [64072], "pid": 64072, "console_signal_audit": true}
+........................................................................ [ 44%]
+................................................................FF...... [ 88%]
+...................                                                      [100%]
+================================== FAILURES ===================================
+__ test_original_scores_are_not_identified_by_complete_visible_sse_events[B] __
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_sse_replay.py:196: in test_original_scores_are_not_identified_by_complete_visible_sse_events
+    projection = project_depth_match_events(source)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\depth_match_panel.py:239: in project_depth_match_events
+    raise ValueError('cannot establish legal numeric book')
+E   ValueError: cannot establish legal numeric book
+__ test_original_scores_are_not_identified_by_complete_visible_sse_events[S] __
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_sse_replay.py:196: in test_original_scores_are_not_identified_by_complete_visible_sse_events
+    projection = project_depth_match_events(source)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\depth_match_panel.py:239: in project_depth_match_events
+    raise ValueError('cannot establish legal numeric book')
+E   ValueError: cannot establish legal numeric book
+============================== warnings summary ===============================
+::test_full_day_certificate_uses_public_entry_and_no_factor_consumer
+::test_full_day_certificate_uses_public_entry_and_no_factor_consumer
+::test_full_day_certificate_uses_public_entry_and_no_factor_consumer
+::test_full_day_certificate_uses_public_entry_and_no_factor_consumer
+tests/test_orderbook.py::test_eventwise_ref_match_uses_event_cut_signature
+tests/test_orderbook.py::test_eventwise_ref_match_uses_event_cut_signature
+tests/test_orderbook.py::test_eventwise_ref_match_uses_event_cut_signature
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\events.py:34: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    events = pd.concat(parts, ignore_index=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED lv2_snapshot_workspace::test_original_scores_are_not_identified_by_complete_visible_sse_events[B]
+FAILED lv2_snapshot_workspace::test_original_scores_are_not_identified_by_complete_visible_sse_events[S]
+2 failed, 161 passed, 7 warnings in 18.57s

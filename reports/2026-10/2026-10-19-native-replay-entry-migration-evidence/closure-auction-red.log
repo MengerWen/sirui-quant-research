@@ -1,0 +1,24 @@
+{"console_isolated": true, "console_pids": [40988], "pid": 40988, "console_signal_audit": true}
+FFF                                                                      [100%]
+================================== FAILURES ===================================
+_________ test_channel_closure_proof_is_bound_to_the_same_trading_day _________
+scripts\tests\test_native_replay_defaults.py:106: in test_channel_closure_proof_is_bound_to_the_same_trading_day
+    with pytest.raises(ValueError, match='closure.*date|date.*closure'):
+E   Failed: DID NOT RAISE <class 'ValueError'>
+______ test_better_price_orders_must_all_fill_before_reference_tiebreak _______
+scripts\tests\test_native_auction_rules.py:14: in test_better_price_orders_must_all_fill_before_reference_tiebreak
+    assert (result.price_i,result.matched_vol,result.imbalance) == (90000,500,200)
+E   assert (80000, 500, 200) == (90000, 500, 200)
+E     
+E     At index 0 diff: 80000 != 90000
+E     Use -v to get more diff
+__________ test_shanghai_uses_middle_price_of_equal_eligible_quotes ___________
+scripts\tests\test_native_auction_rules.py:21: in test_shanghai_uses_middle_price_of_equal_eligible_quotes
+    result = indicative_auction(book, reference_price_i=80000, market='XSHG')
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: indicative_auction() got an unexpected keyword argument 'market'
+=========================== short test summary info ===========================
+FAILED scripts/tests/test_native_replay_defaults.py::test_channel_closure_proof_is_bound_to_the_same_trading_day
+FAILED scripts/tests/test_native_auction_rules.py::test_better_price_orders_must_all_fill_before_reference_tiebreak
+FAILED scripts/tests/test_native_auction_rules.py::test_shanghai_uses_middle_price_of_equal_eligible_quotes
+3 failed, 11 deselected in 3.19s

@@ -1,0 +1,10 @@
+{"console_isolated": true, "console_pids": [61444], "pid": 61444, "console_signal_audit": true}
+.............................................                            [100%]
+============================== warnings summary ===============================
+: 3 warnings
+tests/test_algobench_methods.py: 12 warnings
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\events.py:34: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    events = pd.concat(parts, ignore_index=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+45 passed, 15 warnings in 11.48s

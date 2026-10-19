@@ -1,0 +1,15 @@
+{"console_isolated": true, "console_pids": [34556], "pid": 34556, "console_signal_audit": true}
+..........................                                               [100%]
+============================== warnings summary ===============================
+scripts/tests/test_native_replay_certificate.py::test_full_day_certificate_uses_public_entry_and_no_factor_consumer
+scripts/tests/test_native_replay_certificate.py::test_full_day_certificate_uses_public_entry_and_no_factor_consumer
+scripts/tests/test_native_replay_certificate.py::test_full_day_certificate_uses_public_entry_and_no_factor_consumer
+scripts/tests/test_native_replay_certificate.py::test_full_day_certificate_uses_public_entry_and_no_factor_consumer
+scripts/tests/test_native_replay_consumers.py::test_second_grid_never_reads_the_later_part_of_its_second
+scripts/tests/test_native_replay_consumers.py::test_second_grid_never_reads_the_later_part_of_its_second
+scripts/tests/test_native_replay_consumers.py::test_second_grid_never_reads_the_later_part_of_its_second
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\lv2_snapshot_workspace\src\snapshot\events.py:34: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    events = pd.concat(parts, ignore_index=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+26 passed, 7 warnings in 4.54s

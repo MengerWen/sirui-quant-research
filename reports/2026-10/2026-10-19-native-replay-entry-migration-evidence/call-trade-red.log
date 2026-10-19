@@ -1,0 +1,10 @@
+{"console_isolated": true, "console_pids": [67180], "pid": 67180, "console_signal_audit": true}
+F                                                                        [100%]
+================================== FAILURES ===================================
+________ test_call_auction_execution_cannot_violate_either_order_limit ________
+scripts\tests\test_native_replay_migration.py:181: in test_call_auction_execution_cannot_violate_either_order_limit
+    with pytest.raises(ValueError,match='call_limit_price'):
+E   Failed: DID NOT RAISE <class 'ValueError'>
+=========================== short test summary info ===========================
+FAILED scripts/tests/test_native_replay_migration.py::test_call_auction_execution_cannot_violate_either_order_limit
+1 failed, 13 deselected in 3.30s

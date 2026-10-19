@@ -1,0 +1,26 @@
+{
+  "started_at": "2026-10-19T03:51:11.038911+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "scripts/tests/test_native_replay_consumers.py",
+    "因子/algobench/tests/test_algobench_methods.py",
+    "因子/lowlat/tests/test_lowlat_runs.py",
+    "因子/clusterlob/tests/test_features_causal.py",
+    "因子/clusterlob/tests/test_synthetic_replay.py",
+    "--basetemp=D:/.pt/nrm-co03",
+    "-q",
+    "--tb=short"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 180.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 61444,
+  "exit_code": 0,
+  "wall_seconds": 14.110000000000582
+}
