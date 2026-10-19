@@ -8,14 +8,17 @@
 
 | 子项目 | 主要职责 | 常用入口 |
 | --- | --- | --- |
-| `lv2_snapshot_workspace/src/snapshot` | L2 分页取数、事件消费、订单簿回放、快照和按日调度 | `snapshot.query_plan`、`snapshot.scheduler`、`snapshot.cli` |
+| `lv2_snapshot_workspace/src/snapshot` | L2 分页取数、事件消费、原生订单簿回放、快照和按日调度 | `snapshot.query_plan`、`snapshot.replay`、`snapshot.scheduler`、`snapshot.cli` |
 | `因子/lowlat/src/lowlat` | 低延迟与策略性订单流证据 | `lowlat.cli` 及被 algobench 复用的证据实现 |
 | `因子/clusterlob/src/clusterlob` | 订单流聚类及其研究流水线 | `clusterlob.cli` |
 | `因子/factor_lab/src/factor_lab` | 短周期因子评价 | 包内的因子与评价入口 |
 | `因子/algobench/src/algobench` | 算法单行为代理、定标、正式因子评价、预测能力验证与审计 | `algobench.formal`、`algobench.ml`、`algobench.audits`、`algobench.cli` |
 
-`snapshot` 与 algobench 的回放实现仍有跨包依赖。修改回放规则或迁移这些依赖时，
-须覆盖已有参考与加速路径、异常、恢复和源码身份检查，不能据职责表假定依赖已经单向。
+原生回放依赖从 algobench 单向指向 snapshot。`snapshot.replay.szse` 维护匹配计划、
+频道闭合证据和状态机，`replay.visible` 维护可见委托分类，`replay.options` 维护版本与输入合同。
+沪市原生订单簿、原始 OrderBook 和订单语义沿用 snapshot 内的实现。
+快照不导入研究包；研究前态、Numba 加速、legacy/shadow/fused 比较和适配器留在 algobench。
+旧 `szse_replay` 对象入口及 `replay_options`、`visible_order_flow` 模块名称仍可使用。
 
 ## 命令行、配置和实现
 
@@ -29,6 +32,11 @@
 - `algobench.formal.panel` 负责正式编排，复用 `FormalFactorEngine` 和已有 scheduler。
   `formal.evaluation`、`formal.reference`、`formal.labels`、`formal.intraday_labels`、
   `formal.preregister` 分别维护评价绑定、参考数据、标签和预注册合同。
+- 正式编排每次创建独立的执行状态：单窗口依次准备配置、日期和股票池，再调度、归约与发布；
+  多窗口先解析绑定和引擎，共享取数后按消费者顺序签收各窗口及标签，最后提交完整运行 manifest。
+  单股引擎依次计划依赖、构建共享产物、准备并执行 scorer、归约并封装结果。
+  `build_shared_artifacts` 的事件准备、惰性图构建、精确证据和结果封装分别维护。
+  私有阶段保留原检查和副作用顺序，提前结束的结果直接向调用方传播，结束及异常时解除阶段状态与闭包的引用。
 - `algobench.audits` 保存可见性和依赖审计实现。旧脚本与原 `formal_*` 模块仍提供兼容
   入口；需要模块全局状态的入口使用同一模块对象，旧 pickle 和字符串预载名称继续可解析。
 
@@ -63,6 +71,10 @@
 [计算效率规约](agents/compute-efficiency.md)。科学身份和执行身份分别按各自合同验收，
 目录调整不绕过 continuation 检查，也不授权重算。
 
+快照的源码身份覆盖 snapshot 及其原生回放实现；研究运行仍按自己的完整科学源码合同计算身份。
+旧模块转发层不代替实现文件参与身份计算。模块关系和阶段职责的决策见
+[回放核心与执行阶段](../decisions/2026-10-19-replay-core-and-execution-stages.md)。
+
 ## 验证入口
 
 | 合同 | 代表测试 |
@@ -75,3 +87,8 @@
 上表中的测试位于 `因子/algobench/tests/`。Windows 使用
 `scripts/run_windows_pytest.py` 的独立无窗口入口；Linux 和真实数据验证使用对应账户的
 既有运行环境。局部测试、完整测试比较、加速路径及真实数据验收分别记录结果。
+
+`scripts/tests/test_replay_package_compatibility.py` 另在禁止导入 algobench 的独立解释器中验证快照，
+核对历史 pickle 对象及真实回放源文件的身份覆盖。
+`scripts/tests/test_formal_execution_stages.py` 和面板 runner 测试覆盖禁用循环 GC 时的执行状态释放、
+连续调用隔离和观察器异常；面板既有测试继续覆盖恢复、发布顺序和失败时不提交完整运行。
