@@ -14,6 +14,7 @@ ENTRYPOINTS = (
     "analyze_sse_stage1.py",
     "attribute_visible_sources.py",
     "sse_original_v2_scope.py",
+    "sse_original_v2_forward_arrow.py",
 )
 
 
@@ -60,5 +61,5 @@ print('CURRENT_CHECKOUT_CONFIRMED')
         text=True, timeout=45, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     assert completed.returncode == 0, completed.stderr
     assert "CURRENT_CHECKOUT_CONFIRMED" in completed.stdout
-    if entrypoint != "sse_stage1_common.py":
+    if entrypoint not in {"sse_stage1_common.py", "sse_original_v2_forward_arrow.py"}:
         assert "usage:" in completed.stdout
