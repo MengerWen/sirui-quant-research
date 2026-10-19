@@ -10,10 +10,9 @@ import time
 
 import pandas as pd
 
-# 从当前检出直接启动，优先使用此检出的业务包。
-import sys as _sys
 from pathlib import Path as _Path
-_sys.path.insert(0, str(_Path(__file__).resolve().parents[1] / "因子/algobench/src"))
+import runpy as _runpy
+_runpy.run_path(str(_Path(__file__).resolve().with_name("_bootstrap.py")))
 from algobench.audits.server_inputs import OLD, load_raw, sha, write
 from algobench.visible_order_flow import szse_initial_processing
 

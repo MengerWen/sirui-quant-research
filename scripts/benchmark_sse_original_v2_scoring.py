@@ -7,10 +7,9 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 from benchmark_sse_original_v2 import assert_scores,measure
-# 从当前检出直接启动，优先使用此检出的业务包。
-import sys as _sys
 from pathlib import Path as _Path
-_sys.path.insert(0, str(_Path(__file__).resolve().parents[1] / "因子/algobench/src"))
+import runpy as _runpy
+_runpy.run_path(str(_Path(__file__).resolve().with_name("_bootstrap.py")))
 from algobench.audits.server_inputs import write, sha
 from sse_original_v2_models import (WORK,REPLAY_WORK,ROOT,SCORING_COLUMNS,ORDER_KEYS,records,load_model,
                                   EstimateScorecard,source_order_page,estimate_page_path,verify_estimate_page)

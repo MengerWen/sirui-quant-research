@@ -32,8 +32,9 @@ DEFAULT_FORMAL_EVALUATION_CONFIG = (
 )
 DEFAULT_FORMAL_FACTOR_PREREGISTER = WORKSPACE_ROOT / "PLAN" / "factor_preregister.yaml"
 DEFAULT_FORMAL_PARAMS_FROZEN = ALGOBENCH_ROOT / "configs" / "params_set01_frozen.yaml"
-DEFAULT_LOWLAT_SRC = RESEARCH_ROOT / "lowlat" / "src"
-DEFAULT_SNAPSHOT_SRC = WORKSPACE_ROOT / "lv2_snapshot_workspace" / "src"
+# 源码依赖跟随正在执行的检出，数据和配置根目录仍可独立指定。
+DEFAULT_LOWLAT_SRC = _DISCOVERED_WORKSPACE_ROOT / "因子/lowlat/src"
+DEFAULT_SNAPSHOT_SRC = _DISCOVERED_WORKSPACE_ROOT / "lv2_snapshot_workspace/src"
 ATTENTION_PERIODS = ("m202507",)
 DEFAULT_FORMAL_WINDOW_TOKEN = "win_0930_1030"
 _FORMAL_WINDOW_TOKEN_RE = re.compile(r"^win_[0-9]{4}_[0-9]{4}$")

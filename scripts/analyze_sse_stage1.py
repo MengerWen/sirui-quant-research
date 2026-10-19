@@ -6,10 +6,9 @@ from pathlib import Path
 import time
 import numpy as np
 import pandas as pd
-# 从当前检出直接启动，优先使用此检出的业务包。
-import sys as _sys
 from pathlib import Path as _Path
-_sys.path.insert(0, str(_Path(__file__).resolve().parents[1] / "因子/algobench/src"))
+import runpy as _runpy
+_runpy.run_path(str(_Path(__file__).resolve().with_name("_bootstrap.py")))
 from algobench.audits.server_inputs import RUN, TABLES, universe, cfg, sha, write, Budget
 from algobench.formal_reference import _read_l1_dataset,_latest_dataset_records,_record_overlaps
 from algobench.sse_channel_effect import channel_regression,adopt_kappa
