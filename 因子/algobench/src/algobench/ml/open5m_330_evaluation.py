@@ -153,6 +153,8 @@ def _leg(
     group = select_quantile_group(scores, quantile=quantile, tail=tail)
     members = group.members & tradable
     priced = members & np.isfinite(raw_return)
+    if np.any(members & ~np.isfinite(raw_return)):
+        raise ContractError("open positions require a finite realized or marked valuation")
     count = int(priced.sum())
     if count == 0:
         return LegResult(
@@ -160,7 +162,7 @@ def _leg(
             priced=0, missing_exit=int(members.sum()),
             tie_inclusions=group.tie_inclusions, mean_return=0.0, empty=True,
         ), members
-    mean_return = sign * float(np.mean(raw_return[priced]))
+    mean_return = sign * float(np.sum(raw_return[priced])) / int(group.members.sum())
     return LegResult(
         selected=int(group.members.sum()), tradable=int(members.sum()),
         priced=count, missing_exit=int(members.sum()) - count,
@@ -225,24 +227,21 @@ def long_short_day(
         np.asarray(short_scores, dtype=np.float64), quantile=quantile, tail=short_tail,
     )
     overlap = long_group.members & short_group.members
-    long_members = long_group.members & ~overlap & np.asarray(tradable_long, dtype=bool)
-    short_members = short_group.members & ~overlap & np.asarray(tradable_short, dtype=bool)
-    long_priced = long_members & np.isfinite(returns)
-    short_priced = short_members & np.isfinite(returns)
-    long_empty = int(long_priced.sum()) == 0
-    short_empty = int(short_priced.sum()) == 0
-    if long_empty or short_empty:
-        spread = 0.0
-    else:
-        spread = float(np.mean(returns[long_priced])) - float(np.mean(returns[short_priced]))
+    long_leg, _ = _leg(np.asarray(long_scores, dtype=np.float64), returns,
+        np.asarray(tradable_long, dtype=bool) & ~overlap,
+        quantile=quantile, tail=long_tail, sign=1.)
+    short_leg, _ = _leg(np.asarray(short_scores, dtype=np.float64), returns,
+        np.asarray(tradable_short, dtype=bool) & ~overlap,
+        quantile=quantile, tail=short_tail, sign=-1.)
+    spread = long_leg.mean_return + short_leg.mean_return
     return {
         "long_short_return": spread,
-        "long_short_long_priced": int(long_priced.sum()),
-        "long_short_short_priced": int(short_priced.sum()),
+        "long_short_long_priced": long_leg.priced,
+        "long_short_short_priced": short_leg.priced,
         "long_short_netted_names": int(overlap.sum()),
-        "long_short_long_missing_exit": int(long_members.sum() - long_priced.sum()),
-        "long_short_short_missing_exit": int(short_members.sum() - short_priced.sum()),
-        "empty_portfolio": long_empty or short_empty,
+        "long_short_long_missing_exit": long_leg.missing_exit,
+        "long_short_short_missing_exit": short_leg.missing_exit,
+        "empty_portfolio": long_leg.empty and short_leg.empty,
     }
 
 

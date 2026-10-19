@@ -540,7 +540,7 @@ def test_selection_set_ignores_the_missing_exit_trade(contract) -> None:
     assert list(partial["label_valid"]) == [True, False, False]
 
 
-def test_halted_and_untraded_stocks_leave_the_selection_set(contract) -> None:
+def test_candidates_keep_the_predeclared_universe_before_execution(contract) -> None:
     trades = pd.DataFrame([
         _trade("A", "09:35:01", 10.0, 100), _trade("A", "09:45:01", 10.5, 100),
     ])
@@ -550,7 +550,7 @@ def test_halted_and_untraded_stocks_leave_the_selection_set(contract) -> None:
         common_universe=["A", "H", "Q"],
     )
     assert list(labels["stock_code"]) == ["A", "H", "Q"]
-    assert list(selection_set(labels)) == [True, False, False]
+    assert list(selection_set(labels)) == [True, True, True]
     assert labels.set_index("stock_code").loc["Q", "exclusion_reason"] == "no_entry_trade"
 
 

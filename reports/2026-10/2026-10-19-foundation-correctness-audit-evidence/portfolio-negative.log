@@ -1,0 +1,45 @@
+{"console_isolated": true, "console_pids": [46780], "pid": 46780, "console_signal_audit": true}
+FFFFF                                                                    [100%]
+================================== FAILURES ===================================
+_ test_candidate_membership_is_independent_of_future_entry_and_daily_halt_fields _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_foundation_portfolio_contract.py:15: in test_candidate_membership_is_independent_of_future_entry_and_daily_halt_fields
+    assert selection_set(rows).tolist() == expected
+E   assert [True, False, False] == [True, True, False]
+E     
+E     At index 1 diff: False != True
+E     Use -v to get more diff
+______ test_unfilled_slot_keeps_cash_instead_of_reallocating_its_budget _______
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_foundation_portfolio_contract.py:24: in test_unfilled_slot_keeps_cash_instead_of_reallocating_its_budget
+    assert result['long_return'] == pytest.approx(.1)
+E   assert 0.2 == 0.1 ± 1.0e-07
+E     
+E     comparison failed
+E     Obtained: 0.2
+E     Expected: 0.1 ± 1.0e-07
+_ test_unpriced_open_position_is_rejected_instead_of_removed_from_denominator _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_foundation_portfolio_contract.py:28: in test_unpriced_open_position_is_rejected_instead_of_removed_from_denominator
+    with pytest.raises(ContractError, match='valuation'):
+E   Failed: DID NOT RAISE <class 'algobench.ml.contracts.ContractError'>
+______________ test_short_cash_uses_the_original_selected_budget ______________
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_foundation_portfolio_contract.py:34: in test_short_cash_uses_the_original_selected_budget
+    assert result['short_return'] == pytest.approx(.1)
+E   assert 0.2 == 0.1 ± 1.0e-07
+E     
+E     comparison failed
+E     Obtained: 0.2
+E     Expected: 0.1 ± 1.0e-07
+___________ test_one_empty_leg_does_not_erase_the_other_legs_profit ___________
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_foundation_portfolio_contract.py:41: in test_one_empty_leg_does_not_erase_the_other_legs_profit
+    assert result['long_short_return'] == pytest.approx(.05)
+E   assert 0.0 == 0.05 ± 5.0e-08
+E     
+E     comparison failed
+E     Obtained: 0.0
+E     Expected: 0.05 ± 5.0e-08
+=========================== short test summary info ===========================
+FAILED 因子\algobench\tests\test_foundation_portfolio_contract.py::test_candidate_membership_is_independent_of_future_entry_and_daily_halt_fields
+FAILED 因子\algobench\tests\test_foundation_portfolio_contract.py::test_unfilled_slot_keeps_cash_instead_of_reallocating_its_budget
+FAILED 因子\algobench\tests\test_foundation_portfolio_contract.py::test_unpriced_open_position_is_rejected_instead_of_removed_from_denominator
+FAILED 因子\algobench\tests\test_foundation_portfolio_contract.py::test_short_cash_uses_the_original_selected_budget
+FAILED 因子\algobench\tests\test_foundation_portfolio_contract.py::test_one_empty_leg_does_not_erase_the_other_legs_profit
+5 failed in 3.25s

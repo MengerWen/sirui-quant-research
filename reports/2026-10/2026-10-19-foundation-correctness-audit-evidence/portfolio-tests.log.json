@@ -1,0 +1,26 @@
+{
+  "started_at": "2026-10-19T02:15:00.516603+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "因子/algobench/tests/test_foundation_portfolio_contract.py",
+    "因子/algobench/tests/test_intraday_ml_open5m_330_data.py",
+    "因子/algobench/tests/test_intraday_ml_open5m_330_evaluation.py",
+    "--basetemp=.artifacts/pytest-foundation-portfolio-accepted",
+    "-q",
+    "--tb=short",
+    "-k",
+    "not round_scores_accumulate_without_refitting and not per_round_metrics_cover_every_round and not round_timer_separates_training_from_evaluation"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 180.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 67556,
+  "exit_code": 0,
+  "wall_seconds": 9.625
+}

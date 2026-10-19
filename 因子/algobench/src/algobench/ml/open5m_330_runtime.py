@@ -726,8 +726,8 @@ def load_day_block(
         features=matrix,
         raw_return=merged["raw_return"].to_numpy(dtype=np.float64),
         label_valid=merged["label_valid"].to_numpy(dtype=bool),
-        no_long=merged["no_long"].to_numpy(dtype=bool),
-        no_short=merged["no_short"].to_numpy(dtype=bool),
+        no_long=merged["no_long"].to_numpy(dtype=bool) | ~merged["entry_trade_present"].to_numpy(dtype=bool),
+        no_short=merged["no_short"].to_numpy(dtype=bool) | ~merged["entry_trade_present"].to_numpy(dtype=bool),
         stock_codes=merged["stock_code"].to_numpy(),
     )
 

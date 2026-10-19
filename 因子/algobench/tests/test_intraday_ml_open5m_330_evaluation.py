@@ -81,7 +81,7 @@ def test_rank_happens_before_the_direction_filter() -> None:
     tradable[0] = False
     result = pure_long_day(scores, returns, tradable, quantile=0.20)
     assert result["long_priced"] == 1
-    assert result["long_return"] == pytest.approx(0.09)
+    assert result["long_return"] == pytest.approx(0.045)
 
 
 def test_empty_leg_books_zero_with_a_marker() -> None:
@@ -93,16 +93,12 @@ def test_empty_leg_books_zero_with_a_marker() -> None:
     assert result["long_priced"] == 0
 
 
-def test_missing_exit_leaves_selection_but_not_the_mean() -> None:
+def test_open_position_requires_a_realized_or_marked_valuation() -> None:
     scores = np.arange(10, dtype=np.float64)
     returns = np.full(10, 0.01)
     returns[9] = np.nan
-    result = pure_long_day(scores, returns, np.ones(10, dtype=bool), quantile=0.20)
-    assert result["long_selected"] == 2
-    assert result["long_tradable"] == 2
-    assert result["long_priced"] == 1
-    assert result["long_missing_exit"] == 1
-    assert result["long_return"] == pytest.approx(0.01)
+    with pytest.raises(ContractError, match="valuation"):
+        pure_long_day(scores, returns, np.ones(10, dtype=bool), quantile=0.20)
 
 
 def test_short_leg_is_booked_as_pnl() -> None:

@@ -640,13 +640,9 @@ def _band_locked(
 
 
 def selection_set(labels: pd.DataFrame) -> np.ndarray:
-    """The 09:35 candidate母集: it must not depend on the 09:45 exit trade."""
+    """09:35 候选只用研究母集；后续成交与整日停牌标记不参与选股。"""
 
-    return (
-        labels["common_universe"].to_numpy()
-        & ~labels["halted"].to_numpy()
-        & labels["entry_trade_present"].to_numpy()
-    )
+    return labels["common_universe"].to_numpy(dtype=bool)
 
 
 def tradable_mask(labels: pd.DataFrame, side: str) -> np.ndarray:
