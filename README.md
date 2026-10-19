@@ -15,6 +15,8 @@ wenjie、wangly 的运行副本均位于 ext4 上的 `/home/<账户>/src/sirui-q
 
 ## 项目结构
 
+职责、公共模块、兼容入口和验证方式见[项目结构与使用入口](docs/project-architecture.md)。
+
 - `lv2_snapshot_workspace`：Level-2 事件读取、订单簿回放与快照重建。
 - `因子/lowlat`：低延迟与策略性订单流证据。
 - `因子/clusterlob`：订单流聚类。
