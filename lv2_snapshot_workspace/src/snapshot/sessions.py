@@ -41,6 +41,8 @@ def iter_time_grid(day: str | date | datetime, grid_ms: int = 100) -> Iterable[d
     14:57:00.000 到 14:59:59.900
     15:00:00.000 单独一个点
     """
+    if not isinstance(grid_ms, int) or isinstance(grid_ms, bool) or grid_ms <= 0:
+        raise ValueError('grid_ms must be a positive integer')
     d = _as_date(day)
     step = timedelta(milliseconds=grid_ms)
     ranges = [
@@ -77,4 +79,21 @@ def phase_for_time(ts: datetime | pd.Timestamp) -> str:
         return "cont"
     if CONT_PM_START <= t < CLOSE_CALL_START:
         return "cont"
+    if OPEN_MATCH < t < CONT_AM_START or CONT_AM_END < t < CONT_PM_START:
+        return 'break'
+    if CLOSE_MATCH < t:
+        return 'closed'
     raise ValueError(f"{ts} is outside the configured trading sessions")
+
+
+def is_continuous_time(ts) -> bool:
+    """消息时钟覆盖上午、下午连续竞价，不把收盘集合算入。"""
+    stamp = pd.Timestamp(ts)
+    seconds = stamp.hour * 3600 + stamp.minute * 60 + stamp.second
+    return 34200 <= seconds <= 41400 or 46800 <= seconds < 53820
+
+
+def continuous_time_mask(values):
+    times = pd.to_datetime(values)
+    seconds = times.dt.hour * 3600 + times.dt.minute * 60 + times.dt.second
+    return seconds.between(34200, 41400) | (seconds.ge(46800) & seconds.lt(53820))

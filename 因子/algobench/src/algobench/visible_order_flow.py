@@ -18,14 +18,20 @@ class VisibleTables:
     price_contexts: dict = field(default_factory=dict)
 
 
-def szse_initial_processing(order, trade, cancel, *, day):
+def szse_initial_processing(order, trade, cancel, *, day, cutoff=None):
     """逐订单汇总初始主动成交；通道序号连续性和存储时间分别保留。"""
     tables = (order, trade, cancel)
     if len(set().union(*(set(f.channel_no) for f in tables))) > 1:
         raise ValueError('one channel is required')
     if len(set().union(*(set(f.code.astype(str)) for f in tables))) != 1:
         raise ValueError('one security is required')
-    cutoff = pd.Timestamp(day + ' 09:35:00')
+    cutoff = pd.Timestamp(day + ' 09:35:00') if cutoff is None else pd.Timestamp(cutoff)
+    start = pd.Timestamp(day)
+    if not start < cutoff <= start + pd.Timedelta(days=1):
+        raise ValueError('replay cutoff must lie within the source trading date')
+    if any(pd.to_datetime(f.data_time).isna().any() or
+           pd.to_datetime(f.data_time).lt(start).any() for f in tables):
+        raise ValueError('source date identity differs from replay date')
     if any(pd.to_datetime(f.data_time).ge(cutoff).any() for f in tables):
         raise ValueError('source reaches the exclusive cutoff')
     if order.order_id.duplicated().any():
@@ -40,7 +46,8 @@ def szse_initial_processing(order, trade, cancel, *, day):
     ask = index.get_indexer(trade.ask_id)
     known = (bid >= 0) & (ask >= 0)
     times = pd.to_datetime(trade.data_time)
-    continuous = times.ge(day + ' 09:30:00') & times.lt(cutoff)
+    from snapshot.sessions import continuous_time_mask
+    continuous = continuous_time_mask(times) & times.lt(cutoff)
     valid = known & continuous.to_numpy()
     positions = np.flatnonzero(valid)
     newer_bid = source_seq[bid[positions]] > source_seq[ask[positions]]
@@ -107,7 +114,7 @@ def szse_cancel_adjacency(order, trade, cancel, *, day):
 
 
 def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', anomalies='raise',
-                        capture_price_context=False):
+                        capture_price_context=False, cutoff=None):
     """按通道处理块和盘口约束变换，b类与异常的情景开关独立登记。"""
     if ambiguous not in ('automatic', 'manual') or anomalies not in ('raise', 'automatic', 'manual'):
         raise ValueError('explicit automatic/manual scenario or fail-closed anomalies required')
@@ -116,7 +123,7 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
     from snapshot.events import build_event_stream
     from snapshot.orderbook import OrderBook
 
-    summary = szse_initial_processing(order, trade, cancel, day=day)
+    summary = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
     if summary.attrs['trade_messages_with_unknown_order_reference']:
         raise ValueError('initial processing has unknown order references')
     first = cancel.sort_values('seq', kind='stable').drop_duplicates('order_id').set_index('order_id')

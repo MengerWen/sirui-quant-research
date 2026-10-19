@@ -46,13 +46,13 @@ class ReplayPlan:
     closure_diagnostics: dict = field(default_factory=dict)
 
     @classmethod
-    def from_events(cls, events):
+    def from_events(cls, events, *, cutoff=None):
         """复用规范事件中的三表字段，不增加取数或持久缓存。"""
         source = events.rename(columns={"ts": "data_time"}).copy(deep=False)
         source = source.assign(price=source.price_tick.to_numpy(np.float64) / 10000.)
         frames = [source.loc[source.etype.eq(kind)].copy() for kind in ("order", "trade", "cancel")]
         day = pd.Timestamp(source.data_time.iloc[0]).date().isoformat()
-        return cls.from_tables(*frames, day=day)
+        return cls.from_tables(*frames, day=day, cutoff=cutoff)
 
     def with_channel_closures(self, evidence):
         """后续同频道原生消息认证块已闭合，不推测缺失的成交。"""
@@ -81,19 +81,20 @@ class ReplayPlan:
         return replace(self, classifications=classifications, closure_proofs=proofs, closure_diagnostics=counts)
 
     @classmethod
-    def from_tables(cls, order, trade, cancel, *, day):
-        initial = szse_initial_processing(order, trade, cancel, day=day)
+    def from_tables(cls, order, trade, cancel, *, day, cutoff=None):
+        initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
         unknown = initial.attrs['trade_messages_with_unknown_order_reference']
         if unknown:
             return cls({int(r.order_id):r for r in initial.itertuples(index=False)}, {},
                        dict(unknown_trade_references=unknown))
-        visible = szse_visible_tables(order, trade, cancel, day=day, anomalies='automatic')
+        visible = szse_visible_tables(order, trade, cancel, day=day, anomalies='automatic', cutoff=cutoff)
         sequence=initial.set_index('order_id').seq
         active=np.where(trade.bid_id.map(sequence).to_numpy()>trade.ask_id.map(sequence).to_numpy(),
                         trade.bid_id.to_numpy(np.int64),trade.ask_id.to_numpy(np.int64))
         market_ids=set(initial.loc[initial.ord_type.eq('M'),'order_id'])
         chosen=np.isin(active,list(market_ids))
-        chosen &= pd.to_datetime(trade.data_time).ge(day+' 09:30:00').to_numpy()
+        from snapshot.sessions import continuous_time_mask
+        chosen &= continuous_time_mask(trade.data_time).to_numpy()
         fills=pd.DataFrame(dict(order_id=active[chosen],price=trade.price.to_numpy()[chosen]))
         market_prices={int(oid):int(round(float(price)*10000))
                        for oid,price in fills.groupby('order_id',sort=False).price.first().items()}
@@ -209,7 +210,8 @@ class SZSEReplayBook(OrderBook):
                     self.market_best_seconds[oid] += seconds
         self.last_ts = pd.Timestamp(event.ts)
         self.current = event
-        self.continuous = event.ts.hour * 3600 + event.ts.minute * 60 + event.ts.second >= 34200
+        from snapshot.sessions import is_continuous_time
+        self.continuous = is_continuous_time(event.ts)
 
     def _queue(self, oid):
         state = self.orders[oid]

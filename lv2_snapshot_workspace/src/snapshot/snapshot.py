@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+import sys
 
 import numpy as np
 import pandas as pd
@@ -60,37 +61,119 @@ def build_snapshots(
     grid_ms: int = 100,
     top_n: int = 5,
     strict: bool = True,
+    replay_version: str = 'native-corrected-v1',
+    sample_times=None,
 ) -> pd.DataFrame:
-    
+    if replay_version not in ('native-corrected-v1', 'original'):
+        raise ValueError('unknown snapshot replay contract')
+    if replay_version == 'native-corrected-v1':
+        _validate_snapshot_input(events, code=code, date=date, price_scale=price_scale, strict=strict)
     events = events.sort_values(["channel_no", "seq"], kind="mergesort").reset_index(drop=True)
     if len(events) and not pd.Series(events["ts"]).is_monotonic_increasing:
         raise ValueError("events are not monotonic by ts after channel_no/seq ordering")
     # 排序，检查事件时间是否单调递增
     
-    grid = trading_grid(date, grid_ms=grid_ms) # 今天所有要拍照的时间点
-    book = OrderBook(strict=strict) # 当前盘口状态
+    grid = trading_grid(date, grid_ms=grid_ms) if sample_times is None else pd.DatetimeIndex(sample_times)
+    if len(grid) and (not grid.is_monotonic_increasing or grid.has_duplicates or grid.isna().any()):
+        raise ValueError('snapshot sample times must be unique and increasing')
+    if len(grid) and not (grid.normalize() == pd.Timestamp(date)).all():
+        raise ValueError('sample date identity differs from replay date')
+    # 收盘撮合消息的源时间可能晚于整点；最后一行使用其实际时间，不提前消息。
+    if sample_times is None and len(events) and pd.Timestamp(events.ts.iloc[-1]) > pd.Timestamp(date+' 15:00:00'):
+        grid = grid.union(pd.DatetimeIndex([events.ts.iloc[-1]]))
+    native_events = None
+    if replay_version == 'original':
+        book = OrderBook(strict=strict)
+    else:
+        book, native_events = _native_snapshot_book(events, date=date)
     stats = TradeStats(prev_close_i=prev_close_i, last_px=prev_close_i, price_scale=price_scale) # 当前成交统计
     
     rows: list[dict[str, object]] = []
     idx = 0
     n_events = len(events)
 
+    records = list(native_events.itertuples(index=False)) if native_events is not None else None
     for t in grid:
         while idx < n_events and pd.Timestamp(events.at[idx, "ts"]) <= t:
             evtype = events.at[idx, "evtype"]
-            if evtype == "order":
+            if records is not None and hasattr(book, 'apply_source_event'):
+                book.apply_source_event(records[idx])
+            elif records is not None:
+                event = records[idx]
+                book.begin_event(event)
+                if evtype == 'order':
+                    book.apply_order(event.order_id, event.side, event.price_tick, event.qty, event.ord_type)
+                elif evtype == 'trade':
+                    book.apply_trade(event.bid_id, event.ask_id, event.qty)
+                else:
+                    book.apply_cancel(event.order_id, event.qty)
+                book.finish_event()
+                if book.counts:
+                    raise ValueError('native snapshot replay violates book invariants: '+str(dict(book.counts)))
+            elif evtype == "order":
                 book.apply_order(events.at[idx, "order_id"], events.at[idx, "side"], events.at[idx, "price_i"], events.at[idx, "qty"], events.at[idx, "ord_type"])
             elif evtype == "trade":
                 book.apply_trade(events.at[idx, "bid_id"], events.at[idx, "ask_id"], events.at[idx, "qty"])
-                stats.apply_trade(events.at[idx, "price_i"], events.at[idx, "qty"])
             elif evtype == "cancel":
                 book.apply_cancel(events.at[idx, "order_id"], events.at[idx, "qty"])
             else:
                 raise ValueError(f"unknown evtype={evtype!r}")
-            # 订单和撤单只影响盘口；成交既影响盘口，也影响成交统计
+            if evtype == 'trade':
+                stats.apply_trade(events.at[idx, 'price_i'], events.at[idx, 'qty'])
             idx += 1
         rows.append(_snapshot_row(book, stats, code=code, t=t, top_n=top_n))
-    return pd.DataFrame(rows)
+    if records is not None and hasattr(book, 'assert_conservation'):
+        book.assert_conservation()
+    result = pd.DataFrame(rows)
+    result.attrs.update(snapshot_replay_contract=replay_version,
+        snapshot_time_contract='post-event-asof-source-time-v1', source_date=date, source_code=str(code),
+        price_scale=int(price_scale), top_n=int(top_n), grid_ms=int(grid_ms))
+    return result
+
+
+def _validate_snapshot_input(events, *, code, date, price_scale, strict):
+    if not strict or price_scale != 10000:
+        raise ValueError('corrected native snapshots require strict replay and price_scale=10000')
+    if events.empty:
+        return
+    source_codes = events.code.astype('string').str.split('.').str[0].str.zfill(6)
+    if not source_codes.eq(str(code).split('.')[0].zfill(6)).all() or events.channel_no.nunique() != 1:
+        raise ValueError('snapshot source security/channel identity differs')
+    times = pd.to_datetime(events.ts)
+    if times.isna().any() or not times.dt.normalize().eq(pd.Timestamp(date)).all():
+        raise ValueError('snapshot source date identity differs')
+    if events.duplicated(['channel_no', 'seq']).any():
+        raise ValueError('duplicate native snapshot event identity')
+    if not events.evtype.isin(['order', 'trade', 'cancel']).all():
+        raise ValueError('unknown native snapshot event type')
+
+
+def _native_snapshot_book(events, *, date):
+    # 权威研究检出中直接复用同一回放实现，避免维护另一套撮合规则。
+    from .paths import REPO_ROOT
+    src = REPO_ROOT / '因子/algobench/src'
+    if str(src) not in sys.path:
+        sys.path.insert(0, str(src))
+    from algobench.replay_options import ReplayOptions, validate_replay_events, validate_replay_plan
+    from algobench.szse_replay import ReplayPlan, SZSEReplayBook
+    from .order_semantics import is_native_sse_frame, is_adapted_frame
+    if is_adapted_frame(events):
+        raise ValueError('adapted order flow cannot certify native snapshots')
+    native = events.rename(columns={'evtype': 'etype', 'price_i': 'price_tick'}).copy()
+    native['event_pos'] = np.arange(len(native), dtype=np.int64)
+    validate_replay_events(ReplayOptions.corrected(), native)
+    if is_native_sse_frame(events):
+        from .sse_orderbook import SSEOrderBook
+        return SSEOrderBook(), native
+    if native.empty:
+        return OrderBook(strict=True), None
+    plan = ReplayPlan.from_events(native, cutoff=pd.Timestamp(date)+pd.Timedelta(days=1))
+    validate_replay_plan(ReplayOptions.corrected(), plan)
+    if any(r.terminal_incomplete for r in plan.classifications.values()):
+        raise ValueError('native snapshot has an unresolved terminal matching block')
+    book = SZSEReplayBook(plan, validate=True)
+    book.strict = True
+    return book, native
 
 
 def build_trade_stat_boundary_snapshots(
@@ -173,6 +256,8 @@ def build_day_snapshots(
     grid_ms: int = 100,
     top_n: int = 5,
     strict: bool = True,
+    replay_version: str = 'native-corrected-v1',
+    sample_times=None,
 ) -> pd.DataFrame:
     # Single-stock debugging compatibility. Batch callers must preload one day
     # through snapshot.query_plan and call build_snapshots_from_tables instead.
@@ -188,6 +273,8 @@ def build_day_snapshots(
         grid_ms=grid_ms,
         top_n=top_n,
         strict=strict,
+        replay_version=replay_version,
+        sample_times=sample_times,
     )
 
 
@@ -203,10 +290,13 @@ def build_snapshots_from_tables(
     grid_ms: int = 100,
     top_n: int = 5,
     strict: bool = True,
+    replay_version: str = 'native-corrected-v1',
+    sample_times=None,
 ) -> pd.DataFrame:
     """Build snapshots from an already-loaded in-memory day slice."""
     events = build_event_stream(order, trade, cancel, price_scale=price_scale)
-    return build_snapshots(events, code=code, date=date, prev_close_i=prev_close_i, price_scale=price_scale, grid_ms=grid_ms, top_n=top_n, strict=strict)
+    return build_snapshots(events, code=code, date=date, prev_close_i=prev_close_i, price_scale=price_scale, grid_ms=grid_ms, top_n=top_n, strict=strict,
+        replay_version=replay_version, sample_times=sample_times)
 
 
 def _snapshot_row(book: OrderBook, stats: TradeStats, *, code: str, t: pd.Timestamp, top_n: int) -> dict[str, object]:

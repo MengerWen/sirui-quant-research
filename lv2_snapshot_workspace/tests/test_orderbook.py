@@ -134,13 +134,13 @@ def test_3s_grid_is_subset_of_100ms_and_on_3s():
 def test_coarse_equals_fine_on_shared_timestamps():
     order = pd.DataFrame(
         [
-            {"seq": 1, "channel_no": 2014, "code": b"000001", "qty": 100, "price": 9.80, "data_time": "2024-01-02T01:15:00Z", "received_time": "2024-01-02T01:15:00Z", "side": b"B", "order_id": 1, "ord_type": b"L"},
+            {"seq": 1, "channel_no": 2014, "code": b"000001", "qty": 100, "price": 9.81, "data_time": "2024-01-02T01:15:00Z", "received_time": "2024-01-02T01:15:00Z", "side": b"B", "order_id": 1, "ord_type": b"L"},
             {"seq": 2, "channel_no": 2014, "code": b"000001", "qty": 80, "price": 9.81, "data_time": "2024-01-02T01:30:00Z", "received_time": "2024-01-02T01:30:00Z", "side": b"S", "order_id": 2, "ord_type": b"L"},
         ]
     )
     trade = pd.DataFrame(
         [
-            {"seq": 3, "channel_no": 2014, "code": b"000001", "qty": 20, "price": 9.81, "data_time": "2024-01-02T01:30:03Z", "received_time": "2024-01-02T01:30:03Z", "bid_id": 1, "ask_id": 2}
+            {"seq": 3, "channel_no": 2014, "code": b"000001", "qty": 80, "price": 9.81, "data_time": "2024-01-02T01:30:03Z", "received_time": "2024-01-02T01:30:03Z", "bid_id": 1, "ask_id": 2}
         ]
     )
     cancel = pd.DataFrame(columns=["seq", "channel_no", "code", "qty", "data_time", "received_time", "order_id"])
