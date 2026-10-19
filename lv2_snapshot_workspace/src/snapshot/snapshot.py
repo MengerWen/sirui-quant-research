@@ -115,7 +115,7 @@ def build_snapshots(
     result = pd.DataFrame(rows)
     result.attrs.update(snapshot_replay_contract=replay_version,
         snapshot_time_contract='post-event-asof-source-time-v1', source_date=date, source_code=str(code),
-        price_scale=int(price_scale), top_n=int(top_n), grid_ms=int(grid_ms))
+        price_scale=int(price_scale), top_n=int(top_n), grid_ms=int(grid_ms), prev_close_i=int(prev_close_i))
     result.attrs['snapshot_code_identity'] = snapshot_code_identity()
     result.attrs['sampling_identity'] = _sampling_identity(sample_times)
     return result
@@ -141,7 +141,7 @@ def _sampling_identity(sample_times):
 
 
 def read_snapshot_for_resume(path, *, code, date, grid_ms, top_n, price_scale,
-                             replay_version='native-corrected-v1', sample_times=None):
+                             replay_version='native-corrected-v1', sample_times=None, prev_close_i=None):
     """复用前核对科学源码、源身份和采样合同，旧文件不能仅凭存在被签收。"""
     frame = pd.read_parquet(path)
     expected = dict(snapshot_replay_contract=replay_version,
@@ -150,6 +150,9 @@ def read_snapshot_for_resume(path, *, code, date, grid_ms, top_n, price_scale,
         grid_ms=int(grid_ms), top_n=int(top_n), snapshot_code_identity=snapshot_code_identity(),
         sampling_identity=_sampling_identity(sample_times))
     mismatch = [name for name, value in expected.items() if frame.attrs.get(name) != value]
+    reference = frame.attrs.get('prev_close_i')
+    if not isinstance(reference,int) or reference < 0 or (prev_close_i is not None and reference != int(prev_close_i)):
+        mismatch.append('prev_close_i')
     if mismatch:
         raise ValueError('snapshot resume contract/identity differs: '+', '.join(mismatch))
     return frame

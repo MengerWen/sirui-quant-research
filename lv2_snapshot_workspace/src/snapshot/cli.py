@@ -126,7 +126,8 @@ def main(argv: list[str] | None = None) -> int:
         out = _sample_path(output_root, args.code, args.date, args.grid_ms)
         if args.skip_existing and out.exists():
             df = read_snapshot_for_resume(out, code=args.code, date=args.date, grid_ms=args.grid_ms,
-                top_n=args.top_n, price_scale=args.price_scale)
+                top_n=args.top_n, price_scale=args.price_scale,
+                prev_close_i=None if args.prev_close is None else round(args.prev_close*args.price_scale))
             print(f"skipped existing {len(df):,} rows at {out}")
         else:
             prev_close_i = _resolve_prev_close_i(args.code, args.date, args.prev_close, output_root=output_root, price_scale=args.price_scale)
@@ -168,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             if args.skip_existing and out.exists():
                 read_snapshot_for_resume(out, code=code, date=args.date, grid_ms=args.grid_ms,
-                    top_n=args.top_n, price_scale=args.price_scale)
+                    top_n=args.top_n, price_scale=args.price_scale, prev_close_i=0)
                 skipped += 1
                 continue
             order, trade, cancel = raw.for_code(code)
@@ -325,7 +326,7 @@ def main(argv: list[str] | None = None) -> int:
                         prev_close_i = int(ref["prev_close_i"].iloc[0])
                 if args.skip_existing and out.exists():
                     df = read_snapshot_for_resume(out, code=args.code, date=date, grid_ms=args.grid_ms,
-                        top_n=args.top_n, price_scale=args.price_scale)
+                        top_n=args.top_n, price_scale=args.price_scale, prev_close_i=prev_close_i)
                     row["status"] = "skipped_existing"
                 else:
                     df = build_day_snapshots(

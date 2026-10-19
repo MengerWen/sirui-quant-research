@@ -181,3 +181,15 @@ def test_call_auction_execution_cannot_violate_either_order_limit():
     with pytest.raises(ValueError,match='limit_price'):
         build_snapshots(build_event_stream(*source),code='000001',date=DAY,
             sample_times=pd.DatetimeIndex([DAY+' 09:25:00']))
+
+
+def test_snapshot_resume_checks_the_requested_auction_reference(tmp_path):
+    from snapshot.snapshot import read_snapshot_for_resume
+    times = pd.DatetimeIndex([DAY+' 13:30:01'])
+    result = build_snapshots(build_event_stream(*afternoon_market()),code='000001',date=DAY,
+        sample_times=times,prev_close_i=100000)
+    path = tmp_path/'reference.parquet'
+    result.to_parquet(path,index=False)
+    with pytest.raises(ValueError,match='prev_close_i'):
+        read_snapshot_for_resume(path,code='000001',date=DAY,grid_ms=100,top_n=5,
+            price_scale=10000,sample_times=times,prev_close_i=90000)
