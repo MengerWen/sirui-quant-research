@@ -283,7 +283,7 @@ def build(root, *, active_scope_resources=None, audit_workers=1, object_publicat
     acceptance["purpose_comparisons"] = purpose_comparisons
     acceptance["context_comparisons"] = context_comparisons
     acceptance["passed"] = acceptance["business_correctness_passed"]
-    from algobench.prescreen_runtime import publication_staging
+    from algobench.artifact_io import publication_staging
     for name, values in (("universe_accounting", accounting), ("stage_metrics", stages), ("panel_invariants", invariants)):
         with publication_staging(root / (name + ".parquet"), object_publication=object_publication,
                                  staging_root=audit_staging_root) as local:

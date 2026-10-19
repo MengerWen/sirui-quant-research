@@ -537,7 +537,7 @@ def _mapping_hash(value: Mapping[str, object]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
-from ..prescreen_runtime import sha256 as _sha256_file
+from ..artifact_io import sha256 as _sha256_file
 
 
 def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> None:
@@ -547,7 +547,7 @@ def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> None:
     os.replace(temporary, path)
 
 
-from ..prescreen_runtime import write_label_manifest_json as _atomic_write_json
+from ..artifact_io import write_label_manifest_json as _atomic_write_json
 
 
 def _read_json(path: Path) -> dict[str, object]:

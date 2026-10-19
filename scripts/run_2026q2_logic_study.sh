@@ -94,6 +94,7 @@ sha256sum \
   因子/algobench/src/algobench/formal_preregister_loader.py \
   因子/algobench/src/algobench/formal/*.py \
   因子/algobench/src/algobench/prescreen_runtime.py \
+  因子/algobench/src/algobench/artifact_io.py \
   因子/algobench/src/algobench/formal_scorers.py \
   因子/algobench/src/algobench/historical_baselines.py \
   > "$RUN_DIR/evidence/input_files.sha256"

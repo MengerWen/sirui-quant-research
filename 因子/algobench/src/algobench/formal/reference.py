@@ -501,7 +501,7 @@ def _record_overlaps(
     return not (upper < start_date or lower > end_date)
 
 
-from ..prescreen_runtime import sha256 as _sha256_file
+from ..artifact_io import sha256 as _sha256_file
 
 
 def _canonical_date(value: object, *, label: str) -> str:

@@ -643,7 +643,7 @@ def _resolve_algobench_root(value: str | Path) -> Path:
     return candidate if candidate.is_dir() else path
 
 
-from algobench.prescreen_runtime import write_plain_parquet as _atomic_write_parquet
+from algobench.artifact_io import write_plain_parquet as _atomic_write_parquet
 
 
 def _atomic_write_csv(frame: pd.DataFrame, path: Path) -> None:

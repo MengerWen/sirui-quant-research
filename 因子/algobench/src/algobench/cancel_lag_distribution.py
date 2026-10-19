@@ -914,7 +914,7 @@ def _normalize_output_markets(markets: Sequence[str]) -> tuple[str, ...]:
     return normalized
 
 
-from .prescreen_runtime import sha256 as _sha256_file
+from .artifact_io import sha256 as _sha256_file
 
 
 def _atomic_write_json(path: Path, payload: Mapping[str, object]) -> Path:

@@ -62,7 +62,7 @@ def raw_bank_settings_overrides(args):
 
 
 def object_publication_settings(args):
-    from .prescreen_runtime import ObjectPublication
+    from .artifact_io import ObjectPublication
     prefix = getattr(args, "object_publication_prefix", None)
     mount = getattr(args, "object_publication_mount", None)
     if bool(prefix) != bool(mount):

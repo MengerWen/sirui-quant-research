@@ -24,7 +24,7 @@ from .new_factor_prescreen import (
     validate_machine_frame,
 )
 from .new_factor_prescreen_registry import PrescreenRegistry
-from .prescreen_runtime import sha256 as _sha256
+from .artifact_io import sha256 as _sha256
 
 
 FULL_HISTORY_SCHEMA_VERSION = "new-factor-actual-only-prescreen-full-history-v1"

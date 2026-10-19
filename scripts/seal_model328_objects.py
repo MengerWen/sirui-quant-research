@@ -227,7 +227,7 @@ def hash_files(objects_factory, tree, folder, phase, *, expected=None, progress=
 def seal_objects(objects_factory, publisher, root, work, initial, *, expected_identity, fresh_inventory,
                  progress=None):
     """沿用 v1 契约，在最后完整回读及树复核通过后发布完成标记。"""
-    from algobench.prescreen_runtime import publish_file
+    from algobench.artifact_io import publish_file
     from algobench.formal_artifact_retirement import require_historical_artifact
     root, work = Path(root), Path(work)
     work.mkdir(parents=True, exist_ok=True)
@@ -332,7 +332,7 @@ def main(argv=None):
             or args.work_root.is_symlink() or args.work_root.resolve().is_relative_to(args.run_root)):
         raise ContractError("object seal account or paths differ from the authorized factor run")
     from cleanup_precheck_prediction_exports import VersioningObjects
-    from algobench.prescreen_runtime import ObjectPublication, publish_file
+    from algobench.artifact_io import ObjectPublication, publish_file
     publisher = ObjectPublication(str(mount), "sirui-wangly/wangly", native_control_reads=True)
     final, final_hash = publisher.read_json(args.run_root / "final_acceptance.json", with_sha256=True)
     result, result_hash = publisher.read_json(args.run_root / "FACTOR_BANK_RESULT.json", with_sha256=True)

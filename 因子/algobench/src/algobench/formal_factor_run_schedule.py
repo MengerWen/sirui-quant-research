@@ -9,7 +9,7 @@ import re
 
 from .formal_model328_manifest import content_hash, source_columns, SOURCE_COUNTS
 from .ml.artifacts import atomic_write_json, sha256_file
-from .prescreen_runtime import publish_file
+from .artifact_io import publish_file
 
 SOURCES = tuple(SOURCE_COUNTS)
 FATAL_FAILURES = frozenset({"oom", "guard", "watchdog", "global_contract", "database", "trading_window", "performance"})

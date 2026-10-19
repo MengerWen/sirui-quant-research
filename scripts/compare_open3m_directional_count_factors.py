@@ -553,7 +553,7 @@ def _write_both(frame: pd.DataFrame, stem: Path) -> None:
     _atomic_write_parquet(frame, stem.with_suffix(".parquet"))
 
 
-from algobench.prescreen_runtime import write_plain_parquet as _atomic_write_parquet
+from algobench.artifact_io import write_plain_parquet as _atomic_write_parquet
 
 
 def _atomic_write_csv(frame: pd.DataFrame, path: Path) -> None:

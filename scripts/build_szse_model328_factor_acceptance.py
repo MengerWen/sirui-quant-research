@@ -23,7 +23,7 @@ from algobench.formal_model328_manifest import load_feature_manifest, source_col
 from algobench.formal_model328_sources import validate_source_keys
 from algobench.formal_raw_bank_startup import object_publication_settings
 from algobench.ml.artifacts import atomic_write_json, sha256_file
-from algobench.prescreen_runtime import publish_file
+from algobench.artifact_io import publish_file
 from build_szse_model328_performance_gate import read_reference
 
 

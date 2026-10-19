@@ -11,7 +11,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 from .c33_stream_metrics import stamp, record_since
-from .prescreen_runtime import sha256, publish_file
+from .artifact_io import sha256, publish_file
 
 
 def _canonical_values(array):

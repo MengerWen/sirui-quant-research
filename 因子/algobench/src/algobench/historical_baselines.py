@@ -3202,7 +3202,7 @@ def _observation_frame_hash(frame: pd.DataFrame) -> str:
     return digest.hexdigest()
 
 
-from .prescreen_runtime import sha256 as _file_sha256
+from .artifact_io import sha256 as _file_sha256
 
 
 def _stable_mapping_hash(value: Mapping[str, object]) -> str:
@@ -3321,7 +3321,7 @@ def _non_negative(value: object, name: str) -> float:
     return number
 
 
-from .prescreen_runtime import write_plain_parquet as _atomic_write_parquet
+from .artifact_io import write_plain_parquet as _atomic_write_parquet
 
 
 def _atomic_write_json(payload: Mapping[str, object], path: Path) -> None:

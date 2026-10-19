@@ -4566,7 +4566,7 @@ def _unique_pair_staging_path(final_path: Path) -> Path:
     return target.with_name(f".pair-{uuid4().hex[:12]}.parquet")
 
 
-from .prescreen_runtime import write_plain_parquet as _atomic_write_parquet
+from .artifact_io import write_plain_parquet as _atomic_write_parquet
 
 
 def _atomic_write_json(value: Mapping[str, object], path: Path) -> None:

@@ -35,7 +35,7 @@ from .formal_derived_fragments import (
     validate_derived_scratch_root,
 )
 from .paths import DEFAULT_FORMAL_WINDOW_TOKEN, formal_derived_day_bucket_root
-from .prescreen_runtime import publish_file
+from .artifact_io import publish_file
 
 
 DEFAULT_DERIVED_BUCKET_COUNT = 64

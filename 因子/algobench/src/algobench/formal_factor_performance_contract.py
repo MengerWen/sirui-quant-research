@@ -81,7 +81,7 @@ def compare_complete_days(left, right, *, old_evidence):
     for sample in (left, right):
         artifact = next(item for item in sample["artifacts"] if item["role"] == "panel")
         if sample.get("object_publication"):
-            from .prescreen_runtime import ObjectPublication
+            from .artifact_io import ObjectPublication
             publisher = ObjectPublication(**sample["object_publication"])
             with TemporaryDirectory(prefix="complete-panel-comparison-") as temporary:
                 path = Path(temporary) / "panel.parquet"

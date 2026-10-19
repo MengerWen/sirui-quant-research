@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cleanup_calibration_storage import digest, no_references
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "因子/algobench/src"))
-from algobench.prescreen_runtime import ObjectPublication, write_json
+from algobench.artifact_io import ObjectPublication, write_json
 
 BUCKET = "wangly"
 MOUNT = "/home/wangly/hdd-store/"

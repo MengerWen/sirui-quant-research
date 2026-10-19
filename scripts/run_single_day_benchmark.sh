@@ -101,6 +101,7 @@ sha256sum \
   因子/algobench/src/algobench/formal_panel.py \
   因子/algobench/src/algobench/formal/*.py \
   因子/algobench/src/algobench/prescreen_runtime.py \
+  因子/algobench/src/algobench/artifact_io.py \
   因子/algobench/configs/attention_ic_1d3d.yaml \
   因子/algobench/tests/fixtures/formal_perf_baseline_20200102.json \
   因子/algobench/tests/fixtures/formal_perf_generation_full_20200102.json \

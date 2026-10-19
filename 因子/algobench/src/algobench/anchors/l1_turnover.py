@@ -270,7 +270,7 @@ def _manifest_child(root: Path, value: object, *, label: str) -> Path:
     return path
 
 
-from ..prescreen_runtime import sha256 as _sha256
+from ..artifact_io import sha256 as _sha256
 
 
 def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> None:

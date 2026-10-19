@@ -53,7 +53,7 @@ def atomic_write_bytes(path: Path, content: bytes) -> None:
 
 
 def atomic_write_json(path: Path, payload: Mapping[str, Any], *, object_publication=None, staging_root=None) -> str:
-    from ..prescreen_runtime import publication_staging
+    from ..artifact_io import publication_staging
     content = canonical_json_bytes(payload) + b"\n"
     with publication_staging(path, object_publication=object_publication, staging_root=staging_root) as local:
         atomic_write_bytes(local, content)

@@ -18,7 +18,7 @@ from algobench.formal_factor_run_schedule import ReceiptStore, SOURCES, validate
 from algobench.formal_model328_manifest import load_feature_manifest, content_hash
 from algobench.formal_raw_bank_startup import object_publication_settings
 from algobench.ml.artifacts import atomic_write_json, sha256_file
-from algobench.prescreen_runtime import ObjectPublication, publish_file
+from algobench.artifact_io import ObjectPublication, publish_file
 
 
 def read_reference(item):

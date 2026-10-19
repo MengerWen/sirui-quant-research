@@ -24,7 +24,7 @@ from algobench.formal_derived_fragments import (
     DerivedFragment, RAW_BANK_AUDIT_SCHEMAS, read_derived_fragment, write_derived_fragment)
 from algobench.formal_exactness import identities_sha256, table_exactness_identities
 from algobench.ml.artifacts import atomic_write_json
-from algobench.prescreen_runtime import ObjectPublication
+from algobench.artifact_io import ObjectPublication
 
 LIMIT = 8 * 1024**3
 

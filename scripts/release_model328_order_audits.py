@@ -23,7 +23,7 @@ from algobench.formal_factor_run_schedule import ReceiptStore, SOURCES
 from algobench.formal_model328_manifest import content_hash, load_feature_manifest
 from algobench.formal_order_audit_retention import (
     RELEASE_NAME, SCHEMA, durable_json, local_release_root, release_record, validate_release_record)
-from algobench.prescreen_runtime import ObjectPublication, publish_file
+from algobench.artifact_io import ObjectPublication, publish_file
 from algobench.formal_accepted_detail_retention import matches_identity, summary_payload
 from cleanup_calibration_storage import no_references, UnverifiedProcessReferences
 from cleanup_precheck_prediction_exports import VersioningObjects, read_document

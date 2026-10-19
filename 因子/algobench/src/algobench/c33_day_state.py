@@ -7,7 +7,7 @@ import re
 import pyarrow.parquet as pq
 
 from .new_factor_prescreen_history import DayShardValidationError, commit_day_shard, reusable_day_shard
-from .prescreen_runtime import sha256 as _sha256
+from .artifact_io import sha256 as _sha256
 
 
 def reusable_relation_block(root, *, identity, start, stop):
@@ -31,7 +31,7 @@ def reusable_relation_block(root, *, identity, start, stop):
 
 def commit_relation_block(root, *, identity, start, stop, arrays):
     import numpy as np
-    from .prescreen_runtime import write_json
+    from .artifact_io import write_json
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
     if any(len(array) != stop - start for array in arrays):

@@ -161,7 +161,7 @@ class ArtifactGeneration:
             "metadata": dict(metadata),
         }
         if direct:
-            from .prescreen_runtime import publish_file
+            from .artifact_io import publish_file
             local = _atomic_write_json(self.staging_root / "manifest.json", payload)
             manifest = self.artifact_root / "manifest.json"
             publish_file(local, manifest, object_publication=self.object_publication, remove_source=True,
@@ -396,7 +396,7 @@ def write_factor_block_generation(
         pq.write_table(table, path)
         size = path.stat().st_size
         if object_publication:
-            from .prescreen_runtime import publish_file
+            from .artifact_io import publish_file
             digest = publish_file(path, target, object_publication=object_publication,
                 remove_source=True, prepare_parent=False)
             verified[block_id] = dict(sha256=digest, byte_size=size)

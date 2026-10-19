@@ -62,7 +62,7 @@ def _native_library_path() -> Path:
     return path
 
 
-from ..prescreen_runtime import sha256 as _sha256
+from ..artifact_io import sha256 as _sha256
 
 
 def _load_native_function():

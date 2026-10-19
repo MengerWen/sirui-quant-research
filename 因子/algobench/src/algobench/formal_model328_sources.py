@@ -19,7 +19,7 @@ from .formal_factor_resources import observe_scope_resources, SourceFailure, Hot
 from .formal_factor_run_schedule import business_clock, FATAL_FAILURES
 from .ml.artifacts import atomic_write_json, sha256_file
 from .paths import ensure_reuse_paths
-from .prescreen_runtime import publish_file
+from .artifact_io import publish_file
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "scripts"))

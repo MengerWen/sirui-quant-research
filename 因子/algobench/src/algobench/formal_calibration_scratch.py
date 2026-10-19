@@ -43,7 +43,7 @@ def canonical_sha256(value: object) -> str:
     return hashlib.sha256(_canonical_bytes(value)).hexdigest()
 
 
-from .prescreen_runtime import sha256 as file_sha256
+from .artifact_io import sha256 as file_sha256
 
 
 _VERIFIED_FILE_HASHES: dict[tuple[str, int, int], str] = {}

@@ -22,7 +22,7 @@ from algobench.formal_quote_tick_cache import validate_szse_quote_reference_inpu
 from algobench.formal_factor_resources import observe_scope_resources
 from algobench.formal_model328_manifest import content_hash
 from algobench.ml.artifacts import atomic_write_json, sha256_file
-from algobench.prescreen_runtime import publish_file
+from algobench.artifact_io import publish_file
 from algobench.formal_raw_bank_startup import object_publication_settings
 from algobench.formal_quote_tick_collection import read_daily_bars
 
