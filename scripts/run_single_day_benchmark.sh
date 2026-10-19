@@ -21,7 +21,8 @@ case "$BENCHMARK_ALLOW_DIRTY" in
             if (path != "scripts/run_single_day_benchmark.sh" &&
                 path != "scripts/single_day_benchmark.py" &&
                 path !~ /\/algobench\/tests\/fixtures\/formal_perf_generation_full_20200102.json$/ &&
-                path !~ /\/algobench\/src\/algobench\/formal_panel.py$/) {
+                path !~ /\/algobench\/src\/algobench\/formal_panel.py$/ &&
+                path !~ /\/algobench\/src\/algobench\/formal\/(panel|run_spec).py$/) {
               print
               bad=1
             }
@@ -98,6 +99,8 @@ sha256sum \
   scripts/run_guarded.py \
   scripts/server-env.sh \
   因子/algobench/src/algobench/formal_panel.py \
+  因子/algobench/src/algobench/formal/*.py \
+  因子/algobench/src/algobench/prescreen_runtime.py \
   因子/algobench/configs/attention_ic_1d3d.yaml \
   因子/algobench/tests/fixtures/formal_perf_baseline_20200102.json \
   因子/algobench/tests/fixtures/formal_perf_generation_full_20200102.json \

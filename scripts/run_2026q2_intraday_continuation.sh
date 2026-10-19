@@ -99,6 +99,8 @@ sha256sum \
   lv2_snapshot_workspace/src/snapshot/query_plan.py \
   lv2_snapshot_workspace/src/snapshot/scheduler.py \
   因子/algobench/src/algobench/formal_preregister_loader.py \
+  因子/algobench/src/algobench/formal/*.py \
+  因子/algobench/src/algobench/prescreen_runtime.py \
   因子/algobench/src/algobench/formal_scorers.py \
   因子/algobench/src/algobench/historical_baselines.py \
   > "$RUN_DIR/evidence/input_files.sha256"

@@ -151,6 +151,16 @@ def build():
     return rows, diagnostics
 
 
+def contract_input_files():
+    """审计输入同时保留兼容入口与当前执行的预注册实现。"""
+    return [REGISTRY, ROOT / (REL+'formal_scorers.py'), ROOT / (REL+'formal_aggregation.py'),
+            ROOT / (REL+'cancel_phase_factors.py'), ROOT / (REL+'depth_match_registry.py'),
+            ROOT / (REL+'formal_contexts.py'), ROOT / (REL+'algorithm_purpose_factors.py'),
+            ROOT / (REL+'sse_reconstruction.py'), ROOT / (REL+'cancel_phase_registry.py'),
+            ROOT / (REL+'formal_preregister_loader.py'), ROOT / (REL+'formal/preregister.py'),
+            ROOT / '因子/algobench/configs/szse_model328_feature_manifest_v1.json', Path(__file__)]
+
+
 def main():
     sys.stdout.reconfigure(encoding='utf-8')
     parser = argparse.ArgumentParser(description=__doc__)
@@ -162,12 +172,7 @@ def main():
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
-    inputs = [REGISTRY, ROOT / (REL+'formal_scorers.py'), ROOT / (REL+'formal_aggregation.py'),
-              ROOT / (REL+'cancel_phase_factors.py'), ROOT / (REL+'depth_match_registry.py'),
-              ROOT / (REL+'formal_contexts.py'), ROOT / (REL+'algorithm_purpose_factors.py'),
-              ROOT / (REL+'sse_reconstruction.py'), ROOT / (REL+'cancel_phase_registry.py'),
-              ROOT / (REL+'formal_preregister_loader.py'),
-              ROOT / '因子/algobench/configs/szse_model328_feature_manifest_v1.json', Path(__file__)]
+    inputs = contract_input_files()
     summary = dict(schema='sse-deterministic-factor-contract-audit-v1', rows=len(rows),
                    decisions=dict(Counter(row['decision'] for row in rows)),
                    banks=dict(Counter(row['bank'] for row in rows)),

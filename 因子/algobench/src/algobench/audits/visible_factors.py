@@ -182,7 +182,7 @@ def main():
     candidates = source.loc[groups.eq('G0')]
     COLUMNS = tuple(candidates.column)
     fingerprint = {name: sha(ROOT / path) for name, path in {
-        'script': 'scripts/audit_visible_factor_dependencies.py', 'static': str(STATIC.relative_to(ROOT)),
+        'script': Path(__file__).relative_to(ROOT).as_posix(), 'static': str(STATIC.relative_to(ROOT)),
         'visible': '因子/algobench/src/algobench/visible_order_flow.py',
         'contract': '因子/algobench/src/algobench/visible_factor_contract.py',
         'engine': '因子/algobench/src/algobench/formal_engine.py',
