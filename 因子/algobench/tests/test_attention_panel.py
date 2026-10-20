@@ -266,6 +266,14 @@ def _synthetic_doris_table(day: str, table: str, code: str) -> pd.DataFrame:
             [{
                 **common,
                 "seq": 1,
+                "qty": 1,
+                "price": 10.0 + index / 100,
+                "side": "S" if index % 2 else "B",
+                "order_id": order_id + 10000,
+                "ord_type": "L",
+            }, {
+                **common,
+                "seq": 2,
                 "price": 10.0 + index / 100,
                 "side": "B" if index % 2 else "S",
                 "order_id": order_id,
@@ -276,21 +284,21 @@ def _synthetic_doris_table(day: str, table: str, code: str) -> pd.DataFrame:
         return pd.DataFrame(
             [{
                 **common,
-                "seq": 2,
+                "seq": 3,
                 "qty": 1,
                 "price": 10.0 + index / 100,
                 "data_time": base_utc + pd.Timedelta(seconds=1),
                 "received_time": base_utc + pd.Timedelta(seconds=1),
                 "side": "B" if index % 2 else "S",
-                "bid_id": order_id if index % 2 else 0,
-                "ask_id": 0 if index % 2 else order_id,
+                "bid_id": order_id if index % 2 else order_id + 10000,
+                "ask_id": order_id + 10000 if index % 2 else order_id,
             }]
         )
     if table == "cancel":
         return pd.DataFrame(
             [{
                 **common,
-                "seq": 3,
+                "seq": 4,
                 "qty": 99,
                 "data_time": base_utc + pd.Timedelta(seconds=2),
                 "received_time": base_utc + pd.Timedelta(seconds=2),
@@ -398,6 +406,6 @@ def test_table_event_vendor_side_mapping_is_opt_in_and_keeps_order_side_semantic
         "vendor_aggressor_side_raw",
         "vendor_cancel_side_raw",
     }.intersection(legacy.columns)
-    assert diagnostic["side"].tolist() == ["B", "", ""]
-    assert diagnostic["vendor_aggressor_side_raw"].tolist() == [pd.NA, "B", pd.NA]
-    assert diagnostic["vendor_cancel_side_raw"].tolist() == [pd.NA, pd.NA, "B"]
+    assert diagnostic["side"].tolist() == ["S", "B", "", ""]
+    assert diagnostic["vendor_aggressor_side_raw"].tolist() == [pd.NA, pd.NA, "B", pd.NA]
+    assert diagnostic["vendor_cancel_side_raw"].tolist() == [pd.NA, pd.NA, pd.NA, "B"]
