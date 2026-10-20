@@ -15,8 +15,7 @@ import time
 import _bootstrap  # noqa: F401
 import pandas as pd
 
-from algobench.config import load_config
-from algobench.formal_reference import load_formal_universe
+from algobench.cancel_lag_distribution import load_cancel_lag_universe
 from algobench.formal_factor_resources import observe_scope_resources
 from algobench.formal_calibration_lineage import scientific_code_identity
 from diagnose_open5m_replay_rejections import diagnose_source
@@ -70,8 +69,10 @@ def run(args):
     if revision != args.expected_revision:
         raise ValueError('adjacency audit revision differs from admission')
     args.output_root.mkdir(parents=True, exist_ok=False)
-    cfg = load_config(args.config)
-    codes = sorted(load_formal_universe(cfg, (DAY,)).code.astype(str).str.zfill(6).unique())
+    universe = load_cancel_lag_universe(args.reference_root, (DAY,))
+    codes = sorted(universe.loc[universe.market.eq('szse') & universe.code.str.fullmatch(r'[03]\d{5}'), 'code'].astype(str).unique())
+    if len(codes) != 2863:
+        raise ValueError('ordinary-day expected stock pool differs from the registered 2863 stocks')
     telemetry = []
     def measured(row):
         telemetry.append(asdict(row))
@@ -122,6 +123,6 @@ def run(args):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--expected-revision', required=True)
-    parser.add_argument('--config', type=Path, required=True)
+    parser.add_argument('--reference-root', type=Path, required=True)
     parser.add_argument('--output-root', type=Path, required=True)
     raise SystemExit(run(parser.parse_args()))
