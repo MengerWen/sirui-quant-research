@@ -30,3 +30,4 @@ reports/2026-10/2026-10-19-native-replay-entry-migration-evidence/** -text white
 reports/2026-10/2026-10-20-remediation-acceptance-evidence/** -text whitespace=cr-at-eol
 reports/2026-10/2026-10-20-server-factor-smoke-evidence/** -text
 reports/2026-10/2026-10-20-full-recompute-admission-evidence/** -text whitespace=cr-at-eol
+reports/2026-10/2026-10-20-corrected-replay-344-recalibration-evidence/*.json text eol=lf
