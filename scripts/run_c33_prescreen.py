@@ -101,7 +101,7 @@ def build_stock(raw_frames, day, window_spec, verify_reference=False, config=Non
         frame['ord_type'] = frame.seq.map(original.ord_type)
         frame, q = validate_orders(frame)
         quality['invalid_qty'] += q['invalid_qty']
-        replay = build_event_prestate_with_depth_accelerated(windows, top_n=5,
+        replay = None if frame.empty else build_event_prestate_with_depth_accelerated(windows, top_n=5,
             event_prestate_columns=(), emitted_event_legs=(), include_future=False, checkpoint_top_n=5,
             checkpoint_level_counts=summary)
         if replay is None:
