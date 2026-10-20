@@ -1,0 +1,26 @@
+{
+  "started_at": "2026-10-20T06:21:56.690261+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "因子/algobench/tests/test_replay_parameter_admission.py",
+    "因子/algobench/tests/test_formal_raw_bank_startup.py",
+    "因子/algobench/tests/test_szse_model328_feature_manifest.py",
+    "因子/algobench/tests/test_szse_model328_factor_recompute.py",
+    "-q",
+    "--tb=short",
+    "--basetemp=C:/Users/19927/Documents/Codex/2026-10-20/replay-admission-tests",
+    "--junitxml=C:/Users/19927/Documents/Codex/2026-10-20/full-recompute-admission/replay-admission-tests.xml"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 240.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 68908,
+  "exit_code": 0,
+  "wall_seconds": 74.32900000000154
+}

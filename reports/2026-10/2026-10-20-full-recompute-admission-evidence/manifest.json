@@ -1,0 +1,222 @@
+{
+  "schema": "full-recompute-admission-evidence-v1",
+  "date": "2026-10-20",
+  "code_revision": "72dc5a11cf46244998384da7da51d950d74f1642",
+  "real_business_computation_started": false,
+  "full_calibration_started": false,
+  "new_doris_sql_queries": 0,
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "xhigh",
+  "files": [
+    {
+      "path": "env-activation-final-tests.log",
+      "bytes": 209,
+      "sha256": "b20dbb8946bdbe0f0d703da862c5195703cd16349e3edf574df5c92104e8a494"
+    },
+    {
+      "path": "env-activation-final-tests.log.json",
+      "bytes": 821,
+      "sha256": "08ad03f00bf9a66dbb397bc362f7bda7b46915e4a39ce81e780aa785339de3cd"
+    },
+    {
+      "path": "env-entry-migration-tests.log",
+      "bytes": 1143,
+      "sha256": "14f057da7aeaae811bedbff734f35c31feb632001fadcb6ffcb1fa64ac78c5e9"
+    },
+    {
+      "path": "env-entry-migration-tests.log.json",
+      "bytes": 895,
+      "sha256": "b33c0677d1c30a93928062de3b202d6ccf6ee456e671f350840749b5bc7fc3dc"
+    },
+    {
+      "path": "frozen-parameter-lineage-acceptance.json",
+      "bytes": 3905,
+      "sha256": "04282c2a523d311c09aebd9b55c55f4e40b04c4e730acda5c013685d690008ae"
+    },
+    {
+      "path": "full-storage-budget.json",
+      "bytes": 5383,
+      "sha256": "4e460381ee924415497b0faaacf4d35e44c7e30e7382f9b6e522625fc59614e3"
+    },
+    {
+      "path": "linux-synthetic-cleanup-prepared.json",
+      "bytes": 851,
+      "sha256": "15a5956dfb4f33e6b62d9505c3214c67718411c328c511eea6a179ea6cfc5729"
+    },
+    {
+      "path": "linux-synthetic-cleanup-receipt.json",
+      "bytes": 2989,
+      "sha256": "e0add321d649d5dfa26dcc199f7f7950b9cca30d1b50f3ec5ca901690a95771d"
+    },
+    {
+      "path": "linux-verification-20261020-pytest.log",
+      "bytes": 2078,
+      "sha256": "754718c1d91ff1f12a930e64de9b86b91b3b09180d447855245b56632e6209a8"
+    },
+    {
+      "path": "linux-verification-20261020-pytest.xml",
+      "bytes": 28814,
+      "sha256": "12907067e21f9a3c11a1a23fe628b274e1b05317d7567cd2e54d83c63f7a2351"
+    },
+    {
+      "path": "model-configuration-evidence.json",
+      "bytes": 415,
+      "sha256": "434d672471bbdbcb37b8364c0436dd932acfaa8809df58377cd949db6ef56624"
+    },
+    {
+      "path": "parameter-contract-tests.log",
+      "bytes": 316,
+      "sha256": "74c268feba183d6750487cabb9af40b2077bf9e1e99090ff07ebabb87dc9cf93"
+    },
+    {
+      "path": "parameter-contract-tests.log.json",
+      "bytes": 1071,
+      "sha256": "ea53fc871fcaf6f77f944383ebf3925efd59b3d5120dd01b83c25e018028a153"
+    },
+    {
+      "path": "parameter-contract-tests.xml",
+      "bytes": 5731,
+      "sha256": "24ca039282684b644e1142493a2ca490dcce4241fbcc8735ea863c8c775575d9"
+    },
+    {
+      "path": "policy-evidence-manifest.json",
+      "bytes": 924,
+      "sha256": "c29326c7bcbaf983d4b1ad2ce570dbbea1f3e3868e9c920764f82151e75354cc"
+    },
+    {
+      "path": "refactor-policy-denials.json",
+      "bytes": 2836,
+      "sha256": "72db905666a496bb0cecc99aa46c55840502c338d60ed9df6c73a8a97307da93"
+    },
+    {
+      "path": "replay-admission-tests.log",
+      "bytes": 420,
+      "sha256": "5907abfa396f717551ef5d31756d7329d3c5678746c9ea47ea5925afdea9d98e"
+    },
+    {
+      "path": "replay-admission-tests.log.json",
+      "bytes": 1077,
+      "sha256": "f67354c4351977f933af790d792ddf2ebc49229f2bc808638fafa30cf6ac608b"
+    },
+    {
+      "path": "replay-admission-tests.xml",
+      "bytes": 15409,
+      "sha256": "402a14cceede20fafd7eb4518a4f1b4ebe89ba916fdd931e22f47bd4354416b0"
+    },
+    {
+      "path": "storage-capacity-final.json",
+      "bytes": 635,
+      "sha256": "e3798488382c39b2edc6bb36a8918fda955942f209215b426d9437139ea9db68"
+    },
+    {
+      "path": "storage-controls-compression.json",
+      "bytes": 476,
+      "sha256": "1ad146900344ab68976f6c4e7a5f8adee896b4c4a45e6b4dc34f79b2a39420ba"
+    },
+    {
+      "path": "storage-controls.json.gz",
+      "bytes": 2287075,
+      "sha256": "890f3312836419013177eecc1db322ac0b48354efe2a750c38180318df26d43b"
+    },
+    {
+      "path": "wangly-default-environment-acceptance.json",
+      "bytes": 1266,
+      "sha256": "cbe5e9873eb7781d49701e7702aa57fd7ed65aa5894aaeffe5d0719f11af9a64"
+    },
+    {
+      "path": "wangly-default-startup.json",
+      "bytes": 168,
+      "sha256": "1018ba4eaa8aa352c74010ca9cd6445cba8ad3196709bb079179bc7aa2db34c9"
+    },
+    {
+      "path": "wangly-environment-complete.json",
+      "bytes": 39801,
+      "sha256": "7a8571aa87826b9439e2f0776c82945da008e92921c904c865be34e40b07af1f"
+    },
+    {
+      "path": "wangly-environment-publication.json",
+      "bytes": 1419,
+      "sha256": "7bf5cee0141f2d3c50d3164cc1e3324869bddb085a8bafae1993e7dd72cb76d7"
+    },
+    {
+      "path": "wangly-linux-final-tests-launch.json",
+      "bytes": 2202,
+      "sha256": "83b68b35e8e5af20f9aa49c491de906335ede66ca49967ffcb7684bac3ad5bc3"
+    },
+    {
+      "path": "wangly-linux-final-tests.json",
+      "bytes": 9427,
+      "sha256": "722fba3a9bc8a05641a0e19caa28f35bfc60a6625f0980007e364e0d8616119e"
+    },
+    {
+      "path": "wangly-pre-handoff-state.json",
+      "bytes": 727,
+      "sha256": "d90c63bc3eb2757939e00211d7abafa96c72cb6a604f10cee1f37b92e8c46236"
+    },
+    {
+      "path": "wangly-site-list.json",
+      "bytes": 1500,
+      "sha256": "42704a86d965c8892cffbf4c8c2efb104cf74e657f911c8dbbb9b4bb9ff22703"
+    },
+    {
+      "path": "wangly-storage-write-probe.json",
+      "bytes": 2102,
+      "sha256": "20341355e1a51bb1d584c37eb8e5cf3e6305996363b0d20a77e3c6311ae457bf"
+    },
+    {
+      "path": "wenjie-default-environment-acceptance.json",
+      "bytes": 1268,
+      "sha256": "75fdaeb9f6af457ba777da89f4e888ee968cc55a107c181a358121d18928a638"
+    },
+    {
+      "path": "wenjie-default-startup.json",
+      "bytes": 183,
+      "sha256": "dd9ca1e05463518ac0aea687efce45f67bce6863ca16059804709cd2b0658e3a"
+    },
+    {
+      "path": "wenjie-environment-complete.json",
+      "bytes": 42318,
+      "sha256": "2be15e5ea5a4153fd160c544f569a35941b1f2039c731174c64b487b0e716d91"
+    },
+    {
+      "path": "wenjie-environment-publication.json",
+      "bytes": 1419,
+      "sha256": "eda17b76c8ff1b1bdaf71dbf57eb14e6c9a183d2e0e5612df8ce6b206deda5ea"
+    },
+    {
+      "path": "wenjie-pre-handoff-state.json",
+      "bytes": 1492,
+      "sha256": "07b2e2ba4ff5cee2398a15bbd27bf11d7686b626d7f30fa422b09c03fdd24025"
+    },
+    {
+      "path": "wenjie-site-list.json",
+      "bytes": 1867,
+      "sha256": "ce29019038cfa0ffca51e060512ce8fe30844d0b4bcf0082bd29f0c11a74bc86"
+    },
+    {
+      "path": "wenjie-storage-write-probe.json",
+      "bytes": 663,
+      "sha256": "56937ddcd89a9bd954ec943fdd0fdc3eb4cda19bab17a85d0a402c23f98f9677"
+    },
+    {
+      "path": "windows-exact-rule-check.json",
+      "bytes": 1237,
+      "sha256": "d72baaffba5c38135a7eaee0e8b9686d4ec109c7898c9b0a5c611d80cbeca40e"
+    },
+    {
+      "path": "windows-policy-findings.json",
+      "bytes": 1601,
+      "sha256": "8dd1daf355d8566af86aa829ff4300181d02b66455fbf6b447b180857241836f"
+    },
+    {
+      "path": "windows-policy-source-call.json",
+      "bytes": 1457,
+      "sha256": "b7888f0985e6db6ea8f0cad29fc4835c468a9b0bc4eff3c18366b1e868d8fe6f"
+    },
+    {
+      "path": "windows-policy-source-result.json",
+      "bytes": 1796,
+      "sha256": "a454c6cfeb49df8b1b75c2641a88e544f9d53e1176ab8f324a4e7ec745738bc7"
+    }
+  ]
+}

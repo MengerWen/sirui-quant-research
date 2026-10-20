@@ -1,0 +1,30 @@
+{
+  "wangly": {
+    "account": "wangly",
+    "time": 1792479999.3059871,
+    "used_bytes": 139141066588,
+    "quota": {
+      "quota": 500000000000,
+      "size": 0,
+      "rate": 0,
+      "requests": 0,
+      "quotatype": "hard"
+    },
+    "objects": 205453,
+    "kind": "backend-account-summary"
+  },
+  "wenjie": {
+    "account": "wenjie",
+    "time": 1792479999.3620963,
+    "used_bytes": 142766354365,
+    "quota": {
+      "quota": 644245094400,
+      "size": 0,
+      "rate": 0,
+      "requests": 0,
+      "quotatype": "hard"
+    },
+    "objects": 214264,
+    "kind": "backend-account-summary"
+  }
+}

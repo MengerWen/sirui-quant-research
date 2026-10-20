@@ -1,0 +1,16 @@
+{
+  "account": "wangly",
+  "plan_path": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/synthetic-cleanup-plan-20261020.json",
+  "plan_sha256": "d46977a1050190ada9f1512c8e2e4c593d54ec2b9a47f479f43d8db945447420",
+  "roots": [
+    "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/validation-20261020/pytest-temp",
+    "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/validation-20261020/tmp",
+    "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/validation-20261020/numba",
+    "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/verification-20261020/pytest-temp",
+    "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/verification-20261020/tmp",
+    "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/verification-20261020/numba"
+  ],
+  "files": 6695,
+  "logical_bytes": 47838014,
+  "links": 146
+}

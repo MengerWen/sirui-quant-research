@@ -1,0 +1,9 @@
+{
+  "schema": "control-record-compression-v1",
+  "decoded_file": "storage-controls.json",
+  "decoded_bytes": 9947176,
+  "decoded_sha256": "09155e167bea5e0cc7d352212d7d521a8fb980df20e31ba62ef9a84b745401ff",
+  "compressed_bytes": 2287075,
+  "compressed_sha256": "890f3312836419013177eecc1db322ac0b48354efe2a750c38180318df26d43b",
+  "content": "captured native object identities, raw-read SHAs, and decoded control JSON; not an original-byte export of each S3 object"
+}

@@ -1,0 +1,152 @@
+{
+  "schema": "full-recompute-storage-budget-v1",
+  "historical_manifest_sha256": "8e51ac6e93ec1a60ed58953c47a8903efe620d93bae3bfcf2f6b85859f322634",
+  "historical_success_sha256": "78c46ac724919a7064f889f98edcd09ab614999b7eb7e96accb68ea39ecddac8",
+  "historical_manifest_bound": true,
+  "period": [
+    "2024-01-02",
+    "2026-06-30"
+  ],
+  "dates": 601,
+  "stock_days": 1719612,
+  "features": 328,
+  "float64_matrix_bytes": 4512261888,
+  "historical_retained": {
+    "files": 44805,
+    "bytes": 40441174859,
+    "by_category": {
+      "control-and-receipts": {
+        "files": 12873,
+        "bytes": 91024460
+      },
+      "cancel-buy24/days": {
+        "files": 3005,
+        "bytes": 2305453312
+      },
+      "cancel-sell24/days": {
+        "files": 3005,
+        "bytes": 2304339605
+      },
+      "depth24/days": {
+        "files": 3005,
+        "bytes": 2160425595
+      },
+      "model328/shards": {
+        "files": 601,
+        "bytes": 5333175272
+      },
+      "old256/days": {
+        "files": 3010,
+        "bytes": 4317763311
+      },
+      "old256/runs": {
+        "files": 19306,
+        "bytes": 23928993304
+      }
+    },
+    "max_daily_retained_bytes": 2155189539,
+    "max_daily_retained_date": "2025-02-17",
+    "control_filename_date_tokens": 602,
+    "business_dates_per_category": {
+      "cancel-buy24/days": 601,
+      "cancel-sell24/days": 601,
+      "depth24/days": 601,
+      "model328/shards": 601,
+      "old256/days": 601,
+      "old256/runs": 601
+    }
+  },
+  "representatives": [
+    {
+      "bytes": 9088416,
+      "path": "model328/shards/date=2026-06-08.parquet",
+      "sha256": "4ed26b9a87a58c98eb08516a69f04c35bc34a6efe22a458f677c49767e2f6e66"
+    },
+    {
+      "bytes": 9088144,
+      "path": "model328/shards/date=2026-03-23.parquet",
+      "sha256": "51f3b446b0013c8e98cc063025c9c3bd73e9e7d177cfcd2b81ea5432085f5a97"
+    },
+    {
+      "bytes": 9064112,
+      "path": "model328/shards/date=2026-06-26.parquet",
+      "sha256": "cfeb8db7f8ec19e96ec3b0b2583433e466313425421946474a164e3f887704dd"
+    },
+    {
+      "bytes": 8877407,
+      "path": "model328/shards/date=2026-01-06.parquet",
+      "sha256": "8b658ae8bf0be604602a0e0458521c47753f4e8212f63816cb9cb7f710e017b0"
+    },
+    {
+      "bytes": 8533367,
+      "path": "model328/shards/date=2024-09-06.parquet",
+      "sha256": "0df966142c7dacea98238a653d444ee71756d976aaf20b31a4e50663c2bf01eb"
+    }
+  ],
+  "wenjie": {
+    "observed_bucket_bytes": 142766354365,
+    "quota_bytes": 644245094400,
+    "observation": "2026-10-20T07:06:39.362096+00:00 backend account summary; not a complete new object census",
+    "other_active_research_growth_bytes": 0,
+    "factor_stage": {
+      "new_final_cap_bytes": 68719476736,
+      "active_day_bytes": 8589934592,
+      "retry_day_bytes": 8589934592,
+      "two_quarantine_days_bytes": 17179869184,
+      "seal_and_verification_bytes": 8589934592,
+      "reserve_bytes": 68719476736,
+      "admission_peak_bytes": 383284522941,
+      "headroom_at_budget_bytes": 260960571459,
+      "retained_current_replay_calibration_bytes": 60129542144
+    },
+    "calibration_stage": {
+      "new_source_facts_bytes": 171798691840,
+      "exact_supports_bytes": 42949672960,
+      "kernel_statistics_and_controls_bytes": 17179869184,
+      "bounded_episode_working_set_bytes": 8589934592,
+      "retry_or_migration_bytes": 8589934592,
+      "reserve_bytes": 68719476736,
+      "admission_peak_bytes": 460593934269,
+      "headroom_at_budget_bytes": 183651160131
+    },
+    "phases_may_run_concurrently": false,
+    "old_frozen_parameters_accepted_for_new_replay": false,
+    "full_recomputation_started": false,
+    "factor_final_plus_calibration_cap_bytes": 128849018880,
+    "initial_observed_bucket_bytes": 142766277679
+  },
+  "wangly": {
+    "observed_bucket_bytes": 139141066588,
+    "quota_bytes": 500000000000,
+    "observation": "2026-10-20T07:06:39.305987+00:00 backend account summary; not a complete new object census",
+    "other_active_research_growth_bytes": 0,
+    "factor_stage": {
+      "new_final_cap_bytes": 68719476736,
+      "active_day_bytes": 8589934592,
+      "retry_day_bytes": 8589934592,
+      "two_quarantine_days_bytes": 17179869184,
+      "seal_and_verification_bytes": 8589934592,
+      "reserve_bytes": 68719476736,
+      "admission_peak_bytes": 379659235164,
+      "headroom_at_budget_bytes": 120340764836,
+      "retained_current_replay_calibration_bytes": 60129542144
+    },
+    "calibration_stage": {
+      "new_source_facts_bytes": 171798691840,
+      "exact_supports_bytes": 42949672960,
+      "kernel_statistics_and_controls_bytes": 17179869184,
+      "bounded_episode_working_set_bytes": 8589934592,
+      "retry_or_migration_bytes": 8589934592,
+      "reserve_bytes": 68719476736,
+      "admission_peak_bytes": 456968646492,
+      "headroom_at_budget_bytes": 43031353508
+    },
+    "phases_may_run_concurrently": false,
+    "old_frozen_parameters_accepted_for_new_replay": false,
+    "full_recomputation_started": false,
+    "factor_final_plus_calibration_cap_bytes": 128849018880,
+    "initial_observed_bucket_bytes": 139110092890
+  },
+  "all_writers_enforce_planning_byte_caps": false,
+  "current_replay_heavy_day_verified_for_full_period_budget": false
+}

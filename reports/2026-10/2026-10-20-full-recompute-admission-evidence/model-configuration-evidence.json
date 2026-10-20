@@ -1,0 +1,12 @@
+{
+  "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\19\\rollout-2026-10-19T09-16-58-01a151bb-b308-7ae3-b4f2-c697a9b4a8ec.jsonl",
+  "actual_context": {
+    "source_line": 4728,
+    "timestamp": "2026-10-20T06:55:58.561Z",
+    "model": "gpt-6.1-sol",
+    "effort": "xhigh",
+    "approval_policy": "never",
+    "approvals_reviewer": "user"
+  },
+  "no_subagents_or_model_requests_launched": true
+}
