@@ -28,6 +28,31 @@ def content_hash(value):
         separators=(",", ":"), allow_nan=False).encode()).hexdigest()
 
 
+def validate_source_column(item, registry, *, excluded=()):
+    """Check a namespaced column against its exact source registry."""
+    source, column = item["source"], item["original_column"]
+    if item["model_column"] != source + "__" + column:
+        raise ValueError("model namespace or original column differs")
+    if source == "old":
+        matches = [row for row in registry.manifest if row["factor_id"] == column]
+        if len(matches) != 1 or column in excluded:
+            raise ValueError("unknown or excluded old column")
+        side = matches[0]["projection"]
+    elif source in ("cancel_buy", "cancel_sell"):
+        if column not in cancel_phase_columns():
+            raise ValueError("unknown cancel phase column")
+        side = source.removeprefix("cancel_")
+    elif source == "depth":
+        if column not in depth_match_columns():
+            raise ValueError("unknown depth column")
+        _, side = parse_depth_match_column(column)
+    else:
+        raise ValueError("unknown factor source")
+    if side not in ("buy", "sell") or item.get("direction", side) != side:
+        raise ValueError("model input direction differs")
+    return side
+
+
 def excluded_old_columns(registry):
     result = []
     for item in registry.manifest:
@@ -72,25 +97,7 @@ def build_feature_manifest(observation, *, registry=None):
         raise ValueError("model source counts differ from 256/24/24/24")
     features = []
     for item in entries:
-        source, column = item["source"], item["original_column"]
-        if item["model_column"] != source + "__" + column:
-            raise ValueError("model namespace or original column differs")
-        if source == "old":
-            if column not in old or column in excluded:
-                raise ValueError("unknown or excluded old column")
-            side = old[column]["projection"]
-        elif source in ("cancel_buy", "cancel_sell"):
-            if column not in cancel_phase_columns():
-                raise ValueError("unknown cancel phase column")
-            side = source.removeprefix("cancel_")
-        elif source == "depth":
-            if column not in depth_match_columns():
-                raise ValueError("unknown depth column")
-            _, side = parse_depth_match_column(column)
-        else:
-            raise ValueError("unknown factor source")
-        if side not in ("buy", "sell"):
-            raise ValueError("model input direction differs")
+        side = validate_source_column(item, registry, excluded=excluded)
         features.append({**item, "direction": side})
     if {x["original_column"] for x in features if x["source"] == "old"} != set(old) - set(excluded):
         raise ValueError("old source does not cover its retained registry")
@@ -106,6 +113,9 @@ def build_feature_manifest(observation, *, registry=None):
 
 
 def validate_feature_manifest(document, *, registry=None):
+    if document.get("schema_version") == "open5m-corrected-344-scope-v1":
+        from .formal_corrected344_manifest import validate_corrected344_manifest
+        return validate_corrected344_manifest(document, registry=registry)
     registry = registry or load_count_proxy_registry(OLD_REGISTRY)
     # Reconstruct the immutable mapping and cross-check every field against authority.
     authority_path = REPO / "因子/algobench/configs/szse_model328_authority_observation_v1.json"
