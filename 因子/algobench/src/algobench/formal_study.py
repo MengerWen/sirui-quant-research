@@ -347,7 +347,7 @@ def load_formal_study(path: str | Path) -> FormalStudyConfig:
         ),
         build_formal_scorer_registry(),
     )
-    if historical_baseline_kinds != ("activity",):
+    if set(historical_baseline_kinds).difference({'activity'}):
         raise ValueError(
             "formal Q2 historical calibration dependencies are not activity-only"
         )

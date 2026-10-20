@@ -79,6 +79,21 @@ def test_q2_study_contract_is_fully_frozen():
     assert len(config.config_hash) == 64
 
 
+@pytest.mark.parametrize('kinds', [(), ('activity',)])
+def test_q2_historical_inputs_are_limited_to_the_active_activity_requirement(monkeypatch, kinds):
+    import algobench.formal_study as module
+    monkeypatch.setattr(module, 'required_historical_baseline_kinds', lambda *args: kinds)
+    assert load_formal_study(STUDY_CONFIG).study_id == 'formal_logic_eval_2026q2_v1'
+
+
+@pytest.mark.parametrize('kinds', [('lifetime',), ('activity', 'cancel_intensity')])
+def test_q2_rejects_historical_inputs_outside_its_frozen_scope(monkeypatch, kinds):
+    import algobench.formal_study as module
+    monkeypatch.setattr(module, 'required_historical_baseline_kinds', lambda *args: kinds)
+    with pytest.raises(ValueError, match='not activity-only'):
+        load_formal_study(STUDY_CONFIG)
+
+
 def test_q2_intraday_scope_is_dynamic_and_has_one_binding():
     config = load_formal_study(INTRADAY_STUDY_CONFIG)
 
