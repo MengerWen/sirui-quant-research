@@ -38,6 +38,23 @@ def test_vector_hybrid_subtracts_integer_endpoints_before_float_conversion():
     assert actual == pytest.approx(_hybrid_kernel(start, end, left, right, params), rel=1e-14)
 
 
+@pytest.mark.parametrize('dtype', ['Int64', 'Float64'])
+@pytest.mark.parametrize('empty', [False, True])
+def test_vector_hybrid_preserves_nullable_sequence_validity(dtype, empty):
+    start = pd.Timestamp('2026-06-30 09:31:00')
+    end = start + pd.Timedelta(seconds=1)
+    params = ScoreParameters(theta_wall_seconds=2., theta_events=4.)
+    left = pd.Series([] if empty else [10, None, 11], dtype=dtype)
+    right = pd.Series([] if empty else [13, 14, None], dtype=dtype)
+    actual = _hybrid_kernel_values(pd.Series([start] * len(left), dtype='datetime64[ns]'),
+        pd.Series([end] * len(left), dtype='datetime64[ns]'), left, right, params)
+    if empty:
+        assert actual.shape == (0,) and actual.dtype == np.float64
+    else:
+        assert actual[0] == pytest.approx(_hybrid_kernel(start, end, 10, 13, params), rel=1e-14)
+        assert np.isnan(actual[1:]).all()
+
+
 def test_response_action_gap_and_ordinary_kernel_keep_their_distinct_endpoints():
     start = pd.Timestamp('2026-06-30 09:31:00')
     end = start + pd.Timedelta(seconds=1)

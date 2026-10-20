@@ -6846,7 +6846,7 @@ def _hybrid_kernel_values(
     def integer_positions(values):
         valid = (np.isfinite(values) & values.ge(0) & values.le(np.iinfo(np.int64).max)
                  & values.mod(1).eq(0))
-        return values.where(valid, 0).to_numpy(dtype=np.int64), valid.to_numpy()
+        return values.where(valid, 0).to_numpy(dtype=np.int64), valid.to_numpy(dtype=bool, na_value=False)
     start_seq, start_valid = integer_positions(start_values)
     end_seq, end_valid = integer_positions(end_values)
     valid_sequence = start_valid & end_valid
