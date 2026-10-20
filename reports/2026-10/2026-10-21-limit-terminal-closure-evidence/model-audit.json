@@ -1,0 +1,8 @@
+{
+  "raw_turn_timestamp": "2026-10-20T16:12:45.375Z",
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "xhigh",
+  "raw_turn_line_sha256": "7ab6be36de8f02f454e84d17e6605f8b576104c35619c2b17d2a19231dde2b20",
+  "controlled_subagents": 0,
+  "code_model_calls": 0
+}

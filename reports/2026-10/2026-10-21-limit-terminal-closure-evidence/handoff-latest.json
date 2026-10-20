@@ -1,0 +1,42 @@
+{
+  "created_utc": "2026-10-20T16:58:08Z",
+  "current.json": {
+    "record": {
+      "status": "running",
+      "date": "2024-01-05",
+      "index": 5,
+      "completed_dates": 5,
+      "started_utc": "2026-10-20T16:56:57Z",
+      "revision": "b0b18ae16d72a4e84381ae8b4ec068634a824b83",
+      "persistent_bytes": 16725047,
+      "hot_bytes": 50806
+    },
+    "source_file_sha256": "8a0de9eb5a775015d5c688362f225ee17c928996282bd410d0f6493c0cee044f"
+  },
+  "progress.json": {
+    "record": {
+      "status": "running",
+      "completed_date_count": 5,
+      "expected_date_count": 601,
+      "completed_dates": [
+        "2025-04-02",
+        "2024-12-30",
+        "2024-01-02",
+        "2024-01-03",
+        "2024-01-04"
+      ],
+      "elapsed_wall_seconds": 362.46325397491455,
+      "revision": "b0b18ae16d72a4e84381ae8b4ec068634a824b83"
+    },
+    "source_file_sha256": "370e0aaf1618fbb919659e3d383b8ebe422e6c559ae56be10612d05cbdefb9a7"
+  },
+  "guard_alive": true,
+  "completion_collector_alive": true,
+  "launcher_log_tail": "Running as unit: guard-corr344-kernel-601-v5-r01-fc45b154.scope; invocation ID: c27f40383d2141a3babce9df142d70da\n{\"stage\": \"kernel-date\", \"date\": \"2025-04-02\", \"status\": \"started\", \"index\": 0}\n{\"stage\": \"kernel-date\", \"date\": \"2025-04-02\", \"status\": \"complete\", \"completed_dates\": 1, \"reused\": true}\n{\"stage\": \"kernel-date\", \"date\": \"2024-12-30\", \"status\": \"started\", \"index\": 1}\n{\"stage\": \"kernel-date\", \"date\": \"2024-12-30\", \"status\": \"complete\", \"completed_dates\": 2, \"reused\": true}\n{\"stage\": \"kernel-date\", \"date\": \"2024-01-02\", \"status\": \"started\", \"index\": 2}\n{\"stage\": \"kernel-date\", \"date\": \"2024-01-02\", \"status\": \"complete\", \"completed_dates\": 3, \"reused\": true}\n{\"stage\": \"kernel-date\", \"date\": \"2024-01-03\", \"status\": \"started\", \"index\": 3}\n{\"stage\": \"kernel-date\", \"date\": \"2024-01-03\", \"status\": \"complete\", \"completed_dates\": 4, \"reused\": false}\n{\"stage\": \"kernel-date\", \"date\": \"2024-01-04\", \"status\": \"started\", \"index\": 4}\n{\"stage\": \"kernel-date\", \"date\": \"2024-01-04\", \"status\": \"complete\", \"completed_dates\": 5, \"reused\": false}\n{\"stage\": \"kernel-date\", \"date\": \"2024-01-05\", \"status\": \"started\", \"index\": 5}\n",
+  "live_resources": {
+    "cpu.stat": "usage_usec 1973862926\nuser_usec 1909478111\nsystem_usec 64384815\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 3125\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+    "memory.peak": "5694660608\n",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+    "cgroup.events": "populated 1\nfrozen 0\n"
+  }
+}

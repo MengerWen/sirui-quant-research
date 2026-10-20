@@ -1,0 +1,39 @@
+{
+  "collector_pid": 3488660,
+  "collector_source_sha256": "1a44556a8c16ee6b8c1bca76ce252b57ca08ea54171ace88aa865e1d7794dd77",
+  "purpose": "publish final guard and terminal receipt; no SQL or model calls",
+  "unit": "guard-corr344-kernel-601-v5-r01-fc45b154.scope",
+  "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-corr344-kernel-601-v5-r01-fc45b154.scope",
+  "limits": {
+    "cpu.max": "1600000 100000",
+    "memory.max": "107374182400",
+    "memory.swap.max": "0"
+  },
+  "trading_timers": [
+    "Wed 2026-10-21 08:50:00 CST  7h -                                - trading-freeze-guard-corr344-kernel-601-v5-r01-fc45b154.timer trading-freeze-guard-corr344-kernel-601-v5-r01-fc45b154.service",
+    "Wed 2026-10-21 09:35:00 CST  8h -                                - trading-thaw-guard-corr344-kernel-601-v5-r01-fc45b154.timer   trading-thaw-guard-corr344-kernel-601-v5-r01-fc45b154.service"
+  ],
+  "current": {
+    "status": "running",
+    "date": "2024-01-03",
+    "index": 3,
+    "completed_dates": 3,
+    "started_utc": "2026-10-20T16:51:52Z",
+    "revision": "b0b18ae16d72a4e84381ae8b4ec068634a824b83",
+    "persistent_bytes": 5969874,
+    "hot_bytes": 40239
+  },
+  "progress": {
+    "status": "running",
+    "completed_date_count": 3,
+    "expected_date_count": 601,
+    "completed_dates": [
+      "2025-04-02",
+      "2024-12-30",
+      "2024-01-02"
+    ],
+    "elapsed_wall_seconds": 57.752537965774536,
+    "revision": "b0b18ae16d72a4e84381ae8b4ec068634a824b83"
+  },
+  "created_utc": "2026-10-20T16:52:24Z"
+}

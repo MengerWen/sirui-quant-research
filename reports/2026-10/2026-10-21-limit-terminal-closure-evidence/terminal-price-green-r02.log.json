@@ -1,0 +1,29 @@
+{
+  "started_at": "2026-10-20T16:28:42.612554+00:00",
+  "command": [
+    "C:\\Python313\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "scripts/tests/test_szse_limit_terminal_closure.py",
+    "scripts/tests/test_szse_rule_supported_cancel.py",
+    "scripts/tests/test_channel_closed_calibration_inputs.py",
+    "scripts/tests/test_native_replay_defaults.py",
+    "scripts/tests/test_szse_replay_production.py",
+    "因子/algobench/tests/test_formal_calibration_scope_344.py",
+    "因子/algobench/tests/test_open5m_kernel_calibration_history.py",
+    "-q",
+    "--tb=short",
+    "--basetemp",
+    "D:/.sr-limterm-green2"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 240.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 33704,
+  "exit_code": 0,
+  "wall_seconds": 46.69689479999943
+}
