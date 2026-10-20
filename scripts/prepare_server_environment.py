@@ -99,6 +99,30 @@ def source_reader(root):
             for name, _, _ in csv.reader(io.StringIO(raw.decode())):
                 if ".." not in PurePosixPath(name).parts:
                     overrides[name] = (hot / name, hot)
+    installed = root / "venv/lib/python3.14/site-packages"
+    origin_path = root / "package-source-overrides.json"
+    origins = {"lock_sha256": hashlib.sha256(LOCK.read_bytes()).hexdigest(), "packages": {}}
+
+    def register_installed(package):
+        record = f"{package.lower().replace('-', '_')}-{versions[package]}.dist-info/RECORD"
+        path = installed / record
+        if path.is_symlink() or installed.resolve() not in path.resolve().parents:
+            raise ValueError("恢复包的安装记录越出本地环境")
+        raw = path.read_bytes()
+        for name, _, _ in csv.reader(io.StringIO(raw.decode())):
+            if ".." not in PurePosixPath(name).parts:
+                overrides[name] = (installed / name, installed)
+        return hashlib.sha256(raw).hexdigest()
+
+    if origin_path.exists():
+        origins = json.loads(origin_path.read_text())
+        if origins.get("lock_sha256") != hashlib.sha256(LOCK.read_bytes()).hexdigest():
+            raise ValueError("恢复包来源凭证与锁文件不符")
+        for package, identity in origins["packages"].items():
+            if package not in SMALL_WHEEL_REPAIRS or identity["version"] != versions.get(package):
+                raise ValueError("恢复包不在已核对范围内")
+            if register_installed(package) != identity["record_sha256"]:
+                raise ValueError("恢复包安装记录的内容身份改变")
     failures = sorted(root.glob("source-failures-*.json"), key=lambda p: p.stat().st_mtime_ns)
     if failures:
         previous = json.loads(failures[-1].read_text())
@@ -108,17 +132,19 @@ def source_reader(root):
             if row.get("kind") != "source_hash_mismatch":
                 raise ValueError("环境来源存在读取或缓存错误，先检查损坏回执")
         for package in sorted({row["package"] for row in previous.get("failures", [])}):
+            if package in origins["packages"]:
+                continue
             wheel_files(package, versions[package])
             folder = root / "bootstrap-wheels" / package
             wheel = next(folder.glob("*.whl"))
             subprocess.run([str(root / "venv/bin/python"), "-m", "pip", "install", "--no-deps", "--no-index",
                             "--no-cache-dir", "--force-reinstall", str(wheel)], check=True,
                            stdout=sys.stderr, timeout=120)
-            installed = root / "venv/lib/python3.14/site-packages"
-            record = f"{package.lower().replace('-', '_')}-{versions[package]}.dist-info/RECORD"
-            for name, _, _ in csv.reader(io.StringIO((installed / record).read_text())):
-                if ".." not in PurePosixPath(name).parts:
-                    overrides[name] = (installed / name, installed)
+            origins["packages"][package] = {"version": versions[package], "index": INDEX,
+                "wheel_sha256": hashlib.sha256(wheel.read_bytes()).hexdigest(), "record_sha256": register_installed(package)}
+    temporary_origin = origin_path.with_suffix(".json.tmp")
+    temporary_origin.write_text(json.dumps(origins, indent=2))
+    temporary_origin.replace(origin_path)
 
     def read(name):
         relative = PurePosixPath(name)
@@ -222,6 +248,7 @@ pathlib.Path(sys.argv[1]).write_text(json.dumps(manifest, indent=2))
                    "package_count": len(packages), "bytes": cached["bytes"], "budget_bytes": BUDGET,
                    "runtime_cache_sha256": hashlib.sha256((root / "runtime_cache.json").read_bytes()).hexdigest(),
                    "console_scripts_sha256": hashlib.sha256((root / "console-scripts.json").read_bytes()).hexdigest(),
+                   "package_sources_sha256": hashlib.sha256((root / "package-source-overrides.json").read_bytes()).hexdigest(),
                    "audit_sha256": hashlib.sha256(audit.read_bytes()).hexdigest(),
                    "seconds": time.monotonic() - started}
         temporary = root / "COMPLETE.json.tmp"
@@ -238,7 +265,8 @@ def accepted(root):
             and value.get("venv") == str(root / "venv") and (root / "venv/bin/python").is_file()
             and all((root / name).is_file() and hashlib.sha256((root / name).read_bytes()).hexdigest() == value.get(key)
                     for name, key in (("runtime_cache.json", "runtime_cache_sha256"), ("environment-audit.json", "audit_sha256"),
-                                      ("console-scripts.json", "console_scripts_sha256"))))
+                                      ("console-scripts.json", "console_scripts_sha256"),
+                                      ("package-source-overrides.json", "package_sources_sha256"))))
 
 
 def guard_arguments(root):
