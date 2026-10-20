@@ -1,0 +1,596 @@
+{
+  "schema": "sirui-remediation-acceptance-v1",
+  "checked_at": "2026-10-20T03:28:02.625183+00:00",
+  "status": "passed_with_environment_skips",
+  "tested_commit": "60760592f3c8d0e73681056c523fe44e459e0187",
+  "report_parent_commit": "817420c0a0d2056f52dee6a201784e2d5c179c9e",
+  "baseline_tested_commit": "1dc329b35bfc7604cbbbf98b4fbf27f2b0162bde",
+  "task_start_commit": "74e7c3f73e350363bb53b419a28c0f2261d9084c",
+  "baseline_to_task_start_changed_paths": [
+    "reports/2026-10/2026-10-20-replay-and-stages-delivery.md",
+    "reports/2026-10/2026-10-20-replay-and-stages-verification.json"
+  ],
+  "tested_to_report_parent_changed_paths": [
+    "PLAN/2026-10-20-remediation-and-acceptance.md",
+    "docs/formal-run-spec.md",
+    "docs/project-architecture.md",
+    "因子/algobench/tests/test_cancel_phase_prescreen_contract.py"
+  ],
+  "runtime_source_equals_tested_commit": true,
+  "baseline_source_equals_task_start": true,
+  "supplemental_validation": {
+    "commit": "817420c0a0d2056f52dee6a201784e2d5c179c9e",
+    "test_file": "因子/algobench/tests/test_cancel_phase_prescreen_contract.py",
+    "tested_blob": "925b1b92f04cc738c761a2f804a87843a771425e",
+    "passed": 26,
+    "failure": 0,
+    "skipped": 0,
+    "warning_filter": "error::pytest.PytestUnhandledThreadExceptionWarning",
+    "runtime_source_changed": false
+  },
+  "totals": {
+    "passed": 5596,
+    "failure": 0,
+    "error": 0,
+    "skipped": 73,
+    "total": 5669
+  },
+  "baseline_totals": {
+    "passed": 5338,
+    "failure": 233,
+    "error": 0,
+    "skipped": 71,
+    "total": 5642
+  },
+  "original_failures": {
+    "total": 233,
+    "now_passed": 231,
+    "now_skipped": [
+      {
+        "suite": "algobench",
+        "classname": "test_intraday_interval_extension",
+        "name": "test_interval_runtime_handoff_uses_fresh_reference_and_inherited_runtime",
+        "status": "skipped",
+        "reason": "directory symlinks are unavailable: [WinError 1314] 客户端没有所需的特权。: 'D:\\\\.sr20\\\\6943\\\\test_interval_runtime_handoff_0\\\\source\\\\calibration\\\\liquidity\\\\liquidity_group_2026q2_calibweek_v1.parquet' -> 'D:\\\\.sr20\\\\6943\\\\test_interval_runtime_handoff_0\\\\target\\\\calibration\\\\liquidity\\\\liquidity_group_2026q2_calibweek_v1.parquet'"
+      },
+      {
+        "suite": "algobench",
+        "classname": "test_intraday_panel_recovery",
+        "name": "test_label_resume_guard_accepts_only_manifest_bound_legacy_fingerprint",
+        "status": "skipped",
+        "reason": "file symlinks are unavailable: [WinError 1314] 客户端没有所需的特权。: 'D:\\\\.sr20\\\\6943\\\\test_label_resume_guard_accept0\\\\immutable\\\\algobench\\\\label.parquet' -> 'D:\\\\.sr20\\\\6943\\\\test_label_resume_guard_accept0\\\\target\\\\algobench\\\\intraday_labels\\\\intraday_vwap_0944_0945_from_0933_v1\\\\shards\\\\date=2025-01-02.parquet'"
+      }
+    ]
+  },
+  "node_renames": [
+    {
+      "suite": "algobench",
+      "classname": "test_formal_engine",
+      "old_name": "test_q2_train_builds_only_activity_while_response_scorers_keep_impacts",
+      "new_name": "test_q2_train_omits_unused_history_while_response_scorers_keep_impacts"
+    },
+    {
+      "suite": "algobench",
+      "classname": "test_formal_proxy_panel",
+      "old_name": "test_proxy_engine_emits_520_columns_once_and_writes_64_column_blocks",
+      "new_name": "test_proxy_bank_publishes_520_columns_in_64_column_blocks"
+    },
+    {
+      "suite": "algobench",
+      "classname": "test_cancel_lag_distribution",
+      "old_name": "test_consumer_handles_szse_and_sse_identity_and_trade_missing_refs",
+      "new_name": "test_consumer_accepts_szse_and_rejects_unproven_sse_submissions"
+    }
+  ],
+  "suites": [
+    {
+      "suite": "algobench",
+      "label": "full-algobench-final",
+      "counts": {
+        "passed": 4908,
+        "failure": 0,
+        "error": 0,
+        "skipped": 52,
+        "total": 4960
+      },
+      "baseline_counts": {
+        "passed": 4662,
+        "failure": 231,
+        "error": 0,
+        "skipped": 50,
+        "total": 4943
+      },
+      "baseline_nodes_missing": [],
+      "unresolved_original_failures": [
+        [
+          "test_intraday_interval_extension",
+          "test_interval_runtime_handoff_uses_fresh_reference_and_inherited_runtime"
+        ],
+        [
+          "test_intraday_panel_recovery",
+          "test_label_resume_guard_accepts_only_manifest_bound_legacy_fingerprint"
+        ]
+      ],
+      "new_nodes": 17,
+      "runner": {
+        "started_at": "2026-10-20T02:55:09.723932+00:00",
+        "command": [
+          "D:\\miniconda\\python.exe",
+          "D:\\.sr20-verify\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "因子/algobench/tests",
+          "-q",
+          "--tb=short",
+          "--basetemp=D:\\.sr20\\6943",
+          "--junitxml=C:\\Users\\19927\\Documents\\Codex\\2026-10-20\\sirui-remediation\\full-algobench-final.xml"
+        ],
+        "cwd": "D:\\.sr20-verify",
+        "timeout_seconds": 2400.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 68036,
+        "exit_code": 0,
+        "wall_seconds": 1741.6400000000003
+      },
+      "skip_reasons": {
+        "production /tmp mount contract": 1,
+        "forkserver is a Linux execution path": 1,
+        "process start method is unavailable on this platform": 1,
+        "process start method unavailable": 1,
+        "structural fork workers require Linux": 2,
+        "Linux 业务 forkserver 生命周期": 2,
+        "directory symlinks are unavailable: [WinError 1314] 客户端没有所需的特权。: 'D:\\\\.sr20\\\\6943\\\\test_runtime_bundle_handoff_is0\\\\open3m_five_day_kernel_calibration_fixture\\\\algobench\\\\calibration\\\\liquidity' -> 'D:\\\\.sr20\\\\6943\\\\test_runtime_bundle_handoff_is0\\\\target\\\\algobench\\\\calibration\\\\liquidity'": 1,
+        "directory symlinks are unavailable: [WinError 1314] 客户端没有所需的特权。: 'D:\\\\.sr20\\\\6943\\\\test_interval_reference_public0\\\\source\\\\algobench\\\\anchors\\\\raw\\\\reference' -> 'D:\\\\.sr20\\\\6943\\\\test_interval_reference_public0\\\\target\\\\algobench\\\\anchors\\\\raw\\\\reference'": 1,
+        "Windows test process lacks symlink privilege; Linux server validates links": 1,
+        "directory symlinks are unavailable: [WinError 1314] 客户端没有所需的特权。: 'D:\\\\.sr20\\\\6943\\\\test_interval_runtime_handoff_0\\\\source\\\\calibration\\\\liquidity\\\\liquidity_group_2026q2_calibweek_v1.parquet' -> 'D:\\\\.sr20\\\\6943\\\\test_interval_runtime_handoff_0\\\\target\\\\calibration\\\\liquidity\\\\liquidity_group_2026q2_calibweek_v1.parquet'": 1,
+        "file symlinks are unavailable: [WinError 1314] 客户端没有所需的特权。: 'D:\\\\.sr20\\\\6943\\\\test_formal_control_rejects_pr0\\\\source-liquidity\\\\liquidity_group_2026q2_calibweek_v1.parquet' -> 'D:\\\\.sr20\\\\6943\\\\test_formal_control_rejects_pr0\\\\output\\\\calibration\\\\liquidity\\\\liquidity_group_2026q2_calibweek_v1.parquet'": 1,
+        "file symlinks are unavailable: [WinError 1314] 客户端没有所需的特权。: 'D:\\\\.sr20\\\\6943\\\\test_retry_seed_reuses_only_co0\\\\prior\\\\algobench\\\\panel_win0930_0933\\\\shards\\\\date=2026-07-13.parquet' -> 'D:\\\\.sr20\\\\6943\\\\test_retry_seed_reuses_only_co0\\\\target\\\\.panel-seed-import.0300d96e03e44ad7b83c7c7ab28498fb.tmp\\\\panel_win0930_0933\\\\shards\\\\date=2026-07-13.parquet'": 1,
+        "formal global leases use POSIX flock": 4,
+        "file symlinks are unavailable: [WinError 1314] 客户端没有所需的特权。: 'D:\\\\.sr20\\\\6943\\\\test_label_resume_guard_accept0\\\\immutable\\\\algobench\\\\label.parquet' -> 'D:\\\\.sr20\\\\6943\\\\test_label_resume_guard_accept0\\\\target\\\\algobench\\\\intraday_labels\\\\intraday_vwap_0944_0945_from_0933_v1\\\\shards\\\\date=2025-01-02.parquet'": 1,
+        "file symlinks are unavailable: [WinError 1314] 客户端没有所需的特权。: 'D:\\\\.sr20\\\\6943\\\\test_resume_integration_is_1310\\\\immutable.bin' -> 'D:\\\\.sr20\\\\6943\\\\test_resume_integration_is_1310\\\\target\\\\panel_win0930_0933\\\\shards\\\\date=2025-prefix-000.parquet'": 1,
+        "file symlinks are unavailable: [WinError 1314] 客户端没有所需的特权。: 'D:\\\\.sr20\\\\6943\\\\test_completed_source_links_re0\\\\backing\\\\algobench\\\\panel_win0930_0933\\\\shards\\\\date=2026-01-05.parquet' -> 'D:\\\\.sr20\\\\6943\\\\test_completed_source_links_re0\\\\completed\\\\algobench\\\\panel_win0930_0933\\\\shards\\\\date=2026-01-05.parquet'": 1,
+        "local Linux file locks and fork": 1,
+        "symbolic-link creation is unavailable on this host": 2,
+        "POSIX inherited pipe integration": 1,
+        "/proc oom_score_adj is POSIX-only": 1,
+        "fallback uses POSIX process groups": 2,
+        "real 512M OOM integration not executed without Linux cgroup v2": 1,
+        "POSIX bash is unavailable": 11,
+        "symlink creation is unavailable": 1,
+        "set RUN_ALGOBENCH_SLOW=1 to run the live Doris smoke test": 1,
+        "process start method is unavailable": 1,
+        "symlink creation unavailable: [WinError 1314] 客户端没有所需的特权。: 'D:\\\\.sr20\\\\6943\\\\test_staging_bytes_rejects_eve0\\\\staging' -> 'D:\\\\.sr20\\\\6943\\\\test_staging_bytes_rejects_eve0\\\\root-link'": 1,
+        "symlink creation unavailable: [WinError 1314] 客户端没有所需的特权。: 'D:\\\\.sr20\\\\6943\\\\test_staging_bytes_rejects_eve1\\\\outside\\\\data' -> 'D:\\\\.sr20\\\\6943\\\\test_staging_bytes_rejects_eve1\\\\staging\\\\link'": 1,
+        "symlink creation unavailable: [WinError 1314] 客户端没有所需的特权。: 'D:\\\\.sr20\\\\6943\\\\test_staging_bytes_rejects_eve2\\\\outside' -> 'D:\\\\.sr20\\\\6943\\\\test_staging_bytes_rejects_eve2\\\\staging\\\\link'": 1,
+        "symlink creation unavailable: [WinError 1314] 客户端没有所需的特权。: 'D:\\\\.sr20\\\\6943\\\\test_staging_bytes_rejects_eve3\\\\absent' -> 'D:\\\\.sr20\\\\6943\\\\test_staging_bytes_rejects_eve3\\\\staging\\\\link'": 1,
+        "directory descriptors are unavailable": 4,
+        "POSIX user runtime path": 1
+      },
+      "failed_nodes": [],
+      "artifacts": [
+        {
+          "name": "full-algobench-final.xml",
+          "bytes": 742629,
+          "sha256": "5e6c8188ab8d20f88e2eb3ccbd975526c1855e3c2038e63209bef9821704dbaf"
+        },
+        {
+          "name": "full-algobench-final.log",
+          "bytes": 14434,
+          "sha256": "5d9ab1d21116d69096ed2b42e5fc063c0d2fb26c37c902dbd68447bb5917022d"
+        },
+        {
+          "name": "full-algobench-final.log.json",
+          "bytes": 638,
+          "sha256": "383e9e1bc4fab8b0832ba87d765be1629ec374be665fb7205c8a0855c47fb7ca"
+        }
+      ]
+    },
+    {
+      "suite": "scripts",
+      "label": "full-scripts-final",
+      "counts": {
+        "passed": 485,
+        "failure": 0,
+        "error": 0,
+        "skipped": 20,
+        "total": 505
+      },
+      "baseline_counts": {
+        "passed": 475,
+        "failure": 1,
+        "error": 0,
+        "skipped": 20,
+        "total": 496
+      },
+      "baseline_nodes_missing": [],
+      "unresolved_original_failures": [],
+      "new_nodes": 9,
+      "runner": {
+        "started_at": "2026-10-20T02:52:01.216208+00:00",
+        "command": [
+          "D:\\miniconda\\python.exe",
+          "D:\\.sr20-verify\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests",
+          "-q",
+          "--tb=short",
+          "--basetemp=D:\\.sr20\\97f5",
+          "--junitxml=C:\\Users\\19927\\Documents\\Codex\\2026-10-20\\sirui-remediation\\full-scripts-final.xml"
+        ],
+        "cwd": "D:\\.sr20-verify",
+        "timeout_seconds": 2400.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 51884,
+        "exit_code": 0,
+        "wall_seconds": 56.5
+      },
+      "skip_reasons": {
+        "Linux deletion boundary": 2,
+        "Linux process descriptors": 2,
+        "Linux deletion boundaries": 6,
+        "Linux zstd archive": 3,
+        "Linux local filesystem boundary": 1,
+        "Linux exact local-copy deletion": 1,
+        "Installed Linux CLI": 1,
+        "Linux unlink and one-filesystem boundary": 1,
+        "Linux 持久状态目录权限契约": 1,
+        "wenjie POSIX storage ownership": 2
+      },
+      "failed_nodes": [],
+      "artifacts": [
+        {
+          "name": "full-scripts-final.xml",
+          "bytes": 81921,
+          "sha256": "8c59113ead4c4a29551c8c07710a72902674cae2d3ba888c41cfaba1310c3960"
+        },
+        {
+          "name": "full-scripts-final.log",
+          "bytes": 5282,
+          "sha256": "e4fc1af2ee267b4b6eaa457bd0a3a0bb28d379a0545b8a134e471f98b9f42593"
+        },
+        {
+          "name": "full-scripts-final.log.json",
+          "bytes": 613,
+          "sha256": "1eabcb98dd3afd4baaf7550a69f9abbc891ff998685e0fc949d8a358895ce138"
+        }
+      ]
+    },
+    {
+      "suite": "snapshot",
+      "label": "full-snapshot-final",
+      "counts": {
+        "passed": 203,
+        "failure": 0,
+        "error": 0,
+        "skipped": 1,
+        "total": 204
+      },
+      "baseline_counts": {
+        "passed": 201,
+        "failure": 1,
+        "error": 0,
+        "skipped": 1,
+        "total": 203
+      },
+      "baseline_nodes_missing": [],
+      "unresolved_original_failures": [],
+      "new_nodes": 1,
+      "runner": {
+        "started_at": "2026-10-20T02:54:20.365938+00:00",
+        "command": [
+          "D:\\miniconda\\python.exe",
+          "D:\\.sr20-verify\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "lv2_snapshot_workspace/tests",
+          "-q",
+          "--tb=short",
+          "--basetemp=D:\\.sr20\\04be",
+          "--junitxml=C:\\Users\\19927\\Documents\\Codex\\2026-10-20\\sirui-remediation\\full-snapshot-final.xml"
+        ],
+        "cwd": "D:\\.sr20-verify",
+        "timeout_seconds": 2400.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 67660,
+        "exit_code": 0,
+        "wall_seconds": 48.96900000000005
+      },
+      "skip_reasons": {
+        "company server uses Linux account locks": 1
+      },
+      "failed_nodes": [],
+      "artifacts": [
+        {
+          "name": "full-snapshot-final.xml",
+          "bytes": 26438,
+          "sha256": "86c309c96508e328c438eb17a1438f98d8fdca2d4d5baf0213a1f1a2bfbb9234"
+        },
+        {
+          "name": "full-snapshot-final.log",
+          "bytes": 1291,
+          "sha256": "9dcff19d3a76e5503647e85d2aada432624a6acaade5b9297bcec5e963151d4d"
+        },
+        {
+          "name": "full-snapshot-final.log.json",
+          "bytes": 642,
+          "sha256": "4d2611a3f9e7f3193a493ffa76fd2cd745bc9618438c50a616e1d00e5314e26a"
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "full-algobench-final.xml.gz",
+      "bytes": 101694,
+      "sha256": "24b4333a1e840843b5021d0abe75907ec26d4b3222ecba7ba5836e2e6dcb9a76",
+      "raw_bytes": 742629,
+      "raw_sha256": "5e6c8188ab8d20f88e2eb3ccbd975526c1855e3c2038e63209bef9821704dbaf",
+      "gzip": true
+    },
+    {
+      "path": "full-algobench-final.log.gz",
+      "bytes": 3143,
+      "sha256": "3f4571afbfe6700c33a9fcade0d28de79072e296941f1ca3d36dcaf635db0425",
+      "raw_bytes": 14434,
+      "raw_sha256": "5d9ab1d21116d69096ed2b42e5fc063c0d2fb26c37c902dbd68447bb5917022d",
+      "gzip": true
+    },
+    {
+      "path": "full-algobench-final.runner.json",
+      "bytes": 638,
+      "sha256": "383e9e1bc4fab8b0832ba87d765be1629ec374be665fb7205c8a0855c47fb7ca",
+      "raw_bytes": 638,
+      "raw_sha256": "383e9e1bc4fab8b0832ba87d765be1629ec374be665fb7205c8a0855c47fb7ca",
+      "gzip": false
+    },
+    {
+      "path": "baseline-algobench.xml.gz",
+      "bytes": 120710,
+      "sha256": "87fca4613adc7a84e2979d0ca25b083d85846bd861620289134ee31ab6c4d591",
+      "raw_bytes": 1046600,
+      "raw_sha256": "2efeaeef00931fa23da09aae50fe73d42ba7ea02b730d5964718aed20ac51f90",
+      "gzip": true
+    },
+    {
+      "path": "full-scripts-final.xml.gz",
+      "bytes": 12639,
+      "sha256": "0916a0b8a5cb379958bd6a54fcf603df9946c6488000a639bbb067f827048697",
+      "raw_bytes": 81921,
+      "raw_sha256": "8c59113ead4c4a29551c8c07710a72902674cae2d3ba888c41cfaba1310c3960",
+      "gzip": true
+    },
+    {
+      "path": "full-scripts-final.log.gz",
+      "bytes": 1461,
+      "sha256": "d548fafe9a3020bfb2044881cd93d41bdc36629bbabd837d85a190dabc60a149",
+      "raw_bytes": 5282,
+      "raw_sha256": "e4fc1af2ee267b4b6eaa457bd0a3a0bb28d379a0545b8a134e471f98b9f42593",
+      "gzip": true
+    },
+    {
+      "path": "full-scripts-final.runner.json",
+      "bytes": 613,
+      "sha256": "1eabcb98dd3afd4baaf7550a69f9abbc891ff998685e0fc949d8a358895ce138",
+      "raw_bytes": 613,
+      "raw_sha256": "1eabcb98dd3afd4baaf7550a69f9abbc891ff998685e0fc949d8a358895ce138",
+      "gzip": false
+    },
+    {
+      "path": "baseline-scripts.xml.gz",
+      "bytes": 12923,
+      "sha256": "5a0f221356f68728017524587efaf528b696bf568f87f4d960f2b64b60d80e5f",
+      "raw_bytes": 82929,
+      "raw_sha256": "d577d71183f3a49491beb29f7da42c16d78ee3814e8c73a7d2bf63881cf7471e",
+      "gzip": true
+    },
+    {
+      "path": "full-snapshot-final.xml.gz",
+      "bytes": 4374,
+      "sha256": "9e4acfa4e4415005f35affa99098420bf3e3b50761fb35373cae0191efc729be",
+      "raw_bytes": 26438,
+      "raw_sha256": "86c309c96508e328c438eb17a1438f98d8fdca2d4d5baf0213a1f1a2bfbb9234",
+      "gzip": true
+    },
+    {
+      "path": "full-snapshot-final.log.gz",
+      "bytes": 588,
+      "sha256": "b2749001b4f4b17078328681b600e5ba652172d1c8b34ef2eb2fd64017ebd622",
+      "raw_bytes": 1291,
+      "raw_sha256": "9dcff19d3a76e5503647e85d2aada432624a6acaade5b9297bcec5e963151d4d",
+      "gzip": true
+    },
+    {
+      "path": "full-snapshot-final.runner.json",
+      "bytes": 642,
+      "sha256": "4d2611a3f9e7f3193a493ffa76fd2cd745bc9618438c50a616e1d00e5314e26a",
+      "raw_bytes": 642,
+      "raw_sha256": "4d2611a3f9e7f3193a493ffa76fd2cd745bc9618438c50a616e1d00e5314e26a",
+      "gzip": false
+    },
+    {
+      "path": "baseline-snapshot.xml.gz",
+      "bytes": 4624,
+      "sha256": "baf30a5ddd9a938aad93977798acbdb63d6598db8a1053d94a4757a5fb7fd20b",
+      "raw_bytes": 27134,
+      "raw_sha256": "e3c1c73aa604e3d26df463dc330f175f7a4a62511dbf953cac3764212d98fc05",
+      "gzip": true
+    },
+    {
+      "path": "baseline-full-suites.json",
+      "bytes": 2931,
+      "sha256": "6165e395bb2eceacb038c54495eb27bc40a5ebb3e73f85b2037d6772e7713f55",
+      "raw_bytes": 2931,
+      "raw_sha256": "6165e395bb2eceacb038c54495eb27bc40a5ebb3e73f85b2037d6772e7713f55",
+      "gzip": false
+    },
+    {
+      "path": "child-output-encoding-green.xml.gz",
+      "bytes": 1044,
+      "sha256": "dccfceb38eb1a920eea861cab6a49a989ad013d899d5ea5260de28de57d4f590",
+      "raw_bytes": 4051,
+      "raw_sha256": "ead2bbd2a5c04a17be2eab9c7d718d276fa69ea41fd93d737c835894f86875bf",
+      "gzip": true
+    },
+    {
+      "path": "child-output-encoding-green.log.gz",
+      "bytes": 212,
+      "sha256": "8bbcda3f5b40d3fe5772714f1f472334d8044f8cd8ee10b4ca99926de5e63a42",
+      "raw_bytes": 316,
+      "raw_sha256": "58f10cfd880fe038930d6c90e41beac0887233224a4f43362370dc4b1b1bf543",
+      "gzip": true
+    },
+    {
+      "path": "child-output-encoding-green.runner.json",
+      "bytes": 755,
+      "sha256": "0198ed7832e5c39d7e7657923afeb1cd6c8603952bc38808d88c609f7eed9a2d",
+      "raw_bytes": 755,
+      "raw_sha256": "0198ed7832e5c39d7e7657923afeb1cd6c8603952bc38808d88c609f7eed9a2d",
+      "gzip": false
+    },
+    {
+      "path": "test-environment.json",
+      "bytes": 1911,
+      "sha256": "651f703df9be192c4899e9a2c689f452d685d70fe653eeca17d5482f49f493ba",
+      "raw_bytes": 1911,
+      "raw_sha256": "651f703df9be192c4899e9a2c689f452d685d70fe653eeca17d5482f49f493ba",
+      "gzip": false
+    },
+    {
+      "path": "jsonl-reuse-proof.json",
+      "bytes": 163,
+      "sha256": "c56cb1a1ac0ba0084b6671ec5fa650f304589d44973dabdccb9fa7fa2788644e",
+      "raw_bytes": 163,
+      "raw_sha256": "c56cb1a1ac0ba0084b6671ec5fa650f304589d44973dabdccb9fa7fa2788644e",
+      "gzip": false
+    },
+    {
+      "path": "wheel-proof.json",
+      "bytes": 256,
+      "sha256": "33d61c0c3c9063d7db83d5b16d9a52be2413b3280f539b1a25056fedf2ad636f",
+      "raw_bytes": 256,
+      "raw_sha256": "33d61c0c3c9063d7db83d5b16d9a52be2413b3280f539b1a25056fedf2ad636f",
+      "gzip": false
+    },
+    {
+      "path": "server-final-state.json",
+      "bytes": 867,
+      "sha256": "48c3c665e8ea1a5727573fbbd9fc0911c2414b0ea3370b490438c26e2a4ea801",
+      "raw_bytes": 867,
+      "raw_sha256": "48c3c665e8ea1a5727573fbbd9fc0911c2414b0ea3370b490438c26e2a4ea801",
+      "gzip": false
+    },
+    {
+      "path": "legacy-cleanup-result.json",
+      "bytes": 807,
+      "sha256": "feecc5052bd4c210b94d24c765b4fc3feac9c50d86f4efbc5e5fca1b717429c7",
+      "raw_bytes": 807,
+      "raw_sha256": "feecc5052bd4c210b94d24c765b4fc3feac9c50d86f4efbc5e5fca1b717429c7",
+      "gzip": false
+    },
+    {
+      "path": "distance-inventory-summary.json",
+      "bytes": 333,
+      "sha256": "a1f8897ff110850956cbd16e762b7cb72a94fb744678a4ce0b3dfdba219a8588",
+      "raw_bytes": 333,
+      "raw_sha256": "a1f8897ff110850956cbd16e762b7cb72a94fb744678a4ce0b3dfdba219a8588",
+      "gzip": false
+    },
+    {
+      "path": "distance-inventory.csv.gz",
+      "bytes": 10944,
+      "sha256": "302d1b96bcb51e6cf9263f12dd12fbb58e740d2c07d372701bcbd3cce5f91aee",
+      "raw_bytes": 79270,
+      "raw_sha256": "09dab385e41fc052a1203ba0fa533b65362c916421127de1d752db73a99d7d88",
+      "gzip": true
+    },
+    {
+      "path": "protected-work.json",
+      "bytes": 10086,
+      "sha256": "eaf97b7f5d22e2b598ee3703d9d1ebd0f716d34dcb7de2d41335a5bdaccbc400",
+      "raw_bytes": 10086,
+      "raw_sha256": "eaf97b7f5d22e2b598ee3703d9d1ebd0f716d34dcb7de2d41335a5bdaccbc400",
+      "gzip": false
+    },
+    {
+      "path": "model-runtime.json",
+      "bytes": 783,
+      "sha256": "cfa8bb9b7dd8c41378c5a2e75e4e46e989dfceff92468f6b2a09977ec3785692",
+      "raw_bytes": 783,
+      "raw_sha256": "cfa8bb9b7dd8c41378c5a2e75e4e46e989dfceff92468f6b2a09977ec3785692",
+      "gzip": false
+    },
+    {
+      "path": "published-commits-before-evidence.jsonl",
+      "bytes": 13991,
+      "sha256": "7c0e7eb78ea47eefbd61fce49d4d9252395e0bc931bfdf4afc1dfa2176e11a2e",
+      "raw_bytes": 13991,
+      "raw_sha256": "7c0e7eb78ea47eefbd61fce49d4d9252395e0bc931bfdf4afc1dfa2176e11a2e",
+      "gzip": false
+    },
+    {
+      "path": "validation-cleanup.json",
+      "bytes": 1004,
+      "sha256": "680f54026d5e299cb3c7436e2a592aab0314ac75e95f816bfc427e2376f9b71c",
+      "raw_bytes": 1004,
+      "raw_sha256": "680f54026d5e299cb3c7436e2a592aab0314ac75e95f816bfc427e2376f9b71c",
+      "gzip": false
+    },
+    {
+      "path": "validation-temp-ownership.json",
+      "bytes": 923,
+      "sha256": "8e2d8ad5d436d9b46fd028c4f9405e1b4243196c1c1c9c3cc8d05f4d8963a503",
+      "raw_bytes": 923,
+      "raw_sha256": "8e2d8ad5d436d9b46fd028c4f9405e1b4243196c1c1c9c3cc8d05f4d8963a503",
+      "gzip": false
+    }
+  ],
+  "server": {
+    "synced": false,
+    "business_computation_started": false,
+    "doris_queries": 0,
+    "both_accounts_commit": "377b2b40b7717e7bb635e5ef9b9efcb799cbec8a"
+  },
+  "remaining_acceptance": [
+    "Linux/公司环境实际验收未执行",
+    "两个需符号链接权限的原失败用例在 Windows 跳过"
+  ],
+  "cleanup": {
+    "legacy_status": "blocked_by_tool_policy",
+    "retained": [
+      "D:/.a9",
+      "D:/.r2"
+    ],
+    "validation": {
+      "checked_at": "2026-10-20T03:28:50.852645+00:00",
+      "checkout": "D:\\.sr20-verify",
+      "checkout_removed": true,
+      "forced": false,
+      "unique_commits": [],
+      "untracked_files": [],
+      "ignored_disposable_files": 1583,
+      "refreshed_stat_entries": [],
+      "ignored_categories": [
+        "Python/Numba cache",
+        "pytest cache",
+        "test_run_guarded synthetic guard fixture outputs",
+        "test_evalv2_report synthetic factor_b report"
+      ],
+      "test_temp_status": "blocked_by_tool_policy",
+      "test_temp_root": "D:/.sr20",
+      "test_temp_removed": false,
+      "rejection": "recursive Remove-Item rejected: blocked by policy; no further reason supplied",
+      "test_temp_bytes": 715787708,
+      "report_sentence": "本轮临时验证检出 D:/.sr20-verify 已核对无独有提交、无未保存成果后，通过 Git 非强制移除；清理对象只含缓存和已核实的合成测试产物。本轮测试数据 D:/.sr20 约 683 MiB，工具策略拒绝其递归删除，未提供更具体原因，目录仍保留。"
+    }
+  }
+}

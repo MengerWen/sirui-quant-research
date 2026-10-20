@@ -1,0 +1,7 @@
+{
+  "wheel": "lv2_snapshot_workspace-0.1.0-py3-none-any.whl",
+  "sha256": "a7bc5dd29f9bedc8ba9e143584269a28da1b0fdbfd506f6f68d1bc0c143e5b0a",
+  "shared_package_present": true,
+  "source_bytes_equal": true,
+  "isolated_standard_library_import": true
+}

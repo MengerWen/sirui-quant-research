@@ -1,0 +1,28 @@
+{
+  "scope": "readonly_metadata",
+  "server_synced": false,
+  "business_computation_started": false,
+  "doris_queries": 0,
+  "servers": [
+    {
+      "account": "wenjie",
+      "checked_at": "2026-10-20T03:20:55.275703+00:00",
+      "repo": "/home/wenjie/src/sirui-quant-research",
+      "head": "377b2b40b7717e7bb635e5ef9b9efcb799cbec8a",
+      "branch": "main",
+      "tracked_dirty": "",
+      "code_mount": "ext4 /",
+      "storage_mount": "fuse.s3fs /home/wenjie/hdd-store"
+    },
+    {
+      "account": "wangly",
+      "checked_at": "2026-10-20T03:20:55.443299+00:00",
+      "repo": "/home/wangly/src/sirui-quant-research",
+      "head": "377b2b40b7717e7bb635e5ef9b9efcb799cbec8a",
+      "branch": "main",
+      "tracked_dirty": "",
+      "code_mount": "ext4 /",
+      "storage_mount": "fuse.s3fs /home/wangly/hdd-store"
+    }
+  ]
+}

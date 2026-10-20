@@ -1,0 +1,204 @@
+{
+  "tracked": [
+    {
+      "path": "scripts/_open5m_330_common.py",
+      "initial_sha256": "1215487fa881b1614b6a76a5f732b2200c2bf8c631794a741611014ec474928e",
+      "current_sha256": "1215487fa881b1614b6a76a5f732b2200c2bf8c631794a741611014ec474928e",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "scripts/build_intraday_ml_open5m_330_review.py",
+      "initial_sha256": "d280c7994685403ed60198d03c9a0b3969f3d289d93abd1f0ea0bcb1410e84de",
+      "current_sha256": "d280c7994685403ed60198d03c9a0b3969f3d289d93abd1f0ea0bcb1410e84de",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "scripts/render_intraday_ml_open5m_330_launcher.py",
+      "initial_sha256": "e5a270cff3656705524c51088d9ab837b807ad705a8fb54c158888504165b83c",
+      "current_sha256": "e5a270cff3656705524c51088d9ab837b807ad705a8fb54c158888504165b83c",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "scripts/run_intraday_ml_open5m_330_development.py",
+      "initial_sha256": "dd418df49eb6d851a8b2f21c4a3c83e3f45cb4167712ff1a5091a522b786499c",
+      "current_sha256": "dd418df49eb6d851a8b2f21c4a3c83e3f45cb4167712ff1a5091a522b786499c",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "scripts/run_intraday_ml_open5m_330_resource_calibration.py",
+      "initial_sha256": "54d0d34694ac1f1c64f7920cd28800966ad54c4df41993d86353c3b37e8cca0c",
+      "current_sha256": "54d0d34694ac1f1c64f7920cd28800966ad54c4df41993d86353c3b37e8cca0c",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "scripts/run_intraday_ml_open5m_330_study.py",
+      "initial_sha256": "7357f438261cb7c89e740f40cb14d2fd7ecffc07dc3d0ad5df4e6e6763a98496",
+      "current_sha256": "7357f438261cb7c89e740f40cb14d2fd7ecffc07dc3d0ad5df4e6e6763a98496",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "scripts/run_intraday_ml_open5m_330_test.py",
+      "initial_sha256": "cfac419c64b643085174785827e754ae94c8366f0ce5510c8e588698bb0d9edc",
+      "current_sha256": "cfac419c64b643085174785827e754ae94c8366f0ce5510c8e588698bb0d9edc",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "scripts/run_open5m_raw_bank.py",
+      "initial_sha256": "c05089a2d53f4a88dbe0aadcabd46a5e9c7c53e59701f4c524b5d2a47d12b89c",
+      "current_sha256": "c05089a2d53f4a88dbe0aadcabd46a5e9c7c53e59701f4c524b5d2a47d12b89c",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "scripts/validate_intraday_ml_open5m_330_study.py",
+      "initial_sha256": "d647b5ad9fb8d962a5ceda4a3dbaa5f11935b6cbddc89f44948d7f6fda3a2a4a",
+      "current_sha256": "d647b5ad9fb8d962a5ceda4a3dbaa5f11935b6cbddc89f44948d7f6fda3a2a4a",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "因子/algobench/configs/intraday_ml_open5m_330_lightgbm_v1.yaml",
+      "initial_sha256": "53aa59bc326db79d13b261b0e10989260917db826c9612746ea0d467280ef7b1",
+      "current_sha256": "53aa59bc326db79d13b261b0e10989260917db826c9612746ea0d467280ef7b1",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_proxy_bank.py",
+      "initial_sha256": "59917b949dc0978539b46a8f8b1cc4e9dc3f23de1321f273a8bb463f2bc926e5",
+      "current_sha256": "59917b949dc0978539b46a8f8b1cc4e9dc3f23de1321f273a8bb463f2bc926e5",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/open5m_330_candidates.py",
+      "initial_sha256": "b41e60b35e2dceee7a8ea0c4dcfd287f632b4321f7527d795b6560040b2abef7",
+      "current_sha256": "b41e60b35e2dceee7a8ea0c4dcfd287f632b4321f7527d795b6560040b2abef7",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/open5m_330_contract.py",
+      "initial_sha256": "8b1b87e4baf9b3b7cd67ece77653984aab02da0e3efeedbfa945d803addafdb3",
+      "current_sha256": "8b1b87e4baf9b3b7cd67ece77653984aab02da0e3efeedbfa945d803addafdb3",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/open5m_330_data.py",
+      "initial_sha256": "ec0d9eac8cdde76063a1403271d9ace8ba62bba4e8254061033cbfd5afb1a931",
+      "current_sha256": "ec0d9eac8cdde76063a1403271d9ace8ba62bba4e8254061033cbfd5afb1a931",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/open5m_330_evaluation.py",
+      "initial_sha256": "79178621fa088463fc2019cde538a4a52ecb8035db53d7ef740c2e916a619af8",
+      "current_sha256": "79178621fa088463fc2019cde538a4a52ecb8035db53d7ef740c2e916a619af8",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/open5m_330_ranking.py",
+      "initial_sha256": "ed296b65407fd7773afae69d965bee43e24bb3a5ecf5421bea9d09b1e7508f68",
+      "current_sha256": "ed296b65407fd7773afae69d965bee43e24bb3a5ecf5421bea9d09b1e7508f68",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/open5m_330_runtime.py",
+      "initial_sha256": "dec2881650a3ef221b755965dd4235cd8f3ec0ecb392e9a7d6f92222dc9891fb",
+      "current_sha256": "dec2881650a3ef221b755965dd4235cd8f3ec0ecb392e9a7d6f92222dc9891fb",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/open5m_330_selection.py",
+      "initial_sha256": "14ed04e56e93a25ebf26b8db8fb7c0c5e5ad91a4b5e5369b4b966741c6e51d1c",
+      "current_sha256": "14ed04e56e93a25ebf26b8db8fb7c0c5e5ad91a4b5e5369b4b966741c6e51d1c",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "因子/algobench/tests/test_formal_raw_bank_diagnostics.py",
+      "initial_sha256": "8ac913044ed1f1ae5d7bb19b1644c9768b099f98d8dccd3313588f4f2d9371b0",
+      "current_sha256": "db7ad29070fc64fafbd053bf33c81182e2e24f265baf46282326f778fc41a7d2",
+      "original_bytes_preserved": false,
+      "task_owned_change": {
+        "expected_sha256": "db7ad29070fc64fafbd053bf33c81182e2e24f265baf46282326f778fc41a7d2",
+        "original_sha256": "8ac913044ed1f1ae5d7bb19b1644c9768b099f98d8dccd3313588f4f2d9371b0",
+        "original_filtered_blob": "5c871f231093a74d28cd6cbb11e8a5c659e5707d",
+        "original_diff_empty": true,
+        "purpose": "对象发布测试同时支持可选释放记录读取；原有逻辑内容与 HEAD 一致"
+      }
+    },
+    {
+      "path": "因子/algobench/tests/test_formal_response_audit.py",
+      "initial_sha256": "07cabec52c0c6898e707ad9a13899f9753d3cd1f6be46f0e7af4e682f4184478",
+      "current_sha256": "07cabec52c0c6898e707ad9a13899f9753d3cd1f6be46f0e7af4e682f4184478",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "因子/algobench/tests/test_intraday_ml_open5m_330_candidates.py",
+      "initial_sha256": "b37e0a15176049b2f470e44d99fec1780dca766f63b7c92705e078866c966bb2",
+      "current_sha256": "b37e0a15176049b2f470e44d99fec1780dca766f63b7c92705e078866c966bb2",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "因子/algobench/tests/test_intraday_ml_open5m_330_contract.py",
+      "initial_sha256": "6cc6fd308e673e3e7c644ad3e509118721eaee5a839374094deec2c4aa4b1e09",
+      "current_sha256": "6cc6fd308e673e3e7c644ad3e509118721eaee5a839374094deec2c4aa4b1e09",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "因子/algobench/tests/test_intraday_ml_open5m_330_evaluation.py",
+      "initial_sha256": "5f6da8cb27d8bf1efa9039a4363343ac736a60fa4bd6d8c9f6eb24ff90b1fe89",
+      "current_sha256": "5f6da8cb27d8bf1efa9039a4363343ac736a60fa4bd6d8c9f6eb24ff90b1fe89",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "因子/algobench/tests/test_intraday_ml_open5m_330_ranking.py",
+      "initial_sha256": "480838bc858d815e904df7bedcbbe739c72546e6329ccc0b1f6024d3df177580",
+      "current_sha256": "480838bc858d815e904df7bedcbbe739c72546e6329ccc0b1f6024d3df177580",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "因子/algobench/tests/test_intraday_ml_open5m_330_runtime.py",
+      "initial_sha256": "308059e1c4bb440de5890a56414e2a6a56abdf45af661c46a07991229a6ffb09",
+      "current_sha256": "308059e1c4bb440de5890a56414e2a6a56abdf45af661c46a07991229a6ffb09",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "因子/algobench/tests/test_intraday_ml_open5m_330_scripts.py",
+      "initial_sha256": "19e05821eeb2b01562d905b450846e385510c409401767d4c1ce2679a7cf3538",
+      "current_sha256": "19e05821eeb2b01562d905b450846e385510c409401767d4c1ce2679a7cf3538",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    },
+    {
+      "path": "因子/algobench/tests/test_intraday_ml_open5m_330_selection.py",
+      "initial_sha256": "9e14da8c47708bcb0d273a7c0f5d98a07361768fa642eb1144124102caf10653",
+      "current_sha256": "9e14da8c47708bcb0d273a7c0f5d98a07361768fa642eb1144124102caf10653",
+      "original_bytes_preserved": true,
+      "task_owned_change": null
+    }
+  ],
+  "initial_untracked_paths": 6963,
+  "missing_initial_untracked_paths": [],
+  "initial_inventory_sha256": "0225801a4f91170de0f0e3598b572d7cc9ddb68da9d028790a7ccaf02cda87ba",
+  "untracked_content_hashes_recorded": false,
+  "staged_paths": []
+}

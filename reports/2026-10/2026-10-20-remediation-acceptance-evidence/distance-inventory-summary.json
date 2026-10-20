@@ -1,0 +1,13 @@
+{
+  "tested_commit": "60760592f3c8d0e73681056c523fe44e459e0187",
+  "rows": 239,
+  "files": 47,
+  "formal_package_rows": 1,
+  "formal_package_files": [
+    "因子/algobench/src/algobench/formal/reference.py"
+  ],
+  "formal_contracts": {
+    "calendar_coverage_or_eligibility": 1
+  },
+  "source_hashes_match_git": true
+}

@@ -1,0 +1,57 @@
+{
+  "python": "3.12.1",
+  "executable": "D:\\miniconda\\python.exe",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "private_dependencies": "C:\\Users\\19927\\Documents\\Codex\\2026-10-19\\zi-xi\\work\\bootstrap-test-env\\Lib\\site-packages",
+  "child_userbase": "C:\\Users\\19927\\Documents\\Codex\\2026-10-20\\sirui-remediation\\dependency-userbase",
+  "thread_environment": {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "NUMBA_NUM_THREADS": "1"
+  },
+  "packages": {
+    "pytest": {
+      "version": "8.4.2",
+      "location": "D:\\miniconda\\Lib\\site-packages"
+    },
+    "numpy": {
+      "version": "2.4.6",
+      "location": "D:\\miniconda\\Lib\\site-packages"
+    },
+    "pandas": {
+      "version": "2.3.3",
+      "location": "D:\\miniconda\\Lib\\site-packages"
+    },
+    "pyarrow": {
+      "version": "24.0.0",
+      "location": "D:\\miniconda\\Lib\\site-packages"
+    },
+    "numba": {
+      "version": "0.68.0",
+      "location": "C:\\Users\\19927\\Documents\\Codex\\2026-10-19\\zi-xi\\work\\bootstrap-test-env\\Lib\\site-packages"
+    },
+    "scipy": {
+      "version": "1.17.1",
+      "location": "D:\\miniconda\\Lib\\site-packages"
+    },
+    "scikit-learn": {
+      "version": "1.9.0",
+      "location": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python312\\site-packages"
+    },
+    "lightgbm": {
+      "version": "4.7.0",
+      "location": "C:\\Users\\19927\\Documents\\Codex\\2026-10-19\\zi-xi\\work\\bootstrap-test-env\\Lib\\site-packages"
+    },
+    "xgboost": null,
+    "torch": {
+      "version": "2.11.0+cu126",
+      "location": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python312\\site-packages"
+    },
+    "psutil": {
+      "version": "5.9.8",
+      "location": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python312\\site-packages"
+    }
+  }
+}

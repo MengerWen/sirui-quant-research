@@ -1,0 +1,7 @@
+{
+  "origin": "snapshot.scheduler",
+  "destination": "sirui_jsonl",
+  "functions": 2,
+  "ast_equal_except_public_name": true,
+  "external_dependencies": []
+}

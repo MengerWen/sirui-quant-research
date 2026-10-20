@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-10-20T02:55:09.723932+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\.sr20-verify\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "因子/algobench/tests",
+    "-q",
+    "--tb=short",
+    "--basetemp=D:\\.sr20\\6943",
+    "--junitxml=C:\\Users\\19927\\Documents\\Codex\\2026-10-20\\sirui-remediation\\full-algobench-final.xml"
+  ],
+  "cwd": "D:\\.sr20-verify",
+  "timeout_seconds": 2400.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 68036,
+  "exit_code": 0,
+  "wall_seconds": 1741.6400000000003
+}

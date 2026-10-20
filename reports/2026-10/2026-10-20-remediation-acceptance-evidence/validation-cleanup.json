@@ -1,0 +1,22 @@
+{
+  "checked_at": "2026-10-20T03:28:50.852645+00:00",
+  "checkout": "D:\\.sr20-verify",
+  "checkout_removed": true,
+  "forced": false,
+  "unique_commits": [],
+  "untracked_files": [],
+  "ignored_disposable_files": 1583,
+  "refreshed_stat_entries": [],
+  "ignored_categories": [
+    "Python/Numba cache",
+    "pytest cache",
+    "test_run_guarded synthetic guard fixture outputs",
+    "test_evalv2_report synthetic factor_b report"
+  ],
+  "test_temp_status": "blocked_by_tool_policy",
+  "test_temp_root": "D:/.sr20",
+  "test_temp_removed": false,
+  "rejection": "recursive Remove-Item rejected: blocked by policy; no further reason supplied",
+  "test_temp_bytes": 715787708,
+  "report_sentence": "本轮临时验证检出 D:/.sr20-verify 已核对无独有提交、无未保存成果后，通过 Git 非强制移除；清理对象只含缓存和已核实的合成测试产物。本轮测试数据 D:/.sr20 约 683 MiB，工具策略拒绝其递归删除，未提供更具体原因，目录仍保留。"
+}

@@ -1,0 +1,107 @@
+[
+  {
+    "suite": "algobench",
+    "tested_sha": "1dc329b35bfc7604cbbbf98b4fbf27f2b0162bde",
+    "exit": 1,
+    "counts": {
+      "failure": 231,
+      "error": 0,
+      "skipped": 50,
+      "tests": 4943,
+      "passed": 4662
+    },
+    "metadata": {
+      "started_at": "2026-10-19T15:56:06.004053+00:00",
+      "command": [
+        "D:\\miniconda\\python.exe",
+        "D:\\.sr-ra-t\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "因子/algobench/tests",
+        "-q",
+        "--tb=short",
+        "--basetemp=D:/.r2/m",
+        "--junitxml=C:\\Users\\19927\\Documents\\Codex\\2026-10-19\\zi-xi\\work\\replay-architecture\\full-algobench.xml"
+      ],
+      "cwd": "D:\\.sr-ra-t",
+      "timeout_seconds": 2400.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 51804,
+      "exit_code": 1,
+      "wall_seconds": 1428.25
+    }
+  },
+  {
+    "suite": "scripts",
+    "tested_sha": "1dc329b35bfc7604cbbbf98b4fbf27f2b0162bde",
+    "exit": 1,
+    "counts": {
+      "failure": 1,
+      "error": 0,
+      "skipped": 20,
+      "tests": 496,
+      "passed": 475
+    },
+    "metadata": {
+      "started_at": "2026-10-19T16:19:54.471066+00:00",
+      "command": [
+        "D:\\miniconda\\python.exe",
+        "D:\\.sr-ra-t\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests",
+        "-q",
+        "--tb=short",
+        "--basetemp=D:/.r2/n",
+        "--junitxml=C:\\Users\\19927\\Documents\\Codex\\2026-10-19\\zi-xi\\work\\replay-architecture\\full-scripts.xml"
+      ],
+      "cwd": "D:\\.sr-ra-t",
+      "timeout_seconds": 2400.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 51380,
+      "exit_code": 1,
+      "wall_seconds": 31.843000000000757
+    }
+  },
+  {
+    "suite": "snapshot",
+    "tested_sha": "1dc329b35bfc7604cbbbf98b4fbf27f2b0162bde",
+    "exit": 1,
+    "counts": {
+      "failure": 1,
+      "error": 0,
+      "skipped": 1,
+      "tests": 203,
+      "passed": 201
+    },
+    "metadata": {
+      "started_at": "2026-10-19T16:20:26.500699+00:00",
+      "command": [
+        "D:\\miniconda\\python.exe",
+        "D:\\.sr-ra-t\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "lv2_snapshot_workspace/tests",
+        "-q",
+        "--tb=short",
+        "--basetemp=D:/.r2/o",
+        "--junitxml=C:\\Users\\19927\\Documents\\Codex\\2026-10-19\\zi-xi\\work\\replay-architecture\\full-snapshot.xml"
+      ],
+      "cwd": "D:\\.sr-ra-t",
+      "timeout_seconds": 2400.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 61052,
+      "exit_code": 1,
+      "wall_seconds": 47.51600000000326
+    }
+  }
+]

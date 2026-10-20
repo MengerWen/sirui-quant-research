@@ -1,0 +1,29 @@
+{
+  "targets": [
+    {
+      "path": "D:/.a9",
+      "files": 40392,
+      "bytes": 336346931
+    },
+    {
+      "path": "D:/.r2",
+      "files": 20591,
+      "bytes": 173278896
+    }
+  ],
+  "origin_thread": "01a1520a-41c0-7202-a2b5-337233a5a3b4",
+  "origin_runners": [
+    "architecture_test_suites.py",
+    "replay-architecture/run_full.py",
+    "replay-architecture/run_bounded_equivalence.py"
+  ],
+  "baseline_evidence_preserved": "C:/Users/19927/Documents/Codex/2026-10-19/zi-xi/outputs/2026-10-20-replay-and-stages-evidence",
+  "active_process_references": [],
+  "status": "blocked_by_tool_policy",
+  "rejection": "recursive Remove-Item rejected: blocked by policy; no further reason supplied",
+  "deleted": false,
+  "retained_targets": [
+    "D:\\.a9",
+    "D:\\.r2"
+  ]
+}

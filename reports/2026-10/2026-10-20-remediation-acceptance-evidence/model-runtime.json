@@ -1,0 +1,29 @@
+{
+  "session_file": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\20\\rollout-2026-10-20T08-55-26-01a156ce-5b8f-7062-92d1-955cf8fa4389.jsonl",
+  "turn_contexts": [
+    {
+      "timestamp": "2026-10-20T00:56:22.914Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "reasoning_effort": null
+    },
+    {
+      "timestamp": "2026-10-20T01:11:19.355Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "reasoning_effort": null
+    },
+    {
+      "timestamp": "2026-10-20T01:37:33.232Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "reasoning_effort": null
+    },
+    {
+      "timestamp": "2026-10-20T03:05:24.214Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "reasoning_effort": null
+    }
+  ]
+}
