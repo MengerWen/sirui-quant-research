@@ -8,6 +8,7 @@ import pytest
 from algobench.cancel_phase_panel import WINDOW
 from algobench.event_windows import canonicalize_event_block, split_event_windows
 from algobench.event_prestate import build_event_prestate
+from algobench.replay_options import ReplayOptions
 from algobench.formal_event_replay import build_formal_event_replay
 from algobench.formal_panel import (FORMAL_L2_COLUMNS_BY_TABLE, prepare_formal_input,
                                    assert_formal_codes, _validate_l2_query_audit)
@@ -65,12 +66,21 @@ def test_adapted_replay_matches_szse_semantics_including_accelerated_paths(mode)
     events = build_event_stream(out.order, out.trade, out.cancel)
     reference = events.drop(columns=SEMANTICS_KEY).assign(code='000001')
     reference.attrs = {}
-    actual = build_formal_event_replay(split_event_windows(canonicalize_event_block(events, window_spec=WINDOW)), mode=mode)
-    expected = build_formal_event_replay(split_event_windows(canonicalize_event_block(reference, window_spec=WINDOW)), mode=mode)
+    actual = build_formal_event_replay(split_event_windows(canonicalize_event_block(events, window_spec=WINDOW)), mode=mode, replay_options=ReplayOptions())
+    expected = build_formal_event_replay(split_event_windows(canonicalize_event_block(reference, window_spec=WINDOW)), mode=mode, replay_options=ReplayOptions())
     for key in ('event_prestate', 'lifecycle'):
         a, b = getattr(actual, key), getattr(expected, key)
         assert is_adapted_frame(a)
         pd.testing.assert_frame_equal(a.drop(columns='code'), b.drop(columns='code'), check_exact=True)
+
+
+@pytest.mark.parametrize('mode', ['legacy', 'fused'])
+def test_adapted_source_cannot_certify_the_default_native_contract(mode):
+    out = sse_to_szse_tables(*source(), window_spec=WINDOW)
+    windows = split_event_windows(canonicalize_event_block(
+        build_event_stream(out.order, out.trade, out.cancel), window_spec=WINDOW))
+    with pytest.raises(ValueError, match='cannot certify a native replay contract'):
+        build_formal_event_replay(windows, mode=mode)
 
 
 def test_native_sse_keeps_resting_semantics_and_adapter_requires_complete_markers():
@@ -281,7 +291,7 @@ def test_adapted_marker_enables_accelerated_prestate_and_native_sse_keeps_fallba
     events = canonicalize_event_block(build_event_stream(out.order,out.trade,out.cancel),window_spec=WINDOW).frame
     windows = split_event_windows(canonicalize_event_block(events,window_spec=WINDOW))
     result = build_event_prestate_accelerated(windows, events, top_n=5, trade_lookback_ms=250,
-        event_prestate_columns=tuple(EVENT_PRESTATE_COLUMNS))
+        event_prestate_columns=tuple(EVENT_PRESTATE_COLUMNS), replay_options=ReplayOptions())
     assert result is not None and is_adapted_frame(result)
     native = canonicalize_event_block(build_event_stream(*source()),window_spec=WINDOW)
     assert build_event_prestate_accelerated(split_event_windows(native),native.frame, top_n=5,
@@ -323,7 +333,7 @@ def test_adapted_sse_reaches_full_raw_bank_with_exchange_scoped_synthetic_parame
     engine = FormalFactorEngine(catalog=PreregisterCatalog.from_document(doc, count_proxy_registry=registry),
         scorer_registry=build_formal_scorer_registry(), config=EngineConfig(phase='score', window_spec=window,
         pair_scoring_mode='stream', event_replay_mode='fused', response_execution_mode='optimized',
-        pair_candidate_window_seconds=3.11, response_lookback_seconds=3.11))
+        pair_candidate_window_seconds=3.11, response_lookback_seconds=3.11, replay_options=ReplayOptions()))
     events = _synthetic_events().assign(code='600000')
     events[SEMANTICS_KEY] = SSE_ADAPTED
     events.attrs[SEMANTICS_KEY] = SSE_ADAPTED
