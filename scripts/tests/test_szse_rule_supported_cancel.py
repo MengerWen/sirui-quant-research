@@ -21,6 +21,7 @@ def test_public_default_replays_rule_supported_investor_cancel(numeric_kernel, a
     windows = split_event_windows(canonicalize_event_block(normalized(rc_case())))
     result = build_event_prestate(windows, accelerated=accelerated)
     assert result.attrs['replay_options']['version'] == 'szse-matching-episodes-v4'
+    assert result.attrs['szse_cancel_classification_diagnostics']['rule_supported_investor_cancels'] == 1
     cancel = result.loc[result.seq.eq(5) & result.event_leg.eq('cancel')]
     assert len(cancel) == 1
 

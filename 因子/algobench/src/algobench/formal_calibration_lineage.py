@@ -40,6 +40,8 @@ def observed_replay_lineage(frame, *, source_scenario=None):
                 scientific_code_sha256=scientific_code_identity()["content_sha256"])
     if source_scenario is not None:
         result.update(source_scenario=source_scenario, source_label_status='undetermined')
+    if 'szse_cancel_classification_diagnostics' in attrs:
+        result['cancel_classification_diagnostics'] = dict(attrs['szse_cancel_classification_diagnostics'])
     return result
 
 
@@ -71,6 +73,10 @@ def reduce_worker_replay_lineages(rows, *, feature_scope_identity, active_groups
         trade_price_source="execution-v1", evidence_window="[09:30:00,09:35:00)")
     if active_groups is not None:
         result["active_groups"] = list(active_groups)
+    classifications = [row.get('cancel_classification_diagnostics', {}) for row in ordered if row.get('status') != 'no_evidence']
+    if classifications and all(row.get('cancel_classification') == DEFAULT_REPLAY_OPTIONS.cancel_classification for row in classifications):
+        result['cancel_classification_contract'] = DEFAULT_REPLAY_OPTIONS.cancel_classification
+        result['rule_supported_investor_cancels'] = sum(int(row['rule_supported_investor_cancels']) for row in classifications)
     return result
 
 

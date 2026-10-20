@@ -201,4 +201,9 @@ def attach_replay_metadata(frame, options, *, accelerated, plan=None):
             frame.attrs['trade_price_source'] = 'execution-v1'
         if plan is not None:
             frame.attrs["szse_closure_diagnostics"] = dict(plan.closure_diagnostics)
+            if options.cancel_classification is not None:
+                frame.attrs['szse_cancel_classification_diagnostics'] = {
+                    key: plan.diagnostics[key] for key in
+                    ('contract', 'cancel_classification', 'rule_supported_investor_cancels')
+                    if key in plan.diagnostics}
     return frame
