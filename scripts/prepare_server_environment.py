@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LOCK = ROOT / "requirements/server-py314.lock"
 BUDGET = 8 * 1024**3
 INDEX = "https://pypi.tuna.tsinghua.edu.cn/simple"
-SMALL_WHEEL_REPAIRS = frozenset({"packaging", "tabulate", "fastjsonschema"})
+SMALL_WHEEL_REPAIRS = frozenset({"packaging", "tabulate", "fastjsonschema", "platformdirs", "tornado", "traitlets"})
 
 
 def default_root(home=None):
@@ -256,8 +256,10 @@ def repairable_source_failures(root):
         return False
     value = json.loads(receipts[-1].read_text())
     failures = value.get("failures", [])
+    locked = {line.split("==", 1)[0] for line in LOCK.read_text().splitlines() if line and not line.startswith("#")}
     return (value.get("lock_sha256") == hashlib.sha256(LOCK.read_bytes()).hexdigest() and bool(failures)
             and all(row.get("kind") == "source_hash_mismatch" and row.get("package") in SMALL_WHEEL_REPAIRS
+                    and row.get("package") in locked
                     for row in failures))
 
 

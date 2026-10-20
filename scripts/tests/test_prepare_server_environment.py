@@ -43,12 +43,15 @@ def test_environment_acceptance_binds_lock_and_evidence(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize(("package", "kind", "expected"), [
     ("fastjsonschema", "source_hash_mismatch", True),
+    ("platformdirs", "source_hash_mismatch", True),
+    ("tornado", "source_hash_mismatch", True),
+    ("traitlets", "source_hash_mismatch", True),
     ("torch", "source_hash_mismatch", False),
     ("fastjsonschema", "read_or_cache_error", False),
 ])
 def test_source_recovery_requires_bounded_confirmed_package_corruption(tmp_path, monkeypatch, package, kind, expected):
     lock = tmp_path / "lock"
-    lock.write_text("fastjsonschema==2.22.1\n")
+    lock.write_text("fastjsonschema==2.22.1\nplatformdirs==4.11.2\ntornado==6.5.8\ntraitlets==5.16.1\n")
     monkeypatch.setattr(environment, "LOCK", lock)
     receipt = {"lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest(),
                "failures": [{"package": package, "kind": kind}]}
