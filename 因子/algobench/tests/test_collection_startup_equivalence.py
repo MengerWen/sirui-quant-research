@@ -39,11 +39,17 @@ def test_prepared_replay_accepts_strides_and_readonly_without_recompilation():
         arrays[11][:] = 1
         arrays[13][:] = 1
         arrays[14][:] = 100
+        episode_arrays = [
+            np.zeros(4, dtype=bool)[::2],
+            np.full(4, -1, dtype=np.int64)[::2],
+            np.zeros(4, dtype=np.int64)[::2],
+        ]
         if readonly:
-            for a in arrays:
+            for a in [*arrays, *episode_arrays]:
                 a.flags.writeable = False
-        actual = _compiled_replay(*arrays, 0, 1000000, 1, False, False)
-        expected = _compiled_replay.py_func(*arrays, 0, 1000000, 1, False, False)
+        args = (*arrays, 0, 1000000, 1, 0, False, *episode_arrays, False)
+        actual = _compiled_replay(*args)
+        expected = _compiled_replay.py_func(*args)
         for a, b in zip(actual, expected):
             np.testing.assert_array_equal(a, b)
         assert tuple(_compiled_replay.signatures) == signatures
