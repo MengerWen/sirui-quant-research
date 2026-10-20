@@ -71,7 +71,9 @@
 [计算效率规约](agents/compute-efficiency.md)。科学身份和执行身份分别按各自合同验收，
 目录调整不绕过 continuation 检查，也不授权重算。
 
-快照的源码身份覆盖 snapshot 及其原生回放实现；研究运行仍按自己的完整科学源码合同计算身份。
+快照的源码身份覆盖 snapshot 及其原生回放实现，文件来源是实际导入模块的 `__file__`
+所在包。`SIRUI_REPO_ROOT` 可指定既有数据和配置根目录，不参与选择另一份快照源码计算身份。
+研究运行仍按自己的完整科学源码合同计算身份。
 旧模块转发层不代替实现文件参与身份计算。模块关系和阶段职责的决策见
 [回放核心与执行阶段](../decisions/2026-10-19-replay-core-and-execution-stages.md)。
 
@@ -91,4 +93,8 @@
 `scripts/tests/test_replay_package_compatibility.py` 另在禁止导入 algobench 的独立解释器中验证快照，
 核对历史 pickle 对象及真实回放源文件的身份覆盖。
 `scripts/tests/test_formal_execution_stages.py` 和面板 runner 测试覆盖禁用循环 GC 时的执行状态释放、
-连续调用隔离和观察器异常；面板既有测试继续覆盖恢复、发布顺序和失败时不提交完整运行。
+连续调用隔离、正常完成、静态跳过、空输入和观察器异常；返回结果须在执行状态释放后仍可使用。
+面板既有测试继续覆盖恢复、发布顺序和失败时不提交完整运行。
+
+`scripts/audit_sse_distance_contracts.py` 递归扫描 `formal/` 的实际实现，同时保留既有顶层模块范围；
+迁入子包不应使距离和时序合同退出审计清单。
