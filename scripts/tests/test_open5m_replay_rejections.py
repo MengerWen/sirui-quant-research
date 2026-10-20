@@ -57,6 +57,8 @@ def test_rule_contradiction_has_independent_prefix_depth_evidence():
     result = diagnose_source('2026-06-30', '000001', source, ChannelClosureEvidence.from_tables(*source))
     assert result['classification_labels'] == {'R_c': 1}
     evidence, = result['classification_evidence']
+    assert evidence['opposite_live_nonlimit_orders'] == 0
+    assert evidence['native_limit_opposite_depth_equal']
     assert all(evidence[name] for name in ('independent_full_depth_equal', 'native_reference_prefix_invariants_passed',
         'independent_prefix_ledger_known_nonnegative', 'single_execution_level', 'opposite_multiple_levels',
         'first_level_fully_executed', 'cancel_native_adjacent', 'cancel_same_timestamp', 'cancel_full_remainder'))

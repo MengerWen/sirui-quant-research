@@ -58,13 +58,19 @@ def classification_evidence(source, plan, events):
             prefix = tuple(frame.loc[frame.seq.lt(event.seq)] for frame in source)
             ledger, live = raw_ledger(prefix)
             expected = {'B': defaultdict(int), 'S': defaultdict(int)}
+            native_limits = {'B': defaultdict(int), 'S': defaultdict(int)}
+            nonlimit_live = Counter()
             for other, qty in live.items():
                 if qty <= 0:
                     continue
+                order = plan.orders[int(other)]
+                if order.ord_type == 'L':
+                    native_limits[order.side][int(round(float(order.price)*10000))] += int(qty)
+                else:
+                    nonlimit_live[order.side] += 1
                 row = plan.classifications[int(other)]
                 if row.automatic or not row.has_visible_add:
                     continue
-                order = plan.orders[int(other)]
                 price = (plan.market_prices.get(int(other), 0) if order.ord_type == 'M'
                     else int(row.resting_price_tick))
                 expected[order.side][price] += int(qty)
@@ -80,6 +86,8 @@ def classification_evidence(source, plan, events):
             result.append({'label': 'R_c', 'native_reference_prefix_invariants_passed': not book.counts,
                 'independent_prefix_ledger_known_nonnegative': not ledger['unknown_references'] and not ledger['negative_remaining_orders'],
                 'independent_full_depth_equal': bool(equal), 'market_source_type': meta.ord_type == 'M',
+                'opposite_live_nonlimit_orders': nonlimit_live[opposite],
+                'native_limit_opposite_depth_equal': dict(native_limits[opposite]) == dict(zip(prices, quantities)),
                 'single_execution_level': int(meta.initial_levels) == 1,
                 'opposite_multiple_levels': len(prices) > 1,
                 'first_level_fully_executed': bool(quantities and int(meta.initial_quantity) == quantities[0]),
