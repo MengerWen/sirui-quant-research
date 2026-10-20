@@ -413,12 +413,16 @@ def main():
     wall = time.perf_counter()-compute
     cpu = sum(record['cpu_seconds'] for record in records)
     estimate, conservative, strata = estimate_full(records, set(available), read_seconds+warmup_seconds, 16)
+    projection_qualified = not args.codes and len(records) >= 30
+    if not projection_qualified:
+        estimate = conservative = None
     passed = all(record['status']=='passed' for record in records)
     result = dict(schema='sse-visible-v3-acceptance-v1', date=DAY, scope=args.scope,
         status='passed' if passed else 'needs_repair', identity=identity, sources=identity['sources'],
         workers=args.workers, available_stocks=len(available), tested_stocks=len(records),
         read_seconds=read_seconds, compute_seconds=wall, cpu_seconds=cpu,
         warmup_seconds=warmup_seconds, warmup_cpu_seconds=warmup['cpu_seconds'], estimated_full_workers=16,
+        projection_qualified=projection_qualified,
         average_cores=cpu/wall, throughput=len(records)/wall, estimated_full_seconds=estimate,
         conservative_full_seconds=conservative, timing_strata=strata,
         new_queries=0, persisted_order_rows=0, records=sorted(records,key=lambda row:row['code']))
