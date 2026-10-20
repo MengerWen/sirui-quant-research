@@ -20,7 +20,8 @@ PACKAGES = (
 
 
 def cache_runtime(source: Path, destination: Path, lock: Path, *, budget_bytes=2 * 1024**3,
-                  packages=None, read_bytes=None, resume=False, prefix_assets=False, workers=4):
+                  packages=None, read_bytes=None, resume=False, prefix_assets=False, workers=4,
+                  failure_receipt=None):
     source, destination = source.resolve(), destination.resolve()
     if destination == source or source in destination.parents or "hdd-store" in destination.parts:
         raise ValueError("runtime cache requires a separate local task directory")
@@ -45,6 +46,7 @@ def cache_runtime(source: Path, destination: Path, lock: Path, *, budget_bytes=2
             name, version = line.split("==")
             versions[name.lower()] = version
     files = {}
+    owners = {}
     records = {}
     for package in packages:
         version = versions[package.lower()]
@@ -78,6 +80,7 @@ def cache_runtime(source: Path, destination: Path, lock: Path, *, budget_bytes=2
             if name in files and files[name] != row:
                 raise ValueError("installed package file identities conflict")
             files[name] = row
+            owners[name] = package
     total = sum(size for _, size in files.values())
     if total > budget_bytes:
         raise ValueError("runtime cache exceeds its byte budget")
@@ -105,9 +108,24 @@ def cache_runtime(source: Path, destination: Path, lock: Path, *, budget_bytes=2
             raise ValueError(f"cached package file hash differs: {name}")
         temporary.replace(target)
 
+    def copy_checked(row):
+        try:
+            copy_file(row)
+        except Exception as error:
+            if failure_receipt is None:
+                raise
+            return {"package": owners[row[0]], "path": row[0], "error_type": type(error).__name__,
+                    "kind": "source_hash_mismatch" if str(error).startswith("installed package file hash differs:") else "read_or_cache_error",
+                    "error": str(error)}
+
     with ThreadPoolExecutor(max_workers=workers) as executor:
-        for _ in executor.map(copy_file, files.items()):
-            pass
+        failures = [value for value in executor.map(copy_checked, files.items()) if value is not None]
+    if failure_receipt is not None:
+        Path(failure_receipt).write_text(json.dumps({"source": str(source), "destination": str(destination),
+            "lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest(), "failures": failures,
+            "files_checked": len(files), "expected_bytes": total}, indent=2), encoding="utf-8")
+    if failures:
+        raise ValueError(f"runtime source verification failed for {len(failures)} files; see {failure_receipt}")
     result = {"source": str(source), "destination": str(destination), "packages": records,
               "files": len(files), "bytes": total, "budget_bytes": budget_bytes,
               "lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest(), "content_verified": True}

@@ -110,3 +110,18 @@ def test_prefix_asset_rejects_nested_escape(tmp_path):
     with pytest.raises(ValueError, match="escapes"):
         module().cache_runtime(*fixture(tmp_path, extra="../../../share/../../escape,sha256=x,1\n"),
                                prefix_assets=True)
+
+
+def test_full_source_audit_records_corruption_without_accepting_bad_files(tmp_path):
+    import json
+    source, cache, lock = fixture(tmp_path, corrupt=True)
+    receipt = tmp_path / "failures.json"
+    with pytest.raises(ValueError, match="source verification failed"):
+        module().cache_runtime(source, cache, lock, failure_receipt=receipt)
+    value = json.loads(receipt.read_text())
+    assert value["files_checked"] == 2
+    assert [(x["package"], x["path"], x["kind"]) for x in value["failures"]] == [
+        ("example", "example.py", "source_hash_mismatch")]
+    assert not (cache / "example.py").exists()
+    assert (cache / "example-1.0.dist-info/RECORD").is_file()
+    assert not (cache.parent / "runtime_cache.json").exists()

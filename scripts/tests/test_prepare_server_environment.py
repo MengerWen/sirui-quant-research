@@ -30,7 +30,8 @@ def test_environment_acceptance_binds_lock_and_evidence(tmp_path, monkeypatch):
     python.write_bytes(b"interpreter")
     values = {"complete": True, "lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest(),
               "venv": str(tmp_path / "venv")}
-    for name, key in (("runtime_cache.json", "runtime_cache_sha256"), ("environment-audit.json", "audit_sha256")):
+    for name, key in (("runtime_cache.json", "runtime_cache_sha256"), ("environment-audit.json", "audit_sha256"),
+                      ("console-scripts.json", "console_scripts_sha256")):
         (tmp_path / name).write_bytes(b"{}")
         values[key] = hashlib.sha256(b"{}").hexdigest()
     (tmp_path / "COMPLETE.json").write_text(json.dumps(values))

@@ -59,12 +59,15 @@ def source_reader(root):
     hot = Path("/tmp") / ("wangly-szse-model328-preparation-20261012T0328Z" if home.name == "wangly"
                          else "wenjie-sse-sequence-audit-deps") / "site-packages"
     wheels = {}
+    mirror_bytes = 0
 
     def wheel_files(package, version):
+        nonlocal mirror_bytes
+        package = next((name for name in versions if name.lower().replace("-", "_") == package.lower().replace("-", "_")), package)
         key = (package, version)
         if key not in wheels:
-            if package not in {"packaging", "tabulate"}:
-                raise ValueError(f"持久环境缺少锁定包：{package}=={version}")
+            if package not in {"packaging", "tabulate", "fastjsonschema"} or versions.get(package) != version:
+                raise ValueError(f"镜像修复包不在当前锁文件内：{package}=={version}")
             folder = root / "bootstrap-wheels" / package
             folder.mkdir(parents=True, exist_ok=True)
             subprocess.run([str(root / "venv/bin/python"), "-m", "pip", "download",
@@ -74,6 +77,9 @@ def source_reader(root):
             paths = list(folder.glob("*.whl"))
             if len(paths) != 1 or paths[0].stat().st_size > 1024**2:
                 raise ValueError("引导包必须是唯一且不超过 1 MiB 的 wheel")
+            mirror_bytes += paths[0].stat().st_size
+            if mirror_bytes > 16 * 1024**2:
+                raise ValueError("镜像修复包累计超过 16 MiB 预算")
             with zipfile.ZipFile(paths[0]) as archive:
                 entries = archive.namelist()
                 if any(PurePosixPath(n).is_absolute() or ".." in PurePosixPath(n).parts for n in entries):
@@ -91,7 +97,27 @@ def source_reader(root):
             raw = local.read_bytes()
             for name, _, _ in csv.reader(io.StringIO(raw.decode())):
                 if ".." not in PurePosixPath(name).parts:
-                    overrides[name] = hot / name
+                    overrides[name] = (hot / name, hot)
+    failures = sorted(root.glob("source-failures-*.json"), key=lambda p: p.stat().st_mtime_ns)
+    if failures:
+        previous = json.loads(failures[-1].read_text())
+        if previous.get("lock_sha256") != hashlib.sha256(LOCK.read_bytes()).hexdigest():
+            raise ValueError("环境源损坏回执的锁文件身份不符")
+        for row in previous.get("failures", []):
+            if row.get("kind") != "source_hash_mismatch":
+                raise ValueError("环境来源存在读取或缓存错误，先检查损坏回执")
+        for package in sorted({row["package"] for row in previous.get("failures", [])}):
+            wheel_files(package, versions[package])
+            folder = root / "bootstrap-wheels" / package
+            wheel = next(folder.glob("*.whl"))
+            subprocess.run([str(root / "venv/bin/python"), "-m", "pip", "install", "--no-deps", "--no-index",
+                            "--no-cache-dir", "--force-reinstall", str(wheel)], check=True,
+                           stdout=sys.stderr, timeout=120)
+            installed = root / "venv/lib/python3.14/site-packages"
+            record = f"{package.lower().replace('-', '_')}-{versions[package]}.dist-info/RECORD"
+            for name, _, _ in csv.reader(io.StringIO((installed / record).read_text())):
+                if ".." not in PurePosixPath(name).parts:
+                    overrides[name] = (installed / name, installed)
 
     def read(name):
         relative = PurePosixPath(name)
@@ -99,8 +125,8 @@ def source_reader(root):
         if relative.is_absolute() or (".." in relative.parts and not shared) or "\\" in name:
             raise ValueError("环境对象路径越出 site-packages")
         if name in overrides:
-            path = overrides[name]
-            if path.is_symlink() or hot.resolve() not in path.resolve().parents:
+            path, origin = overrides[name]
+            if path.is_symlink() or origin.resolve() not in path.resolve().parents:
                 raise ValueError("本地包来源不能经过越界链接")
             return path.read_bytes()
         for files in wheels.values():
@@ -155,12 +181,36 @@ def build(root):
                             "--no-deps", f"pip=={pip_version}"], check=True, stdout=sys.stderr, timeout=120)
         cached = cache_runtime(Path.home() / "hdd-store/.venvs/sirui/lib/python3.14/site-packages",
                                destination, LOCK, packages=packages, budget_bytes=BUDGET,
-                               read_bytes=read, resume=True, prefix_assets=True, workers=16)
+                               read_bytes=read, resume=True, prefix_assets=True, workers=16,
+                               failure_receipt=root / f"source-failures-{time.time_ns()}.json")
         (root / "runtime_cache.json").write_text(json.dumps(cached, indent=2))
         (environment / "pip.conf").write_text(f"[global]\nindex-url = {INDEX}\n")
         for project in ("lv2_snapshot_workspace", "因子/lowlat", "因子/clusterlob", "因子/factor_lab", "因子/algobench"):
             subprocess.run([python, "-m", "pip", "install", "--no-deps", "--no-build-isolation", "--no-index",
                             "--no-cache-dir", "--editable", str(ROOT / project)], check=True, stdout=sys.stderr, timeout=120)
+        console_code = r'''
+import importlib.metadata as metadata, json, pathlib, re, sys
+scripts = pathlib.Path(sys.prefix) / 'bin'
+manifest = {}
+for distribution in metadata.distributions():
+    for entry in distribution.entry_points:
+        if entry.group != 'console_scripts':
+            continue
+        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*', entry.name) or entry.name in {'python', 'python3', 'python3.14'}:
+            raise ValueError('invalid console entry name')
+        if not entry.attr or not all(part.isidentifier() for part in entry.attr.split('.')):
+            raise ValueError('invalid console callable')
+        body = '#!' + sys.executable + '\nimport sys\nfrom importlib import import_module\nentry = import_module(' + repr(entry.module) + ')\n'
+        for part in entry.attr.split('.'):
+            body += 'entry = getattr(entry, ' + repr(part) + ')\n'
+        body += 'sys.exit(entry())\n'
+        target = scripts / entry.name
+        target.write_text(body)
+        target.chmod(0o755)
+        manifest[entry.name] = {'distribution': distribution.metadata['Name'], 'version': distribution.version, 'value': entry.value}
+pathlib.Path(sys.argv[1]).write_text(json.dumps(manifest, indent=2))
+'''
+        subprocess.run([python, "-c", console_code, str(root / "console-scripts.json")], check=True, timeout=30)
         subprocess.run([python, "-m", "pip", "check"], check=True, stdout=sys.stderr, timeout=60)
         audit = root / "environment-audit.json"
         subprocess.run([python, str(ROOT / "scripts/audit_server_environment.py"), "--repo-root", str(ROOT),
@@ -170,6 +220,7 @@ def build(root):
                    "source": str(Path.home() / "hdd-store/.venvs/sirui"), "source_preserved": True,
                    "package_count": len(packages), "bytes": cached["bytes"], "budget_bytes": BUDGET,
                    "runtime_cache_sha256": hashlib.sha256((root / "runtime_cache.json").read_bytes()).hexdigest(),
+                   "console_scripts_sha256": hashlib.sha256((root / "console-scripts.json").read_bytes()).hexdigest(),
                    "audit_sha256": hashlib.sha256(audit.read_bytes()).hexdigest(),
                    "seconds": time.monotonic() - started}
         temporary = root / "COMPLETE.json.tmp"
@@ -184,8 +235,9 @@ def accepted(root):
     value = json.loads(path.read_text())
     return (value.get("complete") is True and value.get("lock_sha256") == hashlib.sha256(LOCK.read_bytes()).hexdigest()
             and value.get("venv") == str(root / "venv") and (root / "venv/bin/python").is_file()
-            and all(hashlib.sha256((root / name).read_bytes()).hexdigest() == value.get(key)
-                    for name, key in (("runtime_cache.json", "runtime_cache_sha256"), ("environment-audit.json", "audit_sha256"))))
+            and all((root / name).is_file() and hashlib.sha256((root / name).read_bytes()).hexdigest() == value.get(key)
+                    for name, key in (("runtime_cache.json", "runtime_cache_sha256"), ("environment-audit.json", "audit_sha256"),
+                                      ("console-scripts.json", "console_scripts_sha256"))))
 
 
 def guard_arguments(root):
