@@ -132,7 +132,7 @@ def test_outer_timer_records_failed_child_as_failed_business(tmp_path):
     command=[sys.executable,str(ROOT/'scripts/run_cancel_phase_prescreen.py'),'--expected-revision','0'*40,
         '--output',str(tmp_path/'output'),'--scratch',str(tmp_path/'scratch'),
         '--progress-hot-path',str(tmp_path/'progress.json'),'--input-audit',str(tmp_path/'audit.json')]
-    result=subprocess.run(command,capture_output=True,text=True)
+    result=subprocess.run(command,capture_output=True)
     assert result.returncode!=0
     timing=json.loads((tmp_path/'timing.json').read_text(encoding='utf-8'))
     status=json.loads((tmp_path/'PRESCREEN_RESULT.json').read_text(encoding='utf-8'))
