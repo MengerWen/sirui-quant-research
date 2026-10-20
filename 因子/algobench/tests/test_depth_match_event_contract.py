@@ -58,16 +58,20 @@ def test_partial_cancels_and_passive_role():
 
 def test_strict_lag_boundary_and_unknown_type():
     rows = book() + [event(4, '09:29:59', 'cancel', order_id=2, qty=100),
-                     event(5, '09:30:00', order_id=5, side='B', ord_type='?', price_tick=101)]
+                     event(5, '09:30:00', order_id=5, side='B', ord_type='L', price_tick=101)]
     r = project_depth_match_events(pd.DataFrame(rows)).iloc[0]
     assert r.lag_D1 == 200
     assert r.D1 == 100
-    assert r.A == -1
-    assert r.R2 == -1
+    assert r.A == 1
+    assert r.R2 == 0
+    rows[-1]['ord_type'] = '?'
+    with pytest.raises(ValueError, match='unknown source order type'):
+        project_depth_match_events(pd.DataFrame(rows))
 
 
 def test_market_type_does_not_invent_second_level_reach():
-    rows = book() + [event(4, '09:30:00', order_id=4, side='B', ord_type='M')]
+    rows = book() + [event(4, '09:30:00', order_id=4, side='B', ord_type='M'),
+                     event(5, '09:30:00', 'trade', bid_id=4, ask_id=2, price_tick=101)]
     r = project_depth_match_events(pd.DataFrame(rows)).iloc[0]
     assert (r.A, r.R2, r.B1) == (1, -1, -1)
 
@@ -91,7 +95,7 @@ def test_order_keys_duplicates_and_conservation():
     bad = dict(rows[-1], qty=200)
     with pytest.raises(ValueError, match='conflict'):
         project_depth_match_events(pd.DataFrame(rows + [bad]))
-    with pytest.raises(ValueError, match='conservation'):
+    with pytest.raises(ValueError, match='qty exceeds remaining'):
         project_depth_match_events(pd.DataFrame(rows + [event(5, '09:30:01', 'cancel', order_id=4, qty=101)]))
 
 
@@ -130,10 +134,13 @@ def test_factor_cutoff_invariance_includes_denominator_and_unknown_counts():
     from algobench.depth_match_factors import aggregate_depth_match
     rows=book()+[event(4,'09:34:59.950',order_id=4,side='B',ord_type='L',price_tick=101,qty=300),
                  event(5,'09:34:59.960','trade',bid_id=4,ask_id=2,price_tick=101,qty=200)]
+    with pytest.raises(ValueError, match='closure of every terminal matching block'):
+        project_depth_match_events(pd.DataFrame(rows))
+    rows.append(event(6,'09:34:59.970','cancel',order_id=4,qty=100))
     before=aggregate_depth_match(project_depth_match_events(pd.DataFrame(rows)))
     after=aggregate_depth_match(project_depth_match_events(pd.DataFrame(rows+[
-        event(6,'09:35:00','cancel',order_id=4,qty=100),
-        event(7,'09:35:00.100',order_id=7,side='S',ord_type='L',price_tick=101,qty=100)])))
+        event(7,'09:35:00','cancel',order_id=4,qty=100),
+        event(8,'09:35:00.100',order_id=8,side='S',ord_type='L',price_tick=101,qty=100)])))
     for left,right in zip(before,after):
         pd.testing.assert_series_equal(pd.Series(left),pd.Series(right))
 

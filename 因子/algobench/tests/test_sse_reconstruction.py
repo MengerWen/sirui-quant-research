@@ -165,6 +165,7 @@ def residual_beyond_executions():
         event(3,"order","09:29:58",order_id=3,side="S",ord_type="L",qty=2000,price_tick=100200),
         event(5,"trade",bid_id=10,ask_id=2,side="B",qty=600,price_tick=100000),
         event(6,"order",order_id=10,side="B",ord_type="L",qty=400,price_tick=100100),
+        event(7,"cancel","09:30:00.100",order_id=10,side="B",qty=400),
     ])
 
 
