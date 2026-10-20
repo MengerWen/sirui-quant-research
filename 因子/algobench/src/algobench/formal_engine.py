@@ -3269,6 +3269,9 @@ class _SharedArtifactBuild:
             if self.prepared_pair_lifecycle is not None:
                 graph.get(Artifact.PRESTATE)
                 value = self.prepared_pair_lifecycle
+                if self.pair_direct_preparation:
+                    _, self.direct_pair_inputs = _prepare_direct_pair_inputs(
+                        self.windows, self.prepared_event_prestate)
             elif self.pair_direct_preparation:
                 started = time.perf_counter()
                 value, self.direct_pair_inputs = _prepare_direct_pair_inputs(

@@ -1,0 +1,41 @@
+from pathlib import Path
+import json
+import sys
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from test_szse_visible_tables import frames
+from snapshot.scheduler import CodeDayInput
+import benchmark_open5m_kernel_shards as benchmark
+
+
+def test_corrected_prestate_shards_preserve_every_sufficient_statistic(tmp_path):
+    source = frames([(1, 1, 'B', 100, 9.9, 'L', '09:24:00'),
+        (2, 2, 'S', 100, 10.1, 'L', '09:24:00'),
+        (3, 10, 'B', 200, 9.9, 'L', '09:30:00'),
+        (5, 20, 'B', 200, 9.91, 'L', '09:30:00.500'),
+        (7, 30, 'B', 200, 9.92, 'L', '09:30:01')], cancels=[
+        (4, 10, 'B', 200, '09:30:00.400'), (6, 20, 'B', 200, '09:30:00.600'),
+        (8, 30, 'B', 200, '09:30:01.100')])
+    config = benchmark.kernel.load_full_period_calibration_config(benchmark.kernel.REPO_ROOT/
+        '因子/algobench/configs/formal_kernel_calibration_open5m_corrected_344_v1.yaml')
+    item = CodeDayInput('2026-06-30', '000001', *source)
+    context = benchmark.prepare_context(item, config)
+    consumer = benchmark.kernel.CalibrationStockDayConsumer(str(benchmark.kernel.REPO_ROOT/
+        '因子/algobench/configs/formal_kernel_calibration_open5m_corrected_344_v1.yaml'),
+        str(tmp_path/'output'), str(tmp_path/'scratch'), 'reference', 'a'*40,
+        candidate_retention_policy='none')
+    consumer(item)
+    marker = json.loads(benchmark.kernel.completion_marker_path(tmp_path/'output', item.date, item.code).read_text())
+    old = benchmark.kernel._PARALLEL_CALIBRATION_CONTEXT
+    benchmark.kernel._PARALLEL_CALIBRATION_CONTEXT = context
+    try:
+        whole, _ = benchmark.kernel._run_parallel_calibration_shard(0, 1)
+        shards = [benchmark.kernel._run_parallel_calibration_shard(i, 4)[0] for i in range(4)]
+        expected = benchmark.merge_states([whole], context)
+        assert expected['candidate_edge_count'] > 0
+        np.testing.assert_equal(expected, marker['summary_row'])
+        np.testing.assert_equal(benchmark.merge_states(shards, context), expected)
+    finally:
+        benchmark.kernel._PARALLEL_CALIBRATION_CONTEXT = old

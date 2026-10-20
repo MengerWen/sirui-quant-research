@@ -1,0 +1,128 @@
+"""在同一份服务器内存输入上比较4/8/16进程精确六核充分统计。"""
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import asdict
+import hashlib
+import json
+import multiprocessing
+from pathlib import Path
+import subprocess
+
+import _bootstrap  # noqa: F401
+import numpy as np
+import pyarrow as pa
+
+import run_open5m_kernel_calibration_szse_history as kernel
+from algobench.formal_artifact_graph import Artifact
+from algobench.formal_calibration_lineage import scientific_code_identity, observed_replay_lineage
+from algobench.formal_engine import build_shared_artifacts
+from algobench.formal_factor_resources import observe_scope_resources
+from snapshot.replay.inputs import iter_channel_closed_inputs, replay_plan_for_input
+from snapshot.scheduler import CodeDayInput
+from run_guarded import _read_cgroup_resource_snapshot, _resource_usage_delta
+from sirui_trading_window import active_monotonic
+
+
+def prepare_context(item, config):
+    events = kernel.build_calibration_event_block(item.order, item.trade, item.cancel,
+        date=item.date, code=item.code, include_preopen_context=True)
+    window = kernel._load_open5m_window_cached()
+    prepared = build_shared_artifacts(events, required_artifacts={Artifact.LIFECYCLE},
+        replay_plan=replay_plan_for_input(events, item), window_spec=window,
+        event_prestate_projected_columns=kernel.PAIR_CANDIDATE_PRESTATE_COLUMNS,
+        event_prestate_emitted_legs=kernel.PAIR_CANDIDATE_PRESTATE_LEGS,
+        build_pair_stock_context_on_return=False, pair_lifecycle_projection=True, pair_direct_preparation=True)
+    return kernel._ParallelCalibrationContext(events=events, event_prestate=prepared.event_prestate,
+        lifecycle=prepared.lifecycle, config=config, window=window, date=item.date, code=item.code)
+
+
+def _shard(index):
+    return kernel._run_parallel_calibration_shard(index, 16)
+
+
+def merge_states(states, context):
+    sink = kernel._StreamingCalibrationSummarySink('.', run_id='pure_compute_benchmark',
+        date=context.date, code=context.code, config=context.config)
+    sink.begin(schema=pa.schema([]), metadata={'date': context.date, 'code': context.code})
+    for state in states:
+        sink.merge_state(state)
+    return dict(sink.finish(stats=None).summary)
+
+
+def run(args):
+    revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+    if revision != args.expected_revision:
+        raise ValueError('测速代码版本不符')
+    resources = observe_scope_resources()
+    scope = Path(resources['scope'])
+    config = kernel.load_full_period_calibration_config(args.config)
+    marker_bytes = args.reference_marker.read_bytes()
+    marker = json.loads(marker_bytes)
+    if (marker['date'], marker['code']) != (args.date, args.code):
+        raise ValueError('测速股票日与签收不符')
+    args.output_root.mkdir(parents=True, exist_ok=False)
+    before_read = _read_cgroup_resource_snapshot(scope, clock=active_monotonic)
+    queries = []
+    query = kernel.build_calibration_query_plan(args.date, [args.code], include_preopen_context=True)
+    items = list(iter_channel_closed_inputs(query, arrow_threads=4,
+        telemetry_sink=lambda row: queries.append(asdict(row))))
+    if len(items) != 1 or items[0].code != args.code:
+        raise ValueError('测速输入缺失')
+    raw = items[0]
+    item = CodeDayInput(raw.date, raw.code, raw.order, raw.trade, raw.cancel,
+        channel_closure_evidence=raw.channel_closure_evidence)
+    if kernel.input_frames_identity(item) != marker['input_identity']:
+        raise ValueError('测速源身份与真实单线程签收不符')
+    if sum(row.get('query_count', 1) for row in queries) > 6 or sum(row['bytes_read'] for row in queries) > 384*1024**2:
+        raise ValueError('测速取数预算超限')
+    after_read = _read_cgroup_resource_snapshot(scope, clock=active_monotonic)
+    context = prepare_context(item, config)
+    observed = observed_replay_lineage(context.event_prestate)
+    if not context.event_prestate.attrs.get('szse_replay_accelerated'):
+        raise ValueError('测速必须运行实际编译回放')
+    after_prepare = _read_cgroup_resource_snapshot(scope, clock=active_monotonic)
+    result = {'business_revision': revision, 'scientific_code': scientific_code_identity(),
+        'reference_marker_sha256': hashlib.sha256(marker_bytes).hexdigest(),
+        'input_identity': marker['input_identity'], 'date': args.date, 'code': args.code,
+        'raw_data_persisted': False, 'candidate_rows_persisted': False, 'shards': 16,
+        'read_resources': _resource_usage_delta(before_read, after_read),
+        'preparation_resources': _resource_usage_delta(after_read, after_prepare),
+        'observed_replay': observed, 'queries': queries, 'variants': [], 'passed': False,
+        'peak_memory_boundary': '各阶段结束时整个guard的累计峰值'}
+    kernel._PARALLEL_CALIBRATION_CONTEXT = context
+    try:
+        for workers in (4, 8, 16):
+            before = _read_cgroup_resource_snapshot(scope, clock=active_monotonic)
+            with ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context('fork')) as pool:
+                parts = list(pool.map(_shard, range(16)))
+            summary = merge_states([part[0] for part in parts], context)
+            np.testing.assert_equal(summary, marker['summary_row'])
+            usage = _resource_usage_delta(before, _read_cgroup_resource_snapshot(scope, clock=active_monotonic))
+            row = {'workers': workers, 'resources': usage, 'summary_exact': True,
+                'candidate_edges': summary['candidate_edge_count'],
+                'candidates_per_second': summary['candidate_edge_count']/usage['wall_seconds'],
+                'summary': summary, 'shard_phases': [part[1] for part in parts]}
+            result['variants'].append(row)
+            kernel.atomic_write_json(args.output_root/'result.json', result)
+            print(json.dumps({'workers': workers, 'resources': usage, 'summary_exact': True}), flush=True)
+        result['passed'] = True
+        result['total_resources'] = _resource_usage_delta(before_read, _read_cgroup_resource_snapshot(scope, clock=active_monotonic))
+        kernel.atomic_write_json(args.output_root/'result.json', result)
+    finally:
+        kernel._PARALLEL_CALIBRATION_CONTEXT = None
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ('config', 'reference-marker', 'output-root'):
+        parser.add_argument('--'+name, type=Path, required=True)
+    for name in ('date', 'code', 'expected-revision'):
+        parser.add_argument('--'+name, required=True)
+    return run(parser.parse_args())
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
