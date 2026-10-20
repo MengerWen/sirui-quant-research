@@ -40,13 +40,17 @@ def test_completed_order_audit_uses_authoritative_object_binding(tmp_path):
         row_counts=counts, manifest=dict(path=str(path), file_sha256="a" * 64))
     calls = []
     class Publisher:
-        def read_json(self, target, *, with_sha256):
+        def read_json(self, target, *, with_sha256=False, optional=False):
+            if target.name == "ORDER_AUDIT_RELEASE.json":
+                assert optional and not with_sha256
+                calls.append("release_record")
+                return None
             assert target == path
             assert with_sha256
             calls.append("read_json")
             return dict(metadata=dict(entries={kind: {} for kind in counts})), "a" * 64
     assert validate_order_audit_verification(root, manifest, verification, object_publication=Publisher()) is verification
-    assert calls == ["read_json"] and not root.exists()
+    assert calls == ["release_record", "read_json"] and not root.exists()
     with pytest.raises(ValueError, match="completed order audit verification differs"):
         validate_order_audit_verification(root, manifest, {**verification, "manifest": {}}, object_publication=Publisher())
 
