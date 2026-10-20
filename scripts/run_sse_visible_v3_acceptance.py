@@ -97,9 +97,27 @@ def depth_projection(events, facts, plan):
 
 def evaluate(events, baselines, plan, *, policy=None):
     import algobench.formal_engine as module
-    capture = {}
+    import algobench.formal_scorers as scorers
+    capture = {'branch_rows': []}
     original = module.build_formal_proxy_bank
     original_context = module.build_order_context_matrix
+    original_response = scorers.score_response_factor_bank
+
+    def response_bank(*args, **kwargs):
+        sink = kwargs.get('evidence_sink')
+
+        def evidence(fragment):
+            if sink is not None:
+                sink(fragment)
+            table = fragment.table if hasattr(fragment, 'table') else fragment
+            frame = table.select(['factor_id','response_order_id','event_branch','action_profile','side_code','score']).to_pandas()
+            frame['pure'] = frame.response_order_id.isin(policy.pure_ids) if policy is not None else False
+            for keys, group in frame.groupby(['factor_id','event_branch','action_profile','side_code'],sort=False):
+                capture['branch_rows'].append(dict(member=keys[0],branch=keys[1],profile=keys[2],side=int(keys[3]),
+                    total_score=float(group.score.sum()),pure_score=float(group.loc[group.pure,'score'].sum()),
+                    orders=len(group),pure_orders=int(group.pure.sum())))
+        kwargs['evidence_sink'] = evidence
+        return original_response(*args, **kwargs)
 
     def contexts(lifecycle, *args, **kwargs):
         capture['lifecycle'] = lifecycle
@@ -113,24 +131,13 @@ def evaluate(events, baselines, plan, *, policy=None):
         mechanisms = kwargs['mechanisms']
         capture['union'] = mechanisms.union.copy()
         capture['families'] = mechanisms.family_values.copy()
-        from algobench.formal_scoring_workspace import current_scoring_workspace
-        workspace = current_scoring_workspace()
-        branch_rows = []
-        for fragment in workspace.cached_values('response_template_order_evidence'):
-            table = fragment.table if hasattr(fragment, 'table') else fragment
-            frame = table.select(['factor_id','response_order_id','event_branch','action_profile','side_code','score']).to_pandas()
-            frame['pure'] = frame.response_order_id.isin(policy.pure_ids) if policy is not None else False
-            for keys, group in frame.groupby(['factor_id','event_branch','action_profile','side_code'],sort=False):
-                branch_rows.append(dict(member=keys[0],branch=keys[1],profile=keys[2],side=int(keys[3]),
-                    total_score=float(group.score.sum()),pure_score=float(group.loc[group.pure,'score'].sum()),
-                    orders=len(group),pure_orders=int(group.pure.sum())))
-        capture['branch_rows'] = branch_rows
         return original(**kwargs)
 
     started, cpu = time.perf_counter(), time.process_time()
     with ExitStack() as stack:
         stack.enter_context(patch.object(module, 'build_formal_proxy_bank', reduce))
         stack.enter_context(patch.object(module, 'build_order_context_matrix', contexts))
+        stack.enter_context(patch.object(scorers, 'score_response_factor_bank', response_bank))
         if policy is not None:
             stack.enter_context(policy.activate())
         result = ENGINE.run_stock_day(events, date=DAY, code=str(events.code.iloc[0]),
@@ -298,12 +305,40 @@ def sample_codes(available):
         if code in available and code not in selected:
             selected.append(code)
     ranked = activity.loc[activity.code.isin(available)].sort_values(['N','code'])
-    for positions in np.array_split(np.arange(len(ranked)),17):
+    for positions in np.array_split(np.arange(len(ranked)),13):
         if len(positions):
             candidate = str(ranked.iloc[positions[len(positions)//2]].code)
             if candidate not in selected:
                 selected.append(candidate)
+    for position in np.linspace(0, len(ranked)-1, min(len(ranked),60),dtype=int):
+        candidate = str(ranked.iloc[position].code)
+        if len(selected) >= 30:
+            break
+        if candidate not in selected:
+            selected.append(candidate)
     return selected[:30]
+
+
+def estimate_full(records, available, read_seconds, workers):
+    activity = pd.read_csv(ROOT/'reports/2026-10/2026-10-16-sse-factor-error-evidence/Z-stock-day-counts.csv',dtype={'code':str})
+    ranked = activity.loc[activity.code.isin(available)].sort_values(['N','code'])
+    mapping, strata = {}, []
+    for number, positions in enumerate(np.array_split(np.arange(len(ranked)),13),1):
+        codes = set(ranked.iloc[positions].code)
+        mapping.update({code:number for code in codes})
+        sample = [record for record in records if record['code'] in codes and record['status']=='passed']
+        costs = [record['cpu_seconds'] for record in sample]
+        strata.append(dict(stratum=number,population=len(codes),sample_codes=[record['code'] for record in sample],
+            mean_cpu_seconds=float(np.mean(costs)) if costs else None,
+            maximum_cpu_seconds=max(costs) if costs else None))
+    for record in records:
+        record['stratum'] = mapping.get(record['code'])
+    complete = all(row['mean_cpu_seconds'] is not None for row in strata if row['population'])
+    if not complete:
+        return None, None, strata
+    mean = read_seconds+sum(row['population']*row['mean_cpu_seconds'] for row in strata)/workers
+    conservative = read_seconds+sum(row['population']*row['maximum_cpu_seconds'] for row in strata)/workers
+    return mean, conservative, strata
 
 
 def main():
@@ -335,13 +370,14 @@ def main():
             records.append(future.result())
     wall = time.perf_counter()-compute
     cpu = sum(record['cpu_seconds'] for record in records)
-    estimate = read_seconds+len(available)*cpu/max(len(records),1)/args.workers
+    estimate, conservative, strata = estimate_full(records, set(available), read_seconds, args.workers)
     passed = all(record['status']=='passed' for record in records)
     result = dict(schema='sse-visible-v3-acceptance-v1', date=DAY, scope=args.scope,
         status='passed' if passed else 'needs_repair', identity=identity, sources=identity['sources'],
         workers=args.workers, available_stocks=len(available), tested_stocks=len(records),
         read_seconds=read_seconds, compute_seconds=wall, cpu_seconds=cpu,
         average_cores=cpu/wall, throughput=len(records)/wall, estimated_full_seconds=estimate,
+        conservative_full_seconds=conservative, timing_strata=strata,
         new_queries=0, persisted_order_rows=0, records=sorted(records,key=lambda row:row['code']))
     save_receipt(args.output, result)
     registry = pd.DataFrame(registration_rows(INVENTORY))
