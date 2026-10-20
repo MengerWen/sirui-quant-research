@@ -113,3 +113,18 @@ def test_native_replay_state_is_preserved_while_factor_inputs_are_masked():
     order = masked.lifecycle.set_index('order_id').loc[20]
     assert order.ord_type == 'V' and order.submit_price_tick == 100000.
     assert masked.order_prestate.loc[20, 'qty_ahead_pre'] == 0.
+
+
+def test_historical_frozen_contract_is_exact_and_does_not_change_shared_contracts():
+    from copy import deepcopy
+    import pytest
+    from algobench.formal_parameter_contracts import PARAMETER_CONTRACTS
+    from algobench.sse_visible_v3_parameters import historical_contracts
+    source = deepcopy(PARAMETER_CONTRACTS)
+    source['f85_depth_scale']['estimator'] = 'positive_median_div_ln2_group_fallback'
+    source['z12_depth_scales']['estimator'] = 'positive_median_div_ln2_stock_group_fallback'
+    assert historical_contracts({'structural_calibration':{'parameter_contracts':source}}) == source
+    assert PARAMETER_CONTRACTS['f85_depth_scale']['estimator'] == 'positive_median_group_fallback'
+    source['f16_priority_scales']['estimator'] = 'other'
+    with pytest.raises(ValueError, match='historical estimator names'):
+        historical_contracts({'structural_calibration':{'parameter_contracts':source}})

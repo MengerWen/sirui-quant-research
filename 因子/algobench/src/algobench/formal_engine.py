@@ -3564,7 +3564,9 @@ class _SharedArtifactBuild:
 
     def _assemble_artifacts(self):
         from .formal_response_engine import build_pair_stock_context
+        from .visible_candidate_policy import active_policy
         self.build_pair_stock_context = build_pair_stock_context
+        visibility = active_policy()
 
         self.artifacts = SharedArtifacts(
             code=self.identity["code"],
@@ -3590,7 +3592,8 @@ class _SharedArtifactBuild:
                 self.candidate_gate_config.response_lookback_seconds
             ),
             exactness_evidence=MappingProxyType(self.exactness_evidence),
-            canonical_events=self.canonical_events.frame,
+            canonical_events=(visibility.canonical(self.canonical_events.frame)
+                if visibility is not None and hasattr(visibility, 'canonical') else self.canonical_events.frame),
         )
         if self.pair_stock_context is None and self.build_pair_stock_context_on_return:
             self.pair_stock_context = self.build_pair_stock_context(self.artifacts)

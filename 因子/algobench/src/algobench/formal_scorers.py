@@ -349,6 +349,11 @@ def score_near_touch_fleeting(
     )
     fleeting = score_fleeting_unfilled(artifacts, params).to_numpy(dtype=float)
     marketable = _mapping_values_for_lifecycle(artifacts, _marketability_by_order(artifacts, params))
+    from .visible_candidate_policy import active_policy
+    visibility = active_policy()
+    if visibility is not None and hasattr(visibility, 'display_marketability'):
+        marketable = visibility.display_marketability(lifecycle, artifacts.order_prestate,
+            params.theta_marketability_ticks, _raw_units_per_tick(artifacts))
     joint = valid_distance & np.isfinite(fleeting) & np.isfinite(marketable)
     scores[joint] = fleeting[joint] * (1-marketable[joint]) * np.exp(-distances[joint]/params.theta_bbo_ticks)
     market_orders = np.isin(kinds, ("M", "V")) & np.isin(sides, ("B", "S")) & np.isfinite(fleeting)

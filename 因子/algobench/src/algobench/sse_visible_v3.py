@@ -34,7 +34,7 @@ def registration_rows(columns):
         if logical in ('dm03', 'dm04'):
             continue
         number = int(logical[1:].split('_')[0]) if logical.startswith('f') else 0
-        affected = (number >= 54 or number in (36, 38, 41, 42, 44, 45, 46))
+        affected = (number >= 54 or number in (36, 38, 41, 42, 44, 45, 46, 51))
         if number == 42 and 'targetrepair' in source['column']:
             affected = False
         if number == 45 and '_wid' in source['column']:
@@ -217,6 +217,28 @@ class VisibleV3Policy:
         keep = ~(result.event_leg.eq('cancel') & result.seq.isin(removed))
         keep &= ~is_order | known
         return result.loc[keep].copy()
+
+    def canonical(self, frame):
+        """评分器可访问的事件视图也只保留公开属性，回放输入不变。"""
+        result = frame.copy()
+        order = result.etype.eq('order')
+        known = result.order_id.isin(self.facts.index)
+        selected = order & known
+        result.loc[selected, 'ord_type'] = np.where(result.loc[selected, 'order_id'].isin(self.pure_ids), 'V', 'L')
+        result.loc[selected, 'price_tick'] = self.prices(result.loc[selected, 'order_id'])
+        result.loc[selected, 'qty'] = result.loc[selected, 'order_id'].map(self.facts.quantity).to_numpy()
+        removed = set(self.facts.removed_cancel_seq.dropna().astype(int))
+        return result.loc[(~order | known) & ~(result.etype.eq('cancel') & result.seq.isin(removed))].copy()
+
+    def display_marketability(self, lifecycle, prestates, theta, tick):
+        aligned = prestates.reindex(lifecycle.order_id)
+        facts = self.facts.reindex(lifecycle.order_id)
+        buy = facts.side.eq('B').to_numpy()
+        bid = pd.to_numeric(aligned.get('visible_display_best_bid_tick_pre', aligned.best_bid_tick_pre), errors='coerce').to_numpy(float)
+        ask = pd.to_numeric(aligned.get('visible_display_best_ask_tick_pre', aligned.best_ask_tick_pre), errors='coerce').to_numpy(float)
+        opponent = np.where(buy, ask, bid)
+        gap = np.where(buy, 1., -1.)*(opponent-facts.display_price.to_numpy(float))
+        return np.where(facts.has_add.to_numpy(bool), np.exp(-np.maximum(gap,0.)/(theta*tick)), 1.)
 
     def classic_profiles(self, profiles, context, arguments):
         """经典响应使用该评分参数的核；旧单在动作时刻的对手BBO上评价。"""

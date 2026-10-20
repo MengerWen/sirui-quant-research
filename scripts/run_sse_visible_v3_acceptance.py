@@ -30,6 +30,7 @@ from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_panel import _cached_engine
 from algobench.historical_baselines import load_hist_baseline_bundle
 from algobench.sse_visible_v3 import VisibleV3Policy, public_order_facts, registration_rows
+from algobench.sse_visible_v3_parameters import frozen_definition_validation
 from algobench.szse_replay import ReplayPlan
 
 TABLES, INDICES = {}, {}
@@ -44,9 +45,10 @@ def aligned_values(values):
     return np.asarray([values[column] for column in COLUMNS], dtype=float)
 
 
-def differences(left, right):
+def differences(left, right, *, bitwise=False):
     left, right = np.asarray(left, float), np.asarray(right, float)
-    equal = np.isclose(left, right, rtol=1e-10, atol=1e-12, equal_nan=True)
+    equal = ((left.view(np.uint64) == right.view(np.uint64)) | (np.isnan(left) & np.isnan(right))
+             if bitwise else np.isclose(left, right, rtol=1e-10, atol=1e-12, equal_nan=True))
     return dict(passed=bool(equal.all()), changed_columns=[column for column, same in zip(COLUMNS, equal) if not same],
                 missing_changes=int(np.count_nonzero(np.isfinite(left) != np.isfinite(right))))
 
@@ -198,7 +200,7 @@ def worker(code):
             values, _, phases['px_true_limit'] = evaluate(events, baselines, plan, policy=truth_policy)
             outputs['px_true_limit'] = aligned_values({**values, **visible_depth}).tolist()
             values, _, phases['original_after'] = evaluate(events, baselines, plan)
-            default_check = differences(outputs['original'], aligned_values({**values, **native_depth}))
+            default_check = differences(outputs['original'], aligned_values({**values, **native_depth}), bitwise=True)
         replay_frame = cached_replay[0].event_prestate
         state_columns = [name for name in replay_frame if name.startswith(('best_','bid_','ask_'))]
         state_hash = hashlib.sha256(pd.util.hash_pandas_object(
@@ -222,7 +224,7 @@ def worker(code):
     return result
 
 
-def prepare():
+def prepare(codes=None):
     global ENGINE, CONFIG, WINDOW, INVENTORY, COLUMNS
     import pyarrow as pa
     import snapshot.bounded_page_io as bounded
@@ -244,21 +246,22 @@ def prepare():
         identity = sha(manifest)
         if identity != sample['sources'][table]['sha256']:
             raise ValueError('certified manifest identity differs: '+table)
-        TABLES[table] = load_raw(manifest.parent, table)
+        TABLES[table] = load_raw(manifest.parent, table, codes=set(codes) if codes else None)
         INDICES[table] = TABLES[table].groupby('code', sort=False).indices
         sources[table] = dict(path=str(manifest), sha256=identity, rows=len(TABLES[table]))
     CONFIG = BenchConfig(raw={'runtime':{'price_scale':10000}}, path=Path(__file__),
         output_root=LEGACY/f'orig-{DAY}', lowlat_src=ROOT/'因子/lowlat/src',
         snapshot_src=ROOT/'lv2_snapshot_workspace/src', config_hash='sse-visible-v3-certified')
     WINDOW = load_formal_evaluation_specs(ROOT/'因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml').factor_windows['open5m_v1']
-    gate = load_frozen_gate_bundle(PARAMETERS, window_spec=WINDOW)
-    ENGINE = _cached_engine(str(CONFIG.output_root), str(ROOT/'PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml'),
-        str(PARAMETERS), 'evaluation','sufficient','stream','fused','optimized',WINDOW,False,
-        gate.gate.pair_horizon_seconds,gate.gate.event_horizon,gate.gate.quantity_gate_fraction,
-        gate.gate.limit_price_gate_ticks,gate.gate.response_lookback_seconds,gate.bundle_sha256)
+    with frozen_definition_validation(PARAMETERS) as compatibility:
+        gate = load_frozen_gate_bundle(PARAMETERS, window_spec=WINDOW)
+        ENGINE = _cached_engine(str(CONFIG.output_root), str(ROOT/'PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml'),
+            str(PARAMETERS), 'evaluation','sufficient','stream','fused','optimized',WINDOW,False,
+            gate.gate.pair_horizon_seconds,gate.gate.event_horizon,gate.gate.quantity_gate_fraction,
+            gate.gate.limit_price_gate_ticks,gate.gate.response_lookback_seconds,gate.bundle_sha256)
     identity = dict(sources=sources, parameter_path=str(PARAMETERS), parameter_sha256=sha(PARAMETERS),
         packages={name:importlib.metadata.version(name) for name in ('numpy','pandas','pyarrow','numba','llvmlite')},
-        python=os.sys.executable, replay=ENGINE.config.replay_options.metadata(),
+        python=os.sys.executable, replay=ENGINE.config.replay_options.metadata(), frozen_definition_compatibility=compatibility,
         code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(), columns=COLUMNS)
     return identity
 
@@ -267,15 +270,15 @@ def sample_codes(available):
     timing = pd.read_csv(ROOT/'reports/2026-10/2026-10-17-sse-g1-overnight-evidence/timing13.csv',dtype={'code':str})
     activity = pd.read_csv(ROOT/'reports/2026-10/2026-10-16-sse-factor-error-evidence/Z-stock-day-counts.csv',dtype={'code':str})
     selected = [code for code in timing.code if code in available]
+    for code in ('000725','300750','000001','302132'):
+        if code in available and code not in selected:
+            selected.append(code)
     ranked = activity.loc[activity.code.isin(available)].sort_values(['N','code'])
     for positions in np.array_split(np.arange(len(ranked)),17):
         if len(positions):
             candidate = str(ranked.iloc[positions[len(positions)//2]].code)
             if candidate not in selected:
                 selected.append(candidate)
-    for code in ('000725','300750','000001','302132'):
-        if code in available and code not in selected:
-            selected.append(code)
     return selected[:30]
 
 
@@ -290,7 +293,7 @@ def main():
     if os.name != 'posix' or os.environ.get('USER') != 'wenjie':
         parser.error('v3 business execution requires wenjie')
     begin = time.perf_counter()
-    identity = prepare()
+    identity = prepare(args.codes)
     read_seconds = time.perf_counter()-begin
     available = sorted(code for code in INDICES['order'] if str(code).startswith(('00','30')))
     codes = args.codes or (sample_codes(set(available)) if args.scope == 'pilot' else available)
