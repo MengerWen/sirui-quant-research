@@ -233,7 +233,7 @@ def _raw_frames(
     return order, trade, cancel
 
 
-def test_consumer_handles_szse_and_sse_identity_and_trade_missing_refs(
+def test_consumer_accepts_szse_and_rejects_unproven_sse_submissions(
     tmp_path: Path,
 ) -> None:
     sz_rows = [
@@ -248,7 +248,13 @@ def test_consumer_handles_szse_and_sse_identity_and_trade_missing_refs(
     consumer = CancelLagConsumer(str(CONFIG), str(tmp_path))
 
     sz = consumer(CodeDayInput(DAY, "000001", *_raw_frames("000001", sz_rows))).payload
-    sse = consumer(CodeDayInput(DAY, "600000", *_raw_frames("600000", sse_rows))).payload
+    order, trade, cancel = _raw_frames("600000", sse_rows)
+    trade = trade.assign(side="B")
+    from algobench.exchange_observability import OriginalSubmissionUnavailable
+    with pytest.raises(OriginalSubmissionUnavailable, match="original submission contract"):
+        consumer(CodeDayInput(DAY, "600000", order, trade, cancel))
+    with pytest.raises(ValueError, match="SSE missing passive order 9999"):
+        consumer(CodeDayInput(DAY, "600000", order, trade.assign(side="S"), cancel))
 
     assert sz["market"] == "szse"
     assert dict(
@@ -258,20 +264,8 @@ def test_consumer_handles_szse_and_sse_identity_and_trade_missing_refs(
             strict=True,
         )
     )[1] == 1
-    assert sse["market"] == "sse"
-    assert dict(
-        zip(
-            sse["histogram_nonzero_bins"],
-            sse["histogram_nonzero_counts"],
-            strict=True,
-        )
-    )[2] == 1
-    assert sse["quality"]["trade_missing_ref_count"] > 0
-    assert sse["quality"]["matched_cancel_messages"] == 1
-    assert sse["quality"]["status"] == "complete"
     # The scheduler returns ConsumerOutput through a multiprocessing queue.
     pickle.dumps(sz)
-    pickle.dumps(sse)
 
 
 def test_consumer_fails_closed_on_orphan_cancel(tmp_path: Path) -> None:
