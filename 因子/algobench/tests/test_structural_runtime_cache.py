@@ -59,3 +59,54 @@ def test_cache_admits_bytes_before_creating_destination(tmp_path):
     with pytest.raises(ValueError, match="byte budget"):
         module().cache_runtime(source, cache, lock, budget_bytes=1)
     assert not cache.exists()
+
+
+def test_cache_selects_packages_and_reads_bounded_object_source(tmp_path):
+    source, cache, lock = fixture(tmp_path)
+    calls = []
+
+    def read(name):
+        calls.append(name)
+        return (source / name).read_bytes()
+
+    result = module().cache_runtime(source, cache, lock, packages=("example",), read_bytes=read)
+    assert result["content_verified"] and set(result["packages"]) == {"example"}
+    assert set(calls) == {"example-1.0.dist-info/RECORD", "example.py"}
+
+
+def test_cache_resume_verifies_existing_files_without_refetch(tmp_path):
+    source, cache, lock = fixture(tmp_path)
+    first = module().cache_runtime(source, cache, lock)
+    calls = []
+
+    def read(name):
+        calls.append(name)
+        return (source / name).read_bytes()
+
+    second = module().cache_runtime(source, cache, lock, resume=True, read_bytes=read)
+    assert second == first and calls == ["example-1.0.dist-info/RECORD"]
+    (cache / "example.py").write_bytes(b"tampered")
+    with pytest.raises(ValueError, match="cached package file hash differs"):
+        module().cache_runtime(source, cache, lock, resume=True)
+
+
+def test_full_environment_preserves_prefix_assets(tmp_path):
+    source, _, lock = fixture(tmp_path)
+    name = "../../../share/man/man1/example.1"
+    content = b"manual"
+    digest = base64.urlsafe_b64encode(hashlib.sha256(content).digest()).decode().rstrip("=")
+    record = source / "example-1.0.dist-info/RECORD"
+    record.write_text(record.read_text() + f"{name},sha256={digest},{len(content)}\n")
+    destination = tmp_path / "environment/lib/python3.14/site-packages"
+
+    def read(relative):
+        return content if relative == name else (source / relative).read_bytes()
+
+    module().cache_runtime(source, destination, lock, prefix_assets=True, read_bytes=read)
+    assert (tmp_path / "environment/share/man/man1/example.1").read_bytes() == content
+
+
+def test_prefix_asset_rejects_nested_escape(tmp_path):
+    with pytest.raises(ValueError, match="escapes"):
+        module().cache_runtime(*fixture(tmp_path, extra="../../../share/../../escape,sha256=x,1\n"),
+                               prefix_assets=True)

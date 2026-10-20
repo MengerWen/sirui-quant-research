@@ -1,0 +1,206 @@
+"""从锁定的持久来源建立可正常启动的本地服务器环境。"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import io
+import json
+import os
+from pathlib import Path, PurePosixPath
+import subprocess
+import sys
+import time
+import urllib.parse
+import zipfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cache_structural_calibration_runtime import cache_runtime
+from cleanup_wangly_s3 import Objects, StorageError
+
+ROOT = Path(__file__).resolve().parents[1]
+LOCK = ROOT / "requirements/server-py314.lock"
+BUDGET = 8 * 1024**3
+INDEX = "https://pypi.tuna.tsinghua.edu.cn/simple"
+
+
+def default_root(home=None):
+    home = Path.home() if home is None else Path(home)
+    digest = hashlib.sha256(LOCK.read_bytes()).hexdigest()
+    return Path("/tmp") / f"{home.name}-sirui-server-environment" / digest[:16]
+
+
+def checked_root(path):
+    path = Path(path).absolute()
+    expected = default_root()
+    if path != expected or Path.home().name not in {"wenjie", "wangly"}:
+        raise ValueError("环境目录必须是本账户、当前锁文件的固定本地路径")
+    for parent in (path, *path.parents):
+        if parent.exists() and parent.is_symlink():
+            raise ValueError("环境目录不能经过符号链接")
+    for parent in (path, path.parent):
+        if parent.exists() and parent.stat().st_uid != os.getuid():
+            raise ValueError("环境目录必须属于当前账户")
+    return path
+
+
+def source_reader(root):
+    """复用对象签名传输；只开放当前账户的既有环境前缀。"""
+    home = Path.home()
+    alias_name = "sirui-wangly" if home.name == "wangly" else "quota"
+    alias = json.loads((home / ".mc/config.json").read_text())["aliases"][alias_name]
+    parsed = urllib.parse.urlsplit(alias["url"])
+    if parsed.scheme not in {"http", "https"} or parsed.username or parsed.password or parsed.path:
+        raise ValueError("环境来源端点格式不合法")
+    client = Objects.__new__(Objects)
+    client.endpoint = alias["url"].rstrip("/")
+    client.access, client.secret, client.timeout = alias["accessKey"], alias["secretKey"], 30
+    hot = Path("/tmp") / ("wangly-szse-model328-preparation-20261012T0328Z" if home.name == "wangly"
+                         else "wenjie-sse-sequence-audit-deps") / "site-packages"
+    wheels = {}
+
+    def wheel_files(package, version):
+        key = (package, version)
+        if key not in wheels:
+            if package not in {"packaging", "tabulate"}:
+                raise ValueError(f"持久环境缺少锁定包：{package}=={version}")
+            folder = root / "bootstrap-wheels" / package
+            folder.mkdir(parents=True, exist_ok=True)
+            subprocess.run([str(root / "venv/bin/python"), "-m", "pip", "download",
+                            "--no-deps", "--only-binary=:all:", "--no-cache-dir", "--index-url", INDEX,
+                            "--dest", str(folder), f"{package}=={version}"], check=True,
+                           stdout=sys.stderr, timeout=120)
+            paths = list(folder.glob("*.whl"))
+            if len(paths) != 1 or paths[0].stat().st_size > 1024**2:
+                raise ValueError("引导包必须是唯一且不超过 1 MiB 的 wheel")
+            with zipfile.ZipFile(paths[0]) as archive:
+                entries = archive.namelist()
+                if any(PurePosixPath(n).is_absolute() or ".." in PurePosixPath(n).parts for n in entries):
+                    raise ValueError("wheel 成员越出包目录")
+                wheels[key] = {n: archive.read(n) for n in entries if not n.endswith("/")}
+        return wheels[key]
+
+    versions = dict(line.split("==") for line in LOCK.read_text().splitlines() if line and not line.startswith("#"))
+    overrides = {}
+    for package in ("packaging", "tabulate"):
+        version = versions[package]
+        record = f"{package}-{version}.dist-info/RECORD"
+        local = hot / record
+        if local.is_file() and not local.is_symlink():
+            raw = local.read_bytes()
+            for name, _, _ in csv.reader(io.StringIO(raw.decode())):
+                if ".." not in PurePosixPath(name).parts:
+                    overrides[name] = hot / name
+
+    def read(name):
+        relative = PurePosixPath(name)
+        shared = relative.parts[:4] == ("..", "..", "..", "share") and ".." not in relative.parts[4:]
+        if relative.is_absolute() or (".." in relative.parts and not shared) or "\\" in name:
+            raise ValueError("环境对象路径越出 site-packages")
+        if name in overrides:
+            path = overrides[name]
+            if path.is_symlink() or hot.resolve() not in path.resolve().parents:
+                raise ValueError("本地包来源不能经过越界链接")
+            return path.read_bytes()
+        for files in wheels.values():
+            if name in files:
+                return files[name]
+        try:
+            key = (".venvs/sirui/" + "/".join(relative.parts[3:]) if shared
+                   else ".venvs/sirui/lib/python3.14/site-packages/" + name)
+            with client.request("GET", f"/{home.name}/{key}") as stream:
+                raw = stream.read(2 * 1024**3 + 1)
+            if len(raw) > 2 * 1024**3:
+                raise ValueError("单个包文件超过 2 GiB 预算")
+            return raw
+        except StorageError as error:
+            if error.status != 404 or not name.endswith(".dist-info/RECORD"):
+                raise
+            package, version = relative.parts[0][:-10].rsplit("-", 1)
+            return wheel_files(package, version)[name]
+
+    return read
+
+
+def build(root):
+    import fcntl
+    import shutil
+    import venv
+    root = checked_root(root)
+    root.mkdir(parents=True, exist_ok=True)
+    with (root / "build.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if accepted(root):
+            return
+        if shutil.disk_usage(root).free < BUDGET:
+            raise ValueError("热暂存可用量不足 8 GiB")
+        started = time.monotonic()
+        environment = root / "venv"
+        if not (environment / "bin/python").exists():
+            venv.EnvBuilder(with_pip=True).create(environment)
+        python = str(environment / "bin/python")
+        packages = [line.split("==")[0] for line in LOCK.read_text().splitlines() if line and not line.startswith("#")]
+        destination = environment / "lib/python3.14/site-packages"
+        cached = cache_runtime(Path.home() / "hdd-store/.venvs/sirui/lib/python3.14/site-packages",
+                               destination, LOCK, packages=packages, budget_bytes=BUDGET,
+                               read_bytes=source_reader(root), resume=True, prefix_assets=True)
+        (root / "runtime_cache.json").write_text(json.dumps(cached, indent=2))
+        (environment / "pip.conf").write_text(f"[global]\nindex-url = {INDEX}\n")
+        for project in ("lv2_snapshot_workspace", "因子/lowlat", "因子/clusterlob", "因子/factor_lab", "因子/algobench"):
+            subprocess.run([python, "-m", "pip", "install", "--no-deps", "--no-build-isolation", "--no-index",
+                            "--no-cache-dir", "--editable", str(ROOT / project)], check=True, stdout=sys.stderr, timeout=120)
+        subprocess.run([python, "-m", "pip", "check"], check=True, stdout=sys.stderr, timeout=60)
+        audit = root / "environment-audit.json"
+        subprocess.run([python, str(ROOT / "scripts/audit_server_environment.py"), "--repo-root", str(ROOT),
+                        "--expected-index-url", INDEX, "--output", str(audit)], check=True, timeout=180)
+        receipt = {"schema": "sirui-local-server-environment-v1", "complete": True,
+                   "lock_sha256": hashlib.sha256(LOCK.read_bytes()).hexdigest(), "venv": str(environment),
+                   "source": str(Path.home() / "hdd-store/.venvs/sirui"), "source_preserved": True,
+                   "package_count": len(packages), "bytes": cached["bytes"], "budget_bytes": BUDGET,
+                   "runtime_cache_sha256": hashlib.sha256((root / "runtime_cache.json").read_bytes()).hexdigest(),
+                   "audit_sha256": hashlib.sha256(audit.read_bytes()).hexdigest(),
+                   "seconds": time.monotonic() - started}
+        temporary = root / "COMPLETE.json.tmp"
+        temporary.write_text(json.dumps(receipt, indent=2))
+        temporary.replace(root / "COMPLETE.json")
+
+
+def accepted(root):
+    path = root / "COMPLETE.json"
+    if not path.is_file() or path.is_symlink():
+        return False
+    value = json.loads(path.read_text())
+    return (value.get("complete") is True and value.get("lock_sha256") == hashlib.sha256(LOCK.read_bytes()).hexdigest()
+            and value.get("venv") == str(root / "venv") and (root / "venv/bin/python").is_file()
+            and all(hashlib.sha256((root / name).read_bytes()).hexdigest() == value.get(key)
+                    for name, key in (("runtime_cache.json", "runtime_cache_sha256"), ("environment-audit.json", "audit_sha256"))))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--build", action="store_true")
+    parser.add_argument("--ensure", action="store_true")
+    args = parser.parse_args()
+    root = checked_root(default_root())
+    if not accepted(root):
+        if args.build:
+            build(root)
+        elif args.ensure:
+            root.mkdir(parents=True, exist_ok=True)
+            env = os.environ.copy()
+            env.update(SIRUI_GUARD_RUNTIME_ROOT=str(root / "guard-runtime"), SIRUI_MEM_QUOTA_GIB="100")
+            subprocess.run(["/usr/bin/python3.14", "-I", "-S", str(ROOT / "scripts/run_guarded.py"),
+                            "--name", "default-server-environment", "--memory-max", "32G", "--cpu-quota", "1600%",
+                            "--trading-window", "freeze", "--lock-name", "heavy_task",
+                            "--log", str(root / "build.log"), "--watchdog-timeout", "600", "--watchdog-cpu-progress",
+                            "--", "/usr/bin/python3.14", "-I", "-S", str(Path(__file__)), "--build"],
+                           check=True, env=env, stdout=sys.stderr)
+        else:
+            raise ValueError("默认本地环境尚未验收；先使用 --ensure")
+    if not accepted(root):
+        raise ValueError("本地环境完整性凭证不成立")
+    print(root / "venv")
+
+
+if __name__ == "__main__":
+    main()

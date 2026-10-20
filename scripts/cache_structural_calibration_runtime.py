@@ -19,12 +19,24 @@ PACKAGES = (
 )
 
 
-def cache_runtime(source: Path, destination: Path, lock: Path, *, budget_bytes=2 * 1024**3):
+def cache_runtime(source: Path, destination: Path, lock: Path, *, budget_bytes=2 * 1024**3,
+                  packages=None, read_bytes=None, resume=False, prefix_assets=False):
     source, destination = source.resolve(), destination.resolve()
     if destination == source or source in destination.parents or "hdd-store" in destination.parts:
         raise ValueError("runtime cache requires a separate local task directory")
-    if destination.exists():
+    if destination.exists() and not resume:
         raise FileExistsError("runtime cache destination already exists")
+    packages = PACKAGES if packages is None else tuple(packages)
+    if not packages or len(packages) != len(set(packages)):
+        raise ValueError("runtime cache requires distinct package names")
+
+    def read(relative):
+        path = source / relative
+        if read_bytes is None:
+            if path.is_symlink():
+                raise ValueError("runtime cache does not follow installed file symlinks")
+            return path.read_bytes()
+        return read_bytes(relative)
     versions = {}
     for line in lock.read_text(encoding="utf-8").splitlines():
         if line and not line.startswith("#"):
@@ -32,10 +44,10 @@ def cache_runtime(source: Path, destination: Path, lock: Path, *, budget_bytes=2
             versions[name.lower()] = version
     files = {}
     records = {}
-    for package in PACKAGES:
+    for package in packages:
         version = versions[package.lower()]
         record = f"{package.lower().replace('-', '_')}-{version}.dist-info/RECORD"
-        data = (source / record).read_bytes()
+        data = read(record)
         records[package] = {"version": version, "record_sha256": hashlib.sha256(data).hexdigest()}
         for name, digest, size in csv.reader(io.StringIO(data.decode("utf-8"))):
             relative = PurePosixPath(name)
@@ -45,9 +57,12 @@ def cache_runtime(source: Path, destination: Path, lock: Path, *, budget_bytes=2
                 parents = 0
                 while parents < len(relative.parts) and relative.parts[parents] == "..":
                     parents += 1
-                if parents not in (2, 3) or relative.parts[parents:parents + 1] != ("bin",):
+                section = relative.parts[parents:parents + 1]
+                if parents in (2, 3) and section == ("bin",):
+                    continue
+                if not (prefix_assets and parents == 3 and section == ("share",)
+                        and ".." not in relative.parts[parents:]):
                     raise ValueError("installed package record escapes site-packages")
-                continue
             if "__pycache__" in relative.parts:
                 continue
             if not digest:
@@ -64,22 +79,29 @@ def cache_runtime(source: Path, destination: Path, lock: Path, *, budget_bytes=2
     total = sum(size for _, size in files.values())
     if total > budget_bytes:
         raise ValueError("runtime cache exceeds its byte budget")
-    destination.mkdir(parents=True, exist_ok=False)
+    destination.mkdir(parents=True, exist_ok=resume)
 
     def copy_file(row):
         name, (expected, size) = row
-        src = source / name
-        if src.is_symlink():
-            raise ValueError("runtime cache does not follow installed file symlinks")
-        content = src.read_bytes()
+        target = destination / name
+        if target.exists():
+            if target.is_symlink():
+                raise ValueError("runtime cache does not follow cached file symlinks")
+            cached = target.read_bytes()
+            observed = base64.urlsafe_b64encode(hashlib.sha256(cached).digest()).decode().rstrip("=")
+            if len(cached) != size or observed != expected:
+                raise ValueError(f"cached package file hash differs: {name}")
+            return
+        content = read(name)
         digest = hashlib.sha256(content).digest()
         if len(content) != size or base64.urlsafe_b64encode(digest).decode().rstrip("=") != expected:
             raise ValueError(f"installed package file hash differs: {name}")
-        target = destination / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(content)
-        if hashlib.sha256(target.read_bytes()).digest() != digest:
+        temporary = target.with_name(target.name + ".runtime-part")
+        temporary.write_bytes(content)
+        if hashlib.sha256(temporary.read_bytes()).digest() != digest:
             raise ValueError(f"cached package file hash differs: {name}")
+        temporary.replace(target)
 
     with ThreadPoolExecutor(max_workers=4) as executor:
         for _ in executor.map(copy_file, files.items()):

@@ -34,7 +34,7 @@ export UV_LINK_MODE="${UV_LINK_MODE:-copy}"
 export SIRUI_PIP_INDEX_URL="${SIRUI_PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}"
 
 if [[ -z "${SIRUI_VENV+x}" ]]; then
-  SIRUI_VENV="${HOME}/hdd-store/.venvs/sirui"
+  SIRUI_VENV="$(/usr/bin/python3.14 -I -S "${SCRIPT_DIR}/prepare_server_environment.py" --ensure)" || return $?
 fi
 export SIRUI_VENV
 if [[ -f "${SIRUI_VENV}/bin/activate" ]]; then
