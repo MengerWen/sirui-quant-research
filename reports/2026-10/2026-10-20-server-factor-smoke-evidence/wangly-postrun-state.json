@@ -1,0 +1,11 @@
+{
+  "account": "wangly",
+  "time_utc": "2026-10-20T05:10:04Z",
+  "head": "6e02594f94957a1e060820b71e8609d22ea44dd8",
+  "clean": true,
+  "temporary_paths": {
+    "/tmp/wangly-server-factor-smoke-20261020": false
+  },
+  "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 4576228  10000000 10000000           97928       0       0        \n",
+  "active_scopes": "  init.scope loaded active running System and Service Manager\n"
+}

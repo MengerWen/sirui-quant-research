@@ -1,0 +1,135 @@
+{
+  "path": "/tmp/wangly-server-factor-smoke-20261020",
+  "logical_bytes": 52987669,
+  "allocated_file_bytes": 57249792,
+  "files": 1905,
+  "symlinks": 0,
+  "retained": [
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/acceptance.json",
+      "sha256": "265667279af437c76c81daf10bbfd3ab43d46b0d7dad36d75cb04ee251155235",
+      "bytes": 65517
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/environment.json",
+      "sha256": "fd9cdd944e1be836bffffa84d16fe21eb367fcf86b40a0765adaf8731e026f71",
+      "bytes": 934
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/startup.log",
+      "sha256": "10533824f3c8833ce692abfdeb0ef5b5f8221074449409a98addf158d42adc19",
+      "bytes": 3036
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/storage-probe.json",
+      "sha256": "db72608ba800db6c45f1facc4313e3350d30d35d126f75095332eeeb39be7ba1",
+      "bytes": 216
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/current-command-plan.json",
+      "sha256": "2981d41f7fab2b3c71df5b9c7e2a4395fc3c7146b14c87dbc98d42800681ae34",
+      "bytes": 7324
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/current-command-results.json",
+      "sha256": "60f6ef79ba1333a1d14fb3fe3d620f27cae232895c04a1337db9bebf79057016",
+      "bytes": 358
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/current-controller.log",
+      "sha256": "ff75574243acdb4d53f0ba60eaf91da13903151845931cf6ace328141501d217",
+      "bytes": 3303
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/query-history.json",
+      "sha256": "ca76860b2528df9021d38a10ab534be8ca66c1fbe9633d4b13cb2c755f2080ab",
+      "bytes": 39364
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/guard-summary.json",
+      "sha256": "1b727377b1c8b552e2e0f9df2239445a70de457b52be62dd83c4da62b0367873",
+      "bytes": 9724
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/factor-comparison-000001.json",
+      "sha256": "b704c3abe2d25f62d862e5903ca40d307eec1fe6fb72f4b0b6879b95573dc817",
+      "bytes": 20166
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/reference-profile-summary.json",
+      "sha256": "91f6ec924a8aac60e4989c16634497947f934a83ede1e432ad0b39facc73be1c",
+      "bytes": 3203
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/resume-completion-trace.json",
+      "sha256": "3c9c143c1051cb8d16bded8699d605973b8b2b176edffd081be2d3d33ee30d14",
+      "bytes": 738
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/resume-failure-result.json",
+      "sha256": "ed030f843f92f967d2e8b50ae37ae6b7befcb7ebe81e9923dbb1ca59f436fb84",
+      "bytes": 1613
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/tests.log",
+      "sha256": "693d9778d1a0f680ebc95defaeab847900213dc0e61f47c112e8f68f0ab3fd60",
+      "bytes": 1268
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/optimized-000001.log",
+      "sha256": "c352e6090c8ccbb2066eff68eee8033f0387718c91c890c4fe6df06aa46cb12a",
+      "bytes": 3035
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/optimized-000001-a2.log",
+      "sha256": "6aed26dbfd7ce3614104beeb08d39de64f6f4d6a6f156dc3ffbfe8c802433832",
+      "bytes": 570
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/reference-000001.log",
+      "sha256": "92faf52c8d0236ede5c849ff642173227f3f2ecc81fddb76e99c78686e6f4fc9",
+      "bytes": 572
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/optimized-300487.log",
+      "sha256": "6336246c1ae0ef7aebb26f0e899d35c8c41147536ad34390ec62fe71ca4a8331",
+      "bytes": 569
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/optimized-300750.log",
+      "sha256": "502663ccb19231278882da80cfb36bcdacdfa20ccb64cd995776281eeddaecfe",
+      "bytes": 571
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/resume-000001.log",
+      "sha256": "50f1f5a833309c5d916e441a1a98d4caa08c6f1258e7b7f16d73785d993af294",
+      "bytes": 1236
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/current-optimized-000001.log",
+      "sha256": "a4b89c49c25ab1149977ac2480c89561c4fd18f758d6b66e0b47820e6b098370",
+      "bytes": 577
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/current-resume-000001.log",
+      "sha256": "88e33d3fc884c22d8055e573f411bb4feee80b8c96b489f9b57fde33e334d33e",
+      "bytes": 445
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/current-optimized-300487.log",
+      "sha256": "61cc5df2db9120d3cb2cc5d54e00214ccc98e30779e5ffa70de3d58c1be7d827",
+      "bytes": 577
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/evidence/current-optimized-300750.log",
+      "sha256": "8cc8f92f87004bc887a3cfae11677bc028eff145a02840c1e71302decebe3e4b",
+      "bytes": 580
+    }
+  ],
+  "retained_evidence_bytes": 165496,
+  "shared_dependencies_preserved": true,
+  "queries_total": 24,
+  "query_bytes_total": 14687110,
+  "query_rows_total": 215804,
+  "removed": true
+}

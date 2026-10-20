@@ -1,0 +1,12 @@
+{
+  "account": "wenjie",
+  "time_utc": "2026-10-20T05:10:03Z",
+  "head": "6e02594f94957a1e060820b71e8609d22ea44dd8",
+  "clean": true,
+  "temporary_paths": {
+    "/tmp/wenjie-server-factor-smoke-20261020": false,
+    "/tmp/wenjie-server-factor-smoke-20261020-recovery": false
+  },
+  "quota": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 5857796  10000000 10000000          114400       0       0        \n",
+  "active_scopes": "  init.scope loaded active running System and Service Manager\n"
+}

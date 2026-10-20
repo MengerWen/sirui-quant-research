@@ -1,0 +1,92 @@
+{
+  "passed": true,
+  "identity": {
+    "executable": "/usr/bin/python3.14",
+    "prefix": "/usr",
+    "version": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+    "runtime_cache": {
+      "path": "/tmp/wangly-szse-model328-preparation-20261012T0328Z/runtime_cache.json",
+      "file_sha256": "82de6b429988d1267d73e8a2393459784c16b3826906df31ac1f9c4bbea15ac2"
+    },
+    "runtime_cache_destination": "/tmp/wangly-szse-model328-preparation-20261012T0328Z/site-packages",
+    "package_versions": {
+      "numpy": "2.4.6",
+      "pandas": "2.3.3",
+      "pyarrow": "25.0.0",
+      "numba": "0.66.0",
+      "llvmlite": "0.48.0",
+      "scipy": "1.18.0",
+      "psutil": "7.2.2",
+      "PyYAML": "6.0.3",
+      "python-dateutil": "2.9.0.post0",
+      "pytz": "2026.3.post1",
+      "tzdata": "2026.3",
+      "six": "1.17.0",
+      "packaging": "26.3",
+      "pytest": "9.1.1",
+      "iniconfig": "2.3.0",
+      "pluggy": "1.6.0",
+      "Pygments": "2.20.0",
+      "threadpoolctl": "3.6.0",
+      "joblib": "1.5.3",
+      "setuptools": "83.0.0"
+    },
+    "lock": {
+      "path": "/home/wangly/src/sirui-quant-research/requirements/server-py314.lock",
+      "file_sha256": "ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44"
+    }
+  },
+  "modules": {
+    "numpy": {
+      "file": "/tmp/wangly-szse-model328-preparation-20261012T0328Z/site-packages/numpy/__init__.py",
+      "version": "2.4.6"
+    },
+    "pandas": {
+      "file": "/tmp/wangly-szse-model328-preparation-20261012T0328Z/site-packages/pandas/__init__.py",
+      "version": "2.3.3"
+    },
+    "pyarrow": {
+      "file": "/tmp/wangly-szse-model328-preparation-20261012T0328Z/site-packages/pyarrow/__init__.py",
+      "version": "25.0.0"
+    },
+    "numba": {
+      "file": "/tmp/wangly-szse-model328-preparation-20261012T0328Z/site-packages/numba/__init__.py",
+      "version": "0.66.0"
+    },
+    "llvmlite": {
+      "file": "/tmp/wangly-szse-model328-preparation-20261012T0328Z/site-packages/llvmlite/__init__.py",
+      "version": "0.48.0"
+    },
+    "scipy": {
+      "file": "/tmp/wangly-szse-model328-preparation-20261012T0328Z/site-packages/scipy/__init__.py",
+      "version": "1.18.0"
+    },
+    "pytest": {
+      "file": "/tmp/wangly-szse-model328-preparation-20261012T0328Z/site-packages/pytest/__init__.py",
+      "version": "9.1.1"
+    },
+    "snapshot": {
+      "file": "/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/__init__.py",
+      "version": null
+    },
+    "algobench": {
+      "file": "/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/__init__.py",
+      "version": "0.1.0"
+    }
+  },
+  "replay": {
+    "version": "native-corrected-v1",
+    "post_event_hold": true,
+    "fix_a": true,
+    "fix_c": true,
+    "temporal_state_contract": "post-event-hold-grid-lag-v1",
+    "terminal_closure_contract": "same-channel-native-successor-v1",
+    "trade_price_source": "execution-v1",
+    "input_quality_contract": "native-market-specific-v1",
+    "market_contracts": {
+      "XSHE": "szse-matching-episodes-v3",
+      "XSHG": "sse-native-resting-v1"
+    }
+  },
+  "wall_seconds": 3.498875407502055
+}

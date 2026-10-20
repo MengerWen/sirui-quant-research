@@ -1,0 +1,143 @@
+{
+  "schema": "server-factor-smoke-evidence-v1",
+  "business_revision": "6e02594f94957a1e060820b71e8609d22ea44dd8",
+  "reference_revision": "e871ecbf5e9d1513ce97935a8110677577b46c1e",
+  "windows_tests": {
+    "passed": 72,
+    "failed": 0,
+    "skipped": 0
+  },
+  "linux_recovery_tests": {
+    "passed": 72,
+    "failed": 0,
+    "skipped": 0
+  },
+  "factor_scope": {
+    "date": "2026-06-30",
+    "codes": [
+      "000001",
+      "300487",
+      "300750"
+    ],
+    "formal_columns": 284,
+    "diagnostic_columns": 4
+  },
+  "artifacts": [
+    {
+      "path": "factor-acceptance.json",
+      "bytes": 21532,
+      "sha256": "acf5d1fee4d04f1dbca9da64cebc4a606a0c46926a91b92c9415e1563ff44621"
+    },
+    {
+      "path": "linux-recovery.xml.gz",
+      "bytes": 1936,
+      "sha256": "45868ec5973597164c95992dab6576d26c4edd8c77b00693b2dde70c6e43dea2",
+      "raw_bytes": 10560,
+      "raw_sha256": "6759d9447f413f936ad63d914b13e5a27d54f1ff76d63fd268f98b9c6b9846c0"
+    },
+    {
+      "path": "model-runtime.json",
+      "bytes": 229,
+      "sha256": "f1c45d3c673889751f7af546c853a474c4afd2ce45d6de7b2071b13802349e67"
+    },
+    {
+      "path": "resume-contract-green.log.gz",
+      "bytes": 216,
+      "sha256": "545c810632bc37d1bcc8d172e5e2c818bcff2e9ef6b0763c792307459d44db0e",
+      "raw_bytes": 322,
+      "raw_sha256": "c9f3cd9f43d829e9cfef62f40fb54aa9caea118976ce4066f564a226f644a7e4"
+    },
+    {
+      "path": "resume-contract-green.xml.gz",
+      "bytes": 2015,
+      "sha256": "5d7035974d368dbb08743d457d82b4add2bd58f22de043f2147fc12e0afd7d55",
+      "raw_bytes": 10557,
+      "raw_sha256": "630930ab67343a5cf46a3485e6c35d82273e4a704af68e62199fb79f1485e5cf"
+    },
+    {
+      "path": "resume-contract-red.log.gz",
+      "bytes": 898,
+      "sha256": "70901408cc61d8b05de5b56e1b8912ec147090244d4ff4d6fe31e08c30a88c46",
+      "raw_bytes": 4807,
+      "raw_sha256": "1a88e1957221b5a941d6bb9674b7095c891aff3107c0171b0a40001b9f20a2ae"
+    },
+    {
+      "path": "resume-contract-red.xml.gz",
+      "bytes": 885,
+      "sha256": "08a4fe429bb7c5c0b4c43bbce7a9f401527857d5f2c1426150bed9adbcf503b0",
+      "raw_bytes": 4781,
+      "raw_sha256": "f65eed7957ea67724dce20c7607312dfd070df3f77943cf1ff569a3f6e10c025"
+    },
+    {
+      "path": "wangly-cleanup.json",
+      "bytes": 5912,
+      "sha256": "451d522dc14aa8c1ee5368cde9e932115c18b80733648797600ea20526e84a3f"
+    },
+    {
+      "path": "wangly-initial-sync.json",
+      "bytes": 1495,
+      "sha256": "fa73f4bf9f8fad86f37dab2d375a360655b819cbe4ad10dc56059f0369cb2ecc"
+    },
+    {
+      "path": "wangly-postrun-state.json",
+      "bytes": 525,
+      "sha256": "456b8bb2d9958170c6afeb9a732d6b2969488bfbbd6856fbfdd8133810fe2757"
+    },
+    {
+      "path": "wangly-recovery-sync.json",
+      "bytes": 935,
+      "sha256": "9169f1bdb31750dd284e280d812c7ec7170cd72f564e151c44682e7be4a2247e"
+    },
+    {
+      "path": "wangly-startup-verified.json",
+      "bytes": 3137,
+      "sha256": "8f68b725e8d64dc81780e90825f0151dd17b6f0f6f5e34d1c65247f2fcd8727c"
+    },
+    {
+      "path": "wenjie-acceptance.json",
+      "bytes": 6899,
+      "sha256": "ccb2753193e542d0be41b533c0099b5c3c4a326b16049db37374a01d9987ef96"
+    },
+    {
+      "path": "wenjie-cleanup.json",
+      "bytes": 8589,
+      "sha256": "a1450de8bf77af6f536da656785436471ef3c525e20b36ac1af8b7ae7595ed65"
+    },
+    {
+      "path": "wenjie-initial-sync.json",
+      "bytes": 1487,
+      "sha256": "839eba0f48e03616d3e18fc16c2d9956c4149cbf6cdc0d7fd18bab047a8cf91f"
+    },
+    {
+      "path": "wenjie-postrun-state.json",
+      "bytes": 589,
+      "sha256": "29f11f296bd13e5477e595e029318dc9b5cee021dae4d3101e1e8a927635b3f9"
+    },
+    {
+      "path": "wenjie-recovery-acceptance.json",
+      "bytes": 1831,
+      "sha256": "8c165b747f6a5ccf4931731d6ca8f5fd0443c42123af5f05395d8b92c75060fb"
+    },
+    {
+      "path": "wenjie-recovery-sync.json",
+      "bytes": 931,
+      "sha256": "c284e9be49a97af7ad1d3ae42f9d9ec8d367dd5d31d468222fab68df1674fe9e"
+    },
+    {
+      "path": "wenjie-startup-verified.json",
+      "bytes": 1117,
+      "sha256": "97fba6d501fcaab61ae2db90474c47fd84d1d1793edb8ba2aaf828794422601f"
+    },
+    {
+      "path": "windows-cleanup.json",
+      "bytes": 213,
+      "sha256": "014d49f00870a507e1a61a862a916c5eb3ecd53460b70818c1f73193b0e51632"
+    }
+  ],
+  "limits": [
+    "default S3FS venv is not certified by the explicit base-Python/hot-cache startup",
+    "full-prefix storage inventory and quota unavailable",
+    "frozen parameters retain their original calibration identity",
+    "Windows task-owned test fixtures retained after tool-policy rejection"
+  ]
+}

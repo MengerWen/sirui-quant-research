@@ -1,0 +1,36 @@
+{
+  "executable": "/usr/bin/python3.14",
+  "prefix": "/usr",
+  "version": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+  "runtime_cache": {
+    "path": "/tmp/wenjie-server-factor-smoke-20261020/runtime-cache.json",
+    "file_sha256": "e3d2ee069b6674172a7dc2070c24f76b0052cc6cf9e7d95ffef67a92eb985e06"
+  },
+  "runtime_cache_destination": "/tmp/wenjie-sse-sequence-audit-deps/site-packages",
+  "package_versions": {
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "pyarrow": "25.0.0",
+    "numba": "0.66.0",
+    "llvmlite": "0.48.0",
+    "scipy": "1.18.0",
+    "psutil": "7.2.2",
+    "PyYAML": "6.0.3",
+    "python-dateutil": "2.9.0.post0",
+    "pytz": "2026.3.post1",
+    "tzdata": "2026.3",
+    "six": "1.17.0",
+    "packaging": "26.3",
+    "pytest": "9.1.1",
+    "iniconfig": "2.3.0",
+    "pluggy": "1.6.0",
+    "Pygments": "2.20.0",
+    "threadpoolctl": "3.6.0",
+    "joblib": "1.5.3",
+    "setuptools": "83.0.0"
+  },
+  "lock": {
+    "path": "/home/wenjie/src/sirui-quant-research/requirements/server-py314.lock",
+    "file_sha256": "ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44"
+  }
+}

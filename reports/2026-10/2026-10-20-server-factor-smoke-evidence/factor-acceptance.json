@@ -1,0 +1,458 @@
+{
+  "schema": "server-factor-smoke-acceptance-v1",
+  "checked_at": "2026-10-20T05:05:34Z",
+  "account": "wangly",
+  "business_revision": "6e02594f94957a1e060820b71e8609d22ea44dd8",
+  "records": [
+    {
+      "code": "000001",
+      "date": "2026-06-30",
+      "label": "current-optimized-000001",
+      "business_revision": "6e02594f94957a1e060820b71e8609d22ea44dd8",
+      "formal_columns": 284,
+      "diagnostic_columns": 4,
+      "finite_values": 288,
+      "panel_sha256": "c19297f09c516ef4ed80f631be2f97116e7ab325d232495c03fb11355f7fa730",
+      "panel_path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/current-optimized-000001/panel_win0930_0935/shards/date=2026-06-30.parquet",
+      "manifest_sha256": "69091a3b6a62d2669a81192a7320243671f7ec703c3fe4fa529062b7c1d74e56",
+      "processed_dates": [],
+      "reused_dates": [
+        "2026-06-30"
+      ],
+      "query_count": 3,
+      "source_rows": 16937,
+      "query_bytes": 1131649,
+      "query_telemetry_sha256": "bc41a2908c40c6eab692e1bf4c3ca8de90a5c888259b281923f7895e9fd051c2",
+      "replay_options": {
+        "fix_a": true,
+        "fix_c": true,
+        "input_quality_contract": "native-market-specific-v1",
+        "market_contracts": {
+          "XSHE": "szse-matching-episodes-v3",
+          "XSHG": "sse-native-resting-v1"
+        },
+        "post_event_hold": true,
+        "temporal_state_contract": "post-event-hold-grid-lag-v1",
+        "terminal_closure_contract": "same-channel-native-successor-v1",
+        "trade_price_source": "execution-v1",
+        "version": "native-corrected-v1"
+      },
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/current-optimized-000001_20261020T050029Z_90ae0796c67240bf8cbe4691c88495f2.json",
+      "guard_sha256": "bc8f41d98af600337bd27ca6e4858ba541cfafc35847c424481062d66fb0efb7",
+      "guard_resource_usage": {
+        "average_effective_cores": 0.4374620999401971,
+        "cpu_system_seconds": 1.365009,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 10.083846,
+        "cpu_user_seconds": 8.718838,
+        "io_read_bytes": 2551808,
+        "io_read_operations": 34833,
+        "io_write_bytes": 1721410,
+        "io_write_operations": 7626,
+        "memory_current_end_bytes": 28979200,
+        "memory_peak_bytes": 939102208,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 23.050787717103958
+      },
+      "audit_components": [
+        {
+          "name": "f40_matching_edges__000",
+          "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/current-optimized-000001/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-06-30/generations/4e6ff65ccb11/f40_matching_edges/bucket=000.parquet",
+          "sha256": "02c86b163059b2d1db3d924cfe66309d23ed68ca62c19af53017fdc8c0738b2e",
+          "bytes": 34027
+        },
+        {
+          "name": "f63_scale_comparison__000",
+          "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/current-optimized-000001/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-06-30/generations/4e6ff65ccb11/f63_scale_comparison/bucket=000.parquet",
+          "sha256": "efadf8633fff0c01253d0a9c4351c67fffc95329cf99d87177119f60d187c48b",
+          "bytes": 91197
+        },
+        {
+          "name": "raw_consensus_orders__000",
+          "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/current-optimized-000001/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-06-30/generations/4e6ff65ccb11/raw_consensus_orders/bucket=000.parquet",
+          "sha256": "338a47b351e0a60ce4c3594b993df00ab85995eb5a59281b138d3904a7fe81b4",
+          "bytes": 190267
+        },
+        {
+          "name": "response_template_winners__000",
+          "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/current-optimized-000001/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-06-30/generations/4e6ff65ccb11/response_template_winners/bucket=000.parquet",
+          "sha256": "f5932947be0381eebd7646a5ed0e8288300e1297b22f97e204a34a998bb3c68b",
+          "bytes": 381551
+        }
+      ],
+      "factor_timing": {
+        "count": 1,
+        "max": 5.720366070047021,
+        "mean": 5.720366070047021,
+        "p50": 5.720366070047021,
+        "p90": 5.720366070047021,
+        "p95": 5.720366070047021,
+        "sum": 5.720366070047021
+      },
+      "phase_seconds": {
+        "aggregation_total": 0.4149227812886238,
+        "baseline_lookup": 0.00018143374472856522,
+        "baseline_validation": 6.972253322601318e-05,
+        "event_conversion": 0.09765422157943249,
+        "event_prestate_build": 1.2159005366265774,
+        "event_replay_shadow_fused": 0.0,
+        "event_replay_shadow_legacy": 0.0,
+        "event_replay_total": 1.3190271276980639,
+        "event_window_prepare": 0.06661173980683088,
+        "input_validation": 0.007505879737436771,
+        "lifecycle_build": 0.10312659107148647,
+        "market_impacts_build": 0.050819781608879566,
+        "pair_arrow_encode": 0.00111306831240654,
+        "pair_batch_encode": 0.00111306831240654,
+        "pair_batch_write": 0.0,
+        "pair_calibration_derive": 0.0,
+        "pair_calibration_hash": 0.0,
+        "pair_calibration_reduce": 0.0,
+        "pair_dispatch_remainder": 0.00021497532725334167,
+        "pair_dispatch_total": 0.06272618193179369,
+        "pair_external_finalize": 0.0,
+        "pair_finalize_write": 0.0,
+        "pair_fingerprint": 0.0037013227120041847,
+        "pair_internal_finalize": 0.0,
+        "pair_overlap_lookup": 0.00031954795122146606,
+        "pair_parquet_consume": 0.0,
+        "pair_parquet_write": 0.0,
+        "pair_prepare": 0.07179662026464939,
+        "pair_score_derive": 0.041030604392290115,
+        "pair_score_reduce": 0.017512092366814613,
+        "pair_sink_finish": 0.12379931099712849,
+        "pair_stream_prepare": 0.07179662026464939,
+        "pair_summary_consume": 0.00026718713343143463,
+        "pair_window_enumeration": 0.03071857336908579,
+        "pair_writer_close": 0.0,
+        "pair_writer_open": 0.0,
+        "scorer_total": 0.7987534562125802,
+        "shared_artifact_build_total": 2.0709589552134275,
+        "shared_artifact_unattributed": 0.1341741932556033,
+        "shared_exactness_identity": 0.20615148730576038,
+        "worker_total": 5.720366070047021
+      },
+      "source_throughput_per_guard_second": 734.7688160536286
+    },
+    {
+      "code": "300487",
+      "date": "2026-06-30",
+      "label": "current-optimized-300487",
+      "business_revision": "6e02594f94957a1e060820b71e8609d22ea44dd8",
+      "formal_columns": 284,
+      "diagnostic_columns": 4,
+      "finite_values": 288,
+      "panel_sha256": "b641c0ef0b7e27b29905e927538ef621160ab8f04d8b478480b73890beb90222",
+      "panel_path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/current-optimized-300487/panel_win0930_0935/shards/date=2026-06-30.parquet",
+      "manifest_sha256": "9cd3ace7fc6682ae52e83c30cd6d94050f693aca5fe0ff1266e6f9a1b35a7eb8",
+      "processed_dates": [
+        "2026-06-30"
+      ],
+      "reused_dates": [],
+      "query_count": 3,
+      "source_rows": 8893,
+      "query_bytes": 601143,
+      "query_telemetry_sha256": "e975349ca4e8a154566c2f760166fb103dd564f24400d6e39d9dbdbb797fa5d1",
+      "replay_options": {
+        "fix_a": true,
+        "fix_c": true,
+        "input_quality_contract": "native-market-specific-v1",
+        "market_contracts": {
+          "XSHE": "szse-matching-episodes-v3",
+          "XSHG": "sse-native-resting-v1"
+        },
+        "post_event_hold": true,
+        "temporal_state_contract": "post-event-hold-grid-lag-v1",
+        "terminal_closure_contract": "same-channel-native-successor-v1",
+        "trade_price_source": "execution-v1",
+        "version": "native-corrected-v1"
+      },
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/current-optimized-300487_20261020T050101Z_eff2701ff1084f9089d303f24cd81407.json",
+      "guard_sha256": "6376dc8288b1b907aa1578945dee4a8ede78eb484e927aacf4081430b3937b5a",
+      "guard_resource_usage": {
+        "average_effective_cores": 0.3691984030187319,
+        "cpu_system_seconds": 1.145827,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 9.24773,
+        "cpu_user_seconds": 8.101904,
+        "io_read_bytes": 86016,
+        "io_read_operations": 33637,
+        "io_write_bytes": 1718930,
+        "io_write_operations": 7533,
+        "memory_current_end_bytes": 182624256,
+        "memory_peak_bytes": 990666752,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 25.04813109803945
+      },
+      "audit_components": [
+        {
+          "name": "f40_matching_edges__000",
+          "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/current-optimized-300487/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-06-30/generations/4b21ecfe5a92/f40_matching_edges/bucket=000.parquet",
+          "sha256": "f2147e9b076b0441921a583e631e0abc077f375294c62049d291885aae5d62c7",
+          "bytes": 46517
+        },
+        {
+          "name": "f63_scale_comparison__000",
+          "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/current-optimized-300487/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-06-30/generations/4b21ecfe5a92/f63_scale_comparison/bucket=000.parquet",
+          "sha256": "76759572c050844e566aa4c1494511809206bb078fe2d3a0df581508f719f3c7",
+          "bytes": 95947
+        },
+        {
+          "name": "raw_consensus_orders__000",
+          "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/current-optimized-300487/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-06-30/generations/4b21ecfe5a92/raw_consensus_orders/bucket=000.parquet",
+          "sha256": "192058eb315892d1a969d31607719471586b83af0455701c13be5e7f43d8c18c",
+          "bytes": 234914
+        },
+        {
+          "name": "response_template_winners__000",
+          "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/current-optimized-300487/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-06-30/generations/4b21ecfe5a92/response_template_winners/bucket=000.parquet",
+          "sha256": "40b7e6a1187eb44cb85becf069f36a57327639467fc6d0c1baa85c45f476c10b",
+          "bytes": 664269
+        }
+      ],
+      "factor_timing": {
+        "count": 1,
+        "max": 7.826407150365412,
+        "mean": 7.826407150365412,
+        "p50": 7.826407150365412,
+        "p90": 7.826407150365412,
+        "p95": 7.826407150365412,
+        "sum": 7.826407150365412
+      },
+      "phase_seconds": {
+        "aggregation_total": 0.38226938247680664,
+        "baseline_lookup": 0.0001916550099849701,
+        "baseline_validation": 5.641113966703415e-05,
+        "event_conversion": 0.07052967790514231,
+        "event_prestate_build": 0.7424445794895291,
+        "event_replay_shadow_fused": 0.0,
+        "event_replay_shadow_legacy": 0.0,
+        "event_replay_total": 0.8119765827432275,
+        "event_window_prepare": 0.04043931886553764,
+        "input_validation": 0.006875062361359596,
+        "lifecycle_build": 0.06953200325369835,
+        "market_impacts_build": 0.049722304567694664,
+        "pair_arrow_encode": 0.0021735047921538353,
+        "pair_batch_encode": 0.0021735047921538353,
+        "pair_batch_write": 0.0,
+        "pair_calibration_derive": 0.0,
+        "pair_calibration_hash": 0.0,
+        "pair_calibration_reduce": 0.0,
+        "pair_dispatch_remainder": 0.00023815501481294632,
+        "pair_dispatch_total": 0.10119709093123674,
+        "pair_external_finalize": 0.0,
+        "pair_finalize_write": 0.0,
+        "pair_fingerprint": 0.005768066272139549,
+        "pair_internal_finalize": 0.0,
+        "pair_overlap_lookup": 0.0007370486855506897,
+        "pair_parquet_consume": 0.0,
+        "pair_parquet_write": 0.0,
+        "pair_prepare": 0.0670142499729991,
+        "pair_score_derive": 0.0691090626642108,
+        "pair_score_reduce": 0.025624126195907593,
+        "pair_sink_finish": 0.15728337597101927,
+        "pair_stream_prepare": 0.0670142499729991,
+        "pair_summary_consume": 0.0004576807841658592,
+        "pair_window_enumeration": 0.05113224871456623,
+        "pair_writer_close": 0.0,
+        "pair_writer_open": 0.0,
+        "scorer_total": 0.9693217473104596,
+        "shared_artifact_build_total": 1.5547182094305754,
+        "shared_artifact_unattributed": 0.11863554921001196,
+        "shared_exactness_identity": 0.1486388687044382,
+        "worker_total": 7.826407150365412
+      },
+      "source_throughput_per_guard_second": 355.03646819766396
+    },
+    {
+      "code": "300750",
+      "date": "2026-06-30",
+      "label": "current-optimized-300750",
+      "business_revision": "6e02594f94957a1e060820b71e8609d22ea44dd8",
+      "formal_columns": 284,
+      "diagnostic_columns": 4,
+      "finite_values": 288,
+      "panel_sha256": "f5d7db879871e9ab69f203b943887f0333f797574d9174fabb05791bb945bbe3",
+      "panel_path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/current-optimized-300750/panel_win0930_0935/shards/date=2026-06-30.parquet",
+      "manifest_sha256": "2b432febf01749ec3863cbd2db68e1b0206a6e880a900a3e0444ce77251954c5",
+      "processed_dates": [
+        "2026-06-30"
+      ],
+      "reused_dates": [],
+      "query_count": 3,
+      "source_rows": 65135,
+      "query_bytes": 4479114,
+      "query_telemetry_sha256": "9b776cd18984319b84038753dba1cbef2f8f02d8af5a629f4e38ab32647f50fb",
+      "replay_options": {
+        "fix_a": true,
+        "fix_c": true,
+        "input_quality_contract": "native-market-specific-v1",
+        "market_contracts": {
+          "XSHE": "szse-matching-episodes-v3",
+          "XSHG": "sse-native-resting-v1"
+        },
+        "post_event_hold": true,
+        "temporal_state_contract": "post-event-hold-grid-lag-v1",
+        "terminal_closure_contract": "same-channel-native-successor-v1",
+        "trade_price_source": "execution-v1",
+        "version": "native-corrected-v1"
+      },
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/current-optimized-300750_20261020T050126Z_1acbacd9e82e4d57b79a471f435daf76.json",
+      "guard_sha256": "ff411ecfda8474eca4a7fd958dd90334bbfa226c7d858c2a06b1b9b92ff89896",
+      "guard_resource_usage": {
+        "average_effective_cores": 0.7635425630640771,
+        "cpu_system_seconds": 8.472183,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 32.514615,
+        "cpu_user_seconds": 24.042433,
+        "io_read_bytes": 1871872,
+        "io_read_operations": 35801,
+        "io_write_bytes": 1724434,
+        "io_write_operations": 11582,
+        "memory_current_end_bytes": 31170560,
+        "memory_peak_bytes": 2227027968,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 42.58389325346798
+      },
+      "audit_components": [
+        {
+          "name": "f40_matching_edges__000",
+          "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/current-optimized-300750/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-06-30/generations/96241e8df67d/f40_matching_edges/bucket=000.parquet",
+          "sha256": "3d5c7afca18a5641e2fd8bc7da82794bf81e3e09bd48c9e183806c7a3ca2ab4d",
+          "bytes": 270219
+        },
+        {
+          "name": "f63_scale_comparison__000",
+          "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/current-optimized-300750/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-06-30/generations/96241e8df67d/f63_scale_comparison/bucket=000.parquet",
+          "sha256": "374fec9419e8644a29f8117940922aa29e867f628b5fa64e06fde9b9602755b3",
+          "bytes": 544846
+        },
+        {
+          "name": "raw_consensus_orders__000",
+          "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/current-optimized-300750/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-06-30/generations/96241e8df67d/raw_consensus_orders/bucket=000.parquet",
+          "sha256": "88ab6bb5c7220f5618141d230c37794074a7dad57f53b9da2c07778f402920bc",
+          "bytes": 1485107
+        },
+        {
+          "name": "response_template_winners__000",
+          "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/current-optimized-300750/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-06-30/generations/96241e8df67d/response_template_winners/bucket=000.parquet",
+          "sha256": "d2dd8e002958722263e9b79a23fc900df0e6ae262a49e75714bfa65cbfd3fedf",
+          "bytes": 4337207
+        }
+      ],
+      "factor_timing": {
+        "count": 1,
+        "max": 28.060638463124633,
+        "mean": 28.060638463124633,
+        "p50": 28.060638463124633,
+        "p90": 28.060638463124633,
+        "p95": 28.060638463124633,
+        "sum": 28.060638463124633
+      },
+      "phase_seconds": {
+        "aggregation_total": 1.9949374729767442,
+        "baseline_lookup": 0.00018685497343540192,
+        "baseline_validation": 6.637163460254669e-05,
+        "event_conversion": 0.2623218037188053,
+        "event_prestate_build": 4.292103947140276,
+        "event_replay_shadow_fused": 0.0,
+        "event_replay_shadow_legacy": 0.0,
+        "event_replay_total": 4.7179795149713755,
+        "event_window_prepare": 0.21279285475611687,
+        "input_validation": 0.008181366138160229,
+        "lifecycle_build": 0.42587556783109903,
+        "market_impacts_build": 0.5206863386556506,
+        "pair_arrow_encode": 0.08570721186697483,
+        "pair_batch_encode": 0.08570721186697483,
+        "pair_batch_write": 0.0,
+        "pair_calibration_derive": 0.0,
+        "pair_calibration_hash": 0.0,
+        "pair_calibration_reduce": 0.0,
+        "pair_dispatch_remainder": 0.0015142587944865227,
+        "pair_dispatch_total": 7.67561889719218,
+        "pair_external_finalize": 0.0,
+        "pair_finalize_write": 0.0,
+        "pair_fingerprint": 0.21185494028031826,
+        "pair_internal_finalize": 0.0,
+        "pair_overlap_lookup": 0.03372001927345991,
+        "pair_parquet_consume": 0.0,
+        "pair_parquet_write": 0.0,
+        "pair_prepare": 0.3983125425875187,
+        "pair_score_derive": 7.005230114795268,
+        "pair_score_reduce": 0.4250839566811919,
+        "pair_sink_finish": 0.7403559256345034,
+        "pair_stream_prepare": 0.3983125425875187,
+        "pair_summary_consume": 0.03193562664091587,
+        "pair_window_enumeration": 0.274548071436584,
+        "pair_writer_close": 0.0,
+        "pair_writer_open": 0.0,
+        "scorer_total": 6.350895955227315,
+        "shared_artifact_build_total": 16.448132641613483,
+        "shared_artifact_unattributed": 0.6947108106687665,
+        "shared_exactness_identity": 0.8818455142900348,
+        "worker_total": 28.060638463124633
+      },
+      "source_throughput_per_guard_second": 1529.5689290855407
+    }
+  ],
+  "reference_comparison": {
+    "business_revision": "e871ecbf5e9d1513ce97935a8110677577b46c1e",
+    "columns": 288,
+    "bit_exact": true,
+    "max_absolute_difference": 0.0,
+    "panel_sha256": "33b54ea0710c22a3a4fb9c4200ae0d203055b42906f0ea7bac387d95274417eb",
+    "runner_wall_seconds": 679.1981688486412
+  },
+  "resume": {
+    "passed": true,
+    "processed_dates": [],
+    "reused_dates": [
+      "2026-06-30"
+    ],
+    "new_sql_count": 0,
+    "stock_computation_count": 0,
+    "panel_sha256": "c19297f09c516ef4ed80f631be2f97116e7ab325d232495c03fb11355f7fa730",
+    "remaining_query_records": 3,
+    "guard_resource_usage": {
+      "average_effective_cores": 0.5098271758776282,
+      "cpu_system_seconds": 0.44984,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 3.323614,
+      "cpu_user_seconds": 2.873774,
+      "io_read_bytes": 274432,
+      "io_read_operations": 15520,
+      "io_write_bytes": 0,
+      "io_write_operations": 225,
+      "memory_current_end_bytes": 28606464,
+      "memory_peak_bytes": 425623552,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 6.519099328666925
+    },
+    "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/current-resume-000001_20261020T050054Z_ff275436146144a6a0bb005669f4e3e6.json",
+    "same_version": true
+  },
+  "current_query_count": 9,
+  "current_query_rows": 90965,
+  "current_query_bytes": 6211906,
+  "source_factor_values_written": 864,
+  "parameter_lineage": {
+    "bundle_content_sha256": "aad67bc31b68cc580408913526bbdb9209bc08138263c0b372b9e29bcd11db29",
+    "structural_business_revision": "dba0d3a01b1548e81fc247c7560d3c40896a3fe3",
+    "kernel_input_manifest_hash": "ee9d01e99e606e946c00f28e7bceef98a4efcee300ccfd3367310017b512d6f7",
+    "policy": "frozen-parameter-execution-smoke; no recalibration certification"
+  },
+  "storage": {
+    "verified_data_objects": 15,
+    "verified_data_bytes": 9278498,
+    "prefix_inventory_status": "bounded ListObjectsV2 timed out; complete prefix byte count unavailable",
+    "quota_status": "mc quota info unavailable; no full-period storage admission inferred"
+  },
+  "raw_persistence": false,
+  "labels_built": false,
+  "calibration_run": false,
+  "model_training": false,
+  "source_receipt": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/server-factor-smoke-20261020/acceptance.json",
+    "sha256": "265667279af437c76c81daf10bbfd3ab43d46b0d7dad36d75cb04ee251155235"
+  }
+}

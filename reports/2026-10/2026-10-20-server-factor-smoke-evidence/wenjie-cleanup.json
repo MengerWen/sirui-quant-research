@@ -1,0 +1,159 @@
+{
+  "path": "/tmp/wenjie-server-factor-smoke-20261020",
+  "files": 1993,
+  "logical_bytes": 56282015,
+  "allocated_file_bytes": 60739584,
+  "symlinks": [
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest-posix/test_label_resume_guard_acceptcurrent",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest-posix/test_label_resume_guard_accept0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest-posix/test_interval_runtime_handoff_current",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest-posix/test_interval_runtime_handoff_0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest-posix/test_telemetry_append_containscurrent",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest-posix/test_telemetry_append_contains0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_runtime_receipt_binds_actcurrent",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_runtime_receipt_binds_act0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_events_converter_receivescurrent",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_events_converter_receives0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_cli_reaches_real_window_scurrent",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_cli_reaches_real_window_s1"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_extra_pair_workers_requircurrent",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_extra_pair_workers_requir0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_cli_sets_compute_capacitycurrent",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_cli_sets_compute_capacity0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_cli_overrides_do_not_inhecurrent",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_cli_overrides_do_not_inhe0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_reclaim_threshold_requirecurrent",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_reclaim_threshold_require0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_base_config_separates_l1_current",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_base_config_separates_l1_0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_preloaded_core_preserves_current",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_preloaded_core_preserves_0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_factor_status_validation_current",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_factor_status_validation_0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_final_factor_panel_reads_current",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_final_factor_panel_reads_1"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_universe_entry_forwards_ecurrent",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_universe_entry_forwards_e0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_snapshot_resume_checks_thcurrent",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_snapshot_resume_checks_th0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_resume_binds_native_code_current",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_resume_binds_native_code_0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_cli_skip_existing_rejectscurrent",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_cli_skip_existing_rejects0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_resume_rejects_legacy_or_current",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_resume_rejects_legacy_or_0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_worker_payload_keeps_the_current",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_worker_payload_keeps_the_0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_worker_cache_separates_nacurrent",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_worker_cache_separates_na0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_snapshot_identity_uses_imcurrent",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_snapshot_identity_uses_im0"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_snapshot_identity_covers_current",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest/test_snapshot_identity_covers_3"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest-posix/test_interval_runtime_handoff_0/target/RUNTIME_BUNDLE.json",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest-posix/test_interval_runtime_handoff_0/runtime/RUNTIME_BUNDLE.json"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest-posix/test_interval_runtime_handoff_0/target/calibration/open3m_v1/historical",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest-posix/test_interval_runtime_handoff_0/source/calibration/open3m_v1/historical"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest-posix/test_interval_runtime_handoff_0/target/calibration/liquidity/liquidity_group_2026q2_calibweek_v1.parquet",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest-posix/test_interval_runtime_handoff_0/source/calibration/liquidity/liquidity_group_2026q2_calibweek_v1.parquet"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest-posix/test_interval_runtime_handoff_0/target/hist_baselines/hist_baseline_v1/win_0930_0933/frozen",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest-posix/test_interval_runtime_handoff_0/runtime/hist_baselines/hist_baseline_v1/win_0930_0933/frozen"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest-posix/test_label_resume_guard_accept0/target/algobench/intraday_labels/intraday_vwap_0944_0945_from_0933_v1/shards/date=2025-01-02.manifest.json",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest-posix/test_label_resume_guard_accept0/immutable/algobench/label.manifest.json"
+    },
+    {
+      "path": "/tmp/wenjie-server-factor-smoke-20261020/pytest-posix/test_label_resume_guard_accept0/target/algobench/intraday_labels/intraday_vwap_0944_0945_from_0933_v1/shards/date=2025-01-02.parquet",
+      "target": "/tmp/wenjie-server-factor-smoke-20261020/pytest-posix/test_label_resume_guard_accept0/immutable/algobench/label.parquet"
+    }
+  ],
+  "retained": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/server-factor-smoke-20261020/startup.log",
+      "sha256": "65e44c1caa1fae4077d78290bdc4449ab076969840a8d2126910eb8a75b933b7",
+      "bytes": 3324
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/server-factor-smoke-20261020/startup-verified.json",
+      "sha256": "271ec82312bf45c557c1ffeaaf76ca0c99d84fed53691e57795e85135bdcb4c1",
+      "bytes": 993
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/server-factor-smoke-20261020/runtime-cache.json",
+      "sha256": "e3d2ee069b6674172a7dc2070c24f76b0052cc6cf9e7d95ffef67a92eb985e06",
+      "bytes": 3236
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/server-factor-smoke-20261020/tests-controller.log",
+      "sha256": "3dab6494f3909ebed2e7e6cbd152203eeea5575cc2abc819b3754e72003c862e",
+      "bytes": 1229
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/server-factor-smoke-20261020/posix-contracts-controller.log",
+      "sha256": "9e516dca3092dcc8d19d0e76128d09237d30769ec6ab4974dbd73cac4d5cb61b",
+      "bytes": 349
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/server-factor-smoke-20261020/native-replay-current-consumers-controller.log",
+      "sha256": "5842a44e678d043f35c2ab0bf4c8e95bca644bfb1c4a59fd90be77699bd91e7e",
+      "bytes": 2814
+    }
+  ],
+  "shared_dependencies_preserved": true,
+  "time_utc": "2026-10-20T04:41:12Z",
+  "removed": true
+}

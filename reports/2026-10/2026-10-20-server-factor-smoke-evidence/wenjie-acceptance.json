@@ -1,0 +1,201 @@
+{
+  "account": "wenjie",
+  "revision": "e871ecbf5e9d1513ce97935a8110677577b46c1e",
+  "records": [
+    {
+      "label": "tests",
+      "guard_path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/factor-smoke-tests-wenjie_20261020T043136Z_d4cdf4fc88e9409f8afb4e5c90c56484.json",
+      "guard_sha256": "c7aaa2b18076929b2d1bdb204dfaccf70f3e666a3c738710d6f4448fe82449a0",
+      "resource_usage": {
+        "average_effective_cores": 0.8939358490314655,
+        "cpu_system_seconds": 1.479855,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 50.135308,
+        "cpu_user_seconds": 48.655453,
+        "io_read_bytes": 16588800,
+        "io_read_operations": 53383,
+        "io_write_bytes": 1447640,
+        "io_write_operations": 6771,
+        "memory_current_end_bytes": 58298368,
+        "memory_peak_bytes": 932990976,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 56.08378728106618
+      },
+      "tests": {
+        "passed": 79,
+        "failure": 0,
+        "error": 0,
+        "skipped": 0
+      },
+      "junit_sha256": "6d5de8baeb6da175b866aacf76a4b804e562c372da728bdf081f91aae9e70d05",
+      "log_sha256": "6efec9bb0d42ef90aefb783b09ea09a637b97e77db4dd7321a84da6fe32f15bd"
+    },
+    {
+      "label": "posix-contracts",
+      "guard_path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/posix-contracts_20261020T043331Z_79e28c52dd23449db12675d2ab4bb0fb.json",
+      "guard_sha256": "73eab86cc93babe0c6c35f0a979493c78e68142c84fd451769370efba88f6a42",
+      "resource_usage": {
+        "average_effective_cores": 0.8056531293516651,
+        "cpu_system_seconds": 0.143922,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.621783,
+        "cpu_user_seconds": 1.477862,
+        "io_read_bytes": 4792320,
+        "io_read_operations": 9513,
+        "io_write_bytes": 32768,
+        "io_write_operations": 361,
+        "memory_current_end_bytes": 18313216,
+        "memory_peak_bytes": 191647744,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 2.013004034757614
+      },
+      "tests": {
+        "passed": 68,
+        "failure": 0,
+        "error": 0,
+        "skipped": 0
+      },
+      "junit_sha256": "c6f0e6ee0c3f3a8107b76f0764450de01978389a03712e20c2c0d46ae919aaa2",
+      "log_sha256": "dcfa4b179d24b6668c37389b6617c358e79778dc7a02cbfa2908dc1f3486594d"
+    },
+    {
+      "label": "native-replay-current-consumers",
+      "guard_path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/native-replay-current-consumers_20261020T043515Z_dec242ff26bb4514a450cf09b8f22c02.json",
+      "guard_sha256": "5d198280d755817f8ad4e5f0bd89b414e8b248d10b53cca9995f65a43b0a695d",
+      "resource_usage": {
+        "average_effective_cores": 0.8991013981783341,
+        "cpu_system_seconds": 0.830858,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 29.720833,
+        "cpu_user_seconds": 28.889975,
+        "io_read_bytes": 757760,
+        "io_read_operations": 9654,
+        "io_write_bytes": 6460,
+        "io_write_operations": 78,
+        "memory_current_end_bytes": 134324224,
+        "memory_peak_bytes": 1616338944,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 33.056152576580644
+      },
+      "log_sha256": "c749ac6ad7438013aa6f9ee8924125ff7a2c26d34cd6a0cf8d51758bb92a10c0"
+    }
+  ],
+  "consumer_certificate_sha256": "b5938fe588d3f69b17683c962325eae3dc43fb80de496115b2a3e8f266e8703a",
+  "consumer_certificate": {
+    "source_commit": "e871ecbf5e9d1513ce97935a8110677577b46c1e",
+    "source_root": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input",
+    "manifests": {
+      "order": {
+        "manifest_sha256": "acafb2038af4eb71b79c211d7530953d8803def41a6891fca1abf75b717365f1",
+        "files": 32,
+        "fields": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "received_time",
+          "side",
+          "order_id",
+          "ord_type"
+        ]
+      },
+      "trade": {
+        "manifest_sha256": "f42a99e3fe5f4a6825160e01efa07e262ea561f3754a8d757ab19fd4c2acf3a6",
+        "files": 21,
+        "fields": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "price",
+          "data_time",
+          "received_time",
+          "side",
+          "bid_id",
+          "ask_id"
+        ]
+      },
+      "cancel": {
+        "manifest_sha256": "e82df34be70beab98573576957aa3726e609d6bfba1a850c1f9126393d234dce",
+        "files": 7,
+        "fields": [
+          "seq",
+          "channel_no",
+          "code",
+          "qty",
+          "data_time",
+          "received_time",
+          "side",
+          "order_id"
+        ]
+      }
+    },
+    "new_queries": 0,
+    "raw_persistence": false,
+    "factor_recomputation": false,
+    "wall_seconds": 19.138792419806123,
+    "workers": 4,
+    "records": [
+      {
+        "date": "2026-06-30",
+        "code": "000001",
+        "source_events": 16937,
+        "source_sha256": "79e52e826b438a4dd88bf2e9b236c1aa692da19ed306b99fc832690a881ec0bf",
+        "status": "exact",
+        "numeric_rows": 13049,
+        "checked_event_states": 10044,
+        "checked_bars": 1201,
+        "wall_seconds": 2.4734286181628704,
+        "cpu_seconds": 2.473266782
+      },
+      {
+        "date": "2026-06-30",
+        "code": "002131",
+        "source_events": 40212,
+        "source_sha256": "0727e9d0e11307643ee2c5cf4544cec4cc62c27bdf9be546da9a048b9a6da688",
+        "status": "exact",
+        "numeric_rows": 44845,
+        "checked_event_states": 33816,
+        "checked_bars": 1200,
+        "wall_seconds": 4.900272965431213,
+        "cpu_seconds": 4.899838002999999
+      },
+      {
+        "date": "2026-06-30",
+        "code": "300487",
+        "source_events": 8893,
+        "source_sha256": "79e7bcabf0a2035512a899ecdfe56b52793c0d0d653be7ce12347ac007ff87ba",
+        "status": "exact",
+        "numeric_rows": 10699,
+        "checked_event_states": 8479,
+        "checked_bars": 1200,
+        "wall_seconds": 1.5997915985062718,
+        "cpu_seconds": 1.5996172359999998
+      },
+      {
+        "date": "2026-06-30",
+        "code": "300750",
+        "source_events": 65135,
+        "source_sha256": "898fa6b2f2f6785a2fada1081e5a493fc2591e271cb0ec15c3a2f9786ddbb330",
+        "status": "exact",
+        "numeric_rows": 74556,
+        "checked_event_states": 58618,
+        "checked_bars": 1201,
+        "wall_seconds": 19.059551127254963,
+        "cpu_seconds": 19.055941611
+      },
+      {
+        "date": "2026-06-30",
+        "code": "302132",
+        "source_events": 1043,
+        "source_sha256": "2b605845297fe293c2562d89da0e95b90b2ba8c9b12fad9300b2646fb24c094b",
+        "status": "rejected",
+        "error": "corrected replay has unknown order references",
+        "wall_seconds": 0.03349843993782997,
+        "cpu_seconds": 0.033497726000000005
+      }
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "account": "wangly",
+  "before": "e871ecbf5e9d1513ce97935a8110677577b46c1e",
+  "head": "6e02594f94957a1e060820b71e8609d22ea44dd8",
+  "branch": "main",
+  "clean": true,
+  "no_runtime_references": true,
+  "allowed_unreadable": [
+    [
+      "531847",
+      "systemd"
+    ],
+    [
+      "531849",
+      "(sd-pam)"
+    ],
+    [
+      "2225338",
+      "sshd-session"
+    ]
+  ],
+  "files": {
+    "AGENT.md": "077eecd5aba8994adbee9d2c2cfdbacfa19ac86fd92ea116751e5c9be49ea9c5",
+    "AGENTS.md": "86f3e71475e168cb350a920da351a9c23fa91a830f4c90387c5418a76f09acb2",
+    "CLAUDE.md": "51428f40a1a16c7eeed65ac5592e7a1f171e0fc57457007b0cc0e9a684e0fdac",
+    "因子/algobench/src/algobench/formal/panel.py": "63e228d42719413125b5abb5518b780b9869b4690773f7c4c11f6c55c91e4a0a",
+    "因子/algobench/tests/test_formal_panel_runner.py": "bfcbb494e5a24f90a9a647ed52a844f23d2394ab67cf9095381e7fe5db0f1e45"
+  },
+  "time_utc": "2026-10-20T05:00:13Z"
+}

@@ -1,0 +1,52 @@
+{
+  "account": "wenjie",
+  "business_revision": "6e02594f94957a1e060820b71e8609d22ea44dd8",
+  "tests": {
+    "passed": 72,
+    "failure": 0,
+    "error": 0,
+    "skipped": 0
+  },
+  "guard_path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/factor-smoke-recovery-tests_20261020T050048Z_6e6eed43b5e04bacb6b2937758d9a281.json",
+  "guard_sha256": "97d3657ac95d846c984c561b4d74101b3bf4861295076308fcfe51d18d9562fd",
+  "resource_usage": {
+    "average_effective_cores": 1.295855578073055,
+    "cpu_system_seconds": 2.625523,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 37.651056,
+    "cpu_user_seconds": 35.025533,
+    "io_read_bytes": 13385728,
+    "io_read_operations": 199628,
+    "io_write_bytes": 843776,
+    "io_write_operations": 36580,
+    "memory_current_end_bytes": 76406784,
+    "memory_peak_bytes": 843689984,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 29.054978530853987
+  },
+  "retained": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/server-factor-smoke-20261020/recovery-tests/tests.xml",
+      "sha256": "6759d9447f413f936ad63d914b13e5a27d54f1ff76d63fd268f98b9c6b9846c0",
+      "bytes": 10560
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/server-factor-smoke-20261020/recovery-tests/tests.log",
+      "sha256": "2d054c7fa0746973d64fe551b5417edc5451cafa9e16bf3bdca7365c9ea22ec3",
+      "bytes": 215
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/server-factor-smoke-20261020/recovery-tests/controller.log",
+      "sha256": "2432fb35dada962e55982342e22a698fb5e6c6659c10ef64298877c37b671501",
+      "bytes": 374
+    }
+  ],
+  "cleanup": {
+    "path": "/tmp/wenjie-server-factor-smoke-20261020-recovery",
+    "files": 1849,
+    "logical_bytes": 46747769,
+    "allocated_file_bytes": 50896896,
+    "symlinks": 33,
+    "removed": true
+  }
+}
