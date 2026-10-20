@@ -136,7 +136,7 @@ def test_response_variants_reuse_common_member_scores_without_sharing_mutable_ou
     cache, calls = {}, []
     px = VisibleV3Policy(facts(),variant='px',shared_scores=cache)
     act = VisibleV3Policy(facts(),variant='act',shared_scores=cache)
-    params = ScoreParameters()
+    params = ScoreParameters(theta_wall_seconds=1., theta_events=10.)
     def compute():
         calls.append(1)
         return pd.Series([.3,.5],index=[1,2])
