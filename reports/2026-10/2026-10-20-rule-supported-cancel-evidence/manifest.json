@@ -1,0 +1,75 @@
+{
+  "schema_version": "corrected344-rule-supported-cancel-evidence-v1",
+  "files": [
+    {
+      "path": "adjacency-business-guard.json",
+      "bytes": 7394,
+      "sha256": "23dc464588a6039d8e79b03811bf92ada33ba1a72b94b8618e4ac608a0c98817"
+    },
+    {
+      "path": "adjacency-tests-guard.json",
+      "bytes": 7371,
+      "sha256": "8b45edde8c5a4d523438e28689c6f9e40c9fe16e3b6c078e28d99be01d543d8e"
+    },
+    {
+      "path": "cancel-adjacency.json",
+      "bytes": 55291,
+      "sha256": "f7f6e70f4a42a8660d8607ca1e2416828ecd90299feba21843c415d010e98c4c"
+    },
+    {
+      "path": "formal-launch.json",
+      "bytes": 727,
+      "sha256": "7fea1a4a364abe29b5838a47baaf5d16f843f2a1d8952c75c111ad2cd6b75054"
+    },
+    {
+      "path": "historical-workload.json",
+      "bytes": 375870,
+      "sha256": "5b9eab401945871779156d27b885665ed1d849242a0ba1e52dc66f2b2e3bac91"
+    },
+    {
+      "path": "kernel-scenarios.json",
+      "bytes": 15335,
+      "sha256": "7bc23189f7974a64f7dd2b249c379637e3652466d13b5ff07e72d2d5d3760ed8"
+    },
+    {
+      "path": "model-audit.json",
+      "bytes": 173,
+      "sha256": "05170115e4a1a3d53bb9e82be96d385bed4c9886ce0d49dc99b84fecc472cace"
+    },
+    {
+      "path": "ordinary-v4.json",
+      "bytes": 6643,
+      "sha256": "554dd38741ba78175aa3eb34af38343dcb6a0f5fb81dc6ab6e2ee980a028ec56"
+    },
+    {
+      "path": "performance-v4.json",
+      "bytes": 85894,
+      "sha256": "0d20e2d7eac23457d0168c06d65c106c3ff375ad3c6f11b0043e67c363d7b6e9"
+    },
+    {
+      "path": "pressure-v4.json",
+      "bytes": 6771,
+      "sha256": "b6f688bfd3545e40b1a38e7e015bd80e86b6b8edcef14fc4b4c64d33ccda55e9"
+    },
+    {
+      "path": "scenario-business-guard.json",
+      "bytes": 7515,
+      "sha256": "875ae9df9bf0bd593f15555975c91879982d9a188eff4e3fbae6a115fd685b16"
+    },
+    {
+      "path": "scenario-tests-guard.json",
+      "bytes": 8018,
+      "sha256": "941a33a1020af8cc41e9662c6802365fc58f9304f1d01c020d4136260e9daeb1"
+    },
+    {
+      "path": "six-kernel-admission.json",
+      "bytes": 21986,
+      "sha256": "c81739161f4f027f7b8191f87f261b9053e9cf44e11dcc041bf5e7d6a8de34e3"
+    },
+    {
+      "path": "target-proof.json",
+      "bytes": 7636,
+      "sha256": "faa581bb92aca957d7b835878704526aaee82caa35594522247dcbd5c86e69fd"
+    }
+  ]
+}

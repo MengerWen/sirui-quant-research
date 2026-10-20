@@ -1,0 +1,207 @@
+{
+  "record": {
+    "queries": [
+      {
+        "bytes_read": 608735850,
+        "code_count": 2858,
+        "data_time_intervals": [
+          {
+            "end_exclusive": "2025-04-02 09:35:00",
+            "start_inclusive": null
+          }
+        ],
+        "data_time_intervals_fingerprint": "10b1ce42d1797c0808576a1015e7eb4ebe66e1622769b023e35d865bc677d232",
+        "data_time_upper_bound": "2025-04-02 09:35:00",
+        "date": "2025-04-02",
+        "discarded_rows": 0,
+        "drain_seconds": 4.99759404361248,
+        "elapsed_seconds": 9.756514815613627,
+        "first_row_seconds": 0.025375221855938435,
+        "grouping_seconds": 3.7204073378816247,
+        "max_completed_query_bytes": 56678470,
+        "max_completed_query_rows": 847359,
+        "parse_seconds": 0.7486988436430693,
+        "parser_threads_per_query": 4,
+        "peak_rss_bytes": 1704861696,
+        "planned_tables": [
+          "order",
+          "trade",
+          "cancel"
+        ],
+        "query_count": 15,
+        "query_pushdown_fallback": false,
+        "read_rows": 9066461,
+        "retained_rows": 9066461,
+        "rows": 9066461,
+        "sql_first_byte_seconds": 0.161184286698699,
+        "sql_lock_wait_seconds": 0.14836500398814678,
+        "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+        "table": "order",
+        "table_parallelism": 1,
+        "trading_window_wait_seconds": 0.0005749017000198364,
+        "transfer_after_first_byte_seconds": 3.6030769189819694
+      },
+      {
+        "bytes_read": 308094231,
+        "code_count": 2858,
+        "data_time_intervals": [
+          {
+            "end_exclusive": "2025-04-02 09:35:00",
+            "start_inclusive": null
+          }
+        ],
+        "data_time_intervals_fingerprint": "10b1ce42d1797c0808576a1015e7eb4ebe66e1622769b023e35d865bc677d232",
+        "data_time_upper_bound": "2025-04-02 09:35:00",
+        "date": "2025-04-02",
+        "discarded_rows": 0,
+        "drain_seconds": 1.6300512971356511,
+        "elapsed_seconds": 2.872290358878672,
+        "first_row_seconds": 0.024752335622906685,
+        "grouping_seconds": 0.9345575021579862,
+        "max_completed_query_bytes": 28622091,
+        "max_completed_query_rows": 404040,
+        "parse_seconds": 0.24834799952805042,
+        "parser_threads_per_query": 4,
+        "peak_rss_bytes": 1704861696,
+        "planned_tables": [
+          "order",
+          "trade",
+          "cancel"
+        ],
+        "query_count": 15,
+        "query_pushdown_fallback": false,
+        "read_rows": 4331158,
+        "retained_rows": 4331158,
+        "rows": 4331158,
+        "sql_first_byte_seconds": 0.3451428981497884,
+        "sql_lock_wait_seconds": 0.0015934398397803307,
+        "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+        "table": "trade",
+        "table_parallelism": 1,
+        "trading_window_wait_seconds": 0.0006161946803331375,
+        "transfer_after_first_byte_seconds": 1.2186146061867476
+      },
+      {
+        "bytes_read": 81223379,
+        "code_count": 2858,
+        "data_time_intervals": [
+          {
+            "end_exclusive": "2025-04-02 09:35:00",
+            "start_inclusive": null
+          }
+        ],
+        "data_time_intervals_fingerprint": "10b1ce42d1797c0808576a1015e7eb4ebe66e1622769b023e35d865bc677d232",
+        "data_time_upper_bound": "2025-04-02 09:35:00",
+        "date": "2025-04-02",
+        "discarded_rows": 0,
+        "drain_seconds": 0.6666419887915254,
+        "elapsed_seconds": 1.1356519358232617,
+        "first_row_seconds": 0.02160753682255745,
+        "grouping_seconds": 0.31333134695887566,
+        "max_completed_query_bytes": 7457771,
+        "max_completed_query_rows": 133671,
+        "parse_seconds": 0.13705402612686157,
+        "parser_threads_per_query": 4,
+        "peak_rss_bytes": 1704861696,
+        "planned_tables": [
+          "order",
+          "trade",
+          "cancel"
+        ],
+        "query_count": 15,
+        "query_pushdown_fallback": false,
+        "read_rows": 1454996,
+        "retained_rows": 1454996,
+        "rows": 1454996,
+        "sql_first_byte_seconds": 0.3053132975474,
+        "sql_lock_wait_seconds": 0.0014792559668421745,
+        "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+        "table": "cancel",
+        "table_parallelism": 1,
+        "trading_window_wait_seconds": 0.0005907649174332619,
+        "transfer_after_first_byte_seconds": 0.3247961848974228
+      }
+    ],
+    "read_seconds": 13.987905947491527,
+    "target_cage": {
+      "cage_width_ticks": 122.2,
+      "first_level_fully_executed": true,
+      "label": "R_c",
+      "opposite_levels": 96,
+      "reference_prefix_invariants_passed": true,
+      "second_level_distance_ticks": 4,
+      "second_level_relative_distance": 0.0006546644844517185,
+      "second_level_within_cage": true,
+      "side": "S"
+    },
+    "target_independent_proof": {
+      "before": {
+        "accepted": false,
+        "error": "corrected replay has uncertain or ambiguous order types"
+      },
+      "canonical_identity_equal": true,
+      "classification_evidence": [
+        {
+          "cancel_full_remainder": true,
+          "cancel_native_adjacent": true,
+          "cancel_same_timestamp": true,
+          "executions_at_opposite_best": true,
+          "first_level_fully_executed": true,
+          "independent_full_depth_equal": true,
+          "independent_prefix_ledger_known_nonnegative": true,
+          "label": "R_c",
+          "market_source_type": true,
+          "native_limit_opposite_depth_equal": true,
+          "native_reference_prefix_invariants_passed": true,
+          "opposite_live_nonlimit_orders": 0,
+          "opposite_multiple_levels": true,
+          "single_execution_level": true,
+          "source_price_hypothesis": {
+            "equals_every_execution_price": false,
+            "equals_opposite_best": false,
+            "source_price_positive": true,
+            "used_for_classification": false,
+            "would_allow_all_observed_fills": false,
+            "would_block_next_opposite_level": true
+          }
+        }
+      ],
+      "classification_labels": {
+        "R_c": 1
+      },
+      "closure_diagnostics": {
+        "terminal_candidates": 0,
+        "terminal_closed": 0,
+        "terminal_released_quantity": 0,
+        "terminal_unclosed": 0,
+        "terminal_unpublished_quantity": 0
+      },
+      "code": "002409",
+      "cpu_seconds": 0.3623501640000004,
+      "date": "2025-04-02",
+      "input_rows": 5766,
+      "raw_ledger": {
+        "cancelled_quantity": 315100,
+        "duplicate_order_ids": 0,
+        "executed_legs_quantity": 1339400,
+        "negative_remaining_orders": 0,
+        "orders": 3694,
+        "remaining_quantity": 980022,
+        "submitted_quantity": 2634522,
+        "unknown_references": 0
+      },
+      "source_identity": "9dcb13de9180a2f8fa852eef91d6d7ef23856d45c6c96c7975a43c5bdfd38739",
+      "terminal_after": 0,
+      "terminal_before": 0,
+      "terminal_types": {},
+      "unclosed_types": {},
+      "wall_seconds": 0.3624911271035671,
+      "with_channel_evidence": {
+        "accepted": false,
+        "error": "corrected replay has uncertain or ambiguous order types"
+      }
+    }
+  },
+  "source_file_sha256": "e65768ae8698bd2858f20995f06d96487c9c642810f9727310bb9266a53d6e2a",
+  "source_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/cancel-adjacency-r03/input-proof.json"
+}

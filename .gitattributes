@@ -32,3 +32,4 @@ reports/2026-10/2026-10-20-server-factor-smoke-evidence/** -text
 reports/2026-10/2026-10-20-full-recompute-admission-evidence/** -text whitespace=cr-at-eol
 reports/2026-10/2026-10-20-corrected-replay-344-recalibration-evidence/*.json text eol=lf
 reports/2026-10/2026-10-20-open5m-rejection-diagnosis-evidence/*.json text eol=lf
+reports/2026-10/2026-10-20-rule-supported-cancel-evidence/*.json text eol=lf
