@@ -11,6 +11,7 @@ from algobench.formal_panel import FormalPanelConsumer
 def test_worker_reclaims_after_stock_arrays_leave_scope(monkeypatch, failed):
     import algobench.formal_worker_memory as memory
     from algobench.formal_f40_execution import current_f40_execution
+    from algobench.formal_pair_batch_execution import current_pair_batch_execution
     references = []
     calls = []
     output = object()
@@ -33,6 +34,7 @@ def test_worker_reclaims_after_stock_arrays_leave_scope(monkeypatch, failed):
     monkeypatch.setattr(memory, "reclaim_worker_memory", reclaim)
     consumer = object.__new__(FormalPanelConsumer)
     object.__setattr__(consumer, "f40_resources", current_f40_execution())
+    object.__setattr__(consumer, "pair_batch_resources", current_pair_batch_execution())
     object.__setattr__(consumer, "release_worker_memory", True)
     item = SimpleNamespace(date="2026-01-13", code="002195")
     if failed:
