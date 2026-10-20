@@ -20,6 +20,9 @@
 快照不导入研究包；研究前态、Numba 加速、legacy/shadow/fused 比较和适配器留在 algobench。
 旧 `szse_replay` 对象入口及 `replay_options`、`visible_order_flow` 模块名称仍可使用。
 
+`sirui_jsonl` 提供标准库的跨进程日志锁和完整字节追加。scheduler 和冻结助手使用同一实现；
+冻结助手可在不加载 pandas、snapshot 或研究包的环境中启动。
+
 ## 命令行、配置和实现
 
 - `scripts/` 负责参数解析、冻结研究合同核对、运行依赖组装和启动。脚本共享的业务实现
@@ -89,6 +92,8 @@
 上表中的测试位于 `因子/algobench/tests/`。Windows 使用
 `scripts/run_windows_pytest.py` 的独立无窗口入口；Linux 和真实数据验证使用对应账户的
 既有运行环境。局部测试、完整测试比较、加速路径及真实数据验收分别记录结果。
+Windows 的恢复夹具含有长路径，运行时应显式指定较短的 `--basetemp`；日志与 JUnit
+写入独立的证据目录。缩短测试目录不改变生产路径或系统的长路径设置。
 
 `scripts/tests/test_replay_package_compatibility.py` 另在禁止导入 algobench 的独立解释器中验证快照，
 核对历史 pickle 对象及真实回放源文件的身份覆盖。
