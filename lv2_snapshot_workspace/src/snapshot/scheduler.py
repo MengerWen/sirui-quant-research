@@ -9,7 +9,6 @@ from concurrent.futures import (
     ThreadPoolExecutor,
     as_completed,
 )
-from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
@@ -24,6 +23,8 @@ import traceback
 from typing import Any, Callable, Iterable, Mapping, Protocol, Sequence
 
 import pandas as pd
+
+from sirui_jsonl import append_jsonl_bytes as _append_jsonl_bytes, _exclusive_jsonl_lock
 
 from .io import process_peak_rss_bytes
 from .query_plan import (
@@ -2481,68 +2482,6 @@ def _append_jsonl_payload(path: Path, payload: Mapping[str, object]) -> None:
         encoded,
         error_message="JSONL append did not write a complete line",
     )
-
-
-def _append_jsonl_bytes(
-    path: Path,
-    encoded: bytes,
-    *,
-    error_message: str,
-) -> None:
-    # O_APPEND is not reliably atomic for concurrent writers on every shared
-    # filesystem used by production. Serialize seek+write through a sibling
-    # lock file so completed JSONL never contains overlap gaps or NUL holes.
-    with _exclusive_jsonl_lock(path):
-        flags = os.O_WRONLY | os.O_CREAT
-        if hasattr(os, "O_BINARY"):
-            flags |= os.O_BINARY
-        descriptor = os.open(path, flags, 0o600)
-        try:
-            os.lseek(descriptor, 0, os.SEEK_END)
-            remaining = memoryview(encoded)
-            while remaining:
-                written = os.write(descriptor, remaining)
-                if written <= 0:
-                    raise OSError(error_message)
-                remaining = remaining[written:]
-        finally:
-            os.close(descriptor)
-
-
-@contextmanager
-def _exclusive_jsonl_lock(path: Path) -> Iterable[None]:
-    lock_path = path.with_name(f".{path.name}.lock")
-    flags = os.O_RDWR | os.O_CREAT
-    if hasattr(os, "O_BINARY"):
-        flags |= os.O_BINARY
-    descriptor = os.open(lock_path, flags, 0o600)
-    windows_lock = False
-    try:
-        if os.name == "nt":
-            import msvcrt
-
-            if os.fstat(descriptor).st_size == 0:
-                os.write(descriptor, b"\0")
-            os.lseek(descriptor, 0, os.SEEK_SET)
-            msvcrt.locking(descriptor, msvcrt.LK_LOCK, 1)
-            windows_lock = True
-        else:
-            import fcntl
-
-            fcntl.flock(descriptor, fcntl.LOCK_EX)
-        yield
-    finally:
-        if os.name == "nt":
-            if windows_lock:
-                import msvcrt
-
-                os.lseek(descriptor, 0, os.SEEK_SET)
-                msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)
-        else:
-            import fcntl
-
-            fcntl.flock(descriptor, fcntl.LOCK_UN)
-        os.close(descriptor)
 
 
 def _call_consumer_with_optional_profile(

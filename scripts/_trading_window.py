@@ -13,6 +13,7 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lv2_snapshot_workspace/src"))
+from sirui_jsonl import append_jsonl_bytes
 from sirui_trading_window import (BEIJING, FREEZE_WARNING_TIME, MYSQL_DRAIN_END,
                                   QUIET_WINDOW, is_trading_day, now_beijing)
 
@@ -40,12 +41,7 @@ def append_event(log, record):
               "freeze_seconds": None, "test_override": False, **record}
     log.parent.mkdir(parents=True, exist_ok=True)
     raw = (json.dumps(record, ensure_ascii=False) + "\n").encode("utf-8")
-    fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
-    try:
-        if os.write(fd, raw) != len(raw):
-            raise OSError("incomplete trading-event write")
-    finally:
-        os.close(fd)
+    append_jsonl_bytes(log, raw, error_message="incomplete trading-event write")
 
 
 def timer_names(unit):

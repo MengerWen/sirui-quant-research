@@ -32,6 +32,8 @@
 
 ## 实施与验收
 
+- 冻结日志追加复用 scheduler 已有的跨进程锁和完整字节写入循环。两个函数按 AST 原样提取至标准库包 `sirui_jsonl`，scheduler 保留原名称绑定；冻结助手直接调用该包，避免为日志锁导入 pandas 或研究依赖。锁仍用既有相邻文件，路径和存储位置不变。
+
 - 峰值内存读取继续复用 `snapshot.io.process_peak_rss_bytes`，不可用的平台返回原约定的 0。测试脚本的临时 `resource` 替身在加载后撤销；同时检查存在模块但没有 `getrusage` 的平台，不把测试间污染带入正式标签和空数据签收路径。
 
 - 无历史消费者的研究仅发布空的历史清单和逐类 omitted 状态，复用 `write_hist_observations`、`write_frozen_hist_baseline_manifest` 及回读校验；不读取观测、流动性表或执行历史定标。计算原语仍要求非空输入种类，空清单只用于声明没有计算需求。
