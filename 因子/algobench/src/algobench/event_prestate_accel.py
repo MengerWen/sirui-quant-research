@@ -332,7 +332,8 @@ def build_event_prestate_with_depth_accelerated(
     if replay_plan is None and replay_options.fix_a:
         from .szse_replay import ReplayPlan
         from .replay_options import evidence_cutoff
-        replay_plan = ReplayPlan.from_events(events, cutoff=evidence_cutoff(windows, events))
+        replay_plan = ReplayPlan.from_events(events, cutoff=evidence_cutoff(windows, events),
+            cancel_classification=replay_options.cancel_classification)
     from .replay_options import evidence_cutoff
     deferred, release_slot, release_price, prices = _prepare_episodes(
         events, order_ids, prices, replay_options, replay_plan, cutoff=evidence_cutoff(windows, events))
@@ -600,7 +601,7 @@ def _prepare_episodes(events, order_ids, prices, options, plan, *, cutoff=None):
         return deferred, releases, release_prices, prices
     if plan is None:
         from .szse_replay import ReplayPlan
-        plan = ReplayPlan.from_events(events, cutoff=cutoff)
+        plan = ReplayPlan.from_events(events, cutoff=cutoff, cancel_classification=options.cancel_classification)
     from .replay_options import validate_replay_plan
     validate_replay_plan(options, plan, events=events)
     sequence = events.seq.to_numpy(np.int64)

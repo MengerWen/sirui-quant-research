@@ -533,7 +533,8 @@ def build_event_prestate(
     if not is_sse and replay_plan is None and (replay_options.enabled or capture_post):
         from .szse_replay import ReplayPlan
         from .replay_options import evidence_cutoff
-        replay_plan = ReplayPlan.from_events(events, cutoff=evidence_cutoff(windows, events))
+        replay_plan = ReplayPlan.from_events(events, cutoff=evidence_cutoff(windows, events),
+            cancel_classification=replay_options.cancel_classification)
     from .replay_options import validate_replay_plan
     validate_replay_plan(replay_options, replay_plan, events=events)
     day_text = day.date().isoformat()

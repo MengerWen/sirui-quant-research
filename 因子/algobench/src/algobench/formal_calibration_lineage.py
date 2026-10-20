@@ -29,8 +29,8 @@ def observed_replay_lineage(frame, *, source_scenario=None):
     attrs = frame.attrs
     expected = DEFAULT_REPLAY_OPTIONS.resolve(is_sse=False)
     if source_scenario is not None:
-        from dataclasses import replace
-        expected = replace(expected, source_scenario=source_scenario)
+        from .replay_options import ReplayOptions, CORRECTED_REPLAY
+        expected = ReplayOptions(CORRECTED_REPLAY, True, source_scenario)
     if (attrs.get("replay_options") != expected.metadata()
             or attrs.get("trade_price_source") != "execution-v1"):
         raise ValueError("calibration worker did not execute current replay contract")

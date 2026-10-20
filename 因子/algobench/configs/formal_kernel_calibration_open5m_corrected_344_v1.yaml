@@ -70,8 +70,9 @@ provenance:
     trade_price_source: execution-v1
     input_quality_contract: native-market-specific-v1
     market_contracts:
-      XSHE: szse-matching-episodes-v3
+      XSHE: szse-matching-episodes-v4
       XSHG: sse-native-resting-v1
+    szse_cancel_classification_contract: szse-investor-cancel-rules-v1
   dates_sha256: 1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1
   evaluation_kind: full_period_observational
   return_labels_read: false

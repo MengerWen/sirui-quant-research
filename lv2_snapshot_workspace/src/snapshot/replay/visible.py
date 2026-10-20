@@ -6,6 +6,7 @@ import pandas as pd
 from dataclasses import dataclass, field
 
 VISIBLE_CONTRACT = 'visible-orders-v2'
+RULE_SUPPORTED_CANCEL = 'szse-investor-cancel-rules-v1'
 
 
 def szse_next_level_within_cage(side, opposite_prices, *, tick_units=100):
@@ -131,10 +132,12 @@ def szse_cancel_adjacency(order, trade, cancel, *, day):
 
 
 def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', anomalies='raise',
-                        capture_price_context=False, cutoff=None):
+                        capture_price_context=False, cutoff=None, cancel_classification=None):
     """按通道处理块和盘口约束变换，b类与异常的情景开关独立登记。"""
     if ambiguous not in ('automatic', 'manual') or anomalies not in ('raise', 'automatic', 'manual'):
         raise ValueError('explicit automatic/manual scenario or fail-closed anomalies required')
+    if cancel_classification not in (None, RULE_SUPPORTED_CANCEL):
+        raise ValueError('unknown cancel classification contract')
     from ..events import build_event_stream
     from ..orderbook import OrderBook
 
@@ -149,6 +152,9 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
     price_contexts = {}
     latest_trade = None
     pending = None
+    rule_supported_cancels = 0
+    first_execution_prices = (dict(zip(trade.seq, np.rint(trade.price.to_numpy(np.float64)*10000).astype(np.int64)))
+        if cancel_classification == RULE_SUPPORTED_CANCEL else {})
 
     def close_pending():
         nonlocal pending
@@ -211,6 +217,12 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
                         elif len(prices) == 1 and int(r.initial_quantity) == quantities[0]:
                             label = 'R_b'
                             automatic = ambiguous == 'automatic'
+                        elif (cancel_classification == RULE_SUPPORTED_CANCEL
+                            and len(prices) >= 2 and int(r.initial_quantity) == int(quantities[0])
+                            and first_execution_prices.get(int(r.seq)+1) == int(prices[0])
+                            and szse_next_level_within_cage(e.side, prices)):
+                            label = 'active_cancel'
+                            rule_supported_cancels += 1
                         else:
                             label, uncertain = 'R_c', True
                     elif r.initial_levels >= 2:
@@ -295,6 +307,9 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
         original_cancel_messages=len(cancel), visible_cancel_messages=len(c),
         terminal_incomplete=int(evidence.terminal_incomplete.sum()),
         unknown_price_orders=int(visible.price.isna().sum()), unknown_type_orders=int(visible.ord_type.isna().sum()))
+    if cancel_classification is not None:
+        diagnostics.update(contract='visible-orders-v3', cancel_classification=cancel_classification,
+            rule_supported_investor_cancels=rule_supported_cancels)
     diagnostics['trade_quantity'] = int(trade.qty.sum())
     diagnostics['source_live_quantity'] = sum(int(state.remaining) for state in book.orders.values())
     diagnostics['cutoff_unpublished_quantity'] = int((evidence.original_quantity - evidence.initial_quantity)
