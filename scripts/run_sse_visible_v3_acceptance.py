@@ -39,6 +39,22 @@ CLOSURES = None
 COLUMNS = ()
 
 
+def closure_evidence(tables):
+    """闭合只用窗口内无争议的频道身份；业务输入原封保留。"""
+    frames = [frame.loc[pd.to_datetime(frame.data_time).ge(DAY+' 09:30:00')].copy()
+              for frame in tables]
+    identities = pd.concat([frame[['channel_no','seq']] for frame in frames],ignore_index=True)
+    ambiguous = identities.duplicated(['channel_no','seq'],keep=False).to_numpy()
+    clean, offset = [], 0
+    for frame in frames:
+        clean.append(frame.loc[~ambiguous[offset:offset+len(frame)]].copy())
+        offset += len(frame)
+    evidence = ChannelClosureEvidence.from_tables(*clean,start=DAY+' 09:30:00',cutoff=DAY+' 09:35:00')
+    evidence.source_diagnostics.update(witness_rows_excluded_for_duplicate_identity=int(ambiguous.sum()),
+        business_input_rows_removed=0, policy='conflicting or repeated identities cannot act as closure witnesses')
+    return evidence
+
+
 def aligned_values(values):
     missing = set(COLUMNS)-set(values)
     if missing:
@@ -297,8 +313,7 @@ def prepare(codes=None):
         TABLES[table] = load_raw(manifest.parent, table, codes=set(codes) if codes else None)
         INDICES[table] = TABLES[table].groupby('code', sort=False).indices
         sources[table] = dict(path=str(manifest), sha256=identity, rows=len(TABLES[table]))
-    CLOSURES = ChannelClosureEvidence.from_tables(*(TABLES[name] for name in ('order','trade','cancel')),
-        cutoff=DAY+' 09:35:00')
+    CLOSURES = closure_evidence([TABLES[name] for name in ('order','trade','cancel')])
     CONFIG = BenchConfig(raw={'runtime':{'price_scale':10000}}, path=Path(__file__),
         output_root=LEGACY/f'orig-{DAY}', lowlat_src=ROOT/'因子/lowlat/src',
         snapshot_src=ROOT/'lv2_snapshot_workspace/src', config_hash='sse-visible-v3-certified')

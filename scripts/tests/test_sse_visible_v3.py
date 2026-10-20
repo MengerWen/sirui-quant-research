@@ -8,6 +8,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'因子/algobench/src'))
 sys.path.insert(0, str(ROOT/'因子/algobench/tests'))
+sys.path.insert(0, str(ROOT/'scripts'))
 from algobench.sse_visible_v3 import VisibleV3Policy, registration_rows, union_inventory
 from algobench.visible_candidate_policy import active_policy
 
@@ -146,3 +147,19 @@ def test_response_variants_reuse_common_member_scores_without_sharing_mutable_ou
     assert second.iloc[0] == .3 and len(calls) == 1
     act.score('f66_algo_ofi8_align_eventmatch_c',params,compute)
     assert len(calls) == 2
+
+
+def test_conflicting_native_identity_cannot_supply_a_closure_witness():
+    from run_sse_visible_v3_acceptance import closure_evidence
+    from test_szse_visible_tables import frames
+    order,trade,cancel = frames([(1,1,'B',100,9.99,'L','09:30:00'),
+        (3,2,'B',100,9.99,'L','09:30:01')])
+    repeated = order.iloc[[1]].copy()
+    repeated['qty'] = 200
+    source = pd.concat([order,repeated],ignore_index=True)
+    original = source.copy(deep=True)
+    evidence = closure_evidence([source,trade,cancel])
+    assert evidence.successor(1,0,99) == 1
+    assert evidence.successor(1,1,99) is None
+    assert evidence.source_diagnostics['witness_rows_excluded_for_duplicate_identity'] == 2
+    pd.testing.assert_frame_equal(source,original,check_exact=True)
