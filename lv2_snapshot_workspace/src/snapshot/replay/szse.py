@@ -140,7 +140,7 @@ class ChannelClosureEvidence:
     source_diagnostics: dict = field(default_factory=dict)
 
     @classmethod
-    def from_tables(cls, order, trade, cancel, *, cutoff=None):
+    def from_tables(cls, order, trade, cancel, *, cutoff=None, start=None):
         """保留频道原生身份；其他股票的消息同样能够提供闭合证明。"""
         times = pd.concat([pd.to_datetime(frame.data_time) for frame in (order, trade, cancel)], ignore_index=True)
         if times.isna().any() or len(times.dt.normalize().unique()) > 1:
@@ -151,6 +151,9 @@ class ChannelClosureEvidence:
             raise ValueError('closure cutoff must lie within the source date')
         if boundary is not None and times.ge(boundary).any():
             raise ValueError('closure evidence reaches the exclusive cutoff')
+        lower = pd.Timestamp(start) if start is not None else None
+        if lower is not None and (day is None or not day <= lower < boundary):
+            raise ValueError('闭合证明起点必须位于源日期和排他截止之间')
         channels = {}
         frames = []
         for frame, kind in ((order, 'order'), (trade, 'trade'), (cancel, 'cancel')):
@@ -164,6 +167,8 @@ class ChannelClosureEvidence:
         duplicated = native.duplicated(["channel", "seq"], keep=False)
         diagnostics = dict(identical_duplicate_rows=0, source_day=day.date().isoformat() if day is not None else '',
             cutoff_exclusive=boundary.isoformat() if boundary is not None else None)
+        if lower is not None:
+            diagnostics['evidence_start_inclusive'] = lower.isoformat()
         if duplicated.any():
             conflicts = native.loc[duplicated].copy()
             identities, payloads = {}, {}
@@ -187,6 +192,8 @@ class ChannelClosureEvidence:
                 raise ValueError("native channel sequence contains conflicting messages: " + str(details))
             diagnostics['identical_duplicate_rows'] = int(native.duplicated(['channel', 'seq']).sum())
             native = native.drop_duplicates(['channel', 'seq'], keep='first')
+        if lower is not None:
+            native = native.loc[times.loc[native.index].ge(lower)]
         for channel, frame in native.groupby("channel", sort=False):
             values = frame.sort_values("seq", kind="stable")[["seq", "bid", "ask"]].to_numpy(np.int64)
             values.setflags(write=False)

@@ -1692,7 +1692,8 @@ class CalibrationStockDayConsumer:
                 lineage = dict(status="no_evidence", scientific_code_sha256=scientific_code_identity()["content_sha256"])
             else:
                 lineage = dict(status="observed", **observed_replay_lineage(observed_frame))
-            metrics["calibration_lineage"] = {**lineage, "feature_scope_identity": config.provenance["feature_scope_identity"]}
+            metrics["calibration_lineage"] = {**lineage, "feature_scope_identity": config.provenance["feature_scope_identity"],
+                "closure_diagnostics": dict(observed_frame.attrs.get('szse_closure_diagnostics', {})) if observed_frame is not None else {}}
             metrics.update(context_event_count=len(events.context_positions), evidence_event_count=len(events.evidence_positions))
         marker = build_completion_marker(
             date=str(item.date),

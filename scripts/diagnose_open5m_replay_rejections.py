@@ -174,7 +174,7 @@ def run(args):
             raise ValueError("拒绝股票日输入不完整")
         tables = tuple(pd.concat([source[i] for source in parts if len(source[i])], ignore_index=True) for i in range(3))
         del parts
-        _CLOSURES = ChannelClosureEvidence.from_tables(*tables, cutoff=day+" 09:35:00")
+        _CLOSURES = ChannelClosureEvidence.from_tables(*tables, cutoff=day+" 09:35:00", start=day+" 09:30:00")
         rows = sum(map(len, tables))
         del tables
         gc.collect()

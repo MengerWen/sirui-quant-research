@@ -68,6 +68,22 @@ def test_channel_loader_keeps_unclosed_stock_and_rejects_future_source(monkeypat
         list(iter_channel_closed_inputs(plan))
 
 
+def test_preopen_timestamp_cannot_certify_a_later_native_terminal_block(monkeypatch):
+    import snapshot.query_plan as gateway
+    items = source_items()
+    items[1].order['data_time'] = pd.Timestamp('2026-06-30 09:29:59.999')
+    monkeypatch.setattr(gateway, 'iter_raw_day_by_code', lambda *a, **kw: iter(items))
+    plan = QueryPlan.for_research('2026-06-30', ['000001', '000002'], tables=('order','trade','cancel'),
+        data_time_upper_bound='2026-06-30 09:35:00')
+    raw = list(iter_channel_closed_inputs(plan))[0]
+    item = CodeDayInput(raw.date, raw.code, raw.order, raw.trade, raw.cancel,
+        channel_closure_evidence=raw.channel_closure_evidence)
+    block = build_calibration_event_block(item.order, item.trade, item.cancel,
+        date=item.date, code=item.code, include_preopen_context=True)
+    with pytest.raises(ValueError, match='closure'):
+        validate_replay_plan(ReplayOptions.corrected(), replay_plan_for_input(block, item))
+
+
 def test_input_evidence_cannot_extend_the_calibration_cutoff():
     from snapshot.replay.szse import ChannelClosureEvidence
     items = source_items()
@@ -79,6 +95,19 @@ def test_input_evidence_cannot_extend_the_calibration_cutoff():
     block = build_calibration_event_block(item.order, item.trade, item.cancel,
         date=item.date, code=item.code, include_preopen_context=True)
     with pytest.raises(ValueError, match='cutoff'):
+        replay_plan_for_input(block, item)
+
+
+def test_calibration_input_requires_an_explicit_closure_start():
+    from snapshot.replay.szse import ChannelClosureEvidence
+    items = source_items()
+    tables = [pd.concat([getattr(item, name) for item in items]) for name in ('order','trade','cancel')]
+    evidence = ChannelClosureEvidence.from_tables(*tables)
+    raw = items[0]
+    item = CodeDayInput(raw.date, raw.code, raw.order, raw.trade, raw.cancel, channel_closure_evidence=evidence)
+    block = build_calibration_event_block(item.order, item.trade, item.cancel,
+        date=item.date, code=item.code, include_preopen_context=True)
+    with pytest.raises(ValueError, match='窗口起点'):
         replay_plan_for_input(block, item)
 
 

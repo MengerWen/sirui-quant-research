@@ -56,7 +56,8 @@ def iter_channel_closed_inputs(plan, **kwargs):
     if not any(map(len, tables)):
         yield from items
         return
-    evidence = ChannelClosureEvidence.from_tables(*tables, cutoff=plan.data_time_upper_bound)
+    evidence = ChannelClosureEvidence.from_tables(*tables, cutoff=plan.data_time_upper_bound,
+        start=plan.date+' 09:30:00')
     del tables
     for position in range(len(items)):
         item = items[position]
@@ -70,5 +71,10 @@ def replay_plan_for_input(events, item):
         return None
     frame = events.frame if hasattr(events, 'frame') else events
     plan = ReplayPlan.from_events(frame).with_channel_closures(evidence)
+    lower = evidence.source_diagnostics.get('evidence_start_inclusive')
+    if lower is None or pd.Timestamp(lower) < pd.Timestamp(item.date+' 09:30:00'):
+        raise ValueError('定参闭合证明必须显式绑定09:30及之后的窗口起点')
     return replace(plan, closure_diagnostics={**plan.closure_diagnostics,
-        'evidence_sha256': closure_evidence_identity(evidence)})
+        'evidence_sha256': closure_evidence_identity(evidence),
+        'evidence_start_inclusive': lower,
+        'cutoff_exclusive': evidence.source_diagnostics['cutoff_exclusive']})
