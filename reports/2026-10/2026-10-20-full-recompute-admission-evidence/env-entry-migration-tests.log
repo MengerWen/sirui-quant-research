@@ -1,0 +1,12 @@
+{"console_isolated": true, "console_pids": [32288], "pid": 32288, "console_signal_audit": true}
+........................................                                 [100%]
+============================== warnings summary ===============================
+tests/test_grouped_calibration_precheck.py::test_analysis_canary_emits_all_diagnostic_tables
+tests/test_grouped_calibration_precheck.py::test_analysis_canary_emits_all_diagnostic_tables
+tests/test_grouped_calibration_analysis_checkpoints.py::test_analysis_resumes_completed_predictions_and_stock_after_interrupt
+tests/test_grouped_calibration_analysis_checkpoints.py::test_analysis_resumes_completed_predictions_and_stock_after_interrupt
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\run_grouped_calibration_precheck_analysis.py:229: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+    rho = float(spearmanr(a[x], a[outcome]).statistic) if len(a) > 1 else np.nan
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+40 passed, 4 warnings in 78.46s (0:01:18)

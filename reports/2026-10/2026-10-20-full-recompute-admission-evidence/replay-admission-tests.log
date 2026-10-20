@@ -1,0 +1,5 @@
+{"console_isolated": true, "console_pids": [68908], "pid": 68908, "console_signal_audit": true}
+.........ss............................................................. [ 75%]
+.......................                                                  [100%]
+- generated xml file: C:\Users\19927\Documents\Codex\2026-10-20\full-recompute-admission\replay-admission-tests.xml -
+93 passed, 2 skipped in 71.82s (0:01:11)

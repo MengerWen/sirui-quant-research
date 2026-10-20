@@ -1,0 +1,23 @@
+Running as unit: guard-recompute-admission-tests-30433077.scope; invocation ID: cc7a20310bf241a1b09cd7fa7879f2fe
+........................................................................ [ 37%]
+........................................................................ [ 75%]
+................................................                         [100%]
+=============================== warnings summary ===============================
+tests/test_grouped_calibration_precheck.py::test_parallel_fits_preserve_sampling_and_predictions
+tests/test_grouped_calibration_precheck.py::test_parallel_fits_preserve_sampling_and_predictions
+tests/test_grouped_calibration_precheck.py::test_parallel_stock_and_cell_tables_preserve_registered_order
+tests/test_grouped_calibration_precheck.py::test_parallel_stock_and_cell_tables_preserve_registered_order
+tests/test_grouped_calibration_precheck.py::test_parallel_stock_and_cell_tables_preserve_registered_order
+tests/test_grouped_calibration_precheck.py::test_parallel_stock_and_cell_tables_preserve_registered_order
+  /usr/lib/python3.14/multiprocessing/popen_fork.py:70: DeprecationWarning: This process (pid=2428481) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+tests/test_grouped_calibration_precheck.py::test_analysis_canary_emits_all_diagnostic_tables
+tests/test_grouped_calibration_precheck.py::test_analysis_canary_emits_all_diagnostic_tables
+tests/test_grouped_calibration_analysis_checkpoints.py::test_analysis_resumes_completed_predictions_and_stock_after_interrupt
+tests/test_grouped_calibration_analysis_checkpoints.py::test_analysis_resumes_completed_predictions_and_stock_after_interrupt
+  /home/wangly/src/sirui-quant-research/scripts/run_grouped_calibration_precheck_analysis.py:229: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+    rho = float(spearmanr(a[x], a[outcome]).statistic) if len(a) > 1 else np.nan
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+192 passed, 10 warnings in 78.41s (0:01:18)
