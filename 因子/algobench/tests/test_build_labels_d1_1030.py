@@ -40,7 +40,10 @@ def test_cli_defaults_and_forwards_fixed_scheduler_settings(monkeypatch) -> None
         skipped_dates=(),
         scheduler_dates=(),
     )
-    monkeypatch.setattr(module, "load_formal_label_config", lambda path: cfg)
+    def load_config(path, *, output_root):
+        assert output_root is None
+        return cfg
+    monkeypatch.setattr(module, "load_formal_label_config", load_config)
     monkeypatch.setattr(module, "load_rqdata_price_batch", lambda value: batch)
     monkeypatch.setattr(
         module,
