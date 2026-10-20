@@ -26,24 +26,24 @@
       "sha256": "ba6bd73a07f0e9c3f87ce659d980bdc4e10ed085b1e02536e22a2d8ab5eb0546"
     },
     {
-      "path": "terminal-price-contracts-r02.log",
-      "bytes": 196,
-      "sha256": "c6f9040e5abd1aa9b33c6b92ca20a8a9953a0c208ef013737a2d1840990524a2"
-    },
-    {
       "path": "terminal-price-contracts-r02.log.json",
       "bytes": 948,
       "sha256": "e1fd786d5474c7334cee94b0f967f7c2b08d51d43cfc341c8303e38a14e4facd"
     },
     {
-      "path": "terminal-price-green-r02.log",
-      "bytes": 276,
-      "sha256": "5416f3b7dc55bc59fecd9ff28cbf95aa318f2aabc1c108a36bca6226ba0f37f1"
+      "path": "terminal-price-contracts-r02.txt",
+      "bytes": 196,
+      "sha256": "c6f9040e5abd1aa9b33c6b92ca20a8a9953a0c208ef013737a2d1840990524a2"
     },
     {
       "path": "terminal-price-green-r02.log.json",
       "bytes": 1057,
       "sha256": "b312f9d06c570481c41d7173b07063649c35c5de58e7f74e84aa9f2aca1a9b77"
+    },
+    {
+      "path": "terminal-price-green-r02.txt",
+      "bytes": 276,
+      "sha256": "5416f3b7dc55bc59fecd9ff28cbf95aa318f2aabc1c108a36bca6226ba0f37f1"
     }
   ]
 }
