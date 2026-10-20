@@ -170,10 +170,15 @@ def source_reader(root):
     return read
 
 
+def ensure_venv(environment):
+    import venv
+    if not (environment / "bin/python").is_file() or not (environment / "bin/activate").is_file():
+        venv.EnvBuilder(with_pip=False, symlinks=True).create(environment)
+
+
 def build(root):
     import fcntl
     import shutil
-    import venv
     root = checked_root(root)
     root.mkdir(parents=True, exist_ok=True)
     with (root / "build.lock").open("a") as lock:
@@ -184,8 +189,7 @@ def build(root):
             raise ValueError("热暂存可用量不足 8 GiB")
         started = time.monotonic()
         environment = root / "venv"
-        if not (environment / "bin/python").exists():
-            venv.EnvBuilder(with_pip=False, symlinks=True).create(environment)
+        ensure_venv(environment)
         python = str(environment / "bin/python")
         packages = [line.split("==")[0] for line in LOCK.read_text().splitlines() if line and not line.startswith("#")]
         destination = environment / "lib/python3.14/site-packages"
@@ -238,6 +242,7 @@ pathlib.Path(sys.argv[1]).write_text(json.dumps(manifest, indent=2))
                         "--expected-index-url", INDEX, "--output", str(audit)], check=True, timeout=180)
         receipt = {"schema": "sirui-local-server-environment-v1", "complete": True,
                    "lock_sha256": hashlib.sha256(LOCK.read_bytes()).hexdigest(), "venv": str(environment),
+                   "activation_sha256": hashlib.sha256((environment / "bin/activate").read_bytes()).hexdigest(),
                    "source": str(Path.home() / "hdd-store/.venvs/sirui"), "source_preserved": True,
                    "package_count": len(packages), "bytes": cached["bytes"], "budget_bytes": BUDGET,
                    "runtime_cache_sha256": hashlib.sha256((root / "runtime_cache.json").read_bytes()).hexdigest(),
@@ -257,6 +262,8 @@ def accepted(root):
     value = json.loads(path.read_text())
     return (value.get("complete") is True and value.get("lock_sha256") == hashlib.sha256(LOCK.read_bytes()).hexdigest()
             and value.get("venv") == str(root / "venv") and (root / "venv/bin/python").is_file()
+            and (root / "venv/bin/activate").is_file() and not (root / "venv/bin/activate").is_symlink()
+            and hashlib.sha256((root / "venv/bin/activate").read_bytes()).hexdigest() == value.get("activation_sha256")
             and all((root / name).is_file() and hashlib.sha256((root / name).read_bytes()).hexdigest() == value.get(key)
                     for name, key in (("runtime_cache.json", "runtime_cache_sha256"), ("environment-audit.json", "audit_sha256"),
                                       ("console-scripts.json", "console_scripts_sha256"),

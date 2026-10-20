@@ -29,8 +29,10 @@ def test_environment_acceptance_binds_lock_and_evidence(tmp_path, monkeypatch):
     python = tmp_path / "venv/bin/python"
     python.parent.mkdir(parents=True)
     python.write_bytes(b"interpreter")
+    activation = python.with_name("activate")
+    activation.write_bytes(b"activation")
     values = {"complete": True, "lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest(),
-              "venv": str(tmp_path / "venv")}
+              "venv": str(tmp_path / "venv"), "activation_sha256": hashlib.sha256(activation.read_bytes()).hexdigest()}
     for name, key in (("runtime_cache.json", "runtime_cache_sha256"), ("environment-audit.json", "audit_sha256"),
                       ("console-scripts.json", "console_scripts_sha256"),
                       ("package-source-overrides.json", "package_sources_sha256")):
@@ -38,8 +40,29 @@ def test_environment_acceptance_binds_lock_and_evidence(tmp_path, monkeypatch):
         values[key] = hashlib.sha256(b"{}").hexdigest()
     (tmp_path / "COMPLETE.json").write_text(json.dumps(values))
     assert environment.accepted(tmp_path)
+    activation.unlink()
+    assert not environment.accepted(tmp_path)
+    activation.write_bytes(b"changed")
+    assert not environment.accepted(tmp_path)
+    activation.write_bytes(b"activation")
     (tmp_path / "environment-audit.json").write_bytes(b"changed")
     assert not environment.accepted(tmp_path)
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="服务器 shell 激活流程在 Linux 验收")
+def test_partial_venv_recovery_provides_an_activated_shell(tmp_path):
+    import subprocess
+    import shlex
+    environment.ensure_venv(tmp_path / "venv")
+    activation = tmp_path / "venv/bin/activate"
+    activation.unlink()
+    retained = tmp_path / "venv/lib/research-package"
+    retained.write_bytes(b"retained")
+    environment.ensure_venv(tmp_path / "venv")
+    completed = subprocess.run(["bash", "-c", "source " + shlex.quote(str(activation))
+        + "; python -c 'import sys; print(sys.prefix)'"], text=True, capture_output=True, check=True)
+    assert completed.stdout.strip() == str(tmp_path / "venv")
+    assert retained.read_bytes() == b"retained"
 
 
 @pytest.mark.parametrize(("package", "kind", "expected"), [
