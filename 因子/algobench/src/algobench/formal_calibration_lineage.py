@@ -25,15 +25,22 @@ def scientific_code_identity():
     return {**result, "content_sha256": content_hash(result)}
 
 
-def observed_replay_lineage(frame):
+def observed_replay_lineage(frame, *, source_scenario=None):
     attrs = frame.attrs
-    if (attrs.get("replay_options") != DEFAULT_REPLAY_OPTIONS.resolve(is_sse=False).metadata()
+    expected = DEFAULT_REPLAY_OPTIONS.resolve(is_sse=False)
+    if source_scenario is not None:
+        from dataclasses import replace
+        expected = replace(expected, source_scenario=source_scenario)
+    if (attrs.get("replay_options") != expected.metadata()
             or attrs.get("trade_price_source") != "execution-v1"):
         raise ValueError("calibration worker did not execute current replay contract")
-    return dict(replay_options=DEFAULT_REPLAY_OPTIONS.metadata(), resolved_replay_options=dict(attrs["replay_options"]),
+    result = dict(replay_options=DEFAULT_REPLAY_OPTIONS.metadata(), resolved_replay_options=dict(attrs["replay_options"]),
                 trade_price_source=attrs["trade_price_source"],
                 evidence_window="[09:30:00,09:35:00)",
                 scientific_code_sha256=scientific_code_identity()["content_sha256"])
+    if source_scenario is not None:
+        result.update(source_scenario=source_scenario, source_label_status='undetermined')
+    return result
 
 
 def reduce_worker_replay_lineages(rows, *, feature_scope_identity, active_groups=None):

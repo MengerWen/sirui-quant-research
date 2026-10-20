@@ -17,8 +17,13 @@ POST_EVENT_CONTRACT = "post-event-hold-grid-lag-v1"
 class ReplayOptions:
     version: str = ORIGINAL_REPLAY
     post_event_hold: bool = False
+    source_scenario: str | None = None
 
     def __post_init__(self):
+        if self.source_scenario is not None and (
+            self.source_scenario not in ('automatic', 'manual') or self.version != CORRECTED_REPLAY
+        ):
+            raise ValueError('source scenarios require an explicit corrected automatic/manual evaluation')
         if self.version not in (ORIGINAL_REPLAY, LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY):
             raise ValueError(f"unknown SZSE replay version: {self.version}")
         if not isinstance(self.post_event_hold, bool):
@@ -58,6 +63,10 @@ class ReplayOptions:
         result = {**asdict(self), "fix_a": self.fix_a, "fix_c": self.fix_c,
                 "temporal_state_contract": POST_EVENT_CONTRACT if self.post_event_hold else "pre-event-hold-v1",
                 "terminal_closure_contract": "same-channel-native-successor-v1"}
+        if self.source_scenario is None:
+            result.pop('source_scenario')
+        else:
+            result['source_label_status'] = 'undetermined'
         if self.execution_prices:
             result.update(trade_price_source="execution-v1", input_quality_contract="complete-known-contiguous-v1")
         if self.version == NATIVE_REPLAY:
@@ -105,8 +114,14 @@ def validate_replay_plan(options, plan, *, events=None):
         raise ValueError('corrected replay has source limit_price violations')
     if any(int(row.initial_quantity) > 0 and not row.initial_block_contiguous for row in plan.orders.values()):
         raise ValueError("corrected replay has noncontiguous initial matching blocks")
-    if any(row.uncertain or row.ambiguous for row in plan.classifications.values()):
-        raise ValueError("corrected replay has uncertain or ambiguous order types")
+    unresolved = [row for row in plan.classifications.values() if row.uncertain or row.ambiguous]
+    if unresolved:
+        if not (options.source_scenario is not None
+            and plan.diagnostics.get('source_scenario') == options.source_scenario
+            and all(row.label == 'R_c' and row.uncertain and not row.ambiguous for row in unresolved)):
+            raise ValueError("corrected replay has uncertain or ambiguous order types")
+    elif options.source_scenario is not None:
+        raise ValueError('source scenario requires a source-undetermined R_c event')
     if plan.diagnostics.get('resting_market_price_inference_mismatches', 0):
         raise ValueError("corrected replay has conflicting market-order resting prices")
     if any(row.terminal_incomplete for row in plan.classifications.values()):

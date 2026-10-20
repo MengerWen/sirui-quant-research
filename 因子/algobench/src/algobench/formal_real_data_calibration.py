@@ -751,6 +751,7 @@ class StructuralCalibrationConsumer:
     pair_cpu_slot_root: Path | None = None
     kernel_parameter_table: Mapping[str, object] | None = None
     active_groups: tuple[str, ...] | None = None
+    source_scenario: str | None = None
 
     def __post_init__(self):
         from .formal_calibration_scope import validated_parameter_groups
@@ -804,9 +805,16 @@ class StructuralCalibrationConsumer:
         pair_reducer = _structural_pair_reducer_sink(parameters, whole_day_actions=self.bbo_whole_day_actions,
             record_action_diagnostics=self.bbo_record_action_diagnostics)
         from snapshot.replay.inputs import replay_plan_for_input
+        scenario_kwargs = {}
+        if self.source_scenario is not None:
+            from .replay_options import ReplayOptions, CORRECTED_REPLAY
+            if self.active_groups is None:
+                raise ValueError('source scenario requires explicit corrected active groups')
+            scenario_kwargs['replay_options'] = ReplayOptions(CORRECTED_REPLAY, True, self.source_scenario)
         artifacts = build_shared_artifacts(
             events,
-            replay_plan=replay_plan_for_input(events, item) if self.active_groups is not None else None,
+            **scenario_kwargs,
+            replay_plan=replay_plan_for_input(events, item, source_scenario=self.source_scenario) if self.active_groups is not None else None,
             prestate_top_n=5,
             event_replay_mode="legacy",
             pair_candidate_window_seconds=3.11,
@@ -910,7 +918,7 @@ class StructuralCalibrationConsumer:
             from .formal_runtime_corrected344 import scope_identity
             attrs = artifacts.event_prestate.attrs
             payload["calibration_lineage"] = {
-                **observed_replay_lineage(artifacts.event_prestate),
+                **observed_replay_lineage(artifacts.event_prestate, source_scenario=self.source_scenario),
                 "feature_scope_identity": scope_identity(),
                 "active_groups": list(self.active_groups),
                 "closure_diagnostics": dict(attrs.get("szse_closure_diagnostics", {})),
