@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import pandas as pd
+import pytest
+
+from algobench.replay_options import ReplayOptions
 
 from algobench.event_prestate import build_event_prestate
 from algobench.event_windows import split_event_windows
@@ -90,6 +93,20 @@ def _synthetic_windows():
     return split_event_windows(events)
 
 
+def _diagnostic_prestate(windows):
+    """异常账本使用显式原版本前态，不签发原生回放认证。"""
+    return build_event_prestate(windows, replay_options=ReplayOptions())
+
+
+def _diagnostic_lifecycle(windows):
+    return build_formal_lifecycle(windows, event_prestate=_diagnostic_prestate(windows))
+
+
+def test_native_prestate_rejects_incomplete_diagnostic_source():
+    with pytest.raises(ValueError, match='unknown order references'):
+        build_event_prestate(_synthetic_windows())
+
+
 def _by_id(lifecycle: pd.DataFrame, order_id: int) -> pd.Series:
     return lifecycle.loc[lifecycle["order_id"].eq(order_id)].iloc[0]
 
@@ -97,7 +114,7 @@ def _by_id(lifecycle: pd.DataFrame, order_id: int) -> pd.Series:
 def test_phase_projection_preserves_full_ledger_quality_and_anomalies():
     from algobench.formal_lifecycle import build_cancel_phase_lifecycle
     windows = _synthetic_windows()
-    full = build_formal_lifecycle(windows)
+    full = _diagnostic_lifecycle(windows)
     phase = build_cancel_phase_lifecycle(windows)
     expected = full[list(phase.columns)].sort_values("order_id").reset_index(drop=True)
     observed = phase.sort_values("order_id").reset_index(drop=True)
@@ -128,7 +145,7 @@ def test_open3m_lifecycle_ends_at_0933_and_ignores_later_children() -> None:
 
 
 def test_formal_lifecycle_emits_only_evidence_orders_and_required_schema():
-    lifecycle = build_formal_lifecycle(_synthetic_windows())
+    lifecycle = _diagnostic_lifecycle(_synthetic_windows())
 
     assert tuple(lifecycle.columns) == FORMAL_LIFECYCLE_COLUMNS
     assert lifecycle["order_id"].tolist() == [1, 2, 4, 5, 6, 7, 8, 3]
@@ -140,10 +157,10 @@ def test_formal_lifecycle_emits_only_evidence_orders_and_required_schema():
 
 def test_pair_lifecycle_preserves_every_pair_consumed_value():
     windows = _synthetic_windows()
-    full = build_formal_lifecycle(windows)
+    full = _diagnostic_lifecycle(windows)
     projected = build_pair_lifecycle(
         windows,
-        event_prestate=build_event_prestate(windows),
+        event_prestate=_diagnostic_prestate(windows),
     )
 
     scalar_columns = [
@@ -187,7 +204,7 @@ def test_pair_lifecycle_preserves_every_pair_consumed_value():
 
 
 def test_partial_fill_then_cancel_has_ordered_children_and_true_terminal_event():
-    row = _by_id(build_formal_lifecycle(_synthetic_windows()), 1)
+    row = _by_id(_diagnostic_lifecycle(_synthetic_windows()), 1)
 
     assert row["submit_seq"] == 10
     assert row["submit_qty"] == 100
@@ -237,7 +254,7 @@ def test_partial_fill_then_cancel_has_ordered_children_and_true_terminal_event()
 
 
 def test_repeated_partial_cancels_use_the_current_remaining():
-    row = _by_id(build_formal_lifecycle(_synthetic_windows()), 2)
+    row = _by_id(_diagnostic_lifecycle(_synthetic_windows()), 2)
 
     assert [(event["remaining_before"], event["remaining_after"]) for event in row["cancel_events"]] == [
         (100, 70),
@@ -250,7 +267,7 @@ def test_repeated_partial_cancels_use_the_current_remaining():
 
 
 def test_live_order_stops_at_1030_and_never_consumes_future_forbidden():
-    row = _by_id(build_formal_lifecycle(_synthetic_windows()), 3)
+    row = _by_id(_diagnostic_lifecycle(_synthetic_windows()), 3)
 
     assert row["cancel_events"] == []
     assert row["live_qty"] == 50
@@ -261,7 +278,7 @@ def test_live_order_stops_at_1030_and_never_consumes_future_forbidden():
 
 
 def test_over_reduction_and_duplicate_terminal_are_never_clipped_or_observable():
-    lifecycle = build_formal_lifecycle(_synthetic_windows())
+    lifecycle = _diagnostic_lifecycle(_synthetic_windows())
     over = _by_id(lifecycle, 4)
     duplicate = _by_id(lifecycle, 6)
 
@@ -281,7 +298,7 @@ def test_over_reduction_and_duplicate_terminal_are_never_clipped_or_observable()
 
 
 def test_formal_aggressor_is_undetermined_on_missing_refs_or_conflict():
-    lifecycle = build_formal_lifecycle(_synthetic_windows())
+    lifecycle = _diagnostic_lifecycle(_synthetic_windows())
     missing = _by_id(lifecycle, 5)
     conflict = _by_id(lifecycle, 7)
     market = _by_id(lifecycle, 8)
@@ -328,7 +345,7 @@ def test_vendor_aggressor_cross_validation_emits_all_five_states():
         ]
     )
 
-    lifecycle = build_formal_lifecycle(split_event_windows(events))
+    lifecycle = _diagnostic_lifecycle(split_event_windows(events))
     states = {
         order_id: _by_id(lifecycle, order_id)["trade_events"][0]["vendor_agrees_formal"]
         for order_id in (10, 20, 30, 40, 50)
@@ -361,7 +378,7 @@ def test_cross_side_mismatch_is_recorded_and_excluded_from_observable_orders():
 
 
 def test_formal_lifecycle_writer_uses_new_window_directory(tmp_path):
-    lifecycle = build_formal_lifecycle(_synthetic_windows())
+    lifecycle = _diagnostic_lifecycle(_synthetic_windows())
 
     path = write_formal_lifecycle(lifecycle, tmp_path, config_hash="test-hash")
 

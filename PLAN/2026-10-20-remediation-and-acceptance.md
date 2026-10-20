@@ -30,6 +30,7 @@
 | 可空序号向量评分 | `_hybrid_kernel_values.integer_positions`、标量 `_hybrid_kernel` 及距离合同测试 | 保留整数端点相减和原核公式；有效性掩码显式转为布尔数组，缺失值为无效，不改变扫描次数或增加数据副本层 |
 | Q2 历史依赖准入 | `required_historical_baseline_kinds` 按活跃且受支持的 scorer 推导；评分注册与研究配置测试 | 复用实际依赖推导，历史依赖只能为空或 activity，仍拒绝 lifetime、cancel_intensity 等范围外输入；不修改冻结研究定义或触发历史计算 |
 | 训练阶段历史观测 | `_StockDayExecution._assemble_result`、已有 `build_hist_observation_primitives`、当前评分清单与引擎回归 | 仅在有实际历史消费者时构建观测；空需求不进入要求非空的构建入口，继续保留所有使用中的历史数据校验 |
+| 原版本前态与异常账本 | `ReplayOptions` 的 original 合同、`build_event_prestate`、带调用方前态的生命周期入口及原生拒绝测试 | 原版本兼容测试显式绑定其版本；异常账本按既有外部前态入口测试诊断。默认原生入口仍须拒绝未知引用和未分类输入，不改变生产选择或回放校验 |
 
 ## 实施与验收
 

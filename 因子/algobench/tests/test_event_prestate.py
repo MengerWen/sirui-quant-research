@@ -1,3 +1,4 @@
+"""原版本前态的字段、因果顺序及标量与编译路径一致性。"""
 from __future__ import annotations
 
 import inspect
@@ -5,6 +6,8 @@ import inspect
 import numpy as np
 import pandas as pd
 import pytest
+
+from algobench.replay_options import ReplayOptions
 
 import algobench.event_prestate as prestate_module
 from algobench.event_prestate_accel import (
@@ -33,12 +36,14 @@ def test_compiled_event_prestate_is_frame_exact() -> None:
         top_n=2,
         trade_lookback_ms=1000,
         accelerated=False,
+        replay_options=ReplayOptions(),
     )
 
     actual = build_event_prestate(
         windows,
         top_n=2,
         trade_lookback_ms=1000,
+        replay_options=ReplayOptions(),
     )
 
     pd.testing.assert_frame_equal(expected, actual, check_exact=True)
@@ -52,8 +57,8 @@ def test_native_prestate_hashes_match_independent_rows_and_keep_snapshot_ownersh
     windows = _causal_windows()
     columns = ("seq", "bid_prices_topn_pre", "ask_qty_topn_pre") if projected else None
     hashes = {}
-    actual = build_event_prestate(windows, projected_columns=columns, _column_hashes=hashes)
-    expected = build_event_prestate(windows, projected_columns=columns, accelerated=False)
+    actual = build_event_prestate(windows, projected_columns=columns, _column_hashes=hashes, replay_options=ReplayOptions())
+    expected = build_event_prestate(windows, projected_columns=columns, accelerated=False, replay_options=ReplayOptions())
     pd.testing.assert_frame_equal(actual, expected, check_exact=True)
     assert actual.attrs == expected.attrs
     assert set(hashes) == ({"bid_prices_topn_pre", "ask_qty_topn_pre"} if projected else {
@@ -111,7 +116,7 @@ def test_compiled_event_prestate_accepts_preinterval_order_references() -> None:
     events = windows.canonical_block.frame.iloc[
         windows.canonical_block.replay_positions
     ]
-    expected = build_event_prestate(windows, accelerated=False)
+    expected = build_event_prestate(windows, accelerated=False, replay_options=ReplayOptions())
 
     actual = build_event_prestate_accelerated(
         windows,
@@ -119,6 +124,7 @@ def test_compiled_event_prestate_accepts_preinterval_order_references() -> None:
         top_n=5,
         trade_lookback_ms=1000,
         event_prestate_columns=EVENT_PRESTATE_COLUMNS,
+        replay_options=ReplayOptions(),
     )
 
     assert actual is not None
@@ -184,6 +190,11 @@ def _causal_windows():
 
 def _row(frame: pd.DataFrame, seq: int, leg: str) -> pd.Series:
     return frame.loc[frame["seq"].eq(seq) & frame["event_leg"].eq(leg)].iloc[0]
+
+
+def test_native_prestate_requires_a_classified_complete_source():
+    with pytest.raises(ValueError, match='unclassified zero visible quantity'):
+        build_event_prestate(_causal_windows())
 
 
 def test_open3m_prestate_excludes_0933_and_later_events() -> None:
@@ -352,7 +363,7 @@ def test_fenwick_cached_total_matches_prefix_sum_under_appends_and_updates():
 
 
 def test_event_prestate_schema_is_evidence_only_and_pre_only():
-    frame = build_event_prestate(_causal_windows(), top_n=2, trade_lookback_ms=1000)
+    frame = build_event_prestate(_causal_windows(), top_n=2, trade_lookback_ms=1000, replay_options=ReplayOptions())
 
     assert tuple(frame.columns) == EVENT_PRESTATE_COLUMNS
     assert frame[["seq", "event_leg"]].values.tolist() == [
@@ -373,7 +384,7 @@ def test_event_prestate_schema_is_evidence_only_and_pre_only():
 
 
 def test_pair_candidate_prestate_projection_is_exact() -> None:
-    full = build_event_prestate(_causal_windows(), top_n=2)
+    full = build_event_prestate(_causal_windows(), top_n=2, replay_options=ReplayOptions())
     expected = (
         full.loc[
             full["event_leg"].isin(PAIR_CANDIDATE_PRESTATE_LEGS),
@@ -389,6 +400,7 @@ def test_pair_candidate_prestate_projection_is_exact() -> None:
         top_n=2,
         projected_columns=PAIR_CANDIDATE_PRESTATE_COLUMNS,
         emitted_event_legs=PAIR_CANDIDATE_PRESTATE_LEGS,
+        replay_options=ReplayOptions(),
     )
 
     pd.testing.assert_frame_equal(expected, actual, check_exact=True)
@@ -403,7 +415,7 @@ def test_single_trade_leg_projection_is_exact() -> None:
         "bid_depth_topn_pre",
         "ask_depth_topn_pre",
     )
-    full = build_event_prestate(_causal_windows(), top_n=2)
+    full = build_event_prestate(_causal_windows(), top_n=2, replay_options=ReplayOptions())
     expected = (
         full.loc[
             full["event_leg"].isin(("order", "trade_bid", "cancel")),
@@ -419,6 +431,7 @@ def test_single_trade_leg_projection_is_exact() -> None:
         top_n=2,
         projected_columns=columns,
         emitted_event_legs=("order", "trade_bid", "cancel"),
+        replay_options=ReplayOptions(),
     )
 
     pd.testing.assert_frame_equal(expected, actual, check_exact=True)
@@ -426,7 +439,7 @@ def test_single_trade_leg_projection_is_exact() -> None:
 
 
 def test_order_prestate_excludes_the_current_order_and_restores_context_book():
-    row = _row(build_event_prestate(_causal_windows(), top_n=2), 10, "order")
+    row = _row(build_event_prestate(_causal_windows(), top_n=2, replay_options=ReplayOptions()), 10, "order")
 
     assert row["best_bid_tick_pre"] == 99
     assert row["best_ask_tick_pre"] == 102
@@ -453,7 +466,7 @@ def test_order_prestate_excludes_the_current_order_and_restores_context_book():
 
 
 def test_cancel_and_trade_prestate_are_sampled_before_the_current_reduction():
-    frame = build_event_prestate(_causal_windows(), top_n=2)
+    frame = build_event_prestate(_causal_windows(), top_n=2, replay_options=ReplayOptions())
     cancel = _row(frame, 11, "cancel")
     trade_bid = _row(frame, 12, "trade_bid")
     trade_ask = _row(frame, 12, "trade_ask")
@@ -475,7 +488,7 @@ def test_cancel_and_trade_prestate_are_sampled_before_the_current_reduction():
 
 
 def test_recent_trade_state_updates_only_after_the_trade():
-    later = _row(build_event_prestate(_causal_windows(), top_n=2), 13, "order")
+    later = _row(build_event_prestate(_causal_windows(), top_n=2, replay_options=ReplayOptions()), 13, "order")
 
     assert later["best_bid_qty_pre"] == 20
     assert later["best_ask_qty_pre"] == 60
@@ -489,7 +502,7 @@ def test_recent_trade_state_updates_only_after_the_trade():
 
 
 def test_m_and_u_amount_references_use_action_before_bbo():
-    frame = build_event_prestate(_causal_windows(), top_n=2)
+    frame = build_event_prestate(_causal_windows(), top_n=2, replay_options=ReplayOptions())
     market = _row(frame, 14, "order")
     own_best = _row(frame, 15, "order")
 
@@ -522,7 +535,7 @@ def test_missing_special_order_reference_only_excludes_amount():
             ]
         )
     )
-    frame = build_event_prestate(windows)
+    frame = build_event_prestate(windows, replay_options=ReplayOptions())
     market = _row(frame, 10, "order")
     buy_u = _row(frame, 11, "order")
     sell_u = _row(frame, 12, "order")
@@ -566,7 +579,7 @@ def test_qty_ahead_price_time_fifo_is_updated_before_every_action():
         )
     )
 
-    frame = build_event_prestate(windows)
+    frame = build_event_prestate(windows, replay_options=ReplayOptions())
 
     assert [
         (_row(frame, seq, leg)["qty_ahead_pre"])
