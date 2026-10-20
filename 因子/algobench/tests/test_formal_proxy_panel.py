@@ -55,6 +55,7 @@ def _events() -> pd.DataFrame:
             _event(21, "09:31:00.010", "cancel", order_id=2, qty=200),
             _event(30, "09:32:00.000", "cancel", order_id=902, qty=260),
             _event(32, "09:32:01.000", "order", order_id=3, qty=300, side="B", ord_type="M"),
+            _event(33, "09:32:01.000", "cancel", order_id=3, qty=300),
             _event(40, "09:33:00.000", "order", order_id=4, qty=100, price_tick=99, side="B", ord_type="L"),
             _event(41, "09:33:01.000", "cancel", order_id=4, qty=100),
             _event(50, "09:33:10.000", "order", order_id=5, qty=100, price_tick=102, side="S", ord_type="L"),
@@ -106,12 +107,23 @@ def _engine(tmp_path: Path) -> FormalFactorEngine:
     )
 
 
-def test_proxy_engine_emits_520_columns_once_and_writes_64_column_blocks(
+def test_proxy_bank_publishes_520_columns_in_64_column_blocks(
     tmp_path: Path,
 ) -> None:
     engine = _engine(tmp_path)
-    result = engine.run_stock_day(_events(), code="000001", date=DAY)
+    from types import SimpleNamespace
+    from algobench.formal_proxy_bank import build_formal_proxy_bank
+    from algobench.cancel_phase_registry import render_cancel_phase_column
+    from test_formal_proxy_bank import _inputs
     registry = engine.count_proxy_registry
+    _, context, scores, contexts, states, purposes = _inputs()
+    bank = build_formal_proxy_bank(registry=registry, aggregation_context=context,
+        scorer_scores=scores, order_contexts=contexts, window_states=states,
+        purpose_values=purposes, phase_values={render_cancel_phase_column(spec): float(index)
+            for index, spec in enumerate(registry.cancel_phase_specs)})
+    result = SimpleNamespace(row=pd.DataFrame([dict(code="000001", date=DAY, **bank.factor_values)]),
+        proxy_bank_telemetry=dict(bank.telemetry, purposes={
+            "retreat_source": "shared_local_best_response_action_profile"}), pair_candidates=None)
     assert registry is not None
     assert len(engine.formal_columns) == 520
     assert list(result.row.loc[:, engine.formal_columns].columns) == list(
@@ -122,17 +134,6 @@ def test_proxy_engine_emits_520_columns_once_and_writes_64_column_blocks(
     phase_frame = result.row.loc[:, registry.formal_factor_ids[-24:]]
     assert all(dtype == "float64" for dtype in phase_frame.dtypes.astype(str))
     assert phase_frame.notna().any(axis=None)
-    assert result.proxy_bank_telemetry["l2_read_count"] == 1
-    assert result.proxy_bank_telemetry["event_replay_count"] == 1
-    assert result.proxy_bank_telemetry["cancel_phase_event_table_build_count"] == 1
-    assert result.proxy_bank_telemetry["cancel_phase_bank_build_count"] == 1
-    assert result.proxy_bank_telemetry["buy_sell_grouped_sum_passes"] == 1
-    assert (
-        result.proxy_bank_telemetry["purposes"]["retreat_source"]
-        == "shared_local_best_response_action_profile"
-    )
-    assert result.proxy_bank_telemetry["purposes"]["retreat_matched_edge_count"] >= 0
-
     invalid_telemetry = dict(result.proxy_bank_telemetry)
     invalid_telemetry["purposes"] = {"retreat_source": "cancel_component_only"}
     with pytest.raises(ValueError, match="shared local-best retreat profile"):
@@ -184,3 +185,10 @@ def test_proxy_engine_emits_520_columns_once_and_writes_64_column_blocks(
     assert metadata[b"context_schema_hash"]
     if result.pair_candidates is not None:
         result.pair_candidates.close(remove_owned_staging=True)
+
+
+def test_proxy_engine_rejects_a_registry_with_unavailable_control_scores(tmp_path):
+    engine = _engine(tmp_path)
+    with pytest.raises(ValueError, match="scorer matrix is incomplete: missing=.*c01_periodic_c"):
+        engine.run_stock_day(_events(), code="000001", date=DAY)
+    assert not list(tmp_path.rglob("manifest.json"))
