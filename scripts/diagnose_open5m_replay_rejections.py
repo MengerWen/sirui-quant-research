@@ -41,6 +41,19 @@ def verdict(plan):
         return {"accepted": False, "error": str(exc)}
 
 
+def source_price_hypothesis(price, side, opposite_prices, execution_prices):
+    """只检验源价格作为约束的数值可行性，不为字段补充未证实语义。"""
+    tick = int(round(float(price)*10000))
+    executions = [int(round(float(value)*10000)) for value in execution_prices]
+    allows = (lambda value: value <= tick) if side == 'B' else (lambda value: value >= tick)
+    return dict(source_price_positive=tick > 0,
+        equals_opposite_best=bool(opposite_prices and tick == opposite_prices[0]),
+        equals_every_execution_price=bool(executions and all(value == tick for value in executions)),
+        would_allow_all_observed_fills=bool(tick > 0 and executions and all(allows(value) for value in executions)),
+        would_block_next_opposite_level=bool(tick > 0 and len(opposite_prices) > 1 and not allows(opposite_prices[1])),
+        used_for_classification=False)
+
+
 def classification_evidence(source, plan, events):
     """用独立前缀数量账本和原生参考簿核对规则矛盾，输出布尔证据。"""
     from collections import defaultdict
@@ -83,7 +96,8 @@ def classification_evidence(source, plan, events):
             fills = source[1].loc[source[1].seq.gt(meta.seq) & source[1].seq.le(meta.initial_end_seq)]
             cancels = source[2].loc[source[2].order_id.eq(oid)].sort_values('seq')
             first = cancels.iloc[0] if len(cancels) else None
-            result.append({'label': 'R_c', 'native_reference_prefix_invariants_passed': not book.counts,
+            result.append({'label': 'R_c', 'source_price_hypothesis': source_price_hypothesis(meta.price, meta.side, prices, fills.price),
+                'native_reference_prefix_invariants_passed': not book.counts,
                 'independent_prefix_ledger_known_nonnegative': not ledger['unknown_references'] and not ledger['negative_remaining_orders'],
                 'independent_full_depth_equal': bool(equal), 'market_source_type': meta.ord_type == 'M',
                 'opposite_live_nonlimit_orders': nonlimit_live[opposite],

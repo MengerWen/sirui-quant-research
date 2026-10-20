@@ -6,7 +6,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from test_szse_visible_tables import frames, b_case
-from diagnose_open5m_replay_rejections import diagnose_source
+from diagnose_open5m_replay_rejections import diagnose_source, source_price_hypothesis
 from algobench.szse_replay import ChannelClosureEvidence
 
 
@@ -63,3 +63,15 @@ def test_rule_contradiction_has_independent_prefix_depth_evidence():
         'independent_prefix_ledger_known_nonnegative', 'single_execution_level', 'opposite_multiple_levels',
         'first_level_fully_executed', 'cancel_native_adjacent', 'cancel_same_timestamp', 'cancel_full_remainder'))
     assert not result['with_channel_evidence']['accepted']
+
+
+def test_source_price_constraint_hypothesis_keeps_classification_evidence_separate():
+    for side, best, following, incompatible, permissive in (
+            ('B', 100000, 100100, 9.99, 10.02),
+            ('S', 100000, 99900, 10.01, 9.98)):
+        at_best = source_price_hypothesis(10., side, [best, following], [10.])
+        assert at_best['would_allow_all_observed_fills']
+        assert at_best['would_block_next_opposite_level']
+        assert not at_best['used_for_classification']
+        assert not source_price_hypothesis(incompatible, side, [best, following], [10.])['would_allow_all_observed_fills']
+        assert not source_price_hypothesis(permissive, side, [best, following], [10.])['would_block_next_opposite_level']
