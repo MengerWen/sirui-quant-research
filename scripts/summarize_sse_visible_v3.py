@@ -65,6 +65,7 @@ def summarize(receipt):
     records = [row for row in receipt['records'] if row['status']=='passed']
     columns = receipt['identity']['columns']
     codes = [row['code'] for row in records]
+    full_market = receipt['scope']=='full' and len(records)==receipt.get('available_stocks')
     by_name = {name:np.array([row['values'][name] for row in records],float).reshape(len(records),len(columns))
                for name in ('original','px','act','px_true_limit')}
     inventory = pd.read_csv(ROOT/'reports/2026-10/2026-10-20-sse-factor-logic-tiers-v2-columns.csv')
@@ -91,8 +92,11 @@ def summarize(receipt):
             E2_maximum_code=e2['maximum_code'] if variant=='px' else None,
             E2_affected_share=e2['affected_share'] if variant=='px' else None,
             E2_missing_changes=e2['missing_changes'] if variant=='px' else None,
-            bounded_error_annotation=error_label(metrics) if registered['category'] in (1,2) else '独立可见定义；差异不是通过门',
-            measurement_scope=receipt['scope'],measurement_status='measured' if measured else 'unmeasured'))
+            bounded_error_annotation=(('样本统计不可用于全市场准入；' if not full_market else '')+error_label(metrics))
+                if registered['category'] in (1,2) else '独立可见定义；差异不是通过门',
+            measurement_scope=receipt['scope'] if len(records)>=30 else 'single_stock',
+            full_market_acceptance=full_market,
+            measurement_status=('full_measured' if full_market else 'sample_only_full_unmeasured') if measured else 'unmeasured'))
         for board in ('main','chinext'):
             selected = np.array([row['board']==board for row in records],bool)
             if not selected.any():
@@ -116,6 +120,7 @@ def summarize(receipt):
         pure_score_share=value['pure_score']/value['total_score'] if value['total_score'] else None,**value)
         for key,value in branch_totals.items()]
     summary = dict(scope=receipt['scope'],attempted=len(receipt['records']),passed=len(records),
+        full_market_acceptance=full_market,
         unavailable=[{key:row.get(key) for key in ('code','status','error_type','error')} for row in receipt['records'] if row['status']!='passed'],
         source_columns=len(columns),registered_columns=len(rows),union_members={key:len(value) for key,value in union_inventory().items()},
         default_regression_passed=bool(records) and all(row['default_regression']['passed'] for row in records),
@@ -124,6 +129,9 @@ def summarize(receipt):
         E2_native_limit_coverage=dict(pure=sum(row['pure_orders'] for row in records),
             with_native_limit=sum(row['E2_pure_with_native_limit'] for row in records),
             without_native_limit=sum(row['E2_without_native_limit'] for row in records)))
+    if len(records)<30:
+        summary['speed']['estimated_full_seconds'] = None
+        summary['speed']['conservative_full_seconds'] = None
     return pd.DataFrame(rows),pd.DataFrame(strata),pd.DataFrame(branches),summary
 
 
