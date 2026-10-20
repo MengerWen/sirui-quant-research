@@ -1,9 +1,11 @@
 from pathlib import Path
 import json
+import os
 import sys
 
 import numpy as np
 import pandas as pd
+import pytest
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -12,7 +14,10 @@ from snapshot.scheduler import CodeDayInput
 import benchmark_open5m_kernel_shards as benchmark
 
 
-def test_corrected_prestate_shards_preserve_every_sufficient_statistic(tmp_path):
+@pytest.mark.parametrize('consumer_shards', (1, 4))
+def test_corrected_prestate_shards_preserve_every_sufficient_statistic(tmp_path, monkeypatch, consumer_shards):
+    if consumer_shards > 1 and os.name != 'posix':
+        pytest.skip('真实进程分片在Linux验收')
     source = frames([(1, 1, 'B', 100, 9.9, 'L', '09:24:00'),
         (2, 2, 'S', 100, 10.1, 'L', '09:24:00'),
         (3, 10, 'B', 200, 9.9, 'L', '09:30:00'),
@@ -30,6 +35,18 @@ def test_corrected_prestate_shards_preserve_every_sufficient_statistic(tmp_path)
         candidate_retention_policy='none')
     consumer(item)
     marker = json.loads(benchmark.kernel.completion_marker_path(tmp_path/'output', item.date, item.code).read_text())
+    if consumer_shards > 1:
+        monkeypatch.setattr(benchmark.kernel, 'LARGE_STOCK_EVENT_THRESHOLD', 0)
+        parallel = benchmark.kernel.CalibrationStockDayConsumer(consumer.config_path,
+            str(tmp_path/'parallel'), str(tmp_path/'parallel-scratch'), 'parallel', 'a'*40,
+            candidate_retention_policy='none', large_stock_shards=consumer_shards,
+            cpu_slot_root=str(tmp_path/'cpu-slots'))
+        payload = parallel(item).payload
+        actual = json.loads(benchmark.kernel.completion_marker_path(tmp_path/'parallel', item.date, item.code).read_text())
+        np.testing.assert_equal(actual['summary_row'], marker['summary_row'])
+        assert payload['compute_process_shards'] == consumer_shards
+        assert payload['child_cpu_seconds'] > 0
+        assert payload['calibration_lineage']['status'] == 'observed'
     old = benchmark.kernel._PARALLEL_CALIBRATION_CONTEXT
     benchmark.kernel._PARALLEL_CALIBRATION_CONTEXT = context
     try:
@@ -69,3 +86,9 @@ def test_benchmark_uses_verified_compact_date_receipt(monkeypatch):
     assert reference['input_identity'] == 'input-hash'
     assert reference['summary_row']['candidate_edge_count'] == 3
     assert identity['receipt_sha256'] == 'receipt-hash'
+
+
+def test_large_stock_cpu_budget_is_explicit():
+    with pytest.raises(ValueError, match='共享CPU'):
+        benchmark.kernel.CalibrationStockDayConsumer('config', 'output', 'scratch', 'run', 'revision',
+            large_stock_shards=16)

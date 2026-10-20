@@ -218,6 +218,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--codes", nargs="*", default=None)
     parser.add_argument("--compute-memory-budget-gib", type=int, default=32)
     parser.add_argument("--compute-memory-bytes-per-input-row", type=int, default=20000)
+    parser.add_argument("--large-stock-shards", type=int, choices=(1, 4, 8, 16), default=1)
     parser.add_argument(
         "--candidate-retention",
         choices=CANDIDATE_RETENTION_CHOICES,
@@ -1299,6 +1300,7 @@ class _ParallelCalibrationContext:
     window: object
     date: str
     code: str
+    cpu_slot_root: str | None = None
 
 
 _PARALLEL_CALIBRATION_CONTEXT: _ParallelCalibrationContext | None = None
@@ -1311,6 +1313,12 @@ def _run_parallel_calibration_shard(
     context = _PARALLEL_CALIBRATION_CONTEXT
     if context is None:
         raise RuntimeError("parallel calibration context is not initialized")
+    from algobench.formal_parallel_structural_pairs import structural_cpu_slot
+    with structural_cpu_slot(context.cpu_slot_root, capacity=16):
+        return _run_calibration_candidate_shard(context, shard_index, shard_count)
+
+
+def _run_calibration_candidate_shard(context, shard_index, shard_count):
     sink = _StreamingCalibrationSummarySink(
         ".",
         run_id="parallel_calibration_shard",
@@ -1371,8 +1379,19 @@ class CalibrationStockDayConsumer:
     revision: str
     candidate_retention_policy: str = CANDIDATE_RETENTION_ALL
     audit_dates: tuple[str, ...] = ()
+    large_stock_shards: int = 1
+    cpu_slot_root: str | None = None
+
+    def __post_init__(self):
+        if self.large_stock_shards not in (1, 4, 8, 16) or (self.large_stock_shards > 1 and self.cpu_slot_root is None):
+            raise ValueError('大股票分片必须提供共享CPU名额及4/8/16进程预算')
 
     def __call__(self, item: CodeDayInput) -> ConsumerOutput:
+        from algobench.formal_parallel_structural_pairs import structural_cpu_slot
+        with structural_cpu_slot(self.cpu_slot_root, capacity=16):
+            return self._consume(item)
+
+    def _consume(self, item: CodeDayInput) -> ConsumerOutput:
         config = _load_calibration_config_cached(self.config_path)
         corrected = config.provenance is not None
         if corrected and self.candidate_retention_policy != CANDIDATE_RETENTION_NONE:
@@ -1434,8 +1453,10 @@ class CalibrationStockDayConsumer:
         )
         large_stock = len(events.frame) >= LARGE_STOCK_EVENT_THRESHOLD
         use_process_shards = (
-            large_stock and not retain_candidates and os.name == "posix" and not corrected
+            large_stock and not retain_candidates and os.name == "posix"
+            and (not corrected or self.large_stock_shards > 1)
         )
+        process_shards = self.large_stock_shards if corrected else LARGE_STOCK_PROCESS_SHARDS
         candidate_batch_workers = (
             LARGE_STOCK_CANDIDATE_BATCH_WORKERS
             if large_stock and not use_process_shards and not corrected
@@ -1489,10 +1510,12 @@ class CalibrationStockDayConsumer:
         artifact = None
         observed_frame = None
         phase_seconds: Mapping[str, float] = {}
+        child_cpu_seconds = 0.0
         try:
             if use_process_shards:
                 prepared = build_shared_artifacts(
                     events,
+                    replay_plan=replay_plan,
                     required_artifacts={Artifact.LIFECYCLE},
                     window_spec=window,
                     event_prestate_projected_columns=(
@@ -1513,26 +1536,36 @@ class CalibrationStockDayConsumer:
                     window=window,
                     date=str(item.date),
                     code=str(item.code),
+                    cpu_slot_root=self.cpu_slot_root,
                 )
                 sink.begin(
                     schema=pa.schema([]),
                     metadata={"date": str(item.date), "code": str(item.code)},
                 )
                 try:
+                    import resource
+                    from algobench.formal_parallel_structural_pairs import (
+                        suspended_structural_cpu_slot, _initialize_structural_shard,
+                    )
+                    before_children = resource.getrusage(resource.RUSAGE_CHILDREN)
                     process_context = multiprocessing.get_context("fork")
-                    with ProcessPoolExecutor(
-                        max_workers=LARGE_STOCK_PROCESS_SHARDS,
+                    with suspended_structural_cpu_slot(), ProcessPoolExecutor(
+                        max_workers=process_shards,
                         mp_context=process_context,
+                        initializer=_initialize_structural_shard,
                     ) as executor:
                         futures = [
                             executor.submit(
                                 _run_parallel_calibration_shard,
                                 shard_index,
-                                LARGE_STOCK_PROCESS_SHARDS,
+                                process_shards,
                             )
-                            for shard_index in range(LARGE_STOCK_PROCESS_SHARDS)
+                            for shard_index in range(process_shards)
                         ]
                         shard_results = [future.result() for future in futures]
+                    after_children = resource.getrusage(resource.RUSAGE_CHILDREN)
+                    child_cpu_seconds = (after_children.ru_utime + after_children.ru_stime
+                        - before_children.ru_utime - before_children.ru_stime)
                     for state, _ in shard_results:
                         downstream_sink.merge_state(state)
                     artifact = sink.finish(stats=object())
@@ -1589,7 +1622,7 @@ class CalibrationStockDayConsumer:
         except NoEvidenceOrders:
             artifact = None
         total_candidate_wall = time.perf_counter() - wall
-        total_candidate_cpu = time.process_time() - cpu
+        total_candidate_cpu = time.process_time() - cpu + child_cpu_seconds
 
         if artifact is None:
             fragment_path = planned_fragment
@@ -1650,6 +1683,8 @@ class CalibrationStockDayConsumer:
             "candidate_edge_count": int(summary["candidate_edge_count"]),
             "output_bytes": int(fragment_path.stat().st_size + summary_path.stat().st_size),
             "peak_rss_bytes": int(process_peak_rss_bytes()),
+            "compute_process_shards": process_shards if use_process_shards else 1,
+            "child_cpu_seconds": child_cpu_seconds,
         }
         if corrected:
             from algobench.formal_calibration_lineage import observed_replay_lineage, scientific_code_identity
@@ -2187,6 +2222,10 @@ def run(args: argparse.Namespace) -> int:
                 or not 1 <= args.materialized_day_limit <= 2
                 or not 1 <= args.compute_memory_budget_gib <= 32 or args.compute_memory_bytes_per_input_row <= 0):
             raise ValueError("corrected calibration requires sufficient statistics, parser4 and at most twelve single-thread workers")
+        if args.large_stock_shards > 1 and (args.materialized_day_limit != 1 or args.compute_memory_bytes_per_input_row < 26000):
+            raise ValueError('大股票分片要求单日顺序调度和至少26000字节每行的计算预留')
+    elif args.large_stock_shards != 1:
+        raise ValueError('显式大股票分片只用于本次修正合同')
     full_dates = load_history_dates(args.reference_root)
     if config.provenance is not None and sequence_hash(full_dates) != config.provenance["dates_sha256"]:
         raise ValueError("corrected kernel calibration requires the exact frozen full-period calendar")
@@ -2317,6 +2356,8 @@ def run(args: argparse.Namespace) -> int:
             "materialized_day_limit": args.materialized_day_limit,
             "streaming_memory_budget_bytes": args.compute_memory_budget_gib * 1024**3 if config.provenance else 0,
             "streaming_memory_bytes_per_input_row": args.compute_memory_bytes_per_input_row if config.provenance else 0,
+            "large_stock_shards": args.large_stock_shards,
+            "compute_cpu_slot_capacity": 16 if args.large_stock_shards > 1 else args.compute_workers,
         },
     }
     if config.provenance is not None:
@@ -2424,6 +2465,8 @@ def run(args: argparse.Namespace) -> int:
         revision,
         candidate_retention_policy=args.candidate_retention,
         audit_dates=tuple(audit_dates),
+        large_stock_shards=args.large_stock_shards,
+        cpu_slot_root=(str(hot_root / 'cpu-slots') if args.large_stock_shards > 1 else None),
     )
     scheduler.register("open5m_kernel_calibration", consumer)
 
