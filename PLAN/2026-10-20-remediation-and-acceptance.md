@@ -1,12 +1,10 @@
-# 剩余整改与统一验收 Implementation Plan
+# 剩余整改与统一验收
 
-> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
+范围：修正已确认的身份、审计覆盖、生命周期与测试合同问题，完成本地统一验收和版本分发记录。
 
-**Goal:** 修正已确认的身份、审计覆盖、生命周期与测试合同问题，完成本地统一验收和版本分发记录。
+沿用 snapshot 原生回放、algobench 正式执行阶段、公共 IO 与科学身份合同。修复现有能力及其调用方，保留输入校验和历史产物身份；服务器只读排查。
 
-**Architecture:** 沿用 snapshot 原生回放、algobench 正式执行阶段、公共 IO 与科学身份合同。修复现有能力及其调用方，不降低输入校验、不改历史产物身份；服务器只读排查。
-
-**Tech Stack:** Python 3.12、pytest、pandas、NumPy、PyArrow、Numba、Git。
+验证环境：Python 3.12、pytest、pandas、NumPy、PyArrow、Numba、Git。
 
 ## 起点与保护范围
 
@@ -33,6 +31,12 @@
 | 原版本前态与异常账本 | `ReplayOptions` 的 original 合同、`build_event_prestate`、带调用方前态的生命周期入口及原生拒绝测试 | 原版本兼容测试显式绑定其版本；异常账本按既有外部前态入口测试诊断。默认原生入口仍须拒绝未知引用和未分类输入，不改变生产选择或回放校验 |
 
 ## 实施与验收
+
+- 无历史消费者的研究仅发布空的历史清单和逐类 omitted 状态，复用 `write_hist_observations`、`write_frozen_hist_baseline_manifest` 及回读校验；不读取观测、流动性表或执行历史定标。计算原语仍要求非空输入种类，空清单只用于声明没有计算需求。
+
+- `run_c33_prescreen.build_stock` 对没有有效目标委托的通道复用既有空深度检查点分支，不重放缺失或已被判为无效的目标；仍保留原始无效数量计数。有目标委托时继续执行完整原生校验，不生成虚构有效盘口。
+
+- 冻结清单验收保留原记录、公式和历史状态；按实际生产者能力将已退役的 `ctrl01..ctrl04` 列为 unsupported，未知生产者仍报错。Q2 可执行评分清单按现有注册实现核对为 51 项、153 列，不把历史定义数量当作运行数量。
 
 - 开发数据集回收复用 `formal_worker_memory.reclaim_worker_memory`：既有入口已处理平台、GC、Arrow 空闲页和 glibc 分配器，取消 `DevelopmentDataset.release_cached_arrays` 内重复的无平台保护调用；保留缓存关闭顺序和回收计数，Windows 不加载不存在的进程 libc。
 
