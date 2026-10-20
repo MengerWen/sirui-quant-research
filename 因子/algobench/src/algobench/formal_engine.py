@@ -4511,7 +4511,7 @@ class _StockDayExecution:
                 window_spec=self.engine.config.window_spec,
                 included_kinds=self.observation_kinds,
             )
-            if self.engine.config.phase == "train"
+            if self.engine.config.phase == "train" and self.observation_kinds
             else None
         )
         _emit_formal_progress(

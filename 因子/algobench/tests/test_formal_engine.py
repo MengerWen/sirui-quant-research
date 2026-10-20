@@ -161,6 +161,7 @@ def _synthetic_events(code: str = "000001") -> pd.DataFrame:
             _event(30, "09:32:00.000", "cancel", code=code, order_id=902, qty=260),
             _event(31, "09:32:00.010", "cancel", code=code, order_id=903, qty=280),
             _event(32, "09:32:01.000", "order", code=code, order_id=3, qty=300, price_tick=0, side="B", ord_type="M"),
+            _event(33, "09:32:01.000", "cancel", code=code, order_id=3, qty=300),
             # Right-censored order.
             _event(90, "10:29:59.999", "order", code=code, order_id=4, qty=400, price_tick=99, side="B", ord_type="L"),
         ]
@@ -859,18 +860,16 @@ def test_train_pending_builds_observations_and_persisted_artifacts_not_aggregati
     assert result.historical_observation_primitives is not None
     observation_frames = result.historical_observation_primitives.frames()
     assert set(observation_frames) == {
-        "activity",
         "cancel_intensity",
         "lifetime",
     }
-    assert not observation_frames["activity"].empty
     assert not observation_frames["cancel_intensity"].empty
     assert not observation_frames["lifetime"].empty
     assert {item.status for item in result.telemetry} == {"skipped"}
     result.pair_candidates.close()
 
 
-def test_q2_train_builds_only_activity_while_response_scorers_keep_impacts(
+def test_q2_train_omits_unused_history_while_response_scorers_keep_impacts(
     monkeypatch,
 ):
     import algobench.formal_engine as engine_module
@@ -921,9 +920,9 @@ def test_q2_train_builds_only_activity_while_response_scorers_keep_impacts(
 
     result = engine.run_stock_day(_synthetic_events())
 
-    assert engine.historical_baseline_kinds == ("activity",)
+    assert engine.historical_baseline_kinds == ()
     assert calls == {"impacts": 0}
-    assert tuple(result.historical_observation_primitives.frames()) == ("activity",)
+    assert result.historical_observation_primitives is None
     assert "unexpected_response" not in {
         specification.base_logic for specification in engine.specifications
     }
@@ -1135,7 +1134,7 @@ def test_stock_day_without_evidence_orders_keeps_the_daily_row():
 
     assert result.row.loc[0, ["date", "code"]].tolist() == [DAY, "000001"]
     assert result.row.loc[0, list(result.formal_columns)].isna().all()
-    assert len(result.telemetry) == 62
+    assert len(result.telemetry) == 55
     assert {item.reason for item in result.telemetry} == {"no_evidence_orders"}
 
 
@@ -1148,8 +1147,8 @@ def test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_
     supported = catalog.supported_specifications(registry)
     yaml_columns = [column for spec in supported for column in spec.formal_columns.values()]
 
-    assert len(supported) == 62
-    assert len(yaml_columns) == 186
+    assert len(supported) == 55
+    assert len(yaml_columns) == 165
     assert result.formal_columns == tuple(yaml_columns)
     assert [column for column in result.row.columns if column in yaml_columns] == yaml_columns
     assert {item.status for item in result.telemetry} == {"computed", "skipped"}
@@ -1689,8 +1688,8 @@ def test_daily_shard_contains_all_stocks_hashes_and_telemetry(tmp_path):
     assert restored["registry_hash"].unique().tolist() == [catalog.registry_hash]
     telemetry = json.loads(run.telemetry_path.read_text(encoding="utf-8"))
     assert telemetry["output_rows"] == 2
-    assert telemetry["computed_count"] == 114
-    assert telemetry["skipped_count"] == 10
+    assert telemetry["computed_count"] == 102
+    assert telemetry["skipped_count"] == 8
     assert telemetry["config_hash"] == engine.config.config_hash
     assert telemetry["pair_candidate_window_seconds"] == 3.0
     assert telemetry["pair_candidate_window_events"] is None
@@ -1719,11 +1718,10 @@ def test_daily_shard_with_formal_pending_catalog_writes_skip_telemetry(tmp_path)
     telemetry = json.loads(run.telemetry_path.read_text(encoding="utf-8"))
 
     assert telemetry["computed_count"] == 0
-    assert telemetry["skipped_count"] == 62
+    assert telemetry["skipped_count"] == 55
     assert {item["reason"] for item in telemetry["factors"]} == {
         "pending_calibration",
         "blocked: missing_hist_baseline:cancel_intensity",
         "blocked: missing_hist_baseline:lifetime",
-        "blocked: missing_hist_baseline:activity",
     }
     assert {item["horizon_seconds"] for item in telemetry["factors"]} == {None}

@@ -29,6 +29,7 @@
 | 定标单文件读取 | `read_stage_a_fragment`、`_open_parquet_file`、Stage A/B 回读测试 | 复用已有最多 16 个文件句柄的入口，按物理文件读取；不推断父目录分区列、不增加表缓存，保留原 schema、行数和物理哈希检查 |
 | 可空序号向量评分 | `_hybrid_kernel_values.integer_positions`、标量 `_hybrid_kernel` 及距离合同测试 | 保留整数端点相减和原核公式；有效性掩码显式转为布尔数组，缺失值为无效，不改变扫描次数或增加数据副本层 |
 | Q2 历史依赖准入 | `required_historical_baseline_kinds` 按活跃且受支持的 scorer 推导；评分注册与研究配置测试 | 复用实际依赖推导，历史依赖只能为空或 activity，仍拒绝 lifetime、cancel_intensity 等范围外输入；不修改冻结研究定义或触发历史计算 |
+| 训练阶段历史观测 | `_StockDayExecution._assemble_result`、已有 `build_hist_observation_primitives`、当前评分清单与引擎回归 | 仅在有实际历史消费者时构建观测；空需求不进入要求非空的构建入口，继续保留所有使用中的历史数据校验 |
 
 ## 实施与验收
 
