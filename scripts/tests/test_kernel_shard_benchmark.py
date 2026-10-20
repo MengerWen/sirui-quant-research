@@ -14,6 +14,12 @@ from snapshot.scheduler import CodeDayInput
 import benchmark_open5m_kernel_shards as benchmark
 
 
+@pytest.fixture(autouse=True)
+def canonical_kernel_module(monkeypatch):
+    # 跨进程函数和归约类型须来自模块注册表中的同一个实例。
+    monkeypatch.setattr(benchmark, 'kernel', sys.modules['run_open5m_kernel_calibration_szse_history'])
+
+
 @pytest.mark.parametrize('consumer_shards', (1, 4))
 def test_corrected_prestate_shards_preserve_every_sufficient_statistic(tmp_path, monkeypatch, consumer_shards):
     if consumer_shards > 1 and os.name != 'posix':
