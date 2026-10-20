@@ -5,9 +5,7 @@ from __future__ import annotations
 from collections import OrderedDict
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from contextlib import contextmanager
-import ctypes
 from datetime import date
-import gc
 import json
 import multiprocessing as mp
 import os
@@ -18,6 +16,8 @@ from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
+
+from ..formal_worker_memory import reclaim_worker_memory
 
 from .artifacts import atomic_write_json, atomic_write_npz, sha256_file
 from .contracts import ContractError, logical_hash
@@ -381,22 +381,14 @@ class DevelopmentDataset:
                 finally:
                     os.close(descriptor)
         del arrays
-        gc.collect()
-        try:
-            trim = ctypes.CDLL(None).malloc_trim
-        except (AttributeError, OSError):  # pragma: no cover - non-glibc host.
-            trimmed = 0
-        else:
-            trim.argtypes = [ctypes.c_size_t]
-            trim.restype = ctypes.c_int
-            trimmed = int(trim(0))
+        reclaimed = reclaim_worker_memory()
         return {
             "released_fit_cache_entries": fit_count,
             "released_weight_cache_entries": weight_count,
             "released_day_cache_entries": day_count,
             "released_mmap_count": len(mapped_files),
             "dropped_file_cache_path_count": len(paths) if drop_file_cache else 0,
-            "malloc_trim_result": trimmed,
+            "malloc_trim_result": reclaimed["malloc_trim_result"],
         }
 
     def day(self, value: str) -> DevelopmentDay:
