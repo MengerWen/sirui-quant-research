@@ -1,0 +1,18 @@
+{
+  "source": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-20-rule-supported-cancel-evidence\\formal-launch.json",
+  "source_sha256": "7fea1a4a364abe29b5838a47baaf5d16f843f2a1d8952c75c111ad2cd6b75054",
+  "record": {
+    "status": "guard-started",
+    "guard_pid": 3427519,
+    "account": "wangly",
+    "revision": "9b3694e3b061b72372cf43b0a907c3be4cee5f9d",
+    "scientific_code_sha256": "c462c1b16c9f96dc2a71777cda54f995df5a02b6c71c014586ae56379c117207",
+    "hot_control_root": "/tmp/wangly-corrected344-20261020/kernel-601-control-r01",
+    "output_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v4-r01",
+    "persistent_control_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-control-r01",
+    "started_utc": "2026-10-20T16:18:01Z",
+    "administrative_dispatch_sha256": "3243b31e9ae4434fc2bea5b0311f2fb1cf44e67803b34ef667db55b9ef2fbf33"
+  },
+  "wangly_connected_by_this_task": false,
+  "live_current_head_unverified": true
+}
