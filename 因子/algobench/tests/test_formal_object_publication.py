@@ -37,6 +37,7 @@ def test_object_upload_passes_closed_file_and_account_attributes(tmp_path, monke
     def run(argv, **kwargs):
         assert argv == ["mc", "cp", "--quiet", "--attr",
                         f"uid=1007;gid=1007;mode={stat.S_IFREG | 0o600}",
+                        "--disable-multipart",
                         str(source.absolute()), "company/bucket/outputs/object.parquet"]
         assert kwargs == {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
         assert source.read_bytes() == b"immutable object"
