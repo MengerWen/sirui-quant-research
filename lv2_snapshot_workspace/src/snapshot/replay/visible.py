@@ -8,6 +8,20 @@ from dataclasses import dataclass, field
 VISIBLE_CONTRACT = 'visible-orders-v2'
 
 
+def szse_next_level_within_cage(side, opposite_prices, *, tick_units=100):
+    """对手最优为基准，2% 与十个最小价位取宽者；整数交叉相乘。"""
+    if side not in ('B', 'S') or tick_units <= 0:
+        raise ValueError('price cage requires native side and positive tick size')
+    if len(opposite_prices) < 2:
+        return False
+    best, following = (int(value) for value in opposite_prices[:2])
+    if min(best, following) <= 0:
+        raise ValueError('price cage requires positive native prices')
+    if side == 'B':
+        return best < following and 100*following <= max(102*best, 100*(best+10*tick_units))
+    return following < best and 100*following >= min(98*best, 100*(best-10*tick_units))
+
+
 @dataclass(frozen=True)
 class VisibleTables:
     order: pd.DataFrame
@@ -96,6 +110,9 @@ def szse_cancel_adjacency(order, trade, cancel, *, day):
         return dict(messages=len(frame), orders=int(frame.order_id.nunique()),
             native_adjacent=int(frame.native_adjacent.sum()), same_timestamp=int(frame.same_timestamp.sum()),
             adjacent_same_initial_block=int(frame.adjacent_same_initial_block.sum()),
+            adjacent_same_order=int((frame.adjacent_same_initial_block & frame.initial_quantity.eq(0)).sum()),
+            adjacent_same_execution_block=int((frame.adjacent_same_initial_block & frame.initial_quantity.gt(0)).sum()),
+            adjacent_same_full_remainder=int((frame.adjacent_same_initial_block & frame.full_remainder).sum()),
             full_remainder=int(frame.full_remainder.sum()),
             native_gap_bins={
                 'negative_or_zero': int(gaps.le(0).sum()), '1': int(gaps.eq(1).sum()),
