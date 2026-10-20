@@ -287,6 +287,7 @@ class CodeDayInput:
     order: pd.DataFrame
     trade: pd.DataFrame
     cancel: pd.DataFrame
+    channel_closure_evidence: object | None = field(default=None, repr=False, compare=False)
 
     @property
     def input_rows(self) -> int:
@@ -1664,6 +1665,7 @@ class DailyScheduler:
                     order=raw.order,
                     trade=raw.trade,
                     cancel=raw.cancel,
+                    channel_closure_evidence=getattr(raw, 'channel_closure_evidence', None),
                 )
                 ordinal += 1
                 heapq.heappush(

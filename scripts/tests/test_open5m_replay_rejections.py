@@ -46,3 +46,18 @@ def test_diagnosis_never_accepts_future_closure_evidence():
     witness['code'] = '000002'
     with pytest.raises(ValueError, match='exclusive cutoff'):
         ChannelClosureEvidence.from_tables(pd.concat([source[0], witness]), source[1], source[2])
+
+
+def test_rule_contradiction_has_independent_prefix_depth_evidence():
+    source = frames([(1, 1, 'S', 100, 10., 'L', '09:29:00'),
+        (2, 2, 'S', 100, 10.01, 'L', '09:29:00'),
+        (3, 10, 'B', 200, 0., 'M', '09:30:00')],
+        [(4, 10, 1, 100, 10., 'N', '09:30:00')],
+        [(5, 10, 'B', 100, '09:30:00')])
+    result = diagnose_source('2026-06-30', '000001', source, ChannelClosureEvidence.from_tables(*source))
+    assert result['classification_labels'] == {'R_c': 1}
+    evidence, = result['classification_evidence']
+    assert all(evidence[name] for name in ('independent_full_depth_equal', 'native_reference_prefix_invariants_passed',
+        'independent_prefix_ledger_known_nonnegative', 'single_execution_level', 'opposite_multiple_levels',
+        'first_level_fully_executed', 'cancel_native_adjacent', 'cancel_same_timestamp', 'cancel_full_remainder'))
+    assert not result['with_channel_evidence']['accepted']

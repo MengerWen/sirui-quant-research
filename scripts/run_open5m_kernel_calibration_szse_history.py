@@ -812,6 +812,10 @@ def input_frames_identity(item: CodeDayInput) -> str:
         if not frame.empty:
             hashes = pd.util.hash_pandas_object(frame, index=True, categorize=True)
             digest.update(hashes.to_numpy(dtype="<u8", copy=False).tobytes())
+    from snapshot.replay.inputs import closure_evidence_identity
+    closure = closure_evidence_identity(getattr(item, 'channel_closure_evidence', None))
+    if closure is not None:
+        digest.update(b'channel_closure_evidence\0'+closure.encode('ascii'))
     return digest.hexdigest()
 
 
@@ -1419,6 +1423,8 @@ class CalibrationStockDayConsumer:
             code=str(item.code),
             include_preopen_context=corrected,
         )
+        from snapshot.replay.inputs import replay_plan_for_input
+        replay_plan = replay_plan_for_input(events, item) if corrected else None
         stage_wall["normalization"] = time.perf_counter() - wall
         stage_cpu["normalization"] = time.process_time() - cpu
 
@@ -1550,6 +1556,7 @@ class CalibrationStockDayConsumer:
             else:
                 artifacts = build_shared_artifacts(
                     events,
+                    replay_plan=replay_plan,
                     pair_candidate_window_seconds=3.11,
                     pair_candidate_window_events=None,
                     quantity_gate_fraction=config.quantity_gate_fraction,
@@ -2401,10 +2408,13 @@ def run(args: argparse.Namespace) -> int:
         streaming_memory_budget_bytes=args.compute_memory_budget_gib * 1024**3 if config.provenance else 0,
         streaming_memory_bytes_per_input_row=args.compute_memory_bytes_per_input_row if config.provenance else 0,
     )
+    from snapshot.replay.inputs import iter_channel_closed_inputs
     scheduler = DailyScheduler(
         settings,
         compute_executor_factory=calibration_compute_executor,
         telemetry_sink=record_telemetry,
+        **({"streaming_loader": iter_channel_closed_inputs}
+           if config.provenance is not None else {}),
     )
     consumer = CalibrationStockDayConsumer(
         str(Path(args.config).resolve()),

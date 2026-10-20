@@ -440,6 +440,7 @@ class RawCodeFrames:
     order: pd.DataFrame
     trade: pd.DataFrame
     cancel: pd.DataFrame
+    channel_closure_evidence: object | None = field(default=None, repr=False, compare=False)
 
     @property
     def input_rows(self) -> int:

@@ -803,8 +803,10 @@ class StructuralCalibrationConsumer:
         parameters = self.stock_day_parameters(item.date, item.code)
         pair_reducer = _structural_pair_reducer_sink(parameters, whole_day_actions=self.bbo_whole_day_actions,
             record_action_diagnostics=self.bbo_record_action_diagnostics)
+        from snapshot.replay.inputs import replay_plan_for_input
         artifacts = build_shared_artifacts(
             events,
+            replay_plan=replay_plan_for_input(events, item) if self.active_groups is not None else None,
             prestate_top_n=5,
             event_replay_mode="legacy",
             pair_candidate_window_seconds=3.11,

@@ -991,6 +991,9 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         handler = StructuralCalibrationWorker()
     else:
         handler = consumer
+    if section.get("feature_scope_identity"):
+        from snapshot.replay.inputs import iter_channel_closed_inputs
+        kwargs["streaming_loader"] = iter_channel_closed_inputs
     scheduler = DailyScheduler(settings, telemetry_sink=lambda row: query_telemetry.append(asdict(row)), **kwargs)
     scheduler.register("open5m_structural_calibration_v2", handler)
     plan = structural_query_plan(args.date, codes, FORMAL_L2_COLUMNS_BY_TABLE)
