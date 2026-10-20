@@ -18,13 +18,13 @@
     },
     {
       "path": "formal-launch.json",
-      "bytes": 727,
-      "sha256": "7fea1a4a364abe29b5838a47baaf5d16f843f2a1d8952c75c111ad2cd6b75054"
+      "bytes": 715,
+      "sha256": "a289ef74a5d1903d3ed3e45883d9e9e8f3876e01cb9ad52ea4255dd4e2228f8b"
     },
     {
       "path": "historical-workload.json",
-      "bytes": 375870,
-      "sha256": "5b9eab401945871779156d27b885665ed1d849242a0ba1e52dc66f2b2e3bac91"
+      "bytes": 367689,
+      "sha256": "955c21351d574fac8dea7df0f3cf1b12846347b53a7498444876ac257679dc0e"
     },
     {
       "path": "kernel-scenarios.json",
@@ -63,8 +63,8 @@
     },
     {
       "path": "six-kernel-admission.json",
-      "bytes": 21986,
-      "sha256": "c81739161f4f027f7b8191f87f261b9053e9cf44e11dcc041bf5e7d6a8de34e3"
+      "bytes": 21164,
+      "sha256": "e9e41185974955db13c71eaba40aa5451aac47b48cf281489db6144899540e8d"
     },
     {
       "path": "target-proof.json",
