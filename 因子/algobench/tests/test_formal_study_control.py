@@ -132,11 +132,10 @@ def _write_panel_and_evaluations(
         )
 
 
-def _write_historical_calibration(output_root: Path) -> None:
-    study, _, _ = _study_inventory()
+def _write_historical_calibration(output_root: Path, *, study_config=STUDY_CONFIG, day_buckets=True) -> None:
+    study = load_formal_study(study_config)
     specs = load_formal_evaluation_specs(study.evaluation_config)
-    included = ("activity",)
-    excluded = ("cancel_intensity", "lifetime", "response_latency")
+    included, excluded = _load_control()._historical_dependency_inventory(study.registry)
     kind_status = baseline_kind_statuses(included)
     calibration_dates = tuple(
         day.date().isoformat()
@@ -237,7 +236,7 @@ def _write_historical_calibration(output_root: Path) -> None:
         selected_fragments = [
             fragment_kinds[kind] for kind in included
         ]
-        for day in calibration_dates:
+        for day in calibration_dates if day_buckets else ():
             manifest = bucket_root / f"date={day}" / "manifest.json"
             manifest.parent.mkdir(parents=True, exist_ok=True)
             manifest.write_text(
@@ -644,80 +643,10 @@ def _write_runtime_bundle_historical_calibration(
     study = load_formal_study(INTRADAY_STUDY_CONFIG)
     specs = load_formal_evaluation_specs(study.evaluation_config)
     window = specs.factor_windows["open3m_v1"]
-    included = ("activity",)
-    excluded = ("cancel_intensity", "lifetime", "response_latency")
+    included, excluded = _load_control()._historical_dependency_inventory(study.registry)
     kind_status = baseline_kind_statuses(included)
 
-    observation_root = (
-        output_root
-        / "calibration"
-        / window.window_id
-        / "historical"
-        / "observations"
-    )
-    observation_root.mkdir(parents=True)
-    observation = observation_root / "activity.parquet"
-    pd.DataFrame({"fixture": ["activity"]}).to_parquet(
-        observation, index=False
-    )
-    (observation_root / "MANIFEST.json").write_text(
-        json.dumps(
-            {
-                "status": "complete",
-                "baseline_kinds": list(included),
-                "excluded_baseline_kinds": list(excluded),
-                "baseline_kind_status": kind_status,
-                "tables": {
-                    "activity": {
-                        "path": observation.name,
-                        "row_count": 1,
-                        "sha256": _sha256(observation),
-                    }
-                },
-            },
-            sort_keys=True,
-        ),
-        encoding="utf-8",
-    )
-
-    frozen_root = (
-        output_root
-        / "hist_baselines"
-        / "hist_baseline_v1"
-        / window.output_token
-        / "frozen"
-    )
-    frozen_root.mkdir(parents=True)
-    baseline = frozen_root / "activity.parquet"
-    references = frozen_root / "activity_size_references.parquet"
-    pd.DataFrame({"fallback_level": [1]}).to_parquet(
-        baseline, index=False
-    )
-    pd.DataFrame({"fixture": ["activity"]}).to_parquet(
-        references, index=False
-    )
-    (frozen_root / "MANIFEST.json").write_text(
-        json.dumps(
-            {
-                "status": "complete",
-                "baseline_kinds": list(included),
-                "excluded_baseline_kinds": list(excluded),
-                "baseline_kind_status": kind_status,
-                "tables": {
-                    "activity": {
-                        "baseline_file": baseline.name,
-                        "baseline_sha256": _sha256(baseline),
-                        "baseline_rows": 1,
-                        "size_reference_file": references.name,
-                        "size_reference_sha256": _sha256(references),
-                        "size_reference_rows": 1,
-                    }
-                },
-            },
-            sort_keys=True,
-        ),
-        encoding="utf-8",
-    )
+    _write_historical_calibration(output_root, study_config=INTRADAY_STUDY_CONFIG, day_buckets=False)
 
     dates = [
         day.date().isoformat()
@@ -745,12 +674,10 @@ def _write_runtime_bundle_historical_calibration(
                         "kinds": [
                             "calibration_sufficient",
                             "gate_calibration_candidates",
-                            "hist_activity_observations",
                         ],
                         "entries": {
                             "calibration_sufficient": {},
                             "gate_calibration_candidates": {},
-                            "hist_activity_observations": {},
                         },
                     }
                 },
@@ -766,7 +693,6 @@ def _write_runtime_bundle_historical_calibration(
                 "manifest_sha256": _sha256(manifest),
                 "selected_component_kinds": [
                     "calibration_sufficient",
-                    "hist_activity_observations",
                 ],
             }
         )
@@ -1015,7 +941,7 @@ def test_prepare_and_complete_require_every_terminal_artifact(tmp_path: Path):
     ] is False
     assert result["validations"]["fallback_distribution"][
         "fallback_level_counts"
-    ] == {"1": 3, "2": 1, "6": 1}
+    ] == {"1": 1, "2": 1, "6": 1}
     assert result["validations"]["automatic_retain_reject"] is False
     assert result["performance_comparisons"]["used_for_status"] is False
     assert result["resource_usage"]["guarded_stage_count"] == len(

@@ -51,6 +51,7 @@ from algobench.historical_baselines import (  # noqa: E402
     BASELINE_KINDS,
     HIST_OBSERVATION_PRIMITIVE_COLUMNS,
     HistoricalObservationPrimitives,
+    HistoricalObservationResult,
     build_hist_observations,
     finalize_hist_observation_primitives,
     write_hist_observations,
@@ -242,8 +243,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             calibration_root / "historical" / "observations"
         )
         source_output_root = args.source_output_root or args.output_root
-        liquidity = pd.read_parquet(liquidity_path)
-        if args.derived_root is None:
+        if included_kinds:
+            liquidity = pd.read_parquet(liquidity_path)
+        if not included_kinds:
+            result = HistoricalObservationResult(
+                *(pd.DataFrame() for _ in BASELINE_KINDS), window_spec, ())
+        elif args.derived_root is None:
             result = finalize_hist_observation_primitives(
                 load_committed_observation_primitives(
                     source_output_root,
@@ -278,7 +283,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             result,
             observation_root,
             source_revision=args.source_revision,
-            liquidity_membership_hash=file_sha256(liquidity_path),
+            liquidity_membership_hash=file_sha256(liquidity_path) if included_kinds else "",
         )
     except (OSError, KeyError, TypeError, ValueError) as exc:
         print(f"historical observation build failed: {exc}", file=sys.stderr)

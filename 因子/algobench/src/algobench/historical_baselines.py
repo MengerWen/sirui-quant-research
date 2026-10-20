@@ -45,9 +45,9 @@ _FORBIDDEN_COLUMN = re.compile(
 )
 
 
-def _normalise_baseline_kinds(values: Sequence[str]) -> tuple[str, ...]:
+def _normalise_baseline_kinds(values: Sequence[str], *, allow_empty: bool = False) -> tuple[str, ...]:
     selected = tuple(str(value).strip() for value in values)
-    if not selected:
+    if not selected and not allow_empty:
         raise ValueError("historical baseline kinds cannot be empty")
     if len(selected) != len(set(selected)):
         raise ValueError("historical baseline kinds contain duplicates")
@@ -64,7 +64,7 @@ def baseline_kind_statuses(
 ) -> dict[str, dict[str, str]]:
     """Describe every supported kind without creating omitted placeholders."""
 
-    included = set(_normalise_baseline_kinds(included_kinds))
+    included = set(_normalise_baseline_kinds(included_kinds, allow_empty=True))
     return {
         kind: (
             {"status": "included", "reason": "active_study_consumer"}
@@ -378,7 +378,7 @@ class HistoricalObservationResult:
 
     def __post_init__(self) -> None:
         object.__setattr__(
-            self, "included_kinds", _normalise_baseline_kinds(self.included_kinds)
+            self, "included_kinds", _normalise_baseline_kinds(self.included_kinds, allow_empty=True)
         )
 
     def frames(self) -> dict[str, pd.DataFrame]:
@@ -1630,7 +1630,7 @@ def write_frozen_hist_baseline_manifest(
 ) -> Path:
     """Publish the lookup manifest after every selected kind exists."""
 
-    selected_kinds = _normalise_baseline_kinds(tuple(artifacts))
+    selected_kinds = _normalise_baseline_kinds(tuple(artifacts), allow_empty=True)
     if set(artifacts) != set(selected_kinds):
         raise ValueError("frozen baseline manifest has duplicate or invalid kinds")
     tables: dict[str, object] = {}
@@ -1838,7 +1838,7 @@ def _load_frozen_hist_baseline_store(
     tables = manifest.get("tables")
     if not isinstance(tables, Mapping):
         raise ValueError("frozen historical baseline manifest table inventory mismatch")
-    selected_kinds = _normalise_baseline_kinds(tuple(tables))
+    selected_kinds = _normalise_baseline_kinds(tuple(tables), allow_empty=True)
     if (
         manifest.get("baseline_kinds") != list(selected_kinds)
         or manifest.get("excluded_baseline_kinds")

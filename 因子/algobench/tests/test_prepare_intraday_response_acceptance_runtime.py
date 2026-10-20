@@ -625,7 +625,7 @@ def test_runtime_bundle_reads_committed_source_without_copying_day_buckets(
     assert len(manifest["source_day_manifests"]) == 5
     assert all(
         set(day["selected_component_kinds"])
-        == {"calibration_sufficient", "hist_activity_observations"}
+        == {"calibration_sufficient"}
         for day in manifest["source_day_manifests"]
     )
     allowed_prefixes = (
