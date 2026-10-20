@@ -136,7 +136,7 @@ def _expected_day_identity(
     codes = tuple(sorted(universe["code"].unique()))
     if not codes or universe.duplicated(["date", "code"]).any():
         raise ValueError(f"formal universe is empty or duplicated: {day}")
-    contract_hash = day_runner.calibration_contract_hash()
+    contract_hash = day_runner.calibration_contract_hash(day_runner._load_raw_config(config_path))
     identity = {
         "business_revision": revision,
         "date": day,
@@ -501,7 +501,8 @@ def validate_collection_resources(config, concurrency):
     if concurrency not in (1, 2):
         raise ValueError("collection day concurrency must be one or two")
     resources = config["structural_calibration"]["resource"]
-    if concurrency == 1 and resources.get("shared_compute_slots") is None:
+    if (concurrency == 1 and resources.get("shared_compute_slots") is None
+            and not config["structural_calibration"].get("feature_scope_identity")):
         return
     computes = int(resources["compute_workers"]) * concurrency
     parsers = int(resources["parser_threads_per_stream"]) * concurrency
@@ -701,6 +702,14 @@ def run(args: argparse.Namespace) -> int:
         config=raw_config,
         mode="single-day-benchmark",
     )
+    if raw_config["structural_calibration"].get("feature_scope_identity"):
+        if kernel_identity is not None and kernel_identity.get("parameter_table"):
+            raise ValueError("corrected 344 requires global shared kernels")
+        if collection_date is None:
+            if kernel_identity is None:
+                raise ValueError("corrected 344 requires its current frozen six kernels")
+            from algobench.formal_runtime_corrected344 import validate_replay_receipts
+            validate_replay_receipts(_load_mapping(Path(args.kernel_bundle), "kernel calibration"))
     cfg, calendar = _load_context(config_path, dates)
     if not set(dates).issubset(calendar):
         raise AssertionError("selected date calendar validation drifted")
@@ -923,6 +932,8 @@ def run(args: argparse.Namespace) -> int:
         expected_revision=args.expected_revision,
         expected_dates_sha256=args.expected_dates_sha256,
         r19_runtime=(args.r19_runtime if kernel_identity and kernel_identity.get("parameter_table") else None),
+        active_groups=(tuple(raw_config["structural_calibration"]["parameter_groups"])
+                       if raw_config["structural_calibration"].get("feature_scope_identity") else None),
     )
     first_bytes = result_builder.canonical_bytes(first_bundle)
     determinism = {

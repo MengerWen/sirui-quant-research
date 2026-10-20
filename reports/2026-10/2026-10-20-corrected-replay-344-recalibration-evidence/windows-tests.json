@@ -1,0 +1,428 @@
+{
+  "runs": [
+    {
+      "record": {
+        "started_at": "2026-10-20T09:41:28.843351+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "因子/algobench/tests/test_formal_calibration_active_groups.py",
+          "因子/algobench/tests/test_open5m_selected_date_calibration.py",
+          "因子/algobench/tests/test_run_open5m_real_data_calibration.py",
+          "因子/algobench/tests/test_formal_real_data_calibration.py",
+          "因子/algobench/tests/test_structural_calibration_worker.py",
+          "-v",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 7620,
+        "exit_code": 0,
+        "wall_seconds": 47.12639349999881
+      },
+      "log_path": ".artifacts\\recalibration344\\collection-r01.log",
+      "log_sha256": "0e5332e3f2e7ff771c141596f817db4dfdc37bbaa4ad4be996a7e16dd1295094",
+      "record_sha256": "bc57a8ee323501d0275be8c8741743bad67576d2a2b6ab2fee84ca1eb1b93b04",
+      "summary": "======================= 66 passed, 1 skipped in 45.48s ========================"
+    },
+    {
+      "record": {
+        "started_at": "2026-10-20T09:44:28.535864+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "因子/algobench/tests/test_formal_calibration_active_groups.py::test_actual_engine_computes_restored_columns_with_selected_states",
+          "因子/algobench/tests/test_formal_calibration_active_groups.py::test_corrected_configuration_freezes_scope_and_unified_resource_budget",
+          "-v",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 180.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 9240,
+        "exit_code": 0,
+        "wall_seconds": 15.12840629999846
+      },
+      "log_path": ".artifacts\\recalibration344\\groups-engine-r01.log",
+      "log_sha256": "13ef0a09864f1d8f62f1a6434194c07ae9226e8bd480ee5741be706dd81c5923",
+      "record_sha256": "8226c7f0cab4e92ea5f12d06e91ae5d143440ee701a97f06fd0b888c9782a3e1",
+      "summary": "============================= 2 passed in 13.07s =============================="
+    },
+    {
+      "record": {
+        "started_at": "2026-10-20T09:39:14.812812+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "因子/algobench/tests/test_formal_calibration_active_groups.py",
+          "因子/algobench/tests/test_formal_structural_binding.py",
+          "因子/algobench/tests/test_formal_runtime_v2.py",
+          "因子/algobench/tests/test_replay_parameter_admission.py",
+          "-v",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 16476,
+        "exit_code": 0,
+        "wall_seconds": 42.562062400000286
+      },
+      "log_path": ".artifacts\\recalibration344\\groups-r01.log",
+      "log_sha256": "0e23669ab8ed05bb100505383ea45efb632b2a9a5fee208895f6dd1a6afb0ad5",
+      "record_sha256": "9603377e2594bb98de998ede50f5455a1cdd124a0be12412d7df17680c1ccf38",
+      "summary": "============================= 30 passed in 40.87s ============================="
+    },
+    {
+      "record": {
+        "started_at": "2026-10-20T09:28:28.760529+00:00",
+        "command": [
+          "D:\\miniconda\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "因子/algobench/tests/test_formal_calibration_active_groups.py",
+          "-v",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 60.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 73672,
+        "exit_code": 1,
+        "wall_seconds": 4.921999999998661
+      },
+      "log_path": ".artifacts\\recalibration344\\groups-red-r01.log",
+      "log_sha256": "2c79793f46ca6f63dab080839a24cd8057487e345d6944bd9f8d62f584a130d1",
+      "record_sha256": "768156e831e462030d5b6d36d5a6583a6b73c71118137165113e749fd3c3e5ec",
+      "summary": "============================== 2 failed in 2.72s =============================="
+    },
+    {
+      "record": {
+        "started_at": "2026-10-20T09:29:22.625928+00:00",
+        "command": [
+          "D:\\miniconda\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "因子/algobench/tests/test_formal_calibration_active_groups.py",
+          "-v",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 90.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 64044,
+        "exit_code": 0,
+        "wall_seconds": 4.061999999998079
+      },
+      "log_path": ".artifacts\\recalibration344\\groups-selection-r01.log",
+      "log_sha256": "4b3e2fcdb3afdde582ed3211da230f539030b0839dda4839cf94b5fdf4d8fb68",
+      "record_sha256": "478f7a224bdb8a7d8a9acbcb480ffc72235e0bd7251006478410919c63a01396",
+      "summary": "============================== 2 passed in 1.97s =============================="
+    },
+    {
+      "record": {
+        "started_at": "2026-10-20T09:45:38.288629+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "因子/algobench/tests/test_formal_calibration_active_groups.py",
+          "因子/algobench/tests/test_formal_structural_calibration.py",
+          "因子/algobench/tests/test_formal_f40_stages.py",
+          "因子/algobench/tests/test_formal_open5m_observation.py",
+          "因子/algobench/tests/test_formal_window_states_v2.py",
+          "-v",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 62828,
+        "exit_code": 0,
+        "wall_seconds": 106.03364579999834
+      },
+      "log_path": ".artifacts\\recalibration344\\math-r01.log",
+      "log_sha256": "ab76bece8ef5fcf3849844706a4981ed22061502953747a24221762a910e6dcf",
+      "record_sha256": "ed842c527cdf5ac49b324c9e17015806e455a893e1c0f7cd407f8116c06ff699",
+      "summary": "======================= 100 passed in 104.21s (0:01:44) ======================="
+    },
+    {
+      "record": {
+        "started_at": "2026-10-20T09:30:31.433928+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "因子/algobench/tests/test_formal_calibration_scope_344.py",
+          "因子/algobench/tests/test_formal_feature_scope.py",
+          "因子/algobench/tests/test_szse_model328_feature_manifest.py",
+          "-v",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 39336,
+        "exit_code": 0,
+        "wall_seconds": 60.46212779999769
+      },
+      "log_path": ".artifacts\\recalibration344\\scope-py313-r01.log",
+      "log_sha256": "1b52a9c1a58d57f488774557939d336c9c954d352093ce2e62dc9cfd74e697d2",
+      "record_sha256": "920b0f2e7a89db90dd5412839eae1c3bc2820b9a251799950c8ef12692e98f25",
+      "summary": "============================= 42 passed in 57.98s ============================="
+    },
+    {
+      "record": {
+        "started_at": "2026-10-20T09:23:48.098735+00:00",
+        "command": [
+          "D:\\miniconda\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "因子/algobench/tests/test_formal_calibration_scope_344.py",
+          "因子/algobench/tests/test_formal_feature_scope.py",
+          "因子/algobench/tests/test_szse_model328_feature_manifest.py",
+          "-v",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 64608,
+        "exit_code": 1,
+        "wall_seconds": 29.17199999999866
+      },
+      "log_path": ".artifacts\\recalibration344\\scope-r01.log",
+      "log_sha256": "64427be42befb2557b8a947d37e8b364abaa68c3d771ce52464b5d6f7043d09e",
+      "record_sha256": "e3f0025fa903693ccfa2f295a9668d89601ca6272532558dbb215560c61ac8ec",
+      "summary": "======================== 1 failed, 41 passed in 26.51s ========================"
+    }
+  ],
+  "preserved_initial_tracked_changes": [
+    {
+      "status": " M",
+      "path": "scripts/_open5m_330_common.py",
+      "sha256": "1215487fa881b1614b6a76a5f732b2200c2bf8c631794a741611014ec474928e"
+    },
+    {
+      "status": " M",
+      "path": "scripts/build_intraday_ml_open5m_330_review.py",
+      "sha256": "d280c7994685403ed60198d03c9a0b3969f3d289d93abd1f0ea0bcb1410e84de"
+    },
+    {
+      "status": " M",
+      "path": "scripts/render_intraday_ml_open5m_330_launcher.py",
+      "sha256": "e5a270cff3656705524c51088d9ab837b807ad705a8fb54c158888504165b83c"
+    },
+    {
+      "status": " M",
+      "path": "scripts/run_intraday_ml_open5m_330_development.py",
+      "sha256": "dd418df49eb6d851a8b2f21c4a3c83e3f45cb4167712ff1a5091a522b786499c"
+    },
+    {
+      "status": " M",
+      "path": "scripts/run_intraday_ml_open5m_330_resource_calibration.py",
+      "sha256": "54d0d34694ac1f1c64f7920cd28800966ad54c4df41993d86353c3b37e8cca0c"
+    },
+    {
+      "status": " M",
+      "path": "scripts/run_intraday_ml_open5m_330_study.py",
+      "sha256": "7357f438261cb7c89e740f40cb14d2fd7ecffc07dc3d0ad5df4e6e6763a98496"
+    },
+    {
+      "status": " M",
+      "path": "scripts/run_intraday_ml_open5m_330_test.py",
+      "sha256": "cfac419c64b643085174785827e754ae94c8366f0ce5510c8e588698bb0d9edc"
+    },
+    {
+      "status": " M",
+      "path": "scripts/run_open5m_raw_bank.py",
+      "sha256": "c05089a2d53f4a88dbe0aadcabd46a5e9c7c53e59701f4c524b5d2a47d12b89c"
+    },
+    {
+      "status": " M",
+      "path": "scripts/validate_intraday_ml_open5m_330_study.py",
+      "sha256": "d647b5ad9fb8d962a5ceda4a3dbaa5f11935b6cbddc89f44948d7f6fda3a2a4a"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/configs/NO_RF_RESEARCH_CONTRACT.json",
+      "sha256": "72c51a4c79687d4521b1944b454fea07e6795c43b6345f00e957235c7c30b0f1"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/configs/NO_RF_RESEARCH_CONTRACT_v2.json",
+      "sha256": "4304caf14bc1bd4e518bfa7b76ebff53f077c6977cde87c90afdc2790e823ff4"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/configs/RF_SCREENING_CONTRACT.json",
+      "sha256": "f84bb9c0aa5af007ad13904dc06973d815c1368a99406a1d0fbdb43792eaa151"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/configs/intraday_ml_candidate_tables_v3_no_rf.json",
+      "sha256": "2fd721c24a607e086fae4bda07ec39416708aa236149b2158248133e6f2fd75d"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/configs/intraday_ml_candidate_tables_v4_no_rf.json",
+      "sha256": "8c80cbbaebf72389e9637d8eafec5d47d507f1a907f23e8e4ed53c74ef948b48"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/configs/intraday_ml_contract_package_v2_no_rf.json",
+      "sha256": "ac5e8df1896ded8dd9f1870c518f562df3366332d3d612c025e380966a464637"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/configs/intraday_ml_numerical_algorithms_v2_no_rf.json",
+      "sha256": "3ec1f913621ccbd62b5bac49f9899947d5904f52f3227e49984206c5e3c51b52"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/configs/intraday_ml_open5m_330_lightgbm_v1.yaml",
+      "sha256": "53aa59bc326db79d13b261b0e10989260917db826c9612746ea0d467280ef7b1"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/configs/intraday_ml_performance_admission_v1.json",
+      "sha256": "0550a2a389a051c563d08e5c555f00e42b5d0aef3a8a890ee376b887a1b8fbaf"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/configs/intraday_ml_stage_contracts_v3_no_rf.json",
+      "sha256": "72863c701ae32c236f23f0f6cb908dcf5cc399b8cf16f413501d52386b09eaa6"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/configs/intraday_ml_stage_contracts_v4_no_rf.json",
+      "sha256": "27b4054117130b7ab3a6ed7b942372c115158f10577691b81420fd2558dda801"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/configs/intraday_ml_stage_contracts_v5_no_rf.json",
+      "sha256": "ea87802d013c1fde8069088daa050331bceacd0ad11d4ddf180f2822644df7c0"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/configs/szse_model328_evaluation_v1.json",
+      "sha256": "7e9e2c46a26c81cd68041ac02f6d7d8177c8136cc9cbae4a1cb2db747f85ae39"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/src/algobench/formal_proxy_bank.py",
+      "sha256": "59917b949dc0978539b46a8f8b1cc4e9dc3f23de1321f273a8bb463f2bc926e5"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/src/algobench/ml/open5m_330_candidates.py",
+      "sha256": "b41e60b35e2dceee7a8ea0c4dcfd287f632b4321f7527d795b6560040b2abef7"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/src/algobench/ml/open5m_330_contract.py",
+      "sha256": "8b1b87e4baf9b3b7cd67ece77653984aab02da0e3efeedbfa945d803addafdb3"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/src/algobench/ml/open5m_330_data.py",
+      "sha256": "ec0d9eac8cdde76063a1403271d9ace8ba62bba4e8254061033cbfd5afb1a931"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/src/algobench/ml/open5m_330_evaluation.py",
+      "sha256": "79178621fa088463fc2019cde538a4a52ecb8035db53d7ef740c2e916a619af8"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/src/algobench/ml/open5m_330_ranking.py",
+      "sha256": "ed296b65407fd7773afae69d965bee43e24bb3a5ecf5421bea9d09b1e7508f68"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/src/algobench/ml/open5m_330_runtime.py",
+      "sha256": "dec2881650a3ef221b755965dd4235cd8f3ec0ecb392e9a7d6f92222dc9891fb"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/src/algobench/ml/open5m_330_selection.py",
+      "sha256": "14ed04e56e93a25ebf26b8db8fb7c0c5e5ad91a4b5e5369b4b966741c6e51d1c"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/tests/test_formal_response_audit.py",
+      "sha256": "07cabec52c0c6898e707ad9a13899f9753d3cd1f6be46f0e7af4e682f4184478"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/tests/test_intraday_ml_open5m_330_candidates.py",
+      "sha256": "b37e0a15176049b2f470e44d99fec1780dca766f63b7c92705e078866c966bb2"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/tests/test_intraday_ml_open5m_330_contract.py",
+      "sha256": "6cc6fd308e673e3e7c644ad3e509118721eaee5a839374094deec2c4aa4b1e09"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/tests/test_intraday_ml_open5m_330_evaluation.py",
+      "sha256": "5f6da8cb27d8bf1efa9039a4363343ac736a60fa4bd6d8c9f6eb24ff90b1fe89"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/tests/test_intraday_ml_open5m_330_ranking.py",
+      "sha256": "480838bc858d815e904df7bedcbbe739c72546e6329ccc0b1f6024d3df177580"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/tests/test_intraday_ml_open5m_330_runtime.py",
+      "sha256": "308059e1c4bb440de5890a56414e2a6a56abdf45af661c46a07991229a6ffb09"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/tests/test_intraday_ml_open5m_330_scripts.py",
+      "sha256": "19e05821eeb2b01562d905b450846e385510c409401767d4c1ce2679a7cf3538"
+    },
+    {
+      "status": " M",
+      "path": "因子/algobench/tests/test_intraday_ml_open5m_330_selection.py",
+      "sha256": "9e14da8c47708bcb0d273a7c0f5d98a07361768fa642eb1144124102caf10653"
+    }
+  ]
+}

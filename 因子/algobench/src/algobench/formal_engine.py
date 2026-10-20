@@ -680,6 +680,7 @@ class PreregisterCatalog:
         )
         if document.get("study_exclusions"):
             document = apply_study_exclusions(document)
+        manifest = None
         if feature_manifest_path is not None:
             from .formal_feature_scope import dependency_inventory, scoped_registry
             from .formal_model328_manifest import load_feature_manifest
@@ -697,6 +698,9 @@ class PreregisterCatalog:
                         frozen_path, window_spec
                     )
                 frozen_document = load_yaml_document(frozen_path)
+                if frozen_document.get("schema_version") == "formal_open5m_runtime_parameters_corrected_344_v1":
+                    if manifest is None or manifest["content_sha256"] != frozen_document.get("feature_scope_identity", {}).get("content_sha256"):
+                        raise ValueError("corrected 344 runtime requires its exact feature manifest before replay")
                 if window_spec is not None:
                     _validate_frozen_window(frozen_document, window_spec)
                 document = _merge_frozen_parameters(document, frozen_document)
@@ -842,6 +846,12 @@ def load_frozen_gate_bundle(
     if not isinstance(document, Mapping):
         raise ValueError("frozen gate bundle must be a mapping")
     schema_version = str(document.get("schema_version", ""))
+    if schema_version == "formal_open5m_runtime_parameters_corrected_344_v1":
+        from .formal_runtime_corrected344 import validate_runtime_parameters_corrected344
+        gate = validate_runtime_parameters_corrected344(document, window_spec=window_spec)
+        return FrozenGateBundle(path=source, schema_version=schema_version,
+            bundle_sha256=document["bundle_content_sha256"], candidate_hash=document["kernel_calibration"]["input_manifest_hash"],
+            price_unit_semantics="normalized_quote_tick_v1", quote_metadata_hashes=(), gate=gate)
     if schema_version == "formal_open5m_runtime_parameters_v2":
         from .formal_runtime_v2 import validate_runtime_parameters_v2
         gate = validate_runtime_parameters_v2(document, window_spec=window_spec)
@@ -2645,6 +2655,10 @@ def _validate_frozen_window(
 ) -> None:
     if not isinstance(document, Mapping):
         raise ValueError("frozen parameter document must be a mapping")
+    if document.get("schema_version") == "formal_open5m_runtime_parameters_corrected_344_v1":
+        from .formal_runtime_corrected344 import validate_runtime_parameters_corrected344
+        validate_runtime_parameters_corrected344(document, window_spec=window_spec)
+        return
     if document.get("schema_version") == "formal_open5m_runtime_parameters_v2":
         from .formal_runtime_v2 import validate_runtime_parameters_v2
         validate_runtime_parameters_v2(document, window_spec=window_spec)
@@ -2765,6 +2779,14 @@ def _merge_frozen_parameters(
     if not isinstance(frozen, Mapping):
         raise ValueError("frozen parameter root must be a mapping")
     schema_version = frozen.get("schema_version")
+    if schema_version == "formal_open5m_runtime_parameters_corrected_344_v1":
+        from .formal_runtime_corrected344 import validate_runtime_parameters_corrected344, corrected344_structural_binding
+        from .formal_structural_binding import overlay_structural_scales
+        validate_runtime_parameters_corrected344(frozen)
+        template = dict(frozen)
+        template.pop("structural_calibration")
+        effective = _merge_intraday_gate_parameters(preregister, template)
+        return overlay_structural_scales(effective, corrected344_structural_binding(frozen["structural_calibration"]))
     if schema_version == "formal_open5m_runtime_parameters_v2":
         from .formal_runtime_v2 import validate_runtime_parameters_v2, structural_binding_v2
         from .formal_structural_binding import KERNEL_FIELDS, overlay_structural_scales

@@ -1,0 +1,136 @@
+"""Full-period corrected-replay parameters for the 344 candidate scope."""
+from copy import deepcopy
+import hashlib
+import json
+from pathlib import Path
+import re
+
+from .formal_calibration_scope import CORRECTED344_GROUPS, FULL_DATES_SHA256
+from .formal_corrected344_manifest import load_corrected344_manifest
+from .formal_parameter_contracts import PARAMETER_CONTRACTS, PARAMETER_EXECUTION_CONTRACT
+from .formal_structural_binding import (
+    _validate_structural_group_values, structural_content_hash, validate_kernel_bundle,
+)
+from .replay_options import DEFAULT_REPLAY_OPTIONS
+
+RUNTIME_SCHEMA = "formal_open5m_runtime_parameters_corrected_344_v1"
+STRUCTURAL_SCHEMA = "open5m-structural-calibration-corrected-344-bundle-v1"
+
+
+def scope_identity():
+    scope = load_corrected344_manifest()
+    return {key: scope[key] for key in ("content_sha256", "feature_manifest_sha256", "dependency_inventory_sha256")}
+
+
+def validate_full_dates(dates):
+    if (not isinstance(dates, list) or len(dates) != 601 or dates != sorted(set(dates))
+            or hashlib.sha256(("\n".join(dates) + "\n").encode()).hexdigest() != FULL_DATES_SHA256):
+        raise ValueError("corrected 344 requires the exact full 601-date inventory")
+
+
+def validate_replay_receipts(bundle):
+    dates = bundle.get("dates")
+    validate_full_dates(dates)
+    receipts = bundle.get("daily_replay_receipts", {})
+    if (bundle.get("replay_options") != DEFAULT_REPLAY_OPTIONS.metadata()
+            or bundle.get("feature_scope_identity") != scope_identity()
+            or set(receipts) != set(dates)):
+        raise ValueError("corrected 344 requires current replay worker provenance and feature scope")
+    for day, receipt in receipts.items():
+        if (receipt.get("replay_options") != DEFAULT_REPLAY_OPTIONS.metadata()
+                or not re.fullmatch(r"[0-9a-f]{64}", receipt.get("worker_lineage_sha256", ""))
+                or receipt.get("evidence_stock_days", 0) <= 0
+                or receipt.get("expected_stock_days") != receipt["evidence_stock_days"] + len(receipt.get("no_evidence_codes", []))
+                or receipt.get("rejected_stock_days", 0) != 0):
+            raise ValueError(f"corrected 344 worker coverage or replay provenance differs: {day}")
+    if bundle.get("unresolved_data_rejections"):
+        raise ValueError("corrected 344 calibration has unresolved data rejections")
+
+
+def corrected344_structural_binding(bundle):
+    groups = bundle.get("parameter_groups", {})
+    if (bundle.get("schema_version") != STRUCTURAL_SCHEMA or set(groups) != set(CORRECTED344_GROUPS)
+            or bundle.get("active_parameter_groups") != list(CORRECTED344_GROUPS)):
+        raise ValueError("corrected 344 requires exactly eight active structural groups")
+    validate_replay_receipts(bundle)
+    if (bundle.get("selected_date_count") != 601 or bundle.get("selected_dates_sha256") != FULL_DATES_SHA256
+            or bundle.get("calibration_status") != "complete" or not bundle.get("f40_staged_content_sha256")
+            or bundle.get("factor_bank_parameter_conformance") is not True or not bundle.get("kernel_source")
+            or bundle.get("input_policy", {}).get("labels_or_returns_read") is not False
+            or groups["f40_matching_gates"]["values"].get("merge_rounds") != 1
+            or bundle.get("evaluation_kind") != "full_period_observational"):
+        raise ValueError("corrected 344 structural calibration is incomplete")
+    if (bundle.get("parameter_contracts") != {name: PARAMETER_CONTRACTS[name] for name in CORRECTED344_GROUPS}
+            or bundle.get("execution_contract") != PARAMETER_EXECUTION_CONTRACT):
+        raise ValueError("corrected 344 structural mathematical contract differs")
+    sources = bundle.get("group_sources", {})
+    if set(sources) != set(CORRECTED344_GROUPS):
+        raise ValueError("corrected 344 active group sources are incomplete")
+    for name, source in sources.items():
+        if (source.get("source") != "corrected_replay_full_period_estimate"
+                or source.get("dates") != bundle["dates"] or source.get("dates_sha256") != FULL_DATES_SHA256
+                or not groups[name].get("sample_quality")):
+            raise ValueError(f"corrected 344 active group source or support is invalid: {name}")
+    _validate_structural_group_values(groups)
+    return dict(bundle=deepcopy(bundle), content_sha256=structural_content_hash(bundle), benchmark_only=False)
+
+
+def _verify_sources(document):
+    sources = document.get("source_files", {})
+    if set(sources) != {"kernel", "structural"}:
+        raise ValueError("corrected 344 requires both exact source files")
+    for name, component in (("kernel", "kernel_calibration"), ("structural", "structural_calibration")):
+        source = sources[name]
+        raw = Path(source["path"]).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != source.get("sha256") or json.loads(raw) != document.get(component):
+            raise ValueError(f"corrected 344 source file content differs: {name}")
+
+
+def validate_runtime_parameters_corrected344(document, *, window_spec=None):
+    from .formal_candidate_gates import CandidateGateConfig
+    if (document.get("schema_version") != RUNTIME_SCHEMA
+            or document.get("bundle_content_sha256") != structural_content_hash({k: v for k, v in document.items() if k != "bundle_content_sha256"})):
+        raise ValueError("corrected 344 runtime schema or content hash differs")
+    if "kernel_parameter_table" in document or document.get("feature_scope_identity") != scope_identity():
+        raise ValueError("corrected 344 requires global shared kernels and the frozen feature scope")
+    _verify_sources(document)
+    kernel = document["kernel_calibration"]
+    parameters = validate_kernel_bundle(kernel)
+    validate_replay_receipts(kernel)
+    if parameters != document.get("parameters"):
+        raise ValueError("corrected 344 global kernels differ from their source")
+    binding = corrected344_structural_binding(document["structural_calibration"])
+    if (binding["content_sha256"] != document.get("structural_calibration_content_sha256")
+            or binding["bundle"]["kernel_source"].get("sha256") != document["source_files"]["kernel"]["sha256"]):
+        raise ValueError("corrected 344 structural or upstream kernel identity differs")
+    calibration = document.get("calibration", {})
+    if (calibration.get("return_labels_read") is not False or calibration.get("kernel_date_count") != 601
+            or calibration.get("structural_date_count") != 601
+            or calibration.get("evaluation_kind") != "full_period_observational"
+            or document.get("execution_policy") != "score_only_frozen_parameters_no_calibration"):
+        raise ValueError("corrected 344 runtime calibration scope differs")
+    if window_spec is not None:
+        expected = dict(factor_window_id=window_spec.window_id, factor_window_token=window_spec.output_token,
+                        factor_window_spec_hash=window_spec.spec_hash)
+        if window_spec.window_id != "open5m_v1" or any(calibration.get(k) != v for k, v in expected.items()):
+            raise ValueError("corrected 344 runtime window differs")
+    gate = CandidateGateConfig(pair_horizon_seconds=3.11, quantity_gate_fraction=.1, response_lookback_seconds=3.11)
+    if document.get("candidate_gate_config_hash") != gate.config_hash:
+        raise ValueError("corrected 344 candidate gate differs")
+    return gate
+
+
+def build_runtime_parameters_corrected344(kernel, structural, *, window_spec, source_files):
+    from .formal_candidate_gates import CandidateGateConfig
+    gate = CandidateGateConfig(pair_horizon_seconds=3.11, quantity_gate_fraction=.1, response_lookback_seconds=3.11)
+    result = dict(schema_version=RUNTIME_SCHEMA, parameters=validate_kernel_bundle(kernel),
+        kernel_calibration=deepcopy(kernel), structural_calibration=deepcopy(structural),
+        structural_calibration_content_sha256=structural_content_hash(structural),
+        feature_scope_identity=scope_identity(), source_files=deepcopy(source_files),
+        candidate_gate_config_hash=gate.config_hash, execution_policy="score_only_frozen_parameters_no_calibration",
+        calibration=dict(factor_window_id=window_spec.window_id, factor_window_token=window_spec.output_token,
+            factor_window_spec_hash=window_spec.spec_hash, return_labels_read=False, kernel_date_count=601,
+            structural_date_count=601, evaluation_kind="full_period_observational"))
+    result["bundle_content_sha256"] = structural_content_hash(result)
+    validate_runtime_parameters_corrected344(result, window_spec=window_spec)
+    return result

@@ -31,8 +31,16 @@ def main(argv=None):
         for name, path in (("kernel", args.kernel_bundle), ("structural", structural_path))}
     specs = load_formal_evaluation_specs(ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
     window = specs.factor_windows["open5m_v1"]
-    result = build_runtime_parameters(kernel, structural, window_spec=window, source_files=sources, benchmark_only=args.benchmark_only)
-    validate_runtime_parameters(result, window_spec=window)
+    corrected = structural.get("schema_version") == "open5m-structural-calibration-corrected-344-bundle-v1"
+    if corrected:
+        if args.benchmark_only:
+            raise ValueError("corrected 344 runtime requires a complete full-period calibration")
+        from algobench.formal_runtime_corrected344 import build_runtime_parameters_corrected344
+        result = build_runtime_parameters_corrected344(kernel, structural, window_spec=window, source_files=sources)
+    else:
+        result = build_runtime_parameters(kernel, structural, window_spec=window, source_files=sources, benchmark_only=args.benchmark_only)
+    from algobench.formal_runtime_v2 import validate_runtime_document
+    validate_runtime_document(result, window_spec=window)
     staging = args.output.with_name(args.output.name + ".pending")
     if staging.exists():
         raise FileExistsError(staging)
@@ -40,7 +48,8 @@ def main(argv=None):
     from algobench.formal_engine import PreregisterCatalog, ScoreParameters
     from algobench.formal_structural_binding import validate_structural_binding, resolve_stock_structural_scales
     catalog = PreregisterCatalog.from_path(ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml",
-        frozen_parameters_path=staging, window_spec=window)
+        frozen_parameters_path=staging, window_spec=window,
+        feature_manifest_path=(ROOT / "因子/algobench/configs/open5m_corrected_344_scope_v1.json") if corrected else None)
     for spec in catalog.specifications:
         ScoreParameters.from_mapping(spec.parameters, registered_scale=spec.scale)
     binding = validate_structural_binding(structural, benchmark_only=args.benchmark_only)

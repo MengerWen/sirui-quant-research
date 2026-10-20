@@ -10,6 +10,7 @@ import hashlib
 import json
 import math
 import os
+import re
 from pathlib import Path
 import sys
 from typing import Iterable, Mapping, Sequence
@@ -506,7 +507,21 @@ def build_selected_date_bundle(
     expected_dates_sha256: str,
     benchmark_only: bool = False,
     r19_runtime: Path | None = None,
+    active_groups: Sequence[str] | None = None,
 ) -> tuple[dict[str, object], dict[str, object]]:
+    from algobench.formal_calibration_scope import validated_parameter_groups, PARAMETER_SUPPORTS, CORRECTED344_GROUPS, FULL_DATES_SHA256
+    group_ids = validated_parameter_groups(active_groups)
+    support_ids = tuple(name for name in SUPPORT_IDS if any(name in PARAMETER_SUPPORTS[group] for group in group_ids))
+    corrected = active_groups is not None and group_ids == CORRECTED344_GROUPS
+    expected_scope = None
+    if corrected:
+        from algobench.formal_corrected344_manifest import load_corrected344_manifest
+        scope = load_corrected344_manifest()
+        expected_scope = {key: scope[key] for key in ("content_sha256", "feature_manifest_sha256", "dependency_inventory_sha256")}
+        if r19_runtime is not None:
+            raise ValueError("corrected 344 active groups cannot reuse R19")
+        if not benchmark_only and (len(expected_dates) != 601 or expected_dates_sha256 != FULL_DATES_SHA256):
+            raise ValueError("corrected 344 requires all active groups over the exact 601 dates")
     root = output_root.resolve()
     reused_groups, reused_source = {}, None
     if r19_runtime is not None:
@@ -581,11 +596,11 @@ def build_selected_date_bundle(
     coverage: dict[str, dict[str, int]] = {}
     quality: dict[str, dict[str, object]] = {}
     nonempty_supports: set[str] = set()
-    estimated_supports = [name for name in SUPPORT_IDS
+    estimated_supports = [name for name in support_ids
         if not (reused_source is not None and name in R19_REUSED_SUPPORTS)
         and not (staged is not None and name in F40_STAGED_SUPPORT_IDS)]
     combined_supports = iter(_global_supports(rows, estimated_supports)) if reused_source is not None else None
-    for support_id in SUPPORT_IDS:
+    for support_id in support_ids:
         if reused_source is not None and support_id in R19_REUSED_SUPPORTS:
             continue
         if staged is not None and support_id in F40_STAGED_SUPPORT_IDS:
@@ -710,6 +725,7 @@ def build_selected_date_bundle(
             {"lambda_RV.v32": quality["lambda_RV.v32"]},
         )
 
+    if reused_source is None and "z12_depth_scales" in group_ids:
         z12_depth = {
             support_id: _depth_statistics(rows, support_id, include_stock_scales=True)
             for support_id in Z12_SUPPORTS
@@ -780,15 +796,38 @@ def build_selected_date_bundle(
         groups["f40_matching_gates"]["stage_evidence"] = str(staged_path)
         groups["lambda40"] = _group_result("lambda40", "candidate_episode_positive_weighted_p05_v1",
             {"lambda40": p["lambda40"]}, {"stages": [row for row in staged["stages"] if row["stage"] == "cost"]})
-    groups = {name: groups[name] for name in PARAMETER_GROUP_IDS}
+    groups = {name: groups[name] for name in group_ids}
 
     from algobench.formal_parameter_contracts import PARAMETER_CONTRACTS, PARAMETER_EXECUTION_CONTRACT
     kernel_sources = []
     reused_supports = {}
+    replay_receipts = {}
+    scope_identity = None
     for row in rows:
         with pa.memory_map(str(row["pack_path"]), "r") as source:
             metadata = json.loads(pa_ipc.open_file(source).schema.metadata[b"day_pack_metadata"])
         kernel_sources.append(metadata.get("kernel_source"))
+        if corrected:
+            from algobench.replay_options import DEFAULT_REPLAY_OPTIONS
+            lineage = metadata.get("calibration_lineage", {})
+            if (lineage.get("schema_version") != "corrected-344-worker-lineage-v1"
+                    or lineage.get("feature_scope_identity") != expected_scope
+                    or metadata.get("active_parameter_groups") != list(group_ids)
+                    or lineage.get("worker_count") != metadata["evidence_stock_day_count"]
+                    or not re.fullmatch(r"[0-9a-f]{64}", lineage.get("worker_lineage_sha256", ""))
+                    or not re.fullmatch(r"[0-9a-f]{64}", lineage.get("worker_codes_sha256", ""))
+                    or metadata["stock_day_count"] != lineage["worker_count"] + len(metadata["no_evidence_codes"])):
+                raise ValueError("corrected 344 daily worker lineage or coverage differs")
+            if (lineage.get("replay_options") != DEFAULT_REPLAY_OPTIONS.metadata()
+                   or lineage.get("trade_price_source") != "execution-v1"
+                   or lineage.get("active_groups") != list(group_ids)
+                   or lineage.get("evidence_window") != "[09:30:00,09:35:00)"):
+                raise ValueError("corrected 344 requires actual current replay worker receipts")
+            scope_identity = expected_scope
+            replay_receipts[row["date"]] = dict(pack_sha256=row["sha256"],
+                worker_lineage_sha256=lineage["worker_lineage_sha256"],
+                evidence_stock_days=lineage["worker_count"], expected_stock_days=metadata["stock_day_count"],
+                no_evidence_codes=metadata["no_evidence_codes"], replay_options=DEFAULT_REPLAY_OPTIONS.metadata())
         if metadata.get("reused_supports"):
             reused_supports[row["date"]] = metadata["reused_supports"]
     if any(value != kernel_sources[0] for value in kernel_sources):
@@ -841,9 +880,9 @@ def build_selected_date_bundle(
             "no_out_of_scope_dates": tuple(universe_hashes) == tuple(expected_dates),
             "all_day_packs_verified": len(rows) == len(expected_dates),
             "daily_universe_hashes_kept_separate": len(universe_hashes) == len(expected_dates),
-            "exact_nine_parameter_groups": tuple(groups) == PARAMETER_GROUP_IDS,
+            ("exact_active_parameter_groups" if corrected else "exact_nine_parameter_groups"): tuple(groups) == group_ids,
             "all_required_supports_nonempty": nonempty_supports == (
-                set(SUPPORT_IDS) - R19_REUSED_SUPPORTS if reused_source is not None else set(SUPPORT_IDS)),
+                set(support_ids) - R19_REUSED_SUPPORTS if reused_source is not None else set(support_ids)),
             "right_continuous_exact_merge": True,
             "labels_or_returns_read": False,
             "future_information_read": False,
@@ -866,6 +905,16 @@ def build_selected_date_bundle(
         acceptance["checks"]["r19_group_source_verified"] = True
         acceptance["checks"]["r19_groups_preserved_exactly"] = all(
             groups[name] == reused_groups[name] for name in reused_groups)
+        acceptance["bundle_logical_sha256"] = hashlib.sha256(canonical_bytes(bundle)).hexdigest()
+    if corrected:
+        from algobench.replay_options import DEFAULT_REPLAY_OPTIONS
+        bundle.update(schema_version="open5m-structural-calibration-corrected-344-bundle-v1",
+                      active_parameter_groups=list(group_ids), feature_scope_identity=scope_identity,
+                      parameter_contracts={name: PARAMETER_CONTRACTS[name] for name in group_ids},
+                      replay_options=DEFAULT_REPLAY_OPTIONS.metadata(), daily_replay_receipts=replay_receipts,
+                      evaluation_kind="full_period_observational",
+                      group_sources={name: dict(source="corrected_replay_full_period_estimate", dates=list(expected_dates),
+                                               dates_sha256=expected_dates_sha256) for name in group_ids})
         acceptance["bundle_logical_sha256"] = hashlib.sha256(canonical_bytes(bundle)).hexdigest()
     return bundle, acceptance
 

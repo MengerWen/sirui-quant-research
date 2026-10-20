@@ -25,16 +25,21 @@ WINDOW_STATE_IDS_V2 = (
 )
 
 
-def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float, bid_depth_scale: float, ask_depth_scale: float, raw_units_per_tick: float, trade_price_concentration: bool = True, state_ids=None, _temporal_quote_rows=None) -> WindowStateResult:
+def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float | None, bid_depth_scale: float | None, ask_depth_scale: float | None, raw_units_per_tick: float, trade_price_concentration: bool = True, state_ids=None, _temporal_quote_rows=None) -> WindowStateResult:
     if _temporal_quote_rows is None:
         from .replay_options import temporal_quote_frame
         _temporal_quote_rows = temporal_quote_frame(event_prestate)
-    for name, value in (("lambda_rv", lambda_rv), ("bid_depth_scale", bid_depth_scale), ("ask_depth_scale", ask_depth_scale), ("raw_units_per_tick", raw_units_per_tick)):
-        if not math.isfinite(value) or value <= 0:
-            raise ValueError(f"{name} must be a frozen positive finite scale")
     ids = WINDOW_STATE_IDS_V2 if state_ids is None else tuple(state_ids)
     if len(set(ids)) != len(ids) or any(name not in WINDOW_STATE_IDS_V2 for name in ids):
         raise ValueError("selected window-state inventory differs")
+    required_scales = [("raw_units_per_tick", raw_units_per_tick)]
+    if set(ids).intersection({"z03_realized_semivariance_balance", "z09_detected_jump_path_share"}):
+        required_scales.append(("lambda_rv", lambda_rv))
+    if "z12_time_weighted_two_sided_depth_thinness" in ids:
+        required_scales.extend((("bid_depth_scale", bid_depth_scale), ("ask_depth_scale", ask_depth_scale)))
+    for name, value in required_scales:
+        if value is None or not math.isfinite(value) or value <= 0:
+            raise ValueError(f"{name} must be a frozen positive finite scale")
     values, coverage = np.zeros(len(ids)), np.zeros(len(ids), dtype=bool)
     positions = {name[:name.index("_")]: i for i, name in enumerate(ids)}
     telemetry: dict[str, object] = {"observation_schema": "open5m_spread_normalized_observation_v1", "lambda_RV": lambda_rv, "bid_depth_scale": bid_depth_scale, "ask_depth_scale": ask_depth_scale,
@@ -70,7 +75,8 @@ def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float, bi
             publish("z02", excess / (1. + abs(excess)))
         squares = returns ** 2
         rv_plus, rv_minus = float(squares[returns > 0].sum()), float(squares[returns < 0].sum())
-        publish("z03", (rv_plus - rv_minus) / (rv_plus + rv_minus + valid_count * lambda_rv))
+        if "z03" in positions:
+            publish("z03", (rv_plus - rv_minus) / (rv_plus + rv_minus + valid_count * lambda_rv))
         telemetry.update(rv_plus=rv_plus, rv_minus=rv_minus)
         boundaries = np.diff(np.r_[False, grid.observed, False].astype(np.int8))
         begins, ends = np.flatnonzero(boundaries == 1), np.flatnonzero(boundaries == -1)

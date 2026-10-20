@@ -23,6 +23,11 @@ def structural_content_hash(bundle):
 
 
 def validate_structural_binding(bundle, *, benchmark_only=False):
+    if bundle.get("schema_version") == "open5m-structural-calibration-corrected-344-bundle-v1":
+        from .formal_runtime_corrected344 import corrected344_structural_binding
+        if benchmark_only:
+            raise ValueError("corrected 344 runtime requires full-period structural parameters")
+        return corrected344_structural_binding(bundle)
     groups = bundle.get("parameter_groups", {})
     if set(groups) != set(PARAMETER_GROUP_IDS):
         raise ValueError("structural binding must contain exactly nine parameter groups")
@@ -58,8 +63,10 @@ def _validate_structural_group_values(groups):
         raise ValueError("tau_hc must lie in (0, 1)")
     if groups["f40_matching_gates"]["values"].get("merge_rounds") not in (1, 2):
         raise ValueError("F40 binding requires completed matching and path calibration")
-    for name, scales in (("f85", groups["f85_depth_scale"]["values"]["group_depth_scales"]),
-                         *(("z12_" + side, groups["z12_depth_scales"]["values"]["group_depth_scales"][side]) for side in ("bid", "ask"))):
+    depth_scales = [("f85", groups["f85_depth_scale"]["values"]["group_depth_scales"])]
+    if "z12_depth_scales" in groups:
+        depth_scales.extend(("z12_" + side, groups["z12_depth_scales"]["values"]["group_depth_scales"][side]) for side in ("bid", "ask"))
+    for name, scales in depth_scales:
         _positive(scales.get("global", {}).get("global"), name + " global fallback")
         for level in scales.values():
             for value in level.values():
@@ -95,7 +102,7 @@ def resolve_stock_metadata(binding, code, date=None):
             metadata = {key: entry[key] for key in ("exchange", "board", "liquidity")}
     if code.startswith("6"):
         groups = binding["bundle"]["parameter_groups"]
-        missing = [name for name in PARAMETER_GROUP_IDS
+        missing = [name for name in groups
                    if "XSHG" not in groups[name].get("calibrated_exchanges", ())]
         if metadata is None or metadata.get("exchange") != "XSHG" or missing:
             raise SSEStructuralCalibrationRequired(
@@ -117,14 +124,16 @@ def resolve_stock_structural_scales(binding, code, date=None):
         depth_value = _fallback(f85["group_depth_scales"], groups["f85_depth_scale"]["sample_quality"]["groups"], metadata)
     else:
         depth_value = depth["theta_D_f85"]
-    z12 = groups["z12_depth_scales"]["values"]
-    stock = z12["depth_scale_by_stock"].get(code)
-    side_scales = {}
-    for side in ("bid", "ask"):
-        side_scales[side] = (stock[side]["depth_scale"] if stock is not None else
-            _fallback(z12["group_depth_scales"][side], groups["z12_depth_scales"]["sample_quality"][side]["groups"], metadata))
+    side_scales = dict(bid=None, ask=None)
+    if "z12_depth_scales" in groups:
+        z12 = groups["z12_depth_scales"]["values"]
+        stock = z12["depth_scale_by_stock"].get(code)
+        for side in ("bid", "ask"):
+            value = (stock[side]["depth_scale"] if stock is not None else
+                _fallback(z12["group_depth_scales"][side], groups["z12_depth_scales"]["sample_quality"][side]["groups"], metadata))
+            side_scales[side] = _positive(value, side + " depth")
     return {"depth_scale": _positive(depth_value, "f85 depth"),
-        "bid_depth_scale": _positive(side_scales["bid"], "bid depth"), "ask_depth_scale": _positive(side_scales["ask"], "ask depth"),
+        "bid_depth_scale": side_scales["bid"], "ask_depth_scale": side_scales["ask"],
         "lambda_rv": groups["lambda_RV"]["values"]["lambda_RV"],
         "theta_p03": groups["p03_depletion_scale"]["values"]["theta_D_p03"]}
 
@@ -162,6 +171,8 @@ def validate_kernel_bundle(bundle):
 
 
 def build_runtime_parameters(kernel, structural, *, window_spec, source_files, benchmark_only=False):
+    if structural.get("schema_version") == "open5m-structural-calibration-corrected-344-bundle-v1":
+        raise ValueError("corrected 344 parameters require their independent runtime schema")
     from .formal_candidate_gates import CandidateGateConfig
     parameters = validate_kernel_bundle(kernel)
     binding = validate_structural_binding(structural, benchmark_only=benchmark_only)
@@ -186,6 +197,8 @@ def validate_runtime_parameters(document, *, window_spec=None):
     from .formal_candidate_gates import CandidateGateConfig
     if document.get("schema_version") != RUNTIME_SCHEMA:
         raise ValueError("unsupported Open5m runtime parameter schema")
+    if document.get("structural_calibration", {}).get("schema_version") == "open5m-structural-calibration-corrected-344-bundle-v1":
+        raise ValueError("corrected 344 parameters require their independent runtime schema")
     if document.get("bundle_content_sha256") != structural_content_hash({k: v for k, v in document.items() if k != "bundle_content_sha256"}):
         raise ValueError("runtime parameter content hash mismatch")
     parameters = validate_kernel_bundle(document["kernel_calibration"])

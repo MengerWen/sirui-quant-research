@@ -750,8 +750,14 @@ class StructuralCalibrationConsumer:
     pair_parallel_min_rows: int = 1_000_000
     pair_cpu_slot_root: Path | None = None
     kernel_parameter_table: Mapping[str, object] | None = None
+    active_groups: tuple[str, ...] | None = None
 
     def __post_init__(self):
+        from .formal_calibration_scope import validated_parameter_groups
+        if self.active_groups is not None:
+            validated_parameter_groups(self.active_groups)
+            if self.skip_r19_only_supports or self.reuse_depth_supports or self.kernel_parameter_table is not None:
+                raise ValueError("active groups require current global kernels and fresh supports")
         if not 1 <= self.pair_cancel_workers <= 4 or self.pair_parallel_min_rows < 0:
             raise ValueError("structural pair worker budget or long-stock threshold is invalid")
 
@@ -847,7 +853,8 @@ class StructuralCalibrationConsumer:
         )
         observations = collect_structural_calibration_observations(
             events, artifacts, metadata, parameters=parameters, staged_f40=self.f40_source_root is not None,
-            reuse_depth=self.reuse_depth_supports, skip_r19_only_supports=self.skip_r19_only_supports
+            reuse_depth=self.reuse_depth_supports, skip_r19_only_supports=self.skip_r19_only_supports,
+            active_groups=self.active_groups,
         )
         f40_source = None
         gap_supports = {}
@@ -896,6 +903,19 @@ class StructuralCalibrationConsumer:
             "artifact_phase_seconds": dict(artifacts.phase_seconds),
             "bbo_telemetry": bbo_telemetry,
         }
+        if self.active_groups is not None:
+            from .replay_options import DEFAULT_REPLAY_OPTIONS
+            attrs = artifacts.event_prestate.attrs
+            if (attrs.get("replay_options") != DEFAULT_REPLAY_OPTIONS.metadata()
+                    or attrs.get("trade_price_source") != "execution-v1"):
+                raise ValueError("structural worker did not execute current replay contract")
+            payload["calibration_lineage"] = {
+                "replay_options": dict(attrs["replay_options"]),
+                "trade_price_source": attrs["trade_price_source"],
+                "active_groups": list(self.active_groups),
+                "closure_diagnostics": dict(attrs.get("szse_closure_diagnostics", {})),
+                "evidence_window": "[09:30:00,09:35:00)",
+            }
         update_worker_progress(
             event_type="consumer_progress",
             immediate=True,

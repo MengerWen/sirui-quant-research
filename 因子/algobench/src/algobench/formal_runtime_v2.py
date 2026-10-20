@@ -33,6 +33,17 @@ def date_inventory_hash(dates):
 def current_replay_parameter_binding(document):
     """将正式参数准入绑定到实际定参来源的回放合同。"""
     from .replay_options import DEFAULT_REPLAY_OPTIONS
+    from .formal_runtime_corrected344 import RUNTIME_SCHEMA, validate_runtime_parameters_corrected344
+    if document.get("schema_version") == RUNTIME_SCHEMA:
+        validate_runtime_parameters_corrected344(document)
+        from .formal_calibration_scope import CORRECTED344_GROUPS
+        return dict(schema_version="frozen-replay-parameter-binding-corrected-344-v1",
+                    replay_options=DEFAULT_REPLAY_OPTIONS.metadata(),
+                    runtime_content_sha256=document["bundle_content_sha256"],
+                    structural_content_sha256=document["structural_calibration_content_sha256"],
+                    feature_scope_identity=document["feature_scope_identity"],
+                    global_kernel_parameters=deepcopy(document["parameters"]),
+                    structural_group_date_counts={group: 601 for group in CORRECTED344_GROUPS})
     expected = DEFAULT_REPLAY_OPTIONS.metadata()
     for component in ("kernel_calibration", "structural_calibration"):
         if document.get(component, {}).get("replay_options") != expected:
@@ -195,5 +206,8 @@ def build_runtime_parameters_v2(table_reference, structural, r19_path, *, window
 
 
 def validate_runtime_document(document, *, window_spec=None):
+    from .formal_runtime_corrected344 import RUNTIME_SCHEMA, validate_runtime_parameters_corrected344
+    if document.get("schema_version") == RUNTIME_SCHEMA:
+        return validate_runtime_parameters_corrected344(document, window_spec=window_spec)
     validator = validate_runtime_parameters_v2 if document.get("schema_version") == RUNTIME_SCHEMA_V2 else validate_runtime_parameters
     return validator(document, window_spec=window_spec)

@@ -1876,9 +1876,16 @@ def collect_structural_calibration_observations(
     staged_f40: bool = False,
     reuse_depth: bool = False,
     skip_r19_only_supports: bool = False,
+    active_groups: tuple[str, ...] | None = None,
 ) -> StockDayCalibrationObservations:
     """Collect and reduce all nine groups from one causal replay."""
 
+    from .formal_calibration_scope import validated_parameter_groups
+    groups = validated_parameter_groups(active_groups)
+    if active_groups is not None and (reuse_depth or skip_r19_only_supports):
+        raise ValueError("active groups cannot use legacy support reuse flags")
+    collect_z12 = "z12_depth_scales" in groups and not (reuse_depth or skip_r19_only_supports)
+    collect_rv = "lambda_RV" in groups and not skip_r19_only_supports
     started = time.perf_counter()
     phase: dict[str, float] = {}
     lifecycle = getattr(replay, "lifecycle")
@@ -1917,7 +1924,7 @@ def collect_structural_calibration_observations(
             penalty=parameters.lambda40,
         )
         phase["f40_matching"] = time.perf_counter() - mark
-    if not (reuse_depth or skip_r19_only_supports):
+    if collect_z12:
         rows = _causal_event_rows(event_prestate)
         bid_depth = positive_values(pd.to_numeric(rows["bid_depth_topn_pre"], errors="coerce"))
         ask_depth = positive_values(pd.to_numeric(rows["ask_depth_topn_pre"], errors="coerce"))
@@ -1956,12 +1963,12 @@ def collect_structural_calibration_observations(
         "p03.depletion": depletion,
         "f85.two_sided_best_depth": two_sided_best_depth(order_prestate),
     }
-    if not skip_r19_only_supports:
+    if collect_rv:
         raw["lambda_RV.v32"] = complete_v32(
             event_prestate,
             raw_units_per_tick=float(getattr(getattr(replay, "quote_tick_metadata", None), "raw_units_per_tick", 1.0)),
         )
-    if not (reuse_depth or skip_r19_only_supports):
+    if collect_z12:
         raw.update({
             "z12.bid_top5_depth": bid_depth,
             "z12.ask_top5_depth": ask_depth,

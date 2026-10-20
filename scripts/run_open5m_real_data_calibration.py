@@ -142,10 +142,11 @@ def validate_run_contract(
     section = config.get("structural_calibration")
     if not isinstance(section, Mapping):
         raise ValueError("structural_calibration config is required")
-    if section.get("schema_version") != RUN_SCHEMA_VERSION:
+    from algobench.formal_calibration_scope import CORRECTED344_RUN_SCHEMA, configured_parameter_groups, corrected344_scope_identity
+    if section.get("schema_version") not in (RUN_SCHEMA_VERSION, CORRECTED344_RUN_SCHEMA):
         raise ValueError("structural calibration schema mismatch")
-    if tuple(section.get("parameter_groups", ())) != PARAMETER_GROUP_IDS:
-        raise ValueError("structural calibration requires the exact nine groups")
+    configured_parameter_groups(config)
+    corrected344_scope_identity(config)
     if section.get("quantile_mode") != "exact_sorted_runs":
         raise ValueError("exact sorted supports are required")
 
@@ -587,7 +588,11 @@ def merge_worker_payloads(
     expected_stock_days: int,
     no_evidence_codes: Sequence[str],
     metadata_by_code: Mapping[str, StockMetadata] | None = None,
+    active_groups: Sequence[str] | None = None,
+    feature_scope_identity: Mapping[str, str] | None = None,
 ) -> dict[str, object]:
+    from algobench.formal_calibration_scope import validated_parameter_groups, PARAMETER_SUPPORTS
+    groups = validated_parameter_groups(active_groups)
     ordered = sorted(payloads, key=lambda row: str(row["code"]))
     codes = [str(row["code"]).zfill(6) for row in ordered]
     if len(codes) != len(set(codes)):
@@ -595,6 +600,25 @@ def merge_worker_payloads(
     support_ids = tuple(name for name in SUPPORT_IDS if ordered and name in ordered[0]["supports"])
     if any(set(row["supports"]) != set(support_ids) for row in ordered):
         raise ValueError("worker support inventories differ")
+    worker_lineage = None
+    if active_groups is not None:
+        from algobench.replay_options import DEFAULT_REPLAY_OPTIONS
+        from algobench.formal_structural_calibration import F40_STAGED_SUPPORT_IDS
+        allowed = {support for group in groups for support in PARAMETER_SUPPORTS[group]}
+        if set(support_ids) not in (allowed, allowed - set(F40_STAGED_SUPPORT_IDS),
+                                  (allowed - set(F40_STAGED_SUPPORT_IDS)) | {"f40.episode_gap_seconds", "f40.episode_gap_events"}):
+            raise ValueError("worker supports differ from active groups")
+        if not feature_scope_identity:
+            raise ValueError("worker lineage requires a frozen feature scope")
+        worker_lineage = []
+        for row in ordered:
+            lineage = row.get("calibration_lineage", {})
+            if (lineage.get("replay_options") != DEFAULT_REPLAY_OPTIONS.metadata()
+                    or lineage.get("trade_price_source") != "execution-v1"
+                    or lineage.get("active_groups") != list(groups)
+                    or lineage.get("evidence_window") != "[09:30:00,09:35:00)"):
+                raise ValueError("worker current replay calibration provenance differs")
+            worker_lineage.append({"code": str(row["code"]).zfill(6), **lineage})
     support_runs = {
         support_id: tuple(
             _decode_support(row["supports"][support_id]) for row in ordered
@@ -712,12 +736,12 @@ def merge_worker_payloads(
         name: sum(int(row["rows"][name]) for row in ordered)
         for name in ("order", "trade", "cancel", "events")
     }
-    return {
+    result = {
         "schema_version": DAY_PACK_SCHEMA_VERSION,
         **dict(identity),
         "date": day,
         "business_revision": identity["business_revision"],
-        "parameter_groups": list(PARAMETER_GROUP_IDS),
+        "parameter_groups": list(groups),
         "supports": supports,
         "grouped_supports": grouped,
         "stock_supports": stock_supports,
@@ -728,6 +752,15 @@ def merge_worker_payloads(
         "no_evidence_codes": list(no_evidence_codes),
         "rows": row_totals,
     }
+    if worker_lineage is not None:
+        result.update(calibration_lineage={"schema_version": "corrected-344-worker-lineage-v1",
+                      "worker_count": len(worker_lineage), "worker_codes_sha256": _sha256_json(codes),
+                      "worker_lineage_sha256": _sha256_json(worker_lineage),
+                      "replay_options": DEFAULT_REPLAY_OPTIONS.metadata(), "trade_price_source": "execution-v1",
+                      "evidence_window": "[09:30:00,09:35:00)", "active_groups": list(groups),
+                      "feature_scope_identity": dict(feature_scope_identity)},
+                      active_parameter_groups=list(groups))
+    return result
 
 
 def _metadata(universe) -> dict[str, StockMetadata]:
@@ -774,12 +807,24 @@ def bind_calibration_dependencies(identity, kernel_path=None, reuse_root=None):
     return identity
 
 
-def calibration_contract_hash():
+def calibration_contract_hash(config=None):
     from algobench.formal_parameter_contracts import PARAMETER_CONTRACTS, PARAMETER_EXECUTION_CONTRACT
-    return _sha256_json({"schema_version": RUN_SCHEMA_VERSION, "parameter_groups": list(PARAMETER_GROUP_IDS),
+    contract = {"schema_version": RUN_SCHEMA_VERSION, "parameter_groups": list(PARAMETER_GROUP_IDS),
         "supports": list(SUPPORT_IDS), "window": ["09:30:00", "09:35:00"],
         "statistics_schema_version": STATISTICS_SCHEMA_VERSION, "parameter_contracts": PARAMETER_CONTRACTS,
-        "execution_contract": PARAMETER_EXECUTION_CONTRACT})
+        "execution_contract": PARAMETER_EXECUTION_CONTRACT}
+    if config is not None:
+        from algobench.formal_calibration_scope import configured_parameter_groups, corrected344_scope_identity, PARAMETER_SUPPORTS
+        groups = configured_parameter_groups(config)
+        scope = corrected344_scope_identity(config)
+        if scope is not None:
+            from algobench.replay_options import DEFAULT_REPLAY_OPTIONS
+            contract.update(schema_version=config["structural_calibration"]["schema_version"],
+                            parameter_groups=list(groups), feature_scope_identity=scope,
+                            supports=[support for group in groups for support in PARAMETER_SUPPORTS[group]],
+                            parameter_contracts={group: PARAMETER_CONTRACTS[group] for group in groups},
+                            replay_options=DEFAULT_REPLAY_OPTIONS.metadata())
+    return _sha256_json(contract)
 
 
 def structural_query_plan(day, codes, columns_by_table):
@@ -844,7 +889,8 @@ def reuse_depth_day_supports(pack, root):
 
 
 def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: float) -> None:
-    if "shared_compute_slots" in raw_config["structural_calibration"]["resource"]:
+    if ("shared_compute_slots" in raw_config["structural_calibration"]["resource"]
+            or raw_config["structural_calibration"].get("feature_scope_identity")):
         from run_open5m_selected_date_calibration import validate_collection_resources
         validate_collection_resources(raw_config, 1)
     from algobench.config import load_config
@@ -875,7 +921,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     universe_records = universe.sort_values(["date", "code"], kind="mergesort").to_dict("records")
     universe_hash = _sha256_json(universe_records)
     config_hash = hashlib.sha256(args.config.read_bytes()).hexdigest()
-    contract_hash = calibration_contract_hash()
+    contract_hash = calibration_contract_hash(raw_config)
     identity = {
         "business_revision": args.expected_revision,
         "calculation_contract_hash": contract_hash,
@@ -926,6 +972,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         kernel_parameter_table=kernel_identity.get("parameter_table") if kernel_identity else None,
         reuse_depth_supports=reuse_root is not None,
         skip_r19_only_supports=bool(section.get("skip_r19_only_supports", False)),
+        active_groups=(tuple(section["parameter_groups"]) if section.get("feature_scope_identity") else None),
         bbo_whole_day_actions=bool(section.get("bbo_whole_day_actions", False)),
         bbo_record_action_diagnostics=bool(section.get("bbo_record_action_diagnostics", False)),
         pair_cancel_workers=int(section.get("pair_cancel_workers", 1)),
@@ -976,7 +1023,8 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         }
     def build_pack():
         pack = merge_worker_payloads(payloads, day=args.date, identity=identity,
-            expected_stock_days=len(codes), no_evidence_codes=absent[args.date], metadata_by_code=metadata_by_code)
+            expected_stock_days=len(codes), no_evidence_codes=absent[args.date], metadata_by_code=metadata_by_code,
+            active_groups=consumer.active_groups, feature_scope_identity=section.get("feature_scope_identity"))
         pack["kernel_source"] = kernel_identity
         if reuse_root is not None:
             reuse_depth_day_supports(pack, reuse_root)
@@ -1033,6 +1081,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     replay_seconds = sum(float(row["normalize_replay_seconds"]) for row in payloads)
     collect_seconds = sum(float(row["collect_seconds"]) for row in payloads)
     total = time.perf_counter() - started
+    wall_limit = None if section.get("feature_scope_identity") else SINGLE_DAY_WALL_LIMIT_SECONDS
     summary = {
         "schema_version": "open5m-structural-calibration-run-summary-v2",
         "status": "complete",
@@ -1055,8 +1104,8 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         },
         "query_telemetry": query_telemetry,
         "business_command_wall_seconds": total,
-        "single_day_wall_limit_seconds": SINGLE_DAY_WALL_LIMIT_SECONDS,
-        "single_day_wall_pass": total <= SINGLE_DAY_WALL_LIMIT_SECONDS,
+        "single_day_wall_limit_seconds": wall_limit,
+        "single_day_wall_pass": total <= wall_limit if wall_limit is not None else None,
         "peak_rss_bytes": _peak_rss_bytes(),
         "return_labels_read": False,
         "synthetic_data_used": False,
