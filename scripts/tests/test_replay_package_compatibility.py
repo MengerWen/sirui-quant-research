@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import pickle
+import shutil
 import subprocess
 import sys
 
@@ -55,11 +56,7 @@ assert not any(n == 'algobench' or n.startswith('algobench.') for n in sys.modul
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-@pytest.mark.parametrize('relative', ['replay/options.py', 'replay/szse.py', 'replay/visible.py', 'order_semantics.py'])
-def test_snapshot_identity_covers_the_executed_replay_sources(tmp_path, monkeypatch, relative):
-    from snapshot import paths
-    from snapshot.snapshot import snapshot_code_identity
-    import shutil
+def _copy_snapshot_package(tmp_path):
     source = ROOT / 'lv2_snapshot_workspace/src/snapshot'
     target = tmp_path / 'lv2_snapshot_workspace/src/snapshot'
     target.mkdir(parents=True)
@@ -67,8 +64,37 @@ def test_snapshot_identity_covers_the_executed_replay_sources(tmp_path, monkeypa
         dest = target / path.relative_to(source)
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, dest)
-    monkeypatch.setattr(paths, 'REPO_ROOT', tmp_path)
-    before = snapshot_code_identity()
+    return target
+
+
+def _checkout_identity(package, configured_root):
+    dependencies = [p for p in sys.path if p and not Path(p).resolve().is_relative_to(ROOT)]
+    program = f'''
+import json, os, sys
+sys.path[:0] = {json.dumps([str(package.parent), *dependencies])}
+os.environ['SIRUI_REPO_ROOT'] = {str(configured_root)!r}
+import snapshot.snapshot as module
+print(json.dumps(dict(source=module.__file__, identity=module.snapshot_code_identity())))
+'''
+    result = subprocess.run([sys.executable, '-I', '-B', '-c', program],
+        text=True, capture_output=True, timeout=45,
+        creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    assert result.returncode == 0, result.stdout + result.stderr
+    record = json.loads(result.stdout)
+    assert Path(record['source']).resolve() == (package / 'snapshot.py').resolve()
+    return record['identity']
+
+
+@pytest.mark.parametrize('relative', ['replay/options.py', 'replay/szse.py', 'replay/visible.py', 'order_semantics.py'])
+def test_snapshot_identity_covers_the_executed_replay_sources(tmp_path, relative):
+    target = _copy_snapshot_package(tmp_path)
+    before = _checkout_identity(target, ROOT)
     path = target / relative
     path.write_bytes(path.read_bytes() + b'\n# identity probe\n')
-    assert snapshot_code_identity() != before
+    assert _checkout_identity(target, ROOT) != before
+
+
+def test_snapshot_identity_uses_imported_sources_independently_of_data_root(tmp_path):
+    target = _copy_snapshot_package(tmp_path)
+    expected = _checkout_identity(target, ROOT)
+    assert _checkout_identity(target, tmp_path / 'data-only') == expected
