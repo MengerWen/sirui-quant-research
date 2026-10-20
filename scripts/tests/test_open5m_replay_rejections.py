@@ -1,0 +1,48 @@
+from pathlib import Path
+import sys
+
+import pandas as pd
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from test_szse_visible_tables import frames, b_case
+from diagnose_open5m_replay_rejections import diagnose_source
+from algobench.szse_replay import ChannelClosureEvidence
+
+
+def terminal_source():
+    return frames([(1, 1, 'S', 100, 10., 'L', '09:24:00'),
+        (2, 10, 'B', 200, 10., 'L', '09:34:59.900')],
+        [(3, 10, 1, 100, 10., 'N', '09:34:59.900')])
+
+
+def test_diagnosis_separates_missing_channel_evidence_from_unclosed_source():
+    source = terminal_source()
+    absent = diagnose_source('2026-06-30', '000001', source, ChannelClosureEvidence.from_tables(*source))
+    assert absent['terminal_after'] == 1
+    assert not absent['with_channel_evidence']['accepted']
+    witness = frames([(4, 40, 'B', 100, 9.9, 'L', '09:34:59.950')])[0]
+    witness['code'] = '000002'
+    evidence = ChannelClosureEvidence.from_tables(pd.concat([source[0], witness]), source[1], source[2])
+    closed = diagnose_source('2026-06-30', '000001', source, evidence)
+    assert not closed['before']['accepted']
+    assert closed['with_channel_evidence']['accepted']
+    assert closed['source_identity'] == absent['source_identity']
+    assert closed['raw_ledger'] == absent['raw_ledger']
+    assert closed['terminal_after'] == 0
+
+
+def test_diagnosis_preserves_ambiguous_market_cancel_rejection():
+    source = b_case()
+    result = diagnose_source('2026-06-30', '000001', source, ChannelClosureEvidence.from_tables(*source))
+    assert result['classification_labels'] == {'R_b': 1}
+    assert not result['with_channel_evidence']['accepted']
+    assert result['raw_ledger']['negative_remaining_orders'] == 0
+
+
+def test_diagnosis_never_accepts_future_closure_evidence():
+    source = terminal_source()
+    witness = frames([(4, 40, 'B', 100, 9.9, 'L', '09:35:00')])[0]
+    witness['code'] = '000002'
+    with pytest.raises(ValueError, match='exclusive cutoff'):
+        ChannelClosureEvidence.from_tables(pd.concat([source[0], witness]), source[1], source[2])
