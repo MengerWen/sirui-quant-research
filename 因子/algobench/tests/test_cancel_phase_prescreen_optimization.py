@@ -45,6 +45,16 @@ def test_arrow_dictionary_order_and_null_types_keep_causal_semantics():
             table=table.set_column(table.schema.get_field_index(name),name,value)
         canonical=canonical_arrow_events(table,day=DAY,code='000001')
         assert canonical is not None and not canonical.event_arrays.qty.flags.writeable
+        order_mask=canonical.frame.etype.eq('order').to_numpy()
+        np.testing.assert_array_equal(canonical.event_arrays.ord_type[order_mask],
+            np.full(order_mask.sum(), {'M':1,'U':2}.get(order_type,0),dtype=np.int8))
+        if order_type != 'L':
+            import re
+            with pytest.raises((ValueError, KeyError)) as failure:
+                compute_stock(raw,DAY,'000001')
+            with pytest.raises(type(failure.value),match=re.escape(str(failure.value))):
+                compute_stock(table,DAY,'000001')
+            continue
         a=compute_stock(raw,DAY,'000001');b=compute_stock(table,DAY,'000001')
         for direction in ('total','buy','sell'):np.testing.assert_array_equal(a['point'][direction],b['point'][direction])
         pd.testing.assert_series_equal(pd.Series(a['market']),pd.Series(b['market']))
