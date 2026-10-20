@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-from dataclasses import asdict
+from dataclasses import asdict, replace
 import hashlib
 import json
 from pathlib import Path
@@ -67,6 +67,17 @@ def source_predicates(source, *, day):
     return result
 
 
+def read_source(telemetry):
+    plan = build_calibration_query_plan(DAY, [CODE], include_preopen_context=True)
+    columns = dict(plan.columns_by_table)
+    columns['cancel'] = tuple(dict.fromkeys((*columns['cancel'], 'side')))
+    plan = replace(plan, columns_by_table=columns)
+    items = list(iter_raw_day_by_code(plan, arrow_threads=4, telemetry_sink=lambda row: telemetry.append(asdict(row))))
+    if len(items) != 1 or items[0].code != CODE:
+        raise ValueError('002409窗口输入不完整')
+    return items[0].order, items[0].trade, items[0].cancel
+
+
 def run(args):
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     if revision != args.expected_revision:
@@ -86,11 +97,7 @@ def run(args):
         manifests[table] = selected.iloc[0].to_dict()
 
     telemetry = []
-    plan = build_calibration_query_plan(DAY, [CODE], include_preopen_context=True)
-    items = list(iter_raw_day_by_code(plan, arrow_threads=4, telemetry_sink=lambda row: telemetry.append(asdict(row))))
-    if len(items) != 1 or items[0].code != CODE:
-        raise ValueError('002409窗口输入不完整')
-    source = (items[0].order, items[0].trade, items[0].cancel)
+    source = read_source(telemetry)
     provenance = {}
     for table, frame in zip(TABLES, source):
         # 此查询仅返回源分片哈希；事件三表仍由正式QueryPlan网关读取。
