@@ -143,12 +143,13 @@ def build(root):
         packages = [line.split("==")[0] for line in LOCK.read_text().splitlines() if line and not line.startswith("#")]
         destination = environment / "lib/python3.14/site-packages"
         read = source_reader(root)
-        pip_version = re.search(r'__version__\s*=\s*["\']([^"\']+)', read("pip/__init__.py").decode()).group(1)
-        pip_lock = root / "bootstrap-pip.lock"
-        pip_lock.write_text(f"pip=={pip_version}\n")
-        cache_runtime(Path.home() / "hdd-store/.venvs/sirui/lib/python3.14/site-packages",
-                      destination, pip_lock, packages=("pip",), budget_bytes=32 * 1024**2,
-                      read_bytes=read, resume=True)
+        if not (destination / "pip/__init__.py").exists():
+            pip_version = re.search(r'__version__\s*=\s*["\']([^"\']+)', read("pip/__init__.py").decode()).group(1)
+            pip_lock = root / "bootstrap-pip.lock"
+            pip_lock.write_text(f"pip=={pip_version}\n")
+            cache_runtime(Path.home() / "hdd-store/.venvs/sirui/lib/python3.14/site-packages",
+                          destination, pip_lock, packages=("pip",), budget_bytes=32 * 1024**2,
+                          read_bytes=read, resume=True)
         cached = cache_runtime(Path.home() / "hdd-store/.venvs/sirui/lib/python3.14/site-packages",
                                destination, LOCK, packages=packages, budget_bytes=BUDGET,
                                read_bytes=read, resume=True, prefix_assets=True)
@@ -185,10 +186,11 @@ def accepted(root):
 
 
 def guard_arguments(root):
+    attempt = time.time_ns()
     return ["--name", "default-server-environment", "--memory-max", "32G", "--cpu-quota", "1600%",
             "--trading-window", "freeze", "--lock-name", "heavy_task",
-            "--manifest-out", str(root / f"build-{time.time_ns()}.path"),
-            "--log", str(root / "build.log"), "--watchdog-timeout", "600", "--watchdog-cpu-progress",
+            "--manifest-out", str(root / f"build-{attempt}.path"),
+            "--log", str(root / f"build-{attempt}.log"), "--watchdog-timeout", "600", "--watchdog-cpu-progress",
             "--", "/usr/bin/python3.14", "-I", "-S", str(Path(__file__)), "--build"]
 
 

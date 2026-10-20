@@ -16,6 +16,9 @@ def test_environment_build_satisfies_guard_contract(tmp_path):
     assert parsed.memory_max == "32G" and parsed.cpu_quota == "1600%"
     assert parsed.command[-1] == "--build"
     assert not parsed.manifest_out.exists()
+    assert parsed.log.stem == parsed.manifest_out.stem
+    next_attempt = _build_parser().parse_args(environment.guard_arguments(tmp_path))
+    assert next_attempt.log != parsed.log and next_attempt.manifest_out != parsed.manifest_out
 
 
 def test_environment_acceptance_binds_lock_and_evidence(tmp_path, monkeypatch):
