@@ -706,10 +706,11 @@ class DailyScheduler:
         compute_executor_factory: ExecutorFactory = ProcessPoolExecutor,
         telemetry_sink: TelemetrySink | None = None,
         completed_code_sink=None,
+        streaming_loader: Callable | None = None,
     ) -> None:
         self.settings = settings
         self.loader = loader
-        self.streaming_loader = (
+        self.streaming_loader = streaming_loader or (
             iter_raw_day_by_code if loader is load_raw_day else None
         )
         self.extraction_executor_factory = extraction_executor_factory
