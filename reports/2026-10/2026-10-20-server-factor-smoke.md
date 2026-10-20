@@ -36,4 +36,4 @@
 
 [证据清单](2026-10-20-server-factor-smoke-evidence/manifest.json)绑定本地日志、JUnit、服务器同步、来源、结果哈希和清理凭证；[实施与复用记录](../../PLAN/2026-10-20-server-factor-smoke.md)说明范围与资源设计。
 
-Windows 自有测试目录 `D:\.sr-smoke` 仍保留，494 个文件、2,482,098 字节。自动审批以 `blocked by policy` 拒绝递归删除，未提供更具体原因；未绕过拒绝。它只含本轮合成测试材料，不影响已验证的服务器因子结果。
+Windows 自有测试目录 `D:\.sr-smoke` 仍保留，494 个文件、2,482,098 字节。执行工具在命令启动前以 `blocked by policy` 拒绝递归删除，未提供具体内部判定；当时为 never/user/Full Access，没有证据将其归因于 Auto-review 模型，详见[命令策略调查](2026-10-20-windows-command-policy-diagnosis.md)。未绕过拒绝。它只含本轮合成测试材料，不影响已验证的服务器因子结果。
