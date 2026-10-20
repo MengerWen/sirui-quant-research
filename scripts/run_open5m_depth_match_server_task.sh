@@ -5,7 +5,7 @@ cd /home/wangly/src/sirui-quant-research
 test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
 test -z "$(git status --porcelain=v1)"
 source scripts/server-env.sh
-test "$SIRUI_VENV" = /home/wangly/hdd-store/.venvs/sirui
+test "$SIRUI_VENV" = "$(/usr/bin/python3.14 -I -S scripts/prepare_server_environment.py)"
 test "$SIRUI_OUTPUT_ROOT" = /home/wangly/hdd-store/outputs/sirui
 test "$SIRUI_SCRATCH_ROOT" = /home/wangly/hdd-store/scratch/sirui
 test "$(python -c 'import platform; print(platform.python_version())')" = 3.14.4

@@ -68,7 +68,8 @@ Codex、Claude Code 及其他 agents 在公司服务器上运行计算、查询 
 | 持久中间数据 | `/home/<账户>/hdd-store/scratch/sirui/<唯一任务目录>` | 记录所属任务、恢复用途、保留条件；验收后按授权清理 |
 | 历史代码归档 | `/home/<账户>/hdd-store/outputs/sirui/code-archives/<YYYY-MM-DD>/` | 保存源码快照、Git bundle、文件哈希和恢复说明；归档不可覆盖 |
 | 系统盘研究材料归档 | `/home/<账户>/hdd-store/outputs/sirui/system-disk-archive/<YYYY-MM-DD>/` | 保存旧运行日志、研究缓存、输入证据及完整性清单 |
-| Python 环境 | `/home/<账户>/hdd-store/.venvs/sirui` | 使用已核对可用的环境，不随源码清理；环境位置以实际部署记录为准 |
+| 默认 Python 环境 | 由 `scripts/server-env.sh` 选择当前锁文件对应的本地 venv | 启动、部署或排障时执行[默认环境说明](docs/agents/server-environment.md)，记录实际解释器及验收凭证 |
+| Python 持久来源 | `/home/<账户>/hdd-store/.venvs/sirui` | 保留作为包来源和历史审计材料，不随源码或热缓存清理 |
 | 必需的本地运行组件 | `/home/<账户>/src` 下已部署的 LightGBM、NCCL 等；明确登记的运行时目录 | 核对动态库路径和调用关系后维护；目录名或 `.cache` 标签不能作为删除依据 |
 | 短期计算暂存 | 经检查可用的 `/tmp/<账户>-<任务标识>` 或已授权的本地 scratch | 启动前检查容量、内存限制、属主与其他任务；设置空间上限，恢复点持久化到 S3 |
 

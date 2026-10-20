@@ -12,7 +12,7 @@ test "$(git rev-parse HEAD)" = "$expected_revision"
 test -z "$(git status --porcelain=v1)"
 source scripts/server-env.sh
 cpu_quota=$(python -c 'import sys; sys.path.insert(0,"因子/algobench/src"); from algobench.c33_contract import load_c33_config,load_c33_runtime_config; from algobench.runtime_resources import resource_snapshot; load_c33_config(sys.argv[1]); c=load_c33_runtime_config(sys.argv[2]); s=resource_snapshot(task_cpu_limit=c.cpu_limit); assert s["effective_cpu_cores"] >= c.cpu_limit; print(str(int(c.cpu_limit*100))+"%")' "$config" "$runtime_config")
-test "$SIRUI_VENV" = /home/wangly/hdd-store/.venvs/sirui
+test "$SIRUI_VENV" = "$(/usr/bin/python3.14 -I -S scripts/prepare_server_environment.py)"
 test "$SIRUI_OUTPUT_ROOT" = /home/wangly/hdd-store/outputs/sirui
 test "$SIRUI_SCRATCH_ROOT" = /home/wangly/hdd-store/scratch/sirui
 root="$SIRUI_OUTPUT_ROOT/published/c33-cross-stock-prescreen/$run_id"

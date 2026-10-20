@@ -136,7 +136,8 @@ def main():
             prefix = "PYTHONPYCACHEPREFIX=" + shlex.quote(cache) + " "
         transport_start = time.perf_counter()
         result = subprocess.run(["ssh", "-o", "BatchMode=yes", "sirui-server-wangly",
-                                 prefix + "/home/wangly/hdd-store/.venvs/sirui/bin/python -c " + shlex.quote(remote)],
+                                 "runtime=$(/usr/bin/python3.14 -I -S /home/wangly/src/sirui-quant-research/scripts/prepare_server_environment.py --ensure) && "
+                                 + prefix + '"$runtime/bin/python" -c ' + shlex.quote(remote)],
                                 input=json.dumps({"conf": conf, "argv": argv}), text=True,
                                 encoding="utf-8", capture_output=True)
         # Raw stdout/stderr stay in memory even on a vendor authentication failure.

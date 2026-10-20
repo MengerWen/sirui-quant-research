@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import sys
 from pathlib import Path
 import time
 import numpy as np
@@ -36,7 +37,7 @@ def inspect_sources(root,manifest):
     print(json.dumps(dict(columns=list(f.columns),board_source_values=sorted(f.board_type.dropna().unique()),
         num_trades_nonnull=int(f.num_trades.notna().sum()) if 'num_trades' in f else None,
         source_identity=dict(path=str(path),sha256=sha(path)))),flush=True)
-    package=Path('/home/wenjie/hdd-store/.venvs/sirui/lib')
+    package=Path(sys.prefix)/'lib'
     for p in package.glob('python*/site-packages/rqdatac/services/*.py'):
         text=p.read_text(errors='replace')
         if not any('def '+n+'(' in text for n in ['get_factor_exposure','get_descriptor_exposure','get_specific_risk']):continue
