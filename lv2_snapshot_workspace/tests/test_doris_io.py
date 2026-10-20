@@ -19,6 +19,13 @@ from snapshot.io import (
 )
 
 
+def test_peak_rss_is_unavailable_without_the_resource_api(monkeypatch):
+    import sys
+    from types import ModuleType
+    monkeypatch.setitem(sys.modules, "resource", ModuleType("resource"))
+    assert doris_io.process_peak_rss_bytes() == 0
+
+
 class _InputPipe:
     def __init__(self) -> None:
         self.data = bytearray()

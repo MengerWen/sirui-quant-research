@@ -11,13 +11,25 @@ SCRIPT = Path(__file__).resolve().parents[3] / "scripts/benchmark_intraday_ml_ae
 
 
 def _load_script():
-    if os.name == "nt":
-        sys.modules.setdefault("resource", ModuleType("resource"))
+    resource_stub = ModuleType("resource")
+    temporary_resource = os.name == "nt" and "resource" not in sys.modules
+    if temporary_resource:
+        sys.modules["resource"] = resource_stub
     spec = importlib.util.spec_from_file_location("benchmark_intraday_ml_ae_gpu_test", SCRIPT)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        if temporary_resource and sys.modules.get("resource") is resource_stub:
+            del sys.modules["resource"]
     return module
+
+
+def test_script_loader_preserves_the_process_resource_module():
+    before = sys.modules.get("resource")
+    _load_script()
+    assert sys.modules.get("resource") is before
 
 
 def test_cpu_worker_hides_cuda_before_importing_torch(monkeypatch) -> None:

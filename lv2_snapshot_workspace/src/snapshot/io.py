@@ -984,9 +984,9 @@ def process_peak_rss_bytes() -> int:
 
     try:
         import resource
-    except ImportError:
+        value = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    except (ImportError, AttributeError):
         return 0
-    value = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
     return value if sys.platform == "darwin" else value * 1024
 
 

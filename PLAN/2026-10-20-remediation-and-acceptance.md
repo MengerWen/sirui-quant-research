@@ -32,6 +32,8 @@
 
 ## 实施与验收
 
+- 峰值内存读取继续复用 `snapshot.io.process_peak_rss_bytes`，不可用的平台返回原约定的 0。测试脚本的临时 `resource` 替身在加载后撤销；同时检查存在模块但没有 `getrusage` 的平台，不把测试间污染带入正式标签和空数据签收路径。
+
 - 无历史消费者的研究仅发布空的历史清单和逐类 omitted 状态，复用 `write_hist_observations`、`write_frozen_hist_baseline_manifest` 及回读校验；不读取观测、流动性表或执行历史定标。计算原语仍要求非空输入种类，空清单只用于声明没有计算需求。
 
 - `run_c33_prescreen.build_stock` 对没有有效目标委托的通道复用既有空深度检查点分支，不重放缺失或已被判为无效的目标；仍保留原始无效数量计数。有目标委托时继续执行完整原生校验，不生成虚构有效盘口。
