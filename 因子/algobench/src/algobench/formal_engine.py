@@ -4104,6 +4104,9 @@ class _StockDayExecution:
                             member = self.engine._count_proxy_alias_by_specification.get(
                                 self.specification.specification_id, self.specification.specification_id)
                             with self.visibility.scorer(member, self.specification.base_logic):
+                                if hasattr(self.visibility, 'score'):
+                                    return self.visibility.score(member, self.params,
+                                        lambda: self.registration.scorer(self.artifacts, self.params))
                                 return self.registration.scorer(self.artifacts, self.params)
                         return self.registration.scorer(self.artifacts, self.params)
                 self.compute_scorer_output = compute_scorer_output

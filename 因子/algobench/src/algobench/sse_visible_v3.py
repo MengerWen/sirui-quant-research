@@ -96,7 +96,7 @@ class VisibleV3Policy:
     pair_execution = 'stream'
     reference_response = False
 
-    def __init__(self, facts, *, variant, placeholder=None, true_prices=None):
+    def __init__(self, facts, *, variant, placeholder=None, true_prices=None, shared_scores=None):
         if variant not in ('px', 'act'):
             raise ValueError('v3 response variant must be px or act')
         self.facts = facts.copy()
@@ -110,6 +110,8 @@ class VisibleV3Policy:
         self.candidate_memory_budget = (8 if len(facts) > 200000 else 2)*1024**3
         self.branch_statistics = defaultdict(Counter)
         self.classic_scales = {}
+        self.shared_scores = shared_scores
+        self.reused_members = set()
 
     @contextmanager
     def activate(self):
@@ -148,6 +150,20 @@ class VisibleV3Policy:
             reference = pd.Series(self.true_prices).reindex(facts.index).to_numpy(float)
             values[pure] = reference[pure]
         return values
+
+    def score(self, member, params, compute):
+        from .formal_scoring_workspace import clone_scorer_output, score_parameters_signature
+        root = member.split('_')[0]
+        affected = root in ('f36','f38','f41','f42','f44','f45','f46','f51','f66','f68','f70','f76','f78','f81')
+        if self.shared_scores is None or affected:
+            return compute()
+        key = (member, score_parameters_signature(params))
+        if key in self.shared_scores:
+            self.reused_members.add(member)
+            return clone_scorer_output(self.shared_scores[key])
+        output = compute()
+        self.shared_scores[key] = clone_scorer_output(output)
+        return output
 
     def lifecycle(self, frame):
         result = frame.loc[frame.order_id.isin(self.facts.index)].copy()
@@ -271,7 +287,10 @@ class VisibleV3Policy:
             valid = pure & np.isfinite(active)
             if self.variant == 'act':
                 aggressive[valid] = active[valid]
-            retreat[pure] = 0.
+            event_quantity = take(context.cancel_prestate, 'qty', cancel_positions)
+            remaining = np.asarray(arguments['cancel_remaining'], dtype=float)
+            shrink = np.divide(event_quantity, remaining, out=np.zeros(len(ids)), where=remaining > 0.)
+            retreat[pure] = np.clip(shrink[pure], 0., 1.)
             known_queue = pure & np.isfinite(old_ahead) & (old_ahead > 0.)
             queue[pure] = 0.
             queue[known_queue] = 1.-np.exp(-1./signature.c_queue_improvement)

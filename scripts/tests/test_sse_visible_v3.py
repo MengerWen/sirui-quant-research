@@ -73,9 +73,10 @@ def test_response_variants_use_action_bbo_and_immediate_zero_queue():
         'seq': np.array([6]), 'best_bid_tick_pre': np.array([99800.]),
         'best_ask_tick_pre': np.array([100000.])})
     cancel = SimpleNamespace(positions=lambda ids, seq: np.array([0]), columns={
-        'qty_ahead_pre': np.array([500.]), 'best_bid_tick_pre': np.array([99800.]),
+        'qty_ahead_pre': np.array([500.]), 'qty': np.array([100.]), 'best_bid_tick_pre': np.array([99800.]),
         'best_ask_tick_pre': np.array([100300.])})
-    arguments = dict(replacement_ids=np.array([2]), cancel_ids=np.array([1]), cancel_sequences=np.array([8]))
+    arguments = dict(replacement_ids=np.array([2]), cancel_ids=np.array([1]), cancel_sequences=np.array([8]),
+                     cancel_remaining=np.array([100.]))
     expected_active = 1.-np.exp(-1./2.)
     for variant in ('px','act'):
         policy = VisibleV3Policy(facts(), variant=variant)
@@ -84,7 +85,7 @@ def test_response_variants_use_action_bbo_and_immediate_zero_queue():
         result = policy.classic_profiles(profiles, SimpleNamespace(order_prestate=order,cancel_prestate=cancel), arguments)
         aggressive, retreat, queue = result[signature]
         assert aggressive[0] == (expected_active if variant == 'act' else .1)
-        assert retreat[0] == 0.
+        assert retreat[0] == 1.
         assert queue[0] == 1.-np.exp(-.5)
 
 
@@ -128,3 +129,20 @@ def test_historical_frozen_contract_is_exact_and_does_not_change_shared_contract
     source['f16_priority_scales']['estimator'] = 'other'
     with pytest.raises(ValueError, match='historical estimator names'):
         historical_contracts({'structural_calibration':{'parameter_contracts':source}})
+
+
+def test_response_variants_reuse_common_member_scores_without_sharing_mutable_outputs():
+    from algobench.formal_engine import ScoreParameters
+    cache, calls = {}, []
+    px = VisibleV3Policy(facts(),variant='px',shared_scores=cache)
+    act = VisibleV3Policy(facts(),variant='act',shared_scores=cache)
+    params = ScoreParameters()
+    def compute():
+        calls.append(1)
+        return pd.Series([.3,.5],index=[1,2])
+    first = px.score('f03_curg_hybrid_c',params,compute)
+    first.iloc[0] = .9
+    second = act.score('f03_curg_hybrid_c',params,compute)
+    assert second.iloc[0] == .3 and len(calls) == 1
+    act.score('f66_algo_ofi8_align_eventmatch_c',params,compute)
+    assert len(calls) == 2

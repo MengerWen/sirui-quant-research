@@ -5936,8 +5936,23 @@ def _response_action_profile(
     from .visible_candidate_policy import active_policy
     visibility = active_policy()
     if visibility is not None and int(edge.replacement_order_id) in visibility.pure_ids:
-        new_ahead = None
+        new_ahead = 0.0 if getattr(visibility, 'version', 2) == 3 else None
     queue = _queue_improvement(old_ahead, new_ahead, params)
+    if visibility is not None and hasattr(visibility, 'classic_profiles'):
+        from .formal_response_engine import ResponseActionProfileSignature
+        signature = ResponseActionProfileSignature('replacement_action_profile_v1',
+            params.c_price, params.c_quantity_reduction, params.c_queue_improvement)
+        visibility.classic_scales[(params.c_price, params.c_quantity_reduction,
+                                  params.c_queue_improvement)] = float(params.theta_marketability_ticks)
+        context = artifacts.pair_stock_context or build_pair_stock_context(artifacts)
+        arguments = dict(cancel_ids=np.array([int(edge.cancel_order_id)]),
+            cancel_sequences=np.array([int(edge.cancel_seq)]),
+            replacement_ids=np.array([int(edge.replacement_order_id)]),
+            cancel_remaining=np.array([float(edge.cancel_remaining_before)]))
+        profiles = {signature: (np.array([aggressive]), np.array([retreat]),
+                               np.array([0.0 if math.isnan(queue) else queue]))}
+        values = visibility.classic_profiles(profiles, context, arguments)[signature]
+        return dict(zip(('aggressive','retreat','queue'), (float(value[0]) for value in values)))
     return {
         "aggressive": aggressive,
         "retreat": retreat,

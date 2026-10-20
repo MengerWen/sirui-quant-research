@@ -206,8 +206,9 @@ def worker(code):
         with patch.object(module, 'build_formal_event_replay', replay):
             values, original_capture, phases['original'] = evaluate(events, baselines, plan)
             outputs['original'] = aligned_values({**values, **native_depth}).tolist()
+            shared_scores = {}
             for variant in ('px','act'):
-                policy = VisibleV3Policy(facts, variant=variant)
+                policy = VisibleV3Policy(facts, variant=variant, shared_scores=shared_scores)
                 values, capture, phases[variant] = evaluate(events, baselines, plan, policy=policy)
                 actual = aligned_values({**values, **visible_depth})
                 outputs[variant] = actual.tolist()
@@ -219,6 +220,7 @@ def worker(code):
                     changed, _, phases[variant+'_'+scenario] = evaluate(events, baselines, plan, policy=masked)
                     checks[scenario] = differences(actual, aligned_values({**changed, **visible_depth}))
                 checks['branch_statistics'] = dict(policy.branch_statistics)
+                checks['shared_members_reused'] = sorted(policy.reused_members)
                 audits[variant] = checks
                 checks['winning_branch_contributions'] = capture['branch_rows']
             # M没有原限价；E2只替换实际存在的正限价，不把0编码当经济价格。
@@ -336,8 +338,8 @@ def estimate_full(records, available, read_seconds, workers):
     complete = all(row['mean_cpu_seconds'] is not None for row in strata if row['population'])
     if not complete:
         return None, None, strata
-    mean = read_seconds+sum(row['population']*row['mean_cpu_seconds'] for row in strata)/workers
-    conservative = read_seconds+sum(row['population']*row['maximum_cpu_seconds'] for row in strata)/workers
+    mean = read_seconds+sum(row['population']*row['mean_cpu_seconds'] for row in strata if row['population'])/workers
+    conservative = read_seconds+sum(row['population']*row['maximum_cpu_seconds'] for row in strata if row['population'])/workers
     return mean, conservative, strata
 
 
