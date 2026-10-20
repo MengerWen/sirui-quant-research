@@ -16,6 +16,15 @@ def _delayed_value(delay: float, value: str) -> str:
     return value
 
 
+def _after_task_completion(marker: Path, value: str) -> str:
+    deadline = time.monotonic() + 30
+    while not marker.is_file():
+        if time.monotonic() >= deadline:
+            raise TimeoutError("peer task was not recorded as complete")
+        time.sleep(0.01)
+    return value
+
+
 def _dates(count: int = 25) -> tuple[date, ...]:
     return tuple(date(2025, 1, 2) + timedelta(days=index) for index in range(count))
 
@@ -171,7 +180,7 @@ def test_ae_resource_metadata_is_cpu_only_after_failed_gpu_equivalence() -> None
     assert metadata.dataloader_workers == 0
 
 
-def test_existing_scheduler_admits_cpu_ae_and_reduces_in_inventory_order() -> None:
+def test_existing_scheduler_admits_cpu_ae_and_reduces_in_inventory_order(tmp_path) -> None:
     from algobench.ml.contracts import load_contract_bundle
     from algobench.ml.execution_contracts import ResourceRequest
     from algobench.ml.gpu_execution import ae_resource_metadata
@@ -184,16 +193,20 @@ def test_existing_scheduler_admits_cpu_ae_and_reduces_in_inventory_order() -> No
     scheduler = ResourceScheduler(
         contract, memory_reader=lambda: 0, poll_seconds=0.002,
     )
+    marker = tmp_path / "cpu-complete"
+    def record(event, task, details):
+        if event == "complete" and task.task_id == "cpu-second-inventory":
+            marker.write_text("complete", encoding="utf-8")
     results = scheduler.run((
         ScheduledTask(
             "ae-first-inventory", "ae_ridge", metadata.request,
-            _delayed_value, (0.15, "ae"), max_concurrency=metadata.max_concurrency,
+            _after_task_completion, (marker, "ae"), max_concurrency=metadata.max_concurrency,
         ),
         ScheduledTask(
             "cpu-second-inventory", "raw_ridge", ResourceRequest(1, 1024**2),
             _delayed_value, (0.02, "cpu"),
         ),
-    ))
+    ), event_callback=record)
     events = [(item["event"], item.get("task_id")) for item in scheduler.events]
     first_complete = next(index for index, item in enumerate(events) if item[0] == "complete")
     assert {task_id for event, task_id in events[:first_complete] if event == "dispatch"} == {
