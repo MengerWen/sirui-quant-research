@@ -6,9 +6,9 @@ PARAMETER_CONTRACTS = {
     "f40_matching_gates": {"observation": "passive_episode_first_legal_anchor_single_match_v2", "units": ["seconds", "events", "quote_tick", "path_edges"], "estimator": "episode_p99_anchor_p999_path_p50"},
     "lambda40": {"observation": "complete_candidate_max_per_episode_v2", "units": ["dimensionless"], "estimator": "positive_p05"},
     "lambda42": {"observation": "all_eligible_single_side_bbo_responses_own_opp_v2", "units": ["dimensionless"], "estimator": "combined_positive_p05"},
-    "f85_depth_scale": {"observation": "causal_order_prestate_two_sided_depth_v1", "units": ["shares"], "estimator": "positive_median_div_ln2_group_fallback"},
+    "f85_depth_scale": {"observation": "causal_order_prestate_two_sided_depth_v1", "units": ["shares"], "estimator": "positive_median_group_fallback"},
     "lambda_RV": {"observation": "contiguous_32_second_spread_normalized_return_energy_v2", "units": ["dimensionless_squared"], "estimator": "positive_p10"},
-    "z12_depth_scales": {"observation": "causal_event_prestate_bid_ask_top5_depth_v1", "units": ["shares"], "estimator": "positive_median_div_ln2_stock_group_fallback"},
+    "z12_depth_scales": {"observation": "causal_event_prestate_bid_ask_top5_depth_v1", "units": ["shares"], "estimator": "positive_median_stock_group_fallback"},
     "p03_depletion_scale": {"observation": "strongest_kernel_weighted_shock_observable_recovery_v2", "units": ["shares"], "estimator": "positive_median"},
 }
 

@@ -24,3 +24,9 @@
 复用决定：`cache_runtime` 继续负责 RECORD 路径、预算、源和目标哈希验证，增加显式包集合、读取回调和恢复；原 20 包调用保持不变。对象传输复用 `Objects.request`，引导器只允许当前账户 `.venvs/sirui/lib/python3.14/site-packages/`，不使用列表或修改共享挂载。两账户已有正确的 packaging 热副本优先复用；缺少的小型 packaging/tabulate wheel 仅从既定清华镜像读取，单包最多 1 MiB。`audit_server_environment.audit` 复用为完整导入、可编辑项目、pip 依赖与 torch CPU 检验，不执行训练或 GPU 计算。
 
 每账户环境新增热空间上限 8 GiB，含约 5.58 GB 包、pip、可编辑元数据与安装暂存，持久来源不复制、不删除；构建 guard 16 核/32 GiB，完整环境有 3.48 万个 RECORD 成员，显式使用最多 16 路有界读取，原结构依赖缓存默认仍为 4 路。全部源文件合计约 5.58 GB，连同完整热副本及读取/校验副本低于 guard；单文件读取上限 2 GiB。两账户当前无活动研究计算，其他活动计算新增量为零；热目录当次可用约 375.5/224.3 GB。系统盘只增加源码和小型凭证，环境展开不占 ext4 配额。默认 source 入口使用基础 Python 检查完成凭证，缺失时按同一有界流程重建。
+
+## 参数合同核对
+
+复用 `estimate_calibration_parameters`、选日归约器 `_depth_statistics`、`build_order_context_matrix`、`build_window_states_v2` 与 `structural_binding_v2`，不新增定参或评分实现。`2026-09-02-open5m-real-data-calibration-implementation.md` 及 `2026-10-10-szse-old-factor-recompute-preparation.md` 明确 F85/z12 使用正值加权中位数；两个归约器的实际结果与这项约定一致。F85 的饱和函数在深度等于尺度时为 `1-exp(-1)`，z12 的薄度函数为 `1/2`。`PARAMETER_CONTRACTS` 的两个 estimator 标识应分别表达中位数及原回退层级。F16 和六个距离核的 `median/ln(2)` 合同保持其原有数学含义。
+
+只修改两个错误的 estimator 身份说明，沿用原估计量与数值函数；通过既有统计、v2 绑定、选日归约和窗口状态检查核对。历史参数包字节和真实生成版本保留；新合同不为旧盘口观测或旧支持数组提供追认，未来正式计算仍须使用经新盘口重新核验的参数来源。

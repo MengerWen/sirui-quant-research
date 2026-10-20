@@ -197,6 +197,14 @@ def test_estimator_consumes_statistics_and_emits_exactly_nine_parameter_groups()
     assert result.parameter_groups["f31_bottleneck_threshold"].values["tau_hc"] == 3.0
     assert result.parameter_groups["lambda40"].values["lambda40"] == 0.1
     assert result.parameter_groups["lambda42"].values["lambda42"] == 0.1
+    from algobench.formal_parameter_contracts import PARAMETER_CONTRACTS
+    f85 = result.parameter_groups["f85_depth_scale"].values["theta_D_f85"]["global"]
+    z12 = result.parameter_groups["z12_depth_scales"].values["depth_scale"]["bid_depth.global"]
+    assert f85 == z12 == 2.0
+    assert -np.expm1(-2.0 / f85) == pytest.approx(1.0 - np.exp(-1.0))
+    assert z12 / (z12 + 2.0) == 0.5
+    assert PARAMETER_CONTRACTS["f85_depth_scale"]["estimator"] == "positive_median_group_fallback"
+    assert PARAMETER_CONTRACTS["z12_depth_scales"]["estimator"] == "positive_median_stock_group_fallback"
     for group in result.parameter_groups.values():
         assert group.method_id
         assert group.sample_quality
