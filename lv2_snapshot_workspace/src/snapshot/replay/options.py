@@ -9,6 +9,7 @@ LIMIT_EPISODES_REPLAY = "szse-limit-episodes-v2"
 MATCHING_EPISODES_REPLAY = "szse-matching-episodes-v2"
 CORRECTED_REPLAY = "szse-matching-episodes-v3"
 RULE_SUPPORTED_REPLAY = "szse-matching-episodes-v4"
+PRICE_CLOSED_REPLAY = "szse-matching-episodes-v5"
 NATIVE_REPLAY = "native-corrected-v1"
 NATIVE_SSE_REPLAY = "sse-native-resting-v1"
 POST_EVENT_CONTRACT = "post-event-hold-grid-lag-v1"
@@ -25,42 +26,49 @@ class ReplayOptions:
             self.source_scenario not in ('automatic', 'manual') or self.version != CORRECTED_REPLAY
         ):
             raise ValueError('source scenarios require an explicit corrected automatic/manual evaluation')
-        if self.version not in (ORIGINAL_REPLAY, LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY):
+        if self.version not in (ORIGINAL_REPLAY, LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY):
             raise ValueError(f"unknown SZSE replay version: {self.version}")
         if not isinstance(self.post_event_hold, bool):
             raise TypeError("post_event_hold must be bool")
-        if self.version in (CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY) and not self.post_event_hold:
+        if self.version in (CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY) and not self.post_event_hold:
             raise ValueError("corrected replay requires post-event holding")
 
     @classmethod
     def corrected(cls):
         """新研究使用实际成交价与严格输入合同。"""
-        return cls(RULE_SUPPORTED_REPLAY, True)
+        return cls(PRICE_CLOSED_REPLAY, True)
 
     def resolve(self, *, is_sse):
         if self.version == NATIVE_REPLAY:
-            return ReplayOptions(NATIVE_SSE_REPLAY if is_sse else RULE_SUPPORTED_REPLAY, True)
+            return ReplayOptions(NATIVE_SSE_REPLAY if is_sse else PRICE_CLOSED_REPLAY, True)
         if (is_sse and self.fix_a) or (not is_sse and self.version == NATIVE_SSE_REPLAY):
             raise ValueError('replay contract differs from the native source exchange')
         return self
 
     @property
     def execution_prices(self):
-        return self.version in (CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY)
+        return self.version in (CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, NATIVE_REPLAY, NATIVE_SSE_REPLAY)
 
     @property
     def fix_a(self):
-        return self.version in (LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, NATIVE_REPLAY)
+        return self.version in (LIMIT_EPISODES_REPLAY, MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, NATIVE_REPLAY)
 
     @property
     def fix_c(self):
-        return self.version in (MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, NATIVE_REPLAY)
+        return self.version in (MATCHING_EPISODES_REPLAY, CORRECTED_REPLAY, RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, NATIVE_REPLAY)
 
     @property
     def cancel_classification(self):
-        if self.version in (RULE_SUPPORTED_REPLAY, NATIVE_REPLAY):
+        if self.version in (RULE_SUPPORTED_REPLAY, PRICE_CLOSED_REPLAY, NATIVE_REPLAY):
             from .visible import RULE_SUPPORTED_CANCEL
             return RULE_SUPPORTED_CANCEL
+        return None
+
+    @property
+    def terminal_closure(self):
+        if self.version in (PRICE_CLOSED_REPLAY, NATIVE_REPLAY):
+            from .visible import LIMIT_TERMINAL_CLOSURE
+            return LIMIT_TERMINAL_CLOSURE
         return None
 
     @property
@@ -78,12 +86,15 @@ class ReplayOptions:
         if self.execution_prices:
             result.update(trade_price_source="execution-v1", input_quality_contract="complete-known-contiguous-v1")
         if self.version == NATIVE_REPLAY:
-            result['market_contracts'] = dict(XSHE=RULE_SUPPORTED_REPLAY, XSHG=NATIVE_SSE_REPLAY)
+            result['market_contracts'] = dict(XSHE=PRICE_CLOSED_REPLAY, XSHG=NATIVE_SSE_REPLAY)
             result['input_quality_contract'] = 'native-market-specific-v1'
         elif self.version == NATIVE_SSE_REPLAY:
             result['input_quality_contract'] = 'native-resting-passive-ledger-v1'
         if self.cancel_classification is not None:
             result['szse_cancel_classification_contract'] = self.cancel_classification
+        if self.terminal_closure is not None:
+            result['terminal_closure_contract'] = 'same-channel-or-limit-price-v1'
+            result['szse_terminal_price_closure_contract'] = self.terminal_closure
         return result
 
 
@@ -121,6 +132,8 @@ def validate_replay_plan(options, plan, *, events=None):
     if (plan.diagnostics.get('rule_supported_investor_cancels', 0)
             and options.cancel_classification != plan.diagnostics.get('cancel_classification')):
         raise ValueError('replay cancel classification differs from its version contract')
+    if plan.terminal_price_proofs and options.terminal_closure != plan.diagnostics.get('terminal_price_closure_contract'):
+        raise ValueError('terminal closure differs from its version contract')
     if plan.diagnostics.get('unknown_trade_references', 0):
         raise ValueError("corrected replay has unknown order references")
     if plan.diagnostics.get('limit_price_violations', 0):

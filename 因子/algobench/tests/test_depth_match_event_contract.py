@@ -134,15 +134,13 @@ def test_factor_cutoff_invariance_includes_denominator_and_unknown_counts():
     from algobench.depth_match_factors import aggregate_depth_match
     rows=book()+[event(4,'09:34:59.950',order_id=4,side='B',ord_type='L',price_tick=101,qty=300),
                  event(5,'09:34:59.960','trade',bid_id=4,ask_id=2,price_tick=101,qty=200)]
-    with pytest.raises(ValueError, match='closure of every terminal matching block'):
-        project_depth_match_events(pd.DataFrame(rows))
-    rows.append(event(6,'09:34:59.970','cancel',order_id=4,qty=100))
-    before=aggregate_depth_match(project_depth_match_events(pd.DataFrame(rows)))
-    after=aggregate_depth_match(project_depth_match_events(pd.DataFrame(rows+[
-        event(7,'09:35:00','cancel',order_id=4,qty=100),
-        event(8,'09:35:00.100',order_id=8,side='S',ord_type='L',price_tick=101,qty=100)])))
-    for left,right in zip(before,after):
-        pd.testing.assert_series_equal(pd.Series(left),pd.Series(right))
+    for prefix in (rows, rows+[event(6,'09:34:59.970','cancel',order_id=4,qty=100)]):
+        before=aggregate_depth_match(project_depth_match_events(pd.DataFrame(prefix)))
+        after=aggregate_depth_match(project_depth_match_events(pd.DataFrame(prefix+[
+            event(7,'09:35:00','cancel',order_id=4,qty=100),
+            event(8,'09:35:00.100',order_id=8,side='S',ord_type='L',price_tick=101,qty=100)])))
+        for left,right in zip(before,after):
+            pd.testing.assert_series_equal(pd.Series(left),pd.Series(right))
 
 
 def test_shared_input_only_compilation_preserves_numeric_projection():

@@ -53,16 +53,18 @@ class ReplayPlan:
     source_identity: str = ''
     source_day: str = ''
     cutoff_exclusive: object = None
+    terminal_price_proofs: dict = field(default_factory=dict)
 
     @classmethod
-    def from_events(cls, events, *, cutoff=None, source_scenario=None, cancel_classification=None):
+    def from_events(cls, events, *, cutoff=None, source_scenario=None, cancel_classification=None,
+                    terminal_closure=None):
         """复用规范事件中的三表字段，不增加取数或持久缓存。"""
         source = events.rename(columns={"ts": "data_time"}).copy(deep=False)
         source = source.assign(price=source.price_tick.to_numpy(np.float64) / 10000.)
         frames = [source.loc[source.etype.eq(kind)].copy() for kind in ("order", "trade", "cancel")]
         day = pd.Timestamp(source.data_time.iloc[0]).date().isoformat()
         return cls.from_tables(*frames, day=day, cutoff=cutoff, source_scenario=source_scenario,
-            cancel_classification=cancel_classification)
+            cancel_classification=cancel_classification, terminal_closure=terminal_closure)
 
     def with_channel_closures(self, evidence):
         """后续同频道原生消息认证块已闭合，不推测缺失的成交。"""
@@ -75,7 +77,7 @@ class ReplayPlan:
         classifications = dict(self.classifications)
         proofs = dict(self.closure_proofs)
         terminal = [oid for oid, row in classifications.items() if row.terminal_incomplete]
-        candidate_count = len(terminal) + len(proofs)
+        candidate_count = len(terminal) + len(proofs) + len(self.terminal_price_proofs)
         released = int(self.closure_diagnostics.get("terminal_released_quantity", 0))
         for oid in terminal:
             order = self.orders[oid]
@@ -89,14 +91,18 @@ class ReplayPlan:
                 published_remainder=remaining if not row.automatic else 0)
             proofs[oid] = int(witness)
             released += remaining if not row.automatic else 0
-        counts = dict(terminal_candidates=candidate_count, terminal_closed=len(proofs),
-            terminal_unclosed=candidate_count - len(proofs), terminal_released_quantity=released,
+        closed_count = len(proofs) + len(self.terminal_price_proofs)
+        counts = dict(terminal_candidates=candidate_count, terminal_closed=closed_count,
+            terminal_unclosed=candidate_count - closed_count, terminal_released_quantity=released,
             terminal_unpublished_quantity=sum(int(classifications[oid].original_quantity)
                 - int(classifications[oid].initial_quantity) for oid in terminal if oid not in proofs))
+        if self.terminal_price_proofs:
+            counts['terminal_price_closed'] = len(self.terminal_price_proofs)
         return replace(self, classifications=classifications, closure_proofs=proofs, closure_diagnostics=counts)
 
     @classmethod
-    def from_tables(cls, order, trade, cancel, *, day, cutoff=None, source_scenario=None, cancel_classification=None):
+    def from_tables(cls, order, trade, cancel, *, day, cutoff=None, source_scenario=None, cancel_classification=None,
+                    terminal_closure=None):
         from ..events import build_event_stream
         source = build_event_stream(order, trade, cancel).rename(columns={'evtype': 'etype', 'price_i': 'price_tick'})
         identity = replay_source_identity(source)
@@ -112,7 +118,8 @@ class ReplayPlan:
         if source_scenario is not None and cancel_classification is not None:
             raise ValueError('source scenario and a resolved cancel classification are separate contracts')
         visible = szse_visible_tables(order, trade, cancel, day=day,
-            anomalies=source_scenario or 'automatic', cutoff=cutoff, cancel_classification=cancel_classification)
+            anomalies=source_scenario or 'automatic', cutoff=cutoff, cancel_classification=cancel_classification,
+            terminal_closure=terminal_closure)
         if source_scenario is not None:
             unresolved = visible.classifications.loc[
                 visible.classifications.uncertain | visible.classifications.ambiguous]
@@ -140,10 +147,16 @@ class ReplayPlan:
             int(r.order_id) in market_ids and bool(r.has_visible_add)
             and market_prices.get(int(r.order_id),0)!=int(r.resting_price_tick)
             for r in visible.classifications.itertuples(index=False))
-        return cls({int(r.order_id):r for r in initial.itertuples(index=False)},
+        result = cls({int(r.order_id):r for r in initial.itertuples(index=False)},
             {int(r.order_id):r for r in visible.classifications.itertuples(index=False)},
             visible.diagnostics,market_prices, source_identity=identity,
-            source_day=day, cutoff_exclusive=boundary)
+            source_day=day, cutoff_exclusive=boundary, terminal_price_proofs=visible.terminal_price_proofs)
+        if result.terminal_price_proofs:
+            released = sum(int(result.orders[oid].qty - result.orders[oid].initial_quantity)
+                for oid in result.terminal_price_proofs)
+            result.closure_diagnostics = dict(terminal_price_closed=len(result.terminal_price_proofs),
+                terminal_released_quantity=released)
+        return result
 
 
 @dataclass(frozen=True)

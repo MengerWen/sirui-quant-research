@@ -42,6 +42,9 @@ def observed_replay_lineage(frame, *, source_scenario=None):
         result.update(source_scenario=source_scenario, source_label_status='undetermined')
     if 'szse_cancel_classification_diagnostics' in attrs:
         result['cancel_classification_diagnostics'] = dict(attrs['szse_cancel_classification_diagnostics'])
+    if expected.terminal_closure is not None:
+        result['terminal_closure_diagnostics'] = dict(contract=expected.terminal_closure,
+            terminal_price_closed=int(attrs.get('szse_closure_diagnostics', {}).get('terminal_price_closed', 0)))
     return result
 
 
@@ -77,6 +80,10 @@ def reduce_worker_replay_lineages(rows, *, feature_scope_identity, active_groups
     if classifications and all(row.get('cancel_classification') == DEFAULT_REPLAY_OPTIONS.cancel_classification for row in classifications):
         result['cancel_classification_contract'] = DEFAULT_REPLAY_OPTIONS.cancel_classification
         result['rule_supported_investor_cancels'] = sum(int(row['rule_supported_investor_cancels']) for row in classifications)
+    closures = [row.get('terminal_closure_diagnostics', {}) for row in ordered if row.get('status') != 'no_evidence']
+    if closures and all(row.get('contract') == DEFAULT_REPLAY_OPTIONS.terminal_closure for row in closures):
+        result['terminal_price_closure_contract'] = DEFAULT_REPLAY_OPTIONS.terminal_closure
+        result['terminal_price_closed'] = sum(int(row['terminal_price_closed']) for row in closures)
     return result
 
 

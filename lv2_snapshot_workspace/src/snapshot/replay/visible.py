@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 VISIBLE_CONTRACT = 'visible-orders-v2'
 RULE_SUPPORTED_CANCEL = 'szse-investor-cancel-rules-v1'
+LIMIT_TERMINAL_CLOSURE = 'szse-limit-terminal-price-v1'
 
 
 def szse_next_level_within_cage(side, opposite_prices, *, tick_units=100):
@@ -31,6 +32,7 @@ class VisibleTables:
     classifications: pd.DataFrame
     diagnostics: dict
     price_contexts: dict = field(default_factory=dict)
+    terminal_price_proofs: dict = field(default_factory=dict)
 
 
 def szse_initial_processing(order, trade, cancel, *, day, cutoff=None):
@@ -132,12 +134,15 @@ def szse_cancel_adjacency(order, trade, cancel, *, day):
 
 
 def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', anomalies='raise',
-                        capture_price_context=False, cutoff=None, cancel_classification=None):
+                        capture_price_context=False, cutoff=None, cancel_classification=None,
+                        terminal_closure=None):
     """按通道处理块和盘口约束变换，b类与异常的情景开关独立登记。"""
     if ambiguous not in ('automatic', 'manual') or anomalies not in ('raise', 'automatic', 'manual'):
         raise ValueError('explicit automatic/manual scenario or fail-closed anomalies required')
     if cancel_classification not in (None, RULE_SUPPORTED_CANCEL):
         raise ValueError('unknown cancel classification contract')
+    if terminal_closure not in (None, LIMIT_TERMINAL_CLOSURE):
+        raise ValueError('unknown terminal closure contract')
     from ..events import build_event_stream
     from ..orderbook import OrderBook
 
@@ -153,6 +158,7 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
     latest_trade = None
     pending = None
     rule_supported_cancels = 0
+    terminal_orders = []
     first_execution_prices = (dict(zip(trade.seq, np.rint(trade.price.to_numpy(np.float64)*10000).astype(np.int64)))
         if cancel_classification == RULE_SUPPORTED_CANCEL else {})
 
@@ -253,6 +259,8 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
                 visible_quantity=int(r.initial_quantity) + (remaining if has_add else 0),
                 has_visible_add=has_add, resting_price_tick=resting_price,
                 terminal_incomplete=terminal, removed_cancel_seq=int(hit.seq) if automatic and hit is not None else None)
+            if terminal:
+                terminal_orders.append(oid)
             if capture_price_context and r.initial_quantity and not has_add:
                 opposite_prices, opposite_quantities = book.depth(opposite, 10)
                 price_contexts[oid] = dict(side=e.side,
@@ -281,6 +289,26 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
         else:
             book.apply_cancel(e.order_id, e.qty)
     close_pending()
+    terminal_price_proofs = {}
+    if terminal_closure == LIMIT_TERMINAL_CLOSURE:
+        for oid in terminal_orders:
+            evidence = classifications[oid]
+            meta = rows[oid]
+            if not evidence['terminal_incomplete'] or meta.ord_type != 'L' or not meta.initial_block_contiguous:
+                continue
+            opposite = 'S' if meta.side == 'B' else 'B'
+            best = book.best_price(opposite)
+            limit = int(evidence['resting_price_tick'])
+            outside = best is None or (best > limit if meta.side == 'B' else best < limit)
+            if limit <= 0 or not outside:
+                continue
+            remaining = int(meta.qty - meta.initial_quantity)
+            evidence.update(terminal_incomplete=False, has_visible_add=True,
+                published_remainder=remaining, visible_quantity=int(meta.qty))
+            terminal_price_proofs[oid] = dict(contract=LIMIT_TERMINAL_CLOSURE,
+                reason='opposite_empty' if best is None else 'opposite_outside_limit')
+            if oid in price_contexts:
+                price_contexts[oid]['episode_complete'] = True
     records = list(classifications.values())
     evidence = pd.DataFrame([{k: v for k, v in r.items() if k != 'removed_cancel_seq'} for r in records])
     evidence['removed_cancel_seq'] = pd.array([r['removed_cancel_seq'] for r in records], dtype='Int64')
@@ -310,6 +338,9 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
     if cancel_classification is not None:
         diagnostics.update(contract='visible-orders-v3', cancel_classification=cancel_classification,
             rule_supported_investor_cancels=rule_supported_cancels)
+    if terminal_closure is not None:
+        diagnostics.update(terminal_price_closure_contract=terminal_closure,
+            terminal_price_closed=len(terminal_price_proofs))
     diagnostics['trade_quantity'] = int(trade.qty.sum())
     diagnostics['source_live_quantity'] = sum(int(state.remaining) for state in book.orders.values())
     diagnostics['cutoff_unpublished_quantity'] = int((evidence.original_quantity - evidence.initial_quantity)
@@ -330,4 +361,5 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
         raise ValueError('removed quantity has no automatic-cancel or cutoff explanation')
     for frame in (visible, c):
         frame.attrs['visible_contract'] = VISIBLE_CONTRACT
-    return VisibleTables(visible, trade.copy(), c, evidence.reset_index(), diagnostics, price_contexts)
+    return VisibleTables(visible, trade.copy(), c, evidence.reset_index(), diagnostics, price_contexts,
+        terminal_price_proofs)

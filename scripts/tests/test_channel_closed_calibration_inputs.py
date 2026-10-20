@@ -16,6 +16,8 @@ from run_open5m_kernel_calibration_szse_history import build_calibration_event_b
 
 def source_items():
     source = terminal_source()
+    source[0].loc[source[0].order_id.eq(10), 'ord_type'] = 'M'
+    source[0].loc[source[0].order_id.eq(10), 'price'] = 0.
     witness = frames([(4, 40, 'B', 100, 9.9, 'L', '09:34:59.950')])
     for frame in witness:
         frame['code'] = '000002'

@@ -189,7 +189,8 @@ def _native_snapshot_book(events, *, date):
     if native.empty:
         return OrderBook(strict=True), None
     plan = ReplayPlan.from_events(native, cutoff=pd.Timestamp(date)+pd.Timedelta(days=1),
-        cancel_classification=ReplayOptions.corrected().cancel_classification)
+        cancel_classification=ReplayOptions.corrected().cancel_classification,
+        terminal_closure=ReplayOptions.corrected().terminal_closure)
     validate_replay_plan(ReplayOptions.corrected(), plan)
     if any(r.terminal_incomplete for r in plan.classifications.values()):
         raise ValueError('native snapshot has an unresolved terminal matching block')
