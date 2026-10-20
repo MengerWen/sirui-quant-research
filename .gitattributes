@@ -6,6 +6,7 @@
 *.md text eol=lf
 *.txt text eol=lf
 *.in text eol=lf
+因子/algobench/configs/*.json text eol=lf
 *.ipynb text eol=lf
 .env.example text eol=lf
 .gitattributes text eol=lf
