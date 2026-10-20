@@ -1039,6 +1039,7 @@ def _run_multiwindow(
     compress_day_manifests=False,
     day_finalizer=None,
     day_manifest_ready=None,
+    object_publication=None,
 ):
     import algobench.formal_panel as panel_module
 
@@ -1082,6 +1083,7 @@ def _run_multiwindow(
         compress_day_manifests=compress_day_manifests,
         day_finalizer=day_finalizer,
         day_manifest_ready=day_manifest_ready,
+        object_publication=object_publication,
         formal_label_price_batch=(
             _formal_price_batch() if build_labels else None
         ),
@@ -1095,6 +1097,23 @@ def _run_multiwindow(
         ),
     )
     return result, finalizer_calls
+
+
+def test_multiwindow_resume_passes_the_configured_publication_backend(tmp_path, monkeypatch):
+    import algobench.formal_panel as panel
+
+    publisher = object()
+
+    class BackendReceived(Exception):
+        pass
+
+    def check_backend(*args, object_publication=None, **kwargs):
+        assert object_publication is publisher
+        raise BackendReceived
+
+    monkeypatch.setattr(panel, "_completed_day_matches", check_backend)
+    with pytest.raises(BackendReceived):
+        _run_multiwindow(tmp_path, monkeypatch, resume=True, object_publication=publisher)
 
 
 @pytest.mark.parametrize("compressed", [False, True])
@@ -1465,6 +1484,60 @@ def test_universe_identity_handles_nullable_boolean_status_deterministically():
     assert nullable_identity["fingerprint"] == object_identity["fingerprint"]
     assert len(str(nullable_identity["fingerprint"])) == 64
     assert nullable_identity["code_count"] == 2
+
+
+@pytest.mark.parametrize("contract", ["complete", "missing_kind", "invalid_manifest", "different_fingerprint"])
+def test_completed_day_uses_object_audit_manifest_and_preserves_resume_contracts(tmp_path, monkeypatch, contract):
+    from copy import deepcopy
+    import algobench.formal_panel as panel
+    from algobench.artifact_io import ObjectPublication
+    from algobench.formal_day_buckets import merge_day_fragments
+    from algobench.formal_derived_fragments import write_raw_bank_audit_fragments
+
+    _run(tmp_path, resume=False, dates=(DAY1,), phase="evaluation",
+         train_artifact_mode="sufficient", pair_scoring_mode="stream")
+    telemetry_path = formal_panel_telemetry_path(tmp_path, DAY1)
+    telemetry = json.loads(telemetry_path.read_text())
+    telemetry["raw_bank_audit_required"] = True
+    telemetry_path.write_text(json.dumps(telemetry))
+    fragments = tuple(fragment for code in telemetry["expected_codes"]
+        for fragment in write_raw_bank_audit_fragments(
+            tmp_path / "audit-hot", run_id="object-resume", date=DAY1, code=code,
+            tables={}, metadata={"return_labels_read": False}))
+    commit = merge_day_fragments(fragments, output_root=tmp_path,
+        scratch_root=tmp_path / "audit-hot", date=DAY1,
+        bucket_count=telemetry["derived_bucket_count"])
+    published = json.loads(commit.manifest_path.read_text())
+    if contract == "missing_kind":
+        published["metadata"]["entries"].pop("raw_consensus_orders")
+    elif contract == "invalid_manifest":
+        published["commit_schema_version"] = "invalid"
+    fingerprint = dict(telemetry)
+    if contract == "different_fingerprint":
+        fingerprint["fingerprint"] = "different"
+    publisher = ObjectPublication(str(tmp_path), "company/bucket")
+
+    def read_object(self, path):
+        assert self is publisher and Path(path) == commit.manifest_path
+        return deepcopy(published)
+
+    original = Path.read_text
+
+    def mounted_read(path, *args, **kwargs):
+        if path == commit.manifest_path:
+            raise PermissionError("mounted audit manifest is unavailable")
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(ObjectPublication, "read_json", read_object)
+    monkeypatch.setattr(Path, "read_text", mounted_read)
+    paths = (formal_panel_shard_path(tmp_path, DAY1), telemetry_path,
+             formal_l2_availability_path(tmp_path, DAY1),
+             formal_l2_availability_manifest_path(tmp_path, DAY1))
+    kwargs = dict(fingerprint=fingerprint, expected_codes=telemetry["expected_codes"],
+                  formal_columns=telemetry["formal_columns"])
+    assert not panel._completed_day_matches(*paths, **kwargs)
+    assert bool(panel._completed_day_matches(*paths, **kwargs,
+        object_publication=publisher)) == (contract == "complete")
 
 
 def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path):

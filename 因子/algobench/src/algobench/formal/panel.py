@@ -3707,7 +3707,7 @@ from ..artifact_io import sha256 as _sha256_file
 
 def _completed_day_matches(
     shard, telemetry_path, availability_path, availability_manifest_path, *, fingerprint,
-    expected_codes, formal_columns,
+    expected_codes, formal_columns, object_publication=None,
 ):
     from ..formal_day_buckets import formal_day_bucket_root
     from ..formal_order_audit_retention import release_record, OrderAuditReleasedError
@@ -3715,7 +3715,8 @@ def _completed_day_matches(
         window_token=str(fingerprint.get("factor_window_token", "win_0930_1030")))
     released = release_record(bucket) is not None
     matches = _completed_day_matches_impl(shard, telemetry_path, availability_path, availability_manifest_path,
-        fingerprint=fingerprint, expected_codes=expected_codes, formal_columns=formal_columns)
+        fingerprint=fingerprint, expected_codes=expected_codes, formal_columns=formal_columns,
+        object_publication=object_publication)
     if released and not matches:
         raise OrderAuditReleasedError("订单已释放且保留文件或续跑契约不完整；请在新目录重新计算")
     return matches
@@ -3730,6 +3731,7 @@ def _completed_day_matches_impl(
     fingerprint: Mapping[str, object],
     expected_codes: Sequence[str],
     formal_columns: Sequence[str],
+    object_publication=None,
 ) -> bool:
     from ..formal_order_audit_retention import release_record, released_day_matches, OrderAuditReleasedError
     from ..formal_day_buckets import formal_day_bucket_root
@@ -3775,7 +3777,8 @@ def _completed_day_matches_impl(
         shard.parents[2], date=str(fingerprint["date"]), codes=expected,
         required_kinds=tuple(RAW_BANK_AUDIT_SCHEMAS),
         bucket_count=int(telemetry["derived_bucket_count"]),
-        window_token=str(telemetry["factor_window_token"])):
+        window_token=str(telemetry["factor_window_token"]),
+        object_publication=object_publication):
         return False
     query_contract = {table: 1 for table in L2_TABLES}
     if released_matches:
@@ -3803,6 +3806,7 @@ def _completed_day_matches_impl(
             historical_baseline_kinds=tuple(
                 fingerprint.get("historical_baseline_kinds", ())
             ),
+            object_publication=object_publication,
         )
     matches = (
         telemetry.get("schema_version") == FORMAL_PANEL_RUNNER_SCHEMA_VERSION
@@ -3887,6 +3891,7 @@ def _durable_artifacts_committed(
     derived_bucket_count: int = DEFAULT_DERIVED_BUCKET_COUNT,
     window_token: str = "win_0930_1030",
     historical_baseline_kinds: Sequence[str] = (),
+    object_publication=None,
 ) -> bool:
     try:
         durable = persisted_artifacts(_engine_phase(phase))
@@ -3913,6 +3918,7 @@ def _durable_artifacts_committed(
             required_kinds=required_bucket_kinds,
             bucket_count=derived_bucket_count,
             window_token=window_token,
+            object_publication=object_publication,
         )
         for code in codes:
             if (
@@ -6036,6 +6042,8 @@ class _WindowExecution:
                     fingerprint=self.fingerprint,
                     expected_codes=self.expected_codes,
                     formal_columns=self.columns,
+                    **({"object_publication": self.object_publication}
+                       if self.object_publication is not None else {}),
                 ):
                     self.skipped[self.window_id].append(self.day)
                     self.shard_paths[self.window_id].append(self.shard)
