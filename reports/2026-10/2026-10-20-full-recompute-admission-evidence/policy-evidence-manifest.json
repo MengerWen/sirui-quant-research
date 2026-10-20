@@ -1,0 +1,30 @@
+{
+  "schema": "windows-command-policy-evidence-v1",
+  "files": [
+    {
+      "path": "windows-policy-findings.json",
+      "bytes": 1601,
+      "sha256": "8dd1daf355d8566af86aa829ff4300181d02b66455fbf6b447b180857241836f"
+    },
+    {
+      "path": "windows-exact-rule-check.json",
+      "bytes": 1237,
+      "sha256": "d72baaffba5c38135a7eaee0e8b9686d4ec109c7898c9b0a5c611d80cbeca40e"
+    },
+    {
+      "path": "windows-policy-source-call.json",
+      "bytes": 1457,
+      "sha256": "b7888f0985e6db6ea8f0cad29fc4835c468a9b0bc4eff3c18366b1e868d8fe6f"
+    },
+    {
+      "path": "windows-policy-source-result.json",
+      "bytes": 1796,
+      "sha256": "a454c6cfeb49df8b1b75c2641a88e544f9d53e1176ab8f324a4e7ec745738bc7"
+    },
+    {
+      "path": "refactor-policy-denials.json",
+      "bytes": 2836,
+      "sha256": "72db905666a496bb0cecc99aa46c55840502c338d60ed9df6c73a8a97307da93"
+    }
+  ]
+}

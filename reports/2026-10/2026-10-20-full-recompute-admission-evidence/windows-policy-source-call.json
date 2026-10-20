@@ -1,0 +1,17 @@
+{
+  "timestamp": "2026-10-20T05:08:13.519Z",
+  "ordinal": 3392,
+  "type": "response_item",
+  "payload": {
+    "type": "custom_tool_call",
+    "id": "ctc_0adbd01116cca8be016ad6f74dd080819182d206d4494ce82a",
+    "status": "completed",
+    "call_id": "call_3273c5ebbb394fe7a8dc78b8ba488427",
+    "name": "exec",
+    "input": "text(await tools.exec_command({cmd:\"$taskTemp = Get-Item -LiteralPath 'D:/.sr-smoke' -Force; $taskTarget = (Resolve-Path -LiteralPath $taskTemp.FullName).ProviderPath; if ($taskTarget -ne 'D:\\\\.sr-smoke' -or ($taskTemp.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Unexpected test cleanup target' }; $taskFiles = @(Get-ChildItem -LiteralPath $taskTarget -Recurse -File -Force); [pscustomobject]@{path=$taskTarget; files=$taskFiles.Count; logical_bytes=($taskFiles | Measure-Object Length -Sum).Sum; purpose='server-factor-smoke synthetic pytest fixtures'} | ConvertTo-Json | Set-Content -LiteralPath 'C:/Users/19927/Documents/Codex/2026-10-20/server-factor-smoke/windows-cleanup-prepared.json' -Encoding utf8; Remove-Item -LiteralPath $taskTarget -Recurse -Force; Test-Path -LiteralPath $taskTarget\",\"max_output_tokens\":1200}));\ntext(await tools.write_stdin({session_id:32514,chars:\"\",yield_time_ms:1000,max_output_tokens:5000}));\n",
+    "internal_chat_message_metadata_passthrough": {
+      "turn_id": "01a1578e-0000-7702-bc88-1a887cab6395",
+      "create_time": 1792472909.81941
+    }
+  }
+}

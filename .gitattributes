@@ -29,3 +29,4 @@ reports/2026-10/2026-10-19-foundation-correctness-audit-evidence/native-* -text 
 reports/2026-10/2026-10-19-native-replay-entry-migration-evidence/** -text whitespace=cr-at-eol,-blank-at-eof
 reports/2026-10/2026-10-20-remediation-acceptance-evidence/** -text whitespace=cr-at-eol
 reports/2026-10/2026-10-20-server-factor-smoke-evidence/** -text
+reports/2026-10/2026-10-20-full-recompute-admission-evidence/** -text whitespace=cr-at-eol

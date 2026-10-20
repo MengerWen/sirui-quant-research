@@ -1,0 +1,30 @@
+[
+  {
+    "line": 1709,
+    "time": "2026-10-20T02:32:09.291Z",
+    "settings": {
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "xhigh",
+      "approval_policy": "never",
+      "approvals_reviewer": "user",
+      "permission_profile": {
+        "type": "disabled"
+      }
+    },
+    "error": "Script error:\nexec_command failed: CreateProcess { message: \"Rejected(\\\"`\\\\\\\"C:\\\\\\\\\\\\\\\\Users\\\\\\\\\\\\\\\\19927\\\\\\\\\\\\\\\\.cache\\\\\\\\\\\\\\\\codex-runtimes\\\\\\\\\\\\\\\\codex-primary-runtime\\\\\\\\\\\\\\\\dependencies\\\\\\\\\\\\\\\\native\\\\\\\\\\\\\\\\powershell\\\\\\\\\\\\\\\\pwsh.exe\\\\\\\" -Command '$legacyTargets = @('\\\\\\\"'D:\\\\\\\\\\\\\\\\.a9','D:\\\\\\\\\\\\\\\\.r2')\\\\nforeach (\\\\\\\"'$legacyPath in $legacyTargets) {\\\\n  $legacyItem = Get-Item -LiteralPath $legacyPath -Force -ErrorAction Stop\\\\n  if ($legacyItem.FullName…222 chars truncated…-ErrorAction Stop)\\\\n  if ($legacyLinks.Count -ne 0) { throw '\\\\\\\"'临时目录包含链接，保留目录等待单独核对' }\\\\n}\\\\nforeach (\\\\\\\"'$legacyPath in $legacyTargets) {\\\\n  Remove-Item -LiteralPath $legacyPath -Recurse -Force -ErrorAction Stop\\\\n  if (Test-Path -LiteralPath $legacyPath) { throw '\\\\\\\"'临时目录尚未清理完成' }\\\\n}\\\\n'已清理核实归属的 .a9 与 .r2 测试临时目录'\\\\\\\"` rejected: blocked by policy\\\")\" }"
+  },
+  {
+    "line": 2620,
+    "time": "2026-10-20T03:29:25.230Z",
+    "settings": {
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "xhigh",
+      "approval_policy": "never",
+      "approvals_reviewer": "user",
+      "permission_profile": {
+        "type": "disabled"
+      }
+    },
+    "error": "Script error:\nexec_command failed: CreateProcess { message: \"Rejected(\\\"`\\\\\\\"C:\\\\\\\\\\\\\\\\Users\\\\\\\\\\\\\\\\19927\\\\\\\\\\\\\\\\.cache\\\\\\\\\\\\\\\\codex-runtimes\\\\\\\\\\\\\\\\codex-primary-runtime\\\\\\\\\\\\\\\\dependencies\\\\\\\\\\\\\\\\native\\\\\\\\\\\\\\\\powershell\\\\\\\\\\\\\\\\pwsh.exe\\\\\\\" -Command '$taskTempRoot = (Resolve-Path -LiteralPath '\\\\\\\"'D:\\\\\\\\\\\\\\\\.sr20').Path; if (\\\\\\\"'$taskTempRoot -cne '\\\\\\\"'D:\\\\\\\\\\\\\\\\.sr20') { throw 'Unexpected cleanup path' }; \\\\\\\"'$taskOwnership = Get-Content -LiteralPath '\\…452 chars truncated… | Where-Object { \\\\\\\"'$_.CommandLine -like '\\\\\\\"'*D:\\\\\\\\\\\\\\\\.sr20*' -or \\\\\\\"'$_.CommandLine -like '\\\\\\\"'*D:/.sr20*' }); if (\\\\\\\"'$taskReferences.Count -ne 0) { throw '\\\\\\\"'Active process still references temporary data' }; Remove-Item -LiteralPath \\\\\\\"'$taskTempRoot -Recurse -Force -ErrorAction Stop; if (Test-Path -LiteralPath $taskTempRoot) { throw '\\\\\\\"'Cleanup incomplete' }; 'Temporary test data removed'\\\\\\\"` rejected: blocked by policy\\\")\" }"
+  }
+]

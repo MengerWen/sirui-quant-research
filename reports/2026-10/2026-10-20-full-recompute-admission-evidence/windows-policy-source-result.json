@@ -1,0 +1,28 @@
+{
+  "timestamp": "2026-10-20T05:08:13.656Z",
+  "ordinal": 3394,
+  "type": "response_item",
+  "payload": {
+    "type": "custom_tool_call_output",
+    "id": "ctco_01a157b5-c8d8-7c80-a455-6e518ec3a1d5",
+    "call_id": "call_3273c5ebbb394fe7a8dc78b8ba488427",
+    "output": [
+      {
+        "type": "input_text",
+        "text": "Script failed\nWall time 0.0 seconds\nOutput:\n"
+      },
+      {
+        "type": "input_text",
+        "text": "Script error:\nexec_command failed: CreateProcess { message: \"Rejected(\\\"`\\\\\\\"C:\\\\\\\\\\\\\\\\Users\\\\\\\\\\\\\\\\19927\\\\\\\\\\\\\\\\.cache\\\\\\\\\\\\\\\\codex-runtimes\\\\\\\\\\\\\\\\codex-primary-runtime\\\\\\\\\\\\\\\\dependencies\\\\\\\\\\\\\\\\native\\\\\\\\\\\\\\\\powershell\\\\\\\\\\\\\\\\pwsh.exe\\\\\\\" -Command '$taskTemp = Get-Item -LiteralPath '\\\\\\\"'D:/.sr-smoke' -Force; \\\\\\\"'$taskTarget = (Resolve-Path -LiteralPath $taskTemp.FullName).ProviderPath; if ($taskTarget -ne '\\\\\\\"'D:\\\\\\\\\\\\\\\\.sr-smoke' -or (\\\\\\\"'$taskTemp.At…199 chars truncated…@{path=$taskTarget; files=$taskFiles.Count; logical_bytes=($taskFiles | Measure-Object Length -Sum).Sum; purpose='\\\\\\\"'server-factor-smoke synthetic pytest fixtures'} | ConvertTo-Json | Set-Content -LiteralPath 'C:/Users/19927/Documents/Codex/2026-10-20/server-factor-smoke/windows-cleanup-prepared.json' -Encoding utf8; Remove-Item -LiteralPath \\\\\\\"'$taskTarget -Recurse -Force; Test-Path -LiteralPath $taskTarget'` rejected: blocked by policy\\\")\" }"
+      }
+    ],
+    "internal_chat_message_metadata_passthrough": {
+      "turn_id": "01a1578e-0000-7702-bc88-1a887cab6395",
+      "create_time": 1792472893.6562326
+    }
+  },
+  "metadata": {
+    "client_authored": false,
+    "fallback_token_limit_override": 12000
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "source_call_time": "2026-10-20T05:08:13.519Z",
+  "command": "$taskTemp = Get-Item -LiteralPath 'D:/.sr-smoke' -Force; $taskTarget = (Resolve-Path -LiteralPath $taskTemp.FullName).ProviderPath; if ($taskTarget -ne 'D:\\.sr-smoke' -or ($taskTemp.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Unexpected test cleanup target' }; $taskFiles = @(Get-ChildItem -LiteralPath $taskTarget -Recurse -File -Force); [pscustomobject]@{path=$taskTarget; files=$taskFiles.Count; logical_bytes=($taskFiles | Measure-Object Length -Sum).Sum; purpose='server-factor-smoke synthetic pytest fixtures'} | ConvertTo-Json | Set-Content -LiteralPath 'C:/Users/19927/Documents/Codex/2026-10-20/server-factor-smoke/windows-cleanup-prepared.json' -Encoding utf8; Remove-Item -LiteralPath $taskTarget -Recurse -Force; Test-Path -LiteralPath $taskTarget",
+  "shell": "C:\\Users\\19927\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\native\\powershell\\pwsh.exe",
+  "rules_file": "C:\\Users\\19927\\.codex\\rules\\default.rules",
+  "rules_sha256": "7e4fa6a71d6d538360cb9fbb51ec50147ce5884b88e72a80d08d19c0b2e3086d",
+  "checker_exit": 0,
+  "checker_json": {
+    "matchedRules": []
+  },
+  "executed_target_command": false
+}

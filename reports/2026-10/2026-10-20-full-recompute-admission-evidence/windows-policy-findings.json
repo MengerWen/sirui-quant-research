@@ -1,0 +1,51 @@
+{
+  "rollout": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\19\\rollout-2026-10-19T09-16-58-01a151bb-b308-7ae3-b4f2-c697a9b4a8ec.jsonl",
+  "source_call_line": 3393,
+  "source_result_line": 3395,
+  "rollout_prefix_through_result_sha256": "2981e59b9148dd04fcc2dcec40de95880c0eaa2d0bc540578b583ac6ad036824",
+  "effective_settings_before_denial": {
+    "utc": "2026-10-20T04:24:46.378Z",
+    "model": "gpt-6.1-sol",
+    "reasoning_effort": "xhigh",
+    "approval_policy": "never",
+    "approvals_reviewer": "user",
+    "permission_profile": {
+      "type": "disabled"
+    },
+    "active_permission_profile": {
+      "id": ":danger-full-access"
+    },
+    "runtime_workspace_roots": [
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资"
+    ]
+  },
+  "active_readable_rules": [
+    {
+      "path": "C:\\Users\\19927\\.codex\\rules\\default.rules",
+      "sha256": "7e4fa6a71d6d538360cb9fbb51ec50147ce5884b88e72a80d08d19c0b2e3086d",
+      "decisions": {
+        "allow": 16
+      }
+    }
+  ],
+  "existing_config_layers": [
+    "C:\\Users\\19927\\.codex\\config.toml"
+  ],
+  "exact_rule_check": {
+    "matchedRules": []
+  },
+  "automatic_review_events_before_denial": 0,
+  "deletion_retried": false,
+  "policy_changed": false,
+  "current_target": {
+    "path": "D:\\.sr-smoke",
+    "present": true,
+    "symlink": false,
+    "files": 494,
+    "logical_bytes": 2482098,
+    "prepared_receipt_present": false,
+    "reparse_point": false
+  },
+  "review_event_candidates": [],
+  "observed_at_utc": "2026-10-20T06:50:10.772705+00:00"
+}
