@@ -190,3 +190,29 @@ def test_canonical_view_masks_original_a_types_and_uses_first_public_message_tim
         pd.testing.assert_frame_equal(views[0],view,check_exact=True)
     assert views[0].ts.iloc[1] == facts().first_time.iloc[1]
     assert views[0].ord_type.tolist() == ['L','V']
+
+
+def test_union_a_child_purpose_uses_its_two_registered_members():
+    from test_algorithm_purpose_factors import _fixture
+    from algobench.algorithm_purpose_factors import build_algorithm_purpose_factors
+    aggregation,_,scores,contexts,states,lifecycle,events,impacts = _fixture()
+    scores['f32_reprice_c'] = np.ones(4)
+    kwargs = dict(aggregation_context=aggregation,
+        mechanisms=SimpleNamespace(union=np.ones(4),family=lambda name:np.ones(4)),
+        scorer_scores=scores,order_contexts=contexts,window_states=states,
+        lifecycle=lifecycle,event_prestate=events,market_impacts=impacts)
+    original = build_algorithm_purpose_factors(**kwargs)
+    with VisibleV3Policy(facts(),variant='px').activate():
+        visible = build_algorithm_purpose_factors(**kwargs)
+    assert original['p12_taker_child_execution'] > 0.
+    assert visible['p12_taker_child_execution'] == 0.
+
+
+def test_column_summary_tracks_missing_state_separately_from_relative_error():
+    from summarize_sse_visible_v3 import column_statistics
+    result = column_statistics([0.,2.,np.nan],[1.,3.,4.],['000001','000002','000003'])
+    assert result['scale'] == 1.
+    assert result['maximum'] == 1. and result['maximum_code'] == '000001'
+    assert result['missing_changes'] == 1
+    assert result['affected_stock_days'] == 2
+    assert result['affected_share'] == 1.
