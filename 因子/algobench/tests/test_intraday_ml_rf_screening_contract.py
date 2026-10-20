@@ -499,6 +499,12 @@ def test_canary_finalizer_derives_task_counts_from_all_three_frozen_folds() -> N
 
 
 class _ScreeningDataset:
+    def metadata(self, value: str):
+        from algobench.ml.development import DevelopmentDayMetadata
+        day = self.day(value)
+        return DevelopmentDayMetadata(value, day.codes, day.raw_return,
+            day.prediction_mask, day.evaluation_mask, day.data_valid, day.alpha_feature_valid_count)
+
     def day(self, value: str) -> DevelopmentDay:
         raw = np.linspace(-1.0, 1.0, 1000)
         return DevelopmentDay(
