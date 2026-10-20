@@ -1,5 +1,5 @@
 {
-  "status": "source_policy_frozen_observations_not_yet_collected",
+  "status": "source_policy_frozen_bounded_checks_passed_complete_day_gate_blocked",
   "requested_date_count": 601,
   "collected_date_count": 0,
   "kernel_config_hash": "99b8c304b03fc0a1adb21b12b147a994ba2e3a5c7e49252ca165ebc9866cde33",
@@ -121,5 +121,39 @@
     "z12_depth_scales": "excluded/no_active_consumer"
   },
   "return_labels_read": false,
-  "evaluation_kind": "full_period_observational"
+  "evaluation_kind": "full_period_observational",
+  "formal_full_dates_accepted": 0,
+  "bounded_observations": {
+    "date": "2026-06-30",
+    "codes": [
+      "000001",
+      "300487",
+      "300750"
+    ],
+    "kernel_source_collected": true,
+    "structural_observations_collected": true,
+    "temporary_structural_kernels": true
+  },
+  "complete_day_observations": [
+    {
+      "date": "2025-04-02",
+      "expected_stock_days": 2863,
+      "statuses": {
+        "done": 2805,
+        "failed": 53,
+        "skipped_no_data": 5
+      },
+      "gate_passed": false
+    },
+    {
+      "date": "2024-12-30",
+      "expected_stock_days": 2848,
+      "statuses": {
+        "done": 2792,
+        "skipped_no_data": 11,
+        "failed": 45
+      },
+      "gate_passed": false
+    }
+  ]
 }

@@ -1,0 +1,43 @@
+{
+  "environment": {
+    "path": "D:\\.sr-recal344-env",
+    "file_count": 1010,
+    "file_bytes": 14531258,
+    "live_matching_process_commands": 0,
+    "removed": false,
+    "execution_result": "Rejected: blocked by policy",
+    "specific_policy_reason_provided": false,
+    "automatic_review_attribution_verified": false,
+    "workaround_attempted": false
+  },
+  "downloads": [
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\pip-unpack-83sy7iod",
+      "file_count": 2,
+      "file_bytes": 4886363.0,
+      "files": [
+        "llvmlite-0.48.0-cp312-cp312-win_amd64.whl",
+        "numba-0.66.0-cp312-cp312-win_amd64.whl"
+      ],
+      "removed": false
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\pip-unpack-5t2c5i_v",
+      "file_count": 1,
+      "file_bytes": 5150.0,
+      "files": [
+        "llvmlite-0.48.0-cp312-cp312-win_amd64.whl.metadata"
+      ],
+      "removed": false
+    },
+    {
+      "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\pip-unpack-g7y9pz7v",
+      "file_count": 1,
+      "file_bytes": 2822.0,
+      "files": [
+        "numba-0.66.0-cp312-cp312-win_amd64.whl.metadata"
+      ],
+      "removed": false
+    }
+  ]
+}

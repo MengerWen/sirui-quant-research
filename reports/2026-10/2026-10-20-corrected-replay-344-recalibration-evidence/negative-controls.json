@@ -1,0 +1,37 @@
+{
+  "new_sql_queries": 0,
+  "controls": [
+    {
+      "source": "reports\\2026-10\\2026-10-19-native-replay-entry-migration-evidence\\final-certificate.json",
+      "file_sha256": "f33bd7b4cc608e6c0ea73008e0ecc28dd8d2a196f9b562071888960cbcbd8d03",
+      "source_revision": "f917a399cb43b5b7da0ab881ef449488bf2c99a5",
+      "date": "2024-07-08",
+      "code": "002237",
+      "status": "rejected",
+      "error": "corrected replay requires closure of every terminal matching block",
+      "processed_events": 8865,
+      "source_identity": {
+        "rows": {
+          "order": 48655,
+          "trade": 34453,
+          "cancel": 10462
+        },
+        "canonical_sha256": "75b0bee82d750e378e159b62d025cc2a74d2b4c224fe0ffc76d81ed71bd6bafa",
+        "snapshot_rows": 4759
+      }
+    },
+    {
+      "source": "reports\\2026-10\\2026-10-20-server-factor-smoke-evidence\\wenjie-acceptance.json",
+      "file_sha256": "ccb2753193e542d0be41b533c0099b5c3c4a326b16049db37374a01d9987ef96",
+      "source_revision": "e871ecbf5e9d1513ce97935a8110677577b46c1e",
+      "date": "2026-06-30",
+      "code": "302132",
+      "source_events": 1043,
+      "source_sha256": "2b605845297fe293c2562d89da0e95b90b2ba8c9b12fad9300b2646fb24c094b",
+      "status": "rejected",
+      "error": "corrected replay has unknown order references",
+      "wall_seconds": 0.03349843993782997,
+      "cpu_seconds": 0.033497726000000005
+    }
+  ]
+}

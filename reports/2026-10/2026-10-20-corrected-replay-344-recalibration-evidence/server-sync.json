@@ -1,0 +1,40 @@
+{
+  "account": "wangly",
+  "before": "5df346b78804b46a184ac475ab0abf23716e792c",
+  "target": "df17ea241c8d43a676d3ef5d0d0f311f2e9989b3",
+  "after": "df17ea241c8d43a676d3ef5d0d0f311f2e9989b3",
+  "branch": "main",
+  "status": "",
+  "running_references": [],
+  "management_processes": [
+    {
+      "pid": 531847,
+      "comm": "systemd",
+      "command": "/usr/lib/systemd/systemd --user --deserialize=10",
+      "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/init.scope\n"
+    },
+    {
+      "pid": 531849,
+      "comm": "(sd-pam)",
+      "command": "(sd-pam)",
+      "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/init.scope\n"
+    },
+    {
+      "pid": 2870547,
+      "comm": "sshd-session",
+      "command": "sshd-session: wangly@notty",
+      "cgroup": "0::/user.slice/user-1007.slice/session-47618.scope\n"
+    }
+  ],
+  "source_route": "local-main -> GitHub-main -> server-main",
+  "created_utc": "2026-10-20T10:52:01Z",
+  "wenjie_final_read_only": {
+    "account": "wenjie",
+    "branch": "main",
+    "head": "11fb8761d55b2800c1040044069dd370c993a3cb",
+    "status": "",
+    "origin": "git@github.com:MengerWen/sirui-quant-research.git",
+    "read_only": true,
+    "business_started": false
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "schema_version": "corrected-replay-344-recalibration-evidence-v1",
+  "status": "blocked_at_task4_admission",
+  "formal_full_dates_accepted": 0,
+  "formal_parameters_published": false,
+  "raw_l2_exported": false,
+  "return_labels_read": false,
+  "implementation_commits": [
+    "805652dcbaa1f04ec4112eea9d837131ffd5ab23",
+    "d7e6024e1bb43f144809c68fe05c7ac1cb9b1374",
+    "5df346b78804b46a184ac475ab0abf23716e792c",
+    "df17ea241c8d43a676d3ef5d0d0f311f2e9989b3"
+  ],
+  "files": [
+    {
+      "path": "bounded-structural-acceptance.json",
+      "bytes": 103972,
+      "sha256": "af94d8c5c1337bcfa2c958e28ea77e3945fae6bcee3752724678dea27507752c"
+    },
+    {
+      "path": "complete-day-admission.json",
+      "bytes": 60456,
+      "sha256": "ed875d89035d6c7937796b7c208d698bd19c0c90122a71ca1d08b948612863b4"
+    },
+    {
+      "path": "final-storage-audit.json",
+      "bytes": 44260,
+      "sha256": "5ce6a441c1464c411f1a492798a3be6bcf205b3738600b89f191f50ea513b66c"
+    },
+    {
+      "path": "linux-and-initial-kernel.json",
+      "bytes": 71633,
+      "sha256": "78af9da7a478ec35f1257277c84cbf84bb80866b89856c727b6f5e818bf1bce3"
+    },
+    {
+      "path": "model-runtime.json",
+      "bytes": 681,
+      "sha256": "8c3cb2b685f112805c1dde5b510966b164d00a599f63aa232272f790359ea2d9"
+    },
+    {
+      "path": "negative-controls.json",
+      "bytes": 1452,
+      "sha256": "79cabc2526eda6a76bfa12642082bdd27a2ae7add091883e2cc4615a757b2d72"
+    },
+    {
+      "path": "recovery-archives.json",
+      "bytes": 4477,
+      "sha256": "1bca43078ac0fa0acd4cd0361a36db8fcbaba6660a78e573efcb7619936673a5"
+    },
+    {
+      "path": "reuse-decisions.json",
+      "bytes": 4459,
+      "sha256": "b498a335012926b3bd48044cde14595d64a99a3047e38caddbd34fea5ac3e9ec"
+    },
+    {
+      "path": "scientific-code.json",
+      "bytes": 42299,
+      "sha256": "bca89f04c60b13b569e3beca7b9492e52676e159974a0d4281190343039f4214"
+    },
+    {
+      "path": "server-sync.json",
+      "bytes": 1268,
+      "sha256": "221b540df2b4fc32b57733e8f4c34da32804cab93c54911a2d696784d13ed629"
+    },
+    {
+      "path": "windows-retained-temporaries.json",
+      "bytes": 1223,
+      "sha256": "a4607edb89e3bab504918fba0485717d47e627d6fac2d1f9957d0dc23fe936b5"
+    },
+    {
+      "path": "windows-tests.json",
+      "bytes": 25850,
+      "sha256": "01b8fb1d9f58cc04120aa441a91cef882045ab573e71d61c45f08627849e5bcf"
+    }
+  ]
+}

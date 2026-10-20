@@ -1,0 +1,116 @@
+{
+  "archives": [
+    {
+      "stage": "kernel-complete-days-r01",
+      "original_hot_root": "/tmp/wangly-corrected344-20261020/kernel-complete-days-r01/854eee43cd8050668581b2b8",
+      "archive_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/recovery-archives-r01/kernel-complete-days-r01.tar.gz",
+      "archive_sha256": "f57a27afe16b8b8ac6321bad6d78ad67e2cbd4cb33cad5a72dd368c7ad73d965",
+      "archive_bytes": 8262918,
+      "file_count": 8415,
+      "logical_bytes": 88471689,
+      "business_revision": "5df346b78804b46a184ac475ab0abf23716e792c",
+      "config_hash": "99b8c304b03fc0a1adb21b12b147a994ba2e3a5c7e49252ca165ebc9866cde33",
+      "scientific_code_sha256": "8ef9894040f7db127e678f724b3cd37b7b8fd29ddc95d2f3fd1a6626241250fb",
+      "verified_readback": true,
+      "raw_l2_rows_persisted": false,
+      "restore_policy": "Verify package and every member, restore into an empty directory at the recorded hot path before invoking the same identity. These partial dates have no completed-date receipt.",
+      "hot_working_copy_retained": true,
+      "review_due": "2026-10-27"
+    },
+    {
+      "stage": "kernel-complete-pressure-r01",
+      "original_hot_root": "/tmp/wangly-corrected344-20261020/kernel-complete-pressure-r01/d8883138c303efa160d515c2",
+      "archive_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/recovery-archives-r01/kernel-complete-pressure-r01.tar.gz",
+      "archive_sha256": "60e532c986a3fdc605c58923c236c1cc7569a81b30db437ce1ac530e838e1723",
+      "archive_bytes": 8269683,
+      "file_count": 8376,
+      "logical_bytes": 88116205,
+      "business_revision": "5df346b78804b46a184ac475ab0abf23716e792c",
+      "config_hash": "99b8c304b03fc0a1adb21b12b147a994ba2e3a5c7e49252ca165ebc9866cde33",
+      "scientific_code_sha256": "8ef9894040f7db127e678f724b3cd37b7b8fd29ddc95d2f3fd1a6626241250fb",
+      "verified_readback": true,
+      "raw_l2_rows_persisted": false,
+      "restore_policy": "Verify package and every member, restore into an empty directory at the recorded hot path before invoking the same identity. These partial dates have no completed-date receipt.",
+      "hot_working_copy_retained": true,
+      "review_due": "2026-10-27"
+    }
+  ],
+  "scope": {
+    "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-corr344-recovery-archive-32225715.scope",
+    "memory_max_bytes": 107374182400,
+    "memory_peak_bytes": 360353792,
+    "swap_current_bytes": 0,
+    "cpu_cores": 16.0,
+    "events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0,
+      "oom_group_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "hot_bytes_after": 181531519,
+  "quota_summary": {
+    "name": "wangly",
+    "size": 139145522131,
+    "objects": 205637,
+    "objectHistogram": {
+      "BETWEEN_1024B_AND_1_MB": 87208,
+      "BETWEEN_1024_B_AND_64_KB": 60969,
+      "BETWEEN_10_MB_AND_64_MB": 2357,
+      "BETWEEN_128_MB_AND_512_MB": 36,
+      "BETWEEN_1_MB_AND_10_MB": 17372,
+      "BETWEEN_256_KB_AND_512_KB": 2163,
+      "BETWEEN_512_KB_AND_1_MB": 9437,
+      "BETWEEN_64_KB_AND_256_KB": 14639,
+      "BETWEEN_64_MB_AND_128_MB": 98,
+      "GREATER_THAN_512_MB": 3,
+      "LESS_THAN_1024_B": 98563
+    },
+    "objectsVersionsHistogram": {
+      "BETWEEN_1000_AND_10000": 0,
+      "BETWEEN_100_AND_1000": 0,
+      "BETWEEN_10_AND_100": 0,
+      "BETWEEN_2_AND_10": 0,
+      "GREATER_THAN_10000": 0,
+      "SINGLE_VERSION": 0,
+      "UNVERSIONED": 205637
+    },
+    "details": {
+      "versioning": false,
+      "versioningSuspended": false,
+      "locking": false,
+      "replication": false,
+      "tags": null,
+      "quota": {
+        "quota": 500000000000,
+        "size": 0,
+        "rate": 0,
+        "requests": 0,
+        "quotatype": "hard"
+      }
+    },
+    "prefixUsage": {
+      ".venvs": 5701454722,
+      ".venvs/": 0,
+      "_write_test": 0,
+      "build_snapshot_100ms.py": 16623,
+      "home": 0,
+      "home/": 0,
+      "outputs": 133426260373,
+      "outputs/": 0,
+      "read_day_parquet.py": 5896,
+      "scratch": 17784517,
+      "scratch/": 0
+    },
+    "created": "2026-07-13T10:39:32.326832512Z",
+    "access": {
+      "read": true,
+      "write": true
+    }
+  },
+  "created_utc": "2026-10-20T10:58:53Z",
+  "temporary_package_copies_removed": true
+}

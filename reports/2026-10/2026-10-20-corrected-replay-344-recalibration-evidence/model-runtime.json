@@ -1,0 +1,20 @@
+{
+  "config_model": "gpt-6.1-sol",
+  "config_effort": "xhigh",
+  "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\20\\rollout-2026-10-20T17-19-04-01a1589b-6fa6-74b0-85f3-2d1c2427dd81.jsonl",
+  "turn_contexts": [
+    {
+      "timestamp": "2026-10-20T09:19:14.819Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "record_sha256": "7a737b71af2a8250963d38ba334b4abb5aa6b24d4fd2136751979d7d42e6ee2b"
+    },
+    {
+      "timestamp": "2026-10-20T10:33:30.553Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "record_sha256": "3b488ddf5f62659d9ee399bd9e65fab7247135dc9bd2f4eaaf6d561c80a3bf16"
+    }
+  ],
+  "subagents_spawned": 0
+}

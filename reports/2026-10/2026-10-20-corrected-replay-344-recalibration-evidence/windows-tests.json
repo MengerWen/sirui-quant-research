@@ -360,6 +360,34 @@
       "log_sha256": "a563e6b4db73a0388e5e0592cbe5a4945d2204fa3cf4f6d8d5b25fd26da6cce7",
       "record_sha256": "a6e78e2ef6adcac15167c06dd7d2347970545eb386d944d223a36c7f34d555fc",
       "summary": "======================= 106 passed in 108.37s (0:01:48) ======================="
+    },
+    {
+      "record": {
+        "started_at": "2026-10-20T10:38:13.674701+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "因子/algobench/tests/test_structural_calibration_worker.py",
+          "因子/algobench/tests/test_formal_calibration_active_groups.py",
+          "-q",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 180.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 70696,
+        "exit_code": 0,
+        "wall_seconds": 40.03393760000472
+      },
+      "log_path": ".artifacts\\recalibration344\\benchmark-entry-r01.log",
+      "log_sha256": "21065a3fc160555dd06c0e2dbece5ef433898b2a5935436dbc983339b991d3de",
+      "record_sha256": "325765ba980e2305b4003b572eb3ba39d433d8d20bb978b72611490b23463b8f",
+      "summary": "21 passed, 1 skipped in 38.47s"
     }
   ],
   "preserved_initial_tracked_changes": [

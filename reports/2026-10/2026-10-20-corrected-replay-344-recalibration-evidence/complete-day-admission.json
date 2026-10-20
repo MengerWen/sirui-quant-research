@@ -1,0 +1,1435 @@
+{
+  "days": [
+    {
+      "date": "2025-04-02",
+      "root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-days-r01",
+      "business_revision": "5df346b78804b46a184ac475ab0abf23716e792c",
+      "expected_stock_days": 2863,
+      "statuses": {
+        "done": 2805,
+        "failed": 53,
+        "skipped_no_data": 5
+      },
+      "rejected": [
+        {
+          "date": "2025-04-02",
+          "code": "000037",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 3272,
+          "elapsed_seconds": 1.7761338166892529,
+          "peak_rss_bytes": 572743680
+        },
+        {
+          "date": "2025-04-02",
+          "code": "000410",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 4116,
+          "elapsed_seconds": 5.066838999278843,
+          "peak_rss_bytes": 465625088
+        },
+        {
+          "date": "2025-04-02",
+          "code": "000430",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 5853,
+          "elapsed_seconds": 1.572792979888618,
+          "peak_rss_bytes": 382951424
+        },
+        {
+          "date": "2025-04-02",
+          "code": "000799",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 3409,
+          "elapsed_seconds": 1.8839019145816565,
+          "peak_rss_bytes": 383139840
+        },
+        {
+          "date": "2025-04-02",
+          "code": "000819",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2032,
+          "elapsed_seconds": 28.206171130761504,
+          "peak_rss_bytes": 527679488
+        },
+        {
+          "date": "2025-04-02",
+          "code": "001270",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2914,
+          "elapsed_seconds": 4.3288873713463545,
+          "peak_rss_bytes": 465625088
+        },
+        {
+          "date": "2025-04-02",
+          "code": "001296",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 639,
+          "elapsed_seconds": 23.667790926992893,
+          "peak_rss_bytes": 825704448
+        },
+        {
+          "date": "2025-04-02",
+          "code": "001317",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2473,
+          "elapsed_seconds": 8.20519294589758,
+          "peak_rss_bytes": 492670976
+        },
+        {
+          "date": "2025-04-02",
+          "code": "001324",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 1193,
+          "elapsed_seconds": 19.99254642147571,
+          "peak_rss_bytes": 465625088
+        },
+        {
+          "date": "2025-04-02",
+          "code": "001331",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2064,
+          "elapsed_seconds": 25.770030678249896,
+          "peak_rss_bytes": 492670976
+        },
+        {
+          "date": "2025-04-02",
+          "code": "001360",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 1133,
+          "elapsed_seconds": 22.881231068633497,
+          "peak_rss_bytes": 382951424
+        },
+        {
+          "date": "2025-04-02",
+          "code": "001395",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 1858,
+          "elapsed_seconds": 30.362353187054396,
+          "peak_rss_bytes": 514203648
+        },
+        {
+          "date": "2025-04-02",
+          "code": "002062",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 7632,
+          "elapsed_seconds": 0.7632818911224604,
+          "peak_rss_bytes": 492670976
+        },
+        {
+          "date": "2025-04-02",
+          "code": "002114",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2411,
+          "elapsed_seconds": 15.03950861375779,
+          "peak_rss_bytes": 825704448
+        },
+        {
+          "date": "2025-04-02",
+          "code": "002203",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 1565,
+          "elapsed_seconds": 23.136538941413164,
+          "peak_rss_bytes": 392146944
+        },
+        {
+          "date": "2025-04-02",
+          "code": "002351",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 3713,
+          "elapsed_seconds": 3.9582733605057,
+          "peak_rss_bytes": 403197952
+        },
+        {
+          "date": "2025-04-02",
+          "code": "002371",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 8154,
+          "elapsed_seconds": 0.5804357072338462,
+          "peak_rss_bytes": 514203648
+        },
+        {
+          "date": "2025-04-02",
+          "code": "002409",
+          "status": "failed",
+          "error": "ValueError: corrected replay has uncertain or ambiguous order types",
+          "input_rows": 5766,
+          "elapsed_seconds": 2.2512062713503838,
+          "peak_rss_bytes": 383139840
+        },
+        {
+          "date": "2025-04-02",
+          "code": "002488",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2199,
+          "elapsed_seconds": 20.34630314540118,
+          "peak_rss_bytes": 392146944
+        },
+        {
+          "date": "2025-04-02",
+          "code": "002669",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 1873,
+          "elapsed_seconds": 28.843052661046386,
+          "peak_rss_bytes": 825704448
+        },
+        {
+          "date": "2025-04-02",
+          "code": "002670",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 4244,
+          "elapsed_seconds": 3.2334195328876376,
+          "peak_rss_bytes": 392146944
+        },
+        {
+          "date": "2025-04-02",
+          "code": "002698",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 5399,
+          "elapsed_seconds": 1.042305152863264,
+          "peak_rss_bytes": 492670976
+        },
+        {
+          "date": "2025-04-02",
+          "code": "002734",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 6215,
+          "elapsed_seconds": 0.6388155501335859,
+          "peak_rss_bytes": 465625088
+        },
+        {
+          "date": "2025-04-02",
+          "code": "002806",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2226,
+          "elapsed_seconds": 19.07827331032604,
+          "peak_rss_bytes": 383139840
+        },
+        {
+          "date": "2025-04-02",
+          "code": "002845",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2371,
+          "elapsed_seconds": 18.582620394416153,
+          "peak_rss_bytes": 643616768
+        },
+        {
+          "date": "2025-04-02",
+          "code": "002857",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2821,
+          "elapsed_seconds": 7.342387406155467,
+          "peak_rss_bytes": 457375744
+        },
+        {
+          "date": "2025-04-02",
+          "code": "002890",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 1091,
+          "elapsed_seconds": 25.208316771313548,
+          "peak_rss_bytes": 527679488
+        },
+        {
+          "date": "2025-04-02",
+          "code": "002920",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 6381,
+          "elapsed_seconds": 0.6463809637352824,
+          "peak_rss_bytes": 572743680
+        },
+        {
+          "date": "2025-04-02",
+          "code": "002925",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 5231,
+          "elapsed_seconds": 1.5257697505876422,
+          "peak_rss_bytes": 825704448
+        },
+        {
+          "date": "2025-04-02",
+          "code": "002942",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 1148,
+          "elapsed_seconds": 21.53893713373691,
+          "peak_rss_bytes": 383139840
+        },
+        {
+          "date": "2025-04-02",
+          "code": "300010",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 9741,
+          "elapsed_seconds": 0.9790094345808029,
+          "peak_rss_bytes": 492670976
+        },
+        {
+          "date": "2025-04-02",
+          "code": "300052",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2757,
+          "elapsed_seconds": 8.56073721498251,
+          "peak_rss_bytes": 514203648
+        },
+        {
+          "date": "2025-04-02",
+          "code": "300095",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2989,
+          "elapsed_seconds": 2.0307036992162466,
+          "peak_rss_bytes": 382951424
+        },
+        {
+          "date": "2025-04-02",
+          "code": "300096",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2147,
+          "elapsed_seconds": 26.046975408680737,
+          "peak_rss_bytes": 403197952
+        },
+        {
+          "date": "2025-04-02",
+          "code": "300161",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2094,
+          "elapsed_seconds": 21.629280759952962,
+          "peak_rss_bytes": 465625088
+        },
+        {
+          "date": "2025-04-02",
+          "code": "300322",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2854,
+          "elapsed_seconds": 5.816200287081301,
+          "peak_rss_bytes": 403197952
+        },
+        {
+          "date": "2025-04-02",
+          "code": "300434",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 4902,
+          "elapsed_seconds": 0.6796909840777516,
+          "peak_rss_bytes": 514203648
+        },
+        {
+          "date": "2025-04-02",
+          "code": "300489",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 1777,
+          "elapsed_seconds": 28.375963289290667,
+          "peak_rss_bytes": 643616768
+        },
+        {
+          "date": "2025-04-02",
+          "code": "300562",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 7368,
+          "elapsed_seconds": 0.47371092438697815,
+          "peak_rss_bytes": 403197952
+        },
+        {
+          "date": "2025-04-02",
+          "code": "300643",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 5256,
+          "elapsed_seconds": 1.1479838779196143,
+          "peak_rss_bytes": 382951424
+        },
+        {
+          "date": "2025-04-02",
+          "code": "300700",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 3068,
+          "elapsed_seconds": 1.145620577968657,
+          "peak_rss_bytes": 514203648
+        },
+        {
+          "date": "2025-04-02",
+          "code": "300766",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 24377,
+          "elapsed_seconds": 1.2540406249463558,
+          "peak_rss_bytes": 457375744
+        },
+        {
+          "date": "2025-04-02",
+          "code": "300848",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2410,
+          "elapsed_seconds": 12.032778237946332,
+          "peak_rss_bytes": 382951424
+        },
+        {
+          "date": "2025-04-02",
+          "code": "300857",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 9438,
+          "elapsed_seconds": 1.0862197894603014,
+          "peak_rss_bytes": 465625088
+        },
+        {
+          "date": "2025-04-02",
+          "code": "301009",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 1087,
+          "elapsed_seconds": 27.383897558785975,
+          "peak_rss_bytes": 403197952
+        },
+        {
+          "date": "2025-04-02",
+          "code": "301043",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 816,
+          "elapsed_seconds": 24.09952948614955,
+          "peak_rss_bytes": 492670976
+        },
+        {
+          "date": "2025-04-02",
+          "code": "301051",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 1414,
+          "elapsed_seconds": 21.372239083983004,
+          "peak_rss_bytes": 572743680
+        },
+        {
+          "date": "2025-04-02",
+          "code": "301111",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 4165,
+          "elapsed_seconds": 3.7865374237298965,
+          "peak_rss_bytes": 572743680
+        },
+        {
+          "date": "2025-04-02",
+          "code": "301128",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 4329,
+          "elapsed_seconds": 1.2294493289664388,
+          "peak_rss_bytes": 514203648
+        },
+        {
+          "date": "2025-04-02",
+          "code": "301201",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 14939,
+          "elapsed_seconds": 0.9245639806613326,
+          "peak_rss_bytes": 527679488
+        },
+        {
+          "date": "2025-04-02",
+          "code": "301282",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2020,
+          "elapsed_seconds": 30.219500611536205,
+          "peak_rss_bytes": 457375744
+        },
+        {
+          "date": "2025-04-02",
+          "code": "301522",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 3871,
+          "elapsed_seconds": 4.636805354617536,
+          "peak_rss_bytes": 527679488
+        },
+        {
+          "date": "2025-04-02",
+          "code": "301556",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2434,
+          "elapsed_seconds": 10.186037983745337,
+          "peak_rss_bytes": 572743680
+        }
+      ],
+      "rejection_reasons": {
+        "ValueError: corrected replay requires closure of every terminal matching block": 52,
+        "ValueError: corrected replay has uncertain or ambiguous order types": 1
+      },
+      "all_expected_codes_accounted": true,
+      "complete_date_receipt_present": false,
+      "launch": {
+        "exit_code": 1,
+        "controller_wall_seconds": 208.7767699509859,
+        "stdout_tail": "",
+        "stderr_tail": "eError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2025-04-02 code=001395 consumer=open5m_kernel_calibration pid=2835551 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2025-04-02 code=300489 consumer=open5m_kernel_calibration pid=2835555 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2025-04-02 code=002203 consumer=open5m_kernel_calibration pid=2835552 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2025-04-02 code=301051 consumer=open5m_kernel_calibration pid=2835556 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2025-04-02 code=001324 consumer=open5m_kernel_calibration pid=2835550 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2025-04-02 code=002942 consumer=open5m_kernel_calibration pid=2835546 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2025-04-02 code=001360 consumer=open5m_kernel_calibration pid=2835554 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2025-04-02 code=002890 consumer=open5m_kernel_calibration pid=2835545 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2025-04-02 code=301009 consumer=open5m_kernel_calibration pid=2835553 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2025-04-02 code=301043 consumer=open5m_kernel_calibration pid=2835548 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2025-04-02 code=001296 consumer=open5m_kernel_calibration pid=2835547 exception=ValueError: corrected replay requires closure of every terminal matching block\nTraceback (most recent call last):\n  File \"/home/wangly/src/sirui-quant-research/scripts/run_open5m_kernel_calibration_szse_history.py\", line 2531, in <module>\n    raise SystemExit(main())\n                     ~~~~^^\n  File \"/home/wangly/src/sirui-quant-research/scripts/run_open5m_kernel_calibration_szse_history.py\", line 2527, in main\n    return run(build_parser().parse_args(argv))\n  File \"/home/wangly/src/sirui-quant-research/scripts/run_open5m_kernel_calibration_szse_history.py\", line 2479, in run\n    raise RuntimeError(f\"run ended without completed dates: {missing[:10]}\")\nRuntimeError: run ended without completed dates: ['2025-04-02']\nGUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/corr344-kernel-ordinary_20261020T103817Z_300e53dc052f41bda7a81c85964e6017.json\n"
+      },
+      "admission_sha256": "4964066457579ac200ee9ab4ec13d2dec79eee0a3cbcba6efd63672d479b999d",
+      "research_manifest_sha256": "7aa4be06ab51b730e2837afc5f74d53f309e24e742bc0020d739bf4175817e11",
+      "scheduler_identity": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-days-r01/scheduler_manifest.jsonl",
+        "bytes": 2865435,
+        "sha256": "9eb2bc60788e03987a7d1b48d8d7c405c2b9ff733eebae60a728e342108bbe85"
+      },
+      "query_identity": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-days-r01/performance/query_telemetry.jsonl",
+        "bytes": 3561,
+        "sha256": "2baabd50b1b2789afba89a2aaf032c501cf80b7ef7a485f472f1b471ecf484dc"
+      },
+      "queries": {
+        "query_count": 45,
+        "returned_rows": 14852615,
+        "returned_bytes": 998053460,
+        "max_completed_query_rows": 847359,
+        "max_completed_query_bytes": 56678470,
+        "discarded_rows": 0,
+        "elapsed_seconds": 49.52613090723753,
+        "parse_seconds": 1.1324815042316914,
+        "sql_lock_wait_seconds": 0.17174731008708477
+      },
+      "scheduler_run": {
+        "completed_stock_frames_released": 2858,
+        "compute_payloads_in_flight": 0,
+        "compute_payloads_in_flight_peak": 12,
+        "compute_queue_depth": 12,
+        "compute_workers": 12,
+        "day_callback_seconds": 0.0,
+        "day_commit_seconds": 0.0,
+        "extract_workers": 1,
+        "failure_jsonl_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-days-r01/scheduler_manifest.failures.jsonl",
+        "materialized_day_limit": 1,
+        "max_busy_workers_observed": 12,
+        "max_compute_tasks_in_flight_observed": 12,
+        "max_materialized_days_observed": 1,
+        "parser_threads_per_stream": 4,
+        "progress_checkpoint_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-days-r01/scheduler_progress.checkpoint.json",
+        "progress_hot_jsonl_path": "/tmp/wangly-corrected344-20261020/kernel-complete-days-r01/854eee43cd8050668581b2b8/scheduler/scheduler_progress.jsonl",
+        "progress_jsonl_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-days-r01/scheduler_progress.jsonl",
+        "raw_day_parent_retained_bytes_current": 0,
+        "raw_day_parent_retained_bytes_peak": 796904128,
+        "record_type": "run",
+        "resource_quota": {
+          "cpu_cores": 16,
+          "memory_gib": 120
+        },
+        "retained_accounting_measured_frame_count": 8589,
+        "retained_accounting_seconds": 0.015241120010614395,
+        "retained_task_payload_bytes": 0,
+        "retry_scope": "whole date/table; recompute only missing derived artifacts",
+        "scheduler_initial_queue_fill_seconds": 23.527730476111174,
+        "scheduler_phase_fields": [
+          "parent_prepare_and_submit",
+          "queue_wait",
+          "worker_execution",
+          "parent_receive"
+        ],
+        "scheduler_queue_fill_seconds": 0.21205750573426485,
+        "scheduler_queue_ramp_seconds": 23.527730476111174,
+        "streaming_compute_workers_after_extraction": 12,
+        "streaming_dispatch_after_extraction": false,
+        "streaming_priority_lookahead": 1,
+        "submitted_stock_frames": 2858,
+        "worker_internal_threads": 1
+      },
+      "scheduler_days": [],
+      "task_worker_seconds": 1417.024373731576,
+      "no_evidence_codes": [
+        "000040",
+        "002456",
+        "300117",
+        "300280",
+        "300630"
+      ],
+      "slowest_tasks": [
+        {
+          "code": "001395",
+          "status": "failed",
+          "input_rows": 1858,
+          "elapsed_seconds": 30.362353187054396,
+          "peak_rss_bytes": 514203648
+        },
+        {
+          "code": "301282",
+          "status": "failed",
+          "input_rows": 2020,
+          "elapsed_seconds": 30.219500611536205,
+          "peak_rss_bytes": 457375744
+        },
+        {
+          "code": "002669",
+          "status": "failed",
+          "input_rows": 1873,
+          "elapsed_seconds": 28.843052661046386,
+          "peak_rss_bytes": 825704448
+        },
+        {
+          "code": "300489",
+          "status": "failed",
+          "input_rows": 1777,
+          "elapsed_seconds": 28.375963289290667,
+          "peak_rss_bytes": 643616768
+        },
+        {
+          "code": "000819",
+          "status": "failed",
+          "input_rows": 2032,
+          "elapsed_seconds": 28.206171130761504,
+          "peak_rss_bytes": 527679488
+        },
+        {
+          "code": "301009",
+          "status": "failed",
+          "input_rows": 1087,
+          "elapsed_seconds": 27.383897558785975,
+          "peak_rss_bytes": 403197952
+        },
+        {
+          "code": "300096",
+          "status": "failed",
+          "input_rows": 2147,
+          "elapsed_seconds": 26.046975408680737,
+          "peak_rss_bytes": 403197952
+        },
+        {
+          "code": "001331",
+          "status": "failed",
+          "input_rows": 2064,
+          "elapsed_seconds": 25.770030678249896,
+          "peak_rss_bytes": 492670976
+        },
+        {
+          "code": "002890",
+          "status": "failed",
+          "input_rows": 1091,
+          "elapsed_seconds": 25.208316771313548,
+          "peak_rss_bytes": 527679488
+        },
+        {
+          "code": "301043",
+          "status": "failed",
+          "input_rows": 816,
+          "elapsed_seconds": 24.09952948614955,
+          "peak_rss_bytes": 492670976
+        }
+      ],
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/corr344-kernel-ordinary_20261020T103817Z_300e53dc052f41bda7a81c85964e6017.json",
+      "guard_sha256": "ecbddada5bdbc561f3346be6bfc7b22fc85ba29e2be46d68b8658b4b7ca16645",
+      "resource_usage": {
+        "average_effective_cores": 4.511570505779408,
+        "cpu_system_seconds": 11.883605,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 848.699528,
+        "cpu_user_seconds": 836.815923,
+        "io_read_bytes": 7487488,
+        "io_read_operations": 650847,
+        "io_write_bytes": 14508559,
+        "io_write_operations": 2001512,
+        "memory_current_end_bytes": 142786560,
+        "memory_peak_bytes": 4666114048,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 188.11620629951358
+      },
+      "business_command_timing": {
+        "active_wall_seconds": 184.9216856788844,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "timeout",
+          "--signal=TERM",
+          "--kill-after=15",
+          "3600",
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "scripts/run_open5m_kernel_calibration_szse_history.py",
+          "--config",
+          "/home/wangly/src/sirui-quant-research/因子/algobench/configs/formal_kernel_calibration_open5m_corrected_344_v1.yaml",
+          "--start-date",
+          "2025-04-02",
+          "--end-date",
+          "2025-04-02",
+          "--output-root",
+          "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-days-r01",
+          "--scratch-root",
+          "/home/wangly/hdd-store/scratch/sirui/corrected344-20261020/kernel-complete-days-r01",
+          "--hot-root",
+          "/tmp/wangly-corrected344-20261020/kernel-complete-days-r01",
+          "--reference-root",
+          "/home/wangly/hdd-store/outputs/sirui/algobench",
+          "--revision",
+          "5df346b78804b46a184ac475ab0abf23716e792c",
+          "--extract-workers",
+          "1",
+          "--compute-workers",
+          "12",
+          "--compute-queue-depth",
+          "12",
+          "--parser-threads",
+          "4",
+          "--materialized-day-limit",
+          "1",
+          "--candidate-retention",
+          "none"
+        ],
+        "end_epoch": 1792492885.7118456,
+        "exit_code": 1,
+        "raw_wall_seconds": 184.9215130256489,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1792492700.7903297
+      },
+      "trading_window": {
+        "active_wall_seconds": 188.11620629951358,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-20T08:57:00+08:00",
+            "missing_started": "2026-10-20T08:52:00+08:00",
+            "thaw": "2026-10-20T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1007/sirui-trading-events/guard-corr344-kernel-ordinary-f56f46f9.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000303,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "memory_events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "raw_l2_persisted": false,
+      "formal_parameter_publication": false,
+      "gate_passed": false
+    },
+    {
+      "date": "2024-12-30",
+      "root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-pressure-r01",
+      "business_revision": "5df346b78804b46a184ac475ab0abf23716e792c",
+      "expected_stock_days": 2848,
+      "statuses": {
+        "done": 2792,
+        "skipped_no_data": 11,
+        "failed": 45
+      },
+      "rejected": [
+        {
+          "date": "2024-12-30",
+          "code": "000407",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2133,
+          "elapsed_seconds": 18.45757437683642,
+          "peak_rss_bytes": 818544640
+        },
+        {
+          "date": "2024-12-30",
+          "code": "000570",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 4021,
+          "elapsed_seconds": 2.5996289532631636,
+          "peak_rss_bytes": 445550592
+        },
+        {
+          "date": "2024-12-30",
+          "code": "000596",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 4763,
+          "elapsed_seconds": 3.7323359651491046,
+          "peak_rss_bytes": 503881728
+        },
+        {
+          "date": "2024-12-30",
+          "code": "000651",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 25173,
+          "elapsed_seconds": 2.3831044202670455,
+          "peak_rss_bytes": 349102080
+        },
+        {
+          "date": "2024-12-30",
+          "code": "000655",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2566,
+          "elapsed_seconds": 12.818549213930964,
+          "peak_rss_bytes": 818544640
+        },
+        {
+          "date": "2024-12-30",
+          "code": "000719",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 3428,
+          "elapsed_seconds": 6.000874948687851,
+          "peak_rss_bytes": 592179200
+        },
+        {
+          "date": "2024-12-30",
+          "code": "000815",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 13224,
+          "elapsed_seconds": 1.5044970409944654,
+          "peak_rss_bytes": 445550592
+        },
+        {
+          "date": "2024-12-30",
+          "code": "000922",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2849,
+          "elapsed_seconds": 15.221382273361087,
+          "peak_rss_bytes": 460607488
+        },
+        {
+          "date": "2024-12-30",
+          "code": "001207",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 1917,
+          "elapsed_seconds": 11.271345014683902,
+          "peak_rss_bytes": 503881728
+        },
+        {
+          "date": "2024-12-30",
+          "code": "001268",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 1748,
+          "elapsed_seconds": 5.8045071149244905,
+          "peak_rss_bytes": 460607488
+        },
+        {
+          "date": "2024-12-30",
+          "code": "001326",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 741,
+          "elapsed_seconds": 3.8130036741495132,
+          "peak_rss_bytes": 516022272
+        },
+        {
+          "date": "2024-12-30",
+          "code": "002170",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2307,
+          "elapsed_seconds": 26.381515126675367,
+          "peak_rss_bytes": 502218752
+        },
+        {
+          "date": "2024-12-30",
+          "code": "002387",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 49321,
+          "elapsed_seconds": 2.3577838502824306,
+          "peak_rss_bytes": 494100480
+        },
+        {
+          "date": "2024-12-30",
+          "code": "002471",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 5604,
+          "elapsed_seconds": 4.820942942984402,
+          "peak_rss_bytes": 592179200
+        },
+        {
+          "date": "2024-12-30",
+          "code": "002537",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 4641,
+          "elapsed_seconds": 4.169465585611761,
+          "peak_rss_bytes": 502218752
+        },
+        {
+          "date": "2024-12-30",
+          "code": "002746",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 37171,
+          "elapsed_seconds": 1.5894508371129632,
+          "peak_rss_bytes": 586346496
+        },
+        {
+          "date": "2024-12-30",
+          "code": "002772",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 5138,
+          "elapsed_seconds": 4.599892915226519,
+          "peak_rss_bytes": 502886400
+        },
+        {
+          "date": "2024-12-30",
+          "code": "002775",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 3439,
+          "elapsed_seconds": 4.111045277677476,
+          "peak_rss_bytes": 502218752
+        },
+        {
+          "date": "2024-12-30",
+          "code": "003006",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 3289,
+          "elapsed_seconds": 7.3971561240032315,
+          "peak_rss_bytes": 516022272
+        },
+        {
+          "date": "2024-12-30",
+          "code": "003017",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2228,
+          "elapsed_seconds": 23.878055094741285,
+          "peak_rss_bytes": 539865088
+        },
+        {
+          "date": "2024-12-30",
+          "code": "300053",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 9479,
+          "elapsed_seconds": 2.182106369175017,
+          "peak_rss_bytes": 502218752
+        },
+        {
+          "date": "2024-12-30",
+          "code": "300123",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 5947,
+          "elapsed_seconds": 2.753164764493704,
+          "peak_rss_bytes": 516022272
+        },
+        {
+          "date": "2024-12-30",
+          "code": "300200",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2348,
+          "elapsed_seconds": 25.82049793470651,
+          "peak_rss_bytes": 592179200
+        },
+        {
+          "date": "2024-12-30",
+          "code": "300401",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 4513,
+          "elapsed_seconds": 4.223047458566725,
+          "peak_rss_bytes": 539865088
+        },
+        {
+          "date": "2024-12-30",
+          "code": "300446",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 5134,
+          "elapsed_seconds": 3.3715136935934424,
+          "peak_rss_bytes": 502218752
+        },
+        {
+          "date": "2024-12-30",
+          "code": "300453",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2335,
+          "elapsed_seconds": 11.979428613558412,
+          "peak_rss_bytes": 445550592
+        },
+        {
+          "date": "2024-12-30",
+          "code": "300483",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2280,
+          "elapsed_seconds": 17.03577468637377,
+          "peak_rss_bytes": 533139456
+        },
+        {
+          "date": "2024-12-30",
+          "code": "300586",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2797,
+          "elapsed_seconds": 12.643003947101533,
+          "peak_rss_bytes": 503881728
+        },
+        {
+          "date": "2024-12-30",
+          "code": "300692",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 5800,
+          "elapsed_seconds": 3.53691628575325,
+          "peak_rss_bytes": 503881728
+        },
+        {
+          "date": "2024-12-30",
+          "code": "300747",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 3552,
+          "elapsed_seconds": 3.0910281846299767,
+          "peak_rss_bytes": 502886400
+        },
+        {
+          "date": "2024-12-30",
+          "code": "300780",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2252,
+          "elapsed_seconds": 25.322435094974935,
+          "peak_rss_bytes": 502886400
+        },
+        {
+          "date": "2024-12-30",
+          "code": "300831",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 6399,
+          "elapsed_seconds": 2.9609031043946743,
+          "peak_rss_bytes": 513744896
+        },
+        {
+          "date": "2024-12-30",
+          "code": "300987",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 3083,
+          "elapsed_seconds": 8.813943836838007,
+          "peak_rss_bytes": 533139456
+        },
+        {
+          "date": "2024-12-30",
+          "code": "301005",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 3601,
+          "elapsed_seconds": 2.2567012552171946,
+          "peak_rss_bytes": 445550592
+        },
+        {
+          "date": "2024-12-30",
+          "code": "301019",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 3030,
+          "elapsed_seconds": 12.359603513032198,
+          "peak_rss_bytes": 539865088
+        },
+        {
+          "date": "2024-12-30",
+          "code": "301055",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 1163,
+          "elapsed_seconds": 0.5994286118075252,
+          "peak_rss_bytes": 516022272
+        },
+        {
+          "date": "2024-12-30",
+          "code": "301076",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 8413,
+          "elapsed_seconds": 1.3805757081136107,
+          "peak_rss_bytes": 513744896
+        },
+        {
+          "date": "2024-12-30",
+          "code": "301106",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 1652,
+          "elapsed_seconds": 1.8841005256399512,
+          "peak_rss_bytes": 516022272
+        },
+        {
+          "date": "2024-12-30",
+          "code": "301151",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2371,
+          "elapsed_seconds": 22.45574200153351,
+          "peak_rss_bytes": 513744896
+        },
+        {
+          "date": "2024-12-30",
+          "code": "301195",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 1132,
+          "elapsed_seconds": 2.2088266434147954,
+          "peak_rss_bytes": 502886400
+        },
+        {
+          "date": "2024-12-30",
+          "code": "301226",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2349,
+          "elapsed_seconds": 24.25182045251131,
+          "peak_rss_bytes": 516022272
+        },
+        {
+          "date": "2024-12-30",
+          "code": "301298",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 1830,
+          "elapsed_seconds": 8.674477990716696,
+          "peak_rss_bytes": 533139456
+        },
+        {
+          "date": "2024-12-30",
+          "code": "301378",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 2020,
+          "elapsed_seconds": 15.741980092599988,
+          "peak_rss_bytes": 445550592
+        },
+        {
+          "date": "2024-12-30",
+          "code": "301397",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 1049,
+          "elapsed_seconds": 0.780612432397902,
+          "peak_rss_bytes": 533139456
+        },
+        {
+          "date": "2024-12-30",
+          "code": "301419",
+          "status": "failed",
+          "error": "ValueError: corrected replay requires closure of every terminal matching block",
+          "input_rows": 1760,
+          "elapsed_seconds": 6.258258566260338,
+          "peak_rss_bytes": 513744896
+        }
+      ],
+      "rejection_reasons": {
+        "ValueError: corrected replay requires closure of every terminal matching block": 45
+      },
+      "all_expected_codes_accounted": true,
+      "complete_date_receipt_present": false,
+      "launch": {
+        "exit_code": 1,
+        "controller_wall_seconds": 403.2344342973083,
+        "stdout_tail": "",
+        "stderr_tail": "eError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2024-12-30 code=000407 consumer=open5m_kernel_calibration pid=2849976 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2024-12-30 code=301378 consumer=open5m_kernel_calibration pid=2849977 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2024-12-30 code=001207 consumer=open5m_kernel_calibration pid=2849979 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2024-12-30 code=301298 consumer=open5m_kernel_calibration pid=2849986 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2024-12-30 code=301419 consumer=open5m_kernel_calibration pid=2849978 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2024-12-30 code=001268 consumer=open5m_kernel_calibration pid=2849983 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2024-12-30 code=301106 consumer=open5m_kernel_calibration pid=2849980 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2024-12-30 code=301055 consumer=open5m_kernel_calibration pid=2849980 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2024-12-30 code=301195 consumer=open5m_kernel_calibration pid=2849987 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2024-12-30 code=301397 consumer=open5m_kernel_calibration pid=2849986 exception=ValueError: corrected replay requires closure of every terminal matching block\n[scheduler][consumer_failed] date=2024-12-30 code=001326 consumer=open5m_kernel_calibration pid=2849980 exception=ValueError: corrected replay requires closure of every terminal matching block\nTraceback (most recent call last):\n  File \"/home/wangly/src/sirui-quant-research/scripts/run_open5m_kernel_calibration_szse_history.py\", line 2531, in <module>\n    raise SystemExit(main())\n                     ~~~~^^\n  File \"/home/wangly/src/sirui-quant-research/scripts/run_open5m_kernel_calibration_szse_history.py\", line 2527, in main\n    return run(build_parser().parse_args(argv))\n  File \"/home/wangly/src/sirui-quant-research/scripts/run_open5m_kernel_calibration_szse_history.py\", line 2479, in run\n    raise RuntimeError(f\"run ended without completed dates: {missing[:10]}\")\nRuntimeError: run ended without completed dates: ['2024-12-30']\nGUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/corr344-kernel-pressure_20261020T104331Z_158e75e4c0de488b9a03fee49b643df9.json\n"
+      },
+      "admission_sha256": "fa9423ec18987b546d6570b524dde99f7059f2689b37fad9ffa3766bd35a9b74",
+      "research_manifest_sha256": "4ffa7da9e943a4faf57df0cbbd81954cde7431522d832d42d0cfa7b2c8851257",
+      "scheduler_identity": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-pressure-r01/scheduler_manifest.jsonl",
+        "bytes": 2883493,
+        "sha256": "76c677b1c46fcd7d7dd313704a1678a820c28d6225d2112eb4d498af60441247"
+      },
+      "query_identity": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-pressure-r01/performance/query_telemetry.jsonl",
+        "bytes": 3574,
+        "sha256": "cbb5acc9acab0bd02eaeaca3de16971dacd87936a0bd322f044978c51be1d269"
+      },
+      "queries": {
+        "query_count": 65,
+        "returned_rows": 20105685,
+        "returned_bytes": 1628178724,
+        "max_completed_query_rows": 936741,
+        "max_completed_query_bytes": 63326095,
+        "discarded_rows": 3932580,
+        "elapsed_seconds": 82.91592669021338,
+        "parse_seconds": 5.778724818490446,
+        "sql_lock_wait_seconds": 0.28388185519725084
+      },
+      "scheduler_run": {
+        "completed_stock_frames_released": 2837,
+        "compute_payloads_in_flight": 0,
+        "compute_payloads_in_flight_peak": 12,
+        "compute_queue_depth": 12,
+        "compute_workers": 12,
+        "day_callback_seconds": 0.0,
+        "day_commit_seconds": 0.0,
+        "extract_workers": 1,
+        "failure_jsonl_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-pressure-r01/scheduler_manifest.failures.jsonl",
+        "materialized_day_limit": 1,
+        "max_busy_workers_observed": 12,
+        "max_compute_tasks_in_flight_observed": 12,
+        "max_materialized_days_observed": 1,
+        "parser_threads_per_stream": 4,
+        "progress_checkpoint_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-pressure-r01/scheduler_progress.checkpoint.json",
+        "progress_hot_jsonl_path": "/tmp/wangly-corrected344-20261020/kernel-complete-pressure-r01/d8883138c303efa160d515c2/scheduler/scheduler_progress.jsonl",
+        "progress_jsonl_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-pressure-r01/scheduler_progress.jsonl",
+        "raw_day_parent_retained_bytes_current": 0,
+        "raw_day_parent_retained_bytes_peak": 951304464,
+        "record_type": "run",
+        "resource_quota": {
+          "cpu_cores": 16,
+          "memory_gib": 120
+        },
+        "retained_accounting_measured_frame_count": 8544,
+        "retained_accounting_seconds": 0.025615676306188107,
+        "retained_task_payload_bytes": 0,
+        "retry_scope": "whole date/table; recompute only missing derived artifacts",
+        "scheduler_initial_queue_fill_seconds": 25.95505994744599,
+        "scheduler_phase_fields": [
+          "parent_prepare_and_submit",
+          "queue_wait",
+          "worker_execution",
+          "parent_receive"
+        ],
+        "scheduler_queue_fill_seconds": 0.6437754034996033,
+        "scheduler_queue_ramp_seconds": 25.95505994744599,
+        "streaming_compute_workers_after_extraction": 12,
+        "streaming_dispatch_after_extraction": false,
+        "streaming_priority_lookahead": 1,
+        "submitted_stock_frames": 2837,
+        "worker_internal_threads": 1
+      },
+      "scheduler_days": [],
+      "task_worker_seconds": 1661.0630660923198,
+      "no_evidence_codes": [
+        "000016",
+        "000421",
+        "000777",
+        "002217",
+        "002252",
+        "002309",
+        "002379",
+        "002494",
+        "002656",
+        "300807",
+        "302132"
+      ],
+      "slowest_tasks": [
+        {
+          "code": "001391",
+          "status": "done",
+          "input_rows": 1252879,
+          "elapsed_seconds": 315.97327939700335,
+          "peak_rss_bytes": 4382150656
+        },
+        {
+          "code": "002170",
+          "status": "failed",
+          "input_rows": 2307,
+          "elapsed_seconds": 26.381515126675367,
+          "peak_rss_bytes": 502218752
+        },
+        {
+          "code": "300200",
+          "status": "failed",
+          "input_rows": 2348,
+          "elapsed_seconds": 25.82049793470651,
+          "peak_rss_bytes": 592179200
+        },
+        {
+          "code": "300780",
+          "status": "failed",
+          "input_rows": 2252,
+          "elapsed_seconds": 25.322435094974935,
+          "peak_rss_bytes": 502886400
+        },
+        {
+          "code": "301226",
+          "status": "failed",
+          "input_rows": 2349,
+          "elapsed_seconds": 24.25182045251131,
+          "peak_rss_bytes": 516022272
+        },
+        {
+          "code": "003017",
+          "status": "failed",
+          "input_rows": 2228,
+          "elapsed_seconds": 23.878055094741285,
+          "peak_rss_bytes": 539865088
+        },
+        {
+          "code": "301151",
+          "status": "failed",
+          "input_rows": 2371,
+          "elapsed_seconds": 22.45574200153351,
+          "peak_rss_bytes": 513744896
+        },
+        {
+          "code": "000407",
+          "status": "failed",
+          "input_rows": 2133,
+          "elapsed_seconds": 18.45757437683642,
+          "peak_rss_bytes": 818544640
+        },
+        {
+          "code": "300483",
+          "status": "failed",
+          "input_rows": 2280,
+          "elapsed_seconds": 17.03577468637377,
+          "peak_rss_bytes": 533139456
+        },
+        {
+          "code": "301378",
+          "status": "failed",
+          "input_rows": 2020,
+          "elapsed_seconds": 15.741980092599988,
+          "peak_rss_bytes": 445550592
+        }
+      ],
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/corr344-kernel-pressure_20261020T104331Z_158e75e4c0de488b9a03fee49b643df9.json",
+      "guard_sha256": "f069728f6ec5b845867a4bce1ede653b1b097b02253099e751bad232b68a0b9c",
+      "resource_usage": {
+        "average_effective_cores": 3.4194637644321637,
+        "cpu_system_seconds": 63.407712,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1330.023237,
+        "cpu_user_seconds": 1266.615526,
+        "io_read_bytes": 8450048,
+        "io_read_operations": 967070,
+        "io_write_bytes": 14425875,
+        "io_write_operations": 2425965,
+        "memory_current_end_bytes": 140382208,
+        "memory_peak_bytes": 8719437824,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 388.9566694153473
+      },
+      "business_command_timing": {
+        "active_wall_seconds": 381.9830142967403,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "timeout",
+          "--signal=TERM",
+          "--kill-after=15",
+          "3600",
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "scripts/run_open5m_kernel_calibration_szse_history.py",
+          "--config",
+          "/home/wangly/src/sirui-quant-research/因子/algobench/configs/formal_kernel_calibration_open5m_corrected_344_v1.yaml",
+          "--start-date",
+          "2024-12-30",
+          "--end-date",
+          "2024-12-30",
+          "--output-root",
+          "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-pressure-r01",
+          "--scratch-root",
+          "/home/wangly/hdd-store/scratch/sirui/corrected344-20261020/kernel-complete-pressure-r01",
+          "--hot-root",
+          "/tmp/wangly-corrected344-20261020/kernel-complete-pressure-r01",
+          "--reference-root",
+          "/home/wangly/hdd-store/outputs/sirui/algobench",
+          "--revision",
+          "5df346b78804b46a184ac475ab0abf23716e792c",
+          "--extract-workers",
+          "1",
+          "--compute-workers",
+          "12",
+          "--compute-queue-depth",
+          "12",
+          "--parser-threads",
+          "4",
+          "--materialized-day-limit",
+          "1",
+          "--candidate-retention",
+          "none"
+        ],
+        "end_epoch": 1792493398.2679849,
+        "exit_code": 1,
+        "raw_wall_seconds": 381.982836952433,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1792493016.2851455
+      },
+      "trading_window": {
+        "active_wall_seconds": 388.9566694153473,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-20T08:57:00+08:00",
+            "missing_started": "2026-10-20T08:52:00+08:00",
+            "thaw": "2026-10-20T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1007/sirui-trading-events/guard-corr344-kernel-pressure-45560f70.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000292,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "memory_events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "raw_l2_persisted": false,
+      "formal_parameter_publication": false,
+      "gate_passed": false
+    }
+  ]
+}
