@@ -795,7 +795,7 @@ def read_stage_a_fragment(
     elif row_group is not None:
         table = _open_parquet_file(fragment).read_row_group(int(row_group))
     else:
-        table = pq.read_table(fragment)
+        table = _open_parquet_file(fragment).read()
     expected_columns = ("order_id", *codebook.member_order, *payload.get("primitive_columns", ()))
     if tuple(table.column_names) != expected_columns or table.num_rows != int(payload["row_count"]):
         raise ValueError("Stage A fragment schema or row count mismatch")
