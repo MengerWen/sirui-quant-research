@@ -99,6 +99,11 @@ def evaluate(events, baselines, plan, *, policy=None):
     import algobench.formal_engine as module
     capture = {}
     original = module.build_formal_proxy_bank
+    original_context = module.build_order_context_matrix
+
+    def contexts(lifecycle, *args, **kwargs):
+        capture['lifecycle'] = lifecycle
+        return original_context(lifecycle, *args, **kwargs)
 
     def reduce(**kwargs):
         ids = kwargs['aggregation_context'].order_id
@@ -108,16 +113,34 @@ def evaluate(events, baselines, plan, *, policy=None):
         mechanisms = kwargs['mechanisms']
         capture['union'] = mechanisms.union.copy()
         capture['families'] = mechanisms.family_values.copy()
+        from algobench.formal_scoring_workspace import current_scoring_workspace
+        workspace = current_scoring_workspace()
+        branch_rows = []
+        for fragment in workspace.cached_values('response_template_order_evidence'):
+            table = fragment.table if hasattr(fragment, 'table') else fragment
+            frame = table.select(['factor_id','response_order_id','event_branch','action_profile','side_code','score']).to_pandas()
+            frame['pure'] = frame.response_order_id.isin(policy.pure_ids) if policy is not None else False
+            for keys, group in frame.groupby(['factor_id','event_branch','action_profile','side_code'],sort=False):
+                branch_rows.append(dict(member=keys[0],branch=keys[1],profile=keys[2],side=int(keys[3]),
+                    total_score=float(group.score.sum()),pure_score=float(group.loc[group.pure,'score'].sum()),
+                    orders=len(group),pure_orders=int(group.pure.sum())))
+        capture['branch_rows'] = branch_rows
         return original(**kwargs)
 
     started, cpu = time.perf_counter(), time.process_time()
     with ExitStack() as stack:
         stack.enter_context(patch.object(module, 'build_formal_proxy_bank', reduce))
+        stack.enter_context(patch.object(module, 'build_order_context_matrix', contexts))
         if policy is not None:
             stack.enter_context(policy.activate())
         result = ENGINE.run_stock_day(events, date=DAY, code=str(events.code.iloc[0]),
                                       historical_baselines=baselines, replay_plan=plan)
     values = result.row.iloc[0].to_dict()
+    from algobench.cancel_phase_panel import compute_phase_from_lifecycle
+    canonical = policy.canonical(events) if policy is not None else events
+    for side in ('buy','sell'):
+        phase_values, _, _ = compute_phase_from_lifecycle(capture['lifecycle'],canonical,direction=side)
+        values.update({name+'__side_'+side:value for name,value in phase_values.items()})
     phases = dict(result.phase_seconds)
     scorers = dict(result.scorer_phase_seconds)
     if result.pair_candidates is not None:
@@ -190,6 +213,7 @@ def worker(code):
                     checks[scenario] = differences(actual, aligned_values({**changed, **visible_depth}))
                 checks['branch_statistics'] = dict(policy.branch_statistics)
                 audits[variant] = checks
+                checks['winning_branch_contributions'] = capture['branch_rows']
             # M没有原限价；E2只替换实际存在的正限价，不把0编码当经济价格。
             kinds = raw[0].ord_type.map(lambda value: value.decode('ascii') if isinstance(value,bytes) else str(value))
             limits = raw[0].loc[kinds.eq('L') & raw[0].price.gt(0)]

@@ -256,12 +256,8 @@ class VisibleV3Policy:
                 result[valid] = np.asarray(source)[positions[valid]]
             return result
 
-        new_seq = take(context.order_prestate, 'seq', positions)
-        use_cancel = np.asarray(arguments['cancel_sequences']) > new_seq
-        bids = np.where(use_cancel, take(context.cancel_prestate, 'best_bid_tick_pre', cancel_positions),
-                        take(context.order_prestate, 'best_bid_tick_pre', positions))
-        asks = np.where(use_cancel, take(context.cancel_prestate, 'best_ask_tick_pre', cancel_positions),
-                        take(context.order_prestate, 'best_ask_tick_pre', positions))
+        bids = take(context.order_prestate, 'best_bid_tick_pre', positions)
+        asks = take(context.order_prestate, 'best_ask_tick_pre', positions)
         bbo = np.where(side == 'B', asks, bids)
         old_price = self.prices(arguments['cancel_ids'])
         sign = np.where(side == 'B', 1., -1.)
@@ -273,7 +269,8 @@ class VisibleV3Policy:
                 raise ValueError('v3 classic response requires its frozen marketability scale')
             active = np.clip(1.-np.exp(-np.maximum(sign*(bbo-old_price), 0.)/(100.*theta)), 0., 1.)
             valid = pure & np.isfinite(active)
-            aggressive[valid] = active[valid] if self.variant == 'act' else np.maximum(aggressive[valid], active[valid])
+            if self.variant == 'act':
+                aggressive[valid] = active[valid]
             retreat[pure] = 0.
             known_queue = pure & np.isfinite(old_ahead) & (old_ahead > 0.)
             queue[pure] = 0.
@@ -282,6 +279,25 @@ class VisibleV3Policy:
                 pure_candidates=int(pure.sum()), pure_positive=int(np.count_nonzero(aggressive[pure] > 0.)),
                 pure_score_sum=float(np.sum(aggressive[pure])), total_score_sum=float(np.sum(aggressive)))
         return profiles
+
+    def bbo_profiles(self, arrays, positions, params, aggressive, retreat, prestate):
+        old_ids = np.asarray(arrays.array('cancel_order_id'))[positions]
+        new_ids = np.asarray(arrays.array('replacement_order_id'))[positions]
+        pure = np.isin(new_ids, tuple(self.pure_ids))
+        order = prestate.loc[prestate.event_leg.eq('order')].drop_duplicates('action_order_id').set_index('action_order_id')
+        aligned = order.reindex(new_ids)
+        buy = self.facts.reindex(new_ids).side.eq('B').to_numpy()
+        bbo = np.where(buy, pd.to_numeric(aligned.best_ask_tick_pre, errors='coerce'),
+                       pd.to_numeric(aligned.best_bid_tick_pre, errors='coerce'))
+        active = np.clip(1.-np.exp(-np.maximum(np.where(buy,1.,-1.)*(bbo-self.prices(old_ids)),0.)
+                                  /(100.*params.theta_marketability_ticks)),0.,1.)
+        if self.variant == 'act':
+            aggressive[pure] = active[pure]
+        event_qty = np.asarray(arrays.array('cancel_event_qty'),float)[positions]
+        remaining = np.asarray(arrays.array('cancel_remaining_before'),float)[positions]
+        shrink = np.divide(event_qty, remaining, out=np.zeros(len(positions)), where=remaining > 0.)
+        retreat[pure] = np.clip(shrink[pure],0.,1.)
+        return aggressive, retreat
 
     def order_contexts(self, ids, prestates, values, coverage, columns, tick, marketability_scale):
         facts = self.facts.reindex(ids)

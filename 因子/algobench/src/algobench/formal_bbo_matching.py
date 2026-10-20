@@ -916,6 +916,10 @@ class BboResponseInputs:
             cancel_remaining_before=np.asarray(a("cancel_remaining_before"))[positions],
             replacement_submit_qty=np.asarray(a("replacement_submit_qty"))[positions],
             c_price=params.c_price, c_quantity_reduction=params.c_quantity_reduction)
+        from .visible_candidate_policy import active_policy
+        visibility = active_policy()
+        if visibility is not None and hasattr(visibility, 'bbo_profiles'):
+            aggressive, retreat = visibility.bbo_profiles(arrays, positions, params, aggressive, retreat, self._action_prestate)
         starts = np.searchsorted(self.ts, action_ts - 3_110_000_000, side="left")
         stops = np.searchsorted(self.ts, action_ts, side="right")
         # A response can only explain an event during the old order's lifetime.

@@ -76,14 +76,14 @@ def test_response_variants_use_action_bbo_and_immediate_zero_queue():
         'qty_ahead_pre': np.array([500.]), 'best_bid_tick_pre': np.array([99800.]),
         'best_ask_tick_pre': np.array([100300.])})
     arguments = dict(replacement_ids=np.array([2]), cancel_ids=np.array([1]), cancel_sequences=np.array([8]))
-    expected_active = 1.-np.exp(-4./2.)
+    expected_active = 1.-np.exp(-1./2.)
     for variant in ('px','act'):
         policy = VisibleV3Policy(facts(), variant=variant)
         policy.classic_scales[(2.,1.,2.)] = 2.
-        profiles = {signature: (np.array([.99]), np.array([.8]), np.array([0.]))}
+        profiles = {signature: (np.array([.1]), np.array([.8]), np.array([0.]))}
         result = policy.classic_profiles(profiles, SimpleNamespace(order_prestate=order,cancel_prestate=cancel), arguments)
         aggressive, retreat, queue = result[signature]
-        assert aggressive[0] == (expected_active if variant == 'act' else .99)
+        assert aggressive[0] == (expected_active if variant == 'act' else .1)
         assert retreat[0] == 0.
         assert queue[0] == 1.-np.exp(-.5)
 
