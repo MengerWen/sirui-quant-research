@@ -8,6 +8,7 @@ import io
 import json
 import os
 from pathlib import Path, PurePosixPath
+import re
 import subprocess
 import sys
 import time
@@ -137,13 +138,20 @@ def build(root):
         started = time.monotonic()
         environment = root / "venv"
         if not (environment / "bin/python").exists():
-            venv.EnvBuilder(with_pip=True).create(environment)
+            venv.EnvBuilder(with_pip=False, symlinks=True).create(environment)
         python = str(environment / "bin/python")
         packages = [line.split("==")[0] for line in LOCK.read_text().splitlines() if line and not line.startswith("#")]
         destination = environment / "lib/python3.14/site-packages"
+        read = source_reader(root)
+        pip_version = re.search(r'__version__\s*=\s*["\']([^"\']+)', read("pip/__init__.py").decode()).group(1)
+        pip_lock = root / "bootstrap-pip.lock"
+        pip_lock.write_text(f"pip=={pip_version}\n")
+        cache_runtime(Path.home() / "hdd-store/.venvs/sirui/lib/python3.14/site-packages",
+                      destination, pip_lock, packages=("pip",), budget_bytes=32 * 1024**2,
+                      read_bytes=read, resume=True)
         cached = cache_runtime(Path.home() / "hdd-store/.venvs/sirui/lib/python3.14/site-packages",
                                destination, LOCK, packages=packages, budget_bytes=BUDGET,
-                               read_bytes=source_reader(root), resume=True, prefix_assets=True)
+                               read_bytes=read, resume=True, prefix_assets=True)
         (root / "runtime_cache.json").write_text(json.dumps(cached, indent=2))
         (environment / "pip.conf").write_text(f"[global]\nindex-url = {INDEX}\n")
         for project in ("lv2_snapshot_workspace", "因子/lowlat", "因子/clusterlob", "因子/factor_lab", "因子/algobench"):
