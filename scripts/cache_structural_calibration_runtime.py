@@ -20,7 +20,7 @@ PACKAGES = (
 
 
 def cache_runtime(source: Path, destination: Path, lock: Path, *, budget_bytes=2 * 1024**3,
-                  packages=None, read_bytes=None, resume=False, prefix_assets=False):
+                  packages=None, read_bytes=None, resume=False, prefix_assets=False, workers=4):
     source, destination = source.resolve(), destination.resolve()
     if destination == source or source in destination.parents or "hdd-store" in destination.parts:
         raise ValueError("runtime cache requires a separate local task directory")
@@ -29,6 +29,8 @@ def cache_runtime(source: Path, destination: Path, lock: Path, *, budget_bytes=2
     packages = PACKAGES if packages is None else tuple(packages)
     if not packages or len(packages) != len(set(packages)):
         raise ValueError("runtime cache requires distinct package names")
+    if type(workers) is not int or not 1 <= workers <= 16:
+        raise ValueError("runtime cache workers must be between one and sixteen")
 
     def read(relative):
         path = source / relative
@@ -103,7 +105,7 @@ def cache_runtime(source: Path, destination: Path, lock: Path, *, budget_bytes=2
             raise ValueError(f"cached package file hash differs: {name}")
         temporary.replace(target)
 
-    with ThreadPoolExecutor(max_workers=4) as executor:
+    with ThreadPoolExecutor(max_workers=workers) as executor:
         for _ in executor.map(copy_file, files.items()):
             pass
     result = {"source": str(source), "destination": str(destination), "packages": records,

@@ -152,7 +152,7 @@ def build(root):
                           read_bytes=read, resume=True)
         cached = cache_runtime(Path.home() / "hdd-store/.venvs/sirui/lib/python3.14/site-packages",
                                destination, LOCK, packages=packages, budget_bytes=BUDGET,
-                               read_bytes=read, resume=True, prefix_assets=True)
+                               read_bytes=read, resume=True, prefix_assets=True, workers=16)
         (root / "runtime_cache.json").write_text(json.dumps(cached, indent=2))
         (environment / "pip.conf").write_text(f"[global]\nindex-url = {INDEX}\n")
         for project in ("lv2_snapshot_workspace", "因子/lowlat", "因子/clusterlob", "因子/factor_lab", "因子/algobench"):
