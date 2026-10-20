@@ -31,10 +31,11 @@ from algobench.formal_panel import _cached_engine
 from algobench.historical_baselines import load_hist_baseline_bundle
 from algobench.sse_visible_v3 import VisibleV3Policy, public_order_facts, registration_rows
 from algobench.sse_visible_v3_parameters import frozen_definition_validation
-from algobench.szse_replay import ReplayPlan
+from algobench.szse_replay import ReplayPlan, ChannelClosureEvidence
 
 TABLES, INDICES = {}, {}
 ENGINE = CONFIG = WINDOW = INVENTORY = None
+CLOSURES = None
 COLUMNS = ()
 
 
@@ -168,7 +169,8 @@ def compare_union(reference, visible):
     valid = index >= 0
     old, new = reference['union'][index[valid]], visible['union'][valid]
     family_changes = np.argmax(reference['families'][index[valid]], axis=1) != np.argmax(visible['families'][valid], axis=1)
-    members = tuple(reference['scores'])
+    from algobench.formal_consensus import FORMAL_SCORER_MEMBER_ORDER, FORMAL_FAMILY_GROUPS
+    members = FORMAL_SCORER_MEMBER_ORDER
     from algobench.sse_visible_v3 import EXCLUDED_MEMBERS
     reference_matrix = np.column_stack([reference['scores'][member][index[valid]] for member in members])
     reference_matrix = np.nan_to_num(reference_matrix, nan=0.)
@@ -177,7 +179,19 @@ def compare_union(reference, visible):
         if member in EXCLUDED_MEMBERS:
             without[:, position] = 0.
     positive = reference_matrix.max(axis=1) > 0.
-    return dict(orders=int(valid.sum()), order_correlation=correlation(old, new),
+    family_members = {}
+    for family, groups in FORMAL_FAMILY_GROUPS.items():
+        names = tuple(name for group in groups for name in group.members)
+        before = np.column_stack([reference['scores'][name][index[valid]] for name in names])
+        after = np.column_stack([visible['scores'][name][valid] if name not in EXCLUDED_MEMBERS
+                                 else np.zeros(int(valid.sum())) for name in names])
+        before, after = np.nan_to_num(before,nan=0.), np.nan_to_num(after,nan=0.)
+        active = (before.max(axis=1)>0.) | (after.max(axis=1)>0.)
+        old_winner = np.where(before.max(axis=1)>0.,before.argmax(axis=1),-1)
+        new_winner = np.where(after.max(axis=1)>0.,after.argmax(axis=1),-1)
+        family_members[family] = dict(eligible=int(active.sum()),changed=int(np.count_nonzero(active & (old_winner!=new_winner))))
+    return dict(orders=int(valid.sum()), order_correlation=correlation(old, new), family_member_winners=family_members,
+        moments=dict(n=len(old),x=float(old.sum()),y=float(new.sum()),xx=float(old@old),yy=float(new@new),xy=float(old@new)),
         family_winner_changed=int(family_changes.sum()),
         union_changed=int(np.count_nonzero(~np.isclose(old,new,rtol=1e-10,atol=1e-12))),
         exclusion_winner_changed=int(np.count_nonzero(positive & (reference_matrix.argmax(axis=1) != without.argmax(axis=1)))))
@@ -188,7 +202,7 @@ def worker(code):
     try:
         raw = [TABLES[table].iloc[INDICES[table].get(code, [])] for table in ('order','trade','cancel')]
         events = events_from_tables(*raw, CONFIG, continuous_only=False, passthrough_vendor_side=True)
-        plan = ReplayPlan.from_tables(*raw, day=DAY)
+        plan = ReplayPlan.from_tables(*raw, day=DAY).with_channel_closures(CLOSURES)
         facts = public_order_facts(plan, raw[1])
         baselines = load_hist_baseline_bundle(ENGINE.config.output_root, date=DAY, code=code,
             window_spec=WINDOW, required_kinds=ENGINE.historical_baseline_kinds)
@@ -259,7 +273,7 @@ def worker(code):
 
 
 def prepare(codes=None):
-    global ENGINE, CONFIG, WINDOW, INVENTORY, COLUMNS
+    global ENGINE, CONFIG, WINDOW, INVENTORY, COLUMNS, CLOSURES
     import pyarrow as pa
     import snapshot.bounded_page_io as bounded
 
@@ -283,6 +297,8 @@ def prepare(codes=None):
         TABLES[table] = load_raw(manifest.parent, table, codes=set(codes) if codes else None)
         INDICES[table] = TABLES[table].groupby('code', sort=False).indices
         sources[table] = dict(path=str(manifest), sha256=identity, rows=len(TABLES[table]))
+    CLOSURES = ChannelClosureEvidence.from_tables(*(TABLES[name] for name in ('order','trade','cancel')),
+        cutoff=DAY+' 09:35:00')
     CONFIG = BenchConfig(raw={'runtime':{'price_scale':10000}}, path=Path(__file__),
         output_root=LEGACY/f'orig-{DAY}', lowlat_src=ROOT/'因子/lowlat/src',
         snapshot_src=ROOT/'lv2_snapshot_workspace/src', config_hash='sse-visible-v3-certified')
@@ -296,7 +312,8 @@ def prepare(codes=None):
     identity = dict(sources=sources, parameter_path=str(PARAMETERS), parameter_sha256=sha(PARAMETERS),
         packages={name:importlib.metadata.version(name) for name in ('numpy','pandas','pyarrow','numba','llvmlite')},
         python=os.sys.executable, replay=ENGINE.config.replay_options.metadata(), frozen_definition_compatibility=compatibility,
-        code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(), columns=COLUMNS)
+        code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(), columns=COLUMNS,
+        closure_evidence=CLOSURES.source_diagnostics)
     return identity
 
 
@@ -366,6 +383,12 @@ def main():
         if (pilot['status'] != 'passed' or pilot['tested_stocks'] < 30
                 or pilot['estimated_full_seconds'] is None or pilot['estimated_full_seconds'] > 3600.):
             raise ValueError('STOP_SPEED_GATE: pilot has not passed one-hour admission')
+    warmup_started = time.perf_counter()
+    warmup = worker(codes[0])
+    warmup_seconds = time.perf_counter()-warmup_started
+    if warmup['status'] != 'passed':
+        save_receipt(args.output,dict(status='needs_repair',identity=identity,records=[warmup]))
+        return 2
     compute = time.perf_counter()
     records = []
     with ProcessPoolExecutor(max_workers=args.workers,mp_context=multiprocessing.get_context('fork')) as pool:
@@ -374,12 +397,13 @@ def main():
             records.append(future.result())
     wall = time.perf_counter()-compute
     cpu = sum(record['cpu_seconds'] for record in records)
-    estimate, conservative, strata = estimate_full(records, set(available), read_seconds, args.workers)
+    estimate, conservative, strata = estimate_full(records, set(available), read_seconds+warmup_seconds, 16)
     passed = all(record['status']=='passed' for record in records)
     result = dict(schema='sse-visible-v3-acceptance-v1', date=DAY, scope=args.scope,
         status='passed' if passed else 'needs_repair', identity=identity, sources=identity['sources'],
         workers=args.workers, available_stocks=len(available), tested_stocks=len(records),
         read_seconds=read_seconds, compute_seconds=wall, cpu_seconds=cpu,
+        warmup_seconds=warmup_seconds, warmup_cpu_seconds=warmup['cpu_seconds'], estimated_full_workers=16,
         average_cores=cpu/wall, throughput=len(records)/wall, estimated_full_seconds=estimate,
         conservative_full_seconds=conservative, timing_strata=strata,
         new_queries=0, persisted_order_rows=0, records=sorted(records,key=lambda row:row['code']))
