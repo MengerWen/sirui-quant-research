@@ -30,3 +30,7 @@
 复用 `estimate_calibration_parameters`、选日归约器 `_depth_statistics`、`build_order_context_matrix`、`build_window_states_v2` 与 `structural_binding_v2`，不新增定参或评分实现。`2026-09-02-open5m-real-data-calibration-implementation.md` 及 `2026-10-10-szse-old-factor-recompute-preparation.md` 明确 F85/z12 使用正值加权中位数；两个归约器的实际结果与这项约定一致。F85 的饱和函数在深度等于尺度时为 `1-exp(-1)`，z12 的薄度函数为 `1/2`。`PARAMETER_CONTRACTS` 的两个 estimator 标识应分别表达中位数及原回退层级。F16 和六个距离核的 `median/ln(2)` 合同保持其原有数学含义。
 
 只修改两个错误的 estimator 身份说明，沿用原估计量与数值函数；通过既有统计、v2 绑定、选日归约和窗口状态检查核对。历史参数包字节和真实生成版本保留；新合同不为旧盘口观测或旧支持数组提供追认，未来正式计算仍须使用经新盘口重新核验的参数来源。
+
+正式入口复用现有 v2 内容哈希、参数表与分组来源校验，增加 `current_replay_parameter_binding`：核尺度归约、结构参数归约、实际参数表和复用结构参数的原来源，均须提供与公共回放默认值一致的 `replay_options`。只读 328 输入检查保存这份绑定，全期控制器把它纳入科学身份；全期 raw-bank 在读取日历前核对。旧包和旧 preflight 因缺少来源证明而拒绝准入，不能用当前执行器的版本替旧定参来源作证。
+
+此检查保持既定七组 601 日、两组 200 日的取样合同，不自动改变研究范围。`lambda_RV` 与 z12 的旧 R19 来源也须重新生成或取得符合新盘口的来源证明。新参数、支持材料和冻结输入身份尚未生成；既有指向旧包的固定哈希不据推测替换。本阶段只核验并阻止错误准入，不启动定参或全量因子。

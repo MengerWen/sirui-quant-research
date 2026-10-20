@@ -190,6 +190,9 @@ def frozen_formal_calendar(runtime, selected_date):
 
 def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_path):
     """Validate the complete calendar and separate file and loader identities."""
+    if args.date is None and getattr(args, "exchange", "XSHE") == "XSHE":
+        from .formal_runtime_v2 import current_replay_parameter_binding
+        current_replay_parameter_binding(runtime)
     dates = frozen_formal_calendar(runtime, args.date)
     accepted = load_formal_dates(cfg, start_date=dates[0], end_date=dates[-1])
     if accepted != dates:

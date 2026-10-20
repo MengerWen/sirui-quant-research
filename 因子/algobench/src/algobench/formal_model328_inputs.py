@@ -13,7 +13,7 @@ from .formal_model328_manifest import content_hash, load_feature_manifest
 from .formal_raw_bank_startup import file_identity, python_runtime_identity
 from .formal_reference import load_formal_dates, load_formal_universe
 from .formal_quote_tick_cache import load_cached_quote_tick_validations, validate_szse_quote_reference_inputs
-from .formal_runtime_v2 import validate_runtime_parameters_v2
+from .formal_runtime_v2 import validate_runtime_parameters_v2, current_replay_parameter_binding
 from .grouped_calibration_precheck import KERNELS
 from .paths import rqdata_batch_manifest_path
 
@@ -64,6 +64,7 @@ def build_input_preflight(*, config, feature_manifest, dates_file, runtime_param
             raise ValueError(f"fixed input hash differs: {key}")
     dates = Path(dates_file).read_text(encoding="utf-8").splitlines()
     runtime = json.loads(Path(runtime_parameters).read_text(encoding="utf-8"))
+    replay_binding = current_replay_parameter_binding(runtime)
     if runtime.get("bundle_content_sha256") != FIXED_HASHES["runtime_content"] or runtime.get("binding_regression_only"):
         raise ValueError("formal runtime content identity differs")
     validate_runtime_parameters_v2(runtime)
@@ -95,6 +96,7 @@ def build_input_preflight(*, config, feature_manifest, dates_file, runtime_param
         feature_manifest_sha256=manifest["content_sha256"], source_counts=manifest["source_counts"],
         registry_hashes=manifest["registry_hashes"], config=file_identity(config),
         fixed_inputs=identities, runtime_content_sha256=runtime["bundle_content_sha256"],
+        replay_parameter_binding=replay_binding,
         kernel_parameter_table=reference, l1_manifest=file_identity(rqdata_batch_manifest_path(cfg.output_root)),
         dates=dates, stock_days=1719612, daily_coverage=coverage, quote_sources=quote_sources,
         quote_tick_validation_root=str(Path(quote_tick_validation_root).resolve()),

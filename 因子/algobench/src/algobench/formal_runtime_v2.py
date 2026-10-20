@@ -30,6 +30,50 @@ def date_inventory_hash(dates):
     return hashlib.sha256(("\n".join(dates) + "\n").encode()).hexdigest()
 
 
+def current_replay_parameter_binding(document):
+    """将正式参数准入绑定到实际定参来源的回放合同。"""
+    from .replay_options import DEFAULT_REPLAY_OPTIONS
+    expected = DEFAULT_REPLAY_OPTIONS.metadata()
+    for component in ("kernel_calibration", "structural_calibration"):
+        if document.get(component, {}).get("replay_options") != expected:
+            raise ValueError(f"frozen parameters require current replay calibration provenance: {component}")
+    if document.get("binding_regression_only") is True:
+        raise ValueError("formal replay parameters require a complete calibration, not a binding regression")
+    sources = document.get("group_sources", {})
+    if set(sources) != set(PARAMETER_GROUP_IDS):
+        raise ValueError("formal replay parameters require all nine structural group sources")
+    if any(row.get("source") == "r19" for row in sources.values()):
+        source = document["source_files"]["r19"]
+        if file_sha256(source["path"]) != source["sha256"]:
+            raise ValueError("reused structural calibration source hash mismatch")
+        reused = json.loads(Path(source["path"]).read_text(encoding="utf-8"))
+        if reused.get("structural_calibration", {}).get("replay_options") != expected:
+            raise ValueError("reused structural parameters require current replay calibration provenance")
+    reference = document["kernel_parameter_table"]
+    table = table_from_reference(reference)
+    if table.manifest.get("replay_options") != expected:
+        raise ValueError("kernel parameter table requires current replay calibration provenance")
+    return {"schema_version": "frozen-replay-parameter-binding-v1", "replay_options": expected,
+            "runtime_content_sha256": document["bundle_content_sha256"],
+            "structural_content_sha256": document["structural_calibration_content_sha256"],
+            "kernel_parameter_table": deepcopy(reference),
+            "structural_group_date_counts": {name: len(sources[name]["dates"]) for name in PARAMETER_GROUP_IDS}}
+
+
+def validate_replay_parameter_preflight(preflight):
+    from .replay_options import DEFAULT_REPLAY_OPTIONS
+    binding = preflight.get("replay_parameter_binding", {})
+    if (binding.get("schema_version") != "frozen-replay-parameter-binding-v1"
+            or binding.get("replay_options") != DEFAULT_REPLAY_OPTIONS.metadata()
+            or binding.get("runtime_content_sha256") != preflight.get("runtime_content_sha256")
+            or binding.get("kernel_parameter_table") != preflight.get("kernel_parameter_table")
+            or set(binding.get("structural_group_date_counts", {})) != set(PARAMETER_GROUP_IDS)
+            or any(binding["structural_group_date_counts"][name] != (601 if name in REESTIMATED_GROUPS else 200)
+                   for name in PARAMETER_GROUP_IDS)):
+        raise ValueError("full recomputation requires verified current replay parameter provenance")
+    return binding
+
+
 def structural_binding_v2(document):
     bundle = document["structural_calibration"]
     groups = bundle.get("parameter_groups", {})

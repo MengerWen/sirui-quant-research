@@ -36,6 +36,8 @@ def build_run_identity(preflight, manifest, priority, benchmark, resources, revi
     ordered_dates(canonical, priority)
     if len(canonical) != 601 or preflight.get("stock_days") != 1719612:
         raise ValueError("full 601-date/stock-day coverage is required")
+    from algobench.formal_runtime_v2 import validate_replay_parameter_preflight
+    replay_binding = validate_replay_parameter_preflight(preflight)
     if (preflight["feature_manifest_sha256"] != manifest["content_sha256"] or
             preflight["registry_hashes"] != manifest["registry_hashes"]):
         raise ValueError("preflight model/source identity differs")
@@ -48,6 +50,7 @@ def build_run_identity(preflight, manifest, priority, benchmark, resources, revi
         benchmark_dates_sha256=benchmark["content_sha256"], config_sha256=preflight["config"]["file_sha256"],
         l1_manifest_sha256=preflight["l1_manifest"]["file_sha256"],
         quote_input_identity=preflight["quote_input_identity"], python_runtime=preflight["python_runtime"])
+    scientific["replay_parameter_binding"] = replay_binding
     return dict(schema_version="szse-model328-run-identity-v1", canonical_dates=canonical,
         priority_dates=list(priority), scientific_identity=scientific, resource_configs=resources, revision=revision,
         performance_policy=performance_policy,
