@@ -1,0 +1,4325 @@
+{
+  "source_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/rejection-diagnosis-r01/result.json",
+  "source_file_sha256": "135f33d7ac2d3c433e22ee38becca082e30249e868e62714ead034c3a2334f54",
+  "document": {
+    "business_revision": "3633d7aa7faf0c3e59c8ad98b4e714f729cb0294",
+    "scientific_code": {
+      "content_sha256": "8ef9894040f7db127e678f724b3cd37b7b8fd29ddc95d2f3fd1a6626241250fb",
+      "evidence_file": "scientific-code.json"
+    },
+    "rejections_file_sha256": "049cd8df35c71bd6f3f4db6c72f6a7f1d669154381bbd2f7306fde1554099d56",
+    "raw_data_persisted": false,
+    "future_messages_read": false,
+    "closure_evidence_scope": "complete point-in-time stock universe before exclusive 09:35 cutoff",
+    "scope_resources": {
+      "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-corr344-rejection-diagnose-07268b35.scope",
+      "memory_max_bytes": 107374182400,
+      "memory_peak_bytes": 157458432,
+      "swap_current_bytes": 0,
+      "cpu_cores": 16.0,
+      "events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "days": [
+      {
+        "date": "2025-04-02",
+        "expected_stocks": 2863,
+        "diagnosed_stocks": 53,
+        "channel_input_rows": 14852615,
+        "channel_evidence": {
+          "identical_duplicate_rows": 0,
+          "source_day": "2025-04-02",
+          "cutoff_exclusive": "2025-04-02T09:35:00"
+        },
+        "read_seconds": 49.362325142137706,
+        "wall_seconds": 107.69899118039757,
+        "queries": [
+          {
+            "date": "2025-04-02",
+            "table": "order",
+            "code_count": 2858,
+            "rows": 9066461,
+            "bytes_read": 608735850,
+            "first_row_seconds": 0.25637613981962204,
+            "elapsed_seconds": 30.481976153329015,
+            "peak_rss_bytes": 1719205888,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "data_time_upper_bound": "2025-04-02 09:35:00",
+            "data_time_intervals": [
+              {
+                "start_inclusive": null,
+                "end_exclusive": "2025-04-02 09:35:00"
+              }
+            ],
+            "data_time_intervals_fingerprint": "10b1ce42d1797c0808576a1015e7eb4ebe66e1622769b023e35d865bc677d232",
+            "query_pushdown_fallback": false,
+            "read_rows": 9066461,
+            "retained_rows": 9066461,
+            "discarded_rows": 0,
+            "table_parallelism": 1,
+            "query_count": 15,
+            "parser_threads_per_query": 4,
+            "drain_seconds": 15.320398564450443,
+            "sql_lock_wait_seconds": 0.1584893185645342,
+            "trading_window_wait_seconds": 0.0005836160853505135,
+            "sql_first_byte_seconds": 0.481342495419085,
+            "transfer_after_first_byte_seconds": 13.577940920367837,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "parse_seconds": 4.527438658289611,
+            "grouping_seconds": 10.329136930406094,
+            "max_completed_query_rows": 847359,
+            "max_completed_query_bytes": 56678470
+          },
+          {
+            "date": "2025-04-02",
+            "table": "trade",
+            "code_count": 2858,
+            "rows": 4331158,
+            "bytes_read": 308094231,
+            "first_row_seconds": 0.22045586723834276,
+            "elapsed_seconds": 11.965811734087765,
+            "peak_rss_bytes": 1719205888,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "data_time_upper_bound": "2025-04-02 09:35:00",
+            "data_time_intervals": [
+              {
+                "start_inclusive": null,
+                "end_exclusive": "2025-04-02 09:35:00"
+              }
+            ],
+            "data_time_intervals_fingerprint": "10b1ce42d1797c0808576a1015e7eb4ebe66e1622769b023e35d865bc677d232",
+            "query_pushdown_fallback": false,
+            "read_rows": 4331158,
+            "retained_rows": 4331158,
+            "discarded_rows": 0,
+            "table_parallelism": 1,
+            "query_count": 15,
+            "parser_threads_per_query": 4,
+            "drain_seconds": 10.256841727532446,
+            "sql_lock_wait_seconds": 0.001874770037829876,
+            "trading_window_wait_seconds": 0.0007723579183220863,
+            "sql_first_byte_seconds": 0.5835159188136458,
+            "transfer_after_first_byte_seconds": 9.610674797557294,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "parse_seconds": 0.7070776298642159,
+            "grouping_seconds": 0.9417378110811114,
+            "max_completed_query_rows": 404040,
+            "max_completed_query_bytes": 28622091
+          },
+          {
+            "date": "2025-04-02",
+            "table": "cancel",
+            "code_count": 2858,
+            "rows": 1454996,
+            "bytes_read": 81223379,
+            "first_row_seconds": 0.6271151322871447,
+            "elapsed_seconds": 6.552507366985083,
+            "peak_rss_bytes": 1719205888,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "data_time_upper_bound": "2025-04-02 09:35:00",
+            "data_time_intervals": [
+              {
+                "start_inclusive": null,
+                "end_exclusive": "2025-04-02 09:35:00"
+              }
+            ],
+            "data_time_intervals_fingerprint": "10b1ce42d1797c0808576a1015e7eb4ebe66e1622769b023e35d865bc677d232",
+            "query_pushdown_fallback": false,
+            "read_rows": 1454996,
+            "retained_rows": 1454996,
+            "discarded_rows": 0,
+            "table_parallelism": 1,
+            "query_count": 15,
+            "parser_threads_per_query": 4,
+            "drain_seconds": 6.090435358695686,
+            "sql_lock_wait_seconds": 0.0014458484947681427,
+            "trading_window_wait_seconds": 0.0006111357361078262,
+            "sql_first_byte_seconds": 0.9387621441856027,
+            "transfer_after_first_byte_seconds": 5.110439571551979,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "parse_seconds": 0.14094488322734833,
+            "grouping_seconds": 0.3019610168412328,
+            "max_completed_query_rows": 133671,
+            "max_completed_query_bytes": 7457771
+          }
+        ],
+        "records": [
+          {
+            "date": "2025-04-02",
+            "code": "000037",
+            "input_rows": 3272,
+            "source_identity": "701f61df75b60d40df1ef27db2014a7e1d80e1d09615fa944a0e7cef98431447",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1898,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 4230900,
+              "executed_legs_quantity": 1958800,
+              "cancelled_quantity": 584600,
+              "remaining_quantity": 1687500
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 200,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.2658601989969611,
+            "cpu_seconds": 0.265828007
+          },
+          {
+            "date": "2025-04-02",
+            "code": "000410",
+            "input_rows": 4116,
+            "source_identity": "843c2d0fa14af0ec0dcfcf1a9a2af7527d7aedf39b5091adb6a0fb9ffc87e8a1",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 2583,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 8591099,
+              "executed_legs_quantity": 3975198,
+              "cancelled_quantity": 948400,
+              "remaining_quantity": 3667501
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 2300,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.2775626163929701,
+            "cpu_seconds": 0.27752279399999996
+          },
+          {
+            "date": "2025-04-02",
+            "code": "000430",
+            "input_rows": 5853,
+            "source_identity": "74eb5e544998dcddd92a5332e7b29189d4c898092e648bdd78a2051e9806da49",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 3607,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 10114610,
+              "executed_legs_quantity": 3966402,
+              "cancelled_quantity": 2052299,
+              "remaining_quantity": 4095909
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 20500,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.3463911721482873,
+            "cpu_seconds": 0.34634376400000005
+          },
+          {
+            "date": "2025-04-02",
+            "code": "000799",
+            "input_rows": 3409,
+            "source_identity": "5c1d30a35c84a87e037de624a0977267454f7db7ef05c2c5bf270fc88d427ea7",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 2409,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1424700,
+              "executed_legs_quantity": 499600,
+              "cancelled_quantity": 163000,
+              "remaining_quantity": 762100
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 1300,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.2599271833896637,
+            "cpu_seconds": 0.259884296
+          },
+          {
+            "date": "2025-04-02",
+            "code": "000819",
+            "input_rows": 2032,
+            "source_identity": "e9ee27b2b9d4aea739d732ce8942546922347ecae40544f776c74536666d650d",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1202,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 2376071,
+              "executed_legs_quantity": 706000,
+              "cancelled_quantity": 913900,
+              "remaining_quantity": 756171
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 14500,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.20921400282531977,
+            "cpu_seconds": 0.20911807899999998
+          },
+          {
+            "date": "2025-04-02",
+            "code": "001270",
+            "input_rows": 2914,
+            "source_identity": "49903bf35fd6eb3f58351d412a85145483d4b1c8d4f8c883364d4198ebf06ca8",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1805,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1445583,
+              "executed_legs_quantity": 590400,
+              "cancelled_quantity": 216300,
+              "remaining_quantity": 638883
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 300,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.26481295097619295,
+            "cpu_seconds": 0.264761799
+          },
+          {
+            "date": "2025-04-02",
+            "code": "001296",
+            "input_rows": 639,
+            "source_identity": "9d87e878949bb84bb685940d23a9669d614f24f022a0d8b0907aaca381617be3",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 453,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 490000,
+              "executed_legs_quantity": 74800,
+              "cancelled_quantity": 41900,
+              "remaining_quantity": 373300
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 1200,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.16136961616575718,
+            "cpu_seconds": 0.161152993
+          },
+          {
+            "date": "2025-04-02",
+            "code": "001317",
+            "input_rows": 2473,
+            "source_identity": "3fae6d4599f4acfa2df654cee31c405e40f5e8970ef7b21e45b26f1b946bb2c1",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1506,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1381700,
+              "executed_legs_quantity": 616800,
+              "cancelled_quantity": 352800,
+              "remaining_quantity": 412100
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 100,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.2206188216805458,
+            "cpu_seconds": 0.220548509
+          },
+          {
+            "date": "2025-04-02",
+            "code": "001324",
+            "input_rows": 1193,
+            "source_identity": "9ee56a175b8a6b2cedbc86819b58417e0600fb0280b31b884faff6bfedc5e53d",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 787,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 809500,
+              "executed_legs_quantity": 199200,
+              "cancelled_quantity": 85100,
+              "remaining_quantity": 525200
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 500,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.17905387002974749,
+            "cpu_seconds": 0.178981303
+          },
+          {
+            "date": "2025-04-02",
+            "code": "001331",
+            "input_rows": 2064,
+            "source_identity": "b486428147ae3c2e151d9d330cda3231bbaa72f2cdce6ceec36c03e884bf49af",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1185,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1135868,
+              "executed_legs_quantity": 362600,
+              "cancelled_quantity": 104264,
+              "remaining_quantity": 669004
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 300,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.20537709165364504,
+            "cpu_seconds": 0.205324062
+          },
+          {
+            "date": "2025-04-02",
+            "code": "001360",
+            "input_rows": 1133,
+            "source_identity": "5f0488d267f820e3b47d4ef852fbdbc491a1ac8bd1d50746b3c8c3f63fbda1e5",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 710,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 846090,
+              "executed_legs_quantity": 270600,
+              "cancelled_quantity": 127790,
+              "remaining_quantity": 447700
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 1700,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.18842299561947584,
+            "cpu_seconds": 0.188382115
+          },
+          {
+            "date": "2025-04-02",
+            "code": "001395",
+            "input_rows": 1858,
+            "source_identity": "abc64fe478e5ab2133f693b22fd461f997b38800d047fc86837278fb4b258158",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1266,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1031832,
+              "executed_legs_quantity": 430400,
+              "cancelled_quantity": 152140,
+              "remaining_quantity": 449292
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 600,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.23414498660713434,
+            "cpu_seconds": 0.234086777
+          },
+          {
+            "date": "2025-04-02",
+            "code": "002062",
+            "input_rows": 7632,
+            "source_identity": "7986ec030328a9af72c37a772598dc7920a6b0a4d4fa1df66bef92bba07ac803",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 4499,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 21296240,
+              "executed_legs_quantity": 10197880,
+              "cancelled_quantity": 3515560,
+              "remaining_quantity": 7582800
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 2500,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.3745373012498021,
+            "cpu_seconds": 0.374476935
+          },
+          {
+            "date": "2025-04-02",
+            "code": "002114",
+            "input_rows": 2411,
+            "source_identity": "32104c13e268a2650be014ab13279d21cc22189cd56fd2bd3c6782e5edbfe39a",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1545,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 5024600,
+              "executed_legs_quantity": 1264800,
+              "cancelled_quantity": 1438500,
+              "remaining_quantity": 2321300
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 1200,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.1682415073737502,
+            "cpu_seconds": 0.16814141400000002
+          },
+          {
+            "date": "2025-04-02",
+            "code": "002203",
+            "input_rows": 1565,
+            "source_identity": "cb250d0b4bd2c473c308da09cfc98b2270490b57373c145b369e364963ef947d",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 981,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 2077400,
+              "executed_legs_quantity": 418200,
+              "cancelled_quantity": 394500,
+              "remaining_quantity": 1264700
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 200,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.11937945429235697,
+            "cpu_seconds": 0.119375797
+          },
+          {
+            "date": "2025-04-02",
+            "code": "002351",
+            "input_rows": 3713,
+            "source_identity": "b90290099695937bbf1478ace539e5f946f438ad9e7c5047420586bb7525136e",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 2535,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 5165900,
+              "executed_legs_quantity": 1704200,
+              "cancelled_quantity": 1034100,
+              "remaining_quantity": 2427600
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 7200,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.19786230381578207,
+            "cpu_seconds": 0.19782604900000003
+          },
+          {
+            "date": "2025-04-02",
+            "code": "002371",
+            "input_rows": 8154,
+            "source_identity": "b73b37b178b6fcabea1e88a0e5e767e0b726f505bd8672583f85f2c49fd1c597",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 5291,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1152283,
+              "executed_legs_quantity": 480600,
+              "cancelled_quantity": 236898,
+              "remaining_quantity": 434785
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 400,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.44232471100986004,
+            "cpu_seconds": 0.44231120699999993
+          },
+          {
+            "date": "2025-04-02",
+            "code": "002409",
+            "input_rows": 5766,
+            "source_identity": "9dcb13de9180a2f8fa852eef91d6d7ef23856d45c6c96c7975a43c5bdfd38739",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 3694,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 2634522,
+              "executed_legs_quantity": 1339400,
+              "cancelled_quantity": 315100,
+              "remaining_quantity": 980022
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay has uncertain or ambiguous order types"
+            },
+            "with_channel_evidence": {
+              "accepted": false,
+              "error": "corrected replay has uncertain or ambiguous order types"
+            },
+            "classification_labels": {
+              "R_c": 1
+            },
+            "terminal_before": 0,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 0,
+              "terminal_closed": 0,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 0,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {},
+            "unclosed_types": {},
+            "wall_seconds": 0.30723822489380836,
+            "cpu_seconds": 0.30719256799999994
+          },
+          {
+            "date": "2025-04-02",
+            "code": "002488",
+            "input_rows": 2199,
+            "source_identity": "000fd5623863acc30b9e97703f68a4a2e5503f564f2279b09180ccdff9c6c477",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1362,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 3166471,
+              "executed_legs_quantity": 840400,
+              "cancelled_quantity": 845771,
+              "remaining_quantity": 1480300
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 100,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.166258723475039,
+            "cpu_seconds": 0.16620883600000003
+          },
+          {
+            "date": "2025-04-02",
+            "code": "002669",
+            "input_rows": 1873,
+            "source_identity": "83bdaa072eaf9440d4ef7b4b05c936f5e0a7ead4c25f19d40b2bf0fa53f0dd71",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1146,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1750200,
+              "executed_legs_quantity": 623600,
+              "cancelled_quantity": 205300,
+              "remaining_quantity": 921300
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 3700,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.1330141918733716,
+            "cpu_seconds": 0.133011712
+          },
+          {
+            "date": "2025-04-02",
+            "code": "002670",
+            "input_rows": 4244,
+            "source_identity": "7df9e2f404d88e77d4cae0dd399a2566244179645f07000701287c8162f22a84",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 3056,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 6602000,
+              "executed_legs_quantity": 1849000,
+              "cancelled_quantity": 792100,
+              "remaining_quantity": 3960900
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 11000,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.24772036354988813,
+            "cpu_seconds": 0.247712822
+          },
+          {
+            "date": "2025-04-02",
+            "code": "002698",
+            "input_rows": 5399,
+            "source_identity": "6b9b61376f3f967d14519b14d19cef10152b4eaf78788a45752da75587eab3e8",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 3347,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 5970700,
+              "executed_legs_quantity": 2635400,
+              "cancelled_quantity": 1490700,
+              "remaining_quantity": 1844600
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 2700,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.33484944980591536,
+            "cpu_seconds": 0.334788416
+          },
+          {
+            "date": "2025-04-02",
+            "code": "002734",
+            "input_rows": 6215,
+            "source_identity": "57333d13aa14c64b4195d48814ee2054f9bf4b928a0811f3e5d7a3408ae2a9d7",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 3496,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 8482593,
+              "executed_legs_quantity": 4490256,
+              "cancelled_quantity": 1720200,
+              "remaining_quantity": 2272137
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 1900,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.3094842843711376,
+            "cpu_seconds": 0.30943810399999994
+          },
+          {
+            "date": "2025-04-02",
+            "code": "002806",
+            "input_rows": 2226,
+            "source_identity": "b7ece94f8599a0db0dc9883800f9cd42630a81ab1dd8d3818c04c7bffd9df4d4",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1290,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1248300,
+              "executed_legs_quantity": 572400,
+              "cancelled_quantity": 200000,
+              "remaining_quantity": 475900
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 7600,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.15083894971758127,
+            "cpu_seconds": 0.150826191
+          },
+          {
+            "date": "2025-04-02",
+            "code": "002845",
+            "input_rows": 2371,
+            "source_identity": "71d944bb5c10d92e2096086e6f6aca2696a198988b10d338b6002775688b2a52",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1530,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 2225080,
+              "executed_legs_quantity": 421360,
+              "cancelled_quantity": 682700,
+              "remaining_quantity": 1121020
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 3500,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.19843289908021688,
+            "cpu_seconds": 0.19842693100000003
+          },
+          {
+            "date": "2025-04-02",
+            "code": "002857",
+            "input_rows": 2821,
+            "source_identity": "f5a6b1e08b3c70605272a3ebb9ef866b59bd857a8625ee5f2dac5fca6bb0b55e",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1572,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1435500,
+              "executed_legs_quantity": 556200,
+              "cancelled_quantity": 409500,
+              "remaining_quantity": 469800
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 2300,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.19312264025211334,
+            "cpu_seconds": 0.19304770100000002
+          },
+          {
+            "date": "2025-04-02",
+            "code": "002890",
+            "input_rows": 1091,
+            "source_identity": "a9a61e5a99c910911887b0e8cdff3098f224653043115b22ea68d06fe3837773",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 662,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1007620,
+              "executed_legs_quantity": 377800,
+              "cancelled_quantity": 257000,
+              "remaining_quantity": 372820
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 6700,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.11173096299171448,
+            "cpu_seconds": 0.11172950299999995
+          },
+          {
+            "date": "2025-04-02",
+            "code": "002920",
+            "input_rows": 6381,
+            "source_identity": "f1693ca3473ce8b1eb74a1752e86bf2ad19b9cc0f9dc5cfef355132e20b0b3b1",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 4026,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1246579,
+              "executed_legs_quantity": 598882,
+              "cancelled_quantity": 195197,
+              "remaining_quantity": 452500
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 500,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.3654413530603051,
+            "cpu_seconds": 0.36542500899999997
+          },
+          {
+            "date": "2025-04-02",
+            "code": "002925",
+            "input_rows": 5231,
+            "source_identity": "d1a726ccdcc87f77b1dfcf0b64a51ba4d3ad90b1da881ba715029f61aff124b8",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 3024,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 3358194,
+              "executed_legs_quantity": 1570660,
+              "cancelled_quantity": 742800,
+              "remaining_quantity": 1044734
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 7300,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.28886835277080536,
+            "cpu_seconds": 0.28885944599999996
+          },
+          {
+            "date": "2025-04-02",
+            "code": "002942",
+            "input_rows": 1148,
+            "source_identity": "37a7f11b7b4df393e8cfc7a091aa4f6cc47cee6122acec9f05f6415416a523f9",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 680,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 711330,
+              "executed_legs_quantity": 160800,
+              "cancelled_quantity": 143700,
+              "remaining_quantity": 406830
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 1800,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.10865084175020456,
+            "cpu_seconds": 0.10864797899999995
+          },
+          {
+            "date": "2025-04-02",
+            "code": "300010",
+            "input_rows": 9741,
+            "source_identity": "04306d08c0ee74ff728677c99b737c910d973af0640f6b8e9bbf7c115b1d2163",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 6872,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 27501507,
+              "executed_legs_quantity": 5118800,
+              "cancelled_quantity": 2775400,
+              "remaining_quantity": 19607307
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 800,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.45073346234858036,
+            "cpu_seconds": 0.45071825100000007
+          },
+          {
+            "date": "2025-04-02",
+            "code": "300052",
+            "input_rows": 2757,
+            "source_identity": "9c4cc82277aadd5c018224e16adadcbe74990402f3ee3650fecc0f37ee557cec",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1908,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 5991100,
+              "executed_legs_quantity": 1815400,
+              "cancelled_quantity": 789400,
+              "remaining_quantity": 3386300
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 300,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.20479222666472197,
+            "cpu_seconds": 0.20476469900000005
+          },
+          {
+            "date": "2025-04-02",
+            "code": "300095",
+            "input_rows": 2989,
+            "source_identity": "f79160add2a80e7d27d93ee88b63db717935edb54291e35fbe976dfb981b4465",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1878,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 5363900,
+              "executed_legs_quantity": 1793200,
+              "cancelled_quantity": 1274400,
+              "remaining_quantity": 2296300
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 800,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.20992580149322748,
+            "cpu_seconds": 0.20987001100000002
+          },
+          {
+            "date": "2025-04-02",
+            "code": "300096",
+            "input_rows": 2147,
+            "source_identity": "39d881dc2b0d369c07182cfd573698b63f290cffc2a8aaaff863250eb2a30f9f",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1359,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 14924800,
+              "executed_legs_quantity": 6101600,
+              "cancelled_quantity": 3835900,
+              "remaining_quantity": 4987300
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 2600,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.14432830829173326,
+            "cpu_seconds": 0.14429076399999996
+          },
+          {
+            "date": "2025-04-02",
+            "code": "300161",
+            "input_rows": 2094,
+            "source_identity": "52ba76eed616ec5adf79e963b9d519782a406ccb692aaabf9779d9fd2f50f4d8",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1373,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1094900,
+              "executed_legs_quantity": 252600,
+              "cancelled_quantity": 230100,
+              "remaining_quantity": 612200
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 200,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.162766233086586,
+            "cpu_seconds": 0.162762195
+          },
+          {
+            "date": "2025-04-02",
+            "code": "300322",
+            "input_rows": 2854,
+            "source_identity": "f2288168230ac651e1df1d23b9750efeb19e79d7a49cee0d1abdf57ee4d9f275",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1845,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 4685290,
+              "executed_legs_quantity": 1846200,
+              "cancelled_quantity": 814400,
+              "remaining_quantity": 2024690
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 3800,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.18374065402895212,
+            "cpu_seconds": 0.18371548699999996
+          },
+          {
+            "date": "2025-04-02",
+            "code": "300434",
+            "input_rows": 4902,
+            "source_identity": "db56974f2565de0b2ce3aa22991776e4de249c6a6a963b6c47f964cc3fcd1285",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 2851,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 5780500,
+              "executed_legs_quantity": 2390400,
+              "cancelled_quantity": 1095900,
+              "remaining_quantity": 2294200
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 500,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.28186697885394096,
+            "cpu_seconds": 0.281858776
+          },
+          {
+            "date": "2025-04-02",
+            "code": "300489",
+            "input_rows": 1777,
+            "source_identity": "08b099bbfabbb22c9a7b3ed32fe27e089e972dc6755441d219de8aff3dcc9bda",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1138,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 820343,
+              "executed_legs_quantity": 256400,
+              "cancelled_quantity": 138600,
+              "remaining_quantity": 425343
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 500,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.14198483806103468,
+            "cpu_seconds": 0.141981291
+          },
+          {
+            "date": "2025-04-02",
+            "code": "300562",
+            "input_rows": 7368,
+            "source_identity": "0f5b5999fc120ef602905339deca591d0da92705be5111718d15492b861d9dd4",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 4272,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 6813000,
+              "executed_legs_quantity": 3517000,
+              "cancelled_quantity": 1030700,
+              "remaining_quantity": 2265300
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 17100,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.35205488186329603,
+            "cpu_seconds": 0.35201016000000007
+          },
+          {
+            "date": "2025-04-02",
+            "code": "300643",
+            "input_rows": 5256,
+            "source_identity": "c58f4cf7784e53e039af06a3b84bb0f6b8acf55840c7a2c6e770233949b84a88",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 2997,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 5791593,
+              "executed_legs_quantity": 2911786,
+              "cancelled_quantity": 1156207,
+              "remaining_quantity": 1723600
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 1400,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.2491420516744256,
+            "cpu_seconds": 0.24913488699999997
+          },
+          {
+            "date": "2025-04-02",
+            "code": "300700",
+            "input_rows": 3068,
+            "source_identity": "85a1fd40b20ee01c30cc370ea8efe23b2c9f250be6c2565ccc675ddae0a441a2",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1782,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 4500380,
+              "executed_legs_quantity": 1805760,
+              "cancelled_quantity": 1003020,
+              "remaining_quantity": 1691600
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 5200,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.17235714476555586,
+            "cpu_seconds": 0.17234751700000006
+          },
+          {
+            "date": "2025-04-02",
+            "code": "300766",
+            "input_rows": 24377,
+            "source_identity": "39b00b16641ad7598af1d454336d05c73ffd5d7c18b42dee75c4c3b649610c30",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 14714,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 14378100,
+              "executed_legs_quantity": 7218000,
+              "cancelled_quantity": 2650400,
+              "remaining_quantity": 4509700
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 200,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 1.0142497457563877,
+            "cpu_seconds": 1.0141958560000002
+          },
+          {
+            "date": "2025-04-02",
+            "code": "300848",
+            "input_rows": 2410,
+            "source_identity": "b507666fbf3d35ba29b76e9018b1bae46abea37bd0bd17e90f52019829bd325d",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1434,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1973857,
+              "executed_legs_quantity": 839800,
+              "cancelled_quantity": 436500,
+              "remaining_quantity": 697557
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 200,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.17543160542845726,
+            "cpu_seconds": 0.17540387199999996
+          },
+          {
+            "date": "2025-04-02",
+            "code": "300857",
+            "input_rows": 9438,
+            "source_identity": "b123107a25277ada0620c92202878982a9d6b50b95aee9b10c3f18ed4f76d230",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 5637,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 2873800,
+              "executed_legs_quantity": 1431800,
+              "cancelled_quantity": 631200,
+              "remaining_quantity": 810800
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 800,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.45626250840723515,
+            "cpu_seconds": 0.45621049999999996
+          },
+          {
+            "date": "2025-04-02",
+            "code": "301009",
+            "input_rows": 1087,
+            "source_identity": "47b109d56c176b74f3c0da9a4c6fb1546a2138f6a021389d2e3c1a957705bf9e",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 730,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1663800,
+              "executed_legs_quantity": 574600,
+              "cancelled_quantity": 226300,
+              "remaining_quantity": 862900
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 12700,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.11819121241569519,
+            "cpu_seconds": 0.11817209000000006
+          },
+          {
+            "date": "2025-04-02",
+            "code": "301043",
+            "input_rows": 816,
+            "source_identity": "4de14f18b613c59ef2f893bfe6b089c3e29772ad9da9be71d9ec4de09f9d8770",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 507,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 373800,
+              "executed_legs_quantity": 109600,
+              "cancelled_quantity": 95300,
+              "remaining_quantity": 168900
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 600,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.10988862439990044,
+            "cpu_seconds": 0.10986221499999993
+          },
+          {
+            "date": "2025-04-02",
+            "code": "301051",
+            "input_rows": 1414,
+            "source_identity": "5dd227b5b17ca5599d849f2b1d701f62451e1b00375f94ffb6b03b9a9f7c2f5d",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 823,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 631480,
+              "executed_legs_quantity": 126800,
+              "cancelled_quantity": 173700,
+              "remaining_quantity": 330980
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 1400,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.13953264337033033,
+            "cpu_seconds": 0.1395293190000001
+          },
+          {
+            "date": "2025-04-02",
+            "code": "301111",
+            "input_rows": 4165,
+            "source_identity": "921f94b092d1322ffbfd544f83e81210f8d66096cf2878cfef2795c7becb6306",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 2393,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 3287242,
+              "executed_legs_quantity": 1515800,
+              "cancelled_quantity": 927300,
+              "remaining_quantity": 844142
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 2100,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.2234389055520296,
+            "cpu_seconds": 0.22342506799999995
+          },
+          {
+            "date": "2025-04-02",
+            "code": "301128",
+            "input_rows": 4329,
+            "source_identity": "0a04d3502ac70d3a2c80b8bd1d548733a6ec2d531aebb3a5e784ceb0cc5b8acb",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 2472,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1336300,
+              "executed_legs_quantity": 651400,
+              "cancelled_quantity": 344100,
+              "remaining_quantity": 340800
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 100,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.25882099382579327,
+            "cpu_seconds": 0.258729949
+          },
+          {
+            "date": "2025-04-02",
+            "code": "301201",
+            "input_rows": 14939,
+            "source_identity": "97d0093d84edc6ffd4dbd9be12602ca46ed25d9d5c4dba9c12d70f3c4a79bad3",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 8415,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 13883088,
+              "executed_legs_quantity": 7946878,
+              "cancelled_quantity": 3357629,
+              "remaining_quantity": 2578581
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 100,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.6368793286383152,
+            "cpu_seconds": 0.6367041560000001
+          },
+          {
+            "date": "2025-04-02",
+            "code": "301282",
+            "input_rows": 2020,
+            "source_identity": "752dc9b3937461f8359dcfff01562ea477322a5bf95d382b18689af6104190c8",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1214,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1071800,
+              "executed_legs_quantity": 301400,
+              "cancelled_quantity": 167100,
+              "remaining_quantity": 603300
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 300,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.15043845865875483,
+            "cpu_seconds": 0.1504343050000001
+          },
+          {
+            "date": "2025-04-02",
+            "code": "301522",
+            "input_rows": 3871,
+            "source_identity": "7ac12771e0b5855721fb569e844facbf837c4290f15a4a8ea5715a1e72bad775",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 2422,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 2287100,
+              "executed_legs_quantity": 1173200,
+              "cancelled_quantity": 261200,
+              "remaining_quantity": 852700
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 1400,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.2418689290061593,
+            "cpu_seconds": 0.24174935099999995
+          },
+          {
+            "date": "2025-04-02",
+            "code": "301556",
+            "input_rows": 2434,
+            "source_identity": "c44541916c8dd48ea94766a9d77a3957341eec6491a18725c73643ec5036764a",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1645,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 732900,
+              "executed_legs_quantity": 238800,
+              "cancelled_quantity": 141000,
+              "remaining_quantity": 353100
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 400,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.19983978662639856,
+            "cpu_seconds": 0.19908928199999998
+          }
+        ]
+      },
+      {
+        "date": "2024-12-30",
+        "expected_stocks": 2848,
+        "diagnosed_stocks": 45,
+        "channel_input_rows": 20105685,
+        "channel_evidence": {
+          "identical_duplicate_rows": 0,
+          "source_day": "2024-12-30",
+          "cutoff_exclusive": "2024-12-30T09:35:00"
+        },
+        "read_seconds": 49.319428025744855,
+        "wall_seconds": 121.75074256956577,
+        "queries": [
+          {
+            "date": "2024-12-30",
+            "table": "order",
+            "code_count": 2837,
+            "rows": 11735155,
+            "bytes_read": 993297246,
+            "first_row_seconds": 0.041006335988640785,
+            "elapsed_seconds": 29.007459932006896,
+            "peak_rss_bytes": 7966801920,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "data_time_upper_bound": "2024-12-30 09:35:00",
+            "data_time_intervals": [
+              {
+                "start_inclusive": null,
+                "end_exclusive": "2024-12-30 09:35:00"
+              }
+            ],
+            "data_time_intervals_fingerprint": "ed3530079c154d97015693e8ec95fbc84344329df1f7b935f85ef1c54d2104bf",
+            "query_pushdown_fallback": false,
+            "read_rows": 14727450,
+            "retained_rows": 11735155,
+            "discarded_rows": 2992295,
+            "table_parallelism": 1,
+            "query_count": 25,
+            "parser_threads_per_query": 4,
+            "drain_seconds": 18.588689976371825,
+            "sql_lock_wait_seconds": 0.21460485644638538,
+            "trading_window_wait_seconds": 0.0007457612082362175,
+            "sql_first_byte_seconds": 0.42382024973630905,
+            "transfer_after_first_byte_seconds": 16.73512755613774,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "parse_seconds": 5.716429129242897,
+            "grouping_seconds": 4.317225744947791,
+            "max_completed_query_rows": 936741,
+            "max_completed_query_bytes": 63326095
+          },
+          {
+            "date": "2024-12-30",
+            "table": "trade",
+            "code_count": 2837,
+            "rows": 6384940,
+            "bytes_read": 523461849,
+            "first_row_seconds": 0.21220024023205042,
+            "elapsed_seconds": 12.094814081676304,
+            "peak_rss_bytes": 7966801920,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "data_time_upper_bound": "2024-12-30 09:35:00",
+            "data_time_intervals": [
+              {
+                "start_inclusive": null,
+                "end_exclusive": "2024-12-30 09:35:00"
+              }
+            ],
+            "data_time_intervals_fingerprint": "ed3530079c154d97015693e8ec95fbc84344329df1f7b935f85ef1c54d2104bf",
+            "query_pushdown_fallback": false,
+            "read_rows": 7326129,
+            "retained_rows": 6384940,
+            "discarded_rows": 941189,
+            "table_parallelism": 1,
+            "query_count": 21,
+            "parser_threads_per_query": 4,
+            "drain_seconds": 9.067815085873008,
+            "sql_lock_wait_seconds": 0.0019521582871675491,
+            "trading_window_wait_seconds": 0.000824212096631527,
+            "sql_first_byte_seconds": 0.7002273947000504,
+            "transfer_after_first_byte_seconds": 8.261751180514693,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "parse_seconds": 1.6869061067700386,
+            "grouping_seconds": 1.2547155804932117,
+            "max_completed_query_rows": 681756,
+            "max_completed_query_bytes": 48638355
+          },
+          {
+            "date": "2024-12-30",
+            "table": "cancel",
+            "code_count": 2837,
+            "rows": 1985590,
+            "bytes_read": 111419629,
+            "first_row_seconds": 0.15238970052450895,
+            "elapsed_seconds": 6.796737329103053,
+            "peak_rss_bytes": 7966801920,
+            "planned_tables": [
+              "order",
+              "trade",
+              "cancel"
+            ],
+            "data_time_upper_bound": "2024-12-30 09:35:00",
+            "data_time_intervals": [
+              {
+                "start_inclusive": null,
+                "end_exclusive": "2024-12-30 09:35:00"
+              }
+            ],
+            "data_time_intervals_fingerprint": "ed3530079c154d97015693e8ec95fbc84344329df1f7b935f85ef1c54d2104bf",
+            "query_pushdown_fallback": false,
+            "read_rows": 1985590,
+            "retained_rows": 1985590,
+            "discarded_rows": 0,
+            "table_parallelism": 1,
+            "query_count": 19,
+            "parser_threads_per_query": 4,
+            "drain_seconds": 5.83739996701479,
+            "sql_lock_wait_seconds": 0.0016071116551756859,
+            "trading_window_wait_seconds": 0.0007036887109279633,
+            "sql_first_byte_seconds": 1.182469304651022,
+            "transfer_after_first_byte_seconds": 4.601796009577811,
+            "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+            "parse_seconds": 0.4907499896362424,
+            "grouping_seconds": 0.44442417845129967,
+            "max_completed_query_rows": 455948,
+            "max_completed_query_bytes": 25549265
+          }
+        ],
+        "records": [
+          {
+            "date": "2024-12-30",
+            "code": "000407",
+            "input_rows": 2133,
+            "source_identity": "0e8af3f5b675423a08a0524dc2d5480d534ee2282634e1f4f43078212013f7f3",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1318,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 8452700,
+              "executed_legs_quantity": 3030400,
+              "cancelled_quantity": 759100,
+              "remaining_quantity": 4663200
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 3700,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.21280019916594028,
+            "cpu_seconds": 0.212752989
+          },
+          {
+            "date": "2024-12-30",
+            "code": "000570",
+            "input_rows": 4021,
+            "source_identity": "aea5a7eaf0f66af92f8647ea8bb2f8e952c784f0c4d6fb7497aaf16a564f61ff",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 2375,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 13786201,
+              "executed_legs_quantity": 6639000,
+              "cancelled_quantity": 2612100,
+              "remaining_quantity": 4535101
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 400,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.28836276195943356,
+            "cpu_seconds": 0.28830133300000005
+          },
+          {
+            "date": "2024-12-30",
+            "code": "000596",
+            "input_rows": 4763,
+            "source_identity": "47edb80cb60d8650ad541fb0e09917af891da702480b8419eaa1cc4cd57f6db8",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 3044,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 783182,
+              "executed_legs_quantity": 413600,
+              "cancelled_quantity": 157282,
+              "remaining_quantity": 212300
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 1400,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.31714463513344526,
+            "cpu_seconds": 0.317074535
+          },
+          {
+            "date": "2024-12-30",
+            "code": "000651",
+            "input_rows": 25173,
+            "source_identity": "13a77bad214edfe33de5194a9b287346dd27b9953b54e0561602ff638dbae62a",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 15279,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 15996270,
+              "executed_legs_quantity": 9727396,
+              "cancelled_quantity": 2202001,
+              "remaining_quantity": 4066873
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 17800,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 1.0076379450038075,
+            "cpu_seconds": 1.007547031
+          },
+          {
+            "date": "2024-12-30",
+            "code": "000655",
+            "input_rows": 2566,
+            "source_identity": "d7d04d498b6cc2f243bccc839dd768a6300d4c40e268a5682f7b6f137a9a094f",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1555,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 2150465,
+              "executed_legs_quantity": 864600,
+              "cancelled_quantity": 210300,
+              "remaining_quantity": 1075565
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 900,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.24428701028227806,
+            "cpu_seconds": 0.24420275300000002
+          },
+          {
+            "date": "2024-12-30",
+            "code": "000719",
+            "input_rows": 3428,
+            "source_identity": "9dde938bac605a83ee850a6e4ea95b7e41e2b10c29d6227beb823fc0d6291e45",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 2090,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 4661100,
+              "executed_legs_quantity": 2153000,
+              "cancelled_quantity": 628200,
+              "remaining_quantity": 1879900
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 1800,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.26550248079001904,
+            "cpu_seconds": 0.265488011
+          },
+          {
+            "date": "2024-12-30",
+            "code": "000815",
+            "input_rows": 13224,
+            "source_identity": "43cc82a7045258dc4dae7c8fab0138734b939da5cc81fc28b182102e12868d09",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 7842,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 19593907,
+              "executed_legs_quantity": 10217800,
+              "cancelled_quantity": 3253700,
+              "remaining_quantity": 6122407
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 200,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.5884185517206788,
+            "cpu_seconds": 0.588337971
+          },
+          {
+            "date": "2024-12-30",
+            "code": "000922",
+            "input_rows": 2849,
+            "source_identity": "59a927e4709056d26492ed7278ad9dafe4acc54fe81d62a49dd601987cf923c1",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1696,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 2170300,
+              "executed_legs_quantity": 736400,
+              "cancelled_quantity": 271800,
+              "remaining_quantity": 1162100
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 5400,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.23358082678169012,
+            "cpu_seconds": 0.23355653199999998
+          },
+          {
+            "date": "2024-12-30",
+            "code": "001207",
+            "input_rows": 1917,
+            "source_identity": "8f15016f90cce555a972ce3eaa08d7f983bcf8607f5c65e7d76d7c25b783b224",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1133,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 890708,
+              "executed_legs_quantity": 422600,
+              "cancelled_quantity": 131500,
+              "remaining_quantity": 336608
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 3400,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.2076793983578682,
+            "cpu_seconds": 0.207656206
+          },
+          {
+            "date": "2024-12-30",
+            "code": "001268",
+            "input_rows": 1748,
+            "source_identity": "53d54b6f1cd77cd24e3c8382b923fea3ff0d4589b4f15075c7d7550b1da21ec7",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1014,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 763200,
+              "executed_legs_quantity": 310400,
+              "cancelled_quantity": 262000,
+              "remaining_quantity": 190800
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 200,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.20625656098127365,
+            "cpu_seconds": 0.206132183
+          },
+          {
+            "date": "2024-12-30",
+            "code": "001326",
+            "input_rows": 741,
+            "source_identity": "4c8314d85062e20f66da2303b7450ef332f76490ff4686a416463c805d9855d6",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 506,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 405675,
+              "executed_legs_quantity": 93400,
+              "cancelled_quantity": 87800,
+              "remaining_quantity": 224475
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 300,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.16198023408651352,
+            "cpu_seconds": 0.16189785499999998
+          },
+          {
+            "date": "2024-12-30",
+            "code": "002170",
+            "input_rows": 2307,
+            "source_identity": "c3f3e559e4c413c6412d2d15a90c81b4cff6a77a5f439289e0b86c6d9690e4ad",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1459,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 4472831,
+              "executed_legs_quantity": 1330000,
+              "cancelled_quantity": 321900,
+              "remaining_quantity": 2820931
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 300,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.21304510440677404,
+            "cpu_seconds": 0.21298023700000002
+          },
+          {
+            "date": "2024-12-30",
+            "code": "002387",
+            "input_rows": 49321,
+            "source_identity": "a50bbe1b61cf9ea1d6a446d955fff8a41a6ce939809fdc270072f57366a6fa41",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 27019,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 70879918,
+              "executed_legs_quantity": 46478000,
+              "cancelled_quantity": 12471947,
+              "remaining_quantity": 11929971
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 1500,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 1.6663012262433767,
+            "cpu_seconds": 1.665806159
+          },
+          {
+            "date": "2024-12-30",
+            "code": "002471",
+            "input_rows": 5604,
+            "source_identity": "0442300faf5fc15e40b10d8b9ee789e476eb69428b8ed385126890bb24f33934",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 3300,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 18771550,
+              "executed_legs_quantity": 11047000,
+              "cancelled_quantity": 1559200,
+              "remaining_quantity": 6165350
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 4800,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.29848872032016516,
+            "cpu_seconds": 0.298479667
+          },
+          {
+            "date": "2024-12-30",
+            "code": "002537",
+            "input_rows": 4641,
+            "source_identity": "def162f10d83ac88a9fa1424c72df2414abaeb70ee74cf03cafa9f89a3657be8",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 2723,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 6825400,
+              "executed_legs_quantity": 2957600,
+              "cancelled_quantity": 1224300,
+              "remaining_quantity": 2643500
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 13500,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.23503398522734642,
+            "cpu_seconds": 0.235014047
+          },
+          {
+            "date": "2024-12-30",
+            "code": "002746",
+            "input_rows": 37171,
+            "source_identity": "6835dc5f56095124e365504ff806dba838658a6d1d8cca536101b4fe5ad0a547",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 19921,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 93203829,
+              "executed_legs_quantity": 62110400,
+              "cancelled_quantity": 20409170,
+              "remaining_quantity": 10684259
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 34800,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 1.3411945272237062,
+            "cpu_seconds": 1.3411384700000002
+          },
+          {
+            "date": "2024-12-30",
+            "code": "002772",
+            "input_rows": 5138,
+            "source_identity": "b3511ff1fce094b28875a57fe0fc73bc9088951c52fa2483096b9bb9c9ff6083",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 2942,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 7182169,
+              "executed_legs_quantity": 3606000,
+              "cancelled_quantity": 1306269,
+              "remaining_quantity": 2269900
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 17100,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.2267217319458723,
+            "cpu_seconds": 0.22665937100000003
+          },
+          {
+            "date": "2024-12-30",
+            "code": "002775",
+            "input_rows": 3439,
+            "source_identity": "d07e1a7556500b28b1c3a3a5441c146ab193c734bd5ddc619df3fb89a35dde66",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1971,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 5740600,
+              "executed_legs_quantity": 3107000,
+              "cancelled_quantity": 977000,
+              "remaining_quantity": 1656600
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 500,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.1876907693222165,
+            "cpu_seconds": 0.18768542300000002
+          },
+          {
+            "date": "2024-12-30",
+            "code": "003006",
+            "input_rows": 3289,
+            "source_identity": "3de43f59508576218efef1a29b60e958e349b868535d5d13fba8eaaa6c731c7f",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1863,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 843069,
+              "executed_legs_quantity": 454800,
+              "cancelled_quantity": 182669,
+              "remaining_quantity": 205600
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 600,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.19286623038351536,
+            "cpu_seconds": 0.19286157499999998
+          },
+          {
+            "date": "2024-12-30",
+            "code": "003017",
+            "input_rows": 2228,
+            "source_identity": "b5c587dab2db4a25b521fb567b3aba3ce9165c58f83e68967ff8713b6e7cfba5",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1259,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 849880,
+              "executed_legs_quantity": 456200,
+              "cancelled_quantity": 210600,
+              "remaining_quantity": 183080
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 700,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.15660992823541164,
+            "cpu_seconds": 0.156605436
+          },
+          {
+            "date": "2024-12-30",
+            "code": "300053",
+            "input_rows": 9479,
+            "source_identity": "bc3432aeda5922a2eaa7b7bfba8ded2be431d6c51aa5b2e7e86fb79622167fc7",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 5538,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 10538268,
+              "executed_legs_quantity": 6455200,
+              "cancelled_quantity": 1505600,
+              "remaining_quantity": 2577468
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 500,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.4218424716964364,
+            "cpu_seconds": 0.42180248000000004
+          },
+          {
+            "date": "2024-12-30",
+            "code": "300123",
+            "input_rows": 5947,
+            "source_identity": "b6a6eed27ad07f825590402c3e23bfee46771f4e097e5b23df36ff4a86386591",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 3540,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 12152707,
+              "executed_legs_quantity": 6475400,
+              "cancelled_quantity": 1833100,
+              "remaining_quantity": 3844207
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 1100,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.31022155936807394,
+            "cpu_seconds": 0.310211104
+          },
+          {
+            "date": "2024-12-30",
+            "code": "300200",
+            "input_rows": 2348,
+            "source_identity": "1e9eeddcc9189b0c2fc9b8e9bca9ce3c5d2c6ec73e1801aa8ceed43f2fb2a079",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1430,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 2586301,
+              "executed_legs_quantity": 1241400,
+              "cancelled_quantity": 288701,
+              "remaining_quantity": 1056200
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 100,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.15299234446138144,
+            "cpu_seconds": 0.152989107
+          },
+          {
+            "date": "2024-12-30",
+            "code": "300401",
+            "input_rows": 4513,
+            "source_identity": "440fed6aa8982a774788bd25c76773a175c7e76d03a8791493d8864aea5efd5f",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 2643,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 4669800,
+              "executed_legs_quantity": 1753000,
+              "cancelled_quantity": 687400,
+              "remaining_quantity": 2229400
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 35700,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.2836929829791188,
+            "cpu_seconds": 0.283684625
+          },
+          {
+            "date": "2024-12-30",
+            "code": "300446",
+            "input_rows": 5134,
+            "source_identity": "88387afe26362c6cac1a16a4f3ebe86b5b37d2cbcd76afc6de8c1f1949f6cd83",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 3019,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 4595128,
+              "executed_legs_quantity": 2222400,
+              "cancelled_quantity": 898800,
+              "remaining_quantity": 1473928
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 300,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.2898640502244234,
+            "cpu_seconds": 0.289853955
+          },
+          {
+            "date": "2024-12-30",
+            "code": "300453",
+            "input_rows": 2335,
+            "source_identity": "5dc5851ccdf2299a3891e490cbf52b776559adb78490dc4a86de7f01f5f1230d",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1327,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1549820,
+              "executed_legs_quantity": 685800,
+              "cancelled_quantity": 276360,
+              "remaining_quantity": 587660
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 5400,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.16831605602055788,
+            "cpu_seconds": 0.16831206199999998
+          },
+          {
+            "date": "2024-12-30",
+            "code": "300483",
+            "input_rows": 2280,
+            "source_identity": "900160fd0611e8d7d77b99fd58eb9d3d531c49b353d86e63e0c0ab848282e643",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1391,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 3715983,
+              "executed_legs_quantity": 1167016,
+              "cancelled_quantity": 774692,
+              "remaining_quantity": 1774275
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 2100,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.1711445776745677,
+            "cpu_seconds": 0.17113867000000005
+          },
+          {
+            "date": "2024-12-30",
+            "code": "300586",
+            "input_rows": 2797,
+            "source_identity": "98ad628b6bd9320a03a2a504a51b94ebb48f6c6ea36b06ad8bd228f749e76a23",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1646,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 4081850,
+              "executed_legs_quantity": 1653300,
+              "cancelled_quantity": 505650,
+              "remaining_quantity": 1922900
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 8600,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.16860087309032679,
+            "cpu_seconds": 0.16859696899999999
+          },
+          {
+            "date": "2024-12-30",
+            "code": "300692",
+            "input_rows": 5800,
+            "source_identity": "8f122a497c26aeba35b2461241d4507eb9f3bd7de87c13a4ed36b4ff89f2f6ac",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 3153,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 14452220,
+              "executed_legs_quantity": 9007600,
+              "cancelled_quantity": 2971570,
+              "remaining_quantity": 2473050
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 7300,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.2802104353904724,
+            "cpu_seconds": 0.280181114
+          },
+          {
+            "date": "2024-12-30",
+            "code": "300747",
+            "input_rows": 3552,
+            "source_identity": "762e8ceb2d9a5ebec04e23e8c2a7f5cbe71441a5493b0565846d71b6fff8ad7c",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 2206,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 2717710,
+              "executed_legs_quantity": 1061400,
+              "cancelled_quantity": 329710,
+              "remaining_quantity": 1326600
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 6300,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.21403568983078003,
+            "cpu_seconds": 0.21401817499999998
+          },
+          {
+            "date": "2024-12-30",
+            "code": "300780",
+            "input_rows": 2252,
+            "source_identity": "c02f0caebbdef21b33f56b14ae30fe80696f4ed6d607c9eaeffd5d65a5f22ed3",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1422,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 2257800,
+              "executed_legs_quantity": 750600,
+              "cancelled_quantity": 189200,
+              "remaining_quantity": 1318000
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 3900,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.15639222227036953,
+            "cpu_seconds": 0.15634889799999996
+          },
+          {
+            "date": "2024-12-30",
+            "code": "300831",
+            "input_rows": 6399,
+            "source_identity": "d7546a39dc0f265abe17c67581cbec2831946a28eeeda40ff00e26cdd4b43da9",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 3722,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 6216300,
+              "executed_legs_quantity": 3893400,
+              "cancelled_quantity": 763700,
+              "remaining_quantity": 1559200
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 7900,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.343844055198133,
+            "cpu_seconds": 0.34382798299999995
+          },
+          {
+            "date": "2024-12-30",
+            "code": "300987",
+            "input_rows": 3083,
+            "source_identity": "cc35d308ee4d9284b51cf2bef55a0609f95cc0289693db21b6b79bc5a2d7d5c5",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1753,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1887100,
+              "executed_legs_quantity": 922600,
+              "cancelled_quantity": 255400,
+              "remaining_quantity": 709100
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 1100,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.17895354609936476,
+            "cpu_seconds": 0.17893612299999995
+          },
+          {
+            "date": "2024-12-30",
+            "code": "301005",
+            "input_rows": 3601,
+            "source_identity": "c518930abb939ac2319a0416729d8941cf89fcba989dfe244aa0b6871b341fc6",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 2050,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 2578706,
+              "executed_legs_quantity": 1535712,
+              "cancelled_quantity": 381890,
+              "remaining_quantity": 661104
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 800,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.19558968022465706,
+            "cpu_seconds": 0.195572423
+          },
+          {
+            "date": "2024-12-30",
+            "code": "301019",
+            "input_rows": 3030,
+            "source_identity": "5ca4790c1ad0f57eb4b2031f00755d6ad899d7627cfaf9d3d93ee16d62e677c4",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1762,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 2677256,
+              "executed_legs_quantity": 1467170,
+              "cancelled_quantity": 285819,
+              "remaining_quantity": 924267
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 100,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.17093554232269526,
+            "cpu_seconds": 0.17093024300000004
+          },
+          {
+            "date": "2024-12-30",
+            "code": "301055",
+            "input_rows": 1163,
+            "source_identity": "fe8f084015f2bcd8a13dcf0af4fdfcca0cb6779e82fae881660fc1f2dce7aacb",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 697,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 925000,
+              "executed_legs_quantity": 340400,
+              "cancelled_quantity": 146100,
+              "remaining_quantity": 438500
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 1600,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.11800734512507915,
+            "cpu_seconds": 0.11800425300000006
+          },
+          {
+            "date": "2024-12-30",
+            "code": "301076",
+            "input_rows": 8413,
+            "source_identity": "fb609f6107e1e5a69ab745f9f4ff7c8d06b3c8be7610c63dea0853ad41a8c5c6",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 4771,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 5253466,
+              "executed_legs_quantity": 3388000,
+              "cancelled_quantity": 953216,
+              "remaining_quantity": 912250
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 3400,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.36873752903193235,
+            "cpu_seconds": 0.36872637099999994
+          },
+          {
+            "date": "2024-12-30",
+            "code": "301106",
+            "input_rows": 1652,
+            "source_identity": "e7a49d3d3c5f18eb1b3dc8f2d033f2f7cd9c3dfe6001929e7640bcf7fcafc338",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 954,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 611620,
+              "executed_legs_quantity": 277000,
+              "cancelled_quantity": 124200,
+              "remaining_quantity": 210420
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 100,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.12817404326051474,
+            "cpu_seconds": 0.12817140799999993
+          },
+          {
+            "date": "2024-12-30",
+            "code": "301151",
+            "input_rows": 2371,
+            "source_identity": "2e8a39f9c365fae4c20ac3e0e7203f46b6641928c3d8929c0a5ddc1da273f48e",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1414,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1732100,
+              "executed_legs_quantity": 744800,
+              "cancelled_quantity": 217500,
+              "remaining_quantity": 769800
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 21400,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.15028522722423077,
+            "cpu_seconds": 0.15028044699999998
+          },
+          {
+            "date": "2024-12-30",
+            "code": "301195",
+            "input_rows": 1132,
+            "source_identity": "404bd6467071817e5d48244ba55b792292a9ba5f010872eff3495a0bde30c578",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 727,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 533700,
+              "executed_legs_quantity": 147000,
+              "cancelled_quantity": 92300,
+              "remaining_quantity": 294400
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 100,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.11750567145645618,
+            "cpu_seconds": 0.11749272799999999
+          },
+          {
+            "date": "2024-12-30",
+            "code": "301226",
+            "input_rows": 2349,
+            "source_identity": "aff9886f66bc80c4307890306061bfea025eeae0759c55fff148c3bcfec9c4e6",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1331,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 967044,
+              "executed_legs_quantity": 537200,
+              "cancelled_quantity": 200104,
+              "remaining_quantity": 229740
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 3600,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.17574118543416262,
+            "cpu_seconds": 0.1757171580000001
+          },
+          {
+            "date": "2024-12-30",
+            "code": "301298",
+            "input_rows": 1830,
+            "source_identity": "1e754558e54dfafd6cf26158298f83255e49ecac7ac5c2f97145081dd50b5e79",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1068,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 1183900,
+              "executed_legs_quantity": 623000,
+              "cancelled_quantity": 228500,
+              "remaining_quantity": 332400
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 2700,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.14991876762360334,
+            "cpu_seconds": 0.149915311
+          },
+          {
+            "date": "2024-12-30",
+            "code": "301378",
+            "input_rows": 2020,
+            "source_identity": "387289ccaa12fab1eea52a70b6c04622c77327bcb69918d4bc39c8609b8d7648",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1172,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 689400,
+              "executed_legs_quantity": 290400,
+              "cancelled_quantity": 140060,
+              "remaining_quantity": 258940
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 700,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.14881932828575373,
+            "cpu_seconds": 0.14881596400000008
+          },
+          {
+            "date": "2024-12-30",
+            "code": "301397",
+            "input_rows": 1049,
+            "source_identity": "7631b421a50ce837d20ab4946a2687c2b638dac71227ac61032556c8eb5bb58c",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 669,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 495220,
+              "executed_legs_quantity": 142400,
+              "cancelled_quantity": 55900,
+              "remaining_quantity": 296920
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 500,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.11599350441247225,
+            "cpu_seconds": 0.11599193600000002
+          },
+          {
+            "date": "2024-12-30",
+            "code": "301419",
+            "input_rows": 1760,
+            "source_identity": "7747feabf4f92c3ecb55bd57efd488af44a2a27ef882d20fdd1296a6e0ea6c2c",
+            "canonical_identity_equal": true,
+            "raw_ledger": {
+              "orders": 1050,
+              "duplicate_order_ids": 0,
+              "unknown_references": 0,
+              "negative_remaining_orders": 0,
+              "submitted_quantity": 765600,
+              "executed_legs_quantity": 291200,
+              "cancelled_quantity": 144500,
+              "remaining_quantity": 329900
+            },
+            "before": {
+              "accepted": false,
+              "error": "corrected replay requires closure of every terminal matching block"
+            },
+            "with_channel_evidence": {
+              "accepted": true,
+              "error": null
+            },
+            "classification_labels": {},
+            "terminal_before": 1,
+            "terminal_after": 0,
+            "closure_diagnostics": {
+              "terminal_candidates": 1,
+              "terminal_closed": 1,
+              "terminal_unclosed": 0,
+              "terminal_released_quantity": 500,
+              "terminal_unpublished_quantity": 0
+            },
+            "terminal_types": {
+              "L": 1
+            },
+            "unclosed_types": {},
+            "wall_seconds": 0.14331417810171843,
+            "cpu_seconds": 0.1432604660000001
+          }
+        ]
+      }
+    ]
+  }
+}

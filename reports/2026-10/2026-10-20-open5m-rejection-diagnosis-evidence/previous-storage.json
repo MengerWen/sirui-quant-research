@@ -1,0 +1,227 @@
+{
+  "source_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/recovery-archives-r04/final-storage-and-equivalence.json",
+  "source_file_sha256": "d3b83145daff91e2281ecd86ec2eb7bcdbd1379422eec6f3328bbfbf7c5a0b4d",
+  "document": {
+    "pytest_cleanup": {
+      "path": "/tmp/wangly-corrected344-20261020/pytest-of-wangly",
+      "verified_absent": true
+    },
+    "archives": [
+      {
+        "stage": "kernel-complete-ordinary-r03",
+        "original_hot_root": "/tmp/wangly-corrected344-20261020/kernel-complete-ordinary-r03/2b5ce8ebd89f6038ad728463",
+        "archive_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/recovery-archives-r04/kernel-complete-ordinary-r03.tar.gz",
+        "archive_sha256": "c8f1cb67c09347c0296a8721f87b2c5611261996ebbb8656feed6bf6096341a0",
+        "archive_bytes": 8416741,
+        "file_count": 8571,
+        "logical_bytes": 90131772,
+        "business_revision": "65a37d1b927b06470b4cd9f25b19d68e1758886b",
+        "config_hash": "99b8c304b03fc0a1adb21b12b147a994ba2e3a5c7e49252ca165ebc9866cde33",
+        "scientific_code_sha256": "c7231518a137d443b27920becc4d0a373344e05ce78c7bfc1c0e5c9a0cef382f",
+        "verified_readback": true,
+        "raw_l2_rows_persisted": false,
+        "restore_policy": "先核对归档及全部成员，再还原到记录的空热路径并验证原身份；未通过日期不具有完成签收。",
+        "hot_working_copy_retained": true,
+        "review_due": "2026-10-27"
+      },
+      {
+        "stage": "kernel-complete-ordinary-r04",
+        "original_hot_root": "/tmp/wangly-corrected344-20261020/kernel-complete-ordinary-r04/a0add821a08da9219ff5106f",
+        "archive_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/recovery-archives-r04/kernel-complete-ordinary-r04.tar.gz",
+        "archive_sha256": "5ca4218ad07ea80d7b69a7847c55bfcfa5648385a0fa73b07d03797425cc72db",
+        "archive_bytes": 8426902,
+        "file_count": 8571,
+        "logical_bytes": 90310052,
+        "business_revision": "7b0c01827a5e233c6435f981bee4db5cdec847d9",
+        "config_hash": "99b8c304b03fc0a1adb21b12b147a994ba2e3a5c7e49252ca165ebc9866cde33",
+        "scientific_code_sha256": "7be96d05286a674edaf401bc3b24ff086c9b51c7d2c853f78b8956cc0e0a245c",
+        "verified_readback": true,
+        "raw_l2_rows_persisted": false,
+        "restore_policy": "先核对归档及全部成员，再还原到记录的空热路径并验证原身份；未通过日期不具有完成签收。",
+        "hot_working_copy_retained": true,
+        "review_due": "2026-10-27"
+      }
+    ],
+    "released_hot": [
+      {
+        "path": "/tmp/wangly-corrected344-20261020/kernel-complete-days-r01/854eee43cd8050668581b2b8",
+        "files": 8415,
+        "logical_bytes": 88471689,
+        "archive_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/recovery-archives-r01/kernel-complete-days-r01.tar.gz",
+        "archive_sha256": "f57a27afe16b8b8ac6321bad6d78ad67e2cbd4cb33cad5a72dd368c7ad73d965",
+        "verified_removed": true
+      },
+      {
+        "path": "/tmp/wangly-corrected344-20261020/kernel-complete-pressure-r01/d8883138c303efa160d515c2",
+        "files": 8376,
+        "logical_bytes": 88116205,
+        "archive_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/recovery-archives-r01/kernel-complete-pressure-r01.tar.gz",
+        "archive_sha256": "60e532c986a3fdc605c58923c236c1cc7569a81b30db437ce1ac530e838e1723",
+        "verified_removed": true
+      },
+      {
+        "path": "/tmp/wangly-corrected344-20261020/kernel-complete-ordinary-r03/2b5ce8ebd89f6038ad728463",
+        "files": 8571,
+        "logical_bytes": 90131772,
+        "archive_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/recovery-archives-r04/kernel-complete-ordinary-r03.tar.gz",
+        "archive_sha256": "c8f1cb67c09347c0296a8721f87b2c5611261996ebbb8656feed6bf6096341a0",
+        "verified_removed": true
+      }
+    ],
+    "current_partial_hot_retained": "/tmp/wangly-corrected344-20261020/kernel-complete-ordinary-r04/a0add821a08da9219ff5106f",
+    "review_due": "2026-10-27",
+    "hot_bytes": 97738579,
+    "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 4564488  10000000 10000000           94196       0       0        \n",
+    "raw_l2_persisted": false,
+    "account_snapshot": {
+      "name": "wangly",
+      "size": 139145522131,
+      "objects": 205637,
+      "objectHistogram": {
+        "BETWEEN_1024B_AND_1_MB": 87208,
+        "BETWEEN_1024_B_AND_64_KB": 60969,
+        "BETWEEN_10_MB_AND_64_MB": 2357,
+        "BETWEEN_128_MB_AND_512_MB": 36,
+        "BETWEEN_1_MB_AND_10_MB": 17372,
+        "BETWEEN_256_KB_AND_512_KB": 2163,
+        "BETWEEN_512_KB_AND_1_MB": 9437,
+        "BETWEEN_64_KB_AND_256_KB": 14639,
+        "BETWEEN_64_MB_AND_128_MB": 98,
+        "GREATER_THAN_512_MB": 3,
+        "LESS_THAN_1024_B": 98563
+      },
+      "objectsVersionsHistogram": {
+        "BETWEEN_1000_AND_10000": 0,
+        "BETWEEN_100_AND_1000": 0,
+        "BETWEEN_10_AND_100": 0,
+        "BETWEEN_2_AND_10": 0,
+        "GREATER_THAN_10000": 0,
+        "SINGLE_VERSION": 0,
+        "UNVERSIONED": 205637
+      },
+      "details": {
+        "versioning": false,
+        "versioningSuspended": false,
+        "locking": false,
+        "replication": false,
+        "tags": null,
+        "quota": {
+          "quota": 500000000000,
+          "size": 0,
+          "rate": 0,
+          "requests": 0,
+          "quotatype": "hard"
+        }
+      },
+      "prefixUsage": {
+        ".venvs": 5701454722,
+        ".venvs/": 0,
+        "_write_test": 0,
+        "build_snapshot_100ms.py": 16623,
+        "home": 0,
+        "home/": 0,
+        "outputs": 133426260373,
+        "outputs/": 0,
+        "read_day_parquet.py": 5896,
+        "scratch": 17784517,
+        "scratch/": 0
+      },
+      "created": "2026-07-13T10:39:32.326832512Z",
+      "access": {
+        "read": true,
+        "write": true
+      }
+    },
+    "account_snapshot_is_not_live_delta": true,
+    "pressure_equivalence": {
+      "stock_days": 2848,
+      "statistics_columns": 29,
+      "all_statistics_exact": true,
+      "all_input_identities_equal": false,
+      "input_identity_matches": 2847,
+      "input_identity_differences": [
+        "000721"
+      ],
+      "cross_run_reuse_approved": false,
+      "receipts": [
+        {
+          "sha256": "155ff4a27f5a107a78473695895bdf1c6bd8cd24a458ee589c7cd29fa13a5dd8",
+          "revision": "65a37d1b927b06470b4cd9f25b19d68e1758886b"
+        },
+        {
+          "sha256": "230afcdfc14b02734c6c73a53b376e568e749ab1c4bd6f9e2f8c3b81e0fe4a82",
+          "revision": "7b0c01827a5e233c6435f981bee4db5cdec847d9"
+        }
+      ],
+      "candidate_edges": 709616760,
+      "large_stock_metrics": {
+        "candidate_edge_count": 692866228,
+        "child_cpu_seconds": 434.61772900000005,
+        "compute_process_shards": 16,
+        "context_event_count": 217195,
+        "engine_phase_wall_seconds": {
+          "event_prestate_build": 20.167305803857744,
+          "event_replay_shadow_fused": 0.0,
+          "event_replay_shadow_legacy": 0.0,
+          "event_replay_total": 0.0,
+          "event_window_prepare": 0.25170792639255524,
+          "lifecycle_build": 2.2814978705719113,
+          "market_impacts_build": 0.0,
+          "pair_arrow_encode": 1.1241476256400347,
+          "pair_calibration_derive": 0.0,
+          "pair_calibration_hash": 0.0,
+          "pair_calibration_reduce": 0.0,
+          "pair_dispatch_remainder": 10.746203101240098,
+          "pair_dispatch_total": 10.74637703038752,
+          "pair_fingerprint": 0.0,
+          "pair_overlap_lookup": 1.8369053546339273,
+          "pair_parquet_consume": 0.0,
+          "pair_parquet_write": 0.0,
+          "pair_prepare": 0.9301932919770479,
+          "pair_score_derive": 0.0,
+          "pair_score_reduce": 0.0,
+          "pair_sink_finish": 0.06379949115216732,
+          "pair_stream_prepare": 0.9301932919770479,
+          "pair_summary_consume": 0.00020113401114940643,
+          "pair_window_enumeration": 1.9037980996072292,
+          "shared_artifact_unattributed": 0.0,
+          "shared_exactness_identity": 0.0
+        },
+        "evidence_event_count": 1035684,
+        "output_bytes": 24256,
+        "peak_rss_bytes": 4381360128,
+        "raw_event_count": 1252879,
+        "stage_cpu_seconds": {
+          "candidate_build": 458.18920390100004,
+          "fragment_write": 0.0811875600000036,
+          "input_identity": 0.12136447400000006,
+          "normalization": 24.179031530000003,
+          "stock_day_reduce": 0.0038050170000047956
+        },
+        "stage_wall_seconds": {
+          "candidate_build": 57.55477677844465,
+          "fragment_write": 0.0811877828091383,
+          "input_identity": 0.1213830029591918,
+          "normalization": 24.181492005474865,
+          "stock_day_reduce": 0.003802497871220112
+        }
+      }
+    },
+    "scope": {
+      "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-corr344-final-artifact-readback-374a7026.scope",
+      "memory_max_bytes": 107374182400,
+      "memory_peak_bytes": 188592128,
+      "swap_current_bytes": 0,
+      "cpu_cores": 16.0,
+      "events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    }
+  }
+}

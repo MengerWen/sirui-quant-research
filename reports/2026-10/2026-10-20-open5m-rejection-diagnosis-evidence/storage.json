@@ -1,0 +1,147 @@
+{
+  "source_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/recovery-archives-r05/final-storage.json",
+  "source_file_sha256": "2e2072bb4acca895663c6a8aca6e04bebd17ac334680a4a5e100863b5f813946",
+  "document": {
+    "archives": [
+      {
+        "stage": "kernel-complete-ordinary-r05",
+        "original_hot_root": "/tmp/wangly-corrected344-20261020/kernel-complete-ordinary-r05/0bf3cf354c48b6b6b8c004bf",
+        "archive_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/recovery-archives-r05/kernel-complete-ordinary-r05.tar.gz",
+        "archive_sha256": "ba3226b6ef511071458a0a7f6f6ea1097a3d7550b007b60fe196533b93a502cf",
+        "archive_bytes": 8544511,
+        "file_count": 8571,
+        "logical_bytes": 91525799,
+        "business_revision": "82ffcd42908e92af45d38d821627672d81360496",
+        "config_hash": "99b8c304b03fc0a1adb21b12b147a994ba2e3a5c7e49252ca165ebc9866cde33",
+        "scientific_code_sha256": "c3f64cf894feb3632268094a7d14270bb9c7f1b9162a1ca69f2110f8f39eeb65",
+        "verified_readback": true,
+        "raw_l2_rows_persisted": false,
+        "restore_policy": "先核对归档及全部成员，再还原到记录的空热路径并验证原身份；未通过日期不具有完成签收。",
+        "hot_working_copy_retained": true,
+        "review_due": "2026-10-27"
+      }
+    ],
+    "released_hot": [
+      {
+        "path": "/tmp/wangly-corrected344-20261020/kernel-complete-ordinary-r04/a0add821a08da9219ff5106f",
+        "files": 8571,
+        "logical_bytes": 90310052,
+        "archive_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/recovery-archives-r04/kernel-complete-ordinary-r04.tar.gz",
+        "archive_sha256": "5ca4218ad07ea80d7b69a7847c55bfcfa5648385a0fa73b07d03797425cc72db",
+        "verified_removed": true
+      }
+    ],
+    "current_partial_hot_retained": "/tmp/wangly-corrected344-20261020/kernel-complete-ordinary-r05/0bf3cf354c48b6b6b8c004bf",
+    "review_due": "2026-10-27",
+    "hot_bytes": 98954326,
+    "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 4564616  10000000 10000000           94213       0       0        \n",
+    "raw_l2_persisted": false,
+    "account_snapshot": {
+      "name": "wangly",
+      "size": 139145522131,
+      "objects": 205637,
+      "objectHistogram": {
+        "BETWEEN_1024B_AND_1_MB": 87208,
+        "BETWEEN_1024_B_AND_64_KB": 60969,
+        "BETWEEN_10_MB_AND_64_MB": 2357,
+        "BETWEEN_128_MB_AND_512_MB": 36,
+        "BETWEEN_1_MB_AND_10_MB": 17372,
+        "BETWEEN_256_KB_AND_512_KB": 2163,
+        "BETWEEN_512_KB_AND_1_MB": 9437,
+        "BETWEEN_64_KB_AND_256_KB": 14639,
+        "BETWEEN_64_MB_AND_128_MB": 98,
+        "GREATER_THAN_512_MB": 3,
+        "LESS_THAN_1024_B": 98563
+      },
+      "objectsVersionsHistogram": {
+        "BETWEEN_1000_AND_10000": 0,
+        "BETWEEN_100_AND_1000": 0,
+        "BETWEEN_10_AND_100": 0,
+        "BETWEEN_2_AND_10": 0,
+        "GREATER_THAN_10000": 0,
+        "SINGLE_VERSION": 0,
+        "UNVERSIONED": 205637
+      },
+      "details": {
+        "versioning": false,
+        "versioningSuspended": false,
+        "locking": false,
+        "replication": false,
+        "tags": null,
+        "quota": {
+          "quota": 500000000000,
+          "size": 0,
+          "rate": 0,
+          "requests": 0,
+          "quotatype": "hard"
+        }
+      },
+      "prefixUsage": {
+        ".venvs": 5701454722,
+        ".venvs/": 0,
+        "_write_test": 0,
+        "build_snapshot_100ms.py": 16623,
+        "home": 0,
+        "home/": 0,
+        "outputs": 133426260373,
+        "outputs/": 0,
+        "read_day_parquet.py": 5896,
+        "scratch": 17784517,
+        "scratch/": 0
+      },
+      "created": "2026-07-13T10:39:32.326832512Z",
+      "access": {
+        "read": true,
+        "write": true
+      }
+    },
+    "account_snapshot_is_not_live_delta": true,
+    "closure_markers": {
+      "count": 2857,
+      "statuses": {
+        "observed": 2857
+      },
+      "bounds": [
+        {
+          "start": "2025-04-02T09:30:00",
+          "cutoff": "2025-04-02T09:35:00",
+          "stock_days": 2857
+        }
+      ],
+      "example": {
+        "code": "000001",
+        "closure_diagnostics": {
+          "cutoff_exclusive": "2025-04-02T09:35:00",
+          "evidence_sha256": "a94b111c9a3501c10639f8c21f80ab89658c8d840bd6f986b3e87e34f8697380",
+          "evidence_start_inclusive": "2025-04-02T09:30:00",
+          "terminal_candidates": 0,
+          "terminal_closed": 0,
+          "terminal_released_quantity": 0,
+          "terminal_unclosed": 0,
+          "terminal_unpublished_quantity": 0
+        }
+      },
+      "completed_pressure_lineage": "date receipt binds worker aggregate hash; full per-worker diagnostics are not retained there"
+    },
+    "pytest_cleanup": {
+      "path": "/tmp/wangly-corrected344-20261020/pytest-of-wangly",
+      "verified_absent": true
+    },
+    "scope": {
+      "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-corr344-final-artifact-audit-r07-9965edd6.scope",
+      "memory_max_bytes": 107374182400,
+      "memory_peak_bytes": 70336512,
+      "swap_current_bytes": 0,
+      "cpu_cores": 16.0,
+      "events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    }
+  }
+}

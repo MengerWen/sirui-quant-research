@@ -1,0 +1,54 @@
+{
+  "temporaries": [
+    {
+      "path": "D:\\.sr-ks-temp-r05",
+      "files": 65,
+      "bytes": 3685630,
+      "purpose": "合成回归的复现材料",
+      "review_due": "2026-10-27"
+    },
+    {
+      "path": "D:\\.sr-ks-temp-r06",
+      "files": 3,
+      "bytes": 31194,
+      "purpose": "合成回归的复现材料",
+      "review_due": "2026-10-27"
+    },
+    {
+      "path": "D:\\.sr-ks-temp-r07",
+      "files": 49,
+      "bytes": 441828,
+      "purpose": "合成回归的复现材料",
+      "review_due": "2026-10-27"
+    },
+    {
+      "path": "D:\\.sr-ks-temp-r08",
+      "files": 45,
+      "bytes": 435715,
+      "purpose": "合成回归的复现材料",
+      "review_due": "2026-10-27"
+    },
+    {
+      "path": "D:\\.sr-cs-temp-r02",
+      "files": 7,
+      "bytes": 37382,
+      "purpose": "合成回归的复现材料",
+      "review_due": "2026-10-27"
+    },
+    {
+      "path": "D:\\.sr-cs-temp-r03",
+      "files": 4,
+      "bytes": 6113,
+      "purpose": "合成回归的复现材料",
+      "review_due": "2026-10-27"
+    },
+    {
+      "path": "D:\\.sr-cw-temp-r04",
+      "files": 49,
+      "bytes": 441861,
+      "purpose": "合成回归的复现材料",
+      "review_due": "2026-10-27"
+    }
+  ],
+  "total_bytes": 5079723
+}

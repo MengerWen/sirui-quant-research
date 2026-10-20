@@ -1,0 +1,93 @@
+{
+  "schema_version": "open5m-rejection-diagnosis-evidence-v1",
+  "business_revision": "82ffcd42908e92af45d38d821627672d81360496",
+  "status": "blocked_source_classification",
+  "files": [
+    {
+      "path": "classification.json",
+      "bytes": 9186,
+      "sha256": "8cdfd4c7aebf6876de29b12a1f912631a13cf75f6ceec4fa31c113b5f3b19abd"
+    },
+    {
+      "path": "complete-days.json",
+      "bytes": 12038,
+      "sha256": "53aa49b34b96b793c00305f4de99923d8a261d4d1c8f66eec31366b9e0b09bcd"
+    },
+    {
+      "path": "diagnosis.json",
+      "bytes": 158471,
+      "sha256": "7115aede08402b3ef8c7812e4d63fdc29ab4d5a195269853990e1ce4a663b74d"
+    },
+    {
+      "path": "model-audit.json",
+      "bytes": 307,
+      "sha256": "7a17dca9cfe54a5703407788299935e6d22432c9d269857a8a1b61c160101434"
+    },
+    {
+      "path": "performance.json",
+      "bytes": 74833,
+      "sha256": "934d69bc63f8c7d6e8934b81ebebd06705241f870159f636e884b070df2dd10a"
+    },
+    {
+      "path": "post-run.json",
+      "bytes": 15658,
+      "sha256": "6fddfafa292354c94cdc64e2b07b6ccc87c28fa4be25664bb98cd264c2b7cf2e"
+    },
+    {
+      "path": "previous-storage.json",
+      "bytes": 9623,
+      "sha256": "ec7641e32ddf14215636caca61ef9f1edf4d24bf7d450cedc49366d718e491c9"
+    },
+    {
+      "path": "resources.json",
+      "bytes": 85165,
+      "sha256": "20cb999dbba4e6f6bb6a1122377dba11c56448666bcfafaa744f5fd9b6986356"
+    },
+    {
+      "path": "resume.json",
+      "bytes": 1026,
+      "sha256": "fd4dd0858e073f4db1b86aa833230b6ff5a9ff8641d39d6b1df63632c47c1f41"
+    },
+    {
+      "path": "scientific-code.json",
+      "bytes": 128363,
+      "sha256": "a3ea408e358e974df71bf51856a69fbc71eccdcf2335748cbb2f12bc477816f8"
+    },
+    {
+      "path": "source-verification.json",
+      "bytes": 754,
+      "sha256": "d6647bfc3b0a3587b80e8669f83f3dfc3069fcc8d00420c744c8d16d90022ff5"
+    },
+    {
+      "path": "source.json",
+      "bytes": 384,
+      "sha256": "b33d306e9078996650022ddf7c48e6960e1b9ea6e75bea91b7fde06284ae4478"
+    },
+    {
+      "path": "storage.json",
+      "bytes": 5542,
+      "sha256": "1dfecaed1cb9ce718f55fb50ec3fbb5dcede50cbe9ba9f00bb288c7cf7d68982"
+    },
+    {
+      "path": "tests-and-commands.json",
+      "bytes": 6577,
+      "sha256": "cc3e460300afb0e2416b1185d4829e7dfa2ba139c5358c5571fd02fe9d94c19e"
+    },
+    {
+      "path": "wenjie-read-only.json",
+      "bytes": 276,
+      "sha256": "525e5ff14af25001bab3901bb19ee97063d3be073f187ed52ac0155ffe7b8991"
+    },
+    {
+      "path": "windows-test-temporaries.json",
+      "bytes": 1257,
+      "sha256": "f13047aebf1422021b45a8d18c37737ccd12970e6e67dcef50f8964ea9a3545f"
+    }
+  ],
+  "extraction_policy": "原生源文件SHA对应服务器对象原字节；本目录是重排后的JSON提取件，不能用本地文件SHA代替原生SHA。科学源码清单按内容身份集中保存；非有限数统一编码为null，其统计资格保留在计数中。",
+  "raw_l2_rows_exported": false,
+  "future_messages_used": false,
+  "stocks_dropped": false,
+  "contract_relaxed": false,
+  "formal_601_started": false
+}

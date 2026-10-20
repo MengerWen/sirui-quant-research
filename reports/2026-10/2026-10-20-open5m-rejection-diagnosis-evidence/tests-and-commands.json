@@ -1,0 +1,61 @@
+{
+  "stages": [
+    {
+      "stage": "tests",
+      "exit_code": 0,
+      "wall_seconds": 37.19733210839331,
+      "stdout_tail": "..........................................................               [100%]\n=============================== warnings summary ===============================\n::test_corrected_prestate_shards_preserve_every_sufficient_statistic[4]\n::test_corrected_prestate_shards_preserve_every_sufficient_statistic[4]\n::test_corrected_prestate_shards_preserve_every_sufficient_statistic[4]\n::test_corrected_prestate_shards_preserve_every_sufficient_statistic[4]\n  /usr/lib/python3.14/multiprocessing/popen_fork.py:70: DeprecationWarning: This process (pid=3221969) is multi-threaded, use of fork() may lead to deadlocks in the child.\n    self.pid = os.fork()\n\n::test_input_evidence_cannot_extend_the_calibration_cutoff\n  /home/wangly/src/sirui-quant-research/scripts/tests/test_channel_closed_calibration_inputs.py:91: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.\n    tables = [pd.concat([getattr(item, name) for item in items]) for name in ('order', 'trade', 'cancel')]\n\n::test_calibration_input_requires_an_explicit_closure_start\n  /home/wangly/src/sirui-quant-research/scripts/tests/test_channel_closed_calibration_inputs.py:104: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.\n    tables = [pd.concat([getattr(item, name) for item in items]) for name in ('order','trade','cancel')]\n\n::test_scheduler_passes_channel_evidence_to_the_real_consumer\n::test_scheduler_passes_channel_evidence_to_the_real_consumer\n::test_scheduler_passes_channel_evidence_to_the_real_consumer\n  /home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/events.py:34: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.\n    events = pd.concat(parts, ignore_index=True)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n58 passed, 9 warnings in 4.63s\n",
+      "stderr_tail": "Running as unit: guard-corr344-tail-tests-b3177c11.scope; invocation ID: 81e123e4e0884e289336d67e2c35631e\nGUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/corr344-tail-tests_20261020T135706Z_093f750587a64eacb081489027d3635c.json\n"
+    },
+    {
+      "stage": "classification",
+      "exit_code": 0,
+      "wall_seconds": 12.453567603603005,
+      "stdout_tail": "{\"date\": \"2025-04-02\", \"diagnosed_stocks\": 1, \"accepted_with_evidence\": 0, \"remaining_labels\": {\"R_c\": 1}}\n",
+      "stderr_tail": "Running as unit: guard-corr344-tail-classification-bd613d31.scope; invocation ID: 5dfef21bf0fd4c2da824fcfc08f18797\nGUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/corr344-tail-classification_20261020T135743Z_e0cb9e5c172d4986897a4980fcbaf72b.json\n"
+    },
+    {
+      "stage": "pressure",
+      "exit_code": 0,
+      "wall_seconds": 245.87378137838095,
+      "stdout_tail": "",
+      "stderr_tail": "Running as unit: guard-corr344-tail-pressure-ff1bee40.scope; invocation ID: cd6741f711604c3b9e605ec45fb6558a\nGUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/corr344-tail-pressure_20261020T135756Z_cdf9e8f400244185b4c3dc7550576626.json\n"
+    },
+    {
+      "stage": "ordinary",
+      "exit_code": 1,
+      "wall_seconds": 163.68533824570477,
+      "stdout_tail": "",
+      "stderr_tail": "Running as unit: guard-corr344-tail-ordinary-bc12b67e.scope; invocation ID: 5a8da5304cd946e58b5e68cc0cd5d7ce\n[scheduler][consumer_failed] date=2025-04-02 code=002409 consumer=open5m_kernel_calibration pid=3230543 exception=ValueError: corrected replay has uncertain or ambiguous order types\nTraceback (most recent call last):\n  File \"/home/wangly/src/sirui-quant-research/scripts/run_open5m_kernel_calibration_szse_history.py\", line 2585, in <module>\n    raise SystemExit(main())\n                     ~~~~^^\n  File \"/home/wangly/src/sirui-quant-research/scripts/run_open5m_kernel_calibration_szse_history.py\", line 2581, in main\n    return run(build_parser().parse_args(argv))\n  File \"/home/wangly/src/sirui-quant-research/scripts/run_open5m_kernel_calibration_szse_history.py\", line 2533, in run\n    raise RuntimeError(f\"run ended without completed dates: {missing[:10]}\")\nRuntimeError: run ended without completed dates: ['2025-04-02']\nGUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/corr344-tail-ordinary_20261020T140203Z_5913c895413d4e8e9b2ce115b52b1634.json\n"
+    },
+    {
+      "stage": "smoke",
+      "exit_code": 0,
+      "wall_seconds": 33.64593511540443,
+      "stdout_tail": "",
+      "stderr_tail": "Running as unit: guard-corr344-tail-smoke-fe976d73.scope; invocation ID: 8fbae4ffa9354c2e9031a08b972bd2f8\nGUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/corr344-tail-smoke_20261020T140447Z_6b5b6ede781d48e7824ae15c4fabbfcc.json\n"
+    },
+    {
+      "stage": "resume",
+      "exit_code": 0,
+      "wall_seconds": 22.360764554701746,
+      "stdout_tail": "",
+      "stderr_tail": "Running as unit: guard-corr344-tail-resume-f2b8a925.scope; invocation ID: 212a5a18cd854132be034a26468c9ba6\nGUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/corr344-tail-resume_20261020T140525Z_663e98831997449da731f0d0d8a95f59.json\n"
+    }
+  ],
+  "local_logs": [
+    {
+      "path": ".artifacts\\recalibration344\\closure-window-final-r04.log",
+      "sha256": "284a5b87260c294c92f3af1caf06c658513a98df9ebd2260bc8c9ad050c2fb1e",
+      "bytes": 208
+    },
+    {
+      "path": ".artifacts\\recalibration344\\closure-start-red-r01.log",
+      "sha256": "f753c94843b8783429695f63d047b6c0c662b4b0834cfd0404f6edccbc541ad7",
+      "bytes": 864
+    }
+  ],
+  "linux_final": "58 passed, 9 warnings in 4.63s",
+  "windows_final": "57 passed, 1 skipped",
+  "overlap_policy": "不同测试批次有重叠，不相加为项目总数。"
+}

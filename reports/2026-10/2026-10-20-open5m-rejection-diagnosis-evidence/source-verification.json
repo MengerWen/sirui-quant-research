@@ -1,0 +1,23 @@
+{
+  "verified": [
+    {
+      "revision": "3633d7aa7faf0c3e59c8ad98b4e714f729cb0294",
+      "scientific_code_sha256": "8ef9894040f7db127e678f724b3cd37b7b8fd29ddc95d2f3fd1a6626241250fb",
+      "files": 326,
+      "git_blob_bytes_equal": true
+    },
+    {
+      "revision": "82ffcd42908e92af45d38d821627672d81360496",
+      "scientific_code_sha256": "c3f64cf894feb3632268094a7d14270bb9c7f1b9162a1ca69f2110f8f39eeb65",
+      "files": 327,
+      "git_blob_bytes_equal": true
+    },
+    {
+      "revision": "1b47b145ba1efb9d5aeca74e5403ee938aea03b6",
+      "scientific_code_sha256": "42e3333884586f4c6791ca01438d4b720446e3cf522a9e9999b4fae080e7395c",
+      "files": 327,
+      "git_blob_bytes_equal": true
+    }
+  ],
+  "current_receipt_science_equal": true
+}
