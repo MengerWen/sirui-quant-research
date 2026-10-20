@@ -49,6 +49,6 @@ def test_server_env_declares_quotas_without_machine_probes() -> None:
 
     assert "SIRUI_CPU_QUOTA" in text
     assert "SIRUI_MEM_QUOTA_GIB" in text
-    assert "/home/wenjie/hdd-store/scratch/sirui" in text
+    assert "${HOME}/hdd-store/scratch/sirui" in text
     assert "nproc" not in text
     assert "free " not in text
