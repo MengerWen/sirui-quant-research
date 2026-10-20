@@ -36,6 +36,10 @@ from algobench.ml.runner import (
 ROOT = Path(__file__).parents[3]
 
 
+def _posix_host_path(path: Path) -> str:
+    return path.as_posix().removeprefix(path.drive)
+
+
 def freeze_payload(study_id: str = "study") -> dict[str, object]:
     return {
         "study_id": study_id, "feature_hash": "f", "data_hash": "d", "preprocessing": "clip10",
@@ -102,7 +106,8 @@ def test_sealed_artifact_reuses_streamed_hash_until_stat_identity_changes(
     verify_declared_artifact(identity)
 
     observed = path.stat()
-    os.utime(path, ns=(observed.st_atime_ns, observed.st_mtime_ns + 1))
+    os.utime(path, ns=(observed.st_atime_ns, observed.st_mtime_ns + 1_000_000))
+    assert path.stat().st_mtime_ns != observed.st_mtime_ns
     with pytest.raises(ContractError, match="stat identity changed"):
         verify_declared_artifact(identity)
 
@@ -281,21 +286,21 @@ def test_nonlinear_launcher_mounts_hash_bound_native_adaboost_library(
     backend = tmp_path / "BACKEND_FREEZE.json"
     backend.write_text(json.dumps({
         "families": {"adaboost": {"native_library": {
-            "path": str(library), "sha256": library_sha256,
+            "path": _posix_host_path(library), "sha256": library_sha256,
         }}},
     }), encoding="utf-8")
     context_value = stage_context("nonlinear")
     context_value["capability_mounts"] = [
         {
-            "role": "backend_freeze", "host_path": str(backend),
+            "role": "backend_freeze", "host_path": _posix_host_path(backend),
             "virtual_path": "/cap/contracts/BACKEND_FREEZE.json", "mode": "ro",
-            "manifest_path": str(backend),
+            "manifest_path": _posix_host_path(backend),
             "manifest_sha256": sha256_file(backend),
         },
         {
-            "role": "adaboost_native_library", "host_path": str(library),
+            "role": "adaboost_native_library", "host_path": _posix_host_path(library),
             "virtual_path": "/cap/native/libalgobench_adaboost_presort.so",
-            "mode": "ro", "manifest_path": str(backend),
+            "mode": "ro", "manifest_path": _posix_host_path(backend),
             "manifest_sha256": sha256_file(backend),
         },
     ]
@@ -329,9 +334,9 @@ def test_launcher_applies_hash_bound_downward_memory_capacity(
     value = stage_context("raw_linear")
     value["capability_mounts"] = [{
         "role": "runtime_resource_adaptation",
-        "host_path": str(adaptation),
+        "host_path": _posix_host_path(adaptation),
         "virtual_path": "/cap/contracts/RUNTIME_RESOURCE_ADAPTATION.json",
-        "mode": "ro", "manifest_path": str(adaptation),
+        "mode": "ro", "manifest_path": _posix_host_path(adaptation),
         "manifest_sha256": sha256_file(adaptation),
     }]
     context_path = tmp_path / "STAGE_CONTEXT.json"
