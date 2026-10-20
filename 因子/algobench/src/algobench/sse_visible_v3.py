@@ -33,7 +33,7 @@ def registration_rows(columns):
         logical = source['logical_factor']
         if logical in ('dm03', 'dm04'):
             continue
-        number = int(logical[1:]) if logical.startswith('f') else 0
+        number = int(logical[1:].split('_')[0]) if logical.startswith('f') else 0
         affected = (number >= 54 or number in (36, 38, 41, 42, 44, 45, 46))
         if number == 42 and 'targetrepair' in source['column']:
             affected = False
@@ -82,6 +82,7 @@ def public_order_facts(plan, trade):
             display_price=float(item.resting_price_tick) if item.has_visible_add else np.nan,
             execution_price=p_x, first_time=first,
             initial_end_seq=int(source.initial_end_seq),
+            last_initial_time=pd.Timestamp(fills.data_time.iloc[-1]) if fills is not None else first,
             removed_cancel_seq=item.removed_cancel_seq,
             complete=not bool(item.terminal_incomplete)))
     return pd.DataFrame(rows).set_index('order_id', drop=False)
@@ -188,6 +189,18 @@ class VisibleV3Policy:
         if 'ord_type' in result:
             result.loc[known, 'ord_type'] = np.where(pure[known], 'V', 'L')
         is_order = result.event_leg.eq('order')
+        if 'initial_end_seq' in self.facts:
+            sequences = result.seq.to_numpy(np.int64)
+            for name in ('best_bid_tick_pre', 'best_ask_tick_pre'):
+                if name not in result:
+                    continue
+                result['visible_display_'+name] = result[name].to_numpy(copy=True)
+                selected = known & is_order & ids.map(self.facts.initial_quantity).gt(0)
+                ends = ids[selected].map(self.facts.initial_end_seq).to_numpy(np.int64)
+                positions = np.searchsorted(sequences, ends, side='right')
+                valid = positions < len(result)
+                targets = np.flatnonzero(selected)[valid]
+                result.iloc[targets, result.columns.get_loc('visible_display_'+name)] = result[name].to_numpy()[positions[valid]]
         for name in ('price_tick', 'effective_price_tick_pre', 'amount_reference_price_tick_pre'):
             if name in result:
                 selected = known & (is_order if name == 'price_tick' else True)
@@ -256,8 +269,8 @@ class VisibleV3Policy:
         has_add = facts.has_add.to_numpy(bool)
         prices = facts.display_price.to_numpy(float)
         buy = facts.side.eq('B').to_numpy()
-        bid = pd.to_numeric(prestates.best_bid_tick_pre, errors='coerce').to_numpy(float)
-        ask = pd.to_numeric(prestates.best_ask_tick_pre, errors='coerce').to_numpy(float)
+        bid = pd.to_numeric(prestates.get('visible_display_best_bid_tick_pre', prestates.best_bid_tick_pre), errors='coerce').to_numpy(float)
+        ask = pd.to_numeric(prestates.get('visible_display_best_ask_tick_pre', prestates.best_ask_tick_pre), errors='coerce').to_numpy(float)
         same, opponent = np.where(buy, bid, ask), np.where(buy, ask, bid)
         market = np.exp(-np.maximum(np.where(buy, 1., -1.)*(opponent-prices), 0.)/(tick*marketability_scale))
         valid = has_add & np.isfinite(prices) & np.isfinite(same) & np.isfinite(opponent)

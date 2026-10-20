@@ -1,0 +1,326 @@
+"""仅wenjie认证缓存上的v3定义验收；不查询、不保存逐订单明细。"""
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from contextlib import ExitStack
+import gzip
+import hashlib
+import importlib.metadata
+import json
+import multiprocessing
+import os
+from pathlib import Path
+import subprocess
+import time
+from unittest.mock import patch
+
+import numpy as np
+import pandas as pd
+
+import runpy
+runpy.run_path(str(Path(__file__).resolve().with_name('_bootstrap.py')))
+from algobench.audits.server_inputs import ROOT, OLD, load_raw, sha
+from algobench.audits.visibility_reuse import DAY, PARAMETERS, LEGACY
+from algobench.audits.visible_factors import read_receipt, save_receipt
+from algobench.config import BenchConfig
+from algobench.data import events_from_tables
+from algobench.formal_engine import load_frozen_gate_bundle
+from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+from algobench.formal_panel import _cached_engine
+from algobench.historical_baselines import load_hist_baseline_bundle
+from algobench.sse_visible_v3 import VisibleV3Policy, public_order_facts, registration_rows
+from algobench.szse_replay import ReplayPlan
+
+TABLES, INDICES = {}, {}
+ENGINE = CONFIG = WINDOW = INVENTORY = None
+COLUMNS = ()
+
+
+def aligned_values(values):
+    missing = set(COLUMNS)-set(values)
+    if missing:
+        raise ValueError('factor output lacks registered columns: '+str(sorted(missing)))
+    return np.asarray([values[column] for column in COLUMNS], dtype=float)
+
+
+def differences(left, right):
+    left, right = np.asarray(left, float), np.asarray(right, float)
+    equal = np.isclose(left, right, rtol=1e-10, atol=1e-12, equal_nan=True)
+    return dict(passed=bool(equal.all()), changed_columns=[column for column, same in zip(COLUMNS, equal) if not same],
+                missing_changes=int(np.count_nonzero(np.isfinite(left) != np.isfinite(right))))
+
+
+def depth_projection(events, facts, plan):
+    from algobench.depth_match_panel import project_depth_match_events
+    from algobench.depth_match_factors import aggregate_depth_match
+    original = project_depth_match_events(events, replay_plan=plan)
+    visible = original.copy()
+    if len(visible):
+        ids = visible.order_key.str.rsplit(':', n=1).str[-1].astype('int64')
+        visible = visible.loc[ids.isin(facts.index)].copy()
+        ids = visible.order_key.str.rsplit(':', n=1).str[-1].astype('int64')
+        selected = facts.reindex(ids)
+        visible['Q'] = selected.quantity.to_numpy(np.int64)
+        visible['submit_ns'] = pd.to_datetime(selected.first_time).to_numpy(dtype='datetime64[ns]').view('int64')
+        valid = visible.A.ge(0).to_numpy()
+        initial = selected.initial_quantity.to_numpy(np.int64)
+        visible.loc[valid, 'A'] = (initial[valid] > 0).astype(np.int8)
+        visible['R2'] = np.where(valid, (initial == visible.D1.to_numpy()+visible.D2.to_numpy())
+                                & (visible.D1.to_numpy() > 0) & (visible.D2.to_numpy() > 0)
+                                & ~selected.has_add.to_numpy(bool) & selected.complete.to_numpy(bool), -1).astype(np.int8)
+        visible['B1'] = (selected.has_add.to_numpy(bool) & (initial == visible.D1.to_numpy())
+                         & (visible.D1.to_numpy() > 0)).astype(np.int8)
+        visible['E'] = ((initial == visible.D1.to_numpy()) & (initial > 0)
+                         & (selected.execution_price.to_numpy() == visible.p1.to_numpy())).astype(np.int8)
+        excess = np.zeros(len(visible), np.int8)
+        for position, (oid, row) in enumerate(selected.iterrows()):
+            if not row.has_add or initial[position] != int(visible.D1.iloc[position]):
+                continue
+            later = events.loc[events.etype.eq('trade') & (events.bid_id.eq(oid) | events.ask_id.eq(oid))
+                               & events.seq.gt(row.initial_end_seq)]
+            if len(later):
+                continue
+            cancels = events.loc[events.etype.eq('cancel') & events.order_id.eq(oid)
+                                & events.seq.ne(row.removed_cancel_seq)]
+            if int(cancels.qty.sum()) != int(row.quantity-row.initial_quantity) or cancels.empty:
+                continue
+            delay = pd.Timestamp(cancels.ts.max())-row.last_initial_time
+            excess[position] = int(pd.Timedelta(0) <= delay <= pd.Timedelta(milliseconds=100))
+        visible['excess_cancel'] = excess
+    native, native_diag = aggregate_depth_match(original)
+    public, public_diag = aggregate_depth_match(visible)
+    return native, public, dict(native=native_diag, visible=public_diag)
+
+
+def evaluate(events, baselines, plan, *, policy=None):
+    import algobench.formal_engine as module
+    capture = {}
+    original = module.build_formal_proxy_bank
+
+    def reduce(**kwargs):
+        ids = kwargs['aggregation_context'].order_id
+        capture['ids'] = ids.copy()
+        capture['scores'] = {name: (value.reindex(ids).to_numpy(float) if hasattr(value, 'reindex') else np.asarray(value, float).copy())
+                             for name, value in kwargs['scorer_scores'].items()}
+        mechanisms = kwargs['mechanisms']
+        capture['union'] = mechanisms.union.copy()
+        capture['families'] = mechanisms.family_values.copy()
+        return original(**kwargs)
+
+    started, cpu = time.perf_counter(), time.process_time()
+    with ExitStack() as stack:
+        stack.enter_context(patch.object(module, 'build_formal_proxy_bank', reduce))
+        if policy is not None:
+            stack.enter_context(policy.activate())
+        result = ENGINE.run_stock_day(events, date=DAY, code=str(events.code.iloc[0]),
+                                      historical_baselines=baselines, replay_plan=plan)
+    values = result.row.iloc[0].to_dict()
+    phases = dict(result.phase_seconds)
+    scorers = dict(result.scorer_phase_seconds)
+    if result.pair_candidates is not None:
+        result.pair_candidates.close()
+    return values, capture, dict(wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu,
+                                phases=phases, scorers=scorers)
+
+
+def correlation(a, b):
+    valid = np.isfinite(a) & np.isfinite(b)
+    if valid.sum() < 2 or np.std(a[valid]) == 0 or np.std(b[valid]) == 0:
+        return None
+    return float(np.corrcoef(a[valid], b[valid])[0,1])
+
+
+def compare_union(reference, visible):
+    index = pd.Index(reference['ids']).get_indexer(visible['ids'])
+    valid = index >= 0
+    old, new = reference['union'][index[valid]], visible['union'][valid]
+    family_changes = np.argmax(reference['families'][index[valid]], axis=1) != np.argmax(visible['families'][valid], axis=1)
+    members = tuple(reference['scores'])
+    from algobench.sse_visible_v3 import EXCLUDED_MEMBERS
+    reference_matrix = np.column_stack([reference['scores'][member][index[valid]] for member in members])
+    reference_matrix = np.nan_to_num(reference_matrix, nan=0.)
+    without = reference_matrix.copy()
+    for position, member in enumerate(members):
+        if member in EXCLUDED_MEMBERS:
+            without[:, position] = 0.
+    positive = reference_matrix.max(axis=1) > 0.
+    return dict(orders=int(valid.sum()), order_correlation=correlation(old, new),
+        family_winner_changed=int(family_changes.sum()),
+        union_changed=int(np.count_nonzero(~np.isclose(old,new,rtol=1e-10,atol=1e-12))),
+        exclusion_winner_changed=int(np.count_nonzero(positive & (reference_matrix.argmax(axis=1) != without.argmax(axis=1)))))
+
+
+def worker(code):
+    started, cpu = time.perf_counter(), time.process_time()
+    try:
+        raw = [TABLES[table].iloc[INDICES[table].get(code, [])] for table in ('order','trade','cancel')]
+        events = events_from_tables(*raw, CONFIG, continuous_only=False, passthrough_vendor_side=True)
+        plan = ReplayPlan.from_tables(*raw, day=DAY)
+        facts = public_order_facts(plan, raw[1])
+        baselines = load_hist_baseline_bundle(ENGINE.config.output_root, date=DAY, code=code,
+            window_spec=WINDOW, required_kinds=ENGINE.historical_baseline_kinds)
+        native_depth, visible_depth, depth_diag = depth_projection(events, facts, plan)
+        import algobench.formal_engine as module
+        original_replay = module.build_formal_event_replay
+        cached_replay = []
+
+        def replay(*args, **kwargs):
+            if not cached_replay:
+                cached_replay.append(original_replay(*args, **kwargs))
+            return cached_replay[0]
+
+        phases, outputs, audits, union = {}, {}, {}, {}
+        with patch.object(module, 'build_formal_event_replay', replay):
+            values, original_capture, phases['original'] = evaluate(events, baselines, plan)
+            outputs['original'] = aligned_values({**values, **native_depth}).tolist()
+            for variant in ('px','act'):
+                policy = VisibleV3Policy(facts, variant=variant)
+                values, capture, phases[variant] = evaluate(events, baselines, plan, policy=policy)
+                actual = aligned_values({**values, **visible_depth})
+                outputs[variant] = actual.tolist()
+                union[variant] = compare_union(original_capture, capture)
+                checks = {}
+                for scenario, placeholder in (('masked',(np.nan,'HIDDEN')), ('placeholder_a',(0.,'M')),
+                                               ('placeholder_b',(-987654321.,'UNPUBLISHED'))):
+                    masked = VisibleV3Policy(facts, variant=variant, placeholder=placeholder)
+                    changed, _, phases[variant+'_'+scenario] = evaluate(events, baselines, plan, policy=masked)
+                    checks[scenario] = differences(actual, aligned_values({**changed, **visible_depth}))
+                checks['branch_statistics'] = dict(policy.branch_statistics)
+                audits[variant] = checks
+            # M没有原限价；E2只替换实际存在的正限价，不把0编码当经济价格。
+            kinds = raw[0].ord_type.map(lambda value: value.decode('ascii') if isinstance(value,bytes) else str(value))
+            limits = raw[0].loc[kinds.eq('L') & raw[0].price.gt(0)]
+            prices = dict(zip(limits.order_id.astype(int), limits.price.to_numpy(float)*10000.))
+            true_prices = {int(oid): float(prices.get(int(oid), row.execution_price))
+                           for oid, row in facts.loc[~facts.has_add].iterrows()}
+            truth_policy = VisibleV3Policy(facts, variant='px', true_prices=true_prices)
+            values, _, phases['px_true_limit'] = evaluate(events, baselines, plan, policy=truth_policy)
+            outputs['px_true_limit'] = aligned_values({**values, **visible_depth}).tolist()
+            values, _, phases['original_after'] = evaluate(events, baselines, plan)
+            default_check = differences(outputs['original'], aligned_values({**values, **native_depth}))
+        replay_frame = cached_replay[0].event_prestate
+        state_columns = [name for name in replay_frame if name.startswith(('best_','bid_','ask_'))]
+        state_hash = hashlib.sha256(pd.util.hash_pandas_object(
+            replay_frame[state_columns].astype(str), index=True).to_numpy().tobytes()).hexdigest()
+        passed = default_check['passed'] and all(checks[name]['passed']
+            for checks in audits.values() for name in ('masked','placeholder_a','placeholder_b'))
+        result = dict(code=code, board='chinext' if code.startswith('3') else 'main',
+            status='passed' if passed else 'failed_invariance', values=outputs, audits=audits,
+            default_regression=default_check, union=union, phases=phases,
+            replay_state_sha256=state_hash, replay_count=1, source_orders=len(raw[0]),
+            visible_orders=len(facts), pure_orders=len(true_prices),
+            E2_pure_with_native_limit=sum(oid in prices for oid in true_prices),
+            E2_without_native_limit=sum(oid not in prices for oid in true_prices),
+            depth=depth_diag)
+    except Exception as error:
+        import traceback
+        result = dict(code=code, status='unavailable', error_type=type(error).__name__, error=str(error),
+                      traceback=traceback.format_exc())
+    result.update(wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu)
+    print(json.dumps({key: result[key] for key in ('code','status','wall_seconds','cpu_seconds')}, ensure_ascii=False), flush=True)
+    return result
+
+
+def prepare():
+    global ENGINE, CONFIG, WINDOW, INVENTORY, COLUMNS
+    import pyarrow as pa
+    import snapshot.bounded_page_io as bounded
+
+    def forbidden(*args, **kwargs):
+        raise RuntimeError('v3 acceptance prohibits new Doris queries')
+    bounded._read_one = forbidden
+    pa.set_cpu_count(1)
+    INVENTORY = pd.read_csv(ROOT/'reports/2026-10/2026-10-20-sse-factor-logic-tiers-v2-columns.csv')
+    COLUMNS = tuple(INVENTORY.loc[~INVENTORY.logical_factor.isin(['dm03','dm04']), 'column'])
+    sample = read_receipt(Path('/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/G0-sample.json.gz'))
+    if sample['status'] != 'passed':
+        raise ValueError('certified input receipt has not passed')
+    sources = {}
+    for table in ('order','trade','cancel'):
+        manifest = OLD/'szse-input'/f'{table}-complete.json'
+        if not manifest.exists():
+            raise FileNotFoundError('STOP_CERTIFIED_CACHE_MISSING: '+str(manifest))
+        identity = sha(manifest)
+        if identity != sample['sources'][table]['sha256']:
+            raise ValueError('certified manifest identity differs: '+table)
+        TABLES[table] = load_raw(manifest.parent, table)
+        INDICES[table] = TABLES[table].groupby('code', sort=False).indices
+        sources[table] = dict(path=str(manifest), sha256=identity, rows=len(TABLES[table]))
+    CONFIG = BenchConfig(raw={'runtime':{'price_scale':10000}}, path=Path(__file__),
+        output_root=LEGACY/f'orig-{DAY}', lowlat_src=ROOT/'因子/lowlat/src',
+        snapshot_src=ROOT/'lv2_snapshot_workspace/src', config_hash='sse-visible-v3-certified')
+    WINDOW = load_formal_evaluation_specs(ROOT/'因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml').factor_windows['open5m_v1']
+    gate = load_frozen_gate_bundle(PARAMETERS, window_spec=WINDOW)
+    ENGINE = _cached_engine(str(CONFIG.output_root), str(ROOT/'PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml'),
+        str(PARAMETERS), 'evaluation','sufficient','stream','fused','optimized',WINDOW,False,
+        gate.gate.pair_horizon_seconds,gate.gate.event_horizon,gate.gate.quantity_gate_fraction,
+        gate.gate.limit_price_gate_ticks,gate.gate.response_lookback_seconds,gate.bundle_sha256)
+    identity = dict(sources=sources, parameter_path=str(PARAMETERS), parameter_sha256=sha(PARAMETERS),
+        packages={name:importlib.metadata.version(name) for name in ('numpy','pandas','pyarrow','numba','llvmlite')},
+        python=os.sys.executable, replay=ENGINE.config.replay_options.metadata(),
+        code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(), columns=COLUMNS)
+    return identity
+
+
+def sample_codes(available):
+    timing = pd.read_csv(ROOT/'reports/2026-10/2026-10-17-sse-g1-overnight-evidence/timing13.csv',dtype={'code':str})
+    activity = pd.read_csv(ROOT/'reports/2026-10/2026-10-16-sse-factor-error-evidence/Z-stock-day-counts.csv',dtype={'code':str})
+    selected = [code for code in timing.code if code in available]
+    ranked = activity.loc[activity.code.isin(available)].sort_values(['N','code'])
+    for positions in np.array_split(np.arange(len(ranked)),17):
+        if len(positions):
+            candidate = str(ranked.iloc[positions[len(positions)//2]].code)
+            if candidate not in selected:
+                selected.append(candidate)
+    for code in ('000725','300750','000001','302132'):
+        if code in available and code not in selected:
+            selected.append(code)
+    return selected[:30]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--scope',choices=('pilot','full'),default='pilot')
+    parser.add_argument('--workers',type=int,choices=(4,8,16),default=16)
+    parser.add_argument('--codes',nargs='+')
+    parser.add_argument('--pilot',type=Path)
+    args = parser.parse_args()
+    if os.name != 'posix' or os.environ.get('USER') != 'wenjie':
+        parser.error('v3 business execution requires wenjie')
+    begin = time.perf_counter()
+    identity = prepare()
+    read_seconds = time.perf_counter()-begin
+    available = sorted(code for code in INDICES['order'] if str(code).startswith(('00','30')))
+    codes = args.codes or (sample_codes(set(available)) if args.scope == 'pilot' else available)
+    if args.scope == 'full':
+        if args.pilot is None:
+            parser.error('full execution requires a pilot receipt')
+        pilot = read_receipt(args.pilot)
+        if pilot['status'] != 'passed' or pilot['estimated_full_seconds'] > 3600.:
+            raise ValueError('STOP_SPEED_GATE: pilot has not passed one-hour admission')
+    compute = time.perf_counter()
+    records = []
+    with ProcessPoolExecutor(max_workers=args.workers,mp_context=multiprocessing.get_context('fork')) as pool:
+        futures = [pool.submit(worker,code) for code in codes]
+        for future in as_completed(futures):
+            records.append(future.result())
+    wall = time.perf_counter()-compute
+    cpu = sum(record['cpu_seconds'] for record in records)
+    estimate = read_seconds+len(available)*cpu/max(len(records),1)/args.workers
+    passed = all(record['status']=='passed' for record in records)
+    result = dict(schema='sse-visible-v3-acceptance-v1', date=DAY, scope=args.scope,
+        status='passed' if passed else 'needs_repair', identity=identity, sources=identity['sources'],
+        workers=args.workers, available_stocks=len(available), tested_stocks=len(records),
+        read_seconds=read_seconds, compute_seconds=wall, cpu_seconds=cpu,
+        average_cores=cpu/wall, throughput=len(records)/wall, estimated_full_seconds=estimate,
+        new_queries=0, persisted_order_rows=0, records=sorted(records,key=lambda row:row['code']))
+    save_receipt(args.output, result)
+    registry = pd.DataFrame(registration_rows(INVENTORY))
+    registry.to_csv(args.output.with_suffix('.registration.csv'), index=False)
+    print(json.dumps({key:result[key] for key in ('status','tested_stocks','compute_seconds','cpu_seconds','average_cores','estimated_full_seconds')},ensure_ascii=False),flush=True)
+
+
+if __name__ == '__main__':
+    main()

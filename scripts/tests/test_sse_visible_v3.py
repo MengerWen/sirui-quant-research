@@ -41,7 +41,7 @@ def test_registration_covers_all_352_source_columns_and_has_independent_identiti
 def test_lifecycle_mask_and_distinct_placeholders_produce_same_public_attributes():
     source = pd.DataFrame(dict(order_id=[1,2], ord_type=['U','L'], submit_price_tick=[0,105000],
         effective_price_tick_pre=[99900,105000], submit_qty=[100,200],
-        submit_ts=pd.to_datetime(['2026-06-30 09:30:00','2026-06-30 09:30:00.002']),
+        submit_ts=pd.to_datetime(['2026-06-30 09:30:00','2026-06-30 09:30:00.002'], format='mixed'),
         cancel_events=[[],[dict(seq=7, ts=pd.Timestamp('2026-06-30 09:30:00.003'), qty=100)]],
         cancelled_qty=[0,100], traded_qty=[0,100], fill_ratio=[0.,.5], cancel_ratio=[0.,.5]))
     snapshots = [VisibleV3Policy(facts(), variant='px', placeholder=value).lifecycle(source)
@@ -86,3 +86,30 @@ def test_response_variants_use_action_bbo_and_immediate_zero_queue():
         assert aggressive[0] == (expected_active if variant == 'act' else .99)
         assert retreat[0] == 0.
         assert queue[0] == 1.-np.exp(-.5)
+
+
+def test_native_replay_state_is_preserved_while_factor_inputs_are_masked():
+    from algobench.formal_engine import build_shared_artifacts
+    from algobench.formal_artifact_graph import Artifact
+    from algobench.data import events_from_tables
+    from algobench.szse_replay import ReplayPlan
+    from algobench.sse_visible_v3 import public_order_facts
+    from algobench.cancel_phase_panel import WINDOW
+    from test_visible_candidate_policy import inputs, CONFIG
+    raw = inputs(True)
+    plan = ReplayPlan.from_tables(*raw, day='2026-06-30')
+    public = public_order_facts(plan, raw[1])
+    events = events_from_tables(*raw, CONFIG, continuous_only=False, passthrough_vendor_side=True)
+    kwargs = dict(window_spec=WINDOW, required_artifacts={Artifact.LIFECYCLE, Artifact.ORDER_PRESTATE},
+                  event_replay_mode='fused', replay_plan=plan)
+    original = build_shared_artifacts(events, **kwargs)
+    with VisibleV3Policy(public, variant='act', placeholder=(-12345.,'HIDDEN')).activate():
+        masked = build_shared_artifacts(events, **kwargs)
+    after = build_shared_artifacts(events, **kwargs)
+    pd.testing.assert_frame_equal(original.lifecycle, after.lifecycle, check_exact=True)
+    pd.testing.assert_frame_equal(original.event_prestate, after.event_prestate, check_exact=True)
+    book = ['best_bid_tick_pre','best_ask_tick_pre','bid_depth_topn_pre','ask_depth_topn_pre']
+    pd.testing.assert_frame_equal(original.event_prestate[book], masked.event_prestate[book], check_exact=True)
+    order = masked.lifecycle.set_index('order_id').loc[20]
+    assert order.ord_type == 'V' and order.submit_price_tick == 100000.
+    assert masked.order_prestate.loc[20, 'qty_ahead_pre'] == 0.
