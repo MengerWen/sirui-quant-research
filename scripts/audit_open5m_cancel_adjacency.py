@@ -57,10 +57,13 @@ def inspect_second_level(source):
 
 
 def summarize_stock(item):
+    rows = sum(len(frame) for frame in (item.order, item.trade, item.cancel))
+    if rows == 0:
+        return dict(code=item.code, rows=0, statistics=None, status='no_data')
     result = szse_cancel_adjacency(item.order, item.trade, item.cancel, day=DAY)
     if result['unknown_cancel_references'] or result['unknown_trade_references']:
         raise ValueError('adjacency distribution has unknown native references')
-    return dict(code=item.code, rows=sum(len(frame) for frame in (item.order, item.trade, item.cancel)), statistics=result)
+    return dict(code=item.code, rows=rows, statistics=result, status='complete')
 
 
 def run(args):
@@ -88,12 +91,16 @@ def run(args):
     from check_open5m_source_scenarios import validate_source_proof
     validate_source_proof(target_proof)
     cage = inspect_second_level(source)
+    (args.output_root/'input-proof.json').write_text(json.dumps(dict(target_cage=cage,
+        target_independent_proof=target_proof, queries=telemetry, read_seconds=read_seconds),indent=2)+'\n')
     compute_start = time.perf_counter()
     with ProcessPoolExecutor(max_workers=16, mp_context=multiprocessing.get_context('fork')) as pool:
         records = list(pool.map(summarize_stock, items, chunksize=4))
     totals = Counter()
     bins = Counter()
     for record in records:
+        if record['statistics'] is None:
+            continue
         row = record['statistics']['L']
         totals.update({key: row[key] for key in ('messages', 'orders', 'native_adjacent', 'same_timestamp',
             'adjacent_same_initial_block', 'adjacent_same_order', 'adjacent_same_execution_block',
@@ -105,10 +112,12 @@ def run(args):
     result = dict(schema_version='open5m-cancel-adjacency-audit-v1', date=DAY,
         business_revision=revision, scientific_code=scientific_code_identity(),
         audit_script_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-        expected_codes=codes, expected_stock_count=len(codes), data_stock_count=len(records),
-        no_data_codes=sorted(set(codes)-covered), window='[09:30:00,09:35:00)',
+        expected_codes=codes, expected_stock_count=len(codes),
+        data_stock_count=sum(row['status'] == 'complete' for row in records),
+        no_data_codes=sorted(set(codes)-covered | {row['code'] for row in records if row['status'] == 'no_data'}),
+        window='[09:30:00,09:35:00)',
         context='same-day preopen only', limit_cancel_totals=dict(totals), native_gap_bins=dict(bins),
-        stocks_with_adjacent_same_limit_cancel=sum(row['statistics']['L']['adjacent_same_initial_block'] > 0 for row in records),
+        stocks_with_adjacent_same_limit_cancel=sum(row['statistics']['L']['adjacent_same_initial_block'] > 0 for row in records if row['statistics'] is not None),
         target_cage=cage, target_independent_proof=target_proof, stock_summaries=records,
         both_checks_pass=bool(cage['second_level_within_cage'] and cage['first_level_fully_executed']
             and cage['reference_prefix_invariants_passed'] and totals['adjacent_same_initial_block'] > 0),

@@ -42,3 +42,11 @@ def test_timestamp_alone_or_sequence_alone_does_not_prove_joint_adjacency():
     source[2].loc[:, 'data_time'] = source[0].data_time.iloc[0]
     row = szse_cancel_adjacency(*source, day=DAY)['L']
     assert row['same_timestamp'] == 1 and row['adjacent_same_initial_block'] == 0
+
+
+def test_no_data_stock_remains_in_adjacency_accounting():
+    from types import SimpleNamespace
+    from audit_open5m_cancel_adjacency import summarize_stock
+    item = SimpleNamespace(code='000001', **dict(zip(('order', 'trade', 'cancel'), frames([]))))
+    row = summarize_stock(item)
+    assert row == dict(code='000001', rows=0, statistics=None, status='no_data')
