@@ -37,6 +37,9 @@ def kind(node):
 
 def review_contract(path, owner):
     stem = path.stem
+    relative = path.relative_to(SOURCE)
+    if len(relative.parts) > 1 and relative.parts[0] == 'formal':
+        stem = 'formal_' + stem
     if stem.startswith(RESEARCH):
         return 'hidden_attribute_research_excluded', '不属于本次执行路径'
     if stem == 'formal_engine' or stem == 'formal_event_replay' and owner.endswith('_build_fused'):
@@ -125,8 +128,10 @@ class Inventory(ast.NodeVisitor):
 
 def inventory():
     rows = []
-    for path in sorted(SOURCE.glob('*.py')):
-        if not path.stem.startswith(INCLUDED):
+    for path in sorted(SOURCE.rglob('*.py')):
+        relative = path.relative_to(SOURCE)
+        in_formal = len(relative.parts) > 1 and relative.parts[0] == 'formal'
+        if not in_formal and (len(relative.parts) != 1 or not path.stem.startswith(INCLUDED)):
             continue
         source = path.read_text(encoding='utf-8')
         scan = Inventory(path, source)
