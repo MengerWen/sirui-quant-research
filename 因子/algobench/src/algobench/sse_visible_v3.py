@@ -154,7 +154,8 @@ class VisibleV3Policy:
     def score(self, member, params, compute):
         from .formal_scoring_workspace import clone_scorer_output, score_parameters_signature
         root = member.split('_')[0]
-        affected = root in ('f36','f38','f41','f42','f44','f45','f46','f51','f66','f68','f70','f76','f78','f81')
+        # F40同时交付匹配证据，重用其公共匹配缓存而非单独重用评分向量。
+        affected = root in ('f36','f38','f40','f41','f42','f44','f45','f46','f51','f66','f68','f70','f76','f78','f81')
         if self.shared_scores is None or affected:
             return compute()
         key = (member, score_parameters_signature(params))

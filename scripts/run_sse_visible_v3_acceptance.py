@@ -203,7 +203,8 @@ def worker(code):
             return cached_replay[0]
 
         phases, outputs, audits, union = {}, {}, {}, {}
-        with patch.object(module, 'build_formal_event_replay', replay):
+        from szse_factor_reuse import matching_reuse
+        with patch.object(module, 'build_formal_event_replay', replay), matching_reuse() as matching:
             values, original_capture, phases['original'] = evaluate(events, baselines, plan)
             outputs['original'] = aligned_values({**values, **native_depth}).tolist()
             shared_scores = {}
@@ -247,7 +248,7 @@ def worker(code):
             visible_orders=len(facts), pure_orders=len(true_prices),
             E2_pure_with_native_limit=sum(oid in prices for oid in true_prices),
             E2_without_native_limit=sum(oid not in prices for oid in true_prices),
-            depth=depth_diag)
+            depth=depth_diag, matching_reuse=dict(matching))
     except Exception as error:
         import traceback
         result = dict(code=code, status='unavailable', error_type=type(error).__name__, error=str(error),
@@ -362,7 +363,8 @@ def main():
         if args.pilot is None:
             parser.error('full execution requires a pilot receipt')
         pilot = read_receipt(args.pilot)
-        if pilot['status'] != 'passed' or pilot['estimated_full_seconds'] > 3600.:
+        if (pilot['status'] != 'passed' or pilot['tested_stocks'] < 30
+                or pilot['estimated_full_seconds'] is None or pilot['estimated_full_seconds'] > 3600.):
             raise ValueError('STOP_SPEED_GATE: pilot has not passed one-hour admission')
     compute = time.perf_counter()
     records = []
@@ -385,7 +387,8 @@ def main():
     registry = pd.DataFrame(registration_rows(INVENTORY))
     registry.to_csv(args.output.with_suffix('.registration.csv'), index=False)
     print(json.dumps({key:result[key] for key in ('status','tested_stocks','compute_seconds','cpu_seconds','average_cores','estimated_full_seconds')},ensure_ascii=False),flush=True)
+    return 0 if passed else 2
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())
