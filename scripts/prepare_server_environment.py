@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LOCK = ROOT / "requirements/server-py314.lock"
 BUDGET = 8 * 1024**3
 INDEX = "https://pypi.tuna.tsinghua.edu.cn/simple"
+SMALL_WHEEL_REPAIRS = frozenset({"packaging", "tabulate", "fastjsonschema"})
 
 
 def default_root(home=None):
@@ -66,7 +67,7 @@ def source_reader(root):
         package = next((name for name in versions if name.lower().replace("-", "_") == package.lower().replace("-", "_")), package)
         key = (package, version)
         if key not in wheels:
-            if package not in {"packaging", "tabulate", "fastjsonschema"} or versions.get(package) != version:
+            if package not in SMALL_WHEEL_REPAIRS or versions.get(package) != version:
                 raise ValueError(f"镜像修复包不在当前锁文件内：{package}=={version}")
             folder = root / "bootstrap-wheels" / package
             folder.mkdir(parents=True, exist_ok=True)
@@ -249,6 +250,17 @@ def guard_arguments(root):
             "--", "/usr/bin/python3.14", "-I", "-S", str(Path(__file__)), "--build"]
 
 
+def repairable_source_failures(root):
+    receipts = sorted(root.glob("source-failures-*.json"), key=lambda p: p.stat().st_mtime_ns)
+    if not receipts:
+        return False
+    value = json.loads(receipts[-1].read_text())
+    failures = value.get("failures", [])
+    return (value.get("lock_sha256") == hashlib.sha256(LOCK.read_bytes()).hexdigest() and bool(failures)
+            and all(row.get("kind") == "source_hash_mismatch" and row.get("package") in SMALL_WHEEL_REPAIRS
+                    for row in failures))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", action="store_true")
@@ -263,10 +275,15 @@ def main():
             env = os.environ.copy()
             env.update(SIRUI_GUARD_RUNTIME_ROOT=str(root / "guard-runtime"), SIRUI_MEM_QUOTA_GIB="100")
             from run_guarded import _build_parser
-            arguments = guard_arguments(root)
-            _build_parser().parse_args(arguments)
-            subprocess.run(["/usr/bin/python3.14", "-I", "-S", str(ROOT / "scripts/run_guarded.py"), *arguments],
-                           check=True, env=env, stdout=sys.stderr)
+            for attempt in range(2):
+                arguments = guard_arguments(root)
+                _build_parser().parse_args(arguments)
+                result = subprocess.run(["/usr/bin/python3.14", "-I", "-S", str(ROOT / "scripts/run_guarded.py"), *arguments],
+                                        env=env, stdout=sys.stderr)
+                if result.returncode == 0:
+                    break
+                if attempt == 1 or not repairable_source_failures(root):
+                    raise subprocess.CalledProcessError(result.returncode, result.args)
         else:
             raise ValueError("默认本地环境尚未验收；先使用 --ensure")
     if not accepted(root):

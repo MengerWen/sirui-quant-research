@@ -2,6 +2,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import prepare_server_environment as environment
@@ -38,3 +39,21 @@ def test_environment_acceptance_binds_lock_and_evidence(tmp_path, monkeypatch):
     assert environment.accepted(tmp_path)
     (tmp_path / "environment-audit.json").write_bytes(b"changed")
     assert not environment.accepted(tmp_path)
+
+
+@pytest.mark.parametrize(("package", "kind", "expected"), [
+    ("fastjsonschema", "source_hash_mismatch", True),
+    ("torch", "source_hash_mismatch", False),
+    ("fastjsonschema", "read_or_cache_error", False),
+])
+def test_source_recovery_requires_bounded_confirmed_package_corruption(tmp_path, monkeypatch, package, kind, expected):
+    lock = tmp_path / "lock"
+    lock.write_text("fastjsonschema==2.22.1\n")
+    monkeypatch.setattr(environment, "LOCK", lock)
+    receipt = {"lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest(),
+               "failures": [{"package": package, "kind": kind}]}
+    path = tmp_path / "source-failures-1.json"
+    path.write_text(json.dumps(receipt))
+    assert environment.repairable_source_failures(tmp_path) is expected
+    lock.write_text("changed")
+    assert not environment.repairable_source_failures(tmp_path)
