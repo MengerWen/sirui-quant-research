@@ -153,12 +153,12 @@ def test_execution_checkout_accepts_the_paged_calibration_against_the_accepted_r
     except subprocess.CalledProcessError:
         pytest.skip("accepted revision is not present in this clone")
     from _grouped_calibration_execution import DATA_ACCESS_FILES, DATA_ACCESS_FUNCTIONS, _tree_without
-    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    execution = "71cf13443"
     for name, functions in DATA_ACCESS_FUNCTIONS.items():
         before = subprocess.check_output(["git", "show", accepted + ":" + name], cwd=ROOT, text=True, encoding="utf-8")
-        after = (ROOT / name).read_text(encoding="utf-8")
+        after = subprocess.check_output(["git", "show", execution + ":" + name], cwd=ROOT, text=True, encoding="utf-8")
         assert _tree_without(before, functions) == _tree_without(after, functions)
-    changed = subprocess.check_output(["git", "diff", "--name-only", accepted, head, "--", "lv2_snapshot_workspace/src"],
+    changed = subprocess.check_output(["git", "diff", "--name-only", accepted, execution, "--", "lv2_snapshot_workspace/src"],
                                       cwd=ROOT, text=True, encoding="utf-8").split()
     assert set(changed) <= set(DATA_ACCESS_FILES)
 

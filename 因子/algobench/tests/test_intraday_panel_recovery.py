@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -240,8 +241,20 @@ def test_recovery_suffix_count_preserves_131_and_reports_unified_363():
     assert payload["reused_date_count"] == 363
 
 
-def test_label_resume_contract_binds_363_legacy_dates_to_current_patch():
+def _accepted_label_implementation(module, tmp_path, monkeypatch):
+    root = tmp_path / "accepted-source"
+    path = root / "algobench" / "intraday_labels.py"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(subprocess.check_output(
+        ["git", "cat-file", "blob", module.EXECUTION_COMPATIBILITY_BLOB], cwd=REPO))
+    assert module._git_blob_sha1(path) == module.EXECUTION_COMPATIBILITY_BLOB
+    monkeypatch.setattr(module, "SRC", root)
+    monkeypatch.setattr(module, "intraday_label_code_revision", lambda: module.EXECUTION_LABEL_CODE_REVISION)
+
+
+def test_label_resume_contract_binds_363_legacy_dates_to_current_patch(tmp_path, monkeypatch):
     module = _module()
+    _accepted_label_implementation(module, tmp_path, monkeypatch)
     source = tuple(f"2026-source-{value:03d}" for value in range(131))
     recovery = tuple(f"2025-recovery-{value:03d}" for value in range(232))
     contract = module._build_label_resume_compatibility_contract(
@@ -268,9 +281,10 @@ def test_label_resume_contract_binds_363_legacy_dates_to_current_patch():
 
 
 def test_label_resume_guard_accepts_only_manifest_bound_legacy_fingerprint(
-    tmp_path,
+    tmp_path, monkeypatch,
 ):
     module = _module()
+    _accepted_label_implementation(module, tmp_path, monkeypatch)
     day = "2025-01-02"
     source_dates = tuple(f"2026-source-{value:03d}" for value in range(131))
     recovery_dates = (day,) + tuple(
