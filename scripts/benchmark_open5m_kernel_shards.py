@@ -4,15 +4,16 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
-import hashlib
 import json
 import multiprocessing
 from pathlib import Path
 import subprocess
+import tempfile
 
 import _bootstrap  # noqa: F401
 import numpy as np
 import pyarrow as pa
+import pandas as pd
 
 import run_open5m_kernel_calibration_szse_history as kernel
 from algobench.formal_artifact_graph import Artifact
@@ -51,6 +52,29 @@ def merge_states(states, context):
     return dict(sink.finish(stats=None).summary)
 
 
+def load_reference(args, config):
+    from algobench.artifact_io import ObjectPublication
+    publication = ObjectPublication('/home/wangly/hdd-store', 'sirui-wangly/wangly', native_control_reads=True)
+    receipt, receipt_sha = publication.read_json(args.reference_receipt, with_sha256=True)
+    if receipt['date'] != args.date or receipt['candidate_retention_policy'] != 'none':
+        raise ValueError('测速需要同日充分统计签收')
+    with tempfile.TemporaryDirectory(prefix='kernel-shard-reference-') as directory:
+        summary_path = Path(directory)/'summary.parquet'
+        publication.stage_verified(receipt['summary_path'], summary_path,
+            expected_sha256=receipt['summary_sha256'], maximum_bytes=64*1024**2)
+        frame = pd.read_parquet(summary_path)
+    selected = frame.loc[frame.code.astype(str).str.zfill(6).eq(args.code)]
+    if len(selected) != 1:
+        raise ValueError('测速签收缺少唯一股票日')
+    row = selected.iloc[0]
+    names = ['date', 'code', 'candidate_edge_count', 'sequence_cancel_first_count', 'sequence_replace_first_count']
+    names += [name+'__'+suffix for name in config.scale_names
+        for suffix in ('median', 'positive_count', 'zero_count', 'missing_count')]
+    return {'date': str(row.date), 'code': str(row.code).zfill(6), 'input_identity': row.input_identity,
+        'summary_row': row[names].to_dict()}, {'receipt_sha256': receipt_sha,
+        'summary_sha256': receipt['summary_sha256'], 'source_revision': receipt['revision']}
+
+
 def run(args):
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     if revision != args.expected_revision:
@@ -58,8 +82,7 @@ def run(args):
     resources = observe_scope_resources()
     scope = Path(resources['scope'])
     config = kernel.load_full_period_calibration_config(args.config)
-    marker_bytes = args.reference_marker.read_bytes()
-    marker = json.loads(marker_bytes)
+    marker, reference_identity = load_reference(args, config)
     if (marker['date'], marker['code']) != (args.date, args.code):
         raise ValueError('测速股票日与签收不符')
     args.output_root.mkdir(parents=True, exist_ok=False)
@@ -84,7 +107,7 @@ def run(args):
         raise ValueError('测速必须运行实际编译回放')
     after_prepare = _read_cgroup_resource_snapshot(scope, clock=active_monotonic)
     result = {'business_revision': revision, 'scientific_code': scientific_code_identity(),
-        'reference_marker_sha256': hashlib.sha256(marker_bytes).hexdigest(),
+        'reference_identity': reference_identity,
         'input_identity': marker['input_identity'], 'date': args.date, 'code': args.code,
         'raw_data_persisted': False, 'candidate_rows_persisted': False, 'shards': 16,
         'read_resources': _resource_usage_delta(before_read, after_read),
@@ -117,7 +140,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('config', 'reference-marker', 'output-root'):
+    for name in ('config', 'reference-receipt', 'output-root'):
         parser.add_argument('--'+name, type=Path, required=True)
     for name in ('date', 'code', 'expected-revision'):
         parser.add_argument('--'+name, required=True)

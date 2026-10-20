@@ -3,6 +3,8 @@ import json
 import sys
 
 import numpy as np
+import pandas as pd
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from test_szse_visible_tables import frames
@@ -39,3 +41,31 @@ def test_corrected_prestate_shards_preserve_every_sufficient_statistic(tmp_path)
         np.testing.assert_equal(benchmark.merge_states(shards, context), expected)
     finally:
         benchmark.kernel._PARALLEL_CALIBRATION_CONTEXT = old
+
+
+def test_benchmark_uses_verified_compact_date_receipt(monkeypatch):
+    from algobench import artifact_io
+    config = benchmark.kernel.load_full_period_calibration_config(benchmark.kernel.REPO_ROOT/
+        '因子/algobench/configs/formal_kernel_calibration_open5m_corrected_344_v1.yaml')
+    row = {'date': '2026-06-30', 'code': '000001', 'candidate_edge_count': 3,
+        'sequence_cancel_first_count': 1, 'sequence_replace_first_count': 2,
+        'input_identity': 'input-hash'}
+    for name in config.scale_names:
+        row.update({name+'__median': 1., name+'__positive_count': 3,
+            name+'__zero_count': 0, name+'__missing_count': 0})
+    class Publication:
+        def __init__(self, *a, **kw):
+            assert kw['native_control_reads']
+        def read_json(self, path, **kw):
+            assert kw['with_sha256']
+            return {'date': row['date'], 'candidate_retention_policy': 'none', 'revision': 'a'*40,
+                'summary_path': 'summary', 'summary_sha256': 'summary-hash'}, 'receipt-hash'
+        def stage_verified(self, path, destination, **kw):
+            assert kw == {'expected_sha256': 'summary-hash', 'maximum_bytes': 64*1024**2}
+            pd.DataFrame([row]).to_parquet(destination, index=False)
+    monkeypatch.setattr(artifact_io, 'ObjectPublication', Publication)
+    reference, identity = benchmark.load_reference(SimpleNamespace(reference_receipt=Path('receipt'),
+        date=row['date'], code=row['code']), config)
+    assert reference['input_identity'] == 'input-hash'
+    assert reference['summary_row']['candidate_edge_count'] == 3
+    assert identity['receipt_sha256'] == 'receipt-hash'
