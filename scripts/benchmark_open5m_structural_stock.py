@@ -30,6 +30,13 @@ def run(args):
     from algobench.event_prestate_accel import prepare_event_prestate_kernel
     from algobench.ml.artifacts import atomic_write_json
     cfg = load_config(args.config)
+    raw_config = day_runner._load_raw_config(args.config)
+    from algobench.formal_calibration_scope import configured_parameter_groups, corrected344_scope_identity
+    groups = configured_parameter_groups(raw_config)
+    scope = corrected344_scope_identity(raw_config)
+    parameters, kernel = day_runner.load_calibration_kernels(args.kernel_bundle)
+    if scope is not None and (kernel is None or kernel.get("parameter_table") is not None):
+        raise ValueError("corrected scope benchmark requires explicitly identified global temporary kernels")
     ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
     from snapshot.query_plan import iter_raw_day_by_code
     metadata = day_runner._metadata(load_formal_universe(cfg, (args.date,)))
@@ -39,6 +46,8 @@ def run(args):
     args.hot_root.mkdir(parents=True, exist_ok=False)
     result = {"business_revision": revision, "date": args.date, "code": args.code,
               "raw_data_persisted": False, "formal_parameter_publication": False,
+              "feature_scope_identity": scope, "active_groups": list(groups),
+              "temporary_kernel_source": kernel,
               "modes": {}, "passed": False}
     progress = args.output_root / "progress.json"
     atomic_write_json(progress, {"phase": "read"})
@@ -51,7 +60,6 @@ def run(args):
     if len(items) != 1 or items[0].code != args.code:
         raise ValueError("complete stock input identity differs")
     item = items[0]
-    parameters, kernel = day_runner.load_calibration_kernels(args.kernel_bundle)
     window = load_formal_evaluation_specs(day_runner.REPO_ROOT /
         "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml").factor_windows["open5m_v1"]
     prepare_event_prestate_kernel()
@@ -62,6 +70,7 @@ def run(args):
             atomic_write_json(progress, {"phase": mode, "completed_modes": list(result["modes"])})
             consumer = StructuralCalibrationConsumer(cfg=cfg, window_spec=window, metadata_by_code=metadata,
                 parameters=parameters, kernel_parameter_table=kernel.get("parameter_table") if kernel else None,
+                active_groups=groups if scope is not None else None,
                 bbo_whole_day_actions=whole, bbo_record_action_diagnostics=args.record_action_diagnostics,
                 f40_source_root=args.hot_root / mode)
             if mode == "sharded":
@@ -73,6 +82,7 @@ def run(args):
             facts = payload["f40_source"]
             identity = {"supports": support_identity(payload), "coverage": payload["coverage"],
                         "rows": payload["rows"], "f40_facts_sha256": facts["sha256"],
+                        "calibration_lineage": payload.get("calibration_lineage"),
                         "lambda42_positive_counts": {name: row["positive_response_candidates"]
                             for name, row in payload["bbo_telemetry"].items()}}
             if baseline is None:
