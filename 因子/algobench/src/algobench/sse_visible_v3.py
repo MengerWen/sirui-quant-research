@@ -309,7 +309,9 @@ class VisibleV3Policy:
         buy = facts.side.eq('B').to_numpy()
         bid = pd.to_numeric(prestates.get('visible_display_best_bid_tick_pre', prestates.best_bid_tick_pre), errors='coerce').to_numpy(float)
         ask = pd.to_numeric(prestates.get('visible_display_best_ask_tick_pre', prestates.best_ask_tick_pre), errors='coerce').to_numpy(float)
-        same, opponent = np.where(buy, bid, ask), np.where(buy, ask, bid)
+        same = np.where(buy, pd.to_numeric(prestates.best_bid_tick_pre, errors='coerce'),
+                        pd.to_numeric(prestates.best_ask_tick_pre, errors='coerce'))
+        opponent = np.where(buy, ask, bid)
         market = np.exp(-np.maximum(np.where(buy, 1., -1.)*(opponent-prices), 0.)/(tick*marketability_scale))
         valid = has_add & np.isfinite(prices) & np.isfinite(same) & np.isfinite(opponent)
         passive = np.where(valid & (np.abs(prices-same) <= tick+1e-12), 1.-market, 0.)

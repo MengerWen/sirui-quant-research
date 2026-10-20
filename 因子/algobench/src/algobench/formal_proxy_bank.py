@@ -577,6 +577,10 @@ def build_formal_proxy_bank(
         groups = {"all": FORMAL_SCORER_MEMBER_ORDER, **{
             family: tuple(member for group in FORMAL_FAMILY_GROUPS[family] for member in group.members)
             for family in mechanisms.family_ids}}
+        if mechanisms.audit.get('definition') == 'sse-visible-v3':
+            from .sse_visible_v3 import union_inventory
+            families = union_inventory()
+            groups = {'all': tuple(member for members in families.values() for member in members), **families}
         directional = {}
         audit_order = np.argsort(aggregation_context.order_id[base_mask], kind="stable")
         for group_index, (group, members) in enumerate(groups.items()):
