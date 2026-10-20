@@ -1,0 +1,39 @@
+{
+  "observation": "latest locally available original synchronization receipt; not a live wangly inspection",
+  "observed": {
+    "account": "wangly",
+    "before": "31f5f6ae6c339b9414afb68fbb514a2f12a1e7ae",
+    "target": "9b3694e3b061b72372cf43b0a907c3be4cee5f9d",
+    "after": "9b3694e3b061b72372cf43b0a907c3be4cee5f9d",
+    "branch": "main",
+    "status": "",
+    "running_references": [],
+    "verified_evidence_files": 16,
+    "management_processes": [
+      {
+        "pid": 531847,
+        "comm": "systemd",
+        "command": "/usr/lib/systemd/systemd --user --deserialize=10",
+        "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/init.scope\n"
+      },
+      {
+        "pid": 531849,
+        "comm": "(sd-pam)",
+        "command": "(sd-pam)",
+        "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/init.scope\n"
+      },
+      {
+        "pid": 3383092,
+        "comm": "sshd-session",
+        "command": "sshd-session: wangly@notty",
+        "cgroup": "0::/user.slice/user-1007.slice/session-47770.scope\n"
+      }
+    ],
+    "source_route": "local-main -> GitHub-main -> server-main",
+    "created_utc": "2026-10-20T15:46:48Z"
+  },
+  "local_source": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\recalibration344\\rule-cancel-sync-r01.json",
+  "local_source_sha256": "855e8f709d73115e547e68a7aaccf7750f54b4f3a8984fbc97458d7edc3e682c",
+  "wangly_connected_by_this_task": false,
+  "live_current_head_unverified": true
+}

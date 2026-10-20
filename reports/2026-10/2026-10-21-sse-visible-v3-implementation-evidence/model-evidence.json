@@ -1,0 +1,18 @@
+{
+  "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\20\\rollout-2026-10-20T23-09-40-01a159dc-6da5-73e1-a61d-eb6eb25ab53c.jsonl",
+  "turn_contexts": [
+    {
+      "turn_id": "01a159dc-7e3a-7b43-931f-72a1a3dbb8ce",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    },
+    {
+      "turn_id": "01a159dc-7e3a-7b43-931f-72a1a3dbb8ce",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    }
+  ],
+  "subagents_started": 0,
+  "external_model_calls": 0,
+  "automation_model_calls": 0
+}

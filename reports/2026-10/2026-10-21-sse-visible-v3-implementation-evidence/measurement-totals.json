@@ -1,0 +1,183 @@
+{
+  "source_columns": 352,
+  "registered_columns": 540,
+  "shared": 164,
+  "dual_sources": 188,
+  "all_masked_pass": true,
+  "all_placeholder_pass": true,
+  "original_with_finite_comparison": 496,
+  "original_missing_changes": 0,
+  "E2_changed_rows": [
+    {
+      "column": "f15_aggrep_c__side_buy__den_all_orders__win_0930_0935",
+      "p99": "0.03767850217348296",
+      "maximum": "0.03767850217348296",
+      "code": "300577"
+    },
+    {
+      "column": "f15_aggrep_c__side_sell__den_all_orders__win_0930_0935",
+      "p99": "0.003689854664372246",
+      "maximum": "0.003689854664372246",
+      "code": "300577"
+    },
+    {
+      "column": "f16_priceprio_c__side_buy__den_all_orders__win_0930_0935",
+      "p99": "0.011597933645426557",
+      "maximum": "0.011597933645426557",
+      "code": "300577"
+    },
+    {
+      "column": "f16_priceprio_c__side_sell__den_all_orders__win_0930_0935",
+      "p99": "0.003925288279966804",
+      "maximum": "0.003925288279966804",
+      "code": "300577"
+    },
+    {
+      "column": "f32_reprice_c__side_buy__den_all_orders__win_0930_0935",
+      "p99": "0.10744334342483242",
+      "maximum": "0.10744334342483242",
+      "code": "300577"
+    },
+    {
+      "column": "f32_reprice_c__side_sell__den_all_orders__win_0930_0935",
+      "p99": "0.006076639136394863",
+      "maximum": "0.006076639136394863",
+      "code": "300577"
+    },
+    {
+      "column": "f42_bq_own_c__side_buy__den_all_orders__win_0930_0935_px",
+      "p99": "0.03807523366192831",
+      "maximum": "0.03807523366192831",
+      "code": "300577"
+    },
+    {
+      "column": "f42_bq_own_c__side_sell__den_all_orders__win_0930_0935_px",
+      "p99": "0.005169245330485798",
+      "maximum": "0.005169245330485798",
+      "code": "300577"
+    },
+    {
+      "column": "f44_deplete_c__side_sell__den_all_orders__win_0930_0935_px",
+      "p99": "0.003959539802519835",
+      "maximum": "0.003959539802519835",
+      "code": "300577"
+    },
+    {
+      "column": "f45_spread_nar_c__side_buy__den_all_orders__win_0930_0935_px",
+      "p99": "0.0352947947844292",
+      "maximum": "0.0352947947844292",
+      "code": "300577"
+    },
+    {
+      "column": "f45_spread_nar_c__side_sell__den_all_orders__win_0930_0935_px",
+      "p99": "0.0029628696435378523",
+      "maximum": "0.0029628696435378523",
+      "code": "300577"
+    },
+    {
+      "column": "f81_algo_recent_jump_eventmatch_c__side_buy__den_all_orders__win_0930_0935_px",
+      "p99": "0.00023907569611175626",
+      "maximum": "0.00023907569611175626",
+      "code": "300577"
+    },
+    {
+      "column": "f76_algo_trend8_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935_px",
+      "p99": "0.004786877293621386",
+      "maximum": "0.004786877293621386",
+      "code": "300577"
+    },
+    {
+      "column": "f78_algo_trend32_align_eventmatch_c__side_buy__den_all_orders__win_0930_0935_px",
+      "p99": "0.006544075703893494",
+      "maximum": "0.006544075703893494",
+      "code": "300577"
+    },
+    {
+      "column": "f55_algo_family_breadth__side_sell__den_all_orders__win_0930_0935_px",
+      "p99": "3.564628809468253e-05",
+      "maximum": "3.564628809468253e-05",
+      "code": "300577"
+    },
+    {
+      "column": "f57_algo_third_strongest_family__side_sell__den_all_orders__win_0930_0935_px",
+      "p99": "0.00020785023380655854",
+      "maximum": "0.00020785023380655854",
+      "code": "300577"
+    },
+    {
+      "column": "f104_stale_quote_refresh__side_buy__den_all_orders__win_0930_0935",
+      "p99": "0.0013519043741192257",
+      "maximum": "0.0013519043741192257",
+      "code": "300577"
+    },
+    {
+      "column": "f104_stale_quote_refresh__side_sell__den_all_orders__win_0930_0935",
+      "p99": "0.001238943253183245",
+      "maximum": "0.001238943253183245",
+      "code": "300577"
+    }
+  ],
+  "original_maximum_rows": [
+    {
+      "column": "f45_spread_wid_c__side_sell__den_all_orders__win_0930_0935",
+      "p99": "16.826368543473777",
+      "maximum": 16.826368543473777,
+      "missing": "0"
+    },
+    {
+      "column": "f47_voljump_c__side_buy__den_all_orders__win_0930_0935",
+      "p99": "7.026853365641054",
+      "maximum": 7.026853365641054,
+      "missing": "0"
+    },
+    {
+      "column": "f45_spread_wid_c__side_buy__den_all_orders__win_0930_0935",
+      "p99": "5.705332641459937",
+      "maximum": 5.705332641459937,
+      "missing": "0"
+    },
+    {
+      "column": "f47_voljump_c__side_sell__den_all_orders__win_0930_0935",
+      "p99": "1.2784854099274643",
+      "maximum": 1.2784854099274643,
+      "missing": "0"
+    },
+    {
+      "column": "f84_algo_same_best_thickness__side_buy__den_all_orders__win_0930_0935_px",
+      "p99": "0.9315623589064951",
+      "maximum": 0.9315623589064951,
+      "missing": "0"
+    },
+    {
+      "column": "f84_algo_same_best_thickness__side_buy__den_all_orders__win_0930_0935_act",
+      "p99": "0.9315623589064951",
+      "maximum": 0.9315623589064951,
+      "missing": "0"
+    },
+    {
+      "column": "f41_reactive_c__side_buy__den_all_orders__win_0930_0935_px",
+      "p99": "0.868907218927223",
+      "maximum": 0.868907218927223,
+      "missing": "0"
+    },
+    {
+      "column": "f41_reactive_c__side_buy__den_all_orders__win_0930_0935_act",
+      "p99": "0.868907218927223",
+      "maximum": 0.868907218927223,
+      "missing": "0"
+    }
+  ],
+  "pilot": {
+    "completed": 29,
+    "scheduled": 30,
+    "unfinished": "000725",
+    "elapsed_to_resource_snapshot": 955.495274,
+    "cpu_to_resource_snapshot": 1276.780596,
+    "average_cores_to_snapshot": 1.3362500377997684,
+    "utilization_of_16_quota": 0.08351562736248552,
+    "finished_stocks_cpu_seconds": 346.930927855,
+    "unfinished_cpu_seconds_lower_bound": 915.15,
+    "ideal_full_seconds_lower_bound": 6261.430167493427,
+    "full_stock_population": 2889
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "schema": "sse-visible-v3-delivery-v1",
+  "utc": "2026-10-20T16:25:24.521494+00:00",
+  "files": [
+    {
+      "name": "board-side-comparisons.csv",
+      "bytes": 177356,
+      "sha256": "a0994c0143f8d170a80dbf441e5950f93b8a518371044658f5da5142fce7b6a7"
+    },
+    {
+      "name": "columns.csv",
+      "bytes": 288882,
+      "sha256": "433f31bab5ed7efa1cf0389957ea78780fe010b56efe105e29026ee5a218bd1f"
+    },
+    {
+      "name": "measurement-totals.json",
+      "bytes": 5799,
+      "sha256": "d841ae6a8c42aa119e6da9baa4907beccfba4c4150ff92b78741d725339c28cc"
+    },
+    {
+      "name": "response-winning-branches.csv",
+      "bytes": 10569,
+      "sha256": "c9b5a23b2a025a082371a7c12edccf9124884b9c97ede0ecee4c3096ed798e37"
+    },
+    {
+      "name": "speed-guard.json",
+      "bytes": 4756,
+      "sha256": "93330213d493afd3b00be80d6752de1e9cc54bb64d974100a063a82bb9d7f907"
+    },
+    {
+      "name": "speed-stop.json",
+      "bytes": 7170,
+      "sha256": "469cf08ab035c04de4a5cd791fc47804e94fa3cc4a099b0615b9416ff242dd42"
+    },
+    {
+      "name": "stock-check-guard.json",
+      "bytes": 6364,
+      "sha256": "8dc9569ba557441a5d2d16903f379f2cf4f2f54a25a44d207f8523e691c01ae9"
+    },
+    {
+      "name": "stock-check.json.gz",
+      "bytes": 17408,
+      "sha256": "56d22c40332f07c4fa5f73764943524bd9a2a64654cfb596e43a90237cfb1e18"
+    },
+    {
+      "name": "storage-state.json",
+      "bytes": 9619,
+      "sha256": "2eb8fb5e94a6a968369e6b33ec0e8ddb1f6336d88d9a4c6125ebbe4c1e046338"
+    },
+    {
+      "name": "summary.json.gz",
+      "bytes": 4141,
+      "sha256": "36f94652398c5a65c680979857d943891524988df6100940e9204a9c38aa3ca8"
+    },
+    {
+      "name": "tests-guard.json",
+      "bytes": 7101,
+      "sha256": "4e6f10380d2122ef510309650456cbf57b661559458aa0332762a8121fc5c8d7"
+    },
+    {
+      "name": "tests.log",
+      "bytes": 461,
+      "sha256": "f7444acf2f01427d7db8689789a440e35f60ab0fea178edeea0b8db3729e7d7b"
+    }
+  ],
+  "omitted_server_debug_log": "company order price fragments are not exported",
+  "code_head": "761a80e731a2efb0732336aa2e96e515acc4caa9",
+  "source_stock_check_code": "5f78618a242cfb845125d9f39504132ce5cdccd5",
+  "speed_code": "769dbd5f9b9f3d932e24ae99c5a225b68468b0a1",
+  "full_market_acceptance": false
+}

@@ -1,0 +1,305 @@
+{
+  "schema": "sse-visible-v3-speed-stop-v1",
+  "status": "stopped_speed_gate",
+  "utc": "2026-10-20T16:12:49.670571+00:00",
+  "code_revision": "769dbd5f9b9f3d932e24ae99c5a225b68468b0a1",
+  "completed_stock_logs": [
+    {
+      "code": "300577",
+      "status": "passed",
+      "wall_seconds": 3.532836642116308,
+      "cpu_seconds": 3.5339923730000002
+    },
+    {
+      "code": "300577",
+      "status": "passed",
+      "wall_seconds": 3.381810267455876,
+      "cpu_seconds": 3.383474019
+    },
+    {
+      "code": "001207",
+      "status": "passed",
+      "wall_seconds": 3.8283271845430136,
+      "cpu_seconds": 3.8294465200000003
+    },
+    {
+      "code": "002162",
+      "status": "passed",
+      "wall_seconds": 4.143479852005839,
+      "cpu_seconds": 4.145286626
+    },
+    {
+      "code": "301276",
+      "status": "passed",
+      "wall_seconds": 4.657562197186053,
+      "cpu_seconds": 4.657914603999999
+    },
+    {
+      "code": "001216",
+      "status": "passed",
+      "wall_seconds": 4.750875842757523,
+      "cpu_seconds": 4.752434192000001
+    },
+    {
+      "code": "001255",
+      "status": "passed",
+      "wall_seconds": 5.227089485153556,
+      "cpu_seconds": 5.226952283000001
+    },
+    {
+      "code": "002030",
+      "status": "passed",
+      "wall_seconds": 4.979187578894198,
+      "cpu_seconds": 4.980889348999999
+    },
+    {
+      "code": "002712",
+      "status": "passed",
+      "wall_seconds": 5.724056700244546,
+      "cpu_seconds": 5.7255431130000005
+    },
+    {
+      "code": "000750",
+      "status": "passed",
+      "wall_seconds": 5.712739567272365,
+      "cpu_seconds": 5.714126854
+    },
+    {
+      "code": "301630",
+      "status": "passed",
+      "wall_seconds": 8.259939283132553,
+      "cpu_seconds": 8.259913353
+    },
+    {
+      "code": "300457",
+      "status": "passed",
+      "wall_seconds": 9.107068255543709,
+      "cpu_seconds": 9.10778571
+    },
+    {
+      "code": "300378",
+      "status": "passed",
+      "wall_seconds": 10.717945532873273,
+      "cpu_seconds": 10.718988799
+    },
+    {
+      "code": "002001",
+      "status": "passed",
+      "wall_seconds": 13.33972981479019,
+      "cpu_seconds": 13.340971444
+    },
+    {
+      "code": "302132",
+      "status": "unavailable",
+      "wall_seconds": 0.07107136026024818,
+      "cpu_seconds": 0.07097857399999796
+    },
+    {
+      "code": "002528",
+      "status": "passed",
+      "wall_seconds": 3.3807799629867077,
+      "cpu_seconds": 3.3822913770000014
+    },
+    {
+      "code": "000001",
+      "status": "passed",
+      "wall_seconds": 12.511193389073014,
+      "cpu_seconds": 12.510222677000002
+    },
+    {
+      "code": "301262",
+      "status": "passed",
+      "wall_seconds": 4.312699906527996,
+      "cpu_seconds": 4.314151985000002
+    },
+    {
+      "code": "003007",
+      "status": "passed",
+      "wall_seconds": 4.415262384340167,
+      "cpu_seconds": 4.416857194000002
+    },
+    {
+      "code": "002566",
+      "status": "passed",
+      "wall_seconds": 4.798589112237096,
+      "cpu_seconds": 4.800119121000002
+    },
+    {
+      "code": "000822",
+      "status": "passed",
+      "wall_seconds": 4.731789773330092,
+      "cpu_seconds": 4.732968280999998
+    },
+    {
+      "code": "301047",
+      "status": "passed",
+      "wall_seconds": 6.032274388708174,
+      "cpu_seconds": 6.033679823
+    },
+    {
+      "code": "000069",
+      "status": "passed",
+      "wall_seconds": 7.597832134924829,
+      "cpu_seconds": 7.598908752
+    },
+    {
+      "code": "002514",
+      "status": "passed",
+      "wall_seconds": 6.8446352537721395,
+      "cpu_seconds": 6.845802996000003
+    },
+    {
+      "code": "301282",
+      "status": "passed",
+      "wall_seconds": 8.498593618161976,
+      "cpu_seconds": 8.499566461999997
+    },
+    {
+      "code": "300571",
+      "status": "passed",
+      "wall_seconds": 10.059591494500637,
+      "cpu_seconds": 10.060814558999994
+    },
+    {
+      "code": "002534",
+      "status": "passed",
+      "wall_seconds": 16.552757958881557,
+      "cpu_seconds": 16.552498751
+    },
+    {
+      "code": "301566",
+      "status": "passed",
+      "wall_seconds": 21.094776953570545,
+      "cpu_seconds": 21.093930732000004
+    },
+    {
+      "code": "000783",
+      "status": "passed",
+      "wall_seconds": 40.965148974210024,
+      "cpu_seconds": 40.958503478
+    },
+    {
+      "code": "300750",
+      "status": "passed",
+      "wall_seconds": 111.23580183181912,
+      "cpu_seconds": 111.215906227
+    }
+  ],
+  "unfinished_code": "000725",
+  "unfinished_cpu_lower_bound": 915.15,
+  "strata": [
+    {
+      "stratum": 1,
+      "population": 223,
+      "sample": {
+        "300577": 3.383474019,
+        "002528": 3.3822913770000014
+      }
+    },
+    {
+      "stratum": 2,
+      "population": 223,
+      "sample": {
+        "001207": 3.8294465200000003,
+        "301262": 4.314151985000002
+      }
+    },
+    {
+      "stratum": 3,
+      "population": 223,
+      "sample": {
+        "002162": 4.145286626,
+        "301276": 4.657914603999999,
+        "003007": 4.416857194000002
+      }
+    },
+    {
+      "stratum": 4,
+      "population": 222,
+      "sample": {
+        "001216": 4.752434192000001,
+        "002566": 4.800119121000002
+      }
+    },
+    {
+      "stratum": 5,
+      "population": 222,
+      "sample": {
+        "001255": 5.226952283000001,
+        "000822": 4.732968280999998
+      }
+    },
+    {
+      "stratum": 6,
+      "population": 222,
+      "sample": {
+        "002030": 4.980889348999999,
+        "301047": 6.033679823
+      }
+    },
+    {
+      "stratum": 7,
+      "population": 222,
+      "sample": {
+        "002712": 5.7255431130000005,
+        "000750": 5.714126854,
+        "000069": 7.598908752
+      }
+    },
+    {
+      "stratum": 8,
+      "population": 222,
+      "sample": {
+        "301630": 8.259913353,
+        "002514": 6.845802996000003
+      }
+    },
+    {
+      "stratum": 9,
+      "population": 222,
+      "sample": {
+        "300457": 9.10778571,
+        "301282": 8.499566461999997
+      }
+    },
+    {
+      "stratum": 10,
+      "population": 222,
+      "sample": {
+        "300378": 10.718988799,
+        "300571": 10.060814558999994
+      }
+    },
+    {
+      "stratum": 11,
+      "population": 222,
+      "sample": {
+        "002001": 13.340971444,
+        "000001": 12.510222677000002,
+        "002534": 16.552498751
+      }
+    },
+    {
+      "stratum": 12,
+      "population": 222,
+      "sample": {
+        "301566": 21.093930732000004
+      }
+    },
+    {
+      "stratum": 13,
+      "population": 222,
+      "sample": {
+        "000783": 40.958503478,
+        "300750": 111.215906227,
+        "000725_running_cpu_lower_bound": 915.15
+      }
+    }
+  ],
+  "ideal_16_core_cpu_projection_lower_bound_seconds": 6261.430167493427,
+  "read_warmup_io_excluded_from_lower_bound": true,
+  "resource_before_stop": "ActiveState=active\nMemoryCurrent=30367834112\nMemoryPeak=30502154240\nCPUUsageNSec=1276780596000\n",
+  "log_sha256_before_stop": "a52b694a5b6e2d7d1d9f98169fc10571f3849c0073141cbd4000eb610a8efa46",
+  "reason": "13-stratum ideal sixteen-core forecast lower bound already exceeds 3600 seconds; no full run",
+  "complete_factor_vectors_persisted": false
+}
