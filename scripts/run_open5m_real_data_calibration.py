@@ -753,12 +753,9 @@ def merge_worker_payloads(
         "rows": row_totals,
     }
     if worker_lineage is not None:
-        result.update(calibration_lineage={"schema_version": "corrected-344-worker-lineage-v1",
-                      "worker_count": len(worker_lineage), "worker_codes_sha256": _sha256_json(codes),
-                      "worker_lineage_sha256": _sha256_json(worker_lineage),
-                      "replay_options": DEFAULT_REPLAY_OPTIONS.metadata(), "trade_price_source": "execution-v1",
-                      "evidence_window": "[09:30:00,09:35:00)", "active_groups": list(groups),
-                      "feature_scope_identity": dict(feature_scope_identity)},
+        from algobench.formal_calibration_lineage import reduce_worker_replay_lineages
+        summary = reduce_worker_replay_lineages(worker_lineage, feature_scope_identity=dict(feature_scope_identity), active_groups=groups)
+        result.update(calibration_lineage={"schema_version": "corrected-344-worker-lineage-v1", **summary},
                       active_parameter_groups=list(groups))
     return result
 
@@ -819,10 +816,12 @@ def calibration_contract_hash(config=None):
         scope = corrected344_scope_identity(config)
         if scope is not None:
             from algobench.replay_options import DEFAULT_REPLAY_OPTIONS
+            from algobench.formal_calibration_lineage import scientific_code_identity
             contract.update(schema_version=config["structural_calibration"]["schema_version"],
                             parameter_groups=list(groups), feature_scope_identity=scope,
                             supports=[support for group in groups for support in PARAMETER_SUPPORTS[group]],
                             parameter_contracts={group: PARAMETER_CONTRACTS[group] for group in groups},
+                            scientific_code_sha256=scientific_code_identity()["content_sha256"],
                             replay_options=DEFAULT_REPLAY_OPTIONS.metadata())
     return _sha256_json(contract)
 
@@ -944,6 +943,8 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         parser_threads_per_stream=int(resources["parser_threads_per_stream"]),
         materialized_day_limit=int(resources["materialized_day_limit"]),
         worker_internal_threads=int(resources["worker_internal_threads"]),
+        streaming_memory_budget_bytes=int(resources.get("streaming_memory_budget_bytes", 0)),
+        streaming_memory_bytes_per_input_row=int(resources.get("streaming_memory_bytes_per_input_row", 0)),
     )
     kwargs: dict[str, object] = {}
     compile_started = time.perf_counter()
@@ -1021,6 +1022,9 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             "date": args.date, "universe_hash": universe_hash, "expected_stock_days": len(codes),
             "no_evidence_codes": sorted(absent[args.date]), "sources": sorted(sources, key=lambda row: row["code"]),
         }
+        if section.get("feature_scope_identity"):
+            f40_manifest["calibration_identity"] = dict(calculation_contract_hash=contract_hash,
+                kernel_source=kernel_identity, feature_scope_identity=section["feature_scope_identity"])
     def build_pack():
         pack = merge_worker_payloads(payloads, day=args.date, identity=identity,
             expected_stock_days=len(codes), no_evidence_codes=absent[args.date], metadata_by_code=metadata_by_code,

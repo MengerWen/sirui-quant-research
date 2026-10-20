@@ -57,13 +57,21 @@ def corrected_runtime(tmp_path):
     from algobench.formal_structural_binding import KERNEL_SCHEMA, KERNEL_FIELDS, structural_content_hash
     from algobench.formal_parameter_contracts import PARAMETER_CONTRACTS, PARAMETER_EXECUTION_CONTRACT
     from algobench.replay_options import DEFAULT_REPLAY_OPTIONS
+    from algobench.formal_calibration_lineage import scientific_code_identity
+    science = scientific_code_identity()
     dates = (ROOT / "因子/algobench/configs/open5m_calibration_dates_full_2024_2026q2_v1.txt").read_text(encoding="utf-8").splitlines()
     receipts = {day: dict(worker_lineage_sha256="a" * 64, evidence_stock_days=1, expected_stock_days=1,
-                         no_evidence_codes=[], replay_options=DEFAULT_REPLAY_OPTIONS.metadata()) for day in dates}
+                         no_evidence_codes=[], replay_options=DEFAULT_REPLAY_OPTIONS.metadata(),
+                         resolved_replay_options=DEFAULT_REPLAY_OPTIONS.resolve(is_sse=False).metadata(),
+                         scientific_code_sha256=science["content_sha256"]) for day in dates}
     kernel = dict(schema_version=KERNEL_SCHEMA, dates=dates, scales={name: dict(theta=2.) for name in KERNEL_FIELDS},
-        estimator=dict(p=1), candidate_policy=dict(pair_candidate_window_nanoseconds=3_110_000_000),
+        estimator=dict(levels=["stock_day", "date", "full_period"], positive_distance_only=True,
+                       kernel="exp(-d/theta)", p=1, anchor_weight=.5),
+        candidate_policy=dict(sequence="seq_both", sequence_pooling="shared", pair_candidate_window_nanoseconds=3_110_000_000,
+                              pair_candidate_window_events=None, wall_boundary="inclusive", quantity_gate_fraction=.1, ordinary_price_hard_gate=False),
         input_manifest_hash="a" * 64, replay_options=DEFAULT_REPLAY_OPTIONS.metadata(),
-        feature_scope_identity=scope_identity(), daily_replay_receipts=receipts)
+        feature_scope_identity=scope_identity(), daily_replay_receipts=receipts, scientific_code=science,
+        evaluation_kind="full_period_observational", input_policy=dict(labels_or_returns_read=False))
     kernel["bundle_sha256"] = structural_content_hash(kernel)
     kernel_path = tmp_path / "kernel.json"
     kernel_path.write_text(json.dumps(kernel), encoding="utf-8")
@@ -76,6 +84,7 @@ def corrected_runtime(tmp_path):
         selected_dates_sha256=FULL_DATES_SHA256, active_parameter_groups=list(CORRECTED344_GROUPS),
         feature_scope_identity=scope_identity(), replay_options=DEFAULT_REPLAY_OPTIONS.metadata(),
         daily_replay_receipts=deepcopy(receipts), evaluation_kind="full_period_observational",
+        scientific_code=science,
         parameter_contracts={name: PARAMETER_CONTRACTS[name] for name in CORRECTED344_GROUPS},
         execution_contract=PARAMETER_EXECUTION_CONTRACT, factor_bank_parameter_conformance=True,
         kernel_source=dict(sha256=hashlib.sha256(kernel_path.read_bytes()).hexdigest()),
@@ -161,6 +170,7 @@ def test_eight_group_reducer_keeps_rv_and_original_estimators(tmp_path, monkeypa
     import run_open5m_real_data_calibration as runner
     from algobench.formal_runtime_corrected344 import scope_identity
     from algobench.replay_options import DEFAULT_REPLAY_OPTIONS
+    from algobench.formal_calibration_lineage import scientific_code_identity
     root = tmp_path / "calibration"
     day = "2026-04-22"
     row = _publish_day(root, day, .4, "u")
@@ -169,9 +179,11 @@ def test_eight_group_reducer_keeps_rv_and_original_estimators(tmp_path, monkeypa
         pack[key] = {name: value for name, value in pack[key].items() if not name.startswith("z12.")}
     pack.update(active_parameter_groups=list(CORRECTED344_GROUPS), parameter_groups=list(CORRECTED344_GROUPS),
                 kernel_source=dict(sha256="a" * 64), calibration_lineage=dict(
-                    schema_version="corrected-344-worker-lineage-v1", worker_count=1,
+                    schema_version="corrected-344-worker-lineage-v1", worker_count=1, observed_worker_count=1, no_evidence_codes=[],
+                    scientific_code_sha256=scientific_code_identity()["content_sha256"],
                     worker_codes_sha256="b" * 64, worker_lineage_sha256="c" * 64,
                     feature_scope_identity=scope_identity(), replay_options=DEFAULT_REPLAY_OPTIONS.metadata(),
+                    resolved_replay_options=DEFAULT_REPLAY_OPTIONS.resolve(is_sse=False).metadata(),
                     trade_price_source="execution-v1", active_groups=list(CORRECTED344_GROUPS),
                     evidence_window="[09:30:00,09:35:00)"))
     runner.commit_day_pack(pack, output_root=root, scratch_root=tmp_path / "scratch")
@@ -257,11 +269,14 @@ def test_daily_pack_checks_actual_worker_provenance_and_stable_completion_order(
     import run_open5m_real_data_calibration as runner
     from algobench.formal_runtime_corrected344 import scope_identity
     from algobench.replay_options import DEFAULT_REPLAY_OPTIONS
+    from algobench.formal_calibration_lineage import scientific_code_identity
     rows = [_payload("2026-04-22", code, value) for code, value in (("000001", .4), ("000002", .7))]
     for row in rows:
         for name in ("supports", "grouped_supports"):
             row[name] = {key: value for key, value in row[name].items() if not key.startswith("z12.")}
         row["calibration_lineage"] = dict(replay_options=DEFAULT_REPLAY_OPTIONS.metadata(),
+            resolved_replay_options=DEFAULT_REPLAY_OPTIONS.resolve(is_sse=False).metadata(),
+            scientific_code_sha256=scientific_code_identity()["content_sha256"], feature_scope_identity=scope_identity(),
             trade_price_source="execution-v1", active_groups=list(CORRECTED344_GROUPS),
             evidence_window="[09:30:00,09:35:00)")
     kwargs = dict(day="2026-04-22", identity=dict(business_revision="a" * 40), expected_stock_days=2,

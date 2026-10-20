@@ -904,14 +904,12 @@ class StructuralCalibrationConsumer:
             "bbo_telemetry": bbo_telemetry,
         }
         if self.active_groups is not None:
-            from .replay_options import DEFAULT_REPLAY_OPTIONS
+            from .formal_calibration_lineage import observed_replay_lineage
+            from .formal_runtime_corrected344 import scope_identity
             attrs = artifacts.event_prestate.attrs
-            if (attrs.get("replay_options") != DEFAULT_REPLAY_OPTIONS.metadata()
-                    or attrs.get("trade_price_source") != "execution-v1"):
-                raise ValueError("structural worker did not execute current replay contract")
             payload["calibration_lineage"] = {
-                "replay_options": dict(attrs["replay_options"]),
-                "trade_price_source": attrs["trade_price_source"],
+                **observed_replay_lineage(artifacts.event_prestate),
+                "feature_scope_identity": scope_identity(),
                 "active_groups": list(self.active_groups),
                 "closure_diagnostics": dict(attrs.get("szse_closure_diagnostics", {})),
                 "evidence_window": "[09:30:00,09:35:00)",

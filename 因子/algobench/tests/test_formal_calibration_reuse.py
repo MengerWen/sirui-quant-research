@@ -68,6 +68,30 @@ def test_f40_stage_dependency_identity_follows_actual_parameters():
     assert stage_parameters("cost", params) != stage_parameters("cost", changed)
 
 
+def test_f40_upstream_kernel_identity_invalidates_immutable_stage(tmp_path):
+    from copy import deepcopy
+    from concurrent.futures import ThreadPoolExecutor
+    import calibrate_open5m_f40_stages as stages
+    day = "2026-04-22"
+    source_root = tmp_path / "source"
+    _, receipt = write_source(source_root / "f40_sources")
+    source_path = source_root / "f40_sources.json"
+    source = dict(date=day, business_revision="source", universe_hash="u", no_evidence_codes=[],
+                  sources=[receipt], calibration_identity=dict(kernel_source=dict(sha256="a" * 64)))
+    source_path.write_text(json.dumps(source), encoding="utf-8")
+    prior = tmp_path / "accepted"
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        stages._day_stage(root=prior, day=day, source_path=source_path, source=source, stage="episode",
+                          parameters=StructuralCalibrationParameters(), theta_length=1., pool=pool,
+                          progress_path=tmp_path / "progress.json")
+        changed = deepcopy(source)
+        changed["calibration_identity"]["kernel_source"]["sha256"] = "b" * 64
+        with pytest.raises(ValueError, match="immutable F40 stage"):
+            stages._day_stage(root=tmp_path / "next", day=day, source_path=source_path, source=changed,
+                stage="episode", parameters=StructuralCalibrationParameters(), theta_length=1., pool=pool,
+                progress_path=tmp_path / "progress-next.json", reuse_root=prior)
+
+
 def test_compatible_resume_keeps_source_revision_and_rejects_changed_contract(tmp_path):
     import run_open5m_selected_date_calibration as selected
     root = tmp_path / "source"

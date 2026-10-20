@@ -231,6 +231,135 @@
       "log_sha256": "64427be42befb2557b8a947d37e8b364abaa68c3d771ce52464b5d6f7043d09e",
       "record_sha256": "e3f0025fa903693ccfa2f295a9668d89601ca6272532558dbb215560c61ac8ec",
       "summary": "======================== 1 failed, 41 passed in 26.51s ========================"
+    },
+    {
+      "record": {
+        "started_at": "2026-10-20T09:58:22.461025+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "因子/algobench/tests/test_formal_calibration_lineage.py",
+          "因子/algobench/tests/test_formal_calibration_active_groups.py",
+          "因子/algobench/tests/test_calibrate_kernel_scales.py",
+          "因子/algobench/tests/test_open5m_kernel_calibration_history.py",
+          "因子/algobench/tests/test_formal_calibration_reuse.py",
+          "因子/algobench/tests/test_formal_structural_calibration_lineage.py",
+          "-v",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 60092,
+        "exit_code": 1,
+        "wall_seconds": 45.75219019999349
+      },
+      "log_path": ".artifacts\\recalibration344\\lineage-r01.log",
+      "log_sha256": "596ea7fbd6c8dcedf9ea3260c2e245f42759c9bb2ff28d862fc6df685c0f7bc2",
+      "record_sha256": "2e12676b72f1d927e9fd6f9ad4d685baf6aa057c55e6bb9d34e8f8e9666af367",
+      "summary": "======================== 1 failed, 75 passed in 43.94s ========================"
+    },
+    {
+      "record": {
+        "started_at": "2026-10-20T10:00:13.188088+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "因子/algobench/tests/test_formal_calibration_lineage.py",
+          "因子/algobench/tests/test_formal_calibration_active_groups.py",
+          "因子/algobench/tests/test_calibrate_kernel_scales.py",
+          "因子/algobench/tests/test_open5m_kernel_calibration_history.py",
+          "因子/algobench/tests/test_formal_calibration_reuse.py",
+          "因子/algobench/tests/test_formal_structural_calibration_lineage.py",
+          "-v",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 59488,
+        "exit_code": 1,
+        "wall_seconds": 46.72228320000431
+      },
+      "log_path": ".artifacts\\recalibration344\\lineage-r02.log",
+      "log_sha256": "5733e23557450d260cd1bb55cb643f1c23aabcd9bd688ad14ce5238c9a075da8",
+      "record_sha256": "fdfe0442c9619c5022c919be12dfd18620fde4457ca0733fa2af8f9bc4c34a79",
+      "summary": "======================== 2 failed, 74 passed in 44.80s ========================"
+    },
+    {
+      "record": {
+        "started_at": "2026-10-20T10:02:54.298508+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "因子/algobench/tests/test_formal_calibration_lineage.py",
+          "因子/algobench/tests/test_formal_calibration_active_groups.py",
+          "因子/algobench/tests/test_calibrate_kernel_scales.py",
+          "因子/algobench/tests/test_open5m_kernel_calibration_history.py",
+          "因子/algobench/tests/test_formal_calibration_reuse.py",
+          "因子/algobench/tests/test_formal_structural_calibration_lineage.py",
+          "-v",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 44248,
+        "exit_code": 0,
+        "wall_seconds": 45.02616610000405
+      },
+      "log_path": ".artifacts\\recalibration344\\lineage-r03.log",
+      "log_sha256": "e67bbb1a525454e50636f27e932796983711b4055c394d3beb88efbd2dd2d7e3",
+      "record_sha256": "1d10a462e0d8dd96533e4268c70d8fd841a26be1ba0900528d8f3531a80e702c",
+      "summary": "============================= 76 passed in 42.92s ============================="
+    },
+    {
+      "record": {
+        "started_at": "2026-10-20T10:08:13.488883+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "因子/algobench/tests/test_formal_calibration_lineage.py",
+          "因子/algobench/tests/test_formal_calibration_active_groups.py",
+          "因子/algobench/tests/test_calibrate_kernel_scales.py",
+          "因子/algobench/tests/test_open5m_kernel_calibration_history.py",
+          "因子/algobench/tests/test_formal_calibration_reuse.py",
+          "因子/algobench/tests/test_formal_structural_calibration_lineage.py",
+          "因子/algobench/tests/test_formal_f40_stages.py",
+          "-v",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 40200,
+        "exit_code": 0,
+        "wall_seconds": 110.05374400000437
+      },
+      "log_path": ".artifacts\\recalibration344\\lineage-r04.log",
+      "log_sha256": "a563e6b4db73a0388e5e0592cbe5a4945d2204fa3cf4f6d8d5b25fd26da6cce7",
+      "record_sha256": "a6e78e2ef6adcac15167c06dd7d2347970545eb386d944d223a36c7f34d555fc",
+      "summary": "======================= 106 passed in 108.37s (0:01:48) ======================="
     }
   ],
   "preserved_initial_tracked_changes": [

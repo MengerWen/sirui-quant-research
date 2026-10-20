@@ -809,7 +809,10 @@ def build_selected_date_bundle(
         kernel_sources.append(metadata.get("kernel_source"))
         if corrected:
             from algobench.replay_options import DEFAULT_REPLAY_OPTIONS
+            from algobench.formal_calibration_lineage import scientific_code_identity, validate_date_replay_lineage
             lineage = metadata.get("calibration_lineage", {})
+            validate_date_replay_lineage(lineage, feature_scope_identity=expected_scope,
+                                        scientific_code_sha256=scientific_code_identity()["content_sha256"])
             if (lineage.get("schema_version") != "corrected-344-worker-lineage-v1"
                     or lineage.get("feature_scope_identity") != expected_scope
                     or metadata.get("active_parameter_groups") != list(group_ids)
@@ -827,7 +830,9 @@ def build_selected_date_bundle(
             replay_receipts[row["date"]] = dict(pack_sha256=row["sha256"],
                 worker_lineage_sha256=lineage["worker_lineage_sha256"],
                 evidence_stock_days=lineage["worker_count"], expected_stock_days=metadata["stock_day_count"],
-                no_evidence_codes=metadata["no_evidence_codes"], replay_options=DEFAULT_REPLAY_OPTIONS.metadata())
+                no_evidence_codes=metadata["no_evidence_codes"], replay_options=DEFAULT_REPLAY_OPTIONS.metadata(),
+                resolved_replay_options=lineage["resolved_replay_options"],
+                scientific_code_sha256=lineage["scientific_code_sha256"])
         if metadata.get("reused_supports"):
             reused_supports[row["date"]] = metadata["reused_supports"]
     if any(value != kernel_sources[0] for value in kernel_sources):
@@ -912,6 +917,7 @@ def build_selected_date_bundle(
                       active_parameter_groups=list(group_ids), feature_scope_identity=scope_identity,
                       parameter_contracts={name: PARAMETER_CONTRACTS[name] for name in group_ids},
                       replay_options=DEFAULT_REPLAY_OPTIONS.metadata(), daily_replay_receipts=replay_receipts,
+                      scientific_code=scientific_code_identity(),
                       evaluation_kind="full_period_observational",
                       group_sources={name: dict(source="corrected_replay_full_period_estimate", dates=list(expected_dates),
                                                dates_sha256=expected_dates_sha256) for name in group_ids})

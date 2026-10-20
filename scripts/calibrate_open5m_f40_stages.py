@@ -110,6 +110,8 @@ def _prepared_day(root, day, source_path, source, parameters, pool, progress_pat
     from algobench.formal_f40_stages import prepare_f40_source, archive_f40_sources, PREPARED_SCHEMA
     identity = {"schema": PREPARED_SCHEMA, "facts": source["sources"], "episode_wall_seconds": parameters.f40_episode_wall_seconds,
         "episode_event_gap": parameters.f40_episode_event_gap, "universe_hash": source["universe_hash"]}
+    if source.get("calibration_identity") is not None:
+        identity["calibration_identity"] = source["calibration_identity"]
     key = hashlib.sha256(_canonical(identity)).hexdigest()
     cache = root / "f40_episode_cache" / f"date={day}" / key
     manifest_path = cache / "manifest.json"
@@ -153,6 +155,8 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
     stage_root.mkdir(parents=True, exist_ok=True)
     dependencies = stage_parameters(stage, parameters)
     facts = {key: source[key] for key in ("date", "universe_hash", "sources", "no_evidence_codes")}
+    if source.get("calibration_identity") is not None:
+        facts["calibration_identity"] = source["calibration_identity"]
     identity = {"schema_version": STAGE_SCHEMA, "stage": stage, "facts_sha256": hashlib.sha256(_canonical(facts)).hexdigest(),
                 "parameters": dependencies}
     identity_sha = hashlib.sha256(_canonical(identity)).hexdigest()

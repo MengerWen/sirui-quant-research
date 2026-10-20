@@ -32,12 +32,21 @@ def validate_replay_receipts(bundle):
     dates = bundle.get("dates")
     validate_full_dates(dates)
     receipts = bundle.get("daily_replay_receipts", {})
+    science = bundle.get("scientific_code", {})
+    if (science.get("schema_version") != "open5m-calibration-scientific-code-v1"
+            or not science.get("files") or science.get("content_sha256") != structural_content_hash(
+                {k: v for k, v in science.items() if k != "content_sha256"})):
+        raise ValueError("corrected 344 scientific code identity is missing or invalid")
     if (bundle.get("replay_options") != DEFAULT_REPLAY_OPTIONS.metadata()
             or bundle.get("feature_scope_identity") != scope_identity()
+            or bundle.get("input_policy", {}).get("labels_or_returns_read") is not False
+            or bundle.get("evaluation_kind") != "full_period_observational"
             or set(receipts) != set(dates)):
         raise ValueError("corrected 344 requires current replay worker provenance and feature scope")
     for day, receipt in receipts.items():
         if (receipt.get("replay_options") != DEFAULT_REPLAY_OPTIONS.metadata()
+                or receipt.get("resolved_replay_options") != DEFAULT_REPLAY_OPTIONS.resolve(is_sse=False).metadata()
+                or receipt.get("scientific_code_sha256") != science["content_sha256"]
                 or not re.fullmatch(r"[0-9a-f]{64}", receipt.get("worker_lineage_sha256", ""))
                 or receipt.get("evidence_stock_days", 0) <= 0
                 or receipt.get("expected_stock_days") != receipt["evidence_stock_days"] + len(receipt.get("no_evidence_codes", []))
@@ -95,6 +104,14 @@ def validate_runtime_parameters_corrected344(document, *, window_spec=None):
         raise ValueError("corrected 344 requires global shared kernels and the frozen feature scope")
     _verify_sources(document)
     kernel = document["kernel_calibration"]
+    policy = dict(sequence="seq_both", sequence_pooling="shared", pair_candidate_window_nanoseconds=3_110_000_000,
+                  pair_candidate_window_events=None, wall_boundary="inclusive", quantity_gate_fraction=.1,
+                  ordinary_price_hard_gate=False)
+    estimator = dict(levels=["stock_day", "date", "full_period"], positive_distance_only=True,
+                     kernel="exp(-d/theta)", p=1, anchor_weight=.5)
+    if (kernel.get("candidate_policy") != policy or kernel.get("estimator") != estimator
+            or any(key in kernel for key in ("kernel_parameter_table", "parameter_table", "stock_day_kernel_table"))):
+        raise ValueError("corrected 344 global kernel scientific contract differs")
     parameters = validate_kernel_bundle(kernel)
     validate_replay_receipts(kernel)
     if parameters != document.get("parameters"):

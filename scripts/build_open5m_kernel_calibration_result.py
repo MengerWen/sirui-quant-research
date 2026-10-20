@@ -274,6 +274,32 @@ def build_calibration_result(
         input_manifest_hash=input_manifest_hash,
         run_revision=revision,
     )
+    if config.provenance is not None:
+        from algobench.formal_calibration_lineage import scientific_code_identity, validate_date_replay_lineage
+        from algobench.formal_runtime_corrected344 import validate_full_dates
+        validate_full_dates(list(dates))
+        science = scientific_code_identity()
+        replay_receipts = {}
+        for day in dates:
+            receipt_path = root / "completed_dates" / f"date={day}.json"
+            receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+            lineage = validate_date_replay_lineage(receipt.get("calibration_lineage", {}),
+                feature_scope_identity=config.provenance["feature_scope_identity"],
+                scientific_code_sha256=science["content_sha256"])
+            if lineage["worker_count"] != receipt["stock_day_count"]:
+                raise ValueError("kernel worker coverage differs from its date receipt")
+            replay_receipts[day] = dict(worker_lineage_sha256=lineage["worker_lineage_sha256"],
+                evidence_stock_days=lineage["observed_worker_count"], expected_stock_days=lineage["worker_count"],
+                no_evidence_codes=lineage["no_evidence_codes"], replay_options=lineage["replay_options"],
+                resolved_replay_options=lineage["resolved_replay_options"],
+                scientific_code_sha256=science["content_sha256"], date_receipt_sha256=sha256_file(receipt_path))
+        bundle.update(replay_options=config.provenance["replay_options"],
+                      feature_scope_identity=config.provenance["feature_scope_identity"],
+                      scientific_code=science, daily_replay_receipts=replay_receipts,
+                      evaluation_kind="full_period_observational", input_policy=dict(labels_or_returns_read=False))
+        bundle["candidate_policy"].update(quantity_gate_fraction=config.quantity_gate_fraction,
+                                           ordinary_price_hard_gate=config.ordinary_price_hard_gate)
+        bundle["bundle_sha256"] = bundle_content_sha256(bundle)
     validate_bundle_hash(bundle)
     bundle_path = root / "FROZEN_KERNEL_SCALE_BUNDLE.json"
     atomic_write_json(bundle_path, bundle)

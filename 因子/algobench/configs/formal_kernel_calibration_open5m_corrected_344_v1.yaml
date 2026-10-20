@@ -1,0 +1,78 @@
+schema_version: formal_kernel_calibration_open5m_corrected_344_v1
+study_id: corrected_replay_global_kernels_344_601d_v1
+period:
+  start: '2024-01-02'
+  end: '2026-06-30'
+  expected_trading_days: 601
+  expected_year_counts:
+    '2024': 242
+    '2025': 243
+    '2026': 116
+market:
+  name: szse
+  source_universe: point_in_time_szse_ordinary_a_share
+  code_pattern: '[03]\d{5}'
+evidence_window:
+  start: 09:30:00
+  end_exclusive: 09:35:00
+candidate_policy:
+  sequence: seq_both
+  sequence_pooling: shared
+  pair_candidate_window_seconds: 3.11
+  pair_candidate_window_events: null
+  wall_boundary: inclusive
+  quantity_gate_fraction: 0.1
+  ordinary_price_hard_gate: false
+estimator:
+  levels:
+  - stock_day
+  - date
+  - full_period
+  positive_distance_only: true
+  kernel: exp(-d/theta)
+  p: 1
+  anchor_weight: 0.5
+  empty_positive_policy: fail
+scales:
+  theta_wall_seconds:
+    source_column: abs_delta_t_seconds
+    lane: all_accepted
+  theta_events:
+    source_column: abs_delta_event_count
+    lane: all_accepted
+  theta_qty:
+    source_column: log1p(quantity_distance_fraction)
+    lane: all_accepted
+  theta_price_ticks:
+    source_column: ordinary_price_distance_ticks
+    lane: ordinary_limit_only
+  theta_bbo_ticks:
+    source_column: bbo_distance_ticks
+    lane: ordinary_limit_only
+  theta_marketability_ticks:
+    source_column: special_marketability_tick_gap
+    lane: special_or_marketable_only
+input_policy:
+  labels_and_returns: forbidden
+  prior_calibration_results: forbidden
+provenance:
+  feature_scope_identity:
+    content_sha256: fec3279a3b98e2db66602d77b2f89093b97a40665dae7cf698383e9b2cf51a18
+    feature_manifest_sha256: be00f59304680b34ee6f37d8dad608fd9a241c20585a61638317e1eadd714e99
+    dependency_inventory_sha256: 698b3b57d5ebde7e4172ecd34aea42a5455e5d419d2260f0797713ba91759c2c
+  replay_options:
+    version: native-corrected-v1
+    post_event_hold: true
+    fix_a: true
+    fix_c: true
+    temporal_state_contract: post-event-hold-grid-lag-v1
+    terminal_closure_contract: same-channel-native-successor-v1
+    trade_price_source: execution-v1
+    input_quality_contract: native-market-specific-v1
+    market_contracts:
+      XSHE: szse-matching-episodes-v3
+      XSHG: sse-native-resting-v1
+  dates_sha256: 1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1
+  evaluation_kind: full_period_observational
+  return_labels_read: false
+  candidate_retention_policy: none

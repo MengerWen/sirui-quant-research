@@ -80,6 +80,8 @@ structural_calibration:
     parser_threads_per_stream: 4
     materialized_day_limit: 1
     worker_internal_threads: 1
+    streaming_memory_budget_bytes: 34359738368
+    streaming_memory_bytes_per_input_row: 20000
   feature_scope_identity:
     content_sha256: fec3279a3b98e2db66602d77b2f89093b97a40665dae7cf698383e9b2cf51a18
     feature_manifest_sha256: be00f59304680b34ee6f37d8dad608fd9a241c20585a61638317e1eadd714e99

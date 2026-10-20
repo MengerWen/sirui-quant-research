@@ -141,6 +141,7 @@ class FullPeriodCalibrationConfig:
     input_labels_and_returns: str
     prior_calibration_results: str
     config_hash: str
+    provenance: Mapping[str, object] | None = None
 
     @property
     def scale_names(self) -> tuple[str, ...]:
@@ -152,6 +153,8 @@ def load_full_period_calibration_config(
 ) -> FullPeriodCalibrationConfig:
     source = Path(path).expanduser().resolve()
     raw = yaml.safe_load(source.read_text(encoding="utf-8"))
+    corrected_schema = "formal_kernel_calibration_open5m_corrected_344_v1"
+    corrected = isinstance(raw, dict) and raw.get("schema_version") == corrected_schema
     root = _strict_mapping(
         raw,
         expected={
@@ -164,12 +167,12 @@ def load_full_period_calibration_config(
             "estimator",
             "scales",
             "input_policy",
-        },
+        } | ({"provenance"} if corrected else set()),
         context="calibration config",
     )
     _require_equal(
         root["schema_version"],
-        FULL_PERIOD_CALIBRATION_SCHEMA_VERSION,
+        corrected_schema if corrected else FULL_PERIOD_CALIBRATION_SCHEMA_VERSION,
         "schema_version",
     )
 
@@ -317,9 +320,19 @@ def load_full_period_calibration_config(
         "forbidden",
         "input_policy.prior_calibration_results",
     )
+    provenance = None
+    if corrected:
+        from algobench.formal_runtime_corrected344 import scope_identity
+        from algobench.replay_options import DEFAULT_REPLAY_OPTIONS
+        from algobench.formal_calibration_scope import FULL_DATES_SHA256
+        provenance = dict(feature_scope_identity=scope_identity(), replay_options=DEFAULT_REPLAY_OPTIONS.metadata(),
+                          dates_sha256=FULL_DATES_SHA256, evaluation_kind="full_period_observational",
+                          return_labels_read=False, candidate_retention_policy="none")
+        if root.get("provenance") != provenance:
+            raise ValueError("corrected kernel calibration provenance differs")
     canonical = json.dumps(raw, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return FullPeriodCalibrationConfig(
-        schema_version=FULL_PERIOD_CALIBRATION_SCHEMA_VERSION,
+        schema_version=str(root["schema_version"]),
         study_id=str(root["study_id"]),
         period=(start, end),
         expected_trading_days=FULL_PERIOD_EXPECTED_TRADING_DAYS,
@@ -345,6 +358,7 @@ def load_full_period_calibration_config(
         input_labels_and_returns=str(input_policy["labels_and_returns"]),
         prior_calibration_results=str(input_policy["prior_calibration_results"]),
         config_hash=hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
+        provenance=provenance,
     )
 
 

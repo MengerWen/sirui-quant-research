@@ -216,6 +216,8 @@ def build_parser() -> argparse.ArgumentParser:
         default=int(os.environ.get("SIRUI_MATERIALIZED_DAY_LIMIT", "2")),
     )
     parser.add_argument("--codes", nargs="*", default=None)
+    parser.add_argument("--compute-memory-budget-gib", type=int, default=32)
+    parser.add_argument("--compute-memory-bytes-per-input-row", type=int, default=20000)
     parser.add_argument(
         "--candidate-retention",
         choices=CANDIDATE_RETENTION_CHOICES,
@@ -295,7 +297,10 @@ def retained_audit_dates(
     raise ValueError(f"unsupported candidate retention policy: {policy}")
 
 
-def build_calibration_query_plan(day: str, codes: Sequence[str]) -> QueryPlan:
+def build_calibration_query_plan(day: str, codes: Sequence[str], *, include_preopen_context=False) -> QueryPlan:
+    if include_preopen_context:
+        return QueryPlan.for_research(day, codes, tables=("order", "trade", "cancel"),
+            data_time_upper_bound=f"{day} 09:35:00", columns_by_table=REQUIRED_COLUMNS_BY_TABLE)
     interval = DataTimeInterval(
         f"{day} 09:30:00",
         f"{day} 09:35:00",
@@ -318,10 +323,22 @@ def build_calibration_event_block(
     *,
     date: str,
     code: str,
+    include_preopen_context: bool = False,
 ) -> CanonicalEventBlock:
     """Build the canonical block directly from the frozen Open5m extract."""
 
     frame = build_event_stream(order, trade, cancel)
+    if include_preopen_context:
+        from algobench.event_windows import canonicalize_event_block
+        expected_code = normalize_code(code)
+        observed_codes = {normalize_code(value) for value in frame["code"].unique()}
+        if observed_codes and observed_codes != {expected_code}:
+            raise ValueError(f"calibration event code mismatch: {sorted(observed_codes)}")
+        block = canonicalize_event_block(frame, window_spec=_load_open5m_window_cached())
+        day = pd.Timestamp(date).date().isoformat()
+        if len(block.future_positions) or (not block.frame.empty and not block.frame.ts.dt.strftime("%Y-%m-%d").eq(day).all()):
+            raise ValueError("corrected calibration requires same-day context and strict evidence cutoff")
+        return block
     frame.rename(
         columns={"evtype": "etype", "price_i": "price_tick"},
         inplace=True,
@@ -588,6 +605,7 @@ def load_completed_date_receipt(
     *,
     candidate_retention_policy: str = CANDIDATE_RETENTION_ALL,
     archive_required: bool = True,
+    calibration_provenance: Mapping[str, object] | None = None,
 ) -> dict[str, object] | None:
     path = Path(receipt_path).expanduser().resolve()
     if not path.is_file():
@@ -599,6 +617,11 @@ def load_completed_date_receipt(
     expected = {name: str(value) for name, value in expected_identity.items()}
     if actual != expected:
         raise ValueError(f"completed-date identity mismatch for {actual.get('date')}")
+    if calibration_provenance is not None:
+        from algobench.formal_calibration_lineage import validate_date_replay_lineage, scientific_code_identity
+        validate_date_replay_lineage(receipt.get("calibration_lineage", {}),
+            feature_scope_identity=calibration_provenance["feature_scope_identity"],
+            scientific_code_sha256=scientific_code_identity()["content_sha256"])
     if receipt.get("candidate_retention_policy") != candidate_retention_policy:
         raise ValueError("completed-date retention policy mismatch")
     if receipt.get("archive_retained") is not archive_required:
@@ -660,6 +683,7 @@ def import_compatible_completed_date(
     candidate_retention_policy: str,
     archive_required: bool,
     compatible_revisions: Sequence[str],
+    calibration_provenance: Mapping[str, object] | None = None,
 ) -> dict[str, object] | None:
     """Import one hash-verified date whose scientific contract is unchanged."""
 
@@ -687,6 +711,7 @@ def import_compatible_completed_date(
         },
         candidate_retention_policy=candidate_retention_policy,
         archive_required=archive_required,
+        calibration_provenance=calibration_provenance,
     )
     if source_receipt is None:
         return None
@@ -1345,6 +1370,9 @@ class CalibrationStockDayConsumer:
 
     def __call__(self, item: CodeDayInput) -> ConsumerOutput:
         config = _load_calibration_config_cached(self.config_path)
+        corrected = config.provenance is not None
+        if corrected and self.candidate_retention_policy != CANDIDATE_RETENTION_NONE:
+            raise ValueError("corrected calibration retains sufficient statistics only")
         identity_started_wall = time.perf_counter()
         identity_started_cpu = time.process_time()
         input_identity = input_frames_identity(item)
@@ -1389,6 +1417,7 @@ class CalibrationStockDayConsumer:
             item.cancel,
             date=str(item.date),
             code=str(item.code),
+            include_preopen_context=corrected,
         )
         stage_wall["normalization"] = time.perf_counter() - wall
         stage_cpu["normalization"] = time.process_time() - cpu
@@ -1399,16 +1428,16 @@ class CalibrationStockDayConsumer:
         )
         large_stock = len(events.frame) >= LARGE_STOCK_EVENT_THRESHOLD
         use_process_shards = (
-            large_stock and not retain_candidates and os.name == "posix"
+            large_stock and not retain_candidates and os.name == "posix" and not corrected
         )
         candidate_batch_workers = (
             LARGE_STOCK_CANDIDATE_BATCH_WORKERS
-            if large_stock and not use_process_shards
+            if large_stock and not use_process_shards and not corrected
             else 1
         )
         calibration_reduce_workers = (
             LARGE_STOCK_CALIBRATION_REDUCE_WORKERS
-            if large_stock and not use_process_shards
+            if large_stock and not use_process_shards and not corrected
             else 1
         )
         if retain_candidates:
@@ -1452,6 +1481,7 @@ class CalibrationStockDayConsumer:
         wall = time.perf_counter()
         cpu = time.process_time()
         artifact = None
+        observed_frame = None
         phase_seconds: Mapping[str, float] = {}
         try:
             if use_process_shards:
@@ -1467,6 +1497,7 @@ class CalibrationStockDayConsumer:
                     pair_lifecycle_projection=True,
                     pair_direct_preparation=True,
                 )
+                observed_frame = prepared.event_prestate
                 global _PARALLEL_CALIBRATION_CONTEXT
                 _PARALLEL_CALIBRATION_CONTEXT = _ParallelCalibrationContext(
                     events=events,
@@ -1546,6 +1577,7 @@ class CalibrationStockDayConsumer:
                     ),
                 )
                 artifact = sink.result
+                observed_frame = artifacts.event_prestate
                 phase_seconds = artifacts.phase_seconds
         except NoEvidenceOrders:
             artifact = None
@@ -1612,6 +1644,14 @@ class CalibrationStockDayConsumer:
             "output_bytes": int(fragment_path.stat().st_size + summary_path.stat().st_size),
             "peak_rss_bytes": int(process_peak_rss_bytes()),
         }
+        if corrected:
+            from algobench.formal_calibration_lineage import observed_replay_lineage, scientific_code_identity
+            if observed_frame is None:
+                lineage = dict(status="no_evidence", scientific_code_sha256=scientific_code_identity()["content_sha256"])
+            else:
+                lineage = dict(status="observed", **observed_replay_lineage(observed_frame))
+            metrics["calibration_lineage"] = {**lineage, "feature_scope_identity": config.provenance["feature_scope_identity"]}
+            metrics.update(context_event_count=len(events.context_positions), evidence_event_count=len(events.evidence_positions))
         marker = build_completion_marker(
             date=str(item.date),
             code=str(item.code),
@@ -1961,9 +2001,12 @@ def publish_completed_date(
         raise RuntimeError(f"day completed without all stock-day markers: {date}")
 
     rows: list[dict[str, object]] = []
+    worker_lineages = []
     candidate_columns: tuple[str, ...] | None = None
     for code in codes:
         marker = by_code[code]
+        if "calibration_lineage" in marker.get("metrics", {}):
+            worker_lineages.append(dict(code=code, **marker["metrics"]["calibration_lineage"]))
         identity = completion_identity(marker)
         if identity["config_hash"] != config_hash or identity["revision"] != revision:
             raise ValueError(f"stock-day identity drift before date publish: {date}/{code}")
@@ -2031,7 +2074,7 @@ def publish_completed_date(
                     "open5m_kernel_calibration_candidates.parquet"
                 ),
                 "metrics_json": json.dumps(
-                    dict(marker.get("metrics", {})),
+                    {key: value for key, value in marker.get("metrics", {}).items() if key != "calibration_lineage"},
                     ensure_ascii=False,
                     sort_keys=True,
                     separators=(",", ":"),
@@ -2112,6 +2155,12 @@ def publish_completed_date(
         "archive_sha256": archive_sha256,
         "archive_bytes": archive_bytes,
     }
+    if worker_lineages:
+        from algobench.formal_calibration_lineage import reduce_worker_replay_lineages
+        if len(worker_lineages) != len(codes):
+            raise ValueError("kernel date is missing actual worker replay lineage")
+        receipt["calibration_lineage"] = reduce_worker_replay_lineages(worker_lineages,
+            feature_scope_identity=worker_lineages[0]["feature_scope_identity"])
     atomic_write_json(completed_date_receipt_path(persistent_output, date), receipt)
     cleanup_committed_hot_date(
         hot_output_root=hot_output,
@@ -2125,7 +2174,15 @@ def publish_completed_date(
 def run(args: argparse.Namespace) -> int:
     run_started = time.perf_counter()
     config = load_full_period_calibration_config(args.config)
+    if config.provenance is not None:
+        if (args.candidate_retention != CANDIDATE_RETENTION_NONE or args.extract_workers != 1
+                or args.parser_threads != 4 or not 1 <= args.compute_workers <= 12
+                or not 1 <= args.materialized_day_limit <= 2
+                or not 1 <= args.compute_memory_budget_gib <= 32 or args.compute_memory_bytes_per_input_row <= 0):
+            raise ValueError("corrected calibration requires sufficient statistics, parser4 and at most twelve single-thread workers")
     full_dates = load_history_dates(args.reference_root)
+    if config.provenance is not None and sequence_hash(full_dates) != config.provenance["dates_sha256"]:
+        raise ValueError("corrected kernel calibration requires the exact frozen full-period calendar")
     selected_dates = select_dates(full_dates, args.start_date, args.end_date)
     audit_dates = retained_audit_dates(
         args.candidate_retention,
@@ -2171,6 +2228,8 @@ def run(args: argparse.Namespace) -> int:
             "--reuse-compatible-revision requires --reuse-root"
         )
     revision = _current_revision(args.revision)
+    if config.provenance is not None and revision != _current_revision(None):
+        raise ValueError("corrected calibration revision differs from the actual checkout")
     hot_root = resolve_calibration_hot_root(
         configured=args.hot_root,
         output_root=output_root,
@@ -2249,8 +2308,15 @@ def run(args: argparse.Namespace) -> int:
             "compute_queue_depth": args.compute_queue_depth,
             "parser_threads": args.parser_threads,
             "materialized_day_limit": args.materialized_day_limit,
+            "streaming_memory_budget_bytes": args.compute_memory_budget_gib * 1024**3 if config.provenance else 0,
+            "streaming_memory_bytes_per_input_row": args.compute_memory_bytes_per_input_row if config.provenance else 0,
         },
     }
+    if config.provenance is not None:
+        from algobench.formal_calibration_lineage import scientific_code_identity
+        manifest.update(calibration_provenance=config.provenance, scientific_code=scientific_code_identity())
+        manifest["query_contract"].update(start_inclusive=None, context="same-day preopen context only",
+                                          evidence_start_inclusive="09:30:00")
     atomic_write_json(output_root / "RESEARCH_MANIFEST.json", manifest)
     if args.manifest_only:
         return 0
@@ -2292,6 +2358,7 @@ def run(args: argparse.Namespace) -> int:
             },
             candidate_retention_policy=args.candidate_retention,
             archive_required=day in audit_date_set,
+            calibration_provenance=config.provenance,
         )
         if receipt is None:
             for reuse_root in reuse_roots:
@@ -2305,6 +2372,7 @@ def run(args: argparse.Namespace) -> int:
                     candidate_retention_policy=args.candidate_retention,
                     archive_required=day in audit_date_set,
                     compatible_revisions=compatible_revisions,
+                    calibration_provenance=config.provenance,
                 )
                 if receipt is not None:
                     break
@@ -2321,7 +2389,7 @@ def run(args: argparse.Namespace) -> int:
             )
             completed_dates.append(day)
         else:
-            plans.append(build_calibration_query_plan(day, expected_codes))
+            plans.append(build_calibration_query_plan(day, expected_codes, include_preopen_context=config.provenance is not None))
 
     settings = SchedulerSettings.from_env(
         extract_workers=args.extract_workers,
@@ -2330,6 +2398,8 @@ def run(args: argparse.Namespace) -> int:
         parser_threads_per_stream=args.parser_threads,
         materialized_day_limit=args.materialized_day_limit,
         worker_internal_threads=1,
+        streaming_memory_budget_bytes=args.compute_memory_budget_gib * 1024**3 if config.provenance else 0,
+        streaming_memory_bytes_per_input_row=args.compute_memory_bytes_per_input_row if config.provenance else 0,
     )
     scheduler = DailyScheduler(
         settings,

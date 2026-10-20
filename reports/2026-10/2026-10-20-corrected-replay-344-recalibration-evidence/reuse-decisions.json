@@ -1,0 +1,125 @@
+{
+  "status": "source_policy_frozen_observations_not_yet_collected",
+  "requested_date_count": 601,
+  "collected_date_count": 0,
+  "kernel_config_hash": "99b8c304b03fc0a1adb21b12b147a994ba2e3a5c7e49252ca165ebc9866cde33",
+  "kernels": {
+    "theta_wall_seconds": {
+      "decision": [
+        "recollect",
+        "reduce"
+      ],
+      "source_column": "abs_delta_t_seconds",
+      "lane": "all_accepted",
+      "reason": "No verified full-period equivalence of eligible samples, raw distances, filtering, weights and reductions under corrected native replay."
+    },
+    "theta_events": {
+      "decision": [
+        "recollect",
+        "reduce"
+      ],
+      "source_column": "abs_delta_event_count",
+      "lane": "all_accepted",
+      "reason": "No verified full-period equivalence of eligible samples, raw distances, filtering, weights and reductions under corrected native replay."
+    },
+    "theta_qty": {
+      "decision": [
+        "recollect",
+        "reduce"
+      ],
+      "source_column": "log1p(quantity_distance_fraction)",
+      "lane": "all_accepted",
+      "reason": "No verified full-period equivalence of eligible samples, raw distances, filtering, weights and reductions under corrected native replay."
+    },
+    "theta_price_ticks": {
+      "decision": [
+        "recollect",
+        "reduce"
+      ],
+      "source_column": "ordinary_price_distance_ticks",
+      "lane": "ordinary_limit_only",
+      "reason": "No verified full-period equivalence of eligible samples, raw distances, filtering, weights and reductions under corrected native replay."
+    },
+    "theta_bbo_ticks": {
+      "decision": [
+        "recollect",
+        "reduce"
+      ],
+      "source_column": "bbo_distance_ticks",
+      "lane": "ordinary_limit_only",
+      "reason": "No verified full-period equivalence of eligible samples, raw distances, filtering, weights and reductions under corrected native replay."
+    },
+    "theta_marketability_ticks": {
+      "decision": [
+        "recollect",
+        "reduce"
+      ],
+      "source_column": "special_marketability_tick_gap",
+      "lane": "special_or_marketable_only",
+      "reason": "No verified full-period equivalence of eligible samples, raw distances, filtering, weights and reductions under corrected native replay."
+    }
+  },
+  "structural_groups": {
+    "f16_priority_scales": {
+      "decision": [
+        "recollect",
+        "reduce"
+      ],
+      "requested_date_count": 601
+    },
+    "f31_bottleneck_threshold": {
+      "decision": [
+        "recollect",
+        "reduce"
+      ],
+      "requested_date_count": 601
+    },
+    "f40_matching_gates": {
+      "decision": [
+        "recollect",
+        "reduce"
+      ],
+      "requested_date_count": 601
+    },
+    "lambda40": {
+      "decision": [
+        "recollect",
+        "reduce"
+      ],
+      "requested_date_count": 601
+    },
+    "lambda42": {
+      "decision": [
+        "recollect",
+        "reduce"
+      ],
+      "requested_date_count": 601
+    },
+    "f85_depth_scale": {
+      "decision": [
+        "recollect",
+        "reduce"
+      ],
+      "requested_date_count": 601
+    },
+    "lambda_RV": {
+      "decision": [
+        "recollect",
+        "reduce"
+      ],
+      "requested_date_count": 601
+    },
+    "p03_depletion_scale": {
+      "decision": [
+        "recollect",
+        "reduce"
+      ],
+      "requested_date_count": 601
+    }
+  },
+  "excluded_groups": {
+    "z12_depth_scales": "excluded/no_active_consumer"
+  },
+  "return_labels_read": false,
+  "evaluation_kind": "full_period_observational"
+}
