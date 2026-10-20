@@ -145,11 +145,14 @@ def build(root):
         read = source_reader(root)
         if not (destination / "pip/__init__.py").exists():
             pip_version = re.search(r'__version__\s*=\s*["\']([^"\']+)', read("pip/__init__.py").decode()).group(1)
-            pip_lock = root / "bootstrap-pip.lock"
-            pip_lock.write_text(f"pip=={pip_version}\n")
-            cache_runtime(Path.home() / "hdd-store/.venvs/sirui/lib/python3.14/site-packages",
-                          destination, pip_lock, packages=("pip",), budget_bytes=32 * 1024**2,
-                          read_bytes=read, resume=True)
+            if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", pip_version):
+                raise ValueError("引导 pip 的版本格式不合法")
+            uv = shutil.which("uv") or str(Path.home() / "hdd-store/bin/uv")
+            if not Path(uv).is_file():
+                raise ValueError("缺少已部署的 uv，不能建立默认环境")
+            subprocess.run([uv, "pip", "install", "--python", python, "--default-index", INDEX,
+                            "--cache-dir", str(root / "bootstrap-cache"), "--only-binary=:all:",
+                            "--no-deps", f"pip=={pip_version}"], check=True, stdout=sys.stderr, timeout=120)
         cached = cache_runtime(Path.home() / "hdd-store/.venvs/sirui/lib/python3.14/site-packages",
                                destination, LOCK, packages=packages, budget_bytes=BUDGET,
                                read_bytes=read, resume=True, prefix_assets=True, workers=16)
