@@ -3247,6 +3247,10 @@ class _SharedArtifactBuild:
                 value = self.shared_replay().event_prestate
                 if self.event_prestate_observer is not None:
                     self.event_prestate_observer(self.windows, value)
+                from .visible_candidate_policy import active_policy
+                visibility = active_policy()
+                if visibility is not None and hasattr(visibility, 'prestate'):
+                    value = visibility.prestate(value)
                 return value
             started = time.perf_counter()
             value = build_event_prestate(
@@ -4253,7 +4257,8 @@ class _StockDayExecution:
                 ),
                 lambda: self.build_window_states_v2(self.artifacts.event_prestate, lambda_rv=self.scales["lambda_rv"],
                     state_ids=self.engine.count_proxy_registry.window_states,
-                    trade_price_concentration=not _adapted_sse_events(self.artifacts.canonical_events),
+                    trade_price_concentration=(not _adapted_sse_events(self.artifacts.canonical_events)
+                        or bool(getattr(self.visibility, 'enable_trade_price_concentration', False))),
                     bid_depth_scale=self.scales["bid_depth_scale"], ask_depth_scale=self.scales["ask_depth_scale"], raw_units_per_tick=self.tick_size) if self.engine.raw_bank else build_window_state_vector(
                     self.artifacts.lifecycle,
                     self.artifacts.event_prestate,
@@ -4321,6 +4326,9 @@ class _StockDayExecution:
                 calibration=self.engine.count_proxy_registry.consensus_calibration,
                 raw_member_contract=self.engine.raw_bank,
             )
+            if self.visibility is not None and hasattr(self.visibility, 'mechanisms'):
+                self.mechanisms = self.visibility.mechanisms(self.aggregation_context.order_id,
+                    self.proxy_scores, self.proxy_observable)
             self.retreat_profile = self.engine._count_proxy_retreat_profile(self.artifacts)
             self.purpose_result = self.workspace.get_or_compute(
                 "purpose_factor_bank",

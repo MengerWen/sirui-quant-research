@@ -13,12 +13,15 @@ from .formal_response_engine import (
 
 
 class VisibleResponseBatchEvaluator(ResponseBatchEvaluator):
-    def __init__(self, *, pure_ids, **kwargs):
+    def __init__(self, *, pure_ids, policy=None, **kwargs):
         self.pure_ids = np.asarray(sorted(pure_ids), dtype=np.int64)
+        self.policy = policy
         super().__init__(**kwargs)
 
     def _batch_action_profiles(self, **kwargs):
         profiles = super()._batch_action_profiles(**kwargs)
+        if self.policy is not None and hasattr(self.policy, 'classic_profiles'):
+            return self.policy.classic_profiles(profiles, self.context, kwargs)
         pure = np.isin(kwargs['replacement_ids'], self.pure_ids)
         if np.any(pure):
             for aggressive, retreat, queue in profiles.values():
@@ -29,6 +32,9 @@ class VisibleResponseBatchEvaluator(ResponseBatchEvaluator):
 def build_visible_response_transform(artifacts, params, *, rules, policy):
     """只替换执行方式；候选资格过滤仍先于本函数和local-best。"""
     context = artifacts.pair_stock_context or build_pair_stock_context(artifacts)
+    if hasattr(policy, 'classic_scales'):
+        policy.classic_scales[(params.c_price, params.c_quantity_reduction,
+                               params.c_queue_improvement)] = float(params.theta_marketability_ticks)
     pair = PairScoreSignature.from_parameters(params, include_price=False)
     kernel = ResponseKernelSignature.from_parameters(params)
     profile = ResponseActionProfileSignature(semantics='replacement_action_profile_v1',
@@ -42,7 +48,7 @@ def build_visible_response_transform(artifacts, params, *, rules, policy):
     plan = ResponseReductionPlan(kernel_signatures=(kernel,), rule_specs=specs,
         compute_groups=(group,), outputs=(ResponseOutputSpec(output_identity=identity,
             base_logic='visible_response', registered_logic=str(params.registered_logic), compute_group=group),))
-    evaluator = VisibleResponseBatchEvaluator(pure_ids=policy.pure_ids, context=context,
+    evaluator = VisibleResponseBatchEvaluator(pure_ids=policy.pure_ids, policy=policy, context=context,
         plan=plan, execution_mode='optimized', enable_edge_pruning=False,
         enable_adaptive_prelookup=False)
 

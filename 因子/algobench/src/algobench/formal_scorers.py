@@ -3268,6 +3268,9 @@ def _marketability_by_order(
             adverse_gap[soft_orders],
             theta=float(params.theta_marketability_ticks),
         )
+        if visibility is not None and getattr(visibility, 'version', 2) == 3:
+            initial = visibility.facts.reindex(order_ids).initial_quantity.fillna(0).to_numpy() > 0
+            result[initial] = 1.0
         return {
             int(order_id): float(value)
             for order_id, value in zip(order_ids, result, strict=True)
@@ -7023,6 +7026,9 @@ def _marketability_for_order(
     visibility = active_policy()
     if visibility is not None and getattr(visibility, 'version', 2) == 1:
         return float(visibility.v1_marketability([int(row.order_id)])[0])
+    if visibility is not None and getattr(visibility, 'version', 2) == 3:
+        if visibility.facts.at[int(row.order_id), 'initial_quantity'] > 0:
+            return 1.0
     prestate = _prestate_for_order(artifacts, int(row.order_id))
     if prestate is None:
         return math.nan

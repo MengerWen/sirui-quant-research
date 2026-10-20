@@ -514,6 +514,8 @@ def build_order_context_matrix(
             for version in ('old','new'):
                 scale_comparison[version+'_context'][pure] = 0.0
                 scale_comparison[version+'_coverage'][pure] = True
+        if hasattr(visibility, 'order_contexts'):
+            visibility.order_contexts(order_ids, prestates, values, coverage, column, tick, marketability_scale)
     np.clip(values, lower, 1.0, out=values)
     coverage_counts = coverage.sum(axis=0, dtype=np.int64)
     denominator = max(count, 1)

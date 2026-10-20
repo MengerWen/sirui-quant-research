@@ -1158,7 +1158,10 @@ def _build_response_action_table_reference(lifecycle, order_prestate, pair_edges
         chase = response_price_action_strength(directed, direction="chase")
         retreat = response_price_action_strength(directed, direction="retreat")
         visible_pure = str(getattr(new, 'ord_type', '')).upper() == 'V'
-        if visible_pure:
+        from .visible_candidate_policy import active_policy
+        visibility = active_policy()
+        is_v3 = visibility is not None and getattr(visibility, 'version', 2) == 3
+        if visible_pure and not is_v3:
             chase = retreat = ResponseValue.observed_value(0.0)
         old_price = _finite_number(getattr(old, "effective_price_tick_pre", None))
         new_price = _finite_number(getattr(new, "effective_price_tick_pre", None))
@@ -1173,8 +1176,10 @@ def _build_response_action_table_reference(lifecycle, order_prestate, pair_edges
             side_sign=1 if side == "B" else -1,
             new_is_market=str(getattr(new, "ord_type", "")).upper() in ("M", "V"),
         )
-        from .visible_candidate_policy import active_policy
-        visibility = active_policy()
+        if visible_pure and is_v3:
+            if visibility.variant == 'act':
+                chase = ResponseValue.observed_value(float(np.clip(active.value, 0., 1.))) if active.observed else active
+            retreat = ResponseValue.observed_value(0.0)
         if visibility is not None and getattr(visibility, 'version', 2) == 1:
             new_m, old_m = visibility.v1_marketability([int(edge.replacement_order_id), int(edge.cancel_order_id)])
             active = ResponseValue.observed_value(new_m-old_m)
@@ -1215,7 +1220,7 @@ def _build_response_action_table_reference(lifecycle, order_prestate, pair_edges
                 "old_terminal_seq": _optional_int(getattr(old, "terminal_seq", None)),
                 "old_effective_price": old_price,
                 "new_effective_price": new_price,
-                "new_qty_ahead": None if visible_pure else (_finite_number(getattr(new_pre, "qty_ahead_pre", None)) if new_pre is not None else None),
+                "new_qty_ahead": (0.0 if is_v3 else None) if visible_pure else (_finite_number(getattr(new_pre, "qty_ahead_pre", None)) if new_pre is not None else None),
                 "opponent_bbo_action_pre": opponent_bbo,
                 "new_is_market": str(getattr(new, "ord_type", "")).upper() in ("M", "V"),
             }

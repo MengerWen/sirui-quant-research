@@ -195,14 +195,22 @@ def encoded_response_actions(lifecycle, prestate, edges, *, theta_wall_seconds, 
     directed = _numbers(edges, "directed_price_change_ticks", selected)
     # The price-amplitude branch is ineligible; its zero contribution leaves
     # the separately proved active branch intact.
-    directed[visible_pure] = 0.0
-    ahead[visible_pure] = np.nan
+    from .visible_candidate_policy import active_policy
+    visibility = active_policy()
+    is_v3 = visibility is not None and getattr(visibility, 'version', 2) == 3
+    if not is_v3:
+        directed[visible_pure] = 0.0
+    ahead[visible_pure] = 0.0 if is_v3 else np.nan
     features, reason_codes = _replacement_features(wall, event_gap, quantity, remaining,
         directed, prices[old_position], prices[new_position],
         bbo, edge_side == "B", market, float(theta_wall_seconds), float(theta_events), float(theta_qty),
         THETA_PRICE_TICKS, THETA_MARKETABILITY_TICKS)
-    from .visible_candidate_policy import active_policy
-    visibility = active_policy()
+    if is_v3:
+        features[1, visible_pure] = (features[2, visible_pure] if visibility.variant == 'act'
+                                    else features[1, visible_pure])
+        features[3, visible_pure] = (features[2, visible_pure] if visibility.variant == 'act'
+                                    else np.maximum(features[1, visible_pure], features[2, visible_pure]))
+        features[4, visible_pure] = 0.0
     if visibility is not None and getattr(visibility, 'version', 2) == 1:
         active = np.clip(visibility.v1_marketability(ids[new_position])-visibility.v1_marketability(ids[old_position]), 0., 1.)
         features[2] = active

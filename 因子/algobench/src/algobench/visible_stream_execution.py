@@ -49,7 +49,15 @@ class VisiblePairReducerSink(PairReducerSink):
         self.plan = PairReductionPlan.from_parameter_specs(values)
         scopes = defaultdict(list)
         for logic, params in values:
-            scopes['A' if policy.version == 1 or logic in _A_PAIR_LOGICS else 'three-valued'].append((logic,params))
+            scope = (policy.scope_for(logic, params) if hasattr(policy, 'scope_for') else
+                'A' if policy.version == 1 or logic in _A_PAIR_LOGICS else 'three-valued')
+            scopes[scope].append((logic,params))
+            if hasattr(policy, 'classic_scales'):
+                key = (params.c_price, params.c_quantity_reduction, params.c_queue_improvement)
+                theta = float(params.theta_marketability_ticks)
+                if key in policy.classic_scales and policy.classic_scales[key] != theta:
+                    raise ValueError('v3 response signature has conflicting marketability scales')
+                policy.classic_scales[key] = theta
         self.sinks = {scope:PairReducerSink(PairReductionPlan.from_parameter_specs(specs),
             response_execution_mode=response_execution_mode,
             capture_exactness_evidence=capture_exactness_evidence,
@@ -74,6 +82,7 @@ class VisiblePairReducerSink(PairReducerSink):
             self._pair_stock_context = sink.pair_stock_context
             if sink._response_evaluator is not None:
                 sink._response_evaluator = VisibleResponseBatchEvaluator(pure_ids=self.policy.pure_ids,
+                    policy=self.policy,
                     context=sink.pair_stock_context, plan=sink.plan.response_plan,
                     execution_mode=self.response_execution_mode, enable_edge_pruning=False,
                     enable_adaptive_prelookup=False)
@@ -88,6 +97,9 @@ class VisiblePairReducerSink(PairReducerSink):
     def consume_view(self, view):
         self.accepted_batches += 1
         self.accepted_rows += view.num_rows
+        if hasattr(self.policy, 'prepare_pairs'):
+            view = PairCandidateBatchView.from_arrays(self.policy.prepare_pairs(
+                {name: view.array(name) for name in view.column_names}), metadata=view.metadata)
         positions = self.policy._pure_index.get_indexer(view.array('replacement_order_id'))
         pure = positions >= 0
         decisions = np.ones(view.num_rows,dtype=np.int8)

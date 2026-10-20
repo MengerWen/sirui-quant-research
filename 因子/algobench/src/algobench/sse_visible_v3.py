@@ -1,0 +1,309 @@
+"""独立沪市公开行为定义；原生回放与因子可读属性分别处理。"""
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from contextlib import contextmanager
+import hashlib
+import json
+
+import numpy as np
+import pandas as pd
+
+NAMESPACE = 'sse-visible-v3'
+EXCLUDED_MEMBERS = frozenset((
+    'f14_pricesave_c', 'f15_aggrep_c', 'f16_priceprio_c',
+    'f32_reprice_c', 'f35_costsave_c', 'f51_revcycle_c',
+))
+DISPLAY_LOGICS = frozenset((
+    'same_level_refresh', 'bbo_following_run', 'iceberg_like_replenishment',
+))
+
+
+def union_inventory():
+    from .formal_consensus import FORMAL_FAMILY_GROUPS
+    return {family: tuple(member for group in groups for member in group.members
+                          if member not in EXCLUDED_MEMBERS)
+            for family, groups in FORMAL_FAMILY_GROUPS.items()}
+
+
+def registration_rows(columns):
+    """用逐列科学合同绑定身份；dm03/04不产生候选注册。"""
+    rows = []
+    for source in columns.to_dict('records'):
+        logical = source['logical_factor']
+        if logical in ('dm03', 'dm04'):
+            continue
+        number = int(logical[1:]) if logical.startswith('f') else 0
+        affected = (number >= 54 or number in (36, 38, 41, 42, 44, 45, 46))
+        if number == 42 and 'targetrepair' in source['column']:
+            affected = False
+        if number == 45 and '_wid' in source['column']:
+            affected = False
+        category = 3 if number in (66, 68, 70, 76, 78, 81) else int(source['recommended_class'])
+        for version in ('px', 'act') if affected else ('shared',):
+            payload = dict(namespace=NAMESPACE, source_column=source['column'],
+                version=version, category=category, union_members=union_inventory(),
+                construction=source['single_value_construction'],
+                response='pure: K(side*(pX-p_old)) / clip(1-M_old,0,1); active_priority px=max(price,active), act=active',
+                common='Qv; first public message t0; actual A display; immediate ahead=0; public trade prices',
+                replay='native-corrected-v1', parameter_contract='current frozen bundle; no refitting')
+            definition = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
+            digest = hashlib.sha256(definition.encode()).hexdigest()
+            suffix = '' if version == 'shared' else '_'+version
+            rows.append(dict(source_column=source['column'], column=source['column']+suffix,
+                logical_factor=logical, category=category, version=version,
+                registration_identity=f'{NAMESPACE}:{digest}:{source["column"]}{suffix}',
+                definition_sha256=digest, definition_json=definition))
+    return rows
+
+
+def public_order_facts(plan, trade):
+    """仅导出可见属性；原始类型仅在回放计划中用于构造公开流。"""
+    rows = []
+    sequence = {oid: int(row.seq) for oid, row in plan.orders.items()}
+    bid_seq = trade.bid_id.map(sequence).to_numpy()
+    ask_seq = trade.ask_id.map(sequence).to_numpy()
+    active = np.where(bid_seq > ask_seq, trade.bid_id, trade.ask_id)
+    executions = trade.assign(_active=active)
+    executions = executions.loc[pd.to_datetime(executions.data_time).ge(plan.source_day+' 09:30:00')]
+    groups = {int(oid): group for oid, group in executions.groupby('_active', sort=False)}
+    for oid, item in plan.classifications.items():
+        qv = int(item.initial_quantity)+int(item.published_remainder)
+        if qv <= 0:
+            continue
+        source = plan.orders[oid]
+        fills = groups.get(oid)
+        p_x = np.nan
+        if fills is not None:
+            p_x = float(fills.price.max() if source.side == 'B' else fills.price.min())*10000.
+        first = pd.Timestamp(fills.data_time.iloc[0]) if fills is not None else pd.Timestamp(source.data_time)
+        rows.append(dict(order_id=oid, side=source.side, quantity=qv,
+            has_add=bool(item.has_visible_add), initial_quantity=int(item.initial_quantity),
+            display_price=float(item.resting_price_tick) if item.has_visible_add else np.nan,
+            execution_price=p_x, first_time=first,
+            initial_end_seq=int(source.initial_end_seq),
+            removed_cancel_seq=item.removed_cancel_seq,
+            complete=not bool(item.terminal_incomplete)))
+    return pd.DataFrame(rows).set_index('order_id', drop=False)
+
+
+class VisibleV3Policy:
+    """只接收公开事实；所有隐属性占位在因子入口统一覆盖。"""
+    version = 3
+    online_pair_reduction = True
+    enable_trade_price_concentration = True
+    pair_execution = 'stream'
+    reference_response = False
+
+    def __init__(self, facts, *, variant, placeholder=None, true_prices=None):
+        if variant not in ('px', 'act'):
+            raise ValueError('v3 response variant must be px or act')
+        self.facts = facts.copy()
+        self.variant, self.placeholder = variant, placeholder
+        self.true_prices = true_prices
+        self.member = self.logic = ''
+        self.counts = defaultdict(Counter)
+        self.pure_ids = frozenset(facts.index[~facts.has_add].astype(int))
+        self._pure_index = pd.Index(sorted(self.pure_ids), dtype='int64')
+        self._certificate_array = np.ones(len(self._pure_index), dtype=np.int8)
+        self.candidate_memory_budget = (8 if len(facts) > 200000 else 2)*1024**3
+        self.branch_statistics = defaultdict(Counter)
+        self.classic_scales = {}
+
+    @contextmanager
+    def activate(self):
+        from .visible_candidate_policy import _ACTIVE
+        token = _ACTIVE.set(self)
+        try:
+            yield self
+        finally:
+            _ACTIVE.reset(token)
+
+    @contextmanager
+    def scorer(self, member, logic):
+        previous = self.member, self.logic
+        self.member, self.logic = member, logic
+        try:
+            yield
+        finally:
+            self.member, self.logic = previous
+
+    def scope_for(self, logic, params=None):
+        display = logic in DISPLAY_LOGICS
+        if logic == 'queue_priority_component':
+            registered = str(params.registered_logic) if params is not None else self.member
+            display = not ('priceprio' in registered or 'price_priority' in registered)
+        return 'A' if display else 'public'
+
+    @property
+    def cache_group(self):
+        return self.scope_for(self.logic)
+
+    def prices(self, ids):
+        facts = self.facts.reindex(np.asarray(ids, dtype=np.int64))
+        values = np.where(facts.has_add.fillna(False), facts.display_price, facts.execution_price).astype(float)
+        if self.true_prices is not None:
+            pure = ~facts.has_add.fillna(False).to_numpy(bool)
+            reference = pd.Series(self.true_prices).reindex(facts.index).to_numpy(float)
+            values[pure] = reference[pure]
+        return values
+
+    def lifecycle(self, frame):
+        result = frame.loc[frame.order_id.isin(self.facts.index)].copy()
+        facts = self.facts.reindex(result.order_id)
+        pure = ~facts.has_add.to_numpy(bool)
+        # 占位扰动发生于同一回放之后，随后因子投影不得依赖其编码。
+        if self.placeholder is not None:
+            result.loc[pure, 'ord_type'] = self.placeholder[1]
+            result.loc[pure, 'submit_price_tick'] = self.placeholder[0]
+        result['visible_has_add'] = ~pure
+        result['ord_type'] = np.where(pure, 'V', 'L')
+        prices = self.prices(result.order_id)
+        for name in ('submit_price_tick', 'effective_price_tick_pre', 'amount_reference_price_tick_pre'):
+            if name in result:
+                result[name] = prices
+        result['submit_qty'] = facts.quantity.to_numpy(np.int64)
+        result['submit_ts'] = pd.to_datetime(facts.first_time.to_numpy())
+        removed = set(self.facts.removed_cancel_seq.dropna().astype(int))
+        if 'cancel_events' in result:
+            result['cancel_events'] = result.cancel_events.map(
+                lambda events: [dict(event) for event in (events or ()) if int(event['seq']) not in removed])
+            result['cancelled_qty'] = result.cancel_events.map(lambda events: sum(int(event['qty']) for event in events))
+            for prefix, index in (('first', 0), ('last', -1)):
+                result[prefix+'_cancel_ts'] = result.cancel_events.map(lambda events: events[index]['ts'] if events else pd.NaT)
+                result[prefix+'_cancel_seq'] = pd.array(result.cancel_events.map(lambda events: events[index]['seq'] if events else None), dtype='Int64')
+        if 'fill_ratio' in result:
+            result['fill_ratio'] = result.traded_qty/result.submit_qty
+            result['cancel_ratio'] = result.cancelled_qty/result.submit_qty
+        return result
+
+    def prestate(self, frame):
+        result = frame.copy()
+        ids = result.action_order_id
+        known = ids.isin(self.facts.index)
+        pure = ids.isin(self.pure_ids)
+        if self.placeholder is not None:
+            result.loc[pure, 'ord_type'] = self.placeholder[1]
+            result.loc[pure, 'price_tick'] = self.placeholder[0]
+        if 'ord_type' in result:
+            result.loc[known, 'ord_type'] = np.where(pure[known], 'V', 'L')
+        is_order = result.event_leg.eq('order')
+        for name in ('price_tick', 'effective_price_tick_pre', 'amount_reference_price_tick_pre'):
+            if name in result:
+                selected = known & (is_order if name == 'price_tick' else True)
+                result[name] = result[name].astype(float)
+                result.loc[selected, name] = self.prices(ids[selected])
+        if 'qty_ahead_pre' in result:
+            result.loc[pure & is_order, 'qty_ahead_pre'] = 0.
+        result.loc[known & is_order, 'qty'] = ids[known & is_order].map(self.facts.quantity).to_numpy()
+        # T价格来自公开成交字段，不从动作订单的报价列取值。
+        trade = result.event_leg.astype(str).str.startswith('trade')
+        if 'trade_price_tick' in result:
+            result.loc[trade, 'price_tick'] = result.loc[trade, 'trade_price_tick']
+        removed = set(self.facts.removed_cancel_seq.dropna().astype(int))
+        keep = ~(result.event_leg.eq('cancel') & result.seq.isin(removed))
+        keep &= ~is_order | known
+        return result.loc[keep].copy()
+
+    def classic_profiles(self, profiles, context, arguments):
+        """经典响应使用该评分参数的核；旧单在动作时刻的对手BBO上评价。"""
+        ids = arguments['replacement_ids']
+        pure = np.isin(ids, tuple(self.pure_ids))
+        positions = context.order_prestate.positions(ids)
+        cancel_positions = context.cancel_prestate.positions(arguments['cancel_ids'], arguments['cancel_sequences'])
+        side = self.facts.reindex(ids).side.to_numpy()
+
+        def take(lookup, column, positions):
+            source = lookup.columns.get(column)
+            result = np.full(len(ids), np.nan)
+            if source is not None:
+                valid = positions >= 0
+                result[valid] = np.asarray(source)[positions[valid]]
+            return result
+
+        new_seq = take(context.order_prestate, 'seq', positions)
+        use_cancel = np.asarray(arguments['cancel_sequences']) > new_seq
+        bids = np.where(use_cancel, take(context.cancel_prestate, 'best_bid_tick_pre', cancel_positions),
+                        take(context.order_prestate, 'best_bid_tick_pre', positions))
+        asks = np.where(use_cancel, take(context.cancel_prestate, 'best_ask_tick_pre', cancel_positions),
+                        take(context.order_prestate, 'best_ask_tick_pre', positions))
+        bbo = np.where(side == 'B', asks, bids)
+        old_price = self.prices(arguments['cancel_ids'])
+        sign = np.where(side == 'B', 1., -1.)
+        old_ahead = take(context.cancel_prestate, 'qty_ahead_pre', cancel_positions)
+        for signature, (aggressive, retreat, queue) in profiles.items():
+            theta = self.classic_scales.get((signature.c_price, signature.c_quantity_reduction,
+                                            signature.c_queue_improvement))
+            if theta is None:
+                raise ValueError('v3 classic response requires its frozen marketability scale')
+            active = np.clip(1.-np.exp(-np.maximum(sign*(bbo-old_price), 0.)/(100.*theta)), 0., 1.)
+            valid = pure & np.isfinite(active)
+            aggressive[valid] = active[valid] if self.variant == 'act' else np.maximum(aggressive[valid], active[valid])
+            retreat[pure] = 0.
+            known_queue = pure & np.isfinite(old_ahead) & (old_ahead > 0.)
+            queue[pure] = 0.
+            queue[known_queue] = 1.-np.exp(-1./signature.c_queue_improvement)
+            self.branch_statistics[str(signature.c_price)].update(
+                pure_candidates=int(pure.sum()), pure_positive=int(np.count_nonzero(aggressive[pure] > 0.)),
+                pure_score_sum=float(np.sum(aggressive[pure])), total_score_sum=float(np.sum(aggressive)))
+        return profiles
+
+    def order_contexts(self, ids, prestates, values, coverage, columns, tick, marketability_scale):
+        facts = self.facts.reindex(ids)
+        initial = facts.initial_quantity.to_numpy() > 0
+        values[initial, columns['x15_aggressive']] = 1.
+        coverage[initial, columns['x15_aggressive']] = True
+        has_add = facts.has_add.to_numpy(bool)
+        prices = facts.display_price.to_numpy(float)
+        buy = facts.side.eq('B').to_numpy()
+        bid = pd.to_numeric(prestates.best_bid_tick_pre, errors='coerce').to_numpy(float)
+        ask = pd.to_numeric(prestates.best_ask_tick_pre, errors='coerce').to_numpy(float)
+        same, opponent = np.where(buy, bid, ask), np.where(buy, ask, bid)
+        market = np.exp(-np.maximum(np.where(buy, 1., -1.)*(opponent-prices), 0.)/(tick*marketability_scale))
+        valid = has_add & np.isfinite(prices) & np.isfinite(same) & np.isfinite(opponent)
+        passive = np.where(valid & (np.abs(prices-same) <= tick+1e-12), 1.-market, 0.)
+        values[:, columns['x06_passive_neartouch']] = passive
+        coverage[:, columns['x06_passive_neartouch']] = valid | ~has_add
+
+    def filter_pairs(self, frame):
+        return frame.loc[~frame.replacement_order_id.isin(self.pure_ids)].copy() if self.cache_group == 'A' else frame
+
+    def price_signs(self, frame):
+        return np.sign(pd.to_numeric(frame.directed_price_change_ticks, errors='coerce').to_numpy(float))
+
+    def prepare_pairs(self, arrays):
+        ids = arrays['replacement_order_id']
+        pure = np.isin(ids, tuple(self.pure_ids))
+        if not pure.any():
+            return arrays
+        output = dict(arrays)
+        old = self.prices(arrays['cancel_order_id'])/100.
+        new = self.prices(ids)/100.
+        sign = np.where(arrays['side'] == 'B', 1., -1.)
+        directed = sign*(new-old)
+        for name, values in (('old_price_tick', old), ('new_price_tick', new),
+                             ('directed_price_change_ticks', directed), ('abs_price_diff_ticks', np.abs(new-old))):
+            if name in output:
+                changed = np.asarray(output[name], dtype=float).copy()
+                changed[pure] = values[pure]
+                output[name] = changed
+        return output
+
+    def summaries(self, members):
+        return {member: dict(self.counts[member]) for member in members}
+
+    def mechanisms(self, ids, scores, observable):
+        from .formal_proxy_bank import MechanismEvidence, _aligned_scores, _aligned_observable
+        groups = union_inventory()
+        families, masks = [], []
+        for members in groups.values():
+            matrix = np.column_stack([_aligned_scores(scores[member], ids) for member in members])
+            valid = np.isfinite(matrix)
+            if observable is not None:
+                valid &= np.column_stack([_aligned_observable(observable[member], ids) for member in members])
+            families.append(np.where(valid, matrix, 0.).max(axis=1))
+            masks.append(valid.any(axis=1))
+        values, valid = np.column_stack(families), np.column_stack(masks)
+        return MechanismEvidence(order_ids=ids, family_ids=tuple(groups), family_values=values,
+            union=values.max(axis=1), observable=valid.any(axis=1), family_observable=valid,
+            audit=dict(definition=NAMESPACE, variant=self.variant, member_count=57))
