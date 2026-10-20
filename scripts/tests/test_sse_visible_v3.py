@@ -195,10 +195,10 @@ def test_canonical_view_masks_original_a_types_and_uses_first_public_message_tim
 def test_union_a_child_purpose_uses_its_two_registered_members():
     from test_algorithm_purpose_factors import _fixture
     from algobench.algorithm_purpose_factors import build_algorithm_purpose_factors
-    aggregation,_,scores,contexts,states,lifecycle,events,impacts = _fixture()
+    aggregation,mechanisms,scores,contexts,states,lifecycle,events,impacts = _fixture()
     scores['f32_reprice_c'] = np.ones(4)
     kwargs = dict(aggregation_context=aggregation,
-        mechanisms=SimpleNamespace(union=np.ones(4),family=lambda name:np.ones(4)),
+        mechanisms=mechanisms,
         scorer_scores=scores,order_contexts=contexts,window_states=states,
         lifecycle=lifecycle,event_prestate=events,market_impacts=impacts)
     original = build_algorithm_purpose_factors(**kwargs)
