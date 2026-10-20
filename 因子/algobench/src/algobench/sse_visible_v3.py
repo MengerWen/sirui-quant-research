@@ -34,7 +34,9 @@ def registration_rows(columns):
         if logical in ('dm03', 'dm04'):
             continue
         number = int(logical[1:].split('_')[0]) if logical.startswith('f') else 0
-        affected = (number >= 54 or number in (36, 38, 41, 42, 44, 45, 46, 51))
+        affected = (number >= 54 or number in (38, 41, 42, 44, 45, 46, 51))
+        if number in (99,100,104,105,109,112,113):
+            affected = False
         if number == 42 and 'targetrepair' in source['column']:
             affected = False
         if number == 45 and '_wid' in source['column']:
@@ -75,7 +77,7 @@ def public_order_facts(plan, trade):
         fills = groups.get(oid)
         p_x = np.nan
         if fills is not None:
-            p_x = float(fills.price.max() if source.side == 'B' else fills.price.min())*10000.
+            p_x = float(round(float(fills.price.max() if source.side == 'B' else fills.price.min())*10000.))
         first = pd.Timestamp(fills.data_time.iloc[0]) if fills is not None else pd.Timestamp(source.data_time)
         rows.append(dict(order_id=oid, side=source.side, quantity=qv,
             has_add=bool(item.has_visible_add), initial_quantity=int(item.initial_quantity),
@@ -155,7 +157,7 @@ class VisibleV3Policy:
         from .formal_scoring_workspace import clone_scorer_output, score_parameters_signature
         root = member.split('_')[0]
         # F40同时交付匹配证据，重用其公共匹配缓存而非单独重用评分向量。
-        affected = root in ('f36','f38','f40','f41','f42','f44','f45','f46','f51','f66','f68','f70','f76','f78','f81')
+        affected = root in ('f38','f40','f41','f42','f44','f45','f46','f51','f66','f68','f70','f76','f78','f81')
         if self.shared_scores is None or affected:
             return compute()
         key = (member, score_parameters_signature(params))
@@ -172,7 +174,7 @@ class VisibleV3Policy:
         pure = ~facts.has_add.to_numpy(bool)
         # 占位扰动发生于同一回放之后，随后因子投影不得依赖其编码。
         if self.placeholder is not None:
-            result.loc[pure, 'ord_type'] = self.placeholder[1]
+            result['ord_type'] = self.placeholder[1]
             result.loc[pure, 'submit_price_tick'] = self.placeholder[0]
         result['visible_has_add'] = ~pure
         result['ord_type'] = np.where(pure, 'V', 'L')
@@ -201,7 +203,7 @@ class VisibleV3Policy:
         known = ids.isin(self.facts.index)
         pure = ids.isin(self.pure_ids)
         if self.placeholder is not None:
-            result.loc[pure, 'ord_type'] = self.placeholder[1]
+            result.loc[known, 'ord_type'] = self.placeholder[1]
             result.loc[pure, 'price_tick'] = self.placeholder[0]
         if 'ord_type' in result:
             result.loc[known, 'ord_type'] = np.where(pure[known], 'V', 'L')
@@ -224,8 +226,11 @@ class VisibleV3Policy:
                 result[name] = result[name].astype(float)
                 result.loc[selected, name] = self.prices(ids[selected])
         if 'qty_ahead_pre' in result:
-            result.loc[pure & is_order, 'qty_ahead_pre'] = 0.
+            initial_execution = ids.map(self.facts.initial_quantity).fillna(0).gt(0)
+            result.loc[known & initial_execution & is_order, 'qty_ahead_pre'] = 0.
         result.loc[known & is_order, 'qty'] = ids[known & is_order].map(self.facts.quantity).to_numpy()
+        if 'ts' in result:
+            result.loc[known & is_order,'ts'] = pd.to_datetime(ids[known & is_order].map(self.facts.first_time)).to_numpy()
         # T价格来自公开成交字段，不从动作订单的报价列取值。
         trade = result.event_leg.astype(str).str.startswith('trade')
         if 'trade_price_tick' in result:
@@ -241,9 +246,14 @@ class VisibleV3Policy:
         order = result.etype.eq('order')
         known = result.order_id.isin(self.facts.index)
         selected = order & known
+        result['price_tick'] = pd.to_numeric(result.price_tick,errors='coerce').astype(float)
+        if self.placeholder is not None:
+            result.loc[selected,'ord_type'] = self.placeholder[1]
+            result.loc[selected & result.order_id.isin(self.pure_ids),'price_tick'] = self.placeholder[0]
         result.loc[selected, 'ord_type'] = np.where(result.loc[selected, 'order_id'].isin(self.pure_ids), 'V', 'L')
         result.loc[selected, 'price_tick'] = self.prices(result.loc[selected, 'order_id'])
         result.loc[selected, 'qty'] = result.loc[selected, 'order_id'].map(self.facts.quantity).to_numpy()
+        result.loc[selected,'ts'] = pd.to_datetime(result.loc[selected,'order_id'].map(self.facts.first_time)).to_numpy()
         removed = set(self.facts.removed_cancel_seq.dropna().astype(int))
         return result.loc[(~order | known) & ~(result.etype.eq('cancel') & result.seq.isin(removed))].copy()
 
@@ -256,6 +266,33 @@ class VisibleV3Policy:
         opponent = np.where(buy, ask, bid)
         gap = np.where(buy, 1., -1.)*(opponent-facts.display_price.to_numpy(float))
         return np.where(facts.has_add.to_numpy(bool), np.exp(-np.maximum(gap,0.)/(theta*tick)), 1.)
+
+    def escalation_scores(self, artifact, marketability, params):
+        """f36按LC030分别评价显示追价与实际方式升级的一致性。"""
+        from .formal_primitives import sat
+        edges_by_chain = dict(tuple(artifact.edges.groupby('chain_id',sort=False)))
+        scores = {}
+        for chain in artifact.chains.itertuples(index=False):
+            edges = edges_by_chain.get(chain.chain_id)
+            price_strength = 0.
+            if edges is not None:
+                displayed = self.facts.reindex(edges.cancel_order_id).has_add.to_numpy(bool)
+                displayed &= self.facts.reindex(edges.replacement_order_id).has_add.to_numpy(bool)
+                directed = pd.to_numeric(edges.directed_price_change_ticks,errors='coerce').to_numpy(float)
+                selected = directed[displayed & np.isfinite(directed)]
+                nonzero = selected[selected != 0.]
+                consistency = abs(float(np.sign(nonzero).sum()))/len(nonzero) if len(nonzero) else 0.
+                price_strength = consistency*sat(float(np.maximum(selected,0.).sum()),c=params.c_price)
+            path = np.array([marketability.get(int(oid),np.nan) for oid in chain.order_ids],float)
+            changes = np.diff(path)
+            active_strength = 0.
+            if np.isfinite(changes).all() and len(changes):
+                positive, absolute = float(np.maximum(changes,0.).sum()),float(np.abs(changes).sum())
+                active_strength = (positive/absolute if absolute else 0.)*sat(positive,c=params.c_marketability_gain)
+            scores[str(chain.chain_id)] = (float(chain.edge_quality_mean)
+                *sat(max(int(chain.node_count)-1,0),c=params.theta_chain_length)
+                *float(chain.quantity_conservation)*max(price_strength,active_strength))
+        return scores
 
     def classic_profiles(self, profiles, context, arguments):
         """经典响应使用该评分参数的核；旧单在动作时刻的对手BBO上评价。"""

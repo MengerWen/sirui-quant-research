@@ -257,7 +257,7 @@ def worker(code):
             # M没有原限价；E2只替换实际存在的正限价，不把0编码当经济价格。
             kinds = raw[0].ord_type.map(lambda value: value.decode('ascii') if isinstance(value,bytes) else str(value))
             limits = raw[0].loc[kinds.eq('L') & raw[0].price.gt(0)]
-            prices = dict(zip(limits.order_id.astype(int), limits.price.to_numpy(float)*10000.))
+            prices = dict(zip(limits.order_id.astype(int), np.rint(limits.price.to_numpy(float)*10000.)))
             true_prices = {int(oid): float(prices.get(int(oid), row.execution_price))
                            for oid, row in facts.loc[~facts.has_add].iterrows()}
             truth_policy = VisibleV3Policy(facts, variant='px', true_prices=true_prices)

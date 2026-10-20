@@ -280,13 +280,12 @@ def build_algorithm_purpose_factors(
         )]
     )
     refresh = np.maximum(score("f13_refresh_c"), score("f40_iceberg_c"))
-    child = np.maximum.reduce(
-        [
-            score("f27_childseq_c"),
-            score("f32_reprice_c"),
-            score("f36_escalate_c"),
-        ]
-    )
+    from .visible_candidate_policy import active_policy
+    visibility = active_policy()
+    child_members = ("f27_childseq_c", "f36_escalate_c") if (
+        visibility is not None and getattr(visibility,'version',2)==3
+    ) else ("f27_childseq_c", "f32_reprice_c", "f36_escalate_c")
+    child = np.maximum.reduce([score(name) for name in child_members])
     if retreat_scores is None:
         retreat = cancel.copy()
         retreat_source = "cancel_component_only"

@@ -37,6 +37,9 @@ def test_registration_covers_all_352_source_columns_and_has_independent_identiti
     assert frame.registration_identity.is_unique
     assert frame.loc[frame.logical_factor.isin(['f66','f68','f70','f76','f78','f81']), 'category'].eq(3).all()
     assert frame.drop_duplicates('source_column').category.value_counts().to_dict() == {1:46, 2:40, 3:254, 4:12}
+    independent = ['f36','f99','f100','f104','f105','f109','f112','f113']
+    assert frame.loc[frame.logical_factor.isin(independent),'version'].eq('shared').all()
+    assert set(frame.loc[frame.logical_factor.isin(['f38','f41']),'version']) == {'px','act'}
 
 
 def test_lifecycle_mask_and_distinct_placeholders_produce_same_public_attributes():
@@ -163,3 +166,27 @@ def test_conflicting_native_identity_cannot_supply_a_closure_witness():
     assert evidence.successor(1,1,99) is None
     assert evidence.source_diagnostics['witness_rows_excluded_for_duplicate_identity'] == 2
     pd.testing.assert_frame_equal(source,original,check_exact=True)
+
+
+def test_f36_execution_upgrade_is_not_suppressed_by_an_undisplayed_price_direction():
+    from algobench.formal_engine import ScoreParameters
+    artifact = SimpleNamespace(edges=pd.DataFrame(dict(chain_id=['one'],cancel_order_id=[1],
+        replacement_order_id=[2],directed_price_change_ticks=[-10.])),
+        chains=pd.DataFrame([dict(chain_id='one',order_ids=(1,2),edge_quality_mean=1.,
+                                  node_count=2,quantity_conservation=1.)]))
+    params = ScoreParameters(theta_wall_seconds=1.,theta_events=10.)
+    for variant in ('px','act'):
+        result = VisibleV3Policy(facts(),variant=variant).escalation_scores(artifact,{1:.1,2:1.},params)
+        assert result['one'] > 0.
+
+
+def test_canonical_view_masks_original_a_types_and_uses_first_public_message_time():
+    source = pd.DataFrame(dict(etype=['order','order'],order_id=[1,2],ord_type=['U','L'],
+        price_tick=[0,110000],qty=[100,200],seq=[1,2],
+        ts=pd.to_datetime(['2026-06-30 09:30:00','2026-06-30 09:30:00.001'],format='mixed')))
+    views = [VisibleV3Policy(facts(),variant='px',placeholder=value).canonical(source)
+             for value in (None,(0.,'M'),(-12345.,'OTHER'))]
+    for view in views[1:]:
+        pd.testing.assert_frame_equal(views[0],view,check_exact=True)
+    assert views[0].ts.iloc[1] == facts().first_time.iloc[1]
+    assert views[0].ord_type.tolist() == ['L','V']

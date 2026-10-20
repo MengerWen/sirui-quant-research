@@ -648,6 +648,10 @@ def score_queue_priority_component(
         float(params.c_queue_improvement),
         float(params.c_price),
     )
+    from .visible_candidate_policy import active_policy
+    visibility = active_policy()
+    if visibility is not None and getattr(visibility, 'version', 2) == 3:
+        cache_key = (*cache_key, visibility.cache_group)
 
     def build_priority_edges() -> pd.DataFrame:
         return _collect_local_best_pair_edges(
@@ -1474,6 +1478,11 @@ def score_aggressive_escalation_run(
 
     chain_artifact = _chain_artifact(artifacts, params)
     marketability_by_order = _marketability_by_order(artifacts, params)
+    from .visible_candidate_policy import active_policy
+    visibility = active_policy()
+    if visibility is not None and hasattr(visibility, 'escalation_scores'):
+        return _chain_output(artifacts,'aggressive_escalation_run',chain_artifact,
+            visibility.escalation_scores(chain_artifact,marketability_by_order,params))
     scores: dict[str, float] = {}
     for chain in chain_artifact.chains.itertuples(index=False):
         path = [
@@ -6418,11 +6427,16 @@ def _unified_response_scores_for_edges(
                 ),
             ),
         )
-        evaluator = ResponseBatchEvaluator(
-            context=context,
-            plan=plan,
-            execution_mode="optimized",
-        )
+        from .visible_candidate_policy import active_policy
+        visibility = active_policy()
+        if visibility is not None and hasattr(visibility, 'classic_profiles'):
+            from .visible_response_execution import VisibleResponseBatchEvaluator
+            visibility.classic_scales[(params.c_price,params.c_quantity_reduction,
+                                      params.c_queue_improvement)] = float(params.theta_marketability_ticks)
+            evaluator = VisibleResponseBatchEvaluator(pure_ids=visibility.pure_ids,policy=visibility,
+                context=context,plan=plan,execution_mode='optimized',enable_edge_pruning=False)
+        else:
+            evaluator = ResponseBatchEvaluator(context=context,plan=plan,execution_mode='optimized')
         batch = evaluator.evaluate(
             None,
             {pair_signature: edges},
