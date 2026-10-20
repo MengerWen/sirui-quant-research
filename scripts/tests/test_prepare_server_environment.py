@@ -61,3 +61,17 @@ def test_source_recovery_requires_bounded_confirmed_package_corruption(tmp_path,
     assert environment.repairable_source_failures(tmp_path) is expected
     lock.write_text("changed")
     assert not environment.repairable_source_failures(tmp_path)
+
+
+def test_successful_source_audit_preserves_prior_repair_identity(tmp_path, monkeypatch):
+    import os
+    lock = tmp_path / "lock"
+    lock.write_text("fastjsonschema==2.22.1\n")
+    monkeypatch.setattr(environment, "LOCK", lock)
+    identity = hashlib.sha256(lock.read_bytes()).hexdigest()
+    for number, failures in ((1, [{"package": "fastjsonschema", "kind": "source_hash_mismatch"}]), (2, [])):
+        path = tmp_path / f"source-failures-{number}.json"
+        path.write_text(json.dumps({"lock_sha256": identity, "failures": failures}))
+        os.utime(path, (number, number))
+    assert environment.recorded_source_repairs(tmp_path) == {"fastjsonschema"}
+    assert not environment.repairable_source_failures(tmp_path)

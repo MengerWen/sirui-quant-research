@@ -123,15 +123,9 @@ def source_reader(root):
                 raise ValueError("恢复包不在已核对范围内")
             if register_installed(package) != identity["record_sha256"]:
                 raise ValueError("恢复包安装记录的内容身份改变")
-    failures = sorted(root.glob("source-failures-*.json"), key=lambda p: p.stat().st_mtime_ns)
-    if failures:
-        previous = json.loads(failures[-1].read_text())
-        if previous.get("lock_sha256") != hashlib.sha256(LOCK.read_bytes()).hexdigest():
-            raise ValueError("环境源损坏回执的锁文件身份不符")
-        for row in previous.get("failures", []):
-            if row.get("kind") != "source_hash_mismatch":
-                raise ValueError("环境来源存在读取或缓存错误，先检查损坏回执")
-        for package in sorted({row["package"] for row in previous.get("failures", [])}):
+    repair_packages = recorded_source_repairs(root)
+    if repair_packages:
+        for package in sorted(repair_packages):
             if package in origins["packages"]:
                 continue
             wheel_files(package, versions[package])
@@ -289,6 +283,20 @@ def repairable_source_failures(root):
             and all(row.get("kind") == "source_hash_mismatch" and row.get("package") in SMALL_WHEEL_REPAIRS
                     and row.get("package") in locked
                     for row in failures))
+
+
+def recorded_source_repairs(root):
+    receipts = sorted(root.glob("source-failures-*.json"), key=lambda p: p.stat().st_mtime_ns)
+    if not receipts:
+        return set()
+    values = [json.loads(path.read_text()) for path in receipts]
+    expected = hashlib.sha256(LOCK.read_bytes()).hexdigest()
+    if any(value.get("lock_sha256") != expected for value in values):
+        raise ValueError("环境源损坏回执的锁文件身份不符")
+    if any(row.get("kind") != "source_hash_mismatch" for row in values[-1].get("failures", [])):
+        raise ValueError("环境来源存在读取或缓存错误，先检查损坏回执")
+    return {row["package"] for value in values for row in value.get("failures", [])
+            if row.get("kind") == "source_hash_mismatch"}
 
 
 def main():
