@@ -176,6 +176,14 @@ def accepted(root):
                     for name, key in (("runtime_cache.json", "runtime_cache_sha256"), ("environment-audit.json", "audit_sha256"))))
 
 
+def guard_arguments(root):
+    return ["--name", "default-server-environment", "--memory-max", "32G", "--cpu-quota", "1600%",
+            "--trading-window", "freeze", "--lock-name", "heavy_task",
+            "--manifest-out", str(root / f"build-{time.time_ns()}.path"),
+            "--log", str(root / "build.log"), "--watchdog-timeout", "600", "--watchdog-cpu-progress",
+            "--", "/usr/bin/python3.14", "-I", "-S", str(Path(__file__)), "--build"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", action="store_true")
@@ -189,11 +197,10 @@ def main():
             root.mkdir(parents=True, exist_ok=True)
             env = os.environ.copy()
             env.update(SIRUI_GUARD_RUNTIME_ROOT=str(root / "guard-runtime"), SIRUI_MEM_QUOTA_GIB="100")
-            subprocess.run(["/usr/bin/python3.14", "-I", "-S", str(ROOT / "scripts/run_guarded.py"),
-                            "--name", "default-server-environment", "--memory-max", "32G", "--cpu-quota", "1600%",
-                            "--trading-window", "freeze", "--lock-name", "heavy_task",
-                            "--log", str(root / "build.log"), "--watchdog-timeout", "600", "--watchdog-cpu-progress",
-                            "--", "/usr/bin/python3.14", "-I", "-S", str(Path(__file__)), "--build"],
+            from run_guarded import _build_parser
+            arguments = guard_arguments(root)
+            _build_parser().parse_args(arguments)
+            subprocess.run(["/usr/bin/python3.14", "-I", "-S", str(ROOT / "scripts/run_guarded.py"), *arguments],
                            check=True, env=env, stdout=sys.stderr)
         else:
             raise ValueError("默认本地环境尚未验收；先使用 --ensure")

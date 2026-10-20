@@ -1,0 +1,36 @@
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import prepare_server_environment as environment
+from run_guarded import _build_parser
+
+
+def test_environment_build_satisfies_guard_contract(tmp_path):
+    arguments = environment.guard_arguments(tmp_path)
+    parsed = _build_parser().parse_args(arguments)
+    assert parsed.manifest_out.parent == tmp_path
+    assert parsed.trading_window == "freeze" and parsed.memory_swap_max == "0"
+    assert parsed.memory_max == "32G" and parsed.cpu_quota == "1600%"
+    assert parsed.command[-1] == "--build"
+    assert not parsed.manifest_out.exists()
+
+
+def test_environment_acceptance_binds_lock_and_evidence(tmp_path, monkeypatch):
+    lock = tmp_path / "lock"
+    lock.write_text("example==1.0\n")
+    monkeypatch.setattr(environment, "LOCK", lock)
+    python = tmp_path / "venv/bin/python"
+    python.parent.mkdir(parents=True)
+    python.write_bytes(b"interpreter")
+    values = {"complete": True, "lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest(),
+              "venv": str(tmp_path / "venv")}
+    for name, key in (("runtime_cache.json", "runtime_cache_sha256"), ("environment-audit.json", "audit_sha256")):
+        (tmp_path / name).write_bytes(b"{}")
+        values[key] = hashlib.sha256(b"{}").hexdigest()
+    (tmp_path / "COMPLETE.json").write_text(json.dumps(values))
+    assert environment.accepted(tmp_path)
+    (tmp_path / "environment-audit.json").write_bytes(b"changed")
+    assert not environment.accepted(tmp_path)
