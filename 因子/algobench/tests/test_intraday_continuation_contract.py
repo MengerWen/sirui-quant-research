@@ -168,17 +168,15 @@ def test_intraday_active_response_inventory_is_dynamic_and_baseline_free():
         if _is_response_logic(specification.base_logic)
     )
 
-    assert len(specifications) == 55
-    assert sum(len(item.record_ids) for item in specifications) == 165
+    assert len(specifications) == 51
+    assert sum(len(item.record_ids) for item in specifications) == 153
     assert len(pair_transforms) == 15
     assert len(response_transforms) == 9
     assert all(
         not specification.specification_id.startswith("f50_")
         for specification in specifications
     )
-    assert required_historical_baseline_kinds(catalog, registry) == (
-        "activity",
-    )
+    assert required_historical_baseline_kinds(catalog, registry) == ()
 
 
 def test_source_guard_evidence_requires_natural_success(tmp_path):

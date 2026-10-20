@@ -197,8 +197,8 @@ def test_q2_evaluation_streams_pairs_and_applies_current_record_inventory():
         )
         for column in engine.formal_columns
     )
-    assert len(engine.formal_columns) == 165
-    assert engine.historical_baseline_kinds == ("activity",)
+    assert len(engine.formal_columns) == 153
+    assert engine.historical_baseline_kinds == ()
     retained = {item.base_logic for item in engine.specifications}
     assert {"cancel_urgency", "soft_repost"}.issubset(retained)
     assert {

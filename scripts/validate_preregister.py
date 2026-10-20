@@ -162,6 +162,7 @@ UNSUPPORTED_BASE_FACTOR_IDS = {
     "f53",
     "ctrl05",
 }
+RETIRED_CONTROL_BASE_FACTOR_IDS = frozenset({"ctrl01", "ctrl02", "ctrl03", "ctrl04"})
 
 
 class PreregisterValidationError(ValueError):
@@ -558,10 +559,12 @@ def _execution_inventory(
     for specification in catalog.specifications:
         members = _specification_records(records, specification.specification_id)
         base_factor_id = str(members[0].get("base_factor_id", "")) if members else ""
-        if base_factor_id in UNSUPPORTED_BASE_FACTOR_IDS:
+        if base_factor_id in UNSUPPORTED_BASE_FACTOR_IDS | RETIRED_CONTROL_BASE_FACTOR_IDS:
             execution_class = "unsupported"
-            unsupported_mapping[specification.specification_id] = str(
-                document["unsupported_reason"]
+            unsupported_mapping[specification.specification_id] = (
+                "historical control definition has no active scorer"
+                if base_factor_id in RETIRED_CONTROL_BASE_FACTOR_IDS
+                else str(document["unsupported_reason"])
             )
         elif specification.status == "blocked":
             execution_class = "blocked"

@@ -46,10 +46,10 @@ def test_frozen_registry_has_expected_factor_and_column_inventory():
     assert stats["formal_columns"] == 213
     assert stats["statuses"] == {"blocked": 9, "preregistered": 201, "rejected": 3}
     assert stats["execution_classes"] == {
-        "stock_day_scorer": {"specifications": 59, "columns": 177},
+        "stock_day_scorer": {"specifications": 55, "columns": 165},
         "blocked": {"specifications": 2, "columns": 6},
         "rejected": {"specifications": 1, "columns": 3},
-        "unsupported": {"specifications": 9, "columns": 27},
+        "unsupported": {"specifications": 13, "columns": 39},
     }
     assert stats["layers"] == {
         "layer1": {"base_factors": 8, "specifications": 14, "columns": 42},
@@ -119,8 +119,8 @@ def test_shared_artifacts_are_ready_and_stage2_registry_is_absent():
 def test_validator_classifies_retired_producers_as_unsupported() -> None:
     stats = validator.validate_document(_registry(), repo_root=REPO_ROOT)
     assert stats["execution_classes"]["unsupported"] == {
-        "specifications": 9,
-        "columns": 27,
+        "specifications": 13,
+        "columns": 39,
     }
     document = _registry()
     assert set(document["unsupported_base_factor_ids"]) == {
@@ -255,6 +255,10 @@ def test_validator_closes_execution_mappings_and_reference_provenance() -> None:
     mappings = stats["execution_mappings"]
 
     assert set(mappings["unsupported"]) == {
+        "ctrl01_default_v1",
+        "ctrl02_default_v1",
+        "ctrl03_default_v1",
+        "ctrl04_default_v1",
         "ctrl05_default_v1",
         "ctrl05_pairing_v3",
         "ctrl05_wide_no_same_side_v2",
