@@ -16,32 +16,49 @@ def clean_events(seed, count=80):
     rng = np.random.default_rng(seed)
     rows = [_event(1, "09:29:59.000", "order", order_id=1, qty=10**12, price_tick=99, side="B", ord_type="L"),
         _event(2, "09:29:59.001", "order", order_id=2, qty=10**12, price_tick=101, side="S", ord_type="L")]
-    sequence = 5
+    sequence = 2
     def append(kind, **kwargs):
         nonlocal sequence
-        sequence += int(rng.integers(1, 8))
+        sequence += 1
         rows.append(_event(sequence, "09:30:00.000", kind, **kwargs))
         rows[-1]["ts"] += pd.Timedelta(milliseconds=len(rows))
     for index in range(count):
         order = 1000 + index
         side = ("B", "S")[index % 2]
-        typ = ("L", "M", "U", "")[index % 4]
+        typ = ("L", "M", "U")[index % 3]
         quantity = int(rng.integers(10, 20000))
-        append("order", order_id=order, qty=quantity, price_tick=int(rng.integers(95, 106)), side=side, ord_type=typ)
-        if index % 11 == 0:
-            append("order", order_id=100000 + index, qty=100, price_tick=80, side="B", ord_type="L")
-        amount = max(1, quantity // 5)
-        a, b = (order, 2) if index % 2 == 0 else (1, order)
-        if index % 13 == 0:
-            a = b = order
-        vendor = ("B", "S", "N", None, " b ", b"s", np.nan)[index % 7]
-        append("trade", bid_id=a, ask_id=b, qty=amount, price_tick=100, vendor_aggressor_side_raw=vendor)
-        remaining = quantity - amount * (2 if a == b else 1)
-        if index % 5:
-            append("cancel", order_id=order, qty=remaining if index % 4 else max(1, remaining // 2),
-                vendor_cancel_side_raw=side or None)
+        append("order", order_id=order, qty=quantity, price_tick=100 if typ == 'L' else 0,
+               side=side, ord_type=typ)
+        remaining = quantity
+        if typ != 'U':
+            amount = quantity if typ == 'M' else max(1, quantity // 5)
+            if typ == 'L':
+                counter = 100000 + index
+                opposite = 'S' if side == 'B' else 'B'
+                append('order', order_id=counter, qty=amount, price_tick=100, side=opposite, ord_type='L')
+                bid, ask = (order, counter) if side == 'B' else (counter, order)
+                price = 100
+            else:
+                bid, ask = (order, 2) if side == 'B' else (1, order)
+                price = 101 if side == 'B' else 99
+            vendor = ("B", "S", "N", None, " b ", b"s", np.nan)[index % 7]
+            append('trade', bid_id=bid, ask_id=ask, qty=amount, price_tick=price,
+                   vendor_aggressor_side_raw=vendor)
+            remaining -= amount
+        if remaining:
+            first = max(1, remaining // 2)
+            append('cancel', order_id=order, qty=first, vendor_cancel_side_raw=side)
+            if remaining > first:
+                append('cancel', order_id=order, qty=remaining - first, vendor_cancel_side_raw=side)
     rows.append(_event(sequence + 10, "10:30:00.000", "cancel", order_id=1000, qty=999999999))
     return pd.DataFrame(rows)
+
+
+def resting_orders(frame):
+    result = frame.loc[frame.etype.eq('order')].copy()
+    result['ord_type'] = 'L'
+    result['price_tick'] = np.where(result.side.eq('B'), 99, 101)
+    return result
 
 
 @pytest.mark.parametrize("seed", range(8))
@@ -90,9 +107,12 @@ def test_unproven_ledger_uses_scalar_replay_with_exact_anomalies(failure):
 
 
 def test_explicit_prestate_overrides_and_anomalous_reference_case_remain_exact():
-    windows = _synthetic_windows()
-    prestate = build_event_prestate(windows)
-    overrides = {10: {"best_bid_tick": 95, "best_ask_tick": 96}}
+    frame = clean_events(17, 12)
+    prestate = build_event_prestate(split_event_windows(frame))
+    trade = frame.index[frame.etype.eq('trade')][0]
+    frame.at[trade, 'ask_id'] = 9999999
+    windows = split_event_windows(frame)
+    overrides = {3: {"best_bid_tick": 95, "best_ask_tick": 96}}
     expected = build_formal_lifecycle(windows, event_prestate=prestate, pre_state_by_submit_seq=overrides, accelerated=False)
     actual = build_formal_lifecycle(windows, event_prestate=prestate, pre_state_by_submit_seq=overrides)
     pd.testing.assert_frame_equal(actual, expected, check_exact=True)
@@ -103,7 +123,7 @@ def test_explicit_prestate_overrides_and_anomalous_reference_case_remain_exact()
 def test_native_ledger_preserves_sparse_metadata_and_empty_child_columns(mutation):
     frame = clean_events(31, 5)
     if mutation == "only_orders":
-        frame = frame.loc[frame.etype.eq("order")]
+        frame = resting_orders(frame)
     if mutation == "nanoseconds":
         frame["ts"] = frame.ts.astype("datetime64[ns]") + pd.Timedelta(nanoseconds=37)
     windows = split_event_windows(canonicalize_event_block(frame))

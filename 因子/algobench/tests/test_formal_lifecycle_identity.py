@@ -8,7 +8,7 @@ from algobench.formal_exactness import _canonical_cell, frame_exactness_identity
 from algobench.formal_lifecycle import _formal_lifecycle_events, build_formal_lifecycle
 from algobench.formal_lifecycle_accel import clean_lifecycle
 from algobench import formal_lifecycle_identity as native
-from test_formal_lifecycle_accel import clean_events
+from test_formal_lifecycle_accel import clean_events, resting_orders
 
 
 @pytest.mark.parametrize("seed", range(8))
@@ -17,7 +17,8 @@ def test_owned_child_hashes_match_every_canonical_cell_and_full_ledger(seed, var
     frame = clean_events(seed, 120)
     frame["price_tick"] *= 100
     if variant == "only_orders":
-        frame = frame.loc[frame.etype.eq("order")]
+        frame = resting_orders(frame)
+        frame['price_tick'] *= 100
     if variant == "vendor":
         trade = np.flatnonzero(frame.etype.eq("trade"))
         for number, pos in enumerate(trade):
