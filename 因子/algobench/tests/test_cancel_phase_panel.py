@@ -113,7 +113,8 @@ def test_unproven_ledgers_use_shared_replay(fault):
     if fault == "duplicate":
         assert any(any("duplicate_order_id" in reason for reason in reasons) for reasons in fast.anomaly_reasons)
         return
-    full=build_formal_lifecycle(windows)
+    from test_formal_lifecycle import _diagnostic_lifecycle
+    full=_diagnostic_lifecycle(windows)
     pd.testing.assert_frame_equal(fast.sort_values("order_id").reset_index(drop=True),full[list(fast.columns)].sort_values("order_id").reset_index(drop=True))
 
 

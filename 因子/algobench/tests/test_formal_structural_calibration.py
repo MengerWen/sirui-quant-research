@@ -269,7 +269,8 @@ def test_f40_canonical_event_projection_matches_full_lifecycle() -> None:
             ]
         )
     )
-    lifecycle = build_formal_lifecycle(split_event_windows(block))
+    from test_formal_lifecycle import _diagnostic_lifecycle
+    lifecycle = _diagnostic_lifecycle(split_event_windows(block))
     expected = build_f40_trade_episodes(
         lifecycle,
         episode_wall_seconds=1.0,

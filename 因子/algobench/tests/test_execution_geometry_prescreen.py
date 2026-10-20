@@ -19,6 +19,7 @@ from algobench.event_prestate_accel import (
 )
 from algobench.event_windows import canonicalize_event_block, split_event_windows
 from algobench.formal_lifecycle import build_formal_lifecycle
+from algobench.replay_options import ReplayOptions
 
 
 DAY = "2026-04-01"
@@ -157,7 +158,7 @@ def test_multiple_trade_messages_contribute_one_candidate_observation() -> None:
 
 def test_event_replay_matches_lifecycle_geometry_exactly() -> None:
     windows = _event_geometry_fixture()
-    prestate = build_event_prestate(windows, top_n=1)
+    prestate = build_event_prestate(windows, top_n=1, replay_options=ReplayOptions())
     lifecycle = build_formal_lifecycle(windows, event_prestate=prestate)
     expected = classify_execution_geometry(lifecycle, prestate)
     expected = expected.loc[expected["trade_message_count"].gt(0)].reset_index(drop=True)
@@ -191,6 +192,7 @@ def test_fused_replay_matches_standalone_compiled_geometry_exactly() -> None:
         top_n=2,
         event_prestate_columns=columns,
         emit_execution_geometry=True,
+        replay_options=ReplayOptions(),
     )
     assert replayed is not None
     prestate, _, fused = replayed
