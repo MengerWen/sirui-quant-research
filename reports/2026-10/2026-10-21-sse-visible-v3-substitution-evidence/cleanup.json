@@ -1,0 +1,156 @@
+{
+  "utc": "2026-10-21T08:20:36.039915+00:00",
+  "scope": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021",
+  "prepared": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/reference.json.gz",
+      "bytes": 264094,
+      "sha256": "a46759297f5d2bd26d5142d17807a585d822e6d9eb6166e63ad2ab2b36b53fc4"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/reference.json.checkpoint.json.gz",
+      "bytes": 263814,
+      "sha256": "92e35d0339dde406461195688888e5ab5051f8462354203cc12f91f1b79f7121"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/probe.json.gz",
+      "bytes": 5032,
+      "sha256": "e70d12b500c9b5bbb34a026a39bb5523767a4a5a1abbef0383d38c47bfe90b35"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/probe.log",
+      "bytes": 2815,
+      "sha256": "0ed6560c0e8d7803b403310fde80c4650ac7c8f9dd64e87c9a11e0e633c2c3bb"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/probe-guard.json",
+      "bytes": 139,
+      "sha256": "d7a3d675cf227dfdaea4cea6ebb2e3285543cd46051b2eaa3cc0a8f49c69eab0"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/probe2.json.gz",
+      "bytes": 9652,
+      "sha256": "2c501b8a63f2bb6a78c067d3c1890b8f52b56b5dbd06450576115bd410481023"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/probe2.log",
+      "bytes": 467,
+      "sha256": "4dbf2936847d50115a13a213276612da0cd8875e429d12fc9c9ffc5af96b59ec"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/probe2-guard.json",
+      "bytes": 140,
+      "sha256": "9660bfb619d021270634504fdd3ef531025779fd6689abbbda3fba5b4f60ae91"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/reference.log",
+      "bytes": 3528,
+      "sha256": "62ec935fb3a5a54cd5e3f7329e0d4f2f2b19cac0c845acebc02212881ab799b3"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/reference-guard.json",
+      "bytes": 143,
+      "sha256": "ff346ec4f76c2cc0d052e013378e53458529b2f44060a7e94bf260236c01fe06"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/tests.log",
+      "bytes": 209,
+      "sha256": "dbf3f2277458fbe234b8fdea2265f6b9e4304dfe94a8b71e934121a943f1952e"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/tests-guard.json",
+      "bytes": 139,
+      "sha256": "94870e878188bc6383f0badaaa4735845c111b1edf9ce4fdca5375baef9e2854"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/tests2.log",
+      "bytes": 210,
+      "sha256": "14b1ba96dab723411b57689e2a3fc2a391f40f461a83dcb7d977211d1f28218d"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/tests2-guard.json",
+      "bytes": 140,
+      "sha256": "5d00830978290ff13c4a0ea2a0e86d1c6423c6c10f8a78558ae91e1d757d3fdb"
+    }
+  ],
+  "removed": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/reference.json.gz",
+      "bytes": 264094,
+      "sha256": "a46759297f5d2bd26d5142d17807a585d822e6d9eb6166e63ad2ab2b36b53fc4"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/reference.json.checkpoint.json.gz",
+      "bytes": 263814,
+      "sha256": "92e35d0339dde406461195688888e5ab5051f8462354203cc12f91f1b79f7121"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/probe.json.gz",
+      "bytes": 5032,
+      "sha256": "e70d12b500c9b5bbb34a026a39bb5523767a4a5a1abbef0383d38c47bfe90b35"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/probe.log",
+      "bytes": 2815,
+      "sha256": "0ed6560c0e8d7803b403310fde80c4650ac7c8f9dd64e87c9a11e0e633c2c3bb"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/probe-guard.json",
+      "bytes": 139,
+      "sha256": "d7a3d675cf227dfdaea4cea6ebb2e3285543cd46051b2eaa3cc0a8f49c69eab0"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/probe2.json.gz",
+      "bytes": 9652,
+      "sha256": "2c501b8a63f2bb6a78c067d3c1890b8f52b56b5dbd06450576115bd410481023"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/probe2.log",
+      "bytes": 467,
+      "sha256": "4dbf2936847d50115a13a213276612da0cd8875e429d12fc9c9ffc5af96b59ec"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/probe2-guard.json",
+      "bytes": 140,
+      "sha256": "9660bfb619d021270634504fdd3ef531025779fd6689abbbda3fba5b4f60ae91"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/reference.log",
+      "bytes": 3528,
+      "sha256": "62ec935fb3a5a54cd5e3f7329e0d4f2f2b19cac0c845acebc02212881ab799b3"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/reference-guard.json",
+      "bytes": 143,
+      "sha256": "ff346ec4f76c2cc0d052e013378e53458529b2f44060a7e94bf260236c01fe06"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/tests.log",
+      "bytes": 209,
+      "sha256": "dbf3f2277458fbe234b8fdea2265f6b9e4304dfe94a8b71e934121a943f1952e"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/tests-guard.json",
+      "bytes": 139,
+      "sha256": "94870e878188bc6383f0badaaa4735845c111b1edf9ce4fdca5375baef9e2854"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/tests2.log",
+      "bytes": 210,
+      "sha256": "14b1ba96dab723411b57689e2a3fc2a391f40f461a83dcb7d977211d1f28218d"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/tests2-guard.json",
+      "bytes": 140,
+      "sha256": "5d00830978290ff13c4a0ea2a0e86d1c6423c6c10f8a78558ae91e1d757d3fdb"
+    }
+  ],
+  "recovery_source": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/delivery/reference.json.gz",
+  "recovery": "规范reference含原identity和全部records；可重建检查点。最终probe、测试和guard已回读；已修复错误的详细堆栈到期。",
+  "preserved_inputs": true,
+  "preserved_parameters": true,
+  "preserved_environment": true,
+  "logical_bytes_removed": 550522,
+  "retained_task_bytes_before_final_metadata": 746088,
+  "physical_allocation_change": "S3FS不提供可靠的逐文件物理释放读数，不以逻辑字节替代实际分配"
+}

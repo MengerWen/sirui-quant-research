@@ -1,0 +1,64 @@
+{
+  "date": "2026-06-30",
+  "account": "wenjie",
+  "cpu_cores": 16,
+  "memory_max": "100G",
+  "native_threads": 1,
+  "replay": {
+    "fix_a": true,
+    "fix_c": true,
+    "input_quality_contract": "complete-known-contiguous-v1",
+    "post_event_hold": true,
+    "szse_cancel_classification_contract": "szse-observable-immediate-residual-v1",
+    "szse_terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+    "temporal_state_contract": "post-event-hold-grid-lag-v1",
+    "terminal_closure_contract": "same-channel-or-limit-price-v1",
+    "trade_price_source": "execution-v1",
+    "version": "szse-matching-episodes-v6"
+  },
+  "parameter_path": "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-b086eab-r19/runtime_parameters.json",
+  "parameter_sha256": "d7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc",
+  "candidate_code_revision": "faed89ef9cb080026341371e12bc5675a5c8f916",
+  "sources": {
+    "cancel": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-complete.json",
+      "rows": 3334155,
+      "sha256": "e82df34be70beab98573576957aa3726e609d6bfba1a850c1f9126393d234dce"
+    },
+    "order": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-complete.json",
+      "rows": 16380411,
+      "sha256": "acafb2038af4eb71b79c211d7530953d8803def41a6891fca1abf75b717365f1"
+    },
+    "trade": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-complete.json",
+      "rows": 9060485,
+      "sha256": "f42a99e3fe5f4a6825160e01efa07e262ea561f3754a8d757ab19fd4c2acf3a6"
+    }
+  },
+  "source_receipt": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-factor-contract-20261016/G0-sample.json.gz",
+  "input_options": {
+    "public_order_behavior": true,
+    "response_variants": [
+      "px",
+      "act"
+    ],
+    "union_a": true,
+    "trade_price_concentration": true
+  },
+  "single_construction_cpu_limit": 60.0,
+  "per_variant_market_ratio_limit": 1.5,
+  "full_acceptance_wall_limit": 7200,
+  "packages": {
+    "llvmlite": "0.48.0",
+    "numba": "0.66.0",
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "pyarrow": "25.0.0"
+  },
+  "python": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+  "definition_acceptance_only": true,
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "xhigh",
+  "model_calls_in_business_code": 0
+}

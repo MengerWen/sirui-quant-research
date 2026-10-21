@@ -1,0 +1,103 @@
+{
+  "status": "stop_speed_gate",
+  "reference_code_revision": "1bc8b4ed8a7a43a2f13530718a0738f2b36d0a51",
+  "candidate_code_revision": "faed89ef9cb080026341371e12bc5675a5c8f916",
+  "reference_records": 31,
+  "reference_completed": 30,
+  "reference_px_completed": 28,
+  "reference_act_completed": 28,
+  "native_baseline_codes": [
+    "000001",
+    "000333",
+    "000725",
+    "300577",
+    "300750"
+  ],
+  "reference_errors": [
+    {
+      "code": "302132",
+      "error": "\"None of ['order_id'] are in the columns\""
+    }
+  ],
+  "representatives": [
+    "300577",
+    "001207",
+    "002162",
+    "301276",
+    "001216",
+    "001255",
+    "002030",
+    "002712",
+    "000750",
+    "301630",
+    "300457",
+    "300378",
+    "002001",
+    "000725",
+    "300750",
+    "000001",
+    "302132",
+    "002528",
+    "301262",
+    "003007",
+    "002566",
+    "000822",
+    "301047",
+    "000069",
+    "002514",
+    "301282",
+    "300571",
+    "002534",
+    "301566",
+    "000783"
+  ],
+  "heavy20": [
+    "000725",
+    "000021",
+    "002407",
+    "002202",
+    "002185",
+    "002354",
+    "000100",
+    "001399",
+    "002428",
+    "000988",
+    "300088",
+    "002549",
+    "300285",
+    "002475",
+    "300346",
+    "002491",
+    "300476",
+    "300024",
+    "002050",
+    "002156"
+  ],
+  "excluded_reference_codes": [
+    "000021",
+    "000725",
+    "002407"
+  ],
+  "stop_reason": "000725/px: 60.011770 CPU seconds",
+  "speed_stock": "000725",
+  "full_market_started": false,
+  "representative_candidate_timing_complete": false,
+  "heavy20_candidate_timing_complete": false,
+  "new_queries": 0,
+  "persisted_raw_rows": 0,
+  "persisted_order_scores": 0,
+  "smoke_comparison": {
+    "px": {
+      "compared": 332,
+      "changed": 110,
+      "class12_compared": 70,
+      "class12_changed": 0
+    },
+    "act": {
+      "compared": 332,
+      "changed": 110,
+      "class12_compared": 70,
+      "class12_changed": 0
+    }
+  }
+}
