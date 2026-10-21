@@ -605,7 +605,7 @@ class BookFacts:
         active = np.where(trade.bid_id.map(source_seq).to_numpy()>trade.ask_id.map(source_seq).to_numpy(),trade.bid_id,trade.ask_id)
         trade = trade.assign(active_order_id=active)
         self.trades = {int(oid):group.sort_values('seq',kind='stable') for oid,group in trade.groupby('active_order_id',sort=False)}
-        self.public_ids = set(facts.index)
+        self.public_ids = pd.Index(facts.index)
         self.memo = {}
         self.order_times = pd.to_datetime(raw[0].data_time).to_numpy(dtype='datetime64[ns]').astype(np.int64)
         self.time_order = np.argsort(self.order_times,kind='stable')
@@ -614,8 +614,9 @@ class BookFacts:
     @staticmethod
     def bbo(row):
         if row is None:
-            return [None,None]
-        return [float(row.get('best_bid_tick_pre',np.nan))/10000.,float(row.get('best_ask_tick_pre',np.nan))/10000.]
+            return [np.nan,np.nan]
+        values = [row.get('best_bid_tick_pre',np.nan),row.get('best_ask_tick_pre',np.nan)]
+        return [np.nan if pd.isna(value) else float(value)/10000. for value in values]
 
     def at(self,seq,after=False):
         p = np.searchsorted(self.seqs,seq,side='right' if after else 'left')
@@ -641,7 +642,8 @@ class BookFacts:
                 p = float(group.price.iloc[0])
                 counterpart_rows.append(dict(order_id=other,price=p,quantity=float(group.qty.sum()) if 'qty' in group else float(group.volume.sum()),
                     resting_seconds=age,initial_aggressor_residual=bool(other_fact is not None and other_fact.initial_quantity>0 and other_fact.has_add),
-                    best_before_new=bool(np.isfinite(bbo[1 if side=='B' else 0]) and abs(p-bbo[1 if side=='B' else 0])<1e-8)))
+                    best_before_new=(bool(abs(p-bbo[1 if side=='B' else 0])<1e-8)
+                        if np.isfinite(bbo[1 if side=='B' else 0]) else None)))
             stamp = pd.Timestamp(source.data_time)
             left,right = np.searchsorted(self.sorted_times,[stamp.value-3_110_000_000,stamp.value+3_110_000_000],side='left')
             local = self.raw[0].iloc[self.time_order[left:right]]
@@ -649,7 +651,7 @@ class BookFacts:
             near = (local.side.eq(side)&(local.price.sub(float(source.price)).abs()<=.010000001)
                 &(local.qty.sub(q).abs()<=.1*max(q,1.)))
             neighbors = local.loc[near&local.order_id.ne(oid)]
-            has_add = neighbors.order_id.map(self.facts.has_add).fillna(False)
+            has_add = neighbors.order_id.map(self.facts.has_add).eq(True)
             result = dict(order_id=oid,time=str(stamp),side=str(side),ord_type=str(source.ord_type),
                 order_price=float(source.price),quantity=q,initial_quantity=int(fact.initial_quantity),has_add=bool(fact.has_add),
                 pX=float(fact.execution_price)/10000.,pX_equals_order_price=bool(abs(float(fact.execution_price)/10000.-float(source.price))<1e-8),
@@ -750,7 +752,8 @@ def summarize_stock(code,book,variants,observers,vectors):
                     'opponent_changed_before_new' if bbo_old[1 if story['side']=='B' else 0]!=bbo_new[1 if story['side']=='B' else 0] else
                     'only_same_side_or_post_changed')
             facts = dict(counterparty_youngest_age=age_bucket,
-                hits_best_before_new=str(bool(counterpart) and all(c['best_before_new'] for c in counterpart)),
+                hits_best_before_new=('unknown' if not counterpart or any(c['best_before_new'] is None for c in counterpart)
+                    else str(all(c['best_before_new'] for c in counterpart))),
                 repeat_displayed='0' if story['repeated_displayed']==0 else '1' if story['repeated_displayed']==1 else '2plus',
                 repeat_pure='0' if story['repeated_pure']==0 else '1' if story['repeated_pure']==1 else '2plus',
                 bbo_movement=movement)

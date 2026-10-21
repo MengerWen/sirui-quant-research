@@ -29,6 +29,8 @@ MEMBERS = ('f40_iceberg_c', 'f13_refresh_c', 'f33_bbofollow_c',
 EXPECTED = {}
 OUTPUT = None
 DIAGNOSTIC_SHA = None
+COMPATIBLE_DIAGNOSTIC_SHA = 'a428432388d4a49ac00649536ae899d2be559296cff1f377143f426215fb95c0'
+RESUME_TARGET_SHA = '3392022ec4651d799671115f4d1339366a24ebc47d3c1b66a3ebe92e252c8252'
 
 
 def inspect(output):
@@ -236,6 +238,23 @@ def run_review(args):
         common.INDICES[table] = common.TABLES[table].groupby('code',sort=False).indices
     OUTPUT = args.output
     DIAGNOSTIC_SHA = sha(Path(__file__).with_name('_pure_execution_evidence.py'))
+    import ast
+    old_source = subprocess.check_output(['git','show','9f060b7d:scripts/_pure_execution_evidence.py'],text=True)
+    import hashlib
+    if hashlib.sha256(old_source.encode()).hexdigest()!=COMPATIBLE_DIAGNOSTIC_SHA or DIAGNOSTIC_SHA!=RESUME_TARGET_SHA:
+        raise ValueError('Resume diagnostic source identity differs from its reviewed pair')
+    current_source = Path(__file__).with_name('_pure_execution_evidence.py').read_text()
+    def scientific_observer_ast(source):
+        tree = ast.parse(source)
+        tree.body = [node for node in tree.body if not (isinstance(node,(ast.ClassDef,ast.FunctionDef))
+            and node.name in ('BookFacts','summarize_stock'))]
+        return ast.dump(tree,include_attributes=False)
+    if scientific_observer_ast(old_source)!=scientific_observer_ast(current_source):
+        raise ValueError('Resume observer scoring AST differs from the reviewed source')
+    write(OUTPUT/'resume-equivalence.json',dict(previous_revision='9f060b7d35de92c0794e6a1fd8c86ac567430116',
+        previous_diagnostic_sha256=COMPATIBLE_DIAGNOSTIC_SHA,current_diagnostic_sha256=DIAGNOSTIC_SHA,
+        changed_helpers=['BookFacts','summarize_stock'],scoring_observer_ast_equal=True,
+        reason='Successful completed receipts traversed all positive-order book stories; nullable BBO conversion would have raised there. Finite quote values, Boolean display flags and integer identity membership retain identical semantics. Missing post-window BBO remains JSON null.'))
     (OUTPUT/'stocks').mkdir(exist_ok=True)
     save_receipt(OUTPUT/'run-identity.json.gz',identity)
     pending = []
@@ -243,7 +262,13 @@ def run_review(args):
     for code in codes:
         path = OUTPUT/'stocks'/(code+'.json.gz')
         cached = read_receipt(path) if path.exists() else None
-        if cached and cached.get('status')=='completed' and cached.get('diagnostic_sha256')==DIAGNOSTIC_SHA:
+        valid = (cached and cached.get('status')=='completed' and all(c['bitwise_equal'] and c['columns']==352 for c in cached.get('checks',[]))
+            and len(cached.get('checks',[]))==3)
+        if valid and cached.get('diagnostic_sha256')==COMPATIBLE_DIAGNOSTIC_SHA:
+            import math
+            stories = cached.get('samples',[])+cached.get('retreat_samples',[])
+            valid = all(all(value is not None and math.isfinite(value) for value in row['new_pre_bbo']) for row in stories)
+        if valid and cached.get('diagnostic_sha256') in (DIAGNOSTIC_SHA,COMPATIBLE_DIAGNOSTIC_SHA):
             results.append(dict(code=code,status='completed',wall_seconds=cached['wall_seconds'],reused=True))
         else:
             pending.append(code)
