@@ -113,7 +113,10 @@ def prepare_stock(code):
     native_depth, native_diag = aggregate_depth_match(projection)
     public_depth, public_diag = common.public_depth_projection(projection,events,facts)
     public = {v:substitute_public_input(events,replay,facts,variant=v) for v in ('px','act')}
-    payload = dict(events=events,plan=plan,facts=facts,baselines=baselines,replay=replay,public=public,
+    portable_plan = replace(plan,
+        orders={oid:SimpleNamespace(**row._asdict()) for oid,row in plan.orders.items()},
+        classifications={oid:SimpleNamespace(**row._asdict()) for oid,row in plan.classifications.items()})
+    payload = dict(events=events,plan=portable_plan,facts=facts,baselines=baselines,replay=replay,public=public,
         native_depth=native_depth,public_depth=public_depth,raw=raw if code in SMOKE else None)
     dump(HOT/(code+'.input.pkl'),payload)
     result = dict(code=code,status='prepared',wall_seconds=time.perf_counter()-start,
