@@ -175,9 +175,17 @@ def run(args):
     profile = cProfile.Profile() if profiling else None
     context = profile.runcall(prepare_context, item, config) if profiling else prepare_context(item, config)
     if reference_context is not None:
-        for name in ('event_prestate', 'lifecycle'):
-            pd.testing.assert_frame_equal(getattr(reference_context, name), getattr(context, name), check_exact=True)
-        pd.testing.assert_frame_equal(reference_context.events.frame, context.events.frame, check_exact=True)
+        frames = [(name, getattr(reference_context, name), getattr(context, name))
+            for name in ('event_prestate', 'lifecycle')]
+        frames.append(('events', reference_context.events.frame, context.events.frame))
+        for name, reference_frame, actual_frame in frames:
+            try:
+                pd.testing.assert_frame_equal(reference_frame, actual_frame, check_exact=True)
+            except AssertionError:
+                columns = sorted(set(reference_frame).symmetric_difference(actual_frame))
+                columns += [column for column in reference_frame if column in actual_frame
+                    and not reference_frame[column].equals(actual_frame[column])]
+                raise ValueError('fresh preparation differs: '+name+' fields='+','.join(columns)) from None
         del reference_context
     observed = observed_replay_lineage(context.event_prestate)
     if not context.event_prestate.attrs.get('szse_replay_accelerated'):
