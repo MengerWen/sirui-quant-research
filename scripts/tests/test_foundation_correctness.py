@@ -171,8 +171,8 @@ def test_corrected_replay_rejects_unknown_references_instead_of_disabling_fixes(
             replay_options=options, accelerated=False)
 
 
-@pytest.mark.parametrize('kind', ['ambiguous', 'uncertain'])
-def test_corrected_replay_rejects_unresolved_order_type_classifications(kind):
+@pytest.mark.parametrize('version,kind', [('v5', 'ambiguous'), ('v5', 'uncertain'), ('v6', 'uncertain')])
+def test_replay_rejects_unresolved_order_types_under_their_version_contract(version, kind):
     from test_szse_visible_tables import b_case
     raw = b_case() if kind == 'ambiguous' else frames(
         [(1, 1, 'S', 100, 10., 'L', '09:29:00'),
@@ -184,7 +184,7 @@ def test_corrected_replay_rejects_unresolved_order_type_classifications(kind):
         [(8, 10, 'B', 100, '09:30:00')])
     with pytest.raises(ValueError, match='ambiguous|uncertain'):
         build_event_prestate(split_event_windows(canonicalize_event_block(normalized(raw))),
-            replay_options=ReplayOptions.corrected(), accelerated=False)
+            replay_options=ReplayOptions('szse-matching-episodes-'+version, True), accelerated=False)
 
 
 def test_corrected_replay_checks_hand_derived_market_remainder_and_own_best():
