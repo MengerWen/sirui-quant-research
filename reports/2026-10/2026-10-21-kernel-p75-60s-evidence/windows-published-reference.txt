@@ -5,7 +5,7 @@ __________ test_frozen_reference_matches_bbb9125_random_small_inputs __________
 D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_pairing_columnar.py:128: in test_frozen_reference_matches_bbb9125_random_small_inputs
     assert_frame_equal(
 E   AssertionError: Attributes of DataFrame.iloc[:, 3] (column name="cancel_ts") are different
-E   
+E
 E   Attribute "dtype" are different
 E   [left]:  datetime64[ns]
 E   [right]: datetime64[s]
@@ -13,7 +13,7 @@ ___ test_columnar_builder_matches_reference_across_multiple_output_batches ____
 D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_pairing_columnar.py:508: in test_columnar_builder_matches_reference_across_multiple_output_batches
     assert_frame_equal(
 E   AssertionError: Attributes of DataFrame.iloc[:, 3] (column name="cancel_ts") are different
-E   
+E
 E   Attribute "dtype" are different
 E   [left]:  datetime64[ns]
 E   [right]: datetime64[us]
@@ -21,7 +21,7 @@ ______ test_grouped_window_pruning_matches_reference_with_mixed_segments ______
 D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_pairing_columnar.py:687: in test_grouped_window_pruning_matches_reference_with_mixed_segments
     assert_frame_equal(
 E   AssertionError: Attributes of DataFrame.iloc[:, 3] (column name="cancel_ts") are different
-E   
+E
 E   Attribute "dtype" are different
 E   [left]:  datetime64[ns]
 E   [right]: datetime64[us]

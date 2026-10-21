@@ -20,8 +20,8 @@
     },
     {
       "path": "linux-tests.txt",
-      "bytes": 3960,
-      "sha256": "9d4ba97cf1aa6daa657cb2ce79aaf9fa3b8524eb2aacc38b58f81e011c00f243"
+      "bytes": 3923,
+      "sha256": "ed4b99297bac2e6ade593000567aa7c7f1910c88a637d5fdcdddff1985cdb318"
     },
     {
       "path": "model-audit.json",
@@ -75,23 +75,31 @@
     },
     {
       "path": "windows-publication-tests.txt",
-      "bytes": 198,
-      "sha256": "c86928c63e3ed68340a4bd2eb46fcc1a03b38278dd70435d7799534ef68da261"
+      "bytes": 195,
+      "sha256": "a26263222ae9d820d6dbbb96a83ec73a40f27088913515b8d190476378471a01"
     },
     {
       "path": "windows-published-reference.txt",
-      "bytes": 2302,
-      "sha256": "2e60b6486e911da4d57e69fc80a0980360f567efa6a712d8051a34c1cde346d7"
+      "bytes": 2261,
+      "sha256": "887e61dcc40bb07a2c93193dbae8c63dceb05015c2b7103b46e15cc595d3c392"
     },
     {
       "path": "windows-source-tests.txt",
-      "bytes": 280,
-      "sha256": "5952cb9fc51a70604f886a4ef44f90c0e2321ae378f15e5fa51d10a0a8c51911"
+      "bytes": 276,
+      "sha256": "82eddf8ef90e8f5305926682ba21533de8feaa7d5c99d409aab7b1687e8301b6"
     },
     {
       "path": "windows-window-tests.txt",
-      "bytes": 443,
-      "sha256": "19ba7615e5a21dd4ff977b2b27fd0a85d99afbde7106eb29b0e3f65f35f0d1c4"
+      "bytes": 437,
+      "sha256": "0cfb31f215e4c77f496e3140e6c2a1e0101f56be8f0daec57309afddd39826fd"
     }
-  ]
+  ],
+  "text_encoding": "UTF-8; LF; trailing whitespace removed",
+  "captured_text_sha256_before_normalization": {
+    "linux-tests.txt": "9d4ba97cf1aa6daa657cb2ce79aaf9fa3b8524eb2aacc38b58f81e011c00f243",
+    "windows-publication-tests.txt": "c86928c63e3ed68340a4bd2eb46fcc1a03b38278dd70435d7799534ef68da261",
+    "windows-published-reference.txt": "2e60b6486e911da4d57e69fc80a0980360f567efa6a712d8051a34c1cde346d7",
+    "windows-source-tests.txt": "5952cb9fc51a70604f886a4ef44f90c0e2321ae378f15e5fa51d10a0a8c51911",
+    "windows-window-tests.txt": "19ba7615e5a21dd4ff977b2b27fd0a85d99afbde7106eb29b0e3f65f35f0d1c4"
+  }
 }
