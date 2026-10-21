@@ -65,6 +65,7 @@ def main():
         raise ValueError('Every selected stock must have a completed receipt')
     out = root/'delivery'
     out.mkdir(exist_ok=True)
+    write(out/'selection.json',selection)
     checks = collect(records,'checks')
     if not checks.bitwise_equal.all() or not checks['columns'].eq(352).all():
         raise ValueError('Bitwise stock vector validation is incomplete')
@@ -162,6 +163,7 @@ def main():
     pd.DataFrame(engine_rows).to_csv(out/'engine-timings.csv',index=False)
     save_receipt(out/'stock-vectors.json.gz',dict(columns=columns,records=[dict(code=r['code'],vectors=r['vectors']) for r in records]))
     performance = json.loads((root/'run-summary.json').read_text())
+    write(out/'performance.json',performance)
     core_samples = performance.get('resource_samples',[])
     effective = ((core_samples[-1]['cpu_seconds']-core_samples[0]['cpu_seconds'])/(core_samples[-1]['at']-core_samples[0]['at'])
         if len(core_samples)>1 and core_samples[-1]['at']>core_samples[0]['at'] else None)
