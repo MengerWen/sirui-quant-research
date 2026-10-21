@@ -32,6 +32,7 @@ def public_fixture():
         best_bid_tick_pre=[99900.,99900.],best_ask_tick_pre=[100000.,100000.],
         qty_ahead_pre=[500.,500.],effective_price_tick_pre=[99900.,0.],
         amount_reference_price_tick_pre=[99900.,0.]))
+    prestate.attrs['top_n'] = 5
     events = pd.DataFrame(dict(order_id=[1,2],etype=['order','order'],ord_type=['U','M'],
         price_tick=[0.,0.],qty=[100,100],ts=times,seq=[1,2]))
     return events,SimpleNamespace(lifecycle=lifecycle,event_prestate=prestate),facts
@@ -56,6 +57,7 @@ def test_public_substitution_erases_two_distinct_hidden_encodings():
     assert expected.lifecycle.submit_price_tick.tolist() == [99900.,100100.]
     assert expected.event_prestate.qty_ahead_pre.tolist() == [500.,0.]
     assert not hasattr(expected,'replay_plan')
+    assert expected.event_prestate.attrs['top_n'] == 5
     assert replay.lifecycle.ord_type.tolist() == ['U','M']
 
 

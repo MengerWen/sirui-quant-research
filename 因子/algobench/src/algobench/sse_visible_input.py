@@ -93,7 +93,11 @@ def substitute_public_input(events, replay, facts, *, variant):
         prestate.attrs['szse_post_state_frame'] = type(holder)(post)
     prestate.attrs = {k:v for k,v in prestate.attrs.items()
         if k in ('szse_post_event_hold','szse_post_state_frame','replay_options','trade_price_source',
-                 'szse_replay_version','szse_replay_fix_a','szse_replay_fix_c')}
+                 'szse_replay_version','szse_replay_fix_a','szse_replay_fix_c',
+                 'event_prestate_schema_version','source_event_order_proven','window',
+                 'factor_window_id','factor_window_spec_hash','top_n','trade_lookback_ms',
+                 'fifo_queue_schema_version','order_event_semantics',
+                 'original_submissions_established','legal_unrested_trade_legs')}
     result = FactorInput(canonical, lifecycle, prestate, options)
     assert_public_input(result, facts)
     return result
