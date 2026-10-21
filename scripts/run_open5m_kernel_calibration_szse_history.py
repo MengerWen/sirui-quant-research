@@ -954,6 +954,15 @@ def _view_numpy(view: object, column: str) -> np.ndarray:
     return np.asarray(values)
 
 
+def _calibration_text_masks(values, first, second):
+    """Keep native string arrays; retain conversion semantics for external values."""
+    left, right = values == first, values == second
+    if not np.all(left | right):
+        text = values.astype(str, copy=False)
+        left, right = text == first, text == second
+    return left, right
+
+
 @dataclass(frozen=True)
 class _StreamingCalibrationResult:
     summary: Mapping[str, object]
@@ -1072,14 +1081,12 @@ class _StreamingCalibrationSummarySink:
             )
 
     def _reduce_view(self, view: object) -> _CalibrationBatchSummary:
-        sequence = _view_numpy(view, "sequence_mode").astype(str, copy=False)
-        cancel_first = sequence == "cancel_first"
-        replace_first = sequence == "replace_first"
+        sequence = _view_numpy(view, "sequence_mode")
+        cancel_first, replace_first = _calibration_text_masks(sequence, "cancel_first", "replace_first")
         if int(np.count_nonzero(cancel_first | replace_first)) != len(sequence):
             raise ValueError("calibration summary contains unsupported sequence values")
-        lanes = _view_numpy(view, "price_gate_lane").astype(str, copy=False)
-        ordinary_lane = lanes == "limit_tick"
-        special_lane = lanes == "special_or_marketable"
+        lanes = _view_numpy(view, "price_gate_lane")
+        ordinary_lane, special_lane = _calibration_text_masks(lanes, "limit_tick", "special_or_marketable")
         if int(np.count_nonzero(ordinary_lane | special_lane)) != len(lanes):
             raise ValueError("calibration summary contains unsupported price lanes")
         counts: dict[str, dict[str, int]] = {}
