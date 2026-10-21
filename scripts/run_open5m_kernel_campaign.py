@@ -30,7 +30,7 @@ class Campaign:
         self.hot = args.control_hot
         self.hot.mkdir(parents=True, exist_ok=True)
         self.progress = dict(status='starting', terminal=False, revision=args.expected_revision,
-            completed_dates=[], completed_date_count=0, expected_date_count=601,
+            completed_dates=[], completed_date_count=0, expected_date_count=601, selected_date_count=601,
             output_root=str(args.output_root), control_root=str(args.control_root))
 
     def save(self, name, value):
@@ -64,7 +64,8 @@ class Campaign:
         for root in a.reuse_root:
             command.extend(['--reuse-root', str(root)])
         if a.reuse_root:
-            command.extend(['--reuse-compatible-revision', a.expected_revision])
+            for revision in a.reuse_compatible_revision or [a.expected_revision]:
+                command.extend(['--reuse-compatible-revision', revision])
         return command
 
     def check_storage(self, objects, *, check_account):
@@ -200,6 +201,7 @@ def parse_args():
     for name in ('config', 'output-root', 'control-root', 'control-hot', 'work-hot', 'scratch-root', 'reference-root'):
         parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--reuse-root', type=Path, action='append', default=[])
+    parser.add_argument('--reuse-compatible-revision', action='append', default=[])
     parser.add_argument('--guard-pid', type=int)
     parser.add_argument('--guard-start-ticks')
     parser.add_argument('--guard-path', type=Path)
