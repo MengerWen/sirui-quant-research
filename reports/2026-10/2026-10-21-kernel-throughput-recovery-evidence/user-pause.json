@@ -1,0 +1,252 @@
+{
+  "collector_alive": false,
+  "completed_date_count": 40,
+  "control_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-control-r02",
+  "expected_date_count": 601,
+  "guard_alive": false,
+  "hot_bytes": 141892309,
+  "imported_qualified_date_count": 5,
+  "latest_newly_computed_date": "2024-02-28",
+  "newly_computed_date_count": 35,
+  "next_unfinished_date": "2024-02-29",
+  "original_guard_manifest_preserved": true,
+  "output_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-r02",
+  "persistent_bytes": 80191262,
+  "progress_checks": {
+    "business": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-r02/progress.json",
+      "sha256": "17477e1056fc9cd5cfd631358c822b4151ccc869eb97085f006d287f82d7694d"
+    },
+    "control": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-control-r02/progress.json",
+      "sha256": "e515ed4376aee09d942eeaf18f76c448d2940a40884672b8e221c08c8a975f63"
+    },
+    "current": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-control-r02/current.json",
+      "sha256": "e515ed4376aee09d942eeaf18f76c448d2940a40884672b8e221c08c8a975f63"
+    },
+    "terminal": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-control-r02/terminal-receipt.json",
+      "sha256": "e515ed4376aee09d942eeaf18f76c448d2940a40884672b8e221c08c8a975f63"
+    }
+  },
+  "resume_policy": "重新执行前核验配置、数据与科学源码身份；身份变化须先证明兼容性，不直接跨身份签收。",
+  "revision": "f11761af82e4f84feb83feddfe613e5cb736942f",
+  "scheduled_codex_monitor": false,
+  "scientific_code_sha256": "cbde04994ea7c09b032bad4850b6b48af5e7a7ee1d362fd5b2a6e72b0a762e0e",
+  "scope_empty": true,
+  "status": "paused",
+  "stop_utc": "2026-10-21T07:49:37Z",
+  "terminal": true,
+  "unit_states": {
+    "guard-corrected344-kernel601-v6-throughput-r02-fd12c474.scope": "inactive",
+    "trading-freeze-guard-corrected344-kernel601-v6-throughput-r02-fd12c474.service": "inactive",
+    "trading-freeze-guard-corrected344-kernel601-v6-throughput-r02-fd12c474.timer": "inactive",
+    "trading-immediate-guard-corrected344-kernel601-v6-throughput-r02-fd12c474.service": "inactive",
+    "trading-thaw-guard-corrected344-kernel601-v6-throughput-r02-fd12c474.service": "inactive",
+    "trading-thaw-guard-corrected344-kernel601-v6-throughput-r02-fd12c474.timer": "inactive"
+  },
+  "verified_receipts": [
+    {
+      "date": "2024-02-08",
+      "receipt_sha256": "c33e0a1bb81b6c684fb39d4985e33643d32845d904c5b885a61370cf1d521589",
+      "stock_day_count": 2843
+    },
+    {
+      "date": "2024-12-30",
+      "receipt_sha256": "f5745c1d2c22bd0c3319ae2c5c5f194e31156fec09549971d97e480e384f7441",
+      "stock_day_count": 2848
+    },
+    {
+      "date": "2025-04-01",
+      "receipt_sha256": "01d091772436508623a8d0d7f2c2aa83d0111f2a1fb1357f06307042f26cf229",
+      "stock_day_count": 2862
+    },
+    {
+      "date": "2025-04-02",
+      "receipt_sha256": "b7e2f67657059f720754cec6fb3bc2d3838104f8d16a9be38d4362022e5ab711",
+      "stock_day_count": 2863
+    },
+    {
+      "date": "2026-04-22",
+      "receipt_sha256": "16563467047f3f368a3ee62bd388143aabe7088ca23e527654874f54c7ae7ec3",
+      "stock_day_count": 2889
+    },
+    {
+      "date": "2024-01-02",
+      "receipt_sha256": "2e68573d76502777b7f4f0767403bf850e41908285ff837f81f03fe8b7043ac9",
+      "stock_day_count": 2839
+    },
+    {
+      "date": "2024-01-03",
+      "receipt_sha256": "3fd95a844739f56f080209e7c907dbbf022f8e8f47fa5a3736dfdc0581cec40e",
+      "stock_day_count": 2839
+    },
+    {
+      "date": "2024-01-04",
+      "receipt_sha256": "74fdf7def2507b05514aa9913a6ec4b5ef1c65055a87177ea01b578467a043e9",
+      "stock_day_count": 2839
+    },
+    {
+      "date": "2024-01-05",
+      "receipt_sha256": "13eac249c54a72b53fc85bfa63bd8e54a60b4f57d81a6d39e25c846b56d5066f",
+      "stock_day_count": 2839
+    },
+    {
+      "date": "2024-01-08",
+      "receipt_sha256": "f0e5575aeda21bc082d84e6d7c25449570eeda30449cc894c5e08f68d98c998b",
+      "stock_day_count": 2839
+    },
+    {
+      "date": "2024-01-09",
+      "receipt_sha256": "66d5617f806e9b890fd9cf01c838d98305b6462b44a7b5c07f4ae3e881f3cd86",
+      "stock_day_count": 2839
+    },
+    {
+      "date": "2024-01-10",
+      "receipt_sha256": "3edf5218a04cae1826eedeb82724d801610c227c948205438b708d090e768dee",
+      "stock_day_count": 2839
+    },
+    {
+      "date": "2024-01-11",
+      "receipt_sha256": "363d2876ee13062bec9e63aa7f1c4613c30b9e6d4f21e37b04c3c0bb69df99d4",
+      "stock_day_count": 2840
+    },
+    {
+      "date": "2024-01-12",
+      "receipt_sha256": "90d0aeb49f61561e593897622c8882a6aa92b0fd4ccf99418d40f483cc2c064f",
+      "stock_day_count": 2840
+    },
+    {
+      "date": "2024-01-15",
+      "receipt_sha256": "fe9e9f392e0e3a070b14b13e912ca591a2a26bd094614df70e872aa70d263d16",
+      "stock_day_count": 2840
+    },
+    {
+      "date": "2024-01-16",
+      "receipt_sha256": "d56690ab4198d8e350970a2589e609a57735d3055bd9356f3f77c70374857c2c",
+      "stock_day_count": 2841
+    },
+    {
+      "date": "2024-01-17",
+      "receipt_sha256": "c1cc83e2234b56a662596990ce2a9790b416a04b8f2b37fd5faf98081a7786f1",
+      "stock_day_count": 2841
+    },
+    {
+      "date": "2024-01-18",
+      "receipt_sha256": "4cef1c98467cc03f5ecb08d8a25b37588ce26eb44a155f161c09fd55420b2d36",
+      "stock_day_count": 2841
+    },
+    {
+      "date": "2024-01-19",
+      "receipt_sha256": "2f0abecb04b930edb07bd54d316e8756452a45faad315bf276bf56a218866e33",
+      "stock_day_count": 2842
+    },
+    {
+      "date": "2024-01-22",
+      "receipt_sha256": "38f9e7c342c2ca15af414278743b0df3274e66f47ec232a750721868cd4de02e",
+      "stock_day_count": 2842
+    },
+    {
+      "date": "2024-01-23",
+      "receipt_sha256": "79009574a1dced1bff3496b82a98e0088028d131e48c6954bee3f596ffa31efe",
+      "stock_day_count": 2842
+    },
+    {
+      "date": "2024-01-24",
+      "receipt_sha256": "3878e882a99218a01dbee903f016e8abb2750d72166a6f3b700d2ccaf5217fdc",
+      "stock_day_count": 2843
+    },
+    {
+      "date": "2024-01-25",
+      "receipt_sha256": "ec4bd76c74c85db221256ab09242f876ccbcb47e63fd6ef11220a1052ce50b67",
+      "stock_day_count": 2843
+    },
+    {
+      "date": "2024-01-26",
+      "receipt_sha256": "2bedc74110f5cb83466d7e26a954a2be929ce28a585a31d6a68fbb8b227df0b3",
+      "stock_day_count": 2842
+    },
+    {
+      "date": "2024-01-29",
+      "receipt_sha256": "d61e0c6f0fbcf1762d713cd17b4cc3c687777b1cea54934d16c30a1f275378df",
+      "stock_day_count": 2842
+    },
+    {
+      "date": "2024-01-30",
+      "receipt_sha256": "44fb077b7d29312e5a6060d38030851dc211fe7d24e19a241768734f7376b0a2",
+      "stock_day_count": 2842
+    },
+    {
+      "date": "2024-01-31",
+      "receipt_sha256": "d02cd1c328868a9d81f91a7eaef5f800b38d6c8e08776273aae057878354a5fd",
+      "stock_day_count": 2842
+    },
+    {
+      "date": "2024-02-01",
+      "receipt_sha256": "6a64f050c9a0c30e766c47b6d9a9247779826090246384ab9a1c95b77eda1e79",
+      "stock_day_count": 2842
+    },
+    {
+      "date": "2024-02-02",
+      "receipt_sha256": "17aad50892da43fd997c09a295de0b81a98467708f62bce2c31b3bba96d52094",
+      "stock_day_count": 2843
+    },
+    {
+      "date": "2024-02-05",
+      "receipt_sha256": "9cfa0cb9ae62266439a23f68a3e639d75cd39b1ca39bb50970122c2dd9067d15",
+      "stock_day_count": 2843
+    },
+    {
+      "date": "2024-02-06",
+      "receipt_sha256": "68d9d242efd8dc0b3afedbae1e3e19d1ab2bba7a73051557561c355c51255296",
+      "stock_day_count": 2843
+    },
+    {
+      "date": "2024-02-07",
+      "receipt_sha256": "309b76a18a6a50352b0a6038cafd4a5f7d06ef99911854f96fe4d1d39f509bb5",
+      "stock_day_count": 2843
+    },
+    {
+      "date": "2024-02-19",
+      "receipt_sha256": "ef594cb2f44b8c93d2a9b6ca04784aef26e7652900b8fcb8585f47b7c9aa14b4",
+      "stock_day_count": 2843
+    },
+    {
+      "date": "2024-02-20",
+      "receipt_sha256": "c7a32495af61acb8bc4394862592e851b5f4f0ed6a5eb298299b649e489f5eab",
+      "stock_day_count": 2843
+    },
+    {
+      "date": "2024-02-21",
+      "receipt_sha256": "465791bfe44cb3469aaa5dce161ba93bb130083d88266631e7cdd6f28c3e1eff",
+      "stock_day_count": 2843
+    },
+    {
+      "date": "2024-02-22",
+      "receipt_sha256": "03b75dc18ed9d0fe8f33f489f671a7ff288c3936cc7ec2751006aa9869243f48",
+      "stock_day_count": 2843
+    },
+    {
+      "date": "2024-02-23",
+      "receipt_sha256": "8d8731a3aff3415658057d000b02ec9b67b38e8a90f1357d98e71684d283db19",
+      "stock_day_count": 2843
+    },
+    {
+      "date": "2024-02-26",
+      "receipt_sha256": "5a03c636b1a03f00c670f1f9763e73888ac8ca5829953836221b41574698d54d",
+      "stock_day_count": 2843
+    },
+    {
+      "date": "2024-02-27",
+      "receipt_sha256": "b5a24fd12b57e52dcdf1db93a706bbda58f094d2c911825b300e91ed1f440716",
+      "stock_day_count": 2843
+    },
+    {
+      "date": "2024-02-28",
+      "receipt_sha256": "67ddfda9e99e6a0326e373351179705973d9a80ee3d561689fc26863d8cc64f1",
+      "stock_day_count": 2844
+    }
+  ],
+  "verified_utc": "2026-10-21T07:51:15Z"
+}

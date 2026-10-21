@@ -263,6 +263,49 @@
       "source": "local active session turn_context and configuration",
       "sha256": "39fb1b971a76b6cd6a004e788816d10c4051c4b9acdc95db4e01d4b604f4fb29",
       "bytes": 307
+    },
+    {
+      "path": "user-pause.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-control-r02/user-pause.json",
+      "sha256": "d000f72583fed2e44acff87e6b8470b99d72e05f1e61879835beabe98dc8f00c",
+      "bytes": 9317,
+      "read_method": "native mc cat with independent ObjectPublication native SHA-256 readback"
+    },
+    {
+      "path": "paused-control-progress.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-control-r02/progress.json",
+      "sha256": "e515ed4376aee09d942eeaf18f76c448d2940a40884672b8e221c08c8a975f63",
+      "bytes": 2762,
+      "read_method": "native mc cat with independent ObjectPublication native SHA-256 readback"
+    },
+    {
+      "path": "paused-business-progress.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-r02/progress.json",
+      "sha256": "17477e1056fc9cd5cfd631358c822b4151ccc869eb97085f006d287f82d7694d",
+      "bytes": 3605,
+      "read_method": "native mc cat with independent ObjectPublication native SHA-256 readback"
+    },
+    {
+      "path": "user-pause-stop.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-control-r02/user-pause-stop.json",
+      "sha256": "e5a8d555a47534ac4320196537431d97762ac57255904d05f5b1ff7b975a9702",
+      "bytes": 6972,
+      "read_method": "native mc cat with independent ObjectPublication native SHA-256 readback"
+    },
+    {
+      "path": "pause-original-guard-terminal.json",
+      "source": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-throughput-control-r02/guard-terminal-receipt.json",
+      "sha256": "19a719be8173f984b773c788dd7e82a7c92ec41f28c3f6edc8ad44b8829bddb7",
+      "bytes": 2353,
+      "read_method": "native mc cat with independent ObjectPublication native SHA-256 readback"
+    },
+    {
+      "path": "signed-date-events.jsonl",
+      "source": ".artifacts\\recalibration344\\observable-v6\\formal-watch-r02.jsonl",
+      "sha256": "23a39da9280cd804ec44f5e57ab5767eb325652985b1370d306ad6f0f49c7732",
+      "bytes": 15205,
+      "read_method": "Local foreground SSH inotify event observations normalized to UTF-8 LF; date count deduplicated for timing statistics"
     }
-  ]
+  ],
+  "pause_evidence_added_utc": "2026-10-21T07:52:35Z"
 }

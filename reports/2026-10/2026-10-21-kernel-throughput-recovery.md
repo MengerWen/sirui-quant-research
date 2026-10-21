@@ -1,6 +1,8 @@
 # 六核 601 日计算恢复、代表日与效率验收
 
-优化版于 **2026-10-21 15:04:22（北京时间）**在 wangly 启动，输出为 `kernel-601-v6-throughput-r02`。截至15:08:22，7/601日签收：5日为本版完整验收结果导入，2024-01-02、01-03两日为正式新算，签收间隔70.38、65.38秒。全期尚未完成；权威进度为 `kernel-601-v6-throughput-control-r02/progress.json`。本会话通过前台SSH事件监听跟踪，不设置Codex定时监控。[启动凭证](2026-10-21-kernel-throughput-recovery-evidence/current-launch.json)
+本轮于 **2026-10-21 15:49:37（北京时间）按用户要求暂停**，已签收40/601日：35日为正式新算，5日为同版完整验收结果导入。最新新算日为2024-02-28，下一个未完成日为2024-02-29。40份日期收据及产物字节数已逐一核验，结果与版本身份保留；业务、控制、current及终态收据均为 `status=paused, terminal=true, exit_code=130, error=user_requested_pause`。计算scope、guard、collector及对应交易保护timer/service均已退出或停用，原始guard退出凭证单独保留。用户明确要求恢复前不重启。[暂停与恢复凭证](2026-10-21-kernel-throughput-recovery-evidence/user-pause.json)
+
+优化版于15:04:22在wangly启动，输出为 `kernel-601-v6-throughput-r02`。35个新算日的签收间隔日均73.91秒、中位数69.25秒，范围59.53–108.14秒，最后5日日均97.46秒；这些是已跑区间的观测，不代表全期或冷启动代表日。逐次前台事件按完成日数去重计算，包含取数、计算及日级发布。[事件记录](2026-10-21-kernel-throughput-recovery-evidence/signed-date-events.jsonl) / [启动凭证](2026-10-21-kernel-throughput-recovery-evidence/current-launch.json)。全期尚未完成；权威进度为 `kernel-601-v6-throughput-control-r02/progress.json`。未设置Codex定时监控，前台监听已结束。
 
 ## 代表日怎样选择
 
