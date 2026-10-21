@@ -86,3 +86,25 @@ def test_external_collector_records_scope_exit_after_business_cannot_write(tmp_p
     assert captured['completed_dates'] == old['completed_dates']
     assert captured['exit_code'] == (137 if manifest_present else 1)
     assert captured['guard_manifest_available'] == manifest_present
+
+
+def test_early_guard_failure_can_publish_when_business_progress_does_not_exist(tmp_path, monkeypatch):
+    import run_open5m_kernel_campaign as module
+    class Publication:
+        def read_json(self, path, *, optional=False):
+            assert optional
+            return None
+    campaign = module.Campaign.__new__(module.Campaign)
+    campaign.hot = tmp_path
+    campaign.args = SimpleNamespace(output_root=tmp_path/'missing-business')
+    campaign.publication = Publication()
+    campaign.progress = dict(completed_dates=[], completed_date_count=0, selected_date_count=601)
+    campaign.save = lambda name, values: None
+    captured = {}
+    def publish(source, target, **kwargs):
+        captured.update(json.loads(source.read_text()))
+    monkeypatch.setattr(module, 'publish_file', publish)
+    campaign.update(status='failed', terminal=True, exit_code=137)
+    assert captured['terminal'] and captured['status'] == 'failed'
+    assert captured['selected_date_count'] == 601
+    assert captured['completed_date_count'] == 0

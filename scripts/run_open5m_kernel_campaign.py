@@ -44,10 +44,7 @@ class Campaign:
         self.save('current.json', self.progress)
         if self.progress.get('terminal') and self.progress['exit_code'] != 0:
             existing = self.args.output_root/'progress.json'
-            try:
-                original = self.publication.read_json(existing)
-            except FileNotFoundError:
-                original = {}
+            original = self.publication.read_json(existing, optional=True) or {}
             original.update(self.progress)
             local = atomic_write_json(self.hot/'business-progress.json', original)
             publish_file(local, existing, prepare_parent=False, object_publication=self.publication)
