@@ -65,7 +65,14 @@ def local_reference():
     with ThreadPoolExecutor(max_workers=16) as pool:
         list(pool.map(stage,header['record_shards']))
     stage_verified(OLD/'full.json.gz','8174191bef582f9894c1192992a3ac54b2ff13f232ed8fcd825498158e1f777b',cached/'full.json.gz')
-    return previous.read_acceptance_receipt(cached/'full.json.gz')
+    records = []
+    for item in header['record_shards']:
+        for row in previous.read_receipt(cached/item['path'])['records']:
+            if row['status']=='completed':
+                records.append(dict(code=row['code'],status=row['status'],
+                    values={key:row['values'][key] for key in ('native','native_residual')},
+                    timing={key:row['timing'][key] for key in ('native','px','act')}))
+    return dict(header,records=records)
 
 
 def dump(path, payload):
@@ -323,7 +330,7 @@ def main():
     if saved_identity.exists():
         prior = previous.read_receipt(saved_identity)['identity']
         for key in ('sources','parameter_sha256','replay','scientific_source_sha256','columns'):
-            if prior[key]!=identity[key]:
+            if json.dumps(prior[key],sort_keys=True)!=json.dumps(identity[key],sort_keys=True):
                 raise ValueError('resume scientific identity mismatch: '+key)
     save_receipt(saved_identity,dict(identity=identity,prior_sha256=sha(OLD/'full.json.gz'),
         ordered_codes=codes,task_unit='stock_one_engine',workers=16,raw_queries=0,excluded=['302132']))
