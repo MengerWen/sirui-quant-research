@@ -1,0 +1,214 @@
+{
+  "runs": [
+    {
+      "label": "r13",
+      "manifest_bytes": 2987855,
+      "run": {
+        "completed_stock_frames_released": 2883,
+        "compute_payloads_in_flight": 0,
+        "compute_payloads_in_flight_peak": 32,
+        "compute_queue_depth": 32,
+        "compute_workers": 12,
+        "day_callback_seconds": 2.8051007157191634,
+        "day_commit_seconds": 2.8051007157191634,
+        "extract_workers": 1,
+        "failure_jsonl_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-p75-numeric-r13/scheduler_manifest.failures.jsonl",
+        "materialized_day_limit": 1,
+        "max_busy_workers_observed": 16,
+        "max_compute_tasks_in_flight_observed": 32,
+        "max_materialized_days_observed": 1,
+        "parser_threads_per_stream": 4,
+        "progress_checkpoint_path": "",
+        "progress_hot_jsonl_path": "",
+        "progress_jsonl_path": "",
+        "raw_day_parent_retained_bytes_current": 0,
+        "raw_day_parent_retained_bytes_peak": 1406017040,
+        "record_type": "run",
+        "resource_quota": {
+          "cpu_cores": 16,
+          "memory_gib": 120
+        },
+        "retained_accounting_measured_frame_count": 8667,
+        "retained_accounting_seconds": 0.011701547540724277,
+        "retained_task_payload_bytes": 0,
+        "retry_scope": "whole date/table; recompute only missing derived artifacts",
+        "scheduler_initial_queue_fill_seconds": 0.6406892566010356,
+        "scheduler_phase_fields": [
+          "parent_prepare_and_submit",
+          "queue_wait",
+          "worker_execution",
+          "parent_receive"
+        ],
+        "scheduler_queue_fill_seconds": 0.6811578292399645,
+        "scheduler_queue_ramp_seconds": 0.6406892566010356,
+        "streaming_compute_workers_after_extraction": 16,
+        "streaming_dispatch_after_extraction": false,
+        "streaming_priority_lookahead": 1,
+        "submitted_stock_frames": 2883,
+        "worker_internal_threads": 1
+      },
+      "dates": [
+        {
+          "code_count": 2889,
+          "completed_stock_frames_released": 2883,
+          "compute_payloads_in_flight": 0,
+          "compute_payloads_in_flight_peak": 32,
+          "compute_seconds": 42.60511207487434,
+          "date": "2026-04-22",
+          "day_callback_seconds": 2.8051007157191634,
+          "day_commit_seconds": 2.8051007157191634,
+          "elapsed_seconds": 24.05838073976338,
+          "error": "",
+          "max_busy_workers_observed": 16,
+          "max_compute_tasks_in_flight_observed": 32,
+          "raw_day_parent_retained_bytes_current": 0,
+          "raw_day_parent_retained_bytes_peak": 1406017040,
+          "record_type": "date",
+          "retained_accounting_measured_frame_count": 8667,
+          "retained_accounting_seconds": 0.011701547540724277,
+          "scheduler_initial_queue_fill_seconds": 0.6406892566010356,
+          "scheduler_queue_fill_seconds": 0.6811578292399645,
+          "scheduler_queue_ramp_seconds": 0.6406892566010356,
+          "status": "done",
+          "submitted_stock_frames": 2883
+        }
+      ],
+      "hot_bytes": 4312110
+    },
+    {
+      "label": "r14",
+      "manifest_bytes": 2988148,
+      "run": {
+        "completed_stock_frames_released": 2883,
+        "compute_payloads_in_flight": 0,
+        "compute_payloads_in_flight_peak": 32,
+        "compute_queue_depth": 32,
+        "compute_workers": 12,
+        "day_callback_seconds": 2.5257955100387335,
+        "day_commit_seconds": 2.5257955100387335,
+        "extract_workers": 1,
+        "failure_jsonl_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-p75-numeric-r14/scheduler_manifest.failures.jsonl",
+        "materialized_day_limit": 1,
+        "max_busy_workers_observed": 16,
+        "max_compute_tasks_in_flight_observed": 32,
+        "max_materialized_days_observed": 1,
+        "parser_threads_per_stream": 4,
+        "progress_checkpoint_path": "",
+        "progress_hot_jsonl_path": "",
+        "progress_jsonl_path": "",
+        "raw_day_parent_retained_bytes_current": 0,
+        "raw_day_parent_retained_bytes_peak": 1446587120,
+        "record_type": "run",
+        "resource_quota": {
+          "cpu_cores": 16,
+          "memory_gib": 120
+        },
+        "retained_accounting_measured_frame_count": 8667,
+        "retained_accounting_seconds": 0.010971633717417717,
+        "retained_task_payload_bytes": 0,
+        "retry_scope": "whole date/table; recompute only missing derived artifacts",
+        "scheduler_initial_queue_fill_seconds": 0.7052843142300844,
+        "scheduler_phase_fields": [
+          "parent_prepare_and_submit",
+          "queue_wait",
+          "worker_execution",
+          "parent_receive"
+        ],
+        "scheduler_queue_fill_seconds": 0.49516222160309553,
+        "scheduler_queue_ramp_seconds": 0.7052843142300844,
+        "streaming_compute_workers_after_extraction": 16,
+        "streaming_dispatch_after_extraction": false,
+        "streaming_priority_lookahead": 1,
+        "submitted_stock_frames": 2883,
+        "worker_internal_threads": 1
+      },
+      "dates": [
+        {
+          "code_count": 2889,
+          "completed_stock_frames_released": 2883,
+          "compute_payloads_in_flight": 0,
+          "compute_payloads_in_flight_peak": 32,
+          "compute_seconds": 45.59915786515921,
+          "date": "2026-04-22",
+          "day_callback_seconds": 2.5257955100387335,
+          "day_commit_seconds": 2.5257955100387335,
+          "elapsed_seconds": 26.884886401705444,
+          "error": "",
+          "max_busy_workers_observed": 16,
+          "max_compute_tasks_in_flight_observed": 32,
+          "raw_day_parent_retained_bytes_current": 0,
+          "raw_day_parent_retained_bytes_peak": 1446587120,
+          "record_type": "date",
+          "retained_accounting_measured_frame_count": 8667,
+          "retained_accounting_seconds": 0.010971633717417717,
+          "scheduler_initial_queue_fill_seconds": 0.7052843142300844,
+          "scheduler_queue_fill_seconds": 0.49516222160309553,
+          "scheduler_queue_ramp_seconds": 0.7052843142300844,
+          "status": "done",
+          "submitted_stock_frames": 2883
+        }
+      ],
+      "hot_bytes": 4312393
+    }
+  ],
+  "task_hot_bytes": 373131926,
+  "account": {
+    "name": "wangly",
+    "size": 139322867218,
+    "objects": 206511,
+    "objectHistogram": {
+      "BETWEEN_1024B_AND_1_MB": 87629,
+      "BETWEEN_1024_B_AND_64_KB": 61373,
+      "BETWEEN_10_MB_AND_64_MB": 2357,
+      "BETWEEN_128_MB_AND_512_MB": 36,
+      "BETWEEN_1_MB_AND_10_MB": 17420,
+      "BETWEEN_256_KB_AND_512_KB": 2163,
+      "BETWEEN_512_KB_AND_1_MB": 9439,
+      "BETWEEN_64_KB_AND_256_KB": 14654,
+      "BETWEEN_64_MB_AND_128_MB": 98,
+      "GREATER_THAN_512_MB": 3,
+      "LESS_THAN_1024_B": 98968
+    },
+    "objectsVersionsHistogram": {
+      "BETWEEN_1000_AND_10000": 0,
+      "BETWEEN_100_AND_1000": 0,
+      "BETWEEN_10_AND_100": 0,
+      "BETWEEN_2_AND_10": 0,
+      "GREATER_THAN_10000": 0,
+      "SINGLE_VERSION": 0,
+      "UNVERSIONED": 206511
+    },
+    "details": {
+      "versioning": false,
+      "versioningSuspended": false,
+      "locking": false,
+      "replication": false,
+      "tags": null,
+      "quota": {
+        "quota": 500000000000,
+        "size": 0,
+        "rate": 0,
+        "requests": 0,
+        "quotatype": "hard"
+      }
+    },
+    "prefixUsage": {
+      ".venvs": 5701454722,
+      ".venvs/": 0,
+      "_write_test": 0,
+      "build_snapshot_100ms.py": 16623,
+      "home": 0,
+      "home/": 0,
+      "outputs": 133603605460,
+      "outputs/": 0,
+      "read_day_parquet.py": 5896,
+      "scratch": 17784517,
+      "scratch/": 0
+    },
+    "created": "2026-07-13T10:39:32.326832512Z",
+    "access": {
+      "read": true,
+      "write": true
+    }
+  }
+}

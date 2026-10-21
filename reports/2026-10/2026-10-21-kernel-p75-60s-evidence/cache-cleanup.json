@@ -1,0 +1,61 @@
+{
+  "status": "verified",
+  "removed_directories": 12,
+  "removed_bytes": 15509142,
+  "plan_sha256": "c1b6a1c7e8f0e45fe00c3ac45db86e8030a5e8641d0c3e3f867c2c0203cfa53c",
+  "retained_results": [
+    {
+      "path": "/tmp/wangly-corrected344-20261021/p75-numeric-complete-r01/fresh-numba",
+      "result_sha256": "db08694e198b2717921e063f886bcada3311bf76a5ea919aaad0d3a0a31e36ad"
+    },
+    {
+      "path": "/tmp/wangly-corrected344-20261021/p75-numeric-complete-r02/fresh-numba",
+      "result_sha256": "19eb64c216703e458cc4073daa2b03767e6782f04a908957f3fa63f9e12f2c69"
+    },
+    {
+      "path": "/tmp/wangly-corrected344-20261021/p75-numeric-complete-r03/fresh-numba",
+      "result_sha256": "3b3d0ed0ff543291336d73b8baecec14f748e424f2edd2c50d5b76785fa093cd"
+    },
+    {
+      "path": "/tmp/wangly-corrected344-20261021/p75-numeric-complete-r04/fresh-numba",
+      "result_sha256": "fe0738d4d3e4aea235eb664f46c639350d6870d327a6ee1efa207fdbb1f9f5e1"
+    },
+    {
+      "path": "/tmp/wangly-corrected344-20261021/p75-numeric-complete-r05/fresh-numba",
+      "result_sha256": "c0f4c15a676f6af53729b22b9d2fde04a185ee9d7ecebd5834e2ddeddc1a5a85"
+    },
+    {
+      "path": "/tmp/wangly-corrected344-20261021/p75-numeric-complete-r06/fresh-numba",
+      "result_sha256": "bd48225089369da94707e0d6d34465db549ded4009da2c49f2610d34f42b90eb"
+    },
+    {
+      "path": "/tmp/wangly-corrected344-20261021/p75-numeric-complete-r07/fresh-numba",
+      "result_sha256": "50a78cda24e8e44af9b4b6713a1352c37ea3450f2ecb61471b8d10a5f03c932e"
+    },
+    {
+      "path": "/tmp/wangly-corrected344-20261021/p75-numeric-complete-r08/fresh-numba",
+      "result_sha256": "eee448e2733e2788a204af324c41475dca7df12ac0067c4127a2a4ce26d56b40"
+    },
+    {
+      "path": "/tmp/wangly-corrected344-20261021/p75-numeric-complete-r09/fresh-numba",
+      "result_sha256": "6b98885bdbc3077de448d8824fbf72bf1d4fcc50698e57657373589fd99256fd"
+    },
+    {
+      "path": "/tmp/wangly-corrected344-20261021/p75-numeric-complete-r10/fresh-numba",
+      "result_sha256": "493ee69435c56042722e9d06ba67b52ef70108c8e04f2fa9d0522b23d19b1f14"
+    },
+    {
+      "path": "/tmp/wangly-corrected344-20261021/p75-numeric-complete-r11/fresh-numba",
+      "result_sha256": "165680a3243d2f769f5b82875dbea274664b5fb03e61866ffe772bd442d93308"
+    },
+    {
+      "path": "/tmp/wangly-corrected344-20261021/p75-numeric-complete-r12/fresh-numba",
+      "result_sha256": "41b218aa05c3e48d1a5b7615bef48e30c94ab70b7a6065c96f7428ea2cc6d433"
+    }
+  ],
+  "protected": [
+    "p75-numeric-complete-r13",
+    "p75-numeric-complete-r14"
+  ],
+  "remaining_task_hot_bytes": 359654405
+}

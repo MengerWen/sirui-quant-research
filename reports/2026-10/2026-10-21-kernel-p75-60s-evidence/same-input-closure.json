@@ -1,0 +1,39 @@
+[
+  {
+    "status": "passed",
+    "rows": 25851605,
+    "stocks": 2889,
+    "reference_resources": {
+      "wall_seconds": 33.42335848324001,
+      "cpu_usage_seconds": 33.404139,
+      "cpu_user_seconds": 12.053397,
+      "cpu_system_seconds": 21.350741,
+      "cpu_throttled_seconds": 0.0,
+      "average_effective_cores": 0.999424968521651,
+      "io_read_bytes": null,
+      "io_write_bytes": null,
+      "io_read_operations": null,
+      "io_write_operations": null,
+      "memory_peak_bytes": 5700268032,
+      "memory_current_end_bytes": 3350749184,
+      "swap_peak_bytes": 0
+    },
+    "optimized_resources": {
+      "wall_seconds": 12.790043262764812,
+      "cpu_usage_seconds": 25.928762,
+      "cpu_user_seconds": 10.942394,
+      "cpu_system_seconds": 14.986369,
+      "cpu_throttled_seconds": 0.0,
+      "average_effective_cores": 2.0272614773310003,
+      "io_read_bytes": null,
+      "io_write_bytes": null,
+      "io_read_operations": null,
+      "io_write_operations": null,
+      "memory_peak_bytes": 5700268032,
+      "memory_current_end_bytes": 3789676544,
+      "swap_peak_bytes": 0
+    },
+    "all_evidence_exact": true,
+    "raw_persisted": false
+  }
+]

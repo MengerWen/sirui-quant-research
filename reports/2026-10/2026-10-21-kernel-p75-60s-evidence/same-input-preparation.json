@@ -1,0 +1,30 @@
+[
+  {
+    "status": "passed",
+    "same_input": true,
+    "raw_persisted": false,
+    "results": [
+      {
+        "code": "002361",
+        "events": 317434,
+        "reference_wall": 8.308526823297143,
+        "numeric_wall": 3.560389554128051,
+        "exact": true
+      },
+      {
+        "code": "002409",
+        "events": 9070,
+        "reference_wall": 0.22992469556629658,
+        "numeric_wall": 0.19053175020962954,
+        "exact": true
+      },
+      {
+        "code": "300058",
+        "events": 136719,
+        "reference_wall": 2.1438639033585787,
+        "numeric_wall": 1.5078248800709844,
+        "exact": true
+      }
+    ]
+  }
+]

@@ -1,0 +1,47 @@
+{
+  "status": "admitted",
+  "proof": {
+    "schema_version": "open5m-kernel-p75-admission-v1",
+    "date": "2026-04-22",
+    "fresh_empty_numba_cache": true,
+    "reused_daily_results": false,
+    "statistics_exact": true,
+    "input_identity_exact": true,
+    "candidate_fingerprints_exact": true,
+    "guard_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/p75-60s-admission-r01/guard-r14.json",
+    "guard_sha256": "3088d944a4d0ead70bcb3e5169c887799a7beb51e5d580f5ea7a34042e479090",
+    "receipt_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-p75-numeric-r14/completed_dates/date=2026-04-22.json",
+    "receipt_sha256": "f070906528f704dde94324c870afe489daa1b9963eecae409bdde5f828eceeeb",
+    "revision": "7e7c48e8c8dced00171451bf28a43d201ad2965c",
+    "independent_cold_trials": [
+      {
+        "label": "r13",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/p75-60s-admission-r01/guard-r13.json",
+        "guard_sha256": "219c7f39e5dec27f95d30be8869a21de401a8d98e1035f55a19f14d224341b3c",
+        "receipt_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-p75-numeric-r13/completed_dates/date=2026-04-22.json",
+        "receipt_sha256": "d7bbaf0c4696a04ad05af940ac4bbe035c19f3ab84c18e3ffa83479e1c604355",
+        "whole_command_seconds": 52.137718685902655,
+        "revision": "7e7c48e8c8dced00171451bf28a43d201ad2965c"
+      },
+      {
+        "label": "r14",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/p75-60s-admission-r01/guard-r14.json",
+        "guard_sha256": "3088d944a4d0ead70bcb3e5169c887799a7beb51e5d580f5ea7a34042e479090",
+        "receipt_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-p75-numeric-r14/completed_dates/date=2026-04-22.json",
+        "receipt_sha256": "f070906528f704dde94324c870afe489daa1b9963eecae409bdde5f828eceeeb",
+        "whole_command_seconds": 58.15353499818593,
+        "revision": "7e7c48e8c8dced00171451bf28a43d201ad2965c"
+      }
+    ],
+    "scientific_code_sha256": "67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d"
+  },
+  "gate": {
+    "date": "2026-04-22",
+    "whole_command_seconds": 58.15353499818593,
+    "measured_revision": "7e7c48e8c8dced00171451bf28a43d201ad2965c",
+    "scientific_code_sha256": "67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d",
+    "proof_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/p75-60s-admission-r01/admission.json",
+    "proof_sha256": "b9635e0fc61050c78073f302611d3906fc29849daeb79e77f457381def809d4b"
+  },
+  "execution_revision": "3ca71479017b3225ab48881efe9bf86303cdb06c"
+}

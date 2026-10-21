@@ -1,0 +1,21 @@
+{
+  "config_model_fields": [
+    "model = \"gpt-6.1-sol\"",
+    "model_reasoning_effort = \"xhigh\""
+  ],
+  "rollout": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\21\\rollout-2026-10-21T15-50-54-01a15d71-15fa-7941-8573-b6da8ddb28af.jsonl",
+  "turn_contexts": [
+    {
+      "timestamp": "2026-10-21T07:55:38.071Z",
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "xhigh"
+    },
+    {
+      "timestamp": "2026-10-21T09:32:02.242Z",
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "xhigh"
+    }
+  ],
+  "controlled_subagent_calls": 0,
+  "external_model_calls": 0
+}

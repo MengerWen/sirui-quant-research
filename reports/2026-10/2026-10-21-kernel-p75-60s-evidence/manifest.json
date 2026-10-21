@@ -1,0 +1,97 @@
+{
+  "schema_version": "kernel-p75-60s-evidence-v1",
+  "source_revision": "7e7c48e8c8dced00171451bf28a43d201ad2965c",
+  "scientific_code_sha256": "67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d",
+  "files": [
+    {
+      "path": "cache-cleanup.json",
+      "bytes": 2677,
+      "sha256": "2c895eaba169f47114af4ccdd10c27c626fa49709fc8059e12322af4b222f2ea"
+    },
+    {
+      "path": "candidate-parallel.json",
+      "bytes": 117337,
+      "sha256": "0a382f74e42e2fe653c0c76099c873d4bc1c46cbcce0338a16f044f004ab982f"
+    },
+    {
+      "path": "linux-tests.json",
+      "bytes": 5691,
+      "sha256": "ad0da13de50537d82ac7505763cc51611d88de4b6a1a3a9ccc4fc2bed6d4764d"
+    },
+    {
+      "path": "linux-tests.log",
+      "bytes": 3960,
+      "sha256": "9d4ba97cf1aa6daa657cb2ce79aaf9fa3b8524eb2aacc38b58f81e011c00f243"
+    },
+    {
+      "path": "model-audit.json",
+      "bytes": 601,
+      "sha256": "2ce6fe7dfd5e43736ee34b622ec2094e557adbb2bb1405278e58066c4579c995"
+    },
+    {
+      "path": "p75-r13.json",
+      "bytes": 17299,
+      "sha256": "0e9512007d2197f50c8bbe715ee5e10f83c0d5ea90508f3ec8750a3b80580500"
+    },
+    {
+      "path": "p75-r14.json",
+      "bytes": 17292,
+      "sha256": "104604d62f21e9c8a94a7c114655b4ce8a1708d11ef94aba4822230e7951b109"
+    },
+    {
+      "path": "performance-admission.json",
+      "bytes": 2888,
+      "sha256": "d7467b8cf2232f64b89a4e8a30cdf9af70ef0b3631b52983ca237308a9bb7db0"
+    },
+    {
+      "path": "performance-history.json",
+      "bytes": 29441,
+      "sha256": "22778d9901903c13a1fb3d1d150f15673a537cb3d75c4074788e17b1b0be558c"
+    },
+    {
+      "path": "same-input-closure.json",
+      "bytes": 1216,
+      "sha256": "fbcb0b2fd5a3b923663637eff2f3ec3186484916998ee6ddb7c3ee7ca713436e"
+    },
+    {
+      "path": "same-input-preparation.json",
+      "bytes": 681,
+      "sha256": "582a78474e77f1dacb1ffca84731edd3e60db1b5f324f0377bc8317ef5c445c2"
+    },
+    {
+      "path": "server-sync.json",
+      "bytes": 393,
+      "sha256": "bbd35cc4be2e979dcd6fddff1a7420f77a150b052f2fcc243e18cd782d48a76c"
+    },
+    {
+      "path": "storage-before.json",
+      "bytes": 8043,
+      "sha256": "0e0ed658135fecef40400e2489ce1bf562ae070106261c75e1a8dc1a2b6f08bb"
+    },
+    {
+      "path": "wenjie-state.json",
+      "bytes": 239,
+      "sha256": "d3795f1327105da2515efc4fecbeda3756d516a8125c2d191fadb968e297598f"
+    },
+    {
+      "path": "windows-publication-tests.log",
+      "bytes": 198,
+      "sha256": "c86928c63e3ed68340a4bd2eb46fcc1a03b38278dd70435d7799534ef68da261"
+    },
+    {
+      "path": "windows-published-reference.log",
+      "bytes": 2302,
+      "sha256": "2e60b6486e911da4d57e69fc80a0980360f567efa6a712d8051a34c1cde346d7"
+    },
+    {
+      "path": "windows-source-tests.log",
+      "bytes": 280,
+      "sha256": "5952cb9fc51a70604f886a4ef44f90c0e2321ae378f15e5fa51d10a0a8c51911"
+    },
+    {
+      "path": "windows-window-tests.log",
+      "bytes": 443,
+      "sha256": "19ba7615e5a21dd4ff977b2b27fd0a85d99afbde7106eb29b0e3f65f35f0d1c4"
+    }
+  ]
+}
