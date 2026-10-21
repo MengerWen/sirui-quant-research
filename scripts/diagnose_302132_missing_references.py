@@ -107,8 +107,8 @@ def sequence_summary(frame):
 def frame_digest(frame,columns):
     selected = frame.loc[:,list(columns)].copy()
     for column in columns:
-        if column=='data_time':
-            selected[column]=pd.to_datetime(selected[column],format='mixed').astype('int64')
+        if column in ('data_time','received_time'):
+            selected[column]=pd.to_datetime(selected[column],format='mixed').astype('datetime64[ns]').astype('int64')
         elif column in ('code','side','ord_type'):
             selected[column]=selected[column].astype(str).str.strip()
         else:

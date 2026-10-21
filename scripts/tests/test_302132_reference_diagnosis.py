@@ -42,6 +42,7 @@ def test_query_budget_refuses_the_31st_attempt(tmp_path,monkeypatch):
 
 def test_cache_comparison_preserves_semantics_across_gateway_text_types():
     cached=pd.DataFrame(dict(code=['302132'],data_time=[pd.Timestamp('2026-06-30 09:30:00.520')],
+        received_time=[pd.Timestamp('2026-06-30 09:30:00.520281')],
         order_id=[1],price=[103.2],qty=[100],side=['B'],ord_type=['L']))
     live=cached.astype(str)
     live['price']='103.200000'
