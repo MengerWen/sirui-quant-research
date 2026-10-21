@@ -59,9 +59,11 @@ def queue_categories(frame, facts, native_strength):
     selected = native_strength > 0
     initial = frame.action_order_id.map(facts.initial_quantity).fillna(0).to_numpy(float)
     add = frame.action_order_id.map(facts.has_add).fillna(False).to_numpy(bool)
-    category = np.where(initial == 0, 'passive', np.where(add, 'partial_then_rest', 'fully_immediate'))
+    quantity = pd.to_numeric(frame.qty).to_numpy(float)
+    category = np.where((initial == 0) & add, 'passive', np.where((initial>0) & add,
+        'partial_then_rest',np.where(initial==quantity,'fully_immediate','other_unrested')))
     rows = []
-    for name in ('fully_immediate','partial_then_rest','passive'):
+    for name in ('fully_immediate','partial_then_rest','passive','other_unrested'):
         for side in ('B','S'):
             mask = selected & (category == name) & frame.action_side.eq(side).to_numpy()
             rows.append(dict(category=name, side=side, events=int(mask.sum()),
@@ -75,12 +77,22 @@ def queue_residual_only(facts, diagnostics):
     import algobench.formal_impacts as impacts
     original = impacts._queue_dilution_arrays
     original_scalar = impacts._queue_dilution
+    seen = set()
 
     def arrays(frame, *, public_order_behavior=False):
         if public_order_behavior:
             raise ValueError('W7 requires native input options')
         side, strength = original(frame)
-        diagnostics.extend(queue_categories(frame, facts, strength))
+        positions = np.flatnonzero(strength>0)
+        keys = (list(frame.iloc[positions][['code','channel_no','seq']].itertuples(index=False,name=None))
+                if {'code','channel_no','seq'}.issubset(frame.columns) else frame.index[positions].tolist())
+        measured = np.zeros(len(frame),float)
+        for position,key in zip(positions,keys):
+            if key not in seen:
+                seen.add(key)
+                measured[position] = strength[position]
+        if measured.any():
+            diagnostics.extend(queue_categories(frame, facts, measured))
         return original(queue_evidence_frame(frame, facts), public_order_behavior=True)
 
     def scalar(row):

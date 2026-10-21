@@ -199,7 +199,7 @@ def visible_worker(code):
                 unions[variant] = common.compare_union(native_capture, capture)
                 trace[variant] = dict(rows=rows, member_scores={name:dict(
                     finite=int(np.isfinite(v).sum()), positive=int((v > 0).sum()), sum=float(np.nansum(v)))
-                    for name, v in capture['scores'].items() if name.startswith(('f38_', 'f40_', 'f43_', 'f51_'))},
+                    for name, v in capture['scores'].items() if name.startswith(('f38_', 'f40_', 'f41_', 'f43_', 'f51_'))},
                     template_branches=capture['branch_rows'], selected_classic_branches=branches,
                     order_score_contributions={member:dict(total_score=float(np.nansum(scores)),
                         pure_score=float(np.nansum(scores[np.isin(capture['ids'], facts.index[~facts.has_add])])),

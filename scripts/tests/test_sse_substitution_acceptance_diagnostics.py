@@ -49,10 +49,12 @@ def test_queue_sensitivity_changes_quantity_only_and_restores_default():
         _, changed = impacts._queue_dilution_arrays(frame)
         assert np.array_equal(changed,np.array([0.,60./160.,.5]))
         assert impacts._queue_dilution(frame.iloc[0]) == ('',0.)
+        impacts._queue_dilution_arrays(frame)
     pd.testing.assert_frame_equal(frame,original,check_exact=True)
     assert np.array_equal(impacts._queue_dilution_arrays(frame)[1],native)
     assert {r['category']:r['events'] for r in rows if r['side']=='B'} == {
-        'fully_immediate':1,'partial_then_rest':1,'passive':1}
+        'fully_immediate':1,'partial_then_rest':1,'passive':1,'other_unrested':0}
+    assert sum(r['events'] for r in rows)==3
 
 
 def test_public_dm_rebuilds_values_after_hidden_type_mutation(monkeypatch):
