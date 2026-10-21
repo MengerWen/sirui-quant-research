@@ -8,8 +8,8 @@
     },
     {
       "name": "columns.csv",
-      "bytes": 379705,
-      "sha256": "d41737c24025cb31ad2b0d1555a88cf075951b3d63133a50bb9f475c06973c35"
+      "bytes": 379164,
+      "sha256": "91481a6918ea9c99d0d0b269c8e41837abf3ee704c37c953c3c9d81117414d52"
     },
     {
       "name": "config.json",
@@ -28,8 +28,8 @@
     },
     {
       "name": "profile.csv",
-      "bytes": 4656,
-      "sha256": "3e351fa1c5b129185307b0d04a7ee2e9f58ecdac9234d9cbafadd63908ad79b7"
+      "bytes": 4615,
+      "sha256": "334f6ec4a2b3d307bbfa1171ec98dc3b557d2241eba33641858bdba07716c6e9"
     },
     {
       "name": "reference-guard.json",
