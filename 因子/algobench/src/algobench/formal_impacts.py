@@ -105,6 +105,7 @@ def build_market_impacts(
     volatility_short_events: int = 4,
     volatility_normal_events: int = 32,
     liquidity_only: bool = False,
+    public_order_behavior: bool = False,
 ) -> pd.DataFrame:
     """Flow consecutive causal pre-states into one shock row per response side.
 
@@ -191,7 +192,7 @@ def build_market_impacts(
     buy_flip = np.where(valid_flip & (new_imbalance > 0.0), flip_strength, 0.0)
     sell_flip = np.where(valid_flip & (new_imbalance < 0.0), flip_strength, 0.0)
 
-    queue_side, queue_strength = _queue_dilution_arrays(before)
+    queue_side, queue_strength = _queue_dilution_arrays(before, public_order_behavior=public_order_behavior)
     buy_pressure, sell_pressure, normal_trade_qty, visible_trade_depth = (
         _trade_pressure_arrays(before, after)
     )
@@ -550,11 +551,13 @@ def _inclusive_rolling_rms(values: np.ndarray, window: int) -> np.ndarray:
     return np.sqrt((prefix[stop] - prefix[start]) / (stop - start))
 
 
-def _queue_dilution_arrays(frame: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+def _queue_dilution_arrays(frame: pd.DataFrame, *, public_order_behavior=False) -> tuple[np.ndarray, np.ndarray]:
     side = frame["action_side"].astype(str).to_numpy()
     price = _numeric_array(frame["price_tick"])
     qty = _numeric_array(frame["qty"])
     qty = np.where(np.isfinite(qty) & (qty >= 0.0), qty, 0.0)
+    if public_order_behavior:
+        qty = np.maximum(qty - _numeric_array(frame['visible_initial_quantity']), 0.)
     bid = _numeric_array(frame["best_bid_tick_pre"])
     ask = _numeric_array(frame["best_ask_tick_pre"])
     best = np.where(side == "B", bid, ask)
@@ -584,6 +587,8 @@ def _queue_dilution_arrays(frame: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]
     ) & (
         best > 0.0
     ) & moves_ahead
+    if public_order_behavior:
+        valid &= frame.visible_has_add.to_numpy(bool)
     strength = np.where(
         valid, np.clip(qty / np.maximum(visible + qty, 1.0), 0.0, 1.0), 0.0
     )

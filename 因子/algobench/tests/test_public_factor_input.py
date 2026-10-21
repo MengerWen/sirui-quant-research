@@ -92,6 +92,28 @@ def test_public_f40_requires_displayed_orders_before_global_matching():
     assert (public.scores.loc[[900, 700, 500]] > 0).all()
 
 
+def test_public_queue_shock_uses_only_the_displayed_remainder():
+    from algobench.formal_impacts import build_market_impacts
+    from test_formal_impacts import _transition_prestate
+    frame = _transition_prestate()
+    frame['visible_has_add'] = True
+    frame['visible_initial_quantity'] = 0.
+    kwargs = dict(volatility_short_events=2, volatility_normal_events=4)
+    native = build_market_impacts(frame, **kwargs)
+    trigger = frame.seq.eq(1)
+    frame.loc[trigger, 'visible_has_add'] = False
+    frame.loc[trigger, 'visible_initial_quantity'] = frame.loc[trigger, 'qty']
+    pd.testing.assert_frame_equal(native, build_market_impacts(frame, **kwargs), check_exact=True)
+    pure = build_market_impacts(frame, public_order_behavior=True, **kwargs)
+    assert pure.query("shock_seq == 1").queue_dilution_strength.eq(0.).all()
+    frame.loc[trigger, 'visible_has_add'] = True
+    frame.loc[trigger, 'visible_initial_quantity'] *= .5
+    displayed = build_market_impacts(frame, public_order_behavior=True, **kwargs)
+    old = native.query("shock_seq == 1 and response_side == 'B'").queue_dilution_strength.iloc[0]
+    new = displayed.query("shock_seq == 1 and response_side == 'B'").queue_dilution_strength.iloc[0]
+    assert 0. < new < old
+
+
 @pytest.mark.parametrize('variant',['px','act'])
 def test_public_batch_profiles_define_bounds_before_event_search(variant):
     options = FactorInputOptions(public_order_behavior=True,response_variant=variant)

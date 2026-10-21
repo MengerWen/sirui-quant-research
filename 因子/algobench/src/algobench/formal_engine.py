@@ -3491,7 +3491,9 @@ class _SharedArtifactBuild:
 
         def build_impacts(graph: ArtifactGraph) -> pd.DataFrame:
             started = time.perf_counter()
-            value = build_market_impacts(graph.get(Artifact.PRESTATE))
+            options = ({'public_order_behavior': True} if self.factor_input is not None
+                       and self.factor_input.options.public_order_behavior else {})
+            value = build_market_impacts(graph.get(Artifact.PRESTATE), **options)
             self.phase_seconds["market_impacts_build"] = time.perf_counter() - started
             return value
         self.build_impacts = build_impacts

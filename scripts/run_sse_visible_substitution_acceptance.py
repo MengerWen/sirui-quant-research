@@ -8,18 +8,144 @@ from contextlib import ExitStack
 import json
 import multiprocessing
 import os
+from collections import Counter
 from pathlib import Path
+import sys
+import threading
 import time
 import traceback
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
+import pandas as pd
 
 import run_sse_visible_substitution as source
 from algobench.audits.visible_factors import read_receipt, save_receipt
 
 common = source.common
 REFERENCE = Path('/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/delivery/reference.json.gz')
+INTEGRITY = False
+
+
+def hidden_mutation(raw, events, replay, facts, encoding):
+    """只扰动原生回放之后因子本可误读的隐字段，盘口和公开分类固定。"""
+    price, kind = encoding
+    pure_ids = facts.index[~facts.has_add]
+    changed_order = raw[0].copy()
+    changed_order['ord_type'] = kind
+    changed_order.loc[changed_order.order_id.isin(pure_ids), 'price'] = price/10000.
+    changed_events = common.events_from_tables(changed_order, raw[1], raw[2], common.CONFIG,
+        continuous_only=False, passthrough_vendor_side=True)
+    life = replay.lifecycle.copy()
+    prestate = replay.event_prestate.copy()
+    prestate.attrs = dict(prestate.attrs)
+
+    def mutate(frame, key, names):
+        if 'ord_type' in frame:
+            frame['ord_type'] = kind
+        selected = frame[key].isin(pure_ids)
+        for name in names:
+            if name in frame:
+                frame[name] = frame[name].astype(float)
+                frame.loc[selected, name] = price
+
+    mutate(life, 'order_id', ('submit_price_tick','effective_price_tick_pre','amount_reference_price_tick_pre'))
+    mutate(prestate, 'action_order_id', ('effective_price_tick_pre','amount_reference_price_tick_pre'))
+    selected = prestate.event_leg.eq('order') & prestate.action_order_id.isin(pure_ids)
+    prestate['price_tick'] = prestate.price_tick.astype(float)
+    prestate.loc[selected, 'price_tick'] = price
+    holder = prestate.attrs.get('szse_post_state_frame')
+    if holder is not None:
+        post = holder.frame.copy()
+        mutate(post, 'action_order_id', ('effective_price_tick_pre','amount_reference_price_tick_pre'))
+        selected = post.event_leg.eq('order') & post.action_order_id.isin(pure_ids)
+        post['price_tick'] = post.price_tick.astype(float)
+        post.loc[selected, 'price_tick'] = price
+        prestate.attrs['szse_post_state_frame'] = type(holder)(post)
+    return changed_events, SimpleNamespace(lifecycle=life, event_prestate=prestate)
+
+
+def compare_public_tables(left, right):
+    for name in ('events', 'lifecycle', 'event_prestate'):
+        a, b = getattr(left, name), getattr(right, name)
+        aa, bb = a.copy(deep=False), b.copy(deep=False)
+        aa.attrs, bb.attrs = {}, {}
+        pd.testing.assert_frame_equal(aa, bb, check_exact=True)
+        ah, bh = a.attrs.get('szse_post_state_frame'), b.attrs.get('szse_post_state_frame')
+        if (ah is None) != (bh is None):
+            raise AssertionError('公开后态持有者不一致')
+        if ah is not None:
+            aa, bb = ah.frame.copy(deep=False), bh.frame.copy(deep=False)
+            aa.attrs, bb.attrs = {}, {}
+            pd.testing.assert_frame_equal(aa, bb, check_exact=True)
+
+
+def branch_reductions(stack, facts, rows):
+    from algobench.formal_pair_reducers import PairReducerSink
+    original = PairReducerSink.finish
+    pure = set(facts.index[~facts.has_add])
+
+    def append(frame, member, domain):
+        if frame.empty or 'edge_score' not in frame:
+            return
+        if 'response_source' in frame:
+            grouped = frame.groupby(['side', 'response_source'], sort=False)
+        else:
+            grouped = (((side, member), group) for side, group in frame.groupby('side', sort=False))
+        for (side, branch), group in grouped:
+            is_pure = group.replacement_order_id.isin(pure)
+            rows.append(dict(member=member, branch=str(branch), side=str(side), domain=domain,
+                total_score=float(group.edge_score.sum()), pure_score=float(group.loc[is_pure, 'edge_score'].sum()),
+                rows=len(group), pure_rows=int(is_pure.sum())))
+
+    def finish(sink, **kwargs):
+        result = original(sink, **kwargs)
+        for spec in sink.plan.transform_specs:
+            frame = result.transformed_local_best.get(spec.identity)
+            if frame is not None:
+                append(frame, spec.params.registered_logic, 'response_local_best_edges')
+        for spec in sink.plan.bbo_specs:
+            result_bbo = result.bbo_results.get(spec.identity)
+            if result_bbo is not None:
+                append(result_bbo.matches, spec.params.registered_logic, 'bbo_global_matched_edges')
+        return result
+    stack.enter_context(patch.object(PairReducerSink, 'finish', finish))
+
+
+def measured_evaluate(code, events, baselines, plan, *, factor_input=None, facts=None, trace=False):
+    samples = Counter()
+    stopped = threading.Event()
+    main_thread = threading.get_ident()
+
+    def sample():
+        while not stopped.wait(.1):
+            frame = sys._current_frames().get(main_thread)
+            while frame is not None:
+                filename = frame.f_code.co_filename
+                if 'algobench' in filename:
+                    samples[(filename, frame.f_code.co_name, frame.f_lineno)] += 1
+                frame = frame.f_back
+
+    sampler = threading.Thread(target=sample, daemon=True) if code == '000725' else None
+    branches, diagnostic = [], []
+    with ExitStack() as stack:
+        if facts is not None:
+            branch_reductions(stack, facts, branches)
+        if trace:
+            from audit_sse_visible_legacy import branch_trace
+            branch_trace(stack, facts, diagnostic)
+        if sampler is not None:
+            sampler.start()
+        try:
+            values, capture, timing = common.evaluate(events, baselines, plan, factor_input=factor_input)
+        finally:
+            stopped.set()
+            if sampler is not None:
+                sampler.join(timeout=2.)
+    timing['sampled_stacks'] = [dict(file=k[0], function=k[1], line=k[2], samples=v)
+                               for k, v in samples.most_common(80)]
+    return values, capture, timing, branches, diagnostic
 
 
 def visible_worker(code):
@@ -27,7 +153,6 @@ def visible_worker(code):
     try:
         import algobench.formal_engine as module
         from algobench.sse_visible_input import substitute_public_input
-        from audit_sse_visible_legacy import branch_trace
         raw, events, plan, facts, baselines = source.stock_inputs(code)
         native_depth, public_depth, depth = common.depth_projection(events, facts, plan)
         original_replay = module.build_formal_event_replay
@@ -38,30 +163,44 @@ def visible_worker(code):
                 cached.append(original_replay(*args, **kwargs))
             return cached[0]
 
-        outputs, timing, unions, trace = {}, {}, {}, {}
+        outputs, timing, unions, trace, audits = {}, {}, {}, {}, {}
         with patch.object(module, 'build_formal_event_replay', replay):
-            values, native_capture, timing['native'] = common.evaluate(events, baselines, plan)
+            values, native_capture, timing['native'], _, _ = measured_evaluate(code, events, baselines, plan)
             outputs['native'] = common.aligned_values({**values, **native_depth}).tolist()
             for variant in ('px', 'act'):
                 before = time.process_time()
                 public = substitute_public_input(events, cached[0], facts, variant=variant)
                 adapter_cpu = time.process_time()-before
-                rows = []
-                with ExitStack() as stack:
-                    if code == '300577':
-                        branch_trace(stack, facts, rows)
-                    values, capture, timing[variant] = common.evaluate(public.events, baselines, None,
-                        factor_input=public)
+                values, capture, timing[variant], branches, rows = measured_evaluate(code,
+                    public.events, baselines, None, factor_input=public, facts=facts, trace=code == '300577')
                 timing[variant]['adapter_cpu_seconds'] = adapter_cpu
                 outputs[variant] = common.aligned_values({**values, **public_depth}).tolist()
                 unions[variant] = common.compare_union(native_capture, capture)
                 trace[variant] = dict(rows=rows, member_scores={name:dict(
                     finite=int(np.isfinite(v).sum()), positive=int((v > 0).sum()), sum=float(np.nansum(v)))
                     for name, v in capture['scores'].items() if name.startswith(('f38_', 'f40_', 'f43_', 'f51_'))},
-                    template_branches=capture['branch_rows'])
+                    template_branches=capture['branch_rows'], selected_classic_branches=branches,
+                    order_score_contributions={member:dict(total_score=float(np.nansum(scores)),
+                        pure_score=float(np.nansum(scores[np.isin(capture['ids'], facts.index[~facts.has_add])])),
+                        orders=len(scores)) for member, scores in capture['scores'].items()})
+                audits[variant] = []
+                if INTEGRITY:
+                    for encoding in ((0., 'M'), (-987654321., 'UNPUBLISHED')):
+                        changed_events, changed_replay = hidden_mutation(raw, events, cached[0], facts, encoding)
+                        changed = substitute_public_input(changed_events, changed_replay, facts, variant=variant)
+                        compare_public_tables(public, changed)
+                        changed_values, _, changed_timing, _, _ = measured_evaluate(code,
+                            changed.events, baselines, None, factor_input=changed)
+                        compared = common.differences(outputs[variant],
+                            common.aligned_values({**changed_values, **public_depth}), bitwise=True)
+                        if not compared['passed']:
+                            raise AssertionError('隐藏字段扰动改变输出: '+str(compared))
+                        audits[variant].append(dict(encoding=encoding, input_tables_bitwise_equal=True,
+                            output_columns=compared, timing=changed_timing))
+                        del changed, changed_replay, changed_events
                 del public, capture
         result = dict(code=code, status='completed', values=outputs, timing=timing,
-            union=unions, trace=trace, depth=depth, public_orders=len(facts),
+            union=unions, trace=trace, audits=audits, depth=depth, public_orders=len(facts),
             pure_orders=int((~facts.has_add).sum()))
     except Exception as error:
         result = dict(code=code, status='error', error=str(error), traceback=traceback.format_exc())
@@ -86,12 +225,15 @@ def native_worker(code):
 
 
 def main():
+    global INTEGRITY
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--workers', type=int, choices=(4, 8, 16), default=16)
     parser.add_argument('--mode', choices=('default', 'sample', 'full'), default='default')
     parser.add_argument('--codes', nargs='+')
+    parser.add_argument('--integrity', action='store_true')
     args = parser.parse_args()
+    INTEGRITY = args.integrity or args.mode == 'full'
     if os.name != 'posix' or os.environ.get('USER') != 'wenjie':
         parser.error('只能在 wenjie 执行')
     started = time.perf_counter()
@@ -151,7 +293,7 @@ def main():
                 record['status'] = 'completed'
             records.append(record)
             print(json.dumps({k: v for k, v in record.items()
-                  if k not in ('values', 'scope344_values', 'depth', 'trace', 'timing', 'union')}, ensure_ascii=False), flush=True)
+                  if k in ('code', 'status', 'error', 'traceback', 'cpu_seconds', 'wall_seconds', 'class12')}, ensure_ascii=False), flush=True)
             receipt = dict(schema='sse-visible-substitution-default-acceptance-v1', identity=identity,
                 reference_path=str(REFERENCE), reference_revision=reference['identity']['code_revision'],
                 reference_columns=len(common.COLUMNS), scope344_columns=columns344,
@@ -160,7 +302,8 @@ def main():
                 mode=args.mode, selected_codes=codes, class12_columns=class12,
                 compute_seconds=time.perf_counter()-compute, wall_seconds=time.perf_counter()-started,
                 new_queries=0, persisted_raw_rows=0, persisted_order_scores=0)
-            save_receipt(args.output, receipt)
+            if len(records) % 32 == 0 or record['status'] == 'error' or len(records) == len(codes):
+                save_receipt(args.output, receipt)
     return 0 if all(r['status'] in ('passed', 'completed') for r in records) else 2
 
 
