@@ -8,7 +8,7 @@ from collections import deque
 from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
-from functools import lru_cache
+from functools import lru_cache, partial
 import hashlib
 import json
 import math
@@ -2566,7 +2566,8 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
         parser_threads_per_stream=args.parser_threads,
         materialized_day_limit=args.materialized_day_limit,
         worker_internal_threads=1,
-        streaming_dispatch_after_extraction=getattr(args, "compute_workers_after_extraction", None) is not None,
+        streaming_dispatch_after_extraction=False if config.provenance is not None else
+            getattr(args, "compute_workers_after_extraction", None) is not None,
         streaming_compute_workers_after_extraction=getattr(args, "compute_workers_after_extraction", None),
         streaming_memory_budget_bytes=args.compute_memory_budget_gib * 1024**3 if config.provenance else 0,
         streaming_memory_bytes_per_input_row=args.compute_memory_bytes_per_input_row if config.provenance else 0,
@@ -2576,7 +2577,8 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
         settings,
         compute_executor_factory=calibration_compute_executor,
         telemetry_sink=record_telemetry,
-        **({"streaming_loader": iter_channel_closed_inputs}
+        **({"streaming_loader": partial(iter_channel_closed_inputs, overlap_preparation=True,
+            early_row_limit=LARGE_STOCK_EVENT_THRESHOLD)}
            if config.provenance is not None else {}),
         stop_on_failed_streaming_date=config.provenance is not None,
     )

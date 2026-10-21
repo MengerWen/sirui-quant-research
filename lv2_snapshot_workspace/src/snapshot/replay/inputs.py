@@ -42,22 +42,47 @@ def _stock_evidence(item, evidence):
     return ChannelClosureEvidence(channels, dict(evidence.source_diagnostics))
 
 
-def iter_channel_closed_inputs(plan, **kwargs):
+def iter_channel_closed_inputs(plan, *, overlap_preparation=False, early_row_limit=0, **kwargs):
     """复用范围页取数；整日原始行仅驻内存，证据不跨排他截止。"""
     from ..query_plan import iter_raw_day_by_code
     if plan.data_time_upper_bound is None or set(plan.tables) != {'order', 'trade', 'cancel'}:
         raise ValueError('频道闭合输入必须提供三表和排他截止 cutoff')
-    items = list(iter_raw_day_by_code(plan, **kwargs))
+    if overlap_preparation and (type(early_row_limit) is not int or early_row_limit <= 0):
+        raise ValueError('overlapping channel inputs require a positive early stock-row limit')
+    items, early = [], []
+    provisional = None
+    for item in iter_raw_day_by_code(plan, **kwargs):
+        items.append(item)
+        early.append(False)
+        frames = (item.order, item.trade, item.cancel)
+        rows = sum(len(frame) for frame in frames)
+        if not overlap_preparation or rows == 0 or rows >= early_row_limit:
+            continue
+        last_seq = max(int(frame.seq.max()) for frame in frames if len(frame))
+        if len(item.trade) and item.trade.seq.eq(last_seq).any():
+            continue
+        if provisional is None:
+            from .szse import _closure_time_bounds
+            _, _, diagnostics = _closure_time_bounds(frames,
+                cutoff=plan.data_time_upper_bound, start=plan.date+' 09:30:00')
+            provisional = ChannelClosureEvidence({}, diagnostics)
+        early[-1] = True
+        yield replace(item, channel_closure_evidence=provisional)
     groups = [tuple(getattr(item, name) for item in items) for name in ('order', 'trade', 'cancel')]
     if not any(len(frame) for group in groups for frame in group):
         yield from items
         return
     evidence = ChannelClosureEvidence.from_frame_groups(*groups, cutoff=plan.data_time_upper_bound,
-        start=plan.date+' 09:30:00')
+        start=plan.date+' 09:30:00', **({'workers': min(4, kwargs.get('arrow_threads') or 4)}
+            if overlap_preparation else {}))
+    if provisional is not None and evidence.source_diagnostics != provisional.source_diagnostics:
+        raise ValueError('overlapping channel inputs require unique native identities for the complete date')
     del groups
     for position in range(len(items)):
         item = items[position]
         items[position] = None
+        if early[position]:
+            continue
         yield replace(item, channel_closure_evidence=_stock_evidence(item, evidence))
 
 

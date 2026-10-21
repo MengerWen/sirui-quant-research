@@ -249,8 +249,10 @@ class ChannelClosureEvidence:
         return cls(channels, diagnostics)
 
     @classmethod
-    def from_frame_groups(cls, order, trade, cancel, *, cutoff=None, start=None):
+    def from_frame_groups(cls, order, trade, cancel, *, cutoff=None, start=None, workers=16):
         """从逐股同构输入构造只读数值证据；重复身份交由完整表校验。"""
+        if type(workers) is not int or not 1 <= workers <= 16:
+            raise ValueError('channel evidence workers must fit the sixteen-core budget')
         groups = tuple(tuple(group) for group in (order, trade, cancel))
 
         def full_tables():
@@ -289,7 +291,7 @@ class ChannelClosureEvidence:
                     bid[positions] if bid is not None else None,
                     ask[positions] if ask is not None else None, keep[positions]))
         keys = list(partitions)
-        with ThreadPoolExecutor(max_workers=min(16, len(keys))) as pool:
+        with ThreadPoolExecutor(max_workers=min(workers, len(keys))) as pool:
             values = list(pool.map(_closure_channel_values, (partitions[key] for key in keys)))
         if any(value is None for value in values):
             return cls.from_tables(*full_tables(), cutoff=cutoff, start=start)
