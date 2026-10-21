@@ -19,7 +19,7 @@
       "sha256": "ad0da13de50537d82ac7505763cc51611d88de4b6a1a3a9ccc4fc2bed6d4764d"
     },
     {
-      "path": "linux-tests.log",
+      "path": "linux-tests.txt",
       "bytes": 3960,
       "sha256": "9d4ba97cf1aa6daa657cb2ce79aaf9fa3b8524eb2aacc38b58f81e011c00f243"
     },
@@ -74,22 +74,22 @@
       "sha256": "d3795f1327105da2515efc4fecbeda3756d516a8125c2d191fadb968e297598f"
     },
     {
-      "path": "windows-publication-tests.log",
+      "path": "windows-publication-tests.txt",
       "bytes": 198,
       "sha256": "c86928c63e3ed68340a4bd2eb46fcc1a03b38278dd70435d7799534ef68da261"
     },
     {
-      "path": "windows-published-reference.log",
+      "path": "windows-published-reference.txt",
       "bytes": 2302,
       "sha256": "2e60b6486e911da4d57e69fc80a0980360f567efa6a712d8051a34c1cde346d7"
     },
     {
-      "path": "windows-source-tests.log",
+      "path": "windows-source-tests.txt",
       "bytes": 280,
       "sha256": "5952cb9fc51a70604f886a4ef44f90c0e2321ae378f15e5fa51d10a0a8c51911"
     },
     {
-      "path": "windows-window-tests.log",
+      "path": "windows-window-tests.txt",
       "bytes": 443,
       "sha256": "19ba7615e5a21dd4ff977b2b27fd0a85d99afbde7106eb29b0e3f65f35f0d1c4"
     }
