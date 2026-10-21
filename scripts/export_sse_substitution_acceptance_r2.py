@@ -1,0 +1,124 @@
+"""导出有界验收证据；完整股票日向量保留在 wenjie 的规范分片中。"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import gzip
+import json
+from pathlib import Path
+import shutil
+import tarfile
+
+import numpy as np
+import pandas as pd
+
+import run_sse_visible_substitution_acceptance as run
+from algobench.audits.server_inputs import ROOT, sha, write
+from summarize_sse_substitution_acceptance_r2 import exact_equal
+
+
+def export(root,receipt_path,output):
+    receipt=run.read_acceptance_receipt(receipt_path)
+    records=[r for r in receipt['records'] if r['status']=='completed']
+    summary=json.loads((root/'summary/summary.json').read_text())
+    if not summary['full_market_acceptance'] or not summary['dynamic_integrity']:
+        raise ValueError('全市场正确性或扰动核对未通过')
+    if summary['legacy_unattributed']:
+        raise ValueError('旧 v3 仍有未归因的源列')
+    if len(records)<30 or summary['legacy_compared_stocks']!=28:
+        raise ValueError('代表股票或旧参考股票覆盖不足')
+    defaults=summary['scope344_default']
+    if {r['code'] for r in defaults}!=set(run.source.NATIVE_CODES) or not all(r['passed'] for r in defaults):
+        raise ValueError('最终候选五股默认 344 列未全部通过')
+    output.mkdir(parents=True,exist_ok=True)
+    for source in sorted((root/'summary').glob('*')):
+        if source.suffix=='.csv' and source.stat().st_size>2<<20:
+            payload=source.read_bytes()
+            target=output/(source.name+'.gz')
+            target.write_bytes(gzip.compress(payload,mtime=0))
+            if gzip.decompress(target.read_bytes())!=payload:
+                raise ValueError('导出 CSV 无损回读失败')
+        elif source.is_file():
+            shutil.copyfile(source,output/source.name)
+    reference=run.read_receipt(run.REFERENCE)
+    saved=run.legacy_values(reference)
+    supplemental=run.read_receipt(ROOT/'reports/2026-10/2026-10-21-sse-visible-v3-substitution-acceptance-evidence/historical-depth-trace.json.gz')
+    rows=[]
+    for record in records:
+        code=record['code']
+        if code not in run.source.NATIVE_CODES:continue
+        old=dict(zip(receipt['identity']['columns'],saved[code]['native']))
+        old.update(supplemental['depth'][code])
+        new=dict(zip(receipt['identity']['columns'],record['values']['native']))
+        new.update(record['native_depth_values'])
+        for column in receipt['scope344_columns']:
+            a,b=float(old[column]) if old[column] is not None else np.nan,float(new[column]) if new[column] is not None else np.nan
+            rows.append(dict(code=code,column=column,passed=bool(exact_equal([a],[b])[0]),
+                reference_value=a,candidate_value=b,reference_float_hex=a.hex(),candidate_float_hex=b.hex()))
+    pd.DataFrame(rows).to_csv(output/'default-five-344-comparison.csv',index=False)
+    integrity=[]
+    class12=[]
+    for record in records:
+        for variant in ('px','act'):
+            class12.append(dict(code=record['code'],version=variant,compared_columns=86,
+                changed_columns=','.join(record['class12'][variant]),passed=not record['class12'][variant]))
+            for audit in record['audits'][variant]:
+                integrity.append(dict(code=record['code'],version=variant,encoding=str(audit['encoding']),
+                    input_tables_bitwise_equal=audit['input_tables_bitwise_equal'],
+                    output_bitwise_equal=audit['output_columns']['passed'],source_columns=len(receipt['identity']['columns']),
+                    dm_recomputed_columns=audit['dm_recomputed_columns'],dm_cpu_seconds=audit['dm_cpu_seconds']))
+    pd.DataFrame(class12).to_csv(output/'class12-comparisons.csv',index=False)
+    pd.DataFrame(integrity).to_csv(output/'dynamic-integrity.csv',index=False)
+    stages=next(r for r in records if r['code']=='000725')
+    write(output/'stage-000725.json',dict(timing=stages['timing'],cpu_seconds=stages['cpu_seconds'],wall_seconds=stages['wall_seconds']))
+    diagnostic=json.loads((root/'w9/diagnosis.json').read_text())
+    canonical=json.loads((root/'w9/cache-semantic-verification.json').read_text())
+    if not all(r['semantic_equal'] for r in canonical['records']):
+        raise ValueError('302132 缓存与 Doris 字段语义不一致')
+    for row in canonical['records']:
+        diagnostic['daily']['302132:'+row['table']]['opening_equals_cache']=row['semantic_equal']
+    lookup=diagnostic.pop('lookup')
+    diagnostic['lookup_matches']=len(lookup)
+    diagnostic['lookup_by_channel']=dict(Counter(str(r['channel_no']) for r in lookup))
+    diagnostic['lookup_original_channel_matches']=sum(str(r['channel_no'])=='2013' for r in lookup)
+    diagnostic['query_count']=canonical['total_query_count']
+    write(output/'302132-diagnosis.json',diagnostic)
+    for source,name in (('cached-evidence.json','302132-cached-evidence.json'),
+            ('cache-semantic-verification.json','302132-cache-semantic-verification.json'),
+            ('query-ledger.json','302132-query-ledger.json')):
+        shutil.copyfile(root/'w9'/source,output/name)
+    for name in ('certified-tests','pilot-certified','full','full-summary','cache-semantic2'):
+        pointer=root/(name+'-guard.path')
+        if pointer.exists():
+            guard=Path(pointer.read_text().strip())
+            shutil.copyfile(guard,output/(name+'-guard.json'))
+    shutil.copyfile(root/'certified-tests.log',output/'tests.log')
+    raw_header=run.read_receipt(receipt_path)
+    write(output/'canonical-result-source.json',dict(path=str(receipt_path),sha256=sha(receipt_path),
+        identity=receipt['identity'],record_count=len(receipt['records']),
+        record_shards=raw_header.get('record_shards',[]),source_rows_exported=0,
+        primary_engine_passes=3,additional_dynamic_engine_passes=4,queue_sensitivity_engine_passes=1))
+    files=[dict(path=str(p.relative_to(output)),bytes=p.stat().st_size,sha256=sha(p)) for p in sorted(output.iterdir()) if p.is_file()]
+    write(output/'manifest.json',dict(files=files,total_bytes=sum(f['bytes'] for f in files),
+        canonical_receipt_sha256=sha(receipt_path),identity=receipt['identity']))
+    archive=output.with_suffix('.tar.gz')
+    with tarfile.open(archive,'w:gz') as stream:
+        for path in sorted(output.iterdir()):
+            if path.is_file():stream.add(path,arcname=path.name,recursive=False)
+    if archive.stat().st_size>64<<20:
+        raise ValueError('交付压缩包超过64 MiB')
+    print(json.dumps(dict(delivery=str(output),archive=str(archive),bytes=archive.stat().st_size,
+        sha256=sha(archive),full_market_acceptance=True)),flush=True)
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--run-root',type=Path,required=True)
+    parser.add_argument('--receipt',type=Path,required=True)
+    parser.add_argument('--output',type=Path,required=True)
+    args=parser.parse_args()
+    export(args.run_root,args.receipt,args.output)
+
+
+if __name__=='__main__':
+    main()
