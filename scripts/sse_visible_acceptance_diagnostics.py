@@ -37,7 +37,7 @@ def validate_stock_day(raw, events, plan, options, day):
         rows = trade.loc[absent]
         missing = sorted(set(rows.loc[~rows.bid_id.isin(ids), 'bid_id'])
                          | set(rows.loc[~rows.ask_id.isin(ids), 'ask_id']))
-        stamps = pd.to_datetime(rows.data_time)
+        stamps = pd.to_datetime(rows.data_time,format='mixed')
         inside = stamps.ge(day+' 09:30:00') & stamps.lt(day+' 09:35:00')
         evidence = dict(source_rows=dict(order=len(order), trade=len(trade), cancel=len(cancel)),
             missing_order_ids=[int(oid) for oid in missing], missing_trade_rows=len(rows),

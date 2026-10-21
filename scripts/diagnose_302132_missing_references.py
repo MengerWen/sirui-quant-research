@@ -117,8 +117,8 @@ def cached_evidence(output):
     order,trade = raw['order'],raw['trade']
     own_order, own_trade = order.loc[order.code.eq(CODE)],trade.loc[trade.code.eq(CODE)]
     missing = own_trade.loc[~own_trade.bid_id.isin(own_order.order_id) | ~own_trade.ask_id.isin(own_order.order_id)]
-    window = missing.loc[pd.to_datetime(missing.data_time).ge(DAY+' 09:30:00')
-                         & pd.to_datetime(missing.data_time).lt(DAY+' 09:35:00')]
+    window = missing.loc[pd.to_datetime(missing.data_time,format='mixed').ge(DAY+' 09:30:00')
+                         & pd.to_datetime(missing.data_time,format='mixed').lt(DAY+' 09:35:00')]
     absent = sorted(set(window.loc[~window.bid_id.isin(own_order.order_id),'bid_id'])
                     | set(window.loc[~window.ask_id.isin(own_order.order_id),'ask_id']))
     messages = pd.concat([frame.assign(table=name).loc[:,['code','channel_no','seq','data_time','table']]
@@ -158,13 +158,13 @@ def snapshots_summary(frame,trades):
         return dict(rows=0)
     selected = frame.sort_values('source_event_time',kind='stable').copy()
     trades = trades.sort_values(['data_time','channel_no','seq'],kind='stable')
-    times = pd.to_datetime(trades.data_time).to_numpy(dtype='datetime64[ns]').astype('int64')
+    times = pd.to_datetime(trades.data_time,format='mixed').to_numpy(dtype='datetime64[ns]').astype('int64')
     cumulative = np.r_[0,np.cumsum(pd.to_numeric(trades.qty).to_numpy('int64'))]
-    count = np.searchsorted(times,pd.to_datetime(selected.source_event_time).to_numpy(dtype='datetime64[ns]').astype('int64'),side='right')
+    count = np.searchsorted(times,pd.to_datetime(selected.source_event_time,format='mixed').to_numpy(dtype='datetime64[ns]').astype('int64'),side='right')
     volume_difference = pd.to_numeric(selected.total_volume).to_numpy()-cumulative[count]
     count_difference = pd.to_numeric(selected.num_trades).to_numpy()-count
     rows = []
-    for hour,positions in selected.groupby(pd.to_datetime(selected.source_event_time).dt.floor('30min')).indices.items():
+    for hour,positions in selected.groupby(pd.to_datetime(selected.source_event_time,format='mixed').dt.floor('30min')).indices.items():
         ix = np.asarray(positions)
         rows.append(dict(time=str(hour),snapshots=len(ix),volume_diff_min=float(volume_difference[ix].min()),
             volume_diff_max=float(volume_difference[ix].max()),count_diff_min=float(count_difference[ix].min()),
@@ -201,7 +201,7 @@ def main():
                     frame=read_range(table,[code],columns)
                     live[code][table]=frame
                     cached=raw[table].loc[raw[table].code.eq(code)]
-                    opening=frame.loc[pd.to_datetime(frame.data_time).lt(DAY+' 09:35:00')]
+                    opening=frame.loc[pd.to_datetime(frame.data_time,format='mixed').lt(DAY+' 09:35:00')]
                     result['daily'][code+':'+table]=dict(rows=len(frame),before_0935_rows=len(opening),
                         sequence=sequence_summary(frame),cache_rows=len(cached),
                         opening_equals_cache=frame_digest(opening,columns)==frame_digest(cached,columns))
@@ -218,6 +218,8 @@ def main():
             other=json.loads((ROOT/'reports/2026-10/2026-10-10-sse-reconstructed-sequence-evidence/results/sse-catalog-2024-01-02-receipt.json').read_text())
             seeds=sorted(seeds | set(other['reference_seed_codes']) | {CODE,OLD_CODE})
             predicate=' OR '.join(f'order_id = {int(oid)}' for oid in local['missing_order_ids'])
+            if not predicate:
+                raise ValueError('没有缺失订单号，不发全证券委托查询')
             offset,width,left=0,80,0
             while offset<len(seeds):
                 page=seeds[offset:offset+width]
