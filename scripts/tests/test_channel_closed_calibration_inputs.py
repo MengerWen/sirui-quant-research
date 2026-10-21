@@ -227,3 +227,23 @@ def test_unique_chunked_channel_evidence_uses_numeric_preparation(monkeypatch):
     result = ChannelClosureEvidence.from_frame_groups(*groups,
         cutoff='2026-06-30 09:35:00', start='2026-06-30 09:30:00')
     assert result.successor(1, 3, 10) == 4
+
+
+@pytest.mark.parametrize('mixed_frames', [False, True])
+def test_channel_partition_preserves_native_duplicates_boundaries_and_channel_order(mixed_frames):
+    from snapshot.replay.szse import ChannelClosureEvidence
+    from snapshot.replay.inputs import closure_evidence_identity
+    items = source_items()
+    tables = [pd.concat([getattr(item, name) for item in items], ignore_index=True)
+        for name in ('order', 'trade', 'cancel')]
+    for table in tables:
+        table['channel_no'] = [7 if i % 2 else 9 for i in range(len(table))]
+    groups = [[table.iloc[::2].copy(), table.iloc[1::2].copy()] for table in tables]
+    if mixed_frames:
+        groups = [[table.copy()] for table in tables]
+    options = dict(cutoff='2026-06-30 09:35:00', start='2026-06-30 09:30:00')
+    concatenated = [pd.concat(group, ignore_index=True) for group in groups]
+    expected = ChannelClosureEvidence.from_tables(*concatenated, **options)
+    actual = ChannelClosureEvidence.from_frame_groups(*groups, **options)
+    assert list(actual.channels) == list(expected.channels)
+    assert closure_evidence_identity(actual) == closure_evidence_identity(expected)

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pandas as pd
@@ -153,9 +154,11 @@ class ReplayPlan:
 
 def _closure_time_bounds(frames, *, cutoff, start):
     times = pd.concat([pd.to_datetime(frame.data_time) for frame in frames], ignore_index=True)
-    if times.isna().any() or len(times.dt.normalize().unique()) > 1:
+    if times.isna().any():
         raise ValueError('closure evidence requires one valid trading date')
     day = times.iloc[0].normalize() if len(times) else None
+    if day is not None and (times.min() < day or times.max() >= day + pd.Timedelta(days=1)):
+        raise ValueError('closure evidence requires one valid trading date')
     boundary = (day + pd.Timedelta(hours=9,minutes=35)) if day is not None and cutoff is None else pd.Timestamp(cutoff) if cutoff is not None else None
     if day is not None and not day < boundary <= day + pd.Timedelta(days=1):
         raise ValueError('closure cutoff must lie within the source date')
@@ -169,6 +172,28 @@ def _closure_time_bounds(frames, *, cutoff, start):
     if lower is not None:
         diagnostics['evidence_start_inclusive'] = lower.isoformat()
     return times, lower, diagnostics
+
+
+def _closure_channel_values(parts):
+    count = sum(len(part[0]) for part in parts)
+    values = np.zeros((count, 3), dtype=np.int64)
+    valid = np.empty(count, dtype=np.bool_)
+    offset = 0
+    for sequence, bid, ask, keep in parts:
+        end = offset + len(sequence)
+        values[offset:end, 0] = sequence
+        if bid is not None:
+            values[offset:end, 1] = bid
+            values[offset:end, 2] = ask
+        valid[offset:end] = keep
+        offset = end
+    order = np.argsort(values[:, 0], kind='stable')
+    sequence = values[order, 0]
+    if np.any(sequence[1:] == sequence[:-1]):
+        return None
+    result = values[order[valid[order]]]
+    result.setflags(write=False)
+    return result
 
 
 @dataclass(frozen=True)
@@ -244,25 +269,31 @@ class ChannelClosureEvidence:
             return cls.from_tables(*full_tables(), cutoff=cutoff, start=start)
         times, lower, diagnostics = _closure_time_bounds(
             [frame for _, frame in sources], cutoff=cutoff, start=start)
-        channel = np.concatenate([frame.channel_no.to_numpy(np.int64) for _, frame in sources])
-        seq = np.concatenate([frame.seq.to_numpy(np.int64) for _, frame in sources])
-        order_index = np.lexsort((seq, channel))
-        sorted_channel, sorted_seq = channel[order_index], seq[order_index]
-        if np.any((sorted_channel[1:] == sorted_channel[:-1]) & (sorted_seq[1:] == sorted_seq[:-1])):
-            return cls.from_tables(*full_tables(), cutoff=cutoff, start=start)
-        bid = np.concatenate([frame.bid_id.to_numpy(np.int64) if kind == 1 else np.zeros(len(frame), np.int64)
-                              for kind, frame in sources])
-        ask = np.concatenate([frame.ask_id.to_numpy(np.int64) if kind == 1 else np.zeros(len(frame), np.int64)
-                              for kind, frame in sources])
         valid = times.ge(lower).to_numpy() if lower is not None else np.ones(len(times), dtype=bool)
-        selection = order_index[valid[order_index]]
-        grouped_channel = channel[selection]
-        values = np.column_stack((seq[selection], bid[selection], ask[selection]))
-        values.setflags(write=False)
-        edges = np.r_[0, np.flatnonzero(grouped_channel[1:] != grouped_channel[:-1])+1, len(selection)]
-        slices = {int(grouped_channel[first]): values[first:last]
-                  for first, last in zip(edges[:-1], edges[1:]) if first < last}
-        channels = {int(key): slices[int(key)] for key in pd.unique(channel[valid])}
+        partitions, channel_order = {}, {}
+        offset = 0
+        for kind, frame in sources:
+            channel = frame.channel_no.to_numpy(np.int64)
+            keep = valid[offset:offset+len(frame)]
+            offset += len(frame)
+            sequence = frame.seq.to_numpy(np.int64)
+            bid = frame.bid_id.to_numpy(np.int64) if kind == 1 else None
+            ask = frame.ask_id.to_numpy(np.int64) if kind == 1 else None
+            keys = pd.unique(channel)
+            for key in pd.unique(channel[keep]):
+                channel_order.setdefault(int(key), None)
+            for key in keys:
+                positions = slice(None) if len(keys) == 1 else channel == key
+                partitions.setdefault(int(key), []).append((sequence[positions],
+                    bid[positions] if bid is not None else None,
+                    ask[positions] if ask is not None else None, keep[positions]))
+        keys = list(partitions)
+        with ThreadPoolExecutor(max_workers=min(16, len(keys))) as pool:
+            values = list(pool.map(_closure_channel_values, (partitions[key] for key in keys)))
+        if any(value is None for value in values):
+            return cls.from_tables(*full_tables(), cutoff=cutoff, start=start)
+        by_channel = dict(zip(keys, values))
+        channels = {key: by_channel[key] for key in channel_order}
         return cls(channels, diagnostics)
 
     def successor(self, channel, end_seq, order_id):
