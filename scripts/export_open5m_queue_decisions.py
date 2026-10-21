@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 from pathlib import Path
 import shutil
+import subprocess
 from unittest.mock import patch
 
 import numpy as np
@@ -19,6 +22,58 @@ from summarize_sse_substitution_acceptance_r2 import metrics, exact_equal
 def manifest_from_pointer(path):
     text = path.read_text().strip()
     return json.loads(text) if text.startswith('{') else json.loads(Path(text).read_text())
+
+
+def precleanup(root,hot):
+    """Verify retained sources and exact hot-directory ownership without deleting."""
+    root,hot = root.resolve(),hot.resolve()
+    expected = Path('/tmp/wenjie-open5m-queue-20261021')
+    if hot!=expected or expected.is_symlink() or hot.stat().st_uid!=os.getuid():
+        raise ValueError('hot cleanup boundary or owner differs')
+    summary = json.loads((root/'market/summary.json').read_text())
+    if summary['available']!=2888 or summary['reference_mismatches']:
+        raise ValueError('vector acceptance is incomplete')
+    delivery = root/'delivery'
+    manifest = json.loads((delivery/'manifest.json').read_text())
+    header = previous.read_receipt(root/'market/full.json.gz')
+    jobs = [(delivery/row['path'],row['sha256']) for row in manifest['files']]
+    jobs += [(root/'market'/row['path'],row['sha256']) for row in header['record_shards']]
+    source_pages = []
+    for name,source in header['identity']['sources'].items():
+        path = Path(source['path'])
+        jobs.append((path,source['sha256']))
+        pages = json.loads(path.read_text())['files']
+        source_pages.extend(pages)
+        jobs.extend((Path(row['path']),row['sha256']) for row in pages)
+    jobs.append((Path(header['identity']['parameter_path']),header['identity']['parameter_sha256']))
+    def verify(item):
+        path,expected_hash = item
+        if sha(path)!=expected_hash:
+            raise ValueError('retained source hash mismatch: '+str(path))
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        list(pool.map(verify,jobs))
+    paths = list(hot.rglob('*'))
+    if any(path.is_symlink() or path.lstat().st_uid!=os.getuid() for path in paths):
+        raise ValueError('hot inventory contains a link or foreign owner')
+    references = subprocess.run(['lsof','-a','-u','wenjie','+D',str(hot)],capture_output=True,text=True,timeout=30)
+    if references.returncode not in (0,1) or references.stdout.strip() or references.stderr.strip():
+        raise ValueError('hot runtime reference check did not establish absence: '+references.stdout+references.stderr)
+    files = [path for path in paths if path.is_file()]
+    regular = [path for path in root.rglob('*') if path.is_file()]
+    receipt = dict(hot_root=str(hot),owner_uid=os.getuid(),device=hot.stat().st_dev,
+        hot_files=len(files),hot_logical_bytes=sum(path.stat().st_size for path in files),
+        source_pages_verified=len(source_pages),source_page_bytes=sum(row['bytes'] for row in source_pages),
+        canonical_shards_verified=len(header['record_shards']),delivery_files_verified=len(manifest['files']),
+        parameter_sha256=header['identity']['parameter_sha256'],runtime_references=[],
+        canonical_receipt_sha256=sha(root/'market/full.json.gz'),
+        result_logical_bytes_before_receipt=sum(path.stat().st_size for path in regular),
+        source_cache_unchanged=True,review_by='2026-11-21',
+        retained='certified source cache, frozen parameters, canonical three-view vectors and aggregate evidence',
+        retired='task hot input views, public-input mutants, union comparisons and duplicate receipt copies')
+    write(root/'closeout-prepared.json',receipt)
+    if json.loads((root/'closeout-prepared.json').read_text())!=receipt:
+        raise ValueError('closeout preparation readback failed')
+    print(json.dumps(receipt,ensure_ascii=False))
 
 
 def export(root):
@@ -183,4 +238,6 @@ def export(root):
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root',type=Path,required=True)
-    export(parser.parse_args().root)
+    parser.add_argument('--precleanup-hot',type=Path)
+    args = parser.parse_args()
+    precleanup(args.root,args.precleanup_hot) if args.precleanup_hot else export(args.root)
