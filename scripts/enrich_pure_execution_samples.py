@@ -31,6 +31,15 @@ def worker(code):
     book = BookFacts(raw,events,plan,facts,replay)
     orders = raw[0].set_index('order_id')
     cancels = raw[2].set_index(['order_id','seq'])
+    clock_gaps = []
+    missing_clock = 0
+    for oid,fact in facts.loc[facts.has_add & facts.initial_quantity.gt(0)].iterrows():
+        initial = book.trades.get(int(oid),raw[1].iloc[:0])
+        initial = initial.loc[initial.seq.le(fact.initial_end_seq)]
+        if initial.empty:
+            missing_clock += 1
+        else:
+            clock_gaps.append((pd.Timestamp(initial.data_time.iloc[-1])-pd.Timestamp(orders.loc[oid].data_time)).total_seconds())
     results = []
     for story in STORIES[code]:
         new_time = pd.Timestamp(story['time'])
@@ -84,7 +93,10 @@ def worker(code):
             extra.update(displayed_followers=len(followers),cancelled_followers=len(withdrawn),
                 no_cancel_followers=len(followers-withdrawn) if complete else None)
         results.append(extra)
-    return dict(code=code,stories=results,wall_seconds=time.perf_counter()-start,engine_calls=0)
+    return dict(code=code,stories=results,wall_seconds=time.perf_counter()-start,engine_calls=0,
+        display_clocks=dict(partial_displayed_orders=len(clock_gaps)+missing_clock,missing=missing_clock,
+            unequal_entry_and_display=sum(gap!=0 for gap in clock_gaps),
+            maximum_absolute_gap_seconds=max((abs(gap) for gap in clock_gaps),default=0.)))
 
 
 def main():
@@ -110,6 +122,9 @@ def main():
         results = list(pool.map(worker,sorted(STORIES)))
     save_receipt(args.root/'book-enrichment.json.gz',dict(records=results,identity=identity,
         engine_calls=0,scope='bounded selected samples; counterpart display clocks and follower events'))
+    certificate = dict(records=[dict(code=r['code'],**r['display_clocks']) for r in results],identity=identity,
+        engine_calls=0,scope='all initially executed displayed residual orders in selected stocks')
+    (args.root/'display-clock-certificate.json').write_text(json.dumps(certificate,indent=2),encoding='utf-8')
     print(json.dumps(dict(stocks=len(results),stories=sum(len(r['stories']) for r in results),engine_calls=0)),flush=True)
 
 
