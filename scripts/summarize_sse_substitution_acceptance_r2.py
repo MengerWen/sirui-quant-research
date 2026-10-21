@@ -74,7 +74,7 @@ def attribution(column,roots):
     return '待核对','需要定位到具体分支，不能由列名前缀认定通过',clauses
 
 
-def summarize(receipt,output):
+def summarize(receipt,output,dm_domain=None):
     output.mkdir(parents=True,exist_ok=True)
     records=[r for r in receipt['records'] if r['status']=='completed']
     if not records:
@@ -172,6 +172,9 @@ def summarize(receipt,output):
     queue_events=[dict(board=k[0],category=k[1],side=k[2],event_share=v['events']/total_events if total_events else None,
         strength_share=v['strength']/total_strength if total_strength else None,**v) for k,v in queues.items()]
     class12_failures=[dict(code=r['code'],version=v,columns=r['class12'][v]) for r in records for v in ('px','act') if r['class12'][v]]
+    explained={r['code'] for r in (dm_domain or {}).get('records',[]) if r['domain_aligned_class12_passed']}
+    unexplained=[r for r in class12_failures if r['code'] not in explained or any(
+        c[:4] not in ('dm01','dm02','dm05','dm06','dm07','dm08','dm11','dm12') for c in r['columns'])]
     default=[dict(code=r['code'],**r['scope344_comparison']) for r in records if 'scope344_comparison' in r]
     summary=dict(date='2026-06-30',identity=receipt['identity'],scope=receipt['mode'],attempted=len(receipt['records']),
         available=len(records),unavailable=receipt.get('unavailable',[]),errors=[r for r in receipt['records'] if r['status']=='error'],
@@ -185,7 +188,10 @@ def summarize(receipt,output):
         end_to_end_script_wall_seconds=receipt['wall_seconds']+receipt.get('resumed_wall_seconds',0.),
         primary_engine_cpu_seconds=sum(t['cpu_seconds'] for r in records for v,t in r['timing'].items() if v in ('native','px','act')),
         queue_engine_cpu_seconds=sum(r['timing']['native_residual']['cpu_seconds'] for r in records),
-        full_market_acceptance=full_market and not class12_failures and not any(r['status']=='error' for r in receipt['records']))
+        full_market_acceptance=full_market and not class12_failures and not any(r['status']=='error' for r in receipt['records']),
+        specification_correctness=full_market and not unexplained and not any(r['status']=='error' for r in receipt['records']),
+        class12_unexplained=unexplained,dm_domain_audited=(dm_domain or {}).get('audited',0),
+        class12_reference_note='原始深市值原样保留；DM另按既定Z/R、Qv、t0公共经济订单域核对')
     for filename,rows in (('source-comparisons.csv',source_rows),('board-side-comparisons.csv',strata),
             ('columns.csv',columns_rows),('response-branch-contributions.csv',branch_rows),('queue-impact-events.csv',queue_events),
             ('queue-impact-column-comparisons.csv',queue_rows),('legacy-differences.csv',legacy),('engine-timing.csv',timing),
@@ -200,8 +206,12 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--receipt',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--dm-domain',type=Path)
     args=parser.parse_args()
-    summary=summarize(run.read_acceptance_receipt(args.receipt),args.output)
+    domain=json.loads(args.dm_domain.read_text()) if args.dm_domain else None
+    if domain is not None and (not domain['passed'] or domain['receipt_sha256']!=sha(args.receipt)):
+        raise ValueError('DM订单域证据失败或不对应当前完整回执')
+    summary=summarize(run.read_acceptance_receipt(args.receipt),args.output,domain)
     print(json.dumps({k:summary[k] for k in ('scope','attempted','available','dynamic_integrity','full_market_acceptance')},ensure_ascii=False),flush=True)
 
 

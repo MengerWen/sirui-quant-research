@@ -21,7 +21,7 @@ def export(root,receipt_path,output):
     receipt=run.read_acceptance_receipt(receipt_path)
     records=[r for r in receipt['records'] if r['status']=='completed']
     summary=json.loads((root/'summary/summary.json').read_text())
-    if not summary['full_market_acceptance'] or not summary['dynamic_integrity']:
+    if not summary.get('specification_correctness',summary['full_market_acceptance']) or not summary['dynamic_integrity']:
         raise ValueError('全市场正确性或扰动核对未通过')
     if summary['legacy_unattributed']:
         raise ValueError('旧 v3 仍有未归因的源列')
@@ -47,12 +47,13 @@ def export(root,receipt_path,output):
     for name in measured:
         current[name]=current.column.map(measured[name])
     current['bounded_error_annotation']=np.where(current.category.isin((1,2)),
-        '第1/2类对原生v6逐位一致','独立可见定义；差异不作通过条件')
+        '非DM对原生v6逐位一致；DM原始差异见订单域证据，统一经济域后逐位核对','独立可见定义；差异不作通过条件')
     current['implementation']='public-input-substitution-v1'
     current['replay']='szse-matching-episodes-v6'
     current['old_v3_comparison']='28_stocks_attributed'
     current['native_default_cross_sha_check']='five_344_bitwise_passed'
-    current['W5_status']='full_market_correctness_accepted'
+    current['W5_status']='specification_verified_original_dm_domain_differences_disclosed'
+    current['original_class12_all_equal']=summary['full_market_acceptance']
     current['old_reference_available_stock_days']=28
     current['default_reference_available_stock_days']=5
     current['candidate_code_revision']=receipt['identity']['code_revision']
@@ -61,7 +62,7 @@ def export(root,receipt_path,output):
     current.to_csv(output/'columns.csv',index=False)
     rules=pd.read_csv(ROOT/'reports/2026-10/2026-10-21-sse-visible-v3-substitution-rules.csv')
     rules['validation_state']=np.where(rules.logical_factor.isin(('dm03','dm04')),
-        'disabled_by_contract','full_market_correctness_accepted')
+        'disabled_by_contract','specification_verified_original_dm_domain_differences_disclosed')
     rules['candidate_code_revision']=receipt['identity']['code_revision']
     rules['tested_stock_days']=len(records)
     rules.to_csv(output/'substitution-rules.csv',index=False)
@@ -99,6 +100,12 @@ def export(root,receipt_path,output):
                     output_bitwise_equal=audit['output_columns']['passed'],source_columns=len(receipt['identity']['columns']),
                     dm_recomputed_columns=audit['dm_recomputed_columns'],dm_cpu_seconds=audit['dm_cpu_seconds']))
     pd.DataFrame(class12).to_csv(output/'class12-comparisons.csv',index=False)
+    domain_path=root/'dm-domain.json'
+    if summary.get('dm_domain_audited',0):
+        domain=json.loads(domain_path.read_text())
+        if not domain['passed'] or domain['receipt_sha256']!=sha(receipt_path):
+            raise ValueError('DM订单域证据与完整回执不符')
+        shutil.copyfile(domain_path,output/'dm-domain.json')
     pd.DataFrame(integrity).to_csv(output/'dynamic-integrity.csv',index=False)
     stages=next(r for r in records if r['code']=='000725')
     write(output/'stage-000725.json',dict(timing=stages['timing'],cpu_seconds=stages['cpu_seconds'],wall_seconds=stages['wall_seconds']))

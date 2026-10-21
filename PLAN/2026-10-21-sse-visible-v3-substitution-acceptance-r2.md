@@ -1,6 +1,6 @@
 # 沪市可见 v3 正确性验收 r2
 
-目标：按 W1–W9 验收输入替换版，数据日 2026-06-30；仅 wenjie，显式深市 v6，冻结 R19，不设速度门，不做 IC、标签、模型、沪市生产或定参。直接使用主工作目录 main，不建 worktree，不修改 replay/ 和 event_prestate*.py。模型运行记录已核实为 gpt-6.1-sol / xhigh。
+目标：按 W1–W9 验收输入替换版，数据日 2026-06-30；仅 wenjie，显式深市 v6，冻结 R19，不设速度门，不做 IC、标签、模型、沪市生产或定参。主计算直接使用主工作目录 main，不修改 replay/ 和 event_prestate*.py。独立 DM 诊断使用 detached worktree，隔离运行中主计算的代码引用；诊断结束保存证据后清理。模型运行记录已核实为 gpt-6.1-sol / xhigh。
 
 ## 函数级复用评核
 
@@ -13,7 +13,10 @@
 | compare_union / PairReducerSink.finish / evidence_sink | 内存内订单对齐、分支贡献、相关充分统计；不保存订单分数 | 复用并补齐排除六成员的赢家分母 |
 | formal_impacts._queue_dilution_arrays / _queue_dilution | 默认全部申报量；公开选项扣除初始成交量且要求挂单；默认定义不得改 | 只在验收进程临时替换冲击函数，使用原生字段和原生价格，单独重算 W7；不改共享默认定义 |
 | summarize_sse_visible_v3.column_statistics | 缺失、相对差、最大值代码、截面秩相关已有测试；旧汇总输入结构不同 | 复用统计函数，新增 r2 汇总适配，不复制统计公式 |
+| encoded_response_actions / _build_response_action_table_reference | 初始成交用于主动性评分；目标报价修复要求有显示挂单，两种资格不同 | 分别保留主动性和显示资格；覆盖部分成交挂单及纯成交的两条实际动作准备路径，原生选项不变 |
+| continue_sse_substitution_acceptance.canonical_identity | 持久 JSON 将序列保存为数组，运行元数据可能使用 tuple；两者不改变科学字段值或次序 | 只规范元数据表示，复用全部取数、引擎、调度、分片及验收逻辑；缓存、参数、科学源和环境身份逐项核对 |
 | QueryPlan.for_research / snapshot.io | 单日、code 范围、所需列、页预算、账户锁和静默时段 | W9 最多 30 条实际 SQL（失败亦计数），只保存小型诊断汇总，不导出原始逐笔 |
+| audit_sse_substitution_dm_case.audit_case / verify_sse_substitution_dm_domain | 原生 DM 包含零成交无显示订单，公开经济域剔除；000620 实测少 22 个订单，统一域后 16 列逐位相同 | 复用原投影和归约，独立重算所有订单域不同或类别不一致股票；保留原生未调整值，单列原始一致性与规格经济域一致性，不修改深市默认定义，不重复已签收的主引擎计算 |
 
 ## 执行与检查
 
