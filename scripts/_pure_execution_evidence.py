@@ -693,7 +693,7 @@ def summarize_stock(code,book,variants,observers,vectors):
     native = variants['native']
     ids = native['ids']
     pure_ids = book.facts.index[(book.facts.initial_quantity>0)&~book.facts.has_add]
-    summary = dict(code=code,vectors=vectors,classification=[],w1_dimensions=[],samples=[],decomposition=[],retreat=[],retreat_samples=[],
+    summary = dict(code=code,vectors=vectors,classification=[],w1_totals=[],w1_dimensions=[],samples=[],decomposition=[],retreat=[],retreat_samples=[],
         alternatives={},f16_missing=[],passivity=[],queue=[],schemas={},potential_market=[])
     observation = observers['native']
     summary['schemas'] = dict(lifecycle=list(book.life),prestate=list(book.pre),orders=list(book.raw[0]),trades=list(book.raw[1]),
@@ -766,6 +766,8 @@ def summarize_stock(code,book,variants,observers,vectors):
                 examples[category].append(story)
         total = float(np.nansum(score))
         pure_total = float(np.nansum(score[selected]))
+        summary['w1_totals'].append(dict(member=member,all_order_score=total,pure_order_score=pure_total,
+            pure_orders=int(selected.sum()),all_orders=len(ids)))
         for category,stats in groups.items():
             summary['classification'].append(dict(member=member,price_relation=category[0],swept_levels=int(category[1]),
                 pX_equals_order_price=category[2]=='True',hits_aggressor_residual=category[3]=='True',ord_type=category[4],

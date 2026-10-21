@@ -75,7 +75,9 @@ def main():
     dimensions = collect(records,'w1_dimensions')
     dimensions.to_csv(out/'w1-book-dimensions.csv',index=False)
     aggregate = classification.groupby(['member','price_relation','swept_levels','pX_equals_order_price','hits_aggressor_residual','ord_type'],sort=False)[['orders','score']].sum().reset_index()
-    denominators = classification.groupby(['code','member'],sort=False)[['pure_order_score','all_order_score']].first().groupby('member').sum()
+    totals = collect(records,'w1_totals')
+    totals.to_csv(out/'w1-stock-denominators.csv',index=False)
+    denominators = totals.groupby('member')[['pure_order_score','all_order_score']].sum()
     main_rows = []
     for member in W1:
         group = aggregate.loc[aggregate.member.eq(member)]

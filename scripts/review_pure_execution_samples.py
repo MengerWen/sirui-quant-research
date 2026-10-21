@@ -167,6 +167,49 @@ def review_stock(code):
     return dict(code=code,status=summary['status'],wall_seconds=summary['wall_seconds'])
 
 
+def select_trade_active(selection,reference,output):
+    import numpy as np
+    import pandas as pd
+    trade = common.TABLES['trade']
+    stamps = pd.to_datetime(trade.data_time,format='mixed')
+    inside = stamps.ge(common.DAY+' 09:30:00')&stamps.lt(common.DAY+' 09:35:00')
+    trades = trade.loc[inside,['code','qty','price']]
+    activity = trades.groupby('code',sort=False).agg(trade_count=('qty','size'),trade_quantity=('qty','sum'))
+    rows = [r for r in reference['records'] if r['status']=='completed' and r['code']!='000725']
+    codes = np.array([r['code'] for r in rows])
+    count = activity.trade_count.reindex(codes).fillna(0).to_numpy(float)
+    threshold = float(np.quantile(count,.75))
+    reasons = {row['code']:row['reasons'] for row in selection['selected']
+        if not any('activity >=' in reason or 'trade activity >=' in reason for reason in row['reasons'])}
+    columns = selection['columns']
+    values = {v:np.array([r['values'][v] for r in rows],float) for v in ('native','px')}
+    for member in ('f40_iceberg_c','f45_spread_wid_c','f47_voljump_c'):
+        differences = []
+        for j,c in enumerate(columns):
+            if not c.startswith(member+'__side_'):
+                continue
+            native,public = values['native'][:,j],values['px'][:,j]
+            scale = np.nanmedian(np.abs(native))
+            positive = abs(native[np.isfinite(native)&(native!=0)])
+            if not scale:
+                scale = np.median(positive) if len(positive) else 1.
+            differences.append(abs(public-native)/np.maximum(abs(native),scale))
+        difference = np.nanmean(differences,axis=0)
+        eligible = np.isfinite(difference)&(count>=threshold)&~np.isin(codes,list(reasons))
+        center = float(np.median(difference[eligible]))
+        chosen = min(np.flatnonzero(eligible),key=lambda k:(abs(difference[k]-center),str(codes[k])))
+        reasons[str(codes[chosen])] = [member+': trade activity >= market P75; nearest median difference among eligible stocks']
+    n = pd.read_csv(common.ROOT/'reports/2026-10/2026-10-16-sse-factor-error-evidence/Z-stock-day-counts.csv',dtype={'code':str}).set_index('code').N
+    selection['selected'] = [dict(code=code,reasons=why,orders=int(n.loc[code]),
+        trade_count=int(activity.trade_count.get(code,0)),trade_quantity=float(activity.trade_quantity.get(code,0)))
+        for code,why in sorted(reasons.items())]
+    selection['trade_activity'] = dict(window='[09:30:00,09:35:00)',metric='certified execution row count',
+        market_p75=threshold,reference_stocks=len(codes))
+    activity.to_csv(output/'trade-activity.csv')
+    write(output/'selection.json',selection)
+    return [r['code'] for r in selection['selected']]
+
+
 def run_review(args):
     global OUTPUT,EXPECTED,DIAGNOSTIC_SHA
     started,cpu = time.perf_counter(),time.process_time()
@@ -180,6 +223,8 @@ def run_review(args):
         raise ValueError('stock scope differs from saved selection')
     print('Preparing certified inputs and complete channel closure evidence',flush=True)
     identity = common.prepare()
+    if not args.codes:
+        codes = select_trade_active(selection,reference,args.output)
     common.ENGINE.config = replace(common.ENGINE.config,replay_options=prior.source.REPLAY)
     if prior.source.REPLAY.version!='szse-matching-episodes-v6':
         raise ValueError('fixed v6 replay is required')
