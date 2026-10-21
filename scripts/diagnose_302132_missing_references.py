@@ -80,9 +80,10 @@ def query_schema(table,columns,extra_predicate=None):
         yield
 
 
-def read_range(table,codes,columns,*,bounds=None,predicate=None):
+def read_range(table,codes,columns,*,bounds=None,predicate=None,cutoff=None):
     with query_schema(table,columns,predicate):
-        plan = QueryPlan.for_research(DAY,codes,tables=(table,),columns_by_table={table:columns})
+        plan = QueryPlan.for_research(DAY,codes,tables=(table,),columns_by_table={table:columns},
+            data_time_upper_bound=cutoff)
         spec = plan.code_range_spec(table,codes)
         if bounds is not None:
             left,right = bounds
@@ -104,8 +105,34 @@ def sequence_summary(frame):
 
 
 def frame_digest(frame,columns):
-    selected = frame.loc[:,columns].astype(str).sort_values(list(columns),kind='stable').reset_index(drop=True)
+    selected = frame.loc[:,list(columns)].copy()
+    for column in columns:
+        if column=='data_time':
+            selected[column]=pd.to_datetime(selected[column],format='mixed').astype('int64')
+        elif column in ('code','side','ord_type'):
+            selected[column]=selected[column].astype(str).str.strip()
+        else:
+            selected[column]=pd.to_numeric(selected[column],errors='raise').astype('float64')
+    selected=selected.sort_values(list(columns),kind='stable').reset_index(drop=True)
     return hashlib.sha256(pd.util.hash_pandas_object(selected,index=False).to_numpy().tobytes()).hexdigest()
+
+
+def verify_cache(output):
+    """按字段语义核对三次有界页，避免文本格式差异冒充数据变更。"""
+    budget=QueryBudget(output)
+    rows=[]
+    with budget.install():
+        for table in ('order','trade','cancel'):
+            cached=load_raw(OLD/'szse-input',table,codes={CODE})
+            columns=tuple(cached.columns)
+            live=read_range(table,[CODE],columns,cutoff=DAY+' 09:35:00')
+            rows.append(dict(table=table,cache_rows=len(cached),doris_rows=len(live),
+                semantic_equal=frame_digest(cached,columns)==frame_digest(live,columns),
+                cache_canonical_sha256=frame_digest(cached,columns),doris_canonical_sha256=frame_digest(live,columns)))
+    result=dict(date=DAY,code=CODE,records=rows,total_query_count=len(budget.rows),
+        raw_rows_persisted=0,comparison='时间戳转纳秒、数值统一精度、字符串去外部空格后稳定排序；保留全部字段及重复行')
+    write(output/'cache-semantic-verification.json',result)
+    print(json.dumps(dict(cache_equal=all(r['semantic_equal'] for r in rows),queries=len(budget.rows))),flush=True)
 
 
 def cached_evidence(output):
@@ -181,10 +208,14 @@ def snapshots_summary(frame,trades):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--verify-cache-only',action='store_true')
     args=parser.parse_args()
     if os.environ.get('USER')!='wenjie' or os.name!='posix':
         parser.error('只能在 wenjie 运行')
     args.output.mkdir(parents=True,exist_ok=True)
+    if args.verify_cache_only:
+        verify_cache(args.output)
+        return 0
     if (args.output/'diagnosis.json').exists():
         print('已保存诊断；不重复 SQL',flush=True)
         return 0

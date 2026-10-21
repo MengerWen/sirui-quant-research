@@ -38,3 +38,13 @@ def test_query_budget_refuses_the_31st_attempt(tmp_path,monkeypatch):
     from snapshot import bounded_page_io as bounded
     with budget.install(), pytest.raises(RuntimeError,match='budget exhausted'):
         bounded._read_one(None)
+
+
+def test_cache_comparison_preserves_semantics_across_gateway_text_types():
+    cached=pd.DataFrame(dict(code=['302132'],data_time=[pd.Timestamp('2026-06-30 09:30:00.520')],
+        order_id=[1],price=[103.2],qty=[100],side=['B'],ord_type=['L']))
+    live=cached.astype(str)
+    live['price']='103.200000'
+    assert audit.frame_digest(cached,tuple(cached.columns))==audit.frame_digest(live,tuple(live.columns))
+    live['qty']='101'
+    assert audit.frame_digest(cached,tuple(cached.columns))!=audit.frame_digest(live,tuple(live.columns))
