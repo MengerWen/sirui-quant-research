@@ -238,6 +238,10 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
                 if own is None:
                     if not r.initial_quantity and adjacent and full:
                         label, automatic = 'Z', True
+                        if cancel_classification == OBSERVABLE_IMMEDIATE_RESIDUAL:
+                            label = 'immediate_no_residual'
+                            immediate_residual_orders += 1
+                            immediate_residual_removed_quantity += remaining
                     else:
                         label, uncertain = 'U_missing_own_quote', True
                 elif hit is not None:

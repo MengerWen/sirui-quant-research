@@ -140,6 +140,17 @@ def test_observable_plan_requires_the_matching_version_contract():
         validate_replay_plan(ReplayOptions('szse-matching-episodes-v5', True), plan)
 
 
+def test_zero_fill_own_best_without_a_quote_has_no_observable_submission(numeric_kernel):
+    source = immediate_source('zero')
+    source[0]['ord_type'] = 'U'
+    visible = szse_visible_tables(*source, day=DAY, cancel_classification=CONTRACT)
+    assert visible.order.empty and visible.cancel.empty
+    windows = split_event_windows(canonicalize_event_block(normalized(source)))
+    result = build_event_prestate(windows)
+    assert result.empty
+    assert result.attrs['szse_cancel_classification_diagnostics']['immediate_residual_orders'] == 1
+
+
 @pytest.mark.parametrize('accelerated', [False, True])
 def test_observable_lifecycle_has_no_immediate_cancel_or_remainder(numeric_kernel, accelerated):
     from algobench.formal_lifecycle import build_formal_lifecycle
