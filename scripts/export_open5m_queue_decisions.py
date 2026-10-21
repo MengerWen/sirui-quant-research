@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 from unittest.mock import patch
@@ -25,31 +26,23 @@ def manifest_from_pointer(path):
 
 
 def runtime_references(directory):
-    """Inspect this account's open files, mappings and process directories."""
-    prefix = str(directory) + '/'
-    references = []
-    inspected = 0
-    for process in Path('/proc').iterdir():
-        if not process.name.isdecimal():
-            continue
-        try:
-            if process.stat().st_uid != os.getuid():
-                continue
-            inspected += 1
-            targets = [(name,os.readlink(process/name)) for name in ('cwd','root','exe')]
-            targets.extend((str(fd.relative_to(process)),os.readlink(fd)) for fd in (process/'fd').iterdir())
-            for line in (process/'maps').read_text().splitlines():
-                fields = line.split(None,5)
-                if len(fields)==6:
-                    targets.append(('maps',fields[-1]))
-            for kind,target in targets:
-                target = target.removesuffix(' (deleted)')
-                if target==str(directory) or target.startswith(prefix):
-                    references.append(dict(pid=int(process.name),kind=kind,target=target))
-        except (FileNotFoundError,ProcessLookupError):
-            # Process and descriptor lifetimes can end during inspection.
-            continue
-    return dict(method='same_uid_proc_fd_maps_cwd_root_exe',processes_inspected=inspected,references=references)
+    """Check task-file references without requiring unrelated mounted stores."""
+    result = subprocess.run(['lsof','-F','pn','-a','-u','wenjie','+D',str(directory)],
+        capture_output=True,text=True,timeout=30)
+    unrelated = []
+    for line in result.stderr.splitlines():
+        match = re.fullmatch(r"lsof: WARNING: can't stat\(\) .+ file system (/.+)",line)
+        if match:
+            mount = Path(match.group(1))
+            if mount==directory or mount in directory.parents or directory in mount.parents:
+                raise ValueError('reference check cannot inspect task filesystem: '+line)
+            unrelated.append(str(mount))
+        elif line.strip()!='Output information may be incomplete.':
+            raise ValueError('reference check has an unclassified diagnostic: '+line)
+    if result.returncode not in (0,1):
+        raise ValueError('reference check failed: '+str(result.returncode))
+    return dict(method='same_uid_lsof_exact_task_subtree',references=result.stdout.splitlines(),
+        unrelated_mount_stat_warnings=unrelated,returncode=result.returncode)
 
 
 def precleanup(root,hot):
