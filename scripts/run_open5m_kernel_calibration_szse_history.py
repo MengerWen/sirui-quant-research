@@ -155,6 +155,53 @@ CANDIDATE_RETENTION_CHOICES = (
     CANDIDATE_RETENTION_NONE,
     CANDIDATE_RETENTION_QUARTERLY_AUDIT,
 )
+_CALIBRATION_KERNEL_FUTURE = None
+_CALIBRATION_KERNEL_THREAD = None
+_CALIBRATION_KERNEL_REPORTED = False
+
+
+def _prepare_calibration_kernels():
+    from algobench.event_prestate_accel import prepare_event_prestate_kernel
+    from snapshot.replay.visible_numeric import prepare_visible_numeric_kernel
+    import fcntl
+    cache = Path(os.environ.get('NUMBA_CACHE_DIR', tempfile.gettempdir())).resolve()
+    cache.mkdir(parents=True, exist_ok=True)
+    if _filesystem_type(cache) in REMOTE_HOT_FILESYSTEMS:
+        raise ValueError('calibration kernel cache must use local storage')
+    with (cache/'calibration-compile.lock').open('a+b') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        prepare_event_prestate_kernel()
+        prepare_visible_numeric_kernel()
+
+
+def _initialize_calibration_worker():
+    import threading
+    global _CALIBRATION_KERNEL_FUTURE, _CALIBRATION_KERNEL_THREAD, _CALIBRATION_KERNEL_REPORTED
+    _CALIBRATION_KERNEL_FUTURE = Future()
+    _CALIBRATION_KERNEL_REPORTED = False
+    def prepare():
+        started, cpu = time.perf_counter(), time.process_time()
+        try:
+            _prepare_calibration_kernels()
+        except BaseException as error:
+            _CALIBRATION_KERNEL_FUTURE.set_exception(error)
+        else:
+            _CALIBRATION_KERNEL_FUTURE.set_result(dict(wall_seconds=time.perf_counter()-started,
+                cpu_seconds=time.process_time()-cpu))
+    _CALIBRATION_KERNEL_THREAD = threading.Thread(target=prepare, name='calibration-kernel-startup', daemon=True)
+    _CALIBRATION_KERNEL_THREAD.start()
+
+
+def _wait_calibration_kernels():
+    global _CALIBRATION_KERNEL_REPORTED
+    if _CALIBRATION_KERNEL_FUTURE is None or _CALIBRATION_KERNEL_REPORTED:
+        return dict(wall_seconds=0., cpu_seconds=0.)
+    try:
+        usage = _CALIBRATION_KERNEL_FUTURE.result()
+    finally:
+        _CALIBRATION_KERNEL_THREAD.join()
+    _CALIBRATION_KERNEL_REPORTED = True
+    return usage
 
 
 def calibration_compute_executor(*, max_workers: int) -> ProcessPoolExecutor:
@@ -163,7 +210,8 @@ def calibration_compute_executor(*, max_workers: int) -> ProcessPoolExecutor:
         if os.name == "posix"
         else multiprocessing.get_context()
     )
-    return ProcessPoolExecutor(max_workers=max_workers, mp_context=context)
+    return ProcessPoolExecutor(max_workers=max_workers, mp_context=context,
+        initializer=_initialize_calibration_worker if os.name == 'posix' else None)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1396,6 +1444,7 @@ class CalibrationStockDayConsumer:
             return self._consume(item)
 
     def _consume(self, item: CodeDayInput) -> ConsumerOutput:
+        kernel_startup = _wait_calibration_kernels()
         config = _load_calibration_config_cached(self.config_path)
         corrected = config.provenance is not None
         if corrected and self.candidate_retention_policy != CANDIDATE_RETENTION_NONE:
@@ -1434,8 +1483,10 @@ class CalibrationStockDayConsumer:
         # A visible fragment without its completion marker is not committed.
         # Remove only this exact stock-day artifact so a killed attempt can resume.
         planned_fragment.unlink(missing_ok=True)
-        stage_wall: dict[str, float] = {"input_identity": identity_wall}
-        stage_cpu: dict[str, float] = {"input_identity": identity_cpu}
+        stage_wall: dict[str, float] = {"input_identity": identity_wall,
+            "kernel_startup": kernel_startup['wall_seconds']}
+        stage_cpu: dict[str, float] = {"input_identity": identity_cpu,
+            "kernel_startup": kernel_startup['cpu_seconds']}
         wall = time.perf_counter()
         cpu = time.process_time()
         events = build_calibration_event_block(

@@ -167,6 +167,19 @@ else:
     _scan = None
 
 
+def prepare_visible_numeric_kernel():
+    if _scan is None:
+        return
+    from numba import types
+    def array(dtype):
+        return types.Array(dtype, 1, 'A', readonly=True)
+    i8, i64, boolean = array(types.int8), array(types.int64), array(types.boolean)
+    signature = (i8,) + (i64,)*6 + (i8,)*2 + (i64,)*4 + (boolean, i64) + (boolean,)*3 + (i64, types.boolean)
+    if signature not in _scan.overloads:
+        _scan.compile(signature)
+    _scan.disable_compile()
+
+
 def numeric_visible_evidence(summary, order, trade, cancel, events, *, terminal_contract):
     """仅接收既有初始撮合验收的原生输入；其他形态交回完整入口。"""
     if _scan is None or summary.empty or events.empty:
