@@ -28,6 +28,10 @@ def export(root):
     if summary['reference_mismatches']:
         raise ValueError('unresolved reference mismatches')
     records = receipt['records']
+    if not (market/'resources.json').exists():
+        write(market/'resources.json',dict(wall_seconds=receipt['wall_seconds'],
+            compute_seconds=receipt['compute_seconds'],cpu_samples=receipt['cpu_samples'],
+            task_unit='stock_one_engine',engine_runs=receipt['engine_runs'],prepared=receipt['prepared']))
     delivery = root/'delivery'
     delivery.mkdir(exist_ok=True)
     cached_reference = Path('/tmp/wenjie-open5m-queue-20261021/r2-reference')
@@ -137,10 +141,11 @@ def export(root):
     for path in sorted(root.glob('market*-guard-pointer.txt')):
         document = manifest_from_pointer(path)
         attempts.append(dict(pointer=path.name,exit_code=document.get('exit_code'),
-            resource_usage=document.get('resource_usage'),scope=document.get('scope')))
-    successful = [row for row in attempts if row['exit_code']==0]
-    if not successful:
-        raise ValueError('successful market guard receipt is required')
+            start_ts=document.get('start_ts'),end_ts=document.get('end_ts'),git_revision=document.get('git_revision'),
+            termination_reason=document.get('termination_reason'),resource_usage=document.get('resource_usage'),scope=document.get('scope')))
+    reconciliation = manifest_from_pointer(root/'reconcile-guard-pointer.txt')
+    if reconciliation.get('exit_code')!=0:
+        raise ValueError('successful saved-vector reconciliation is required')
     write(delivery/'performance.json',dict(
         script_wall_seconds=receipt['wall_seconds'],pool_wall_seconds=receipt['compute_seconds'],
         pool_cpu_seconds=samples[-1]['cpu_seconds']-samples[0]['cpu_seconds'],
@@ -152,7 +157,8 @@ def export(root):
         tail_samples=[r for r in samples if r['wall']>=first],
         first_16_engine_tasks=sorted(tasks,key=lambda r:r['task_start'])[:16],
         stock_000725=[r for r in tasks if r['code']=='000725'],
-        successful_guard=successful[-1],attempts=attempts,
+        computation_guard=manifest_from_pointer(root/'market-resume-guard-pointer.txt'),
+        reconciliation_guard=reconciliation,attempts=attempts,
         all_market_scope_cpu_seconds=sum(row['resource_usage']['cpu_usage_seconds'] for row in attempts if row['resource_usage']),
         all_market_scope_wall_seconds=sum(row['resource_usage']['wall_seconds'] for row in attempts if row['resource_usage'])))
     write(delivery/'execution.json',dict(identity=receipt['identity'],engine_runs=receipt['engine_runs'],

@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -51,3 +52,12 @@ def test_registration_and_p03_have_new_scientific_identity():
     assert depth_match_contract()['denominator'] == 'v6_executed_or_displayed_orders'
     assert depth_match_contract(historical=True)['denominator'] == 'all_valid_deduplicated_new_orders'
     assert PARAMETER_CONTRACTS['p03_depletion_scale']['observation'].endswith('residual_shock_recovery_v3')
+
+
+def test_queue_registration_covers_the_independent_w7_scope_exactly():
+    path = Path(__file__).resolve().parents[3]/'reports/2026-10/2026-10-21-sse-visible-v3-substitution-acceptance-r2-evidence/queue-impact-column-comparisons.csv'
+    frame = pd.read_csv(path)
+    expected = set(frame.loc[frame.bitwise_changed_stock_days>0,'column'])
+    actual = {column for column in frame.column if column_definition(column)=='resting-residual-queue-v2'}
+    assert len(expected)==144
+    assert actual==expected
