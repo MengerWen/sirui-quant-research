@@ -1,0 +1,118 @@
+"""公开订单事实替换层；输出不携带原始委托或回放计划。"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from .formal_factor_input import FactorInput, FactorInputOptions
+
+
+def substitute_public_input(events, replay, facts, *, variant):
+    options = FactorInputOptions(public_order_behavior=True, response_variant=variant,
+        union_a=True, trade_price_concentration=True)
+    ids = pd.Index(facts.index)
+    prices = pd.Series(np.where(facts.has_add, facts.display_price, facts.execution_price), index=ids)
+    if not np.isfinite(prices.to_numpy(float)).all() or (prices <= 0).any():
+        raise ValueError('public orders require a positive visible price')
+    lifecycle = replay.lifecycle.loc[replay.lifecycle.order_id.isin(ids)].copy()
+    aligned = facts.reindex(lifecycle.order_id)
+    lifecycle['visible_has_add'] = aligned.has_add.to_numpy(bool)
+    lifecycle['visible_initial_quantity'] = aligned.initial_quantity.to_numpy(np.int64)
+    lifecycle['ord_type'] = 'L'
+    for name in ('submit_price_tick','effective_price_tick_pre','amount_reference_price_tick_pre'):
+        if name in lifecycle:
+            lifecycle[name] = lifecycle.order_id.map(prices).to_numpy(float)
+    lifecycle['submit_qty'] = aligned.quantity.to_numpy(np.int64)
+    lifecycle['submit_ts'] = pd.to_datetime(aligned.first_time.to_numpy())
+    lifecycle['fill_ratio'] = lifecycle.traded_qty/lifecycle.submit_qty
+    lifecycle['cancel_ratio'] = lifecycle.cancelled_qty/lifecycle.submit_qty
+
+    prestate = replay.event_prestate.copy()
+    known = prestate.action_order_id.isin(ids)
+    order = prestate.event_leg.eq('order')
+    prestate['visible_has_add'] = prestate.action_order_id.map(facts.has_add).fillna(True).to_numpy(bool)
+    prestate['visible_initial_quantity'] = prestate.action_order_id.map(facts.initial_quantity).fillna(0).to_numpy(np.int64)
+    prestate['visible_side_sign'] = np.where(prestate.action_order_id.map(facts.side).eq('B'),1.,-1.)
+    for name in ('best_bid_tick_pre','best_ask_tick_pre'):
+        prestate['visible_display_'+name] = prestate[name].to_numpy(copy=True)
+        selected = known & order & prestate.visible_initial_quantity.gt(0)
+        ends = prestate.loc[selected,'action_order_id'].map(facts.initial_end_seq).to_numpy(np.int64)
+        positions = np.searchsorted(prestate.seq.to_numpy(np.int64), ends, side='right')
+        valid = positions < len(prestate)
+        targets = np.flatnonzero(selected)[valid]
+        prestate.iloc[targets,prestate.columns.get_loc('visible_display_'+name)] = prestate[name].to_numpy()[positions[valid]]
+    prestate['ord_type'] = 'L'
+    for name in ('price_tick','effective_price_tick_pre','amount_reference_price_tick_pre'):
+        if name in prestate:
+            prestate[name] = prestate[name].astype(float)
+            selected = known & (~prestate.event_leg.astype(str).str.startswith('trade') if name == 'price_tick' else True)
+            prestate.loc[selected,name] = prestate.loc[selected,'action_order_id'].map(prices).to_numpy(float)
+    prestate.loc[known & order,'qty'] = prestate.loc[known & order,'action_order_id'].map(facts.quantity).to_numpy()
+    prestate.loc[known & order,'ts'] = pd.to_datetime(prestate.loc[known & order,'action_order_id'].map(facts.first_time)).to_numpy()
+    prestate.loc[known & order & prestate.visible_initial_quantity.gt(0),'qty_ahead_pre'] = 0.
+    trade = prestate.event_leg.astype(str).str.startswith('trade')
+    if 'trade_price_tick' in prestate:
+        prestate.loc[trade,'price_tick'] = prestate.loc[trade,'trade_price_tick']
+
+    canonical = events.copy()
+    selected = canonical.etype.eq('order') & canonical.order_id.isin(ids)
+    canonical['ord_type'] = 'L'
+    canonical['price_tick'] = canonical.price_tick.astype(float)
+    canonical.loc[selected,'price_tick'] = canonical.loc[selected,'order_id'].map(prices).to_numpy(float)
+    canonical.loc[selected,'qty'] = canonical.loc[selected,'order_id'].map(facts.quantity).to_numpy()
+    canonical.loc[selected,'ts'] = pd.to_datetime(canonical.loc[selected,'order_id'].map(facts.first_time)).to_numpy()
+    removed = set(facts.removed_cancel_seq.dropna().astype(int))
+    canonical = canonical.loc[(~canonical.etype.eq('order') | canonical.order_id.isin(ids))
+        & ~(canonical.etype.eq('cancel') & canonical.seq.isin(removed))].copy()
+    prestate = prestate.loc[(~order | known)
+        & ~(prestate.event_leg.eq('cancel') & prestate.seq.isin(removed))].copy()
+    for frame in (canonical, lifecycle, prestate):
+        for name in tuple(frame.columns):
+            if name.startswith(('original_','raw_','native_','source_ord_type','source_price')):
+                frame.drop(columns=name, inplace=True)
+    canonical.attrs = {}
+    lifecycle.attrs = {}
+    holder = prestate.attrs.get('szse_post_state_frame')
+    if holder is not None:
+        post = holder.frame.copy()
+        post.attrs = {}
+        known_post = post.action_order_id.isin(ids)
+        post['ord_type'] = 'L'
+        for name in ('price_tick','effective_price_tick_pre','amount_reference_price_tick_pre'):
+            if name in post:
+                post[name] = post[name].astype(float)
+                selected = known_post
+                if name == 'price_tick':
+                    selected &= ~post.event_leg.astype(str).str.startswith('trade')
+                post.loc[selected,name] = post.loc[selected,'action_order_id'].map(prices).to_numpy(float)
+        order_post = post.event_leg.eq('order')
+        post.loc[known_post & order_post,'qty'] = post.loc[known_post & order_post,'action_order_id'].map(facts.quantity).to_numpy()
+        post.loc[known_post & order_post,'ts'] = pd.to_datetime(post.loc[known_post & order_post,'action_order_id'].map(facts.first_time)).to_numpy()
+        post = post.loc[(~order_post | known_post)
+            & ~(post.event_leg.eq('cancel') & post.seq.isin(removed))].copy()
+        prestate.attrs['szse_post_state_frame'] = type(holder)(post)
+    prestate.attrs = {k:v for k,v in prestate.attrs.items()
+        if k in ('szse_post_event_hold','szse_post_state_frame','replay_options','trade_price_source',
+                 'szse_replay_version','szse_replay_fix_a','szse_replay_fix_c')}
+    result = FactorInput(canonical, lifecycle, prestate, options)
+    assert_public_input(result, facts)
+    return result
+
+
+def assert_public_input(value, facts):
+    prices = pd.Series(np.where(facts.has_add,facts.display_price,facts.execution_price),index=facts.index)
+    for frame, identity, mask, price_columns in (
+        (value.lifecycle,'order_id',np.ones(len(value.lifecycle),bool),('submit_price_tick','effective_price_tick_pre','amount_reference_price_tick_pre')),
+        (value.event_prestate,'action_order_id',value.event_prestate.event_leg.eq('order'),('price_tick','effective_price_tick_pre','amount_reference_price_tick_pre')),
+        (value.events,'order_id',value.events.etype.eq('order'),('price_tick',))):
+        known = frame[identity].isin(facts.index)
+        if 'ord_type' in frame and not frame.loc[known,'ord_type'].eq('L').all():
+            raise ValueError('factor input contains a nonpublic order type')
+        for name in price_columns:
+            if name in frame:
+                selected = known & mask
+                if not np.array_equal(frame.loc[selected,name].to_numpy(float),
+                        frame.loc[selected,identity].map(prices).to_numpy(float),equal_nan=True):
+                    raise ValueError('factor input contains a nonpublic order price: '+name)
+        if any(c.startswith(('original_','raw_','native_')) for c in frame):
+            raise ValueError('factor input retains a hidden-field alias')

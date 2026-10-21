@@ -503,6 +503,7 @@ class ResponseActionProfileSignature:
     c_quantity_reduction: float = 0.0
     c_queue_improvement: float = 0.0
     calibration: str = ""
+    theta_marketability_ticks: float = 1.0
 
 
 @dataclass(frozen=True, order=True)
@@ -1716,6 +1717,7 @@ def response_reduction_semantics(
             c_queue_improvement=float(
                 getattr(params, "c_queue_improvement")
             ),
+            theta_marketability_ticks=float(getattr(params, "theta_marketability_ticks", 1.0)),
             calibration=(
                 str(getattr(params, "calibration"))
                 if evaluator == RESPONSE_EVALUATOR_UNEXPECTED
@@ -1773,6 +1775,7 @@ def response_query_cache_key(
             c_queue_improvement=float(
                 getattr(params, "c_queue_improvement")
             ),
+            theta_marketability_ticks=float(getattr(params, "theta_marketability_ticks", 1.0)),
         ),
         rule_specs=tuple(ResponseRuleSpec(*rule) for rule in rules),
     )
@@ -2810,6 +2813,7 @@ class PairStockContext:
     order_prestate: IntColumnarLookup
     cancel_prestate: CancelColumnarLookup
     response: ResponseStockContext
+    input_options: object = None
 
     def retained_bytes(self) -> int:
         return int(
@@ -2884,6 +2888,7 @@ def build_pair_stock_context(
         order_prestate=order_prestate,
         cancel_prestate=cancel_prestate,
         response=response,
+        input_options=getattr(artifacts, 'input_options', None),
     )
 
 
@@ -4642,6 +4647,11 @@ class ResponseBatchEvaluator:
                 )
                 cached = (aggressive, retreat, queue)
                 parameter_cache[parameter_key] = cached
+            if self.context.input_options is not None and self.context.input_options.public_order_behavior:
+                from .formal_factor_input import public_response_profiles
+                cached = public_response_profiles(self.context, signature,
+                    cancel_ids=cancel_ids, cancel_sequences=cancel_sequences,
+                    replacement_ids=replacement_ids, cancel_remaining=cancel_remaining, profiles=cached)
             result[signature] = cached
         return result
 
@@ -7159,7 +7169,7 @@ def _response_action_profile_values(
     new_ahead = _finite_non_negative(
         None if replacement is None else replacement.get("qty_ahead_pre")
     )
-    return response_action_profile_values(
+    profiles = response_action_profile_values(
         directed_price_change=directed_price_change,
         cancel_remaining_before=cancel_remaining_before,
         replacement_submit_qty=replacement_submit_qty,
@@ -7169,6 +7179,14 @@ def _response_action_profile_values(
         c_quantity_reduction=signature.c_quantity_reduction,
         c_queue_improvement=signature.c_queue_improvement,
     )
+    if context.input_options is None or not context.input_options.public_order_behavior:
+        return profiles
+    from .formal_factor_input import public_response_profiles
+    values = public_response_profiles(context, signature,
+        cancel_ids=np.asarray([cancel_id]), cancel_sequences=np.asarray([cancel_seq]),
+        replacement_ids=np.asarray([replacement_id]), cancel_remaining=np.asarray([cancel_remaining_before]),
+        profiles=tuple(np.asarray([value]) for value in profiles))
+    return tuple(float(value[0]) for value in values)
 
 
 def response_action_profile_values(

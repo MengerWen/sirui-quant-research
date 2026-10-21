@@ -112,7 +112,7 @@ def depth_projection(events, facts, plan):
     return native, public, dict(native=native_diag, visible=public_diag)
 
 
-def evaluate(events, baselines, plan, *, policy=None):
+def evaluate(events, baselines, plan, *, policy=None, factor_input=None):
     import algobench.formal_engine as module
     import algobench.formal_scorers as scorers
     capture = {'branch_rows': []}
@@ -128,7 +128,10 @@ def evaluate(events, baselines, plan, *, policy=None):
                 sink(fragment)
             table = fragment.table if hasattr(fragment, 'table') else fragment
             frame = table.select(['factor_id','response_order_id','event_branch','action_profile','side_code','score']).to_pandas()
-            frame['pure'] = frame.response_order_id.isin(policy.pure_ids) if policy is not None else False
+            pure_ids = (policy.pure_ids if policy is not None else
+                factor_input.lifecycle.loc[~factor_input.lifecycle.visible_has_add,'order_id']
+                if factor_input is not None and factor_input.options.public_order_behavior else ())
+            frame['pure'] = frame.response_order_id.isin(pure_ids)
             for keys, group in frame.groupby(['factor_id','event_branch','action_profile','side_code'],sort=False):
                 capture['branch_rows'].append(dict(member=keys[0],branch=keys[1],profile=keys[2],side=int(keys[3]),
                     total_score=float(group.score.sum()),pure_score=float(group.loc[group.pure,'score'].sum()),
@@ -158,10 +161,12 @@ def evaluate(events, baselines, plan, *, policy=None):
         if policy is not None:
             stack.enter_context(policy.activate())
         result = ENGINE.run_stock_day(events, date=DAY, code=str(events.code.iloc[0]),
-                                      historical_baselines=baselines, replay_plan=plan)
+                                      historical_baselines=baselines, replay_plan=plan,
+                                      **(dict(factor_input=factor_input) if factor_input is not None else {}))
     values = result.row.iloc[0].to_dict()
     from algobench.cancel_phase_panel import compute_phase_from_lifecycle
-    canonical = policy.canonical(events) if policy is not None else events
+    canonical = (factor_input.events if factor_input is not None else
+                 policy.canonical(events) if policy is not None else events)
     for side in ('buy','sell'):
         phase_values, _, _ = compute_phase_from_lifecycle(capture['lifecycle'],canonical,direction=side)
         values.update({name+'__side_'+side:value for name,value in phase_values.items()})

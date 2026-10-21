@@ -228,6 +228,7 @@ def build_algorithm_purpose_factors(
     theta_p03: float | None = None,
     scorer_observable: Mapping[str, object] | None = None,
     compute_illiquidity: bool = True,
+    input_options=None,
 ) -> PurposeFactorResult:
     """Evaluate the frozen p01-p36 definitions on one shared stock-day."""
 
@@ -280,10 +281,8 @@ def build_algorithm_purpose_factors(
         )]
     )
     refresh = np.maximum(score("f13_refresh_c"), score("f40_iceberg_c"))
-    from .visible_candidate_policy import active_policy
-    visibility = active_policy()
     child_members = ("f27_childseq_c", "f36_escalate_c") if (
-        visibility is not None and getattr(visibility,'version',2)==3
+        input_options is not None and input_options.union_a
     ) else ("f27_childseq_c", "f32_reprice_c", "f36_escalate_c")
     child = np.maximum.reduce([score(name) for name in child_members])
     if retreat_scores is None:

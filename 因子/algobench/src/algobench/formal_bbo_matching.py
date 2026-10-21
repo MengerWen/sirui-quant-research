@@ -728,6 +728,9 @@ class BboResponseInputs:
     """Common event axis and per-batch order projections for own/opp responses."""
 
     def __init__(self, artifacts):
+        from .formal_factor_input import DEFAULT_FACTOR_INPUT_OPTIONS
+        self.input_options = getattr(artifacts, 'input_options', DEFAULT_FACTOR_INPUT_OPTIONS)
+        self.pair_context = getattr(artifacts, 'pair_stock_context', None)
         self.orders = artifacts.lifecycle.set_index("order_id", drop=False)
         self.order_projection = {
             "submit_seq": _number(self.orders, "submit_seq"),
@@ -916,10 +919,17 @@ class BboResponseInputs:
             cancel_remaining_before=np.asarray(a("cancel_remaining_before"))[positions],
             replacement_submit_qty=np.asarray(a("replacement_submit_qty"))[positions],
             c_price=params.c_price, c_quantity_reduction=params.c_quantity_reduction)
-        from .visible_candidate_policy import active_policy
-        visibility = active_policy()
-        if visibility is not None and hasattr(visibility, 'bbo_profiles'):
-            aggressive, retreat = visibility.bbo_profiles(arrays, positions, params, aggressive, retreat, self._action_prestate)
+        if self.input_options.public_order_behavior:
+            from .formal_factor_input import public_response_profiles
+            from .formal_response_engine import ResponseActionProfileSignature
+            signature = ResponseActionProfileSignature('replacement_action_profile_v1',
+                params.c_price, params.c_quantity_reduction, params.c_queue_improvement,
+                theta_marketability_ticks=params.theta_marketability_ticks)
+            aggressive, retreat, _ = public_response_profiles(self.pair_context,signature,
+                cancel_ids=old_id[positions],cancel_sequences=cancel_seq,
+                replacement_ids=new_id[positions],
+                cancel_remaining=np.asarray(a('cancel_remaining_before'),float)[positions],
+                profiles=(aggressive,retreat,np.zeros(len(positions))))
         starts = np.searchsorted(self.ts, action_ts - 3_110_000_000, side="left")
         stops = np.searchsorted(self.ts, action_ts, side="right")
         # A response can only explain an event during the old order's lifetime.

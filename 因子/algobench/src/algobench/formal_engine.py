@@ -32,6 +32,8 @@ from .cancel_phase_factors import (
 from .cancel_phase_registry import render_cancel_phase_column
 from .event_prestate import build_event_prestate
 from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions
+from .formal_factor_input import (FactorInput, FactorInputOptions,
+    DEFAULT_FACTOR_INPUT_OPTIONS, parameters_for_input)
 from .event_windows import (
     CanonicalEventBlock,
     EventWindows,
@@ -249,6 +251,7 @@ class ScoreParameters:
     theta_bbo_ticks: float = 1.0
     theta_marketability_ticks: float = 1.0
     c_price: float = 1.0
+    display_only: bool = False
     c_depth_consumption: float = 1.0
     c_quantity_reduction: float = 1.0
     c_queue_improvement: float = 1.0
@@ -487,6 +490,7 @@ class SharedArtifacts:
     )
     canonical_events: pd.DataFrame = field(default_factory=pd.DataFrame)
     structural_parameters: Mapping[str, object] | None = None
+    input_options: FactorInputOptions = DEFAULT_FACTOR_INPUT_OPTIONS
 
 
 @dataclass(frozen=True)
@@ -1769,6 +1773,7 @@ def build_shared_artifacts(
     event_replay_mode: str = "legacy",
     replay_options: ReplayOptions = DEFAULT_REPLAY_OPTIONS,
     replay_plan: object | None = None,
+    factor_input: FactorInput | None = None,
     event_prestate_observer: Callable | None = None,
     pair_candidate_window_seconds: float = 3.0,
     pair_candidate_window_events: int | None = None,
@@ -1813,6 +1818,7 @@ def build_shared_artifacts(
         event_replay_mode=event_replay_mode,
         replay_options=replay_options,
         replay_plan=replay_plan,
+        factor_input=factor_input,
         event_prestate_observer=event_prestate_observer,
         pair_candidate_window_seconds=pair_candidate_window_seconds,
         pair_candidate_window_events=pair_candidate_window_events,
@@ -2040,6 +2046,7 @@ class FormalFactorEngine:
         pair_candidate_sinks: Sequence[object] = (),
         source_projections_only: bool = False,
         replay_plan: object | None = None,
+        factor_input: FactorInput | None = None,
         event_prestate_observer: Callable | None = None,
     ) -> FormalStockDayResult:
         if self._kernel_table is not None:
@@ -2048,7 +2055,7 @@ class FormalFactorEngine:
                 return self.bind_stock_day_kernels(resolved_date, resolved_code).run_stock_day(
                     events, code=code, date=date, historical_baselines=historical_baselines,
                     pair_candidate_staging_path=pair_candidate_staging_path, pair_candidate_sinks=pair_candidate_sinks,
-                    source_projections_only=source_projections_only, replay_plan=replay_plan,
+                    source_projections_only=source_projections_only, replay_plan=replay_plan, factor_input=factor_input,
                     event_prestate_observer=event_prestate_observer)
             if self._bound_stock_day != (str(resolved_date)[:10], str(resolved_code).zfill(6)):
                 raise ValueError("bound kernel identity differs from replay stock-day")
@@ -2062,6 +2069,7 @@ class FormalFactorEngine:
             pair_candidate_sinks=pair_candidate_sinks,
             source_projections_only=source_projections_only,
             replay_plan=replay_plan,
+            factor_input=factor_input,
             event_prestate_observer=event_prestate_observer,
         ).run()
 
@@ -3093,6 +3101,7 @@ class _SharedArtifactBuild:
     event_replay_mode: str
     replay_options: ReplayOptions
     replay_plan: object | None
+    factor_input: FactorInput | None
     event_prestate_observer: Callable | None
     pair_candidate_window_seconds: float
     pair_candidate_window_events: int | None
@@ -3146,6 +3155,8 @@ class _SharedArtifactBuild:
             self.__dict__.clear()
 
     def _prepare_events(self):
+        if self.factor_input is not None:
+            self.events = self.factor_input.events
         self.window = self.window_spec or default_factor_window_spec()
         if not isinstance(self.window, FactorWindowSpec):
             raise TypeError("window_spec must be a FactorWindowSpec")
@@ -3254,16 +3265,14 @@ class _SharedArtifactBuild:
         self.shared_replay = shared_replay
 
         def build_prestate(_: ArtifactGraph) -> pd.DataFrame:
+            if self.factor_input is not None:
+                return self.factor_input.event_prestate
             if self.prepared_event_prestate is not None:
                 return adopt_observable_windows(self.prepared_event_prestate)
             if self.event_replay_mode != "legacy":
                 value = adopt_observable_windows(self.shared_replay().event_prestate)
                 if self.event_prestate_observer is not None:
                     self.event_prestate_observer(self.windows, value)
-                from .visible_candidate_policy import active_policy
-                visibility = active_policy()
-                if visibility is not None and hasattr(visibility, 'prestate'):
-                    value = visibility.prestate(value)
                 return value
             started = time.perf_counter()
             value = build_event_prestate(
@@ -3284,7 +3293,10 @@ class _SharedArtifactBuild:
 
         def build_lifecycle(graph: ArtifactGraph) -> pd.DataFrame:
 
-            if self.prepared_pair_lifecycle is not None:
+            if self.factor_input is not None:
+                graph.get(Artifact.PRESTATE)
+                value = self.factor_input.lifecycle
+            elif self.prepared_pair_lifecycle is not None:
                 graph.get(Artifact.PRESTATE)
                 value = self.prepared_pair_lifecycle
                 if self.pair_direct_preparation:
@@ -3391,6 +3403,7 @@ class _SharedArtifactBuild:
                 transform_context = SharedArtifacts(
                     code=self.identity["code"],
                     date=self.identity["date"],
+                    input_options=(self.factor_input.options if self.factor_input is not None else DEFAULT_FACTOR_INPUT_OPTIONS),
                     lifecycle=lifecycle,
                     event_prestate=event_prestate,
                     order_prestate=graph.get(Artifact.ORDER_PRESTATE),
@@ -3580,11 +3593,11 @@ class _SharedArtifactBuild:
         from .formal_response_engine import build_pair_stock_context
         from .visible_candidate_policy import active_policy
         self.build_pair_stock_context = build_pair_stock_context
-        visibility = active_policy()
 
         self.artifacts = SharedArtifacts(
             code=self.identity["code"],
             date=self.identity["date"],
+            input_options=(self.factor_input.options if self.factor_input is not None else DEFAULT_FACTOR_INPUT_OPTIONS),
             lifecycle=self.lifecycle,
             event_prestate=self.event_prestate,
             order_prestate=self.graph.peek(Artifact.ORDER_PRESTATE, pd.DataFrame()),
@@ -3606,8 +3619,7 @@ class _SharedArtifactBuild:
                 self.candidate_gate_config.response_lookback_seconds
             ),
             exactness_evidence=MappingProxyType(self.exactness_evidence),
-            canonical_events=(visibility.canonical(self.canonical_events.frame)
-                if visibility is not None and hasattr(visibility, 'canonical') else self.canonical_events.frame),
+            canonical_events=self.canonical_events.frame,
         )
         if self.pair_stock_context is None and self.build_pair_stock_context_on_return:
             self.pair_stock_context = self.build_pair_stock_context(self.artifacts)
@@ -3634,6 +3646,7 @@ class _StockDayExecution:
     pair_candidate_sinks: Sequence[object]
     source_projections_only: bool
     replay_plan: object | None
+    factor_input: FactorInput | None
     event_prestate_observer: Callable | None
 
     def run(self):
@@ -3659,6 +3672,11 @@ class _StockDayExecution:
             self.__dict__.clear()
 
     def _prepare_execution(self):
+        self.input_options = (self.factor_input.options if self.factor_input is not None else DEFAULT_FACTOR_INPUT_OPTIONS)
+        if self.factor_input is not None:
+            if self.replay_plan is not None:
+                raise ValueError("prepared factor input cannot carry a raw replay plan")
+            self.events = self.factor_input.events
         if self.source_projections_only and (self.engine.count_proxy_registry is None or self.engine.config.capture_order_scores
                                         or self.engine.config.phase != 'score'):
             raise ValueError('source projections require a score-phase count-proxy engine')
@@ -3744,14 +3762,14 @@ class _StockDayExecution:
                 self.reduction_parameters.append(
                     (
                         self.specification.base_logic,
-                        ScoreParameters.from_mapping(
+                        parameters_for_input(ScoreParameters.from_mapping(
                             self.specification.parameters,
                             registered_scale=self.specification.scale,
                             registered_sequence=self.specification.sequence,
                             registered_matching=self.specification.matching,
                             registered_calibration=self.specification.calibration,
                             registered_logic=self.specification.logic,
-                        ),
+                        ), self.specification.base_logic, self.input_options),
                     )
                 )
             self.reduction_plan = self.PairReductionPlan.from_parameter_specs(
@@ -3820,7 +3838,7 @@ class _StockDayExecution:
                 event_replay_mode=self.engine.config.event_replay_mode,
                 **(dict(event_prestate_observer=self.event_prestate_observer)
                    if self.event_prestate_observer is not None else {}),
-                replay_options=self.engine.config.replay_options, replay_plan=self.replay_plan,
+                replay_options=self.engine.config.replay_options, replay_plan=self.replay_plan, factor_input=self.factor_input,
                 pair_candidate_window_seconds=self.engine.config.pair_candidate_window_seconds,
                 pair_candidate_window_events=self.engine.config.pair_candidate_window_events,
                 quantity_gate_fraction=self.engine.config.quantity_gate_fraction,
@@ -3986,6 +4004,7 @@ class _StockDayExecution:
                 registered_calibration=self.specification.calibration,
                 registered_logic=self.specification.logic,
             )
+            self.params = parameters_for_input(self.params, self.specification.base_logic, self.input_options)
             self.horizon = HorizonSpec(
                 logic=self.specification.specification_id,
                 anchor_column=self.registration.horizon_anchor_column,
@@ -4118,9 +4137,6 @@ class _StockDayExecution:
                             member = self.engine._count_proxy_alias_by_specification.get(
                                 self.specification.specification_id, self.specification.specification_id)
                             with self.visibility.scorer(member, self.specification.base_logic):
-                                if hasattr(self.visibility, 'score'):
-                                    return self.visibility.score(member, self.params,
-                                        lambda: self.registration.scorer(self.artifacts, self.params))
                                 return self.registration.scorer(self.artifacts, self.params)
                         return self.registration.scorer(self.artifacts, self.params)
                 self.compute_scorer_output = compute_scorer_output
@@ -4261,6 +4277,7 @@ class _StockDayExecution:
                     market_impacts=self.artifacts.market_impacts,
                     diagnostic_scores=self.proxy_scores,
                     tick_size=self.tick_size,
+                    input_options=self.input_options,
                     **self.context_options,
                 ),
                 phase="proxy_context",
@@ -4278,7 +4295,7 @@ class _StockDayExecution:
                 lambda: self.build_window_states_v2(self.artifacts.event_prestate, lambda_rv=self.scales["lambda_rv"],
                     state_ids=self.engine.count_proxy_registry.window_states,
                     trade_price_concentration=(not _adapted_sse_events(self.artifacts.canonical_events)
-                        or bool(getattr(self.visibility, 'enable_trade_price_concentration', False))),
+                        or self.input_options.trade_price_concentration),
                     bid_depth_scale=self.scales["bid_depth_scale"], ask_depth_scale=self.scales["ask_depth_scale"], raw_units_per_tick=self.tick_size) if self.engine.raw_bank else build_window_state_vector(
                     self.artifacts.lifecycle,
                     self.artifacts.event_prestate,
@@ -4345,10 +4362,8 @@ class _StockDayExecution:
                 scorer_observable=self.proxy_observable,
                 calibration=self.engine.count_proxy_registry.consensus_calibration,
                 raw_member_contract=self.engine.raw_bank,
+                union_a=self.input_options.union_a,
             )
-            if self.visibility is not None and hasattr(self.visibility, 'mechanisms'):
-                self.mechanisms = self.visibility.mechanisms(self.aggregation_context.order_id,
-                    self.proxy_scores, self.proxy_observable)
             self.retreat_profile = self.engine._count_proxy_retreat_profile(self.artifacts)
             self.purpose_result = self.workspace.get_or_compute(
                 "purpose_factor_bank",
@@ -4374,6 +4389,7 @@ class _StockDayExecution:
                     retreat_matched_edge_count=self.retreat_profile.matched_edge_count,
                     tick_size=self.tick_size,
                     raw_bank=self.engine.raw_bank,
+                    input_options=self.input_options,
                     compute_illiquidity=any(name.startswith(("p32_", "p33_")) for name in self.engine.count_proxy_registry.purposes),
                     recovery=self.recovery,
                     theta_p03=self.scales.get("theta_p03"),

@@ -187,6 +187,7 @@ def build_order_context_matrix(
     depth_scale: float | None = None,
     marketability_scale_ticks: float = 1.0,
     book_decay_ticks: float | None = None,
+    input_options=None,
 ) -> ContextMatrixResult:
     """Build all 28 order contexts with one shared event-history scan."""
 
@@ -514,8 +515,21 @@ def build_order_context_matrix(
             for version in ('old','new'):
                 scale_comparison[version+'_context'][pure] = 0.0
                 scale_comparison[version+'_coverage'][pure] = True
-        if hasattr(visibility, 'order_contexts'):
-            visibility.order_contexts(order_ids, prestates, values, coverage, column, tick, marketability_scale)
+    if input_options is not None and input_options.public_order_behavior:
+        initial = lifecycle.visible_initial_quantity.to_numpy(np.int64) > 0
+        pure = ~lifecycle.visible_has_add.to_numpy(bool)
+        values[initial,column['x15_aggressive']] = 1.
+        coverage[initial,column['x15_aggressive']] = True
+        values[pure,column['x02_queue_crowded']] = 0.
+        coverage[pure,column['x02_queue_crowded']] = True
+        from .formal_factor_input import display_marketability
+        displayed_m = display_marketability(lifecycle, prestates, marketability_scale, tick)
+        displayed = lifecycle.visible_has_add.to_numpy(bool)
+        prices = lifecycle.submit_price_tick.to_numpy(float)
+        same = np.where(side > 0,best_bid,best_ask)
+        valid = displayed & np.isfinite(prices) & np.isfinite(same) & np.isfinite(displayed_m)
+        values[:,column['x06_passive_neartouch']] = np.where(valid & (np.abs(prices-same)<=tick+EPSILON),1.-displayed_m,0.)
+        coverage[:,column['x06_passive_neartouch']] = valid | ~displayed
     np.clip(values, lower, 1.0, out=values)
     coverage_counts = coverage.sum(axis=0, dtype=np.int64)
     denominator = max(count, 1)

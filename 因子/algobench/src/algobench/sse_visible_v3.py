@@ -48,7 +48,10 @@ def registration_rows(columns):
                 construction=source['single_value_construction'],
                 response='pure: K(side*(pX-p_old)) / clip(1-M_old,0,1); active_priority px=max(price,active), act=active',
                 common='Qv; first public message t0; actual A display; immediate ahead=0; public trade prices',
-                replay='native-corrected-v1', parameter_contract='current frozen bundle; no refitting')
+                replay='szse-matching-episodes-v6',
+                cancel_classification='szse-observable-immediate-residual-v1',
+                engine_input='public-input-substitution-v1',
+                parameter_contract='current frozen bundle; no refitting')
             definition = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
             digest = hashlib.sha256(definition.encode()).hexdigest()
             suffix = '' if version == 'shared' else '_'+version
@@ -87,7 +90,9 @@ def public_order_facts(plan, trade):
             last_initial_time=pd.Timestamp(fills.data_time.iloc[-1]) if fills is not None else first,
             removed_cancel_seq=item.removed_cancel_seq,
             complete=not bool(item.terminal_incomplete)))
-    return pd.DataFrame(rows).set_index('order_id', drop=False)
+    columns = ('order_id','side','quantity','has_add','initial_quantity','display_price',
+        'execution_price','first_time','initial_end_seq','last_initial_time','removed_cancel_seq','complete')
+    return pd.DataFrame(rows, columns=columns).set_index('order_id', drop=False)
 
 
 class VisibleV3Policy:

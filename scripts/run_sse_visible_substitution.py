@@ -10,6 +10,10 @@ import os
 from pathlib import Path
 import time
 import traceback
+from collections import Counter
+import signal
+import sys
+import threading
 from unittest.mock import patch
 
 import numpy as np
@@ -24,6 +28,75 @@ from algobench.audits.visible_factors import save_receipt, read_receipt
 REPLAY = ReplayOptions(OBSERVABLE_REPLAY, True)
 MODE = 'reference'
 NATIVE_CODES = ('000725', '300750', '000001', '000333', '300577')
+
+
+class SingleConstructionBudgetExceeded(RuntimeError):
+    pass
+
+
+def probe_worker(code):
+    from algobench.event_windows import canonicalize_event_block, split_event_windows
+    from algobench.formal_event_replay import build_formal_event_replay
+    from algobench.sse_visible_input import substitute_public_input
+    started, cpu = time.perf_counter(), time.process_time()
+    samples = Counter()
+    result = dict(code=code, status='needs_repair', variants={})
+    try:
+        raw, events, plan, facts, baselines = stock_inputs(code)
+        if facts.empty:
+            return dict(code=code,status='no_public_orders',variants={})
+        window = split_event_windows(canonicalize_event_block(events,window_spec=common.WINDOW))
+        replay = build_formal_event_replay(window,mode='fused',replay_options=REPLAY,replay_plan=plan)
+        result['replay_seconds'] = time.perf_counter()-started
+        for variant in ('px','act'):
+            adapt_start = time.process_time()
+            public = substitute_public_input(events,replay,facts,variant=variant)
+            adapter_cpu = time.process_time()-adapt_start
+            stopped = threading.Event()
+            main_thread = threading.get_ident()
+            def sample():
+                while not stopped.wait(.05):
+                    frame = sys._current_frames().get(main_thread)
+                    while frame is not None:
+                        filename = frame.f_code.co_filename
+                        if 'algobench' in filename or 'snapshot' in filename:
+                            samples[(filename,frame.f_code.co_name,frame.f_lineno)] += 1
+                        frame = frame.f_back
+            sampler = threading.Thread(target=sample,daemon=True)
+            thread_cpu = time.thread_time()
+            def budget(signum, frame):
+                elapsed = time.thread_time()-thread_cpu
+                if elapsed > 60.:
+                    raise SingleConstructionBudgetExceeded(f'{code}/{variant}: {elapsed:.6f} CPU seconds')
+                signal.setitimer(signal.ITIMER_PROF,60.01-elapsed)
+            previous = signal.signal(signal.SIGPROF,budget)
+            sampler.start()
+            signal.setitimer(signal.ITIMER_PROF,60.05)
+            begin = time.perf_counter()
+            try:
+                values, _, timing = common.evaluate(public.events,baselines,None,factor_input=public)
+                result['variants'][variant] = dict(values=common.aligned_values(
+                    {**values,**{c:np.nan for c in common.COLUMNS if c.startswith('dm')}}).tolist(),
+                    adapter_cpu_seconds=adapter_cpu,**timing)
+            except SingleConstructionBudgetExceeded as error:
+                result.update(status='stop_speed_gate',stop_reason=str(error))
+                result['variants'][variant] = dict(cpu_lower_bound=time.thread_time()-thread_cpu,
+                    wall_seconds=time.perf_counter()-begin,adapter_cpu_seconds=adapter_cpu,
+                    numerical_output_complete=False)
+                break
+            finally:
+                signal.setitimer(signal.ITIMER_PROF,0.)
+                signal.signal(signal.SIGPROF,previous)
+                stopped.set()
+                sampler.join(timeout=2.)
+        else:
+            result['status'] = 'probe_completed'
+    except Exception as error:
+        result.update(status='error',error=str(error),traceback=traceback.format_exc())
+    result.update(cpu_seconds=time.process_time()-cpu,wall_seconds=time.perf_counter()-started,
+        sampled_stacks=[dict(file=k[0],function=k[1],line=k[2],samples=v)
+            for k,v in samples.most_common(40)])
+    return result
 
 
 def stock_inputs(code):
@@ -87,7 +160,7 @@ def population(available):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mode', choices=('reference',), default='reference')
+    parser.add_argument('--mode', choices=('reference','probe'), default='reference')
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--workers', type=int, choices=(4, 8, 16), default=16)
     parser.add_argument('--codes', nargs='+')
@@ -98,6 +171,17 @@ def main():
     identity = common.prepare()
     common.ENGINE.config = replace(common.ENGINE.config, replay_options=REPLAY)
     identity['replay'] = REPLAY.metadata()
+    if args.mode == 'probe':
+        codes = args.codes or ['000725']
+        records = []
+        for code in codes:
+            record = probe_worker(code)
+            records.append(record)
+            save_receipt(args.output,dict(schema='sse-visible-substitution-probe-v1',identity=identity,records=records))
+            print(json.dumps({k:v for k,v in record.items() if k not in ('variants','sampled_stacks')},ensure_ascii=False),flush=True)
+            if record['status'] in ('stop_speed_gate','error'):
+                return 3 if record['status']=='stop_speed_gate' else 2
+        return 0
     available = sorted(c for c in common.INDICES['order'] if c.startswith(('00', '30')))
     ranked = population(set(available))
     representatives = common.sample_codes(set(available))

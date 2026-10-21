@@ -93,7 +93,7 @@ def _integer_values(frame, name):
     return pd.to_numeric(values, errors="raise").to_numpy(dtype=np.int64, na_value=-1)
 
 
-def encoded_response_actions(lifecycle, prestate, edges, *, theta_wall_seconds, theta_events, theta_qty):
+def encoded_response_actions(lifecycle, prestate, edges, *, theta_wall_seconds, theta_events, theta_qty, input_options=None):
     """Return owned arrays for numeric input, or defer unsupported schemas."""
     from .formal_response_templates import (
         _EncodedResponseActions, response_shrink_strength,
@@ -197,18 +197,21 @@ def encoded_response_actions(lifecycle, prestate, edges, *, theta_wall_seconds, 
     # the separately proved active branch intact.
     from .visible_candidate_policy import active_policy
     visibility = active_policy()
-    is_v3 = visibility is not None and getattr(visibility, 'version', 2) == 3
-    if not is_v3:
+    public = input_options is not None and input_options.public_order_behavior
+    if public:
+        visible_pure = ~lifecycle.visible_has_add.to_numpy(bool)[new_position]
+        market |= lifecycle.visible_initial_quantity.to_numpy(np.int64)[new_position] > 0
+    if not public:
         directed[visible_pure] = 0.0
-    ahead[visible_pure] = 0.0 if is_v3 else np.nan
+    ahead[visible_pure] = 0.0 if public else np.nan
     features, reason_codes = _replacement_features(wall, event_gap, quantity, remaining,
         directed, prices[old_position], prices[new_position],
         bbo, edge_side == "B", market, float(theta_wall_seconds), float(theta_events), float(theta_qty),
         THETA_PRICE_TICKS, THETA_MARKETABILITY_TICKS)
-    if is_v3:
-        features[1, visible_pure] = (features[2, visible_pure] if visibility.variant == 'act'
+    if public:
+        features[1, visible_pure] = (features[2, visible_pure] if input_options.response_variant == 'act'
                                     else features[1, visible_pure])
-        features[3, visible_pure] = (features[2, visible_pure] if visibility.variant == 'act'
+        features[3, visible_pure] = (features[2, visible_pure] if input_options.response_variant == 'act'
                                     else np.maximum(features[1, visible_pure], features[2, visible_pure]))
         features[4, visible_pure] = 0.0
     if visibility is not None and getattr(visibility, 'version', 2) == 1:

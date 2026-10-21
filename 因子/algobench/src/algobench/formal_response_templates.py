@@ -1066,22 +1066,23 @@ def build_response_action_table(
     theta_events: float,
     theta_qty: float,
     encoded_only: bool = False,
+    input_options=None,
 ) -> pd.DataFrame | _EncodedResponseActions:
     """Build the single-action stream used by all 21 declarative templates."""
 
     if encoded_only:
         from .formal_response_actions import encoded_response_actions
         encoded = encoded_response_actions(lifecycle, order_prestate, pair_edges,
-            theta_wall_seconds=theta_wall_seconds, theta_events=theta_events, theta_qty=theta_qty)
+            theta_wall_seconds=theta_wall_seconds, theta_events=theta_events, theta_qty=theta_qty, input_options=input_options)
         if encoded is not None:
             return encoded
     return _build_response_action_table_reference(lifecycle, order_prestate, pair_edges,
         theta_wall_seconds=theta_wall_seconds, theta_events=theta_events, theta_qty=theta_qty,
-        encoded_only=encoded_only)
+        encoded_only=encoded_only, input_options=input_options)
 
 
 def _build_response_action_table_reference(lifecycle, order_prestate, pair_edges, *,
-        theta_wall_seconds, theta_events, theta_qty, encoded_only=False):
+        theta_wall_seconds, theta_events, theta_qty, encoded_only=False, input_options=None):
 
     required_lifecycle = {
         "order_id", "submit_seq", "submit_ts", "side", "ord_type",
@@ -1090,6 +1091,8 @@ def _build_response_action_table_reference(lifecycle, order_prestate, pair_edges
     missing = sorted(required_lifecycle.difference(lifecycle.columns))
     if missing:
         raise KeyError(f"lifecycle missing response columns: {missing}")
+    if input_options is not None and input_options.public_order_behavior:
+        required_lifecycle.update(('visible_has_add','visible_initial_quantity'))
     lifecycle_rows = lifecycle.loc[:, [name for name in lifecycle.columns
         if name in required_lifecycle and name != "submit_ts"]]
     prestate_rows = order_prestate.loc[:, [name for name in order_prestate.columns
@@ -1160,8 +1163,10 @@ def _build_response_action_table_reference(lifecycle, order_prestate, pair_edges
         visible_pure = str(getattr(new, 'ord_type', '')).upper() == 'V'
         from .visible_candidate_policy import active_policy
         visibility = active_policy()
-        is_v3 = visibility is not None and getattr(visibility, 'version', 2) == 3
-        if visible_pure and not is_v3:
+        public = input_options is not None and input_options.public_order_behavior
+        if public:
+            visible_pure = not bool(new.visible_has_add)
+        if visible_pure and not public:
             chase = retreat = ResponseValue.observed_value(0.0)
         old_price = _finite_number(getattr(old, "effective_price_tick_pre", None))
         new_price = _finite_number(getattr(new, "effective_price_tick_pre", None))
@@ -1174,10 +1179,11 @@ def _build_response_action_table_reference(lifecycle, order_prestate, pair_edges
             new_price,
             opponent_bbo,
             side_sign=1 if side == "B" else -1,
-            new_is_market=str(getattr(new, "ord_type", "")).upper() in ("M", "V"),
+            new_is_market=(str(getattr(new, "ord_type", "")).upper() in ("M", "V")
+                or (public and new.visible_initial_quantity > 0)),
         )
-        if visible_pure and is_v3:
-            if visibility.variant == 'act':
+        if visible_pure and public:
+            if input_options.response_variant == 'act':
                 chase = ResponseValue.observed_value(float(np.clip(active.value, 0., 1.))) if active.observed else active
             retreat = ResponseValue.observed_value(0.0)
         if visibility is not None and getattr(visibility, 'version', 2) == 1:
@@ -1220,9 +1226,10 @@ def _build_response_action_table_reference(lifecycle, order_prestate, pair_edges
                 "old_terminal_seq": _optional_int(getattr(old, "terminal_seq", None)),
                 "old_effective_price": old_price,
                 "new_effective_price": new_price,
-                "new_qty_ahead": (0.0 if is_v3 else None) if visible_pure else (_finite_number(getattr(new_pre, "qty_ahead_pre", None)) if new_pre is not None else None),
+                "new_qty_ahead": (0.0 if public else None) if visible_pure else (_finite_number(getattr(new_pre, "qty_ahead_pre", None)) if new_pre is not None else None),
                 "opponent_bbo_action_pre": opponent_bbo,
-                "new_is_market": str(getattr(new, "ord_type", "")).upper() in ("M", "V"),
+                    "new_is_market": (str(getattr(new, "ord_type", "")).upper() in ("M", "V")
+                        or (public and new.visible_initial_quantity > 0)),
             }
         )
     if encoded_only:

@@ -210,6 +210,7 @@ def build_mechanism_evidence(
     scorer_observable: Mapping[str, object] | None = None,
     calibration: FrozenConsensusCalibration | None = None,
     raw_member_contract: bool = False,
+    union_a: bool = False,
 ) -> MechanismEvidence:
     """Build either the frozen legacy maximum or Scheme-B consensus evidence."""
 
@@ -217,7 +218,7 @@ def build_mechanism_evidence(
     if raw_member_contract:
         if calibration is not None:
             raise ValueError("raw member consensus does not accept a fitted calibration")
-        return _build_raw_member_evidence(ids, scorer_scores, scorer_observable)
+        return _build_raw_member_evidence(ids, scorer_scores, scorer_observable, union_a=union_a)
     if calibration is not None:
         return _build_calibrated_mechanism_evidence(
             ids,
@@ -246,7 +247,7 @@ def build_mechanism_evidence(
     )
 
 
-def _build_raw_member_evidence(ids, scorer_scores, scorer_observable):
+def _build_raw_member_evidence(ids, scorer_scores, scorer_observable, *, union_a=False):
     from .formal_consensus import FORMAL_FAMILY_GROUPS, FORMAL_SCORER_MEMBER_ORDER
     if len(FORMAL_SCORER_MEMBER_ORDER) != 63:
         raise ValueError("raw consensus requires the frozen 63 members")
@@ -256,6 +257,9 @@ def _build_raw_member_evidence(ids, scorer_scores, scorer_observable):
     winner_counts = {}
     for column, family in enumerate(family_ids):
         members = tuple(member for group in FORMAL_FAMILY_GROUPS[family] for member in group.members)
+        if union_a:
+            from .sse_visible_v3 import EXCLUDED_MEMBERS
+            members = tuple(name for name in members if name not in EXCLUDED_MEMBERS)
         matrix, mask = [], []
         for name in members:
             raw = scorer_scores[name]
@@ -276,8 +280,8 @@ def _build_raw_member_evidence(ids, scorer_scores, scorer_observable):
         winner_counts.update({name: int(np.count_nonzero(positive & (winners == j))) for j, name in enumerate(members)})
     return MechanismEvidence(order_ids=ids, family_ids=family_ids, family_values=values,
         union=values.max(axis=1), observable=observed.any(axis=1), family_observable=observed,
-        audit={"definition": "raw_observable_nested_max_63_v1", "winner_counts": winner_counts,
-               "member_count": 63, "coverage": float(np.mean(observed.any(axis=1))) if len(ids) else 0.})
+        audit={"definition": "sse-visible-v3" if union_a else "raw_observable_nested_max_63_v1", "winner_counts": winner_counts,
+               "member_count": 57 if union_a else 63, "coverage": float(np.mean(observed.any(axis=1))) if len(ids) else 0.})
 
 
 def _build_calibrated_mechanism_evidence(

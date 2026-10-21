@@ -71,6 +71,7 @@ def pair_score_key(
         str(quantity_component),
         bool(include_price),
         gate,
+        *(("display_only",) if getattr(params, 'display_only', False) else ()),
     )
 
 

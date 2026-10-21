@@ -349,10 +349,9 @@ def score_near_touch_fleeting(
     )
     fleeting = score_fleeting_unfilled(artifacts, params).to_numpy(dtype=float)
     marketable = _mapping_values_for_lifecycle(artifacts, _marketability_by_order(artifacts, params))
-    from .visible_candidate_policy import active_policy
-    visibility = active_policy()
-    if visibility is not None and hasattr(visibility, 'display_marketability'):
-        marketable = visibility.display_marketability(lifecycle, artifacts.order_prestate,
+    if artifacts.input_options.public_order_behavior:
+        from .formal_factor_input import display_marketability
+        marketable = display_marketability(lifecycle, artifacts.order_prestate,
             params.theta_marketability_ticks, _raw_units_per_tick(artifacts))
     joint = valid_distance & np.isfinite(fleeting) & np.isfinite(marketable)
     scores[joint] = fleeting[joint] * (1-marketable[joint]) * np.exp(-distances[joint]/params.theta_bbo_ticks)
@@ -648,10 +647,8 @@ def score_queue_priority_component(
         float(params.c_queue_improvement),
         float(params.c_price),
     )
-    from .visible_candidate_policy import active_policy
-    visibility = active_policy()
-    if visibility is not None and getattr(visibility, 'version', 2) == 3:
-        cache_key = (*cache_key, visibility.cache_group)
+    if params.display_only:
+        cache_key = (*cache_key, 'display_only')
 
     def build_priority_edges() -> pd.DataFrame:
         return _collect_local_best_pair_edges(
@@ -782,6 +779,7 @@ def score_response_template(
             theta_events=params.theta_events,
             theta_qty=params.theta_qty,
             encoded_only=RESPONSE_ACCELERATION_AVAILABLE,
+            input_options=artifacts.input_options,
         )
         if workspace is not None:
             workspace.add_phase(
@@ -1478,11 +1476,10 @@ def score_aggressive_escalation_run(
 
     chain_artifact = _chain_artifact(artifacts, params)
     marketability_by_order = _marketability_by_order(artifacts, params)
-    from .visible_candidate_policy import active_policy
-    visibility = active_policy()
-    if visibility is not None and hasattr(visibility, 'escalation_scores'):
+    if artifacts.input_options.public_order_behavior:
+        from .formal_factor_input import public_escalation_scores
         return _chain_output(artifacts,'aggressive_escalation_run',chain_artifact,
-            visibility.escalation_scores(chain_artifact,marketability_by_order,params))
+            public_escalation_scores(chain_artifact,artifacts.lifecycle,marketability_by_order,params))
     scores: dict[str, float] = {}
     for chain in chain_artifact.chains.itertuples(index=False):
         path = [
@@ -3282,8 +3279,8 @@ def _marketability_by_order(
             adverse_gap[soft_orders],
             theta=float(params.theta_marketability_ticks),
         )
-        if visibility is not None and getattr(visibility, 'version', 2) == 3:
-            initial = visibility.facts.reindex(order_ids).initial_quantity.fillna(0).to_numpy() > 0
+        if artifacts.input_options.public_order_behavior:
+            initial = lifecycle.visible_initial_quantity.to_numpy(np.int64) > 0
             result[initial] = 1.0
         return {
             int(order_id): float(value)
@@ -5945,14 +5942,14 @@ def _response_action_profile(
     from .visible_candidate_policy import active_policy
     visibility = active_policy()
     if visibility is not None and int(edge.replacement_order_id) in visibility.pure_ids:
-        new_ahead = 0.0 if getattr(visibility, 'version', 2) == 3 else None
+        new_ahead = None
     queue = _queue_improvement(old_ahead, new_ahead, params)
-    if visibility is not None and hasattr(visibility, 'classic_profiles'):
+    if artifacts.input_options.public_order_behavior:
         from .formal_response_engine import ResponseActionProfileSignature
+        from .formal_factor_input import public_response_profiles
         signature = ResponseActionProfileSignature('replacement_action_profile_v1',
-            params.c_price, params.c_quantity_reduction, params.c_queue_improvement)
-        visibility.classic_scales[(params.c_price, params.c_quantity_reduction,
-                                  params.c_queue_improvement)] = float(params.theta_marketability_ticks)
+            params.c_price, params.c_quantity_reduction, params.c_queue_improvement,
+            theta_marketability_ticks=params.theta_marketability_ticks)
         context = artifacts.pair_stock_context or build_pair_stock_context(artifacts)
         arguments = dict(cancel_ids=np.array([int(edge.cancel_order_id)]),
             cancel_sequences=np.array([int(edge.cancel_seq)]),
@@ -5960,7 +5957,7 @@ def _response_action_profile(
             cancel_remaining=np.array([float(edge.cancel_remaining_before)]))
         profiles = {signature: (np.array([aggressive]), np.array([retreat]),
                                np.array([0.0 if math.isnan(queue) else queue]))}
-        values = visibility.classic_profiles(profiles, context, arguments)[signature]
+        values = public_response_profiles(context, signature, **arguments, profiles=profiles[signature])
         return dict(zip(('aggressive','retreat','queue'), (float(value[0]) for value in values)))
     return {
         "aggressive": aggressive,
@@ -6382,6 +6379,7 @@ def _unified_response_scores_for_edges(
             c_price=float(params.c_price),
             c_quantity_reduction=float(params.c_quantity_reduction),
             c_queue_improvement=float(params.c_queue_improvement),
+            theta_marketability_ticks=float(params.theta_marketability_ticks),
         ),
         tuple(ResponseRuleSpec(*rule) for rule in _unified_response_rules()),
     )
@@ -6427,16 +6425,7 @@ def _unified_response_scores_for_edges(
                 ),
             ),
         )
-        from .visible_candidate_policy import active_policy
-        visibility = active_policy()
-        if visibility is not None and hasattr(visibility, 'classic_profiles'):
-            from .visible_response_execution import VisibleResponseBatchEvaluator
-            visibility.classic_scales[(params.c_price,params.c_quantity_reduction,
-                                      params.c_queue_improvement)] = float(params.theta_marketability_ticks)
-            evaluator = VisibleResponseBatchEvaluator(pure_ids=visibility.pure_ids,policy=visibility,
-                context=context,plan=plan,execution_mode='optimized',enable_edge_pruning=False)
-        else:
-            evaluator = ResponseBatchEvaluator(context=context,plan=plan,execution_mode='optimized')
+        evaluator = ResponseBatchEvaluator(context=context,plan=plan,execution_mode='optimized')
         batch = evaluator.evaluate(
             None,
             {pair_signature: edges},
@@ -7060,9 +7049,8 @@ def _marketability_for_order(
     visibility = active_policy()
     if visibility is not None and getattr(visibility, 'version', 2) == 1:
         return float(visibility.v1_marketability([int(row.order_id)])[0])
-    if visibility is not None and getattr(visibility, 'version', 2) == 3:
-        if visibility.facts.at[int(row.order_id), 'initial_quantity'] > 0:
-            return 1.0
+    if artifacts.input_options.public_order_behavior and row.visible_initial_quantity > 0:
+        return 1.0
     prestate = _prestate_for_order(artifacts, int(row.order_id))
     if prestate is None:
         return math.nan

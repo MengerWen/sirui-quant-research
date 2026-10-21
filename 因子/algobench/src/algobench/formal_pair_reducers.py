@@ -252,6 +252,7 @@ class PairScoreSignature:
     quantity_component: str = "best_of_cancelled_or_residual"
     include_price: bool = True
     quantity_gate_fraction: float = -1.0
+    display_only: bool = False
 
     @classmethod
     def from_parameters(
@@ -281,6 +282,7 @@ class PairScoreSignature:
             quantity_component=str(quantity_component),
             include_price=bool(include_price),
             quantity_gate_fraction=quantity_gate,
+            display_only=bool(getattr(params, 'display_only', False)),
         )
 
     @property
@@ -298,6 +300,7 @@ class PairScoreSignature:
             self.quantity_component,
             self.include_price,
             self.quantity_gate_fraction,
+            *(("display_only",) if self.display_only else ()),
         )
 
 
@@ -2191,6 +2194,15 @@ class PairReducerSink:
                     columns=arrays.columns,
                     cancel_anchor_position=cancel_anchor_positions,
                 )
+            if signature.display_only:
+                from .formal_factor_input import lookup_column
+                context = self._pair_stock_context
+                positions = context.order_prestate.positions(arrays.array('replacement_order_id'))
+                displayed = lookup_column(context.order_prestate, 'visible_has_add', positions, default=0.) > 0
+                score = np.asarray(arrays.array('edge_score'), dtype=float).copy()
+                score[~displayed] = np.nan
+                arrays = ScoredPairArrays(columns=_ScoredPairColumns(arrays.columns, {'edge_score':score}),
+                    cancel_anchor_position=arrays.cancel_anchor_position)
             scored_arrays_by_signature[signature] = arrays
             self._signature_metrics[signature]["derive_seconds"] += (
                 time.perf_counter() - started
