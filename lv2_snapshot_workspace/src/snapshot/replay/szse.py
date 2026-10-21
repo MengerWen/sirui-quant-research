@@ -151,6 +151,26 @@ class ReplayPlan:
         return result
 
 
+def _closure_time_bounds(frames, *, cutoff, start):
+    times = pd.concat([pd.to_datetime(frame.data_time) for frame in frames], ignore_index=True)
+    if times.isna().any() or len(times.dt.normalize().unique()) > 1:
+        raise ValueError('closure evidence requires one valid trading date')
+    day = times.iloc[0].normalize() if len(times) else None
+    boundary = (day + pd.Timedelta(hours=9,minutes=35)) if day is not None and cutoff is None else pd.Timestamp(cutoff) if cutoff is not None else None
+    if day is not None and not day < boundary <= day + pd.Timedelta(days=1):
+        raise ValueError('closure cutoff must lie within the source date')
+    if boundary is not None and times.ge(boundary).any():
+        raise ValueError('closure evidence reaches the exclusive cutoff')
+    lower = pd.Timestamp(start) if start is not None else None
+    if lower is not None and (day is None or not day <= lower < boundary):
+        raise ValueError('闭合证明起点必须位于源日期和排他截止之间')
+    diagnostics = dict(identical_duplicate_rows=0, source_day=day.date().isoformat() if day is not None else '',
+        cutoff_exclusive=boundary.isoformat() if boundary is not None else None)
+    if lower is not None:
+        diagnostics['evidence_start_inclusive'] = lower.isoformat()
+    return times, lower, diagnostics
+
+
 @dataclass(frozen=True)
 class ChannelClosureEvidence:
     channels: dict
@@ -159,18 +179,7 @@ class ChannelClosureEvidence:
     @classmethod
     def from_tables(cls, order, trade, cancel, *, cutoff=None, start=None):
         """保留频道原生身份；其他股票的消息同样能够提供闭合证明。"""
-        times = pd.concat([pd.to_datetime(frame.data_time) for frame in (order, trade, cancel)], ignore_index=True)
-        if times.isna().any() or len(times.dt.normalize().unique()) > 1:
-            raise ValueError('closure evidence requires one valid trading date')
-        day = times.iloc[0].normalize() if len(times) else None
-        boundary = (day + pd.Timedelta(hours=9,minutes=35)) if day is not None and cutoff is None else pd.Timestamp(cutoff) if cutoff is not None else None
-        if day is not None and not day < boundary <= day + pd.Timedelta(days=1):
-            raise ValueError('closure cutoff must lie within the source date')
-        if boundary is not None and times.ge(boundary).any():
-            raise ValueError('closure evidence reaches the exclusive cutoff')
-        lower = pd.Timestamp(start) if start is not None else None
-        if lower is not None and (day is None or not day <= lower < boundary):
-            raise ValueError('闭合证明起点必须位于源日期和排他截止之间')
+        times, lower, diagnostics = _closure_time_bounds((order, trade, cancel), cutoff=cutoff, start=start)
         channels = {}
         frames = []
         for frame, kind in ((order, 'order'), (trade, 'trade'), (cancel, 'cancel')):
@@ -182,10 +191,6 @@ class ChannelClosureEvidence:
                 ask=frame.ask_id.to_numpy(np.int64) if is_trade else np.zeros(len(frame), np.int64))))
         native = pd.concat(frames, ignore_index=True)
         duplicated = native.duplicated(["channel", "seq"], keep=False)
-        diagnostics = dict(identical_duplicate_rows=0, source_day=day.date().isoformat() if day is not None else '',
-            cutoff_exclusive=boundary.isoformat() if boundary is not None else None)
-        if lower is not None:
-            diagnostics['evidence_start_inclusive'] = lower.isoformat()
         if duplicated.any():
             conflicts = native.loc[duplicated].copy()
             identities, payloads = {}, {}
@@ -215,6 +220,49 @@ class ChannelClosureEvidence:
             values = frame.sort_values("seq", kind="stable")[["seq", "bid", "ask"]].to_numpy(np.int64)
             values.setflags(write=False)
             channels[int(channel)] = values
+        return cls(channels, diagnostics)
+
+    @classmethod
+    def from_frame_groups(cls, order, trade, cancel, *, cutoff=None, start=None):
+        """从逐股同构输入构造只读数值证据；重复身份交由完整表校验。"""
+        groups = tuple(tuple(group) for group in (order, trade, cancel))
+
+        def full_tables():
+            tables = []
+            for group in groups:
+                rows = [frame for frame in group if len(frame)]
+                tables.append(pd.concat(rows, ignore_index=True) if rows else group[0].iloc[:0])
+            return tables
+
+        for group in groups:
+            rows = [frame for frame in group if len(frame)]
+            if rows and any(not frame.columns.equals(rows[0].columns)
+                    or not frame.dtypes.equals(rows[0].dtypes) for frame in rows[1:]):
+                return cls.from_tables(*full_tables(), cutoff=cutoff, start=start)
+        sources = [(kind, frame) for kind, group in enumerate(groups) for frame in group if len(frame)]
+        if not sources:
+            return cls.from_tables(*full_tables(), cutoff=cutoff, start=start)
+        times, lower, diagnostics = _closure_time_bounds(
+            [frame for _, frame in sources], cutoff=cutoff, start=start)
+        channel = np.concatenate([frame.channel_no.to_numpy(np.int64) for _, frame in sources])
+        seq = np.concatenate([frame.seq.to_numpy(np.int64) for _, frame in sources])
+        order_index = np.lexsort((seq, channel))
+        sorted_channel, sorted_seq = channel[order_index], seq[order_index]
+        if np.any((sorted_channel[1:] == sorted_channel[:-1]) & (sorted_seq[1:] == sorted_seq[:-1])):
+            return cls.from_tables(*full_tables(), cutoff=cutoff, start=start)
+        bid = np.concatenate([frame.bid_id.to_numpy(np.int64) if kind == 1 else np.zeros(len(frame), np.int64)
+                              for kind, frame in sources])
+        ask = np.concatenate([frame.ask_id.to_numpy(np.int64) if kind == 1 else np.zeros(len(frame), np.int64)
+                              for kind, frame in sources])
+        valid = times.ge(lower).to_numpy() if lower is not None else np.ones(len(times), dtype=bool)
+        selection = order_index[valid[order_index]]
+        grouped_channel = channel[selection]
+        values = np.column_stack((seq[selection], bid[selection], ask[selection]))
+        values.setflags(write=False)
+        edges = np.r_[0, np.flatnonzero(grouped_channel[1:] != grouped_channel[:-1])+1, len(selection)]
+        slices = {int(grouped_channel[first]): values[first:last]
+                  for first, last in zip(edges[:-1], edges[1:]) if first < last}
+        channels = {int(key): slices[int(key)] for key in pd.unique(channel[valid])}
         return cls(channels, diagnostics)
 
     def successor(self, channel, end_seq, order_id):

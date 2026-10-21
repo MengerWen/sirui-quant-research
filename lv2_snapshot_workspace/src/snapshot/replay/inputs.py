@@ -48,17 +48,13 @@ def iter_channel_closed_inputs(plan, **kwargs):
     if plan.data_time_upper_bound is None or set(plan.tables) != {'order', 'trade', 'cancel'}:
         raise ValueError('频道闭合输入必须提供三表和排他截止 cutoff')
     items = list(iter_raw_day_by_code(plan, **kwargs))
-    tables = []
-    for name in ('order', 'trade', 'cancel'):
-        frames = [getattr(item, name) for item in items if len(getattr(item, name))]
-        tables.append(pd.concat(frames, ignore_index=True) if frames
-            else getattr(items[0], name).iloc[:0] if items else pd.DataFrame())
-    if not any(map(len, tables)):
+    groups = [tuple(getattr(item, name) for item in items) for name in ('order', 'trade', 'cancel')]
+    if not any(len(frame) for group in groups for frame in group):
         yield from items
         return
-    evidence = ChannelClosureEvidence.from_tables(*tables, cutoff=plan.data_time_upper_bound,
+    evidence = ChannelClosureEvidence.from_frame_groups(*groups, cutoff=plan.data_time_upper_bound,
         start=plan.date+' 09:30:00')
-    del tables
+    del groups
     for position in range(len(items)):
         item = items[position]
         items[position] = None

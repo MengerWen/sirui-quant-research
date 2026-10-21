@@ -166,3 +166,64 @@ def test_calibration_memory_admission_requires_single_day_pure_phase(after, memo
     else:
         with pytest.raises(ValueError):
             validate_corrected_calibration_resources(args)
+
+
+@pytest.mark.parametrize('mode', ['regular', 'identical', 'quantity', 'cross_security',
+    'mixed_kind', 'lower_bound', 'cutoff', 'other_day', 'invalid_time', 'wide_identity', 'empty_trade', 'mixed_dtype'])
+def test_chunked_channel_evidence_matches_table_reference(mode):
+    import numpy as np
+    from snapshot.replay.szse import ChannelClosureEvidence
+    from snapshot.replay.inputs import closure_evidence_identity
+    items = source_items()
+    tables = [pd.concat([getattr(item, name) for item in items], ignore_index=True)
+              for name in ('order', 'trade', 'cancel')]
+    start = '2026-06-30 09:30:00'
+    if mode in ('identical', 'quantity', 'cross_security'):
+        duplicate = tables[0].iloc[[0]].copy()
+        if mode == 'quantity':duplicate['qty'] += 1
+        if mode == 'cross_security':duplicate['code'] = '000002'
+        tables[0] = pd.concat([tables[0], duplicate], ignore_index=True)
+    elif mode == 'mixed_kind':
+        row = tables[0].iloc[0]
+        duplicate = {name: row[name] for name in tables[2].columns if name in row.index}
+        duplicate['order_id'] = row.order_id
+        tables[2] = pd.concat([tables[2], pd.DataFrame([duplicate])], ignore_index=True)
+    elif mode == 'lower_bound':start = '2026-06-30 09:34:59.950'
+    elif mode in ('cutoff', 'other_day', 'invalid_time'):
+        tables[0].loc[0, 'data_time'] = ('2026-06-30 09:35:00' if mode == 'cutoff'
+            else '2026-07-01 09:30:00' if mode == 'other_day' else pd.NaT)
+    elif mode == 'wide_identity':
+        for table in tables:
+            for name in ('seq', 'bid_id', 'ask_id'):
+                if name in table:table[name] += 2**53
+    elif mode == 'empty_trade':tables[1] = tables[1].iloc[:0]
+    groups = [[table.iloc[:1].copy(), table.iloc[1:].copy()] for table in tables]
+    if mode == 'mixed_dtype':groups[0][0]['seq'] = groups[0][0]['seq'].astype(float)
+    reference_tables = [pd.concat(group, ignore_index=True) for group in groups]
+    options = dict(cutoff='2026-06-30 09:35:00', start=start)
+    try:
+        reference = ChannelClosureEvidence.from_tables(*reference_tables, **options)
+    except (ValueError, TypeError) as error:
+        with pytest.raises(type(error)) as caught:
+            ChannelClosureEvidence.from_frame_groups(*groups, **options)
+        assert str(caught.value) == str(error)
+    else:
+        actual = ChannelClosureEvidence.from_frame_groups(*groups, **options)
+        assert list(actual.channels) == list(reference.channels)
+        assert closure_evidence_identity(actual) == closure_evidence_identity(reference)
+        assert actual.source_diagnostics == reference.source_diagnostics
+        for channel, rows in reference.channels.items():
+            np.testing.assert_array_equal(actual.channels[channel], rows)
+            assert not actual.channels[channel].flags.writeable
+            for end in rows[:, 0]:
+                assert actual.successor(channel, end, 10) == reference.successor(channel, end, 10)
+
+
+def test_unique_chunked_channel_evidence_uses_numeric_preparation(monkeypatch):
+    from snapshot.replay.szse import ChannelClosureEvidence
+    groups = [tuple(getattr(item, name) for item in source_items()) for name in ('order', 'trade', 'cancel')]
+    monkeypatch.setattr(ChannelClosureEvidence, 'from_tables', lambda *args, **kwargs:
+        pytest.fail('唯一身份应直接从原输入块生成数值证据'))
+    result = ChannelClosureEvidence.from_frame_groups(*groups,
+        cutoff='2026-06-30 09:35:00', start='2026-06-30 09:30:00')
+    assert result.successor(1, 3, 10) == 4
