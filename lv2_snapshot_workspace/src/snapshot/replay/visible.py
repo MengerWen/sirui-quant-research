@@ -168,7 +168,7 @@ def szse_cancel_adjacency(order, trade, cancel, *, day):
 
 def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', anomalies='raise',
                         capture_price_context=False, cutoff=None, cancel_classification=None,
-                        terminal_closure=None):
+                        terminal_closure=None, _initial_processing=None):
     """按通道处理块和盘口约束变换，b类与异常的情景开关独立登记。"""
     if ambiguous not in ('automatic', 'manual') or anomalies not in ('raise', 'automatic', 'manual'):
         raise ValueError('explicit automatic/manual scenario or fail-closed anomalies required')
@@ -179,7 +179,8 @@ def szse_visible_tables(order, trade, cancel, *, day, ambiguous='automatic', ano
     from ..events import build_event_stream
     from ..orderbook import OrderBook
 
-    summary = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
+    summary = (_initial_processing if _initial_processing is not None else
+        szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff))
     if summary.attrs['trade_messages_with_unknown_order_reference']:
         raise ValueError('initial processing has unknown order references')
     first = cancel.sort_values('seq', kind='stable').drop_duplicates('order_id').set_index('order_id')

@@ -20,7 +20,7 @@ M 单的初始撮合块连续，首笔撤单与该块末尾同刻且原生序号
 
 | 函数与调用链 | 已有能力、测试和实测 | 决定 |
 |---|---|---|
-| `szse_initial_processing` → `szse_visible_tables` → `ReplayPlan.from_events/from_tables` | 保留初始块原生连续性、时刻、成交量及撤余量；可见流、参考簿和 v4/v5 反例测试已有覆盖 | 在既有 M 分支增加可观测合同；不新增状态机 |
+| `szse_initial_processing` → `szse_visible_tables` → `ReplayPlan.from_events/from_tables` | 保留初始块原生连续性、时刻、成交量及撤余量；可见流、参考簿和 v4/v5 反例测试已有覆盖。父计划与可见变换各执行一遍相同初始汇总，规范化是普通日最大累计CPU阶段 | 父计划将同次同源汇总直接传给可见变换，省去重复聚合；在既有 M/Z 分支增加可观测合同，不新增状态机 |
 | `ReplayOptions` → `event_prestate` / 编译回放 / snapshot | 版本控制、前态后态、截止及合同匹配；显式历史版本保留 | v6 成为 XSHE 当前版本；新增身份与计数沿 metadata 和 worker lineage 传递 |
 | `VisibleCandidatePolicy` 与 `szse_replay` 研究适配、`_prepare_direct_pair_inputs`、`build_formal_lifecycle` | 已有可见投影还包含价格类型可识别性及评分分组，不能直接激活为本次即时撤余定义；原生回放本身不会改写下游申报量和撤单列表 | 复用现有研究适配位置，增加统一稀疏公开投影；在原始回放核验后传给前态、生命周期、直接候选和窗口支持，保留原生序号和event_pos，不另跑状态机 |
 | `raw_ledger`、`classification_evidence`、参考簿 | 独立数量账本、前缀全深度比较和不可逆证明；2024-02-08 八股账本已通过 | 复用并输出即时撤余的参考核对；不为成功日重复取数 |

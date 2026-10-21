@@ -115,7 +115,7 @@ class ReplayPlan:
                        source_day=day, cutoff_exclusive=boundary)
         visible = szse_visible_tables(order, trade, cancel, day=day,
             anomalies='automatic', cutoff=cutoff, cancel_classification=cancel_classification,
-            terminal_closure=terminal_closure)
+            terminal_closure=terminal_closure, _initial_processing=initial)
         by_id = initial.set_index('order_id')
         execution_prices = np.rint(trade.price.to_numpy(np.float64)*10000).astype(np.int64)
         bid_limits = np.rint(trade.bid_id.map(by_id.price).to_numpy(np.float64)*10000).astype(np.int64)
