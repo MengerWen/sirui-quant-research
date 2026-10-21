@@ -2,15 +2,19 @@
 from __future__ import annotations
 
 import argparse
+import ast
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, wait, FIRST_COMPLETED
 from contextlib import ExitStack
 from dataclasses import replace
 import json
+import gc
+import ctypes
 import multiprocessing
 import os
 from pathlib import Path
 import pickle
 import shutil
+import subprocess
 import threading
 import time
 from types import SimpleNamespace
@@ -30,6 +34,7 @@ OLD = Path('/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-accept
 SMOKE = frozenset(('000725','300577','000001'))
 HOT = None
 START = 0.
+REVISION = PRIOR_REVISION = ''
 
 
 def stage_verified(path, expected, target):
@@ -76,8 +81,10 @@ def local_reference():
 
 
 def dump(path, payload):
-    with path.open('wb') as handle:
+    temporary = path.with_suffix(path.suffix+'.tmp')
+    with temporary.open('wb') as handle:
         pickle.dump(payload, handle, protocol=5)
+    temporary.replace(path)
 
 
 def load(path):
@@ -94,7 +101,13 @@ def prepare_stock(code):
     from algobench.depth_match_factors import aggregate_depth_match
     saved = HOT/(code+'.prepared.json.gz')
     if saved.exists():
-        return previous.read_receipt(saved)
+        result = previous.read_receipt(saved)
+        if result.get('input_schema')!=2:
+            data = load(HOT/(code+'.input.pkl'))
+            result.update(compact_data(code,data))
+            save_receipt(saved,result)
+            (HOT/(code+'.input.pkl')).unlink()
+        return result
     raw, events, plan, facts, baselines = source.stock_inputs(code)
     try:
         previous.validate_stock_day(raw, events, plan, source.REPLAY, common.DAY)
@@ -118,10 +131,9 @@ def prepare_stock(code):
         classifications={oid:SimpleNamespace(**row._asdict()) for oid,row in plan.classifications.items()})
     payload = dict(events=events,plan=portable_plan,facts=facts,baselines=baselines,replay=replay,public=public,
         native_depth=native_depth,public_depth=public_depth,raw=raw if code in SMOKE else None)
-    dump(HOT/(code+'.input.pkl'),payload)
+    compact = compact_data(code,payload)
     result = dict(code=code,status='prepared',wall_seconds=time.perf_counter()-start,
-        cpu_seconds=time.process_time()-cpu,input_bytes=(HOT/(code+'.input.pkl')).stat().st_size,
-        native_orders=native_diag['N'],public_orders=public_diag['N'])
+        cpu_seconds=time.process_time()-cpu,native_orders=native_diag['N'],public_orders=public_diag['N'],**compact)
     save_receipt(saved,result)
     return result
 
@@ -135,29 +147,65 @@ def share(values, pure, mask=None):
 
 def hidden_inputs(data, variant):
     from algobench.sse_visible_input import substitute_public_input
+    from algobench.formal_impacts import build_market_impacts
     mutants = []
+    baseline = build_market_impacts(data['public'][variant].event_prestate,public_order_behavior=True)
     for encoding in ((0.,'M'),(-987654321.,'UNPUBLISHED')):
         events,replay = previous.hidden_mutation(data['raw'],data['events'],data['replay'],data['facts'],encoding)
         changed = substitute_public_input(events,replay,data['facts'],variant=variant)
         previous.compare_public_tables(data['public'][variant],changed)
-        mutants.append(changed)
-    return mutants
+        recomputed = build_market_impacts(changed.event_prestate,public_order_behavior=True)
+        pd.testing.assert_frame_equal(baseline,recomputed,check_exact=True)
+        selected = changed.event_prestate.event_leg.isin(('order','cancel'))
+        frame = changed.event_prestate.loc[selected,['action_order_id','seq','event_leg','qty_ahead_pre']].copy()
+        frame.attrs = {}
+        mutants.append(SimpleNamespace(event_prestate=frame))
+    return mutants,[dict(kind='A_all_market_impact_columns',rows=len(baseline),passed=True) for _ in mutants]
+
+
+def compact_data(code,data):
+    """Each engine reads its own view; hidden checks retain only f16 numeric inputs."""
+    native = {key:value for key,value in data.items() if key not in ('public','raw')}
+    native['public'] = None
+    paths = {}
+    for variant in ('native','px','act'):
+        if variant=='native':
+            payload = native
+        else:
+            mutants,integrity = hidden_inputs(data,variant) if code in SMOKE else ([],[])
+            payload = dict(public=data['public'][variant],facts=data['facts'],baselines=data['baselines'],
+                public_depth=data['public_depth'],mutants=mutants,integrity=integrity,
+                replay=SimpleNamespace(lifecycle=data['replay'].lifecycle[['order_id','submit_price_tick']].copy()))
+        target = HOT/(code+'.'+variant+'.input.pkl')
+        dump(target,payload)
+        paths[variant] = dict(path=target.name,bytes=target.stat().st_size,sha256=sha(target))
+    return dict(input_schema=2,input_files=paths,input_bytes=sum(row['bytes'] for row in paths.values()))
+
+
+def release_task(function,*args):
+    result = function(*args)
+    gc.collect()
+    ctypes.CDLL(None).malloc_trim(0)
+    return result
 
 
 def evaluate_stock(code, variant):
     begin, cpu = time.perf_counter(), time.process_time()
     saved = HOT/(code+'.'+variant+'.json.gz')
     if saved.exists():
-        return previous.read_receipt(saved)
+        result = previous.read_receipt(saved)
+        result.setdefault('execution_revision',PRIOR_REVISION)
+        return result
     import algobench.formal_engine as engine
     import algobench.formal_structural_calibration as calibration
     import algobench.algorithm_purpose_factors as purposes
     from algobench.formal_impacts import build_market_impacts, _queue_dilution_arrays, queue_evidence
-    data = load(HOT/(code+'.input.pkl'))
+    data = load(HOT/(code+'.'+variant+'.input.pkl'))
     facts = data['facts']
-    public = None if variant=='native' else data['public'][variant]
-    mutants = hidden_inputs(data,variant) if code in SMOKE and public is not None else []
-    integrity, branches, purpose_rows, f16_rows, f16_edges = [], [], [], [], []
+    public = data['public']
+    mutants = data.get('mutants',[])
+    integrity = list(data.get('integrity',[]))
+    branches, purpose_rows, f16_rows, f16_edges = [], [], [], []
     original_primitives, original_purposes = calibration.build_f16_priority_primitives, purposes._reduce_purposes_v2
 
     def f16_primitives(edges,cancel,orders):
@@ -216,12 +264,6 @@ def evaluate_stock(code, variant):
     comparison['f16_scores'] = {name:capture['scores'][name] for name in ('f16_queueimp_same_c','f16_frontkeep_c')}
     comparison['f16_edges'] = max(f16_edges,key=lambda row:len(row['cancel'])) if f16_edges else None
     dump(HOT/(code+'.'+variant+'.union.pkl'),comparison)
-    if mutants:
-        baseline = build_market_impacts(public.event_prestate,public_order_behavior=True)
-        for changed in mutants:
-            recomputed = build_market_impacts(changed.event_prestate,public_order_behavior=True)
-            pd.testing.assert_frame_equal(baseline,recomputed,check_exact=True)
-            integrity.append(dict(kind='A_all_market_impact_columns',rows=len(baseline),passed=True))
     p03 = None
     if code in SMOKE and variant=='native':
         frame = data['replay'].event_prestate
@@ -242,6 +284,7 @@ def evaluate_stock(code, variant):
             theta_wall=parameters.theta_wall_seconds,theta_events=parameters.theta_events,
             path='StructuralCalibrationConsumer parameters -> build_market_impacts(liquidity_only=True) -> p03_depletions -> build_recovery_primitives')
     result = dict(code=code,variant=variant,status='completed',values=vector,timing=timing,
+        execution_revision=REVISION,
         integrity=integrity,f16=f16_rows,branches=branches,purpose=purpose_rows,p03=p03,
         wall_seconds=time.perf_counter()-begin,cpu_seconds=time.process_time()-cpu,
         engine_started=begin-START,engine_finished=time.perf_counter()-START)
@@ -304,7 +347,7 @@ def cpu_sample():
 
 
 def main():
-    global HOT,START
+    global HOT,START,REVISION,PRIOR_REVISION
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--hot',type=Path,required=True)
@@ -324,6 +367,7 @@ def main():
         identity = common.prepare()
     common.ENGINE.config = replace(common.ENGINE.config,replay_options=source.REPLAY)
     identity.update(replay=source.REPLAY.metadata(),scientific_source_sha256=previous.scientific_source_identity())
+    REVISION = identity['code_revision']
     if list(common.COLUMNS)!=list(old['identity']['columns']):
         raise ValueError('reference column identity mismatch')
     reference = {r['code']:r for r in old['records'] if r['status']=='completed' and r['code']!='302132'}
@@ -332,8 +376,14 @@ def main():
     saved_identity = args.output/'identity.json.gz'
     if saved_identity.exists():
         prior = previous.read_receipt(saved_identity)['identity']
+        PRIOR_REVISION = prior['code_revision']
         for key in ('sources','parameter_sha256','replay','scientific_source_sha256','columns'):
             if json.dumps(prior[key],sort_keys=True)!=json.dumps(identity[key],sort_keys=True):
+                if key=='scientific_source_sha256' and registration_only_equivalent(PRIOR_REVISION,REVISION):
+                    write(args.output/'resume-equivalence.json',dict(old=PRIOR_REVISION,new=REVISION,
+                        reason='Only registration_rows changed in scientific source; executable numeric AST is identical',
+                        old_scientific_source_sha256=prior[key],new_scientific_source_sha256=identity[key]))
+                    continue
                 raise ValueError('resume scientific identity mismatch: '+key)
     save_receipt(saved_identity,dict(identity=identity,prior_sha256=sha(OLD/'full.json.gz'),
         ordered_codes=codes,task_unit='stock_one_engine',workers=16,raw_queries=0,excluded=['302132']))
@@ -344,6 +394,8 @@ def main():
     sampler = threading.Thread(target=sample,daemon=True)
     sampler.start()
     records = [previous.read_receipt(path) for path in HOT.glob('*.completed.json.gz')]
+    for row in records:
+        row.setdefault('execution_revisions',{variant:PRIOR_REVISION for variant in ('native','px','act')})
     done = {r['code'] for r in records}
     prepared,unavailable = [],[]
     variants = {}
@@ -354,7 +406,7 @@ def main():
         def submit_prepare():
             code = next(pending_codes,None)
             if code is not None:
-                pending[pool.submit(prepare_stock,code)] = ('prepare',code)
+                pending[pool.submit(release_task,prepare_stock,code)] = ('prepare',code)
         for _ in range(16):
             submit_prepare()
         while pending:
@@ -370,13 +422,14 @@ def main():
                     prepared.append(result)
                     variants[code] = []
                     for variant in sorted(costs[code],key=lambda v:-costs[code][v]):
-                        pending[pool.submit(evaluate_stock,code,variant)] = (variant,code)
+                        pending[pool.submit(release_task,evaluate_stock,code,variant)] = (variant,code)
                 else:
                     variants[code].append(result)
                     if len(variants[code])==3:
                         rows = {r['variant']:r for r in variants.pop(code)}
                         union = union_comparison(code)
                         record = dict(code=code,status='completed',values={v:r['values'] for v,r in rows.items()},
+                            execution_revisions={v:r.get('execution_revision',PRIOR_REVISION) for v,r in rows.items()},
                             timing={v:{k:r[k] for k in ('timing','wall_seconds','cpu_seconds','engine_started','engine_finished')} for v,r in rows.items()},
                             union=union,integrity={v:r['integrity'] for v,r in rows.items()},
                             f16={v:r['f16'] for v,r in rows.items()},branches=rows['native']['branches'],
@@ -401,6 +454,23 @@ def main():
         cpu_samples=samples,task_unit='stock_one_engine',engine_runs=receipt['engine_runs'],prepared=prepared,
         hot_remaining=[str(p) for p in HOT.iterdir()]))
     return 0
+
+
+def registration_only_equivalent(before,after):
+    scopes = ['因子/algobench/src','因子/algobench/configs','lv2_snapshot_workspace/src',
+        'scripts/run_sse_visible_substitution_acceptance.py','scripts/run_sse_visible_v3_acceptance.py',
+        'scripts/run_sse_visible_substitution.py','scripts/sse_visible_acceptance_diagnostics.py']
+    allowed = '因子/algobench/src/algobench/sse_visible_v3.py'
+    # Git may quote non-ASCII paths unless explicitly disabled.
+    changed = subprocess.check_output(['git','-c','core.quotepath=false','diff','--name-only',before,after,'--',*scopes],text=True).splitlines()
+    if changed!=[allowed]:
+        return False
+    def numeric(revision):
+        source_text = subprocess.check_output(['git','show',revision+':'+allowed],text=True)
+        tree = ast.parse(source_text)
+        tree.body = [node for node in tree.body if not isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) or node.name!='registration_rows']
+        return ast.dump(tree,include_attributes=False)
+    return numeric(before)==numeric(after)
 
 
 def summarize(receipt,reference,output):
