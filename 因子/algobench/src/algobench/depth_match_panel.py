@@ -173,7 +173,8 @@ def _canonical(frame: pd.DataFrame) -> CanonicalEventBlock:
 
 
 def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_ordered=False,
-                               submission_evidence=None, replay_options=None, replay_plan=None) -> pd.DataFrame:
+                               submission_evidence=None, replay_options=None, replay_plan=None,
+                               order_domain='v6_economic') -> pd.DataFrame:
     """Project one stock-day; discard forbidden events before inspecting their payload."""
     if events.empty:
         return pd.DataFrame(columns=PROJECT_COLUMNS)
@@ -201,6 +202,14 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
             raise ValueError("SZSE replay options require native SZSE events")
         replay = reconstruct_sse_orders(events, window_spec=WINDOW, submissions=submission_evidence)
         return depth_projection(replay)
+    if order_domain not in ('v6_economic', 'historical_all_submissions'):
+        raise ValueError('unknown DM order domain')
+    if order_domain == 'v6_economic' and replay_plan is None:
+        from .szse_replay import ReplayPlan
+        from snapshot.replay.visible import OBSERVABLE_IMMEDIATE_RESIDUAL, LIMIT_TERMINAL_CLOSURE
+        replay_plan = ReplayPlan.from_events(events,
+            cancel_classification=OBSERVABLE_IMMEDIATE_RESIDUAL,
+            terminal_closure=LIMIT_TERMINAL_CLOSURE)
     if events.duplicated(['channel_no','seq']).any():
         events=events.drop_duplicates()
     if canonical_ordered:
@@ -304,6 +313,12 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
                          np.where((types==0)&(prices<=0),'invalid_limit_price','observed'))))))
         parts.append(result)
     result = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=PROJECT_COLUMNS)
+    if order_domain == 'v6_economic' and len(result):
+        eligible = {oid for oid, row in replay_plan.classifications.items()
+                    if row.initial_quantity > 0 or row.has_visible_add}
+        ids = result.order_key.str.rsplit(':', n=1).str[-1].astype('int64')
+        result = result.loc[ids.isin(eligible)].reset_index(drop=True)
+    result.attrs['order_domain'] = order_domain
     if replay_options.enabled:
         result.attrs["replay_options"] = replay_options.metadata()
     return result

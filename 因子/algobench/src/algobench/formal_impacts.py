@@ -10,7 +10,22 @@ import pandas as pd
 
 from .formal_primitives import sat
 
-MARKET_IMPACT_SCHEMA_VERSION = "market_impact_v1"
+MARKET_IMPACT_SCHEMA_VERSION = "market_impact_resting_residual_v2"
+QUEUE_RESIDUAL = "resting_residual_v2"
+QUEUE_HISTORICAL = "historical_submission_v1"
+
+
+def queue_evidence(frame, replay_plan):
+    """Project verified initial matching evidence at the factor boundary."""
+    if replay_plan is None:
+        return frame
+    initial = {oid: int(row.initial_quantity) for oid, row in replay_plan.orders.items()}
+    displayed = {oid: bool(row.has_visible_add) for oid, row in replay_plan.classifications.items()}
+    result = frame.copy(deep=False)
+    result.attrs = dict(frame.attrs)
+    result['queue_initial_quantity'] = frame.action_order_id.map(initial).fillna(0).to_numpy(float)
+    result['queue_has_add'] = frame.action_order_id.map(displayed).fillna(False).to_numpy(bool)
+    return result
 
 MARKET_IMPACT_STRENGTH_COLUMNS = (
     "own_bbo_aggressive_strength",
@@ -106,6 +121,8 @@ def build_market_impacts(
     volatility_normal_events: int = 32,
     liquidity_only: bool = False,
     public_order_behavior: bool = False,
+    replay_plan=None,
+    queue_definition: str = QUEUE_RESIDUAL,
 ) -> pd.DataFrame:
     """Flow consecutive causal pre-states into one shock row per response side.
 
@@ -131,6 +148,7 @@ def build_market_impacts(
     if len(identities) != 1:
         raise ValueError("market impacts require exactly one code and date/channel")
 
+    event_prestate = queue_evidence(event_prestate, replay_plan)
     ordered = (
         event_prestate
         if bool(event_prestate.attrs.get("source_event_order_proven"))
@@ -192,7 +210,8 @@ def build_market_impacts(
     buy_flip = np.where(valid_flip & (new_imbalance > 0.0), flip_strength, 0.0)
     sell_flip = np.where(valid_flip & (new_imbalance < 0.0), flip_strength, 0.0)
 
-    queue_side, queue_strength = _queue_dilution_arrays(before, public_order_behavior=public_order_behavior)
+    queue_side, queue_strength = _queue_dilution_arrays(before,
+        public_order_behavior=public_order_behavior, queue_definition=queue_definition)
     buy_pressure, sell_pressure, normal_trade_qty, visible_trade_depth = (
         _trade_pressure_arrays(before, after)
     )
@@ -551,13 +570,20 @@ def _inclusive_rolling_rms(values: np.ndarray, window: int) -> np.ndarray:
     return np.sqrt((prefix[stop] - prefix[start]) / (stop - start))
 
 
-def _queue_dilution_arrays(frame: pd.DataFrame, *, public_order_behavior=False) -> tuple[np.ndarray, np.ndarray]:
+def _queue_dilution_arrays(frame: pd.DataFrame, *, public_order_behavior=False,
+                           queue_definition=QUEUE_RESIDUAL) -> tuple[np.ndarray, np.ndarray]:
+    if queue_definition not in (QUEUE_RESIDUAL, QUEUE_HISTORICAL):
+        raise ValueError('unknown queue definition')
     side = frame["action_side"].astype(str).to_numpy()
     price = _numeric_array(frame["price_tick"])
     qty = _numeric_array(frame["qty"])
     qty = np.where(np.isfinite(qty) & (qty >= 0.0), qty, 0.0)
-    if public_order_behavior:
-        qty = np.maximum(qty - _numeric_array(frame['visible_initial_quantity']), 0.)
+    if queue_definition == QUEUE_RESIDUAL:
+        initial_column = 'visible_initial_quantity' if public_order_behavior else 'queue_initial_quantity'
+        if initial_column in frame:
+            qty = np.maximum(qty - _numeric_array(frame[initial_column]), 0.)
+        elif frame.attrs.get('replay_options', {}).get('version', '').endswith('v6'):
+            raise ValueError('native queue residual requires initial matching evidence')
     bid = _numeric_array(frame["best_bid_tick_pre"])
     ask = _numeric_array(frame["best_ask_tick_pre"])
     best = np.where(side == "B", bid, ask)
@@ -587,8 +613,10 @@ def _queue_dilution_arrays(frame: pd.DataFrame, *, public_order_behavior=False) 
     ) & (
         best > 0.0
     ) & moves_ahead
-    if public_order_behavior:
-        valid &= frame.visible_has_add.to_numpy(bool)
+    if queue_definition == QUEUE_RESIDUAL:
+        display_column = 'visible_has_add' if public_order_behavior else 'queue_has_add'
+        if display_column in frame:
+            valid &= frame[display_column].to_numpy(bool)
     strength = np.where(
         valid, np.clip(qty / np.maximum(visible + qty, 1.0), 0.0, 1.0), 0.0
     )
@@ -652,12 +680,20 @@ def _trade_pressure_arrays(
     )
 
 
-def _queue_dilution(row: pd.Series) -> tuple[str, float]:
+def _queue_dilution(row: pd.Series, *, public_order_behavior=False,
+                    queue_definition=QUEUE_RESIDUAL) -> tuple[str, float]:
+    if queue_definition not in (QUEUE_RESIDUAL, QUEUE_HISTORICAL):
+        raise ValueError('unknown queue definition')
     if str(row.get("etype")) != "order" or str(row.get("ord_type", "")).upper() != "L":
         return "", 0.0
     side = str(row.get("action_side", ""))
     price = _optional_number(row.get("price_tick"))
     qty = _non_negative_or(row.get("qty"), 0.0)
+    if queue_definition == QUEUE_RESIDUAL:
+        prefix = 'visible' if public_order_behavior else 'queue'
+        qty = max(qty - _non_negative_or(row.get(prefix+'_initial_quantity'), 0.), 0.)
+        if not bool(row.get(prefix+'_has_add', True)):
+            return '', 0.
     if price is None or price <= 0.0 or qty <= 0.0 or side not in {"B", "S"}:
         return "", 0.0
     best = _optional_number(

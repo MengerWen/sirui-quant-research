@@ -1,7 +1,7 @@
-schema_version: open5m-depth-match-v1
+schema_version: open5m-depth-match-v2
 factor_count: 24
 directions: [buy, sell]
-denominator: all_valid_deduplicated_new_orders
+denominator: v6_executed_or_displayed_orders
 window: {start: '09:30:00', end_exclusive: '09:35:00'}
 date_range: {start: '2024-01-01', end: '2026-06-30', expected_trading_days: 601}
 benchmark: {date: '2026-04-01', wall_seconds_limit: 30.0, runs_required: 1}

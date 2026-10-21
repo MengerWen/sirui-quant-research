@@ -562,6 +562,8 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
                 raise ValueError(f"cancel phase output contract mismatch: {key}")
     if any("__qty" in value or "__amount" in value for value in factor_ids):
         raise ValueError("count proxy factor ids cannot contain qty/amount aggregations")
+    from ..formal_definition_versions import version_manifest
+    version_manifest(manifest)
     digest = hashlib.sha256(
         yaml.safe_dump(
             {

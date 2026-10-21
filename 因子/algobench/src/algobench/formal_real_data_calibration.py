@@ -804,9 +804,13 @@ class StructuralCalibrationConsumer:
         pair_reducer = _structural_pair_reducer_sink(parameters, whole_day_actions=self.bbo_whole_day_actions,
             record_action_diagnostics=self.bbo_record_action_diagnostics)
         from snapshot.replay.inputs import replay_plan_for_input
+        input_plan = replay_plan_for_input(events, item) if self.active_groups is not None else None
+        if input_plan is None:
+            from .szse_replay import ReplayPlan
+            input_plan = ReplayPlan.from_events(events.frame if hasattr(events, 'frame') else events)
         artifacts = build_shared_artifacts(
             events,
-            replay_plan=replay_plan_for_input(events, item) if self.active_groups is not None else None,
+            replay_plan=input_plan,
             prestate_top_n=5,
             event_replay_mode="legacy",
             pair_candidate_window_seconds=3.11,
@@ -844,7 +848,7 @@ class StructuralCalibrationConsumer:
         artifacts = replace(
             artifacts,
             market_impacts=build_market_impacts(
-                artifacts.event_prestate, liquidity_only=True
+                artifacts.event_prestate, liquidity_only=True, replay_plan=input_plan
             ),
         )
         market_impacts_seconds = time.perf_counter() - impact_started

@@ -11,6 +11,7 @@ R19_SHA256 = 'd7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc'
 def historical_contracts(document):
     from .formal_parameter_contracts import PARAMETER_CONTRACTS
     expected = deepcopy(PARAMETER_CONTRACTS)
+    expected['p03_depletion_scale']['observation'] = 'strongest_kernel_weighted_shock_observable_recovery_v2'
     expected['f85_depth_scale']['estimator'] = 'positive_median_div_ln2_group_fallback'
     expected['z12_depth_scales']['estimator'] = 'positive_median_div_ln2_stock_group_fallback'
     actual = document['structural_calibration'].get('parameter_contracts')

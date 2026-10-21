@@ -3493,6 +3493,12 @@ class _SharedArtifactBuild:
             started = time.perf_counter()
             options = ({'public_order_behavior': True} if self.factor_input is not None
                        and self.factor_input.options.public_order_behavior else {})
+            if not options:
+                from .szse_replay import ReplayPlan
+                plan = self.replay_plan
+                if plan is None:
+                    plan = ReplayPlan.from_events(self.canonical_events.frame)
+                options['replay_plan'] = plan
             value = build_market_impacts(graph.get(Artifact.PRESTATE), **options)
             self.phase_seconds["market_impacts_build"] = time.perf_counter() - started
             return value

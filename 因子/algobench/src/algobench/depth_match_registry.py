@@ -57,16 +57,18 @@ def render_depth_match_column(name: str, side: str) -> str:
     return column
 
 
-def depth_match_contract() -> dict:
+def depth_match_contract(*, historical=False) -> dict:
     base = dict(schema_version='open5m-depth-match-v1', formula_version='dm-v1',
                 factor_count=24, directions=['buy', 'sell'],
-                denominator='all_valid_deduplicated_new_orders',
+                denominator=('all_valid_deduplicated_new_orders' if historical else 'v6_executed_or_displayed_orders'),
                 window={'start': '09:30:00', 'end_exclusive': '09:35:00'},
                 timezone='Asia/Shanghai', parameters=dict(PARAMETERS),
                 missing_policy=MISSING_POLICY)
     base['columns'] = list(depth_match_columns())
+    if not historical:
+        base.update(schema_version='open5m-depth-match-v2', formula_version='dm-v2-economic-domain')
     base['specs'] = [dict(name=name, side=side, title=TITLES[i], formula=FORMULAS[i],
-                         formula_version='dm-v1', denominator=base['denominator'],
+                         formula_version=base['formula_version'], denominator=base['denominator'],
                          window=dict(base['window']), parameters=dict(PARAMETERS),
                          observable_dependencies=list(DEPENDENCIES[i]))
                      for i, name in enumerate(NAMES) for side in ('buy', 'sell')]

@@ -9,7 +9,7 @@ PARAMETER_CONTRACTS = {
     "f85_depth_scale": {"observation": "causal_order_prestate_two_sided_depth_v1", "units": ["shares"], "estimator": "positive_median_group_fallback"},
     "lambda_RV": {"observation": "contiguous_32_second_spread_normalized_return_energy_v2", "units": ["dimensionless_squared"], "estimator": "positive_p10"},
     "z12_depth_scales": {"observation": "causal_event_prestate_bid_ask_top5_depth_v1", "units": ["shares"], "estimator": "positive_median_stock_group_fallback"},
-    "p03_depletion_scale": {"observation": "strongest_kernel_weighted_shock_observable_recovery_v2", "units": ["shares"], "estimator": "positive_median"},
+    "p03_depletion_scale": {"observation": "strongest_kernel_weighted_resting_residual_shock_recovery_v3", "units": ["shares"], "estimator": "positive_median"},
 }
 
 PARAMETER_EXECUTION_CONTRACT = {
