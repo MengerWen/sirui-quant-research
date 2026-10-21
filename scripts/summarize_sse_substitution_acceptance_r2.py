@@ -106,6 +106,7 @@ def summarize(receipt,output,dm_domain=None):
         queue_rows.append(dict(column=column,**metrics(original,matrices['native_residual'][:,position],codes)))
     columns_rows=[]
     full_market=receipt['mode']=='full' and len(receipt['records'])==receipt['population']
+    raw12_passed=not any(any(r['class12'].values()) for r in records)
     for registered in registrations:
         variant=registered['version'] if registered['version']!='shared' else 'px'
         column=registered['source_column']
@@ -114,7 +115,9 @@ def summarize(receipt,output,dm_domain=None):
             and a['dm_recomputed_columns']>=20 for a in r['audits'][variant]) for r in records)
         e2=registered['version']=='px' or registered['category']==4
         columns_rows.append(dict(**registered,tested_stock_days=len(records),measurement_scope=receipt['mode'],
-            full_market_acceptance=full_market,measurement_status='full_measured' if full_market else 'sample_measured',
+            full_market_acceptance=full_market and raw12_passed,
+            original_class12_bitwise_equal=(stats['bitwise_changed_stock_days']==0) if registered['category'] in (1,2) else None,
+            measurement_status='full_measured' if full_market else 'sample_measured',
             masking_consistency='passed' if audits else 'failed',placeholder_audit='passed' if audits else 'failed',
             original_p99=stats['p99'],original_maximum=stats['maximum'],original_maximum_code=stats['maximum_code'],
             original_affected_share=stats['bitwise_changed_share'],original_missing_changes=stats['missing_changes'],
