@@ -135,3 +135,16 @@ def test_scheduler_passes_channel_evidence_to_the_real_consumer(monkeypatch, tmp
     result = scheduler.run([plan], manifest_path=tmp_path/'scheduler.jsonl')
     assert sorted(seen) == ['000001', '000002']
     assert all(row.status == 'done' for row in result.tasks)
+
+
+def test_input_identity_binds_native_sequence_order_and_ignores_transport_index():
+    from dataclasses import replace
+    raw = source_items()[0]
+    original = CodeDayInput(raw.date, raw.code, raw.order, raw.trade, raw.cancel)
+    reordered = original.order.iloc[::-1].copy()
+    reordered.index = [100+i for i in range(len(reordered))]
+    assert input_frames_identity(original) == input_frames_identity(replace(original, order=reordered))
+    for column in ('qty', 'seq'):
+        changed = original.order.copy()
+        changed.loc[changed.index[0], column] += 1
+        assert input_frames_identity(original) != input_frames_identity(replace(original, order=changed))

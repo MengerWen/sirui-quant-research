@@ -803,7 +803,7 @@ def compacted_date_markers(receipt: Mapping[str, object]) -> list[dict[str, obje
 
 
 def input_frames_identity(item: CodeDayInput) -> str:
-    digest = hashlib.sha256()
+    digest = hashlib.sha256(b"open5m-native-sequence-input-v2\0")
     digest.update(f"{item.date}|{item.code}\0".encode("utf-8"))
     for name in ("order", "trade", "cancel"):
         frame = getattr(item, name)
@@ -813,7 +813,8 @@ def input_frames_identity(item: CodeDayInput) -> str:
         digest.update("\0".join(str(dtype) for dtype in frame.dtypes).encode("utf-8"))
         digest.update(b"\0")
         if not frame.empty:
-            hashes = pd.util.hash_pandas_object(frame, index=True, categorize=True)
+            native = frame.sort_values("seq", kind="stable")
+            hashes = pd.util.hash_pandas_object(native, index=False, categorize=True)
             digest.update(hashes.to_numpy(dtype="<u8", copy=False).tobytes())
     from snapshot.replay.inputs import closure_evidence_identity
     closure = closure_evidence_identity(getattr(item, 'channel_closure_evidence', None))
