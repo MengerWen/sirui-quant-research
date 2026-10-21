@@ -176,6 +176,15 @@ def main():
     save_receipt(out/'stock-vectors.json.gz',dict(columns=columns,records=[dict(code=r['code'],vectors=r['vectors']) for r in records]))
     performance = json.loads((root/'run-summary.json').read_text())
     write(out/'performance.json',performance)
+    cost_history = root/'9f060b7d-resource-summary.json'
+    if cost_history.exists():
+        write(out/'9f060b7d-resource-summary.json',json.loads(cost_history.read_text()))
+    resume = json.loads((root/'resume-equivalence.json').read_text())
+    write(out/'resume-equivalence.json',resume)
+    versions = pd.DataFrame([dict(code=r['code'],diagnostic_sha256=r['diagnostic_sha256'],
+        source_revision=(resume['previous_revision'] if r['diagnostic_sha256']==resume['previous_diagnostic_sha256']
+            else identity['code_revision'])) for r in records])
+    versions.to_csv(out/'execution-versions.csv',index=False)
     core_samples = performance.get('resource_samples',[])
     effective = ((core_samples[-1]['cpu_seconds']-core_samples[0]['cpu_seconds'])/(core_samples[-1]['at']-core_samples[0]['at'])
         if len(core_samples)>1 and core_samples[-1]['at']>core_samples[0]['at'] else None)
@@ -207,7 +216,11 @@ def main():
     report.append('1. 【事实】被排除的纯成交新单情形与得分占比如下。占比使用订单分数，不是订单数量；`f36` 单独使用价格分支。盘口类别由价格关系、初始成交档数、是否撞上主动单留下的挂出余量交叉划分。各情形百分比的分母是本分量纯成交订单分数之和。\n\n'+table(displayed_main.rename(columns={'member':'分量','pure_orders':'正分纯成交单数','pure_score_share':'占全部订单得分比例','main_cases':'主要盘口情形及纯成交得分占比'})))
     report.append('2. 【事实】[v2 规格](2026-10-20-sse-factor-logic-tiers-v2.md)写明“纯T不产生显示报价H_A/V_A”“按原动作各自ownership赋回，不把旧C挪到新单”；[public_response_profiles](../../因子/algobench/src/algobench/formal_factor_input.py) 把纯成交新单的 retreat 设成旧单本次撤量／撤前余量，经典响应又把同一条边记到旧单和新单。这一 ownership 行为与该规格不符。替代 (a) 用原数量缩减核、数量取 Qv，退价为零；(b) 同 (a)，退价改用 pX。以下结果只针对这批样本股票。\n\n'+table(comparisons.loc[comparisons.member.isin(['f45_spread_wid_c','f47_voljump_c'])],['member','side','variant','mode','median','rank_correlation','absolute_difference_reduction']))
     report.append(f'3. 【事实】{len(records)} 股 × 3 遍 × 352 列 = {summary["bitwise_compared_values"]:,} 个值全部与 r2 向量逐位一致。有限浮点比较 uint64 位模式，双方 NaN 等价。匹配到订单分数的重建差异计数为 {summary["retreat_reconstruction_mismatch"]}。\n')
-    report.append('【事实】执行代码的本地提交、GitHub 推送、wenjie main 快进同步均已完成，业务运行版本为 `'+identity['code_revision']+'`；三遍业务复核已完成。报告及抽样证据的最终发布状态由本次交付回执列明。\n')
+    report.append('【事实】计算版本的四项状态分别如下；报告与证据的最终发布状态由交付回执列明。\n\n'+table(pd.DataFrame([
+        dict(环节='本地提交',状态='main 已提交；执行版本见 execution-versions.csv'),
+        dict(环节='GitHub 推送',状态='执行代码已推送 origin/main，并核对远端包含目标 commit'),
+        dict(环节='wenjie 同步',状态='main 已快进到各执行版本；只使用 wenjie'),
+        dict(环节='业务运行',状态=f'{len(records)} 股三遍复核及订单证据完成；26 股复用经同源和 AST 核对的记录，002407 单股完成当前复核')])) )
     report.append('## 范围与选股\n\n【事实】日期为 2026-06-30，回放显式固定 szse-matching-episodes-v6；只读 wenjie 认证缓存，60 个分片哈希全部通过，新增 Doris 查询为 0。r2 参考头 SHA-256 为 `'+selection['reference_sha256']+'`。逐项最大差异选股、固定四股及活跃居中补股合并后为 27 股，超过约 15–20 股的预估。\n\n【推测】保留全部指定极值比按预估只数截断更符合本轮核对范围，因此采用 27 股；未加入 000725。\n\n'+table(pd.DataFrame(selection['selected']),['code','orders','reasons']))
     report.append('## W1 盘口事实\n\n【事实】完整交叉分类见 `w1-classification.csv`，对手方入场龄、进场前是否最优、前后 BBO 与重复订单统计见 `w1-book-dimensions.csv`。重复窗口为前后各 3.11 秒，同方向、价格差不超过 1 个最小价位、数量差不超过该单数量的 10%，不计订单自身；这是诊断分组条件，不是因子定参。分类中的入场龄从原委托时间起算，是实际挂出时长的上界；样本另列实际挂出时间和挂出龄，主动成交余量从其初始成交片段结束时起算。两种时钟不混用。\n')
     report.append('【事实】各类别最多保留 20 个样本；不足 10 个时保留全部实际样本，不补造样本。全部字段含订单号、时间、价格、数量、对手方、BBO 与三遍分数，见 `w1-book-samples.json.gz`。以下明细以订单为行，对手方列表在压缩证据中完整保存。\n')
@@ -219,7 +232,7 @@ def main():
         report.append('【事实】'+member+'：\n\n'+table(pd.DataFrame(rows),limit=20) if rows else '【事实】'+member+'：本样本无符合条件的订单。\n')
     report.append('【事实】公开投影把可见纯成交新单作为 L，原生市价子类型保留在诊断字段中。`market-positive-order-hypothesis.csv` 在诊断中纳入纯成交新单，复用原配对、匹配、路径、模板和正式观察期归约，统计会额外取得正分的原生市价单。f36 只计价格分支；不同分量不能相加为独立订单数。`market-candidate-domain.csv` 另存候选资格范围。\n\n【事实】f16 按 r2 的 changed-order / cancel-candidate 索引口径重建“缺少候选”桶，区分两侧都不以撤单端出现与单侧缺失；各类型计数见下表。两侧都缺失不能直接解释成“没有重挂配对”，因为同一订单仍可能作为重挂端得分。\n\n'+table(pd.DataFrame(summary['f16'])))
     report.append('## W2 纯成交自身与其他订单\n\n【事实】下表按共同订单身份求和，拆成纯成交订单、挂出订单和其他订单。分母不混用，签名差和绝对差分别保留；这是沪市 px 与深市原定义差异的恒等分解。盘口价格、公开数量和路径变化也可能同时存在，因此不能把挂出订单的全部差异都断言为排除纯成交单的单一因果效应。\n\n'+table(w2.groupby(['member','group'])[['orders','changed','native_score','px_score','signed_difference','absolute_difference']].sum().reset_index()))
-    report.append('## W3 撤退分与离线替代\n\n【事实】`w3-retreat-statistics.csv` 按股票、版本、因子列出纯成交重挂端且 retreat>0 的最终选中边、分位数、边分数与最终赢家归属。旧端、新端按每个订单的最高分赢家只计一次；不把边分数之和当作股票日分数。`w3-alternative-comparisons.csv` 覆盖 f42 own/opp、f44、f45 扩大、f46、f47 及 f38/f41 的共同响应部分。\n\n【事实】(a)(b) 在独立 evaluator / collector / reducer 中消费同一完整已接受候选流，重新进行 local-best 和 BBO 匹配；f38/f41 保持既有链条，只替换共同响应均值。替代值不进入正式引擎。相对差沿用 r2 定义，尺度以本样本深市绝对值中位数为准；秩相关只在本样本股票间计算。“绝对差缩减”使用样本列的 L1 差，正值表示差异减少，负值表示增加。两种替代仍保留原双端归属，因而不等价于完整修复 ownership。\n')
+    report.append('## W3 撤退分与离线替代\n\n【事实】`w3-retreat-statistics.csv` 按股票、版本、因子列出纯成交重挂端、retreat>0 且最终选中撤退分支的边、分位数、边分数与最终赢家归属。旧端、新端按捕获顺序的最高分赢家只计一次；等分时使用首条边，不声称有唯一行为归因。被主动分支压过的潜在 retreat 不计入这张贡献表。不把边分数之和当作股票日分数。`w3-alternative-comparisons.csv` 覆盖 f42 own/opp、f44、f45 扩大、f46、f47 及 f38/f41 的共同响应部分。\n\n【事实】(a)(b) 在独立 evaluator / collector / reducer 中消费同一完整已接受候选流，重新进行 local-best 和 BBO 匹配；f38/f41 保持既有链条，只替换共同响应均值。替代值不进入正式引擎。同一对订单的原公式对照不表示该边在 native 也被选中；原生非 L 的未显示委托价不制造退价核。相对差沿用 r2 定义，尺度以本样本深市绝对值中位数为准；秩相关只在本样本股票间计算。“绝对差缩减”使用样本列的 L1 差，正值表示差异减少，负值表示增加。两种替代仍保留原双端归属，因而不等价于完整修复 ownership。\n')
     report.append('【事实】W3 代表样本：\n\n'+table(pd.DataFrame([dict(code=r['code'],member=r['member'],variant=r['variant'],old=r.get('old_order_id'),
         new=r['order_id'],time=r['time'],old_price=r.get('old_price'),cancel_qty=r.get('old_cancel_quantity'),new_price=r['order_price'],
         new_qty=r['quantity'],pX=r['pX'],pre_BBO=r['new_pre_bbo'],post_BBO=r['new_post_bbo'],cancel_time=r.get('old_cancel_time'),shock=r.get('shock_type'),shock_seq=r.get('shock_seq'),
@@ -227,7 +240,7 @@ def main():
     report.append('【推测】将旧 C 的撤退动作分数直接赋给已全部成交的新单，会让主动执行看起来像撤退响应。该行为含义仍需用户决定；本轮只确认公式、订单归属及数值差异，不修改定义。\n')
     report.append('## W4 排队冲击补充\n\n【事实】历史申报量口径中为正、当前余量口径为零的冲击共 '+str(summary['queue']['removed_events'])+' 个，其中 '+str(summary['queue']['also_f44_pressure_events'])+' 个在该订单初始成交片段内另有 f44 大成交／深度消耗冲击。每股计数见 `w4-queue-events.csv`，代表事件及后方挂单 3.11 秒内的撤单、仅成交、既无撤单也无成交见 `w4-book-samples.json.gz` 的 follower_actions。该表使用序号区分同时间戳内的先后；不足完整 3.11 秒的尾窗标为未完成观察，不认定为没动作。\n\n【推测】同方向随后出现不同价新单只能构成改价候选，缺少交易者身份时不能确认是谁改了价；诊断把这项单列，不把它混入可直接核对的撤单数。\n')
     report.append('## W5 先成交后挂出余量\n\n【事实】`w5-passivity.csv` 统计部分成交后挂出订单的 x06 与 f06 订单分数。用途因子的离线比较固定沪市当前 union、刷新和冲击证据，仅把这些订单的被动性改回进场前的 0，覆盖 f98–f101、f103、f114、f115；f63 也固定 union 单独计算 x06 贡献。这是被动性单项的边际诊断，不把 native 与 public 的其他上游差异混作被动性效应。p01–p04 对应 f98–f101，p06 对应 f103，p17/p18 对应 f114/f115；下表为股票日值的变化。\n\n'+table(purpose_overview))
-    report.append('## 运行、资源与存储\n\n【事实】正式引擎合计 CPU '+f'{summary["engine_cpu_seconds"]:.3f}'+' 秒；本次股级任务池墙钟 '+f'{performance["pool_seconds"]:.3f}'+' 秒，抽样 cgroup 有效核数 '+str(effective)+'。准备、离线诊断、证据归约与发布计入完整 guard，详见运行 manifest；本轮没有速度门、没有 4/8/16 核性能探索。完整认证读取与频道见证构建先于股级并行，是共同准备阶段。各单遍计时见 `engine-timings.csv`。\n\n【事实】只生成本轮有读取用途的分类表、抽样证据、股票日向量、身份和运行凭证；没有导出完整逐笔或完整订单长表。认证缓存和 r2 唯一来源继续保留。本任务没有创建需要清理的原始热缓存或 worktree。个人 ext4、S3 与 tmpfs 的容量依据和 32 MiB 最终／64 MiB 峰值预算见本轮 PLAN。\n\n【事实】配置与主会话实际记录为 gpt-6.1-sol / xhigh；没有子代理、IC、收益标签、定参或业务模型调用。应用内部不可逐调用覆盖的辅助入口不在这份记录的证明范围。\n')
+    report.append('## 运行、资源与存储\n\n【事实】最终采用的 81 遍引擎入口合计 CPU '+f'{summary["engine_cpu_seconds"]:.3f}'+' 秒，包含同遍诊断钩子，不能当作无诊断的生产引擎耗时。本次恢复任务池墙钟 '+f'{performance["pool_seconds"]:.3f}'+' 秒，抽样 cgroup 有效核数 '+str(effective)+'；该池仅运行需继续的股票。26 股完整证据沿用 9f060b7d 的已通过记录，依据见 `resume-equivalence.json`，逐股版本见 `execution-versions.csv`。原 16 worker 批次的资源采样见 `9f060b7d-resource-summary.json`，各次 guard 和退出状态见 `guards.json`；失败和中断的开销保留，不冒充成功批次。准备、离线诊断、证据归约与发布计入相应完整 guard。本轮没有速度门、没有 4/8/16 核性能探索。完整认证读取与频道见证构建先于股级并行，是共同准备阶段；尾部只剩 002407，核利用率下降。各单遍计时见 `engine-timings.csv`。\n\n【事实】只生成本轮有读取用途的分类表、抽样证据、股票日向量、身份和运行凭证；没有导出完整逐笔或完整订单长表。认证缓存和 r2 唯一来源继续保留。本任务没有创建需要清理的原始热缓存或 worktree。个人 ext4、S3 与 tmpfs 的容量依据和 32 MiB 最终／64 MiB 峰值预算见本轮 PLAN。\n\n【事实】配置与主会话实际记录为 gpt-6.1-sol / xhigh；没有子代理、IC、收益标签、定参或业务模型调用。应用内部不可逐调用覆盖的辅助入口不在这份记录的证明范围。\n')
     path = out/'2026-10-22-pure-execution-sample-review.md'
     path.write_text('\n'.join(report),encoding='utf-8')
     write(out/'files.json',[dict(name=p.name,bytes=p.stat().st_size,sha256=sha(p)) for p in sorted(out.iterdir()) if p.is_file() and p.name!='files.json'])
