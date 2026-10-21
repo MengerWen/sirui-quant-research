@@ -60,7 +60,7 @@ def test_numeric_classification_matches_complete_visible_contract(source, wide, 
     assert actual.terminal_price_proofs == reference.terminal_price_proofs
 
 
-@pytest.mark.parametrize('failure', ['unknown_cancel', 'over_cancel', 'over_trade', 'unknown_type'])
+@pytest.mark.parametrize('failure', ['unknown_cancel', 'over_cancel', 'over_trade', 'unknown_type', 'zero_M', 'zero_U'])
 def test_numeric_classification_preserves_native_failure(failure):
     raw = market_source()
     if failure == 'unknown_cancel':
@@ -68,7 +68,8 @@ def test_numeric_classification_preserves_native_failure(failure):
     elif failure == 'over_cancel':
         raw = (*raw[:2], frames([], cancels=[(9, 1, 'B', 1000, '09:30:04')])[2])
     elif failure == 'over_trade':raw[1].loc[0, 'qty'] = 1000
-    else:raw[0].loc[0, 'ord_type'] = 'X'
+    elif failure == 'unknown_type':raw[0].loc[0, 'ord_type'] = 'X'
+    else:raw = frames([(1, 10, 'B', 15, 0., failure[-1], '09:30:00')])
     options = dict(day=DAY, anomalies='automatic', cancel_classification=OBSERVABLE_IMMEDIATE_RESIDUAL)
     with pytest.raises((ValueError, KeyError)) as reference:
         szse_visible_tables(*raw, **options, _accelerated=False)

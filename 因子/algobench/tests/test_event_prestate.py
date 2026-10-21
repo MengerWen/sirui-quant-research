@@ -192,8 +192,11 @@ def _row(frame: pd.DataFrame, seq: int, leg: str) -> pd.Series:
     return frame.loc[frame["seq"].eq(seq) & frame["event_leg"].eq(leg)].iloc[0]
 
 
-def test_native_prestate_requires_a_classified_complete_source():
-    with pytest.raises(ValueError, match='unclassified zero visible quantity'):
+def test_native_prestate_requires_a_classified_complete_source(monkeypatch):
+    from snapshot.replay import visible_numeric
+    if visible_numeric._scan is None:
+        monkeypatch.setattr(visible_numeric, '_scan', visible_numeric._scan_impl)
+    with pytest.raises(ValueError, match='visible quantity does not equal executions'):
         build_event_prestate(_causal_windows())
 
 
