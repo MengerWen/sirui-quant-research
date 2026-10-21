@@ -14,6 +14,10 @@
 |formal_scorers._matched_pair_output / _chain_output / formal_f40_stages.score_f40_paths|双端订单归约、链条与 f40 路径证据均已存在。|只读包装，返回原对象，不修改输入。完整订单分数只在单股内存中比较，持久化仅分类统计、抽样行及 352 列向量。|
 |PairReducerSink.finish / ResponseBatchEvaluator._batch_action_profiles / public_response_profiles|已有 branch_reductions 与 branch_trace 只保留分支充分统计，无法追溯具体订单和替代撤退分。|新增任务专用诊断收集器，复用公共公式和归约入口；不改生产文件。替代口径仅离线作用于捕获的边，报告候选/匹配支持范围，不宣称重跑定义。|
 |summarize_sse_substitution_acceptance_r2.exact_equal / metrics|有限浮点 uint64 逐位相等，双方 NaN 等价；相对差分母和秩相关已有实现。|直接复用，选择与比较均使用相同口径。|
+|formal_response_templates.build_response_action_table / score_response_factor_bank；formal_response_audit.gather_response_winners|targetrepair 属于模板银行，赢家证据包含 old_order_id、response_order_id、事件、动作与配对距离；不是经典 BBO collector 的输出。|直接复用原模板赢家；以旧单、新单、事件距离、时间距离及撤前余量关联精确撤单候选。市价纳入诊断只复制 encoded action 的资格数组，不改正式输入。|
+|formal_engine._StockDayExecution._aggregate_specification；formal_aggregation.factor_observability|最终订单分数经过生命周期质量和动态观察期门；原始边分数不能直接与最终向量比较。|只观察正式执行的 horizon、质量及订单轴；离线使用原输出封装、原 observability 和源列归约。经典替代先重选边、再重建动态 anchors；f38/f41 保留原链条。|
+|score_same_level_refresh / score_bbo_following_run / score_queue_priority_component；score_f40_paths|公共评分函数可消费内存中的既有 PairReductionResult；f40 显式返回路径边和分数。|纯成交纳入的市价诊断沿用原配对分数、变换、匹配、链条和观察期；不运行额外正式引擎、不改因子默认。元数据用紧凑数组按实际动作归并，避免 Python 候选对象长期驻留。|
+|algorithm_purpose_factors._reduce_purposes_v2|p01–p04、p06、p17、p18 显式消费被动性及相应贡献；f63 是既有 union 与 x06 投影。|复制本轮诊断需要的贡献数组，仅对部分成交后挂出订单将被动性恢复为 0，其他 union、刷新、冲击和观察条件固定。|
 
 ## 执行步骤
 

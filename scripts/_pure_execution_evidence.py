@@ -61,11 +61,18 @@ class Observer:
         self.chain_response_current = {}
         self.passivity_counterfactual = {}
         self.production_bbo_inputs = set()
-        self.bbo_candidates = {}
-        self.f40_market_hypothesis = {}
+        self.bbo_candidates = defaultdict(list)
+        self.bbo_sorted = {}
+        self.bbo_previous = {}
+        self.f40_market_hypothesis = dict(positive_market_order_count=0,market_order_types={},hypothetical_matched_edges=0)
         self.f36_price_scores = None
         self.horizons = {}
         self.chain_response_bound = {}
+        self.hypothesis_reducers = {}
+        self.hypothesis_local = {}
+        self.hypothesis_transformed = {}
+        self.hypothesis_template = {}
+        self.template_pairs = None
 
     def alternative(self, mode, original):
         def profiles(context, signature, **kwargs):
@@ -98,7 +105,7 @@ class Observer:
         import algobench.formal_factor_input as inputs
         import algobench.algorithm_purpose_factors as purposes
         from algobench.formal_pair_reducers import PairReducerSink
-        from algobench.formal_response_engine import ResponseBatchEvaluator, ResponseArrayLocalBestReducer
+        from algobench.formal_response_engine import ResponseBatchEvaluator, ResponseArrayLocalBestReducer,ArrayLocalBestPairReducer,ScoredPairArrays
         from algobench.formal_bbo_matching import BboResponseCollector, BboResponseInputs
         originals = {name:getattr(scorers,name) for name in ('_matched_pair_output','_chain_output',
             '_chain_artifact','_collect_local_best_pair_edges','_unified_response_scores_for_edges')}
@@ -108,6 +115,8 @@ class Observer:
         original_profiles = inputs.public_response_profiles
         original_bbo_prepare = BboResponseInputs.prepare_pairs
         original_aggregate = engine._StockDayExecution._aggregate_specification
+        original_template_bank = scorers.score_response_factor_bank
+        original_template_actions = scorers.build_response_action_table
         original_purposes = purposes._reduce_purposes_v2
         observer = self
 
@@ -164,13 +173,7 @@ class Observer:
             result = original_f40_match(episodes,orders,parameters,**kwargs)
             if observer.variant=='px' and observer.native_market_ids:
                 hypothetical,_ = original_f40_match(episodes,observer.full_lifecycle,parameters,**kwargs)
-                ids = np.asarray(observer.full_lifecycle.order_id,np.int64)
-                scored,evidence = original_path(hypothetical,episodes,ids,theta_length=1.)
-                # Positive path membership is independent of the positive length scale.
-                added = ids[(scored>0)&np.isin(ids,list(observer.native_market_ids))]
-                observer.f40_market_hypothesis = dict(positive_market_order_count=len(added),
-                    market_order_types=observer.native_types.reindex(added).value_counts().to_dict(),
-                    hypothetical_matched_edges=len(hypothetical))
+                observer.f40_hypothetical = (hypothetical,episodes)
             return result
 
         def paths(matches,episodes,ids,**kwargs):
@@ -178,6 +181,7 @@ class Observer:
             observer.edges['f40_iceberg_c'] = clean_frame(output[1]).rename(columns={'path_score':'edge_score'})
             observer.f40_episodes = clean_frame(episodes)
             observer.f40_matches = clean_frame(matches)
+            observer.f40_theta_length = kwargs['theta_length']
             return output
 
         def proxy(**kwargs):
@@ -188,6 +192,48 @@ class Observer:
         def contexts(*args,**kwargs):
             result = original_context(*args,**kwargs)
             observer.contexts = result
+            return result
+
+        def template_actions(lifecycle,prestate,edges,**kwargs):
+            result = original_template_actions(lifecycle,prestate,edges,**kwargs)
+            observer.template_pairs = edges[['cancel_order_id','replacement_order_id','cancel_seq','abs_delta_event_count',
+                'abs_delta_t_seconds','cancel_remaining_before']].rename(columns={'abs_delta_event_count':'pair_event_distance',
+                'abs_delta_t_seconds':'pair_wall_seconds','cancel_remaining_before':'remaining_quantity'}).copy()
+            return result
+
+        def template_bank(lifecycle,events,actions,**kwargs):
+            sink = kwargs.get('evidence_sink')
+            def evidence(fragment):
+                import pyarrow as pa
+                import pyarrow.compute as pc
+                table = fragment.table if hasattr(fragment,'table') else fragment
+                frame = table.filter(pc.is_in(table['factor_id'],
+                    value_set=pa.array(['f42_bq_own_targetrepair_c','f42_bq_opp_targetrepair_c']))).to_pandas()
+                for member,group in frame.groupby('factor_id',sort=False):
+                    selected = group.rename(columns={'old_order_id':'cancel_order_id','response_order_id':'replacement_order_id','score':'edge_score'})
+                    selected = selected.merge(observer.template_pairs,on=['cancel_order_id','replacement_order_id','pair_event_distance',
+                        'pair_wall_seconds','remaining_quantity'],how='left',validate='many_to_one')
+                    if selected.cancel_seq.isna().any():
+                        raise ValueError('Targetrepair winner lacks its exact cancellation candidate')
+                    observer.edges[member] = clean_frame(selected)
+                if sink is not None:
+                    sink(fragment)
+            result = original_template_bank(lifecycle,events,actions,**dict(kwargs,evidence_sink=evidence))
+            if observer.variant=='px' and observer.native_market_ids:
+                from algobench.formal_response_templates import _EncodedResponseActions
+                if isinstance(actions,_EncodedResponseActions):
+                    arrays = list(actions.action_arrays)
+                    flags = arrays[13].copy()
+                    flags[np.isin(arrays[1],observer.facts.index[~observer.facts.has_add])] = False
+                    arrays[13] = flags
+                    hypothetical_actions = replace(actions,action_arrays=tuple(arrays))
+                else:
+                    hypothetical_actions = actions.copy()
+                    mask = hypothetical_actions.action_order_id.isin(observer.facts.index[~observer.facts.has_add])
+                    hypothetical_actions.loc[mask,'new_is_market'] = False
+                bank,_ = original_template_bank(lifecycle,events,hypothetical_actions,
+                    **dict(kwargs,evidence_sink=None))
+                observer.hypothesis_template = {member:bank[member] for member in W1 if 'targetrepair' in member}
             return result
 
         def aggregate(execution):
@@ -202,6 +248,19 @@ class Observer:
         def bind(sink,artifacts):
             result = original_bind(sink,artifacts)
             observer.production_bbo_inputs.add(id(sink._bbo_inputs))
+            if observer.variant=='px':
+                reducers = {}
+                for signature in sink.plan.signatures:
+                    if signature.display_only:
+                        reducer = ArrayLocalBestPairReducer()
+                        reducer.bind_context(sink._pair_stock_context)
+                        reducers[signature] = reducer
+                for spec in sink.plan.transform_specs:
+                    if spec.signature.display_only:
+                        reducer = ArrayLocalBestPairReducer()
+                        reducer.bind_context(sink._pair_stock_context)
+                        reducers[spec] = reducer
+                observer.hypothesis_reducers[id(sink)] = reducers
             if observer.variant!='native':
                 state = {}
                 context = sink._pair_stock_context
@@ -222,7 +281,9 @@ class Observer:
 
         def bbo_prepare(inputs_object,arrays,params):
             result = original_bbo_prepare(inputs_object,arrays,params)
-            if result is not None and id(inputs_object) in observer.production_bbo_inputs:
+            if (result is not None and observer.variant!='native' and id(inputs_object) in observer.production_bbo_inputs
+                    and observer.bbo_previous.get(id(inputs_object)) is not result):
+                observer.bbo_previous[id(inputs_object)] = result
                 positions = result['positions']
                 pure = np.isin(result['new_id'][positions],observer.facts.index[~observer.facts.has_add])
                 selected = np.flatnonzero(pure)
@@ -234,15 +295,15 @@ class Observer:
                     keep = np.ones(len(order),bool)
                     if len(order)>1:
                         keep[1:] = (oldids[order[1:]]!=oldids[order[:-1]])|(actionseq[order[1:]]!=actionseq[order[:-1]])
-                    for j in selected[order[keep]]:
-                        k = positions[j]
-                        amplitude = float(result['scores'][k]*result[role][j])
-                        key = (int(result['old_id'][k]),int(result['action_seq'][j]),role)
-                        previous = observer.bbo_candidates.get(key)
-                        if previous is None or amplitude>previous['amplitude']:
-                            observer.bbo_candidates[key] = dict(amplitude=amplitude,cancel_seq=int(result['cancel_seq'][j]),
-                                cancel_remaining_before=float(arrays.array('cancel_remaining_before')[k]),
-                                cancel_event_qty=float(arrays.array('cancel_event_qty')[k]))
+                    chosen = selected[order[keep]]
+                    chunk = np.empty(len(chosen),dtype=[('old','i8'),('action','i8'),('cancel','i8'),('remaining','f8'),('quantity','f8'),('amplitude','f8')])
+                    chunk['old'] = result['old_id'][positions[chosen]]
+                    chunk['action'] = result['action_seq'][chosen]
+                    chunk['cancel'] = result['cancel_seq'][chosen]
+                    chunk['remaining'] = arrays.array('cancel_remaining_before')[positions[chosen]]
+                    chunk['quantity'] = arrays.array('cancel_event_qty')[positions[chosen]]
+                    chunk['amplitude'] = result['scores'][positions[chosen]]*result[role][chosen]
+                    observer.bbo_candidates[role].append(chunk)
             return result
 
         def consume(sink,view,scored,response):
@@ -266,6 +327,16 @@ class Observer:
                 for signature,arrays in scored.items():
                     if signature.display_only:
                         unrestricted = sink._score_view_signature_arrays(view,replace(signature,display_only=False))
+                        observer.hypothesis_reducers[id(sink)][signature].consume_arrays(unrestricted)
+                        for spec in sink.plan.transform_specs:
+                            if spec.signature!=signature:
+                                continue
+                            transform = sink._array_transforms.get(spec)
+                            if transform is not None:
+                                values = transform(unrestricted)
+                                columns = {name:unrestricted.array(name) for name in unrestricted.columns}
+                                columns['edge_score'] = values
+                                observer.hypothesis_reducers[id(sink)][spec].consume_arrays(ScoredPairArrays(columns))
                         ids = unrestricted.array('replacement_order_id')
                         positive = np.asarray(unrestricted.array('edge_score'))>0
                         specs = [s for s in sink.plan.transform_specs if s.signature==signature]
@@ -275,6 +346,15 @@ class Observer:
 
         def finish(sink,**kwargs):
             result = original_finish(sink,**kwargs)
+            if observer.variant=='px':
+                from algobench.formal_pair_reducers import pair_transform_identity
+                for spec,reducer in observer.hypothesis_reducers.get(id(sink),{}).items():
+                    frame = reducer.finish(**kwargs)
+                    if hasattr(spec,'base_logic'):
+                        params = replace(spec.params,display_only=False)
+                        observer.hypothesis_transformed[pair_transform_identity(spec.base_logic,params)] = frame
+                    else:
+                        observer.hypothesis_local[replace(spec,display_only=False)] = frame
             for spec in sink.plan.transform_specs:
                 member = RESPONSE.get(spec.params.registered_logic)
                 if spec.base_logic=='best_quote_response' and 'targetrepair' in spec.params.registered_logic:
@@ -290,11 +370,28 @@ class Observer:
                     for row in frame.itertuples(index=False):
                         sign = 1. if row.side=='B' else -1.
                         role = 'aggressive' if sign*sink._bbo_inputs.delta[int(row.event_id)]>0 else 'retreat'
-                        key = (int(row.cancel_order_id),int(row.action_seq),role)
-                        entry = observer.bbo_candidates.get(key,{})
-                        metadata.append(dict(cancel_seq=entry.get('cancel_seq',-1),
-                            cancel_remaining_before=entry.get('cancel_remaining_before',np.nan),
-                            cancel_event_qty=entry.get('cancel_event_qty',np.nan),response_source='BBO_'+role))
+                        if role not in observer.bbo_sorted:
+                            chunks = observer.bbo_candidates.get(role,[])
+                            if chunks:
+                                packed = np.concatenate(chunks)
+                                order = np.lexsort((-packed['amplitude'],packed['action'],packed['old']))
+                                packed = packed[order]
+                                keep = np.ones(len(packed),bool)
+                                keep[1:] = (packed['old'][1:]!=packed['old'][:-1])|(packed['action'][1:]!=packed['action'][:-1])
+                                packed = packed[keep]
+                                keys = np.empty(len(packed),dtype=[('old','i8'),('action','i8')])
+                                keys['old'],keys['action'] = packed['old'],packed['action']
+                                observer.bbo_sorted[role] = (keys,packed)
+                                observer.bbo_candidates[role].clear()
+                            else:
+                                observer.bbo_sorted[role] = (np.empty(0,dtype=[('old','i8'),('action','i8')]),None)
+                        keys,packed = observer.bbo_sorted[role]
+                        key = np.array((int(row.cancel_order_id),int(row.action_seq)),dtype=keys.dtype)
+                        position = int(np.searchsorted(keys,key))
+                        entry = packed[position] if position<len(keys) and keys[position]==key else None
+                        metadata.append(dict(cancel_seq=int(entry['cancel']) if entry is not None else -1,
+                            cancel_remaining_before=float(entry['remaining']) if entry is not None else np.nan,
+                            cancel_event_qty=float(entry['quantity']) if entry is not None else np.nan,response_source='BBO_'+role))
                     if metadata:
                         extra = pd.DataFrame(metadata,index=frame.index)
                         for column in extra:
@@ -369,12 +466,14 @@ class Observer:
             stack.enter_context(patch.object(BboResponseInputs,'prepare_pairs',bbo_prepare))
             stack.enter_context(patch.object(purposes,'_reduce_purposes_v2',purpose_reduce))
             stack.enter_context(patch.object(engine._StockDayExecution,'_aggregate_specification',aggregate))
+            stack.enter_context(patch.object(scorers,'score_response_factor_bank',template_bank))
+            stack.enter_context(patch.object(scorers,'build_response_action_table',template_actions))
             yield self
 
     def effective(self,member,output,ids):
         from algobench.formal_aggregation import factor_observability
         info = self.horizons[member]
-        anchors = pd.Series(info['ids']).map(output.horizon_anchors)
+        anchors = info['anchors'] if output.horizon_anchors is None else pd.Series(info['ids']).map(output.horizon_anchors)
         valid = factor_observability(anchors,info['horizon'],window_spec=info['window']).to_numpy(bool)&info['quality']
         values = output.scores.reindex(info['ids']).to_numpy(float)
         values = np.where(valid&np.isfinite(values),values,0.)
@@ -422,6 +521,70 @@ class Observer:
                 output = scorers._chain_output(self.artifacts,member,artifact,by_chain)
                 scores[member] = self.effective(member,output,capture['ids'])
             result[mode] = scores
+        return result
+
+    def market_hypothesis(self,capture):
+        import algobench.formal_scorers as scorers
+        from algobench.formal_pair_reducers import PairReductionResult
+        from algobench.formal_engine import ScorerOutput
+        from types import SimpleNamespace
+        reduced = PairReductionResult(local_best=self.hypothesis_local,split_groups={},merge_groups={},
+            burst_evidence={},transformed_local_best=self.hypothesis_transformed,transform_errors={},
+            telemetry_counts={},bbo_results={})
+        artifacts = replace(self.artifacts,pair_candidates=SimpleNamespace(_pair_reduction_result=reduced,_pair_scoring_mode='stream'))
+        result = []
+        for member in W1:
+            if member=='f40_iceberg_c':
+                if self.native_market_ids:
+                    from algobench.formal_f40_stages import score_f40_paths
+                    matches,episodes = self.f40_hypothetical
+                    ids = self.full_lifecycle.order_id.to_numpy(np.int64)
+                    scored,evidence = score_f40_paths(matches,episodes,ids,theta_length=self.f40_theta_length)
+                    anchors = pd.to_datetime(self.full_lifecycle.set_index('order_id').submit_ts).reindex(ids)
+                    if len(evidence):
+                        ends = pd.Series(anchors.reindex(evidence.replacement_order_id).to_numpy(),index=evidence.path_id).groupby(level=0,sort=False).max()
+                        for column in ('source_order_id','replacement_order_id'):
+                            membership = evidence[['path_id',column]].drop_duplicates(column)
+                            anchors.loc[membership[column]] = ends.reindex(membership.path_id).to_numpy()
+                    values = self.effective(member,ScorerOutput(pd.Series(scored,index=ids),anchors),capture['ids'])
+                    selected = (values>0)&np.isin(capture['ids'],list(self.native_market_ids))
+                    added = capture['ids'][selected]
+                    self.f40_market_hypothesis = dict(positive_market_order_count=len(added),
+                        market_order_types=self.native_types.reindex(added).value_counts().to_dict(),
+                        hypothetical_matched_edges=len(matches))
+                result.append(dict(member=member,scope='positive_effective_matched_path',**self.f40_market_hypothesis))
+                continue
+            if not self.native_market_ids:
+                result.append(dict(member=member,scope='positive_effective_order_score',orders=0,types={},score=0.))
+                continue
+            if 'targetrepair' in member:
+                output = ScorerOutput(scores=self.hypothesis_template[member])
+                values = self.effective(member,output,capture['ids'])
+                ids = capture['ids'][(values>0)&np.isin(capture['ids'],list(self.native_market_ids))]
+                result.append(dict(member=member,scope='positive_effective_order_score',orders=len(ids),
+                    types=self.native_types.reindex(ids).value_counts().to_dict(),score=float(values[np.isin(capture['ids'],ids)].sum())))
+                continue
+            params = self.params.get(member,self.chain_params.get(member))
+            if params is None:
+                continue
+            params = replace(params,display_only=False)
+            if member=='f13_refresh_c':
+                output = scorers.score_same_level_refresh(artifacts,params)
+            elif member=='f33_bbofollow_c':
+                output = scorers.score_bbo_following_run(artifacts,params)
+            elif member=='f16_priorityworse_c':
+                output = scorers.score_queue_priority_component(artifacts,params)
+            else:
+                from algobench.formal_primitives import sat
+                artifact,_ = self.chains[member]
+                scores = {str(c.chain_id):float(c.edge_quality_mean)*sat(max(int(c.node_count)-1,0),c=params.theta_chain_length)
+                    *float(c.quantity_conservation)*float(c.price_direction_consistency)
+                    *sat(float(c.aggressive_price_change_total),c=params.c_price) for c in artifact.chains.itertuples(index=False)}
+                output = scorers._chain_output(artifacts,member,artifact,scores)
+            values = self.effective(member,output,capture['ids'])
+            ids = capture['ids'][(values>0)&np.isin(capture['ids'],list(self.native_market_ids))]
+            result.append(dict(member=member,scope='positive_effective_order_score',orders=len(ids),
+                types=self.native_types.reindex(ids).value_counts().to_dict(),score=float(values[np.isin(capture['ids'],ids)].sum())))
         return result
 
 
@@ -567,6 +730,10 @@ def summarize_stock(code,book,variants,observers,vectors):
                     oldprice = next((float(ep[c]) for c in ('price_tick','episode_price_tick','trade_price_tick') if c in ep),None)
                     oldseq = next((int(ep[c]) for c in ('episode_end_seq','end_seq') if c in ep),None)
             story = book.story(oid,old,oldseq,oldprice)
+            if row is not None and hasattr(row,'event_seq'):
+                shock_seq = int(row.event_seq)
+                story.update(trigger_seq=shock_seq,trigger_time=str(pd.Timestamp(row.event_ts_ns)),
+                    trigger_pre_bbo=book.bbo(book.at(shock_seq)),trigger_post_bbo=book.bbo(book.at(shock_seq,after=True)))
             counterpart = story['counterparties']
             category = (story.get('price_relation','unresolved_edge'),str(story['swept_levels']),
                 str(story['pX_equals_order_price']),str(any(c['initial_aggressor_residual'] for c in counterpart)),

@@ -146,6 +146,7 @@ def review_stock(code):
         retreat_review(summary,book,captures,observers)
         passivity_review(summary,book,captures,observers)
         queue_review(summary,book)
+        summary['market_hypothesis'] = observers['px'].market_hypothesis(captures['px'])
         summary.update(status='completed',checks=checks,timings=timings,depth=depth,
             native_market_pure_orders=len(market_ids),offline_batches={v:o.offline_batches for v,o in observers.items()},
             potential_market=[dict(signature=k,orders=len(v),types=observers['px'].native_types.reindex(list(v)).value_counts().to_dict())
