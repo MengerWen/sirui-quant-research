@@ -64,7 +64,8 @@ class ReplayPlan:
         frames = [source.loc[source.etype.eq(kind)].copy() for kind in ("order", "trade", "cancel")]
         day = pd.Timestamp(source.data_time.iloc[0]).date().isoformat()
         return cls.from_tables(*frames, day=day, cutoff=cutoff,
-            cancel_classification=cancel_classification, terminal_closure=terminal_closure)
+            cancel_classification=cancel_classification, terminal_closure=terminal_closure,
+            _source_events=events.rename(columns={'etype': 'evtype', 'price_tick': 'price_i'}))
 
     def with_channel_closures(self, evidence):
         """后续同频道原生消息认证块已闭合，不推测缺失的成交。"""
@@ -102,9 +103,10 @@ class ReplayPlan:
 
     @classmethod
     def from_tables(cls, order, trade, cancel, *, day, cutoff=None, cancel_classification=None,
-                    terminal_closure=None):
+                    terminal_closure=None, _source_events=None):
         from ..events import build_event_stream
-        source = build_event_stream(order, trade, cancel).rename(columns={'evtype': 'etype', 'price_i': 'price_tick'})
+        native = build_event_stream(order, trade, cancel) if _source_events is None else _source_events
+        source = native.rename(columns={'evtype': 'etype', 'price_i': 'price_tick'})
         identity = replay_source_identity(source)
         boundary = pd.Timestamp(day+' 09:35:00') if cutoff is None else pd.Timestamp(cutoff)
         initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)
@@ -115,7 +117,7 @@ class ReplayPlan:
                        source_day=day, cutoff_exclusive=boundary)
         visible = szse_visible_tables(order, trade, cancel, day=day,
             anomalies='automatic', cutoff=cutoff, cancel_classification=cancel_classification,
-            terminal_closure=terminal_closure, _initial_processing=initial)
+            terminal_closure=terminal_closure, _initial_processing=initial, _source_events=native)
         by_id = initial.set_index('order_id')
         execution_prices = np.rint(trade.price.to_numpy(np.float64)*10000).astype(np.int64)
         bid_limits = np.rint(trade.bid_id.map(by_id.price).to_numpy(np.float64)*10000).astype(np.int64)

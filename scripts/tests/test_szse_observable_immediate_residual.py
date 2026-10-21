@@ -183,3 +183,36 @@ def test_formal_pair_inputs_use_observable_order_and_cancel_quantities(numeric_k
     assert shared.canonical_events.loc[shared.canonical_events.etype.eq('order')
         & shared.canonical_events.order_id.eq(10), 'qty'].tolist() == [100]
     assert not shared.canonical_events.etype.eq('cancel').any()
+
+
+@pytest.mark.parametrize('shape', ['single', 'multi', 'zero', 'partial_first', 'outside_cage'])
+def test_native_tables_and_reused_events_have_identical_public_plan(shape):
+    source = immediate_source(shape)
+    options = ReplayOptions.corrected()
+    kwargs = dict(cancel_classification=options.cancel_classification, terminal_closure=options.terminal_closure)
+    tables = ReplayPlan.from_tables(*source, day=DAY, **kwargs)
+    events = ReplayPlan.from_events(normalized(source), **kwargs)
+    assert events.source_identity == tables.source_identity
+    assert events.diagnostics == tables.diagnostics
+    assert events.market_prices == tables.market_prices
+    assert events.terminal_price_proofs == tables.terminal_price_proofs
+    pd.testing.assert_frame_equal(pd.DataFrame(events.classifications.values()),
+        pd.DataFrame(tables.classifications.values()), check_exact=True)
+
+
+def test_calibration_numeric_block_preserves_public_frame_and_prestate():
+    import numpy as np
+    from snapshot.events import build_event_stream
+    from run_open5m_kernel_calibration_szse_history import build_calibration_event_block, _load_open5m_window_cached
+    source = immediate_source('multi')
+    reference = canonicalize_event_block(build_event_stream(*source), window_spec=_load_open5m_window_cached())
+    actual = build_calibration_event_block(*source, date=DAY, code='000001', include_preopen_context=True)
+    pd.testing.assert_frame_equal(actual.frame, reference.frame, check_exact=True)
+    np.testing.assert_array_equal(actual.context_positions, reference.context_positions)
+    np.testing.assert_array_equal(actual.evidence_positions, reference.evidence_positions)
+    options = ReplayOptions.corrected()
+    plan = ReplayPlan.from_events(reference.frame, cancel_classification=options.cancel_classification,
+        terminal_closure=options.terminal_closure)
+    left = build_event_prestate(split_event_windows(reference), replay_options=options, replay_plan=plan)
+    right = build_event_prestate(split_event_windows(actual), replay_options=options, replay_plan=plan)
+    pd.testing.assert_frame_equal(left, right, check_exact=True)

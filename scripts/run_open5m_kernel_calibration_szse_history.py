@@ -331,16 +331,17 @@ def build_calibration_event_block(
 
     frame = build_event_stream(order, trade, cancel)
     if include_preopen_context:
-        from algobench.event_windows import canonicalize_event_block
+        from algobench.event_windows import canonicalize_event_block, attach_numeric_events
         expected_code = normalize_code(code)
         observed_codes = {normalize_code(value) for value in frame["code"].unique()}
         if observed_codes and observed_codes != {expected_code}:
             raise ValueError(f"calibration event code mismatch: {sorted(observed_codes)}")
         block = canonicalize_event_block(frame, window_spec=_load_open5m_window_cached())
-        day = pd.Timestamp(date).date().isoformat()
-        if len(block.future_positions) or (not block.frame.empty and not block.frame.ts.dt.strftime("%Y-%m-%d").eq(day).all()):
+        day = pd.Timestamp(date).normalize()
+        stamps = block.frame.ts
+        if len(block.future_positions) or stamps.isna().any() or not (stamps.ge(day) & stamps.lt(day+pd.Timedelta(days=1))).all():
             raise ValueError("corrected calibration requires same-day context and strict evidence cutoff")
-        return block
+        return attach_numeric_events(block)
     frame.rename(
         columns={"evtype": "etype", "price_i": "price_tick"},
         inplace=True,

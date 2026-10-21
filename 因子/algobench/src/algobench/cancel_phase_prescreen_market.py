@@ -5,22 +5,7 @@ import pandas as pd
 from .event_prestate_accel import njit
 
 
-def attach_numeric_events(canonical):
-    """通过值域检查后共享规范化数值列；不适用的输入走原有入口。"""
-    from dataclasses import replace
-    from .event_windows import CanonicalEventArrays
-    f=canonical.frame
-    if f.empty or canonical.event_arrays is not None:return canonical
-    kind=f.etype.map({'order':0,'trade':1,'cancel':2})
-    sides=f.side.map({'B':1,'S':-1})
-    types=f.ord_type.replace('','L').map({'L':0,'M':1,'U':2})
-    orders=f.etype.eq('order')
-    if kind.isna().any() or sides[orders].isna().any() or types[orders].isna().any():return canonical
-    arrays=CanonicalEventArrays(kind=kind.to_numpy(np.int8),evidence=f.formal_view.eq('evidence').to_numpy(bool),
-        ts_ns=f.ts.to_numpy('datetime64[ns]').astype(np.int64,copy=False),
-        side=sides.fillna(0).to_numpy(np.int8),ord_type=types.fillna(0).to_numpy(np.int8),
-        **{k:f[k].to_numpy(np.int64,copy=False) for k in ('seq','event_pos','qty','price_tick','order_id','bid_id','ask_id')})
-    return replace(canonical,event_arrays=arrays)
+from .event_windows import attach_numeric_events
 
 
 @njit(cache=True)
