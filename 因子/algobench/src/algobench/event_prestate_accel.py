@@ -49,7 +49,7 @@ def prepare_event_prestate_kernel() -> None:
         + (array(types.int64),) * 2
         + (types.int64,) * 4
         + (types.boolean,)
-        + (array(types.boolean), array(types.int64), array(types.int64), types.boolean)
+        + (array(types.boolean), array(types.int64), array(types.int64), types.boolean, types.boolean)
     )
     if signature not in _compiled_replay.overloads:
         _compiled_replay.compile(signature)
@@ -256,7 +256,9 @@ def build_event_prestate_accelerated(
         emit_mask,
         False,
         False,
-        deferred, release_slot, release_price, bool(capture_post and not defer_post),
+        deferred, release_slot, release_price,
+        bool((capture_post and not defer_post) or 'qty_ahead_pre' in event_prestate_columns),
+        bool(capture_post and not defer_post),
     )
     output = _compiled_replay(*replay_inputs)
     result = _materialize(
@@ -379,7 +381,7 @@ def build_event_prestate_with_depth_accelerated(
         emit_mask,
         3 if checkpoint_level_counts else (2 if checkpoint_top_n == 5 else True),
         bool(emit_execution_geometry),
-        deferred, release_slot, release_price, bool(capture_post or replay_options.post_event_hold),
+        deferred, release_slot, release_price, True, bool(capture_post or replay_options.post_event_hold),
     )
     if not legs and not event_prestate_columns:
         prestate = pd.DataFrame()
@@ -624,7 +626,8 @@ def _prepare_episodes(events, order_ids, prices, options, plan, *, cutoff=None):
     for ordinal, (oid, classification) in enumerate(plan.classifications.items()):
         order = plan.orders[oid]
         stamp = order.data_time
-        before_open = (stamp.hour < 9 or stamp.hour == 9 and stamp.minute < 30) if isinstance(stamp, pd.Timestamp) else pd.Timestamp(stamp).time() < opening_time
+        before_open = ((stamp.hour < 9 or stamp.hour == 9 and stamp.minute < 30)
+            if isinstance(stamp, pd.Timestamp) else pd.Timestamp(stamp).time() < opening_time)
         if before_open:
             continue
         slot = int(slots[ordinal] if slots is not None else np.searchsorted(order_ids, oid))
@@ -671,7 +674,7 @@ def _materialize_post_state(windows, events, output, *, top_n, trade_lookback_ms
 
 def _replay_post_state(windows, events, replay_inputs, *, top_n, trade_lookback_ms):
     inputs = list(replay_inputs)
-    inputs[15], inputs[-1] = top_n, True
+    inputs[15], inputs[-2], inputs[-1] = top_n, True, True
     output = _compiled_replay(*inputs)
     return _materialize_post_state(windows, events, output, top_n=top_n,
         trade_lookback_ms=trade_lookback_ms)
@@ -900,6 +903,7 @@ def _compiled_replay_impl(
     deferred,
     release_slot,
     release_price,
+    capture_fifo,
     capture_post,
 ):
     event_count = len(kind)
@@ -1194,7 +1198,7 @@ def _compiled_replay_impl(
                     scalar[row, _AMOUNT_REF] = reference if reference > 0 else _NA_INT
                     scalar[row, _AMOUNT_REASON] = reason
                     scalar[row, _AMOUNT_ELIGIBLE] = 1 if base and reference > 0 else 0
-                    if action_ord[row] != 1 and price_pos >= 0:
+                    if capture_fifo and action_ord[row] != 1 and price_pos >= 0:
                         better = (
                             bid_total - _fenwick_prefix(bid_tree, price_pos + 1)
                             if aside == 1
@@ -1202,7 +1206,7 @@ def _compiled_replay_impl(
                         )
                         level_quantity = bid_depth[price_pos] if aside == 1 else ask_depth[price_pos]
                         scalar[row, _QTY_AHEAD] = better + level_quantity
-                else:
+                elif capture_fifo:
                     slot = bid_slot[index] if leg[row] == 1 else ask_slot[index] if leg[row] == 2 else order_slot[index]
                     if slot >= 0 and registered[slot]:
                         price_pos = _price_position(prices, order_price[slot])
