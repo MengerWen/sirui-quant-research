@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, wait, FIRST_COMPLETED
 from contextlib import ExitStack
 from dataclasses import replace
 import json
@@ -10,6 +10,7 @@ import multiprocessing
 import os
 from pathlib import Path
 import pickle
+import shutil
 import threading
 import time
 from types import SimpleNamespace
@@ -29,6 +30,42 @@ OLD = Path('/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-accept
 SMOKE = frozenset(('000725','300577','000001'))
 HOT = None
 START = 0.
+
+
+def stage_verified(path, expected, target):
+    target.parent.mkdir(parents=True,exist_ok=True)
+    if not target.exists():
+        shutil.copyfile(path,target)
+    if sha(target)!=expected:
+        raise ValueError('STOP_CERTIFIED_CACHE_HASH_MISMATCH: '+str(path))
+    return target
+
+
+def cached_raw_loader(original):
+    """Reuse the certified parser against identical local shard bytes."""
+    def read(root,table,columns=None,codes=None):
+        manifest = json.loads((Path(root)/(table+'-complete.json')).read_text())
+        cached = HOT/'certified-inputs'
+        def stage(item):
+            result = dict(item)
+            result['path'] = str(stage_verified(Path(item['path']),item['sha256'],cached/Path(item['path']).name))
+            return result
+        with ThreadPoolExecutor(max_workers=16) as pool:
+            files = list(pool.map(stage,manifest['files']))
+        write(cached/(table+'-complete.json'),dict(manifest,files=files))
+        return original(cached,table,columns=columns,codes=codes)
+    return read
+
+
+def local_reference():
+    header = previous.read_receipt(OLD/'full.json.gz')
+    cached = HOT/'r2-reference'
+    def stage(item):
+        return stage_verified(OLD/item['path'],item['sha256'],cached/item['path'])
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        list(pool.map(stage,header['record_shards']))
+    stage_verified(OLD/'full.json.gz','8174191bef582f9894c1192992a3ac54b2ff13f232ed8fcd825498158e1f777b',cached/'full.json.gz')
+    return previous.read_acceptance_receipt(cached/'full.json.gz')
 
 
 def dump(path, payload):
@@ -270,10 +307,11 @@ def main():
         raise ValueError('requires a task-owned tmpfs path')
     HOT.mkdir(exist_ok=True)
     args.output.mkdir(parents=True,exist_ok=True)
-    old = previous.read_acceptance_receipt(OLD/'full.json.gz')
+    old = local_reference()
     if sha(OLD/'full.json.gz')!='8174191bef582f9894c1192992a3ac54b2ff13f232ed8fcd825498158e1f777b':
         raise ValueError('r2 reference receipt hash mismatch')
-    identity = common.prepare()
+    with patch.object(common,'load_raw',cached_raw_loader(common.load_raw)):
+        identity = common.prepare()
     common.ENGINE.config = replace(common.ENGINE.config,replay_options=source.REPLAY)
     identity.update(replay=source.REPLAY.metadata(),scientific_source_sha256=previous.scientific_source_identity())
     if list(common.COLUMNS)!=list(old['identity']['columns']):
