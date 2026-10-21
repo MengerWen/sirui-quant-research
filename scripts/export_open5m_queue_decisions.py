@@ -32,7 +32,7 @@ def export(root):
     for name in ('source-comparisons.csv','szse-definition-identities.csv','mismatches.csv',
                  'f16-attribution.csv','native-immediate-contributions.csv','p03.json','summary.json','resources.json'):
         shutil.copyfile(market/name,delivery/name)
-    comparisons = pd.read_csv(market/'source-comparisons.csv').set_index(['column','variant'])
+    comparisons = pd.read_csv(market/'source-comparisons.csv',dtype={'maximum_code':str}).set_index(['column','variant'])
     inventory = pd.read_csv(ROOT/'reports/2026-10/2026-10-20-sse-factor-logic-tiers-v2-columns.csv')
     registrations = pd.DataFrame(registration_rows(inventory)).set_index('column')
     from algobench.formal_preregister_loader import load_count_proxy_registry
@@ -55,7 +55,9 @@ def export(root):
         dm_default=depth_match_registry_hash(),changed_native_manifest_rows=[dict(r) for r in native_registry.manifest
             if r.get('definition_version')],disabled_dm_columns=['dm03_price_room_buy','dm03_price_room_sell',
                 'dm04_price_cap_buy','dm04_price_cap_sell']))
-    current = pd.read_csv(ROOT/'reports/2026-10/2026-10-21-sse-visible-v3-columns.csv')
+    column_path = ROOT/'reports/2026-10/2026-10-21-sse-visible-v3-columns.csv'
+    names = pd.read_csv(column_path,nrows=0).columns
+    current = pd.read_csv(column_path,dtype={name:str for name in names if name.endswith('_code')})
     if set(current.column)!=set(registrations.index):
         raise ValueError('registered column set differs')
     for field in ('registration_identity','definition_sha256','definition_json'):
