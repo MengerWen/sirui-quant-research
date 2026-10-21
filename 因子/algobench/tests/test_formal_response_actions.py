@@ -148,3 +148,24 @@ def test_invalid_scales_keep_conditional_reference_errors():
     edges["abs_delta_t_seconds"] = 4.
     same(build_response_action_table(lifecycle, pre, edges, **kwargs),
         _build_response_action_table_reference(lifecycle, pre, edges, **kwargs))
+
+
+@pytest.mark.parametrize('builder',[build_response_action_table,_build_response_action_table_reference])
+def test_public_target_repair_accepts_partial_fill_with_displayed_remainder(builder):
+    from algobench.formal_factor_input import FactorInputOptions
+    lifecycle,pre,edges=inputs(3)
+    lifecycle['ord_type']='L'
+    lifecycle['side']='B'
+    edges['side']='B'
+    lifecycle['visible_has_add']=[True,True,False]
+    lifecycle['visible_initial_quantity']=[0,40,100]
+    result=builder(lifecycle,pre,edges,**KWARGS,
+        input_options=FactorInputOptions(public_order_behavior=True,response_variant='px'))
+    action_id=result.action_arrays[1]
+    replacement=result.action_arrays[6]
+    unavailable_for_target=result.action_arrays[13]
+    partial=replacement & (action_id==lifecycle.order_id.iloc[1])
+    pure=replacement & (action_id==lifecycle.order_id.iloc[2])
+    assert partial.any() and pure.any()
+    assert not unavailable_for_target[partial].any()
+    assert unavailable_for_target[pure].all()
