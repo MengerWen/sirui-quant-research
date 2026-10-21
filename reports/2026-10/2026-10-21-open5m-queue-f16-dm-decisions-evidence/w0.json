@@ -1,0 +1,74 @@
+{
+  "schema_version": "open5m-queue-f16-dm-decisions-w0-v1",
+  "execution_date": "2026-10-21",
+  "timezone": "Asia/Shanghai",
+  "audit_commit": "3aab31937ce13ac6fa60365b8f0e0f1a47f1f61d",
+  "r2_commit": "cc4bad7c92ce51c45dd4d1a21a50a70d83ce6953",
+  "status": "stopped_at_user_W0_condition",
+  "stop_condition": "W0发现定参读取了这些量",
+  "affected_parameter": {
+    "group": "p03_depletion_scale",
+    "support": "p03.depletion",
+    "frozen_parameter": "theta_D_p03",
+    "runtime_binding": "theta_p03",
+    "reads_queue_dilution": true,
+    "reads_dm_order_denominator": false,
+    "numeric_parameter_change_measured": false
+  },
+  "six_kernel_dependency_on_A_C": false,
+  "other_seven_group_dependency_on_A_C": false,
+  "dm_denominator_dependency_in_calibration": false,
+  "scientific_code_changed": false,
+  "changed_default_szse_columns": [],
+  "new_definition_commit": null,
+  "new_production_version": null,
+  "legacy_per_column_csv_changed": false,
+  "tests_executed": [],
+  "test_designs_reviewed": [
+    "test_formal_recovery.py",
+    "test_formal_structural_calibration.py"
+  ],
+  "engine_runs": 0,
+  "business_wall_seconds": null,
+  "business_cpu_seconds": null,
+  "average_cores": null,
+  "stock_000725_engine_seconds": null,
+  "last_five_minute_cpu_utilization": null,
+  "metric_null_reason": "No business computation was started after W0 stop",
+  "Doris_queries": 0,
+  "certified_cache_accessed": false,
+  "wenjie_connected": false,
+  "wenjie_synced": false,
+  "wangly_connected": false,
+  "business_run_started": false,
+  "subagents_used": false,
+  "model_evidence": {
+    "config_model": "gpt-6.1-sol",
+    "config_reasoning_effort": "xhigh",
+    "session_log": "C:/Users/19927/.codex/sessions/2026/10/21/rollout-2026-10-21T21-07-56-01a15e93-5477-7e70-9479-4ab56613e78f.jsonl",
+    "turns": [
+      {
+        "turn_id": "01a15e93-7d3e-7022-b1ff-426b51e8dae3",
+        "model": "gpt-6.1-sol",
+        "reasoning_effort": "xhigh"
+      }
+    ]
+  },
+  "wangly_existing_receipt": {
+    "source_path": "reports/2026-10/2026-10-21-kernel-p75-60s-evidence/monitor-20261021T130448Z.json",
+    "sha256": "44d6ed12813b5921dcea7671b583b97d90cc84c7853e04722b39060da0c57d10",
+    "git_blob": "2bda4a5a244d5536300adacba62a647569351362",
+    "captured_at_utc": "2026-10-21T13:04:48.6518650Z",
+    "server_revision": "64bbcf065c7b10a46267d5d9c5d5ffcef2cd71ff",
+    "scientific_code_sha256": "67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d",
+    "status": "running",
+    "completed": 178,
+    "latest_date": "2024-09-24",
+    "this_task_live_verification": false
+  },
+  "artifact_budget_bytes": 262144,
+  "server_persistent_new_bytes": 0,
+  "server_hot_new_bytes": 0,
+  "server_system_disk_new_bytes": 0,
+  "w1_to_w5": "not_started_due_to_W0_stop"
+}
