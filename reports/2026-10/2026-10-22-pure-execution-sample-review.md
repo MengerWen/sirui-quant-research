@@ -90,7 +90,7 @@
 
 ## W1 盘口事实
 
-【事实】每个正分订单只归入一个盘口类别，使用诊断选取的代表入边或路径描述其盘口，不将多条边的分数重复相加。完整交叉分类见 [w1-classification.csv](2026-10-22-pure-execution-sample-review-evidence/w1-classification.csv)，对手方入场龄、进场前是否最优、前后 BBO 与重复订单统计见 [w1-book-dimensions.csv](2026-10-22-pure-execution-sample-review-evidence/w1-book-dimensions.csv)。重复窗口为前后各 3.11 秒，同方向、价格差不超过 1 个最小价位、数量差不超过该单数量的 10%，不计订单自身；这是诊断分组条件，不是因子定参。分类中的入场龄从原委托时间起算，是实际挂出时长的上界；样本另列实际挂出时间和挂出龄，主动成交余量从其初始成交片段结束时起算。两种时钟不混用。
+【事实】每个正分订单只归入一个盘口类别，使用诊断选取的代表入边或路径描述其盘口，不将多条边的分数重复相加。完整交叉分类见 [w1-classification.csv](2026-10-22-pure-execution-sample-review-evidence/w1-classification.csv)，对手方入场龄、进场前是否最优、前后 BBO 与重复订单统计见 [w1-book-dimensions.csv](2026-10-22-pure-execution-sample-review-evidence/w1-book-dimensions.csv)。重复窗口为前后各 3.11 秒，同方向、价格差不超过 1 个最小价位、数量差不超过该单数量的 10%，不计订单自身；这是诊断分组条件，不是因子定参。分类中的入场龄从原委托时间起算；实际挂出龄从挂出时刻起算，主动成交余量使用其初始成交片段的结束时刻。27 股全部 2,421 笔先成交后挂余量订单中，两种时刻均相同，缺失为 0、时间差为 0，因此本日样本的分类年龄也等于实际挂出龄。全量时钟证据见 [display-clock-certificate.json](2026-10-22-pure-execution-sample-review-evidence/display-clock-certificate.json)，守护运行凭证见 [display-clock-guard.json](2026-10-22-pure-execution-sample-review-evidence/display-clock-guard.json)。该证书只证明本日这 27 股，不推广到其他数据。
 
 【事实】本轮是含差异极值的定向样本，所有占比仅适用于这 27 股。f40 的价格关系使用成交片段价格，其他分量使用所选旧单价格；comparison_price 保留实际比较基准。f13 现有评分对价格差作指数衰减，并非严格同价才有分，因此更激进的新单仍可能取得正分。f36 的样本分数列仅指价格分支，native_final_score 另存完整因子分数。各盘口维度的计数与得分占比汇总见 [w1-book-dimensions-overview.csv](2026-10-22-pure-execution-sample-review-evidence/w1-book-dimensions-overview.csv)。
 

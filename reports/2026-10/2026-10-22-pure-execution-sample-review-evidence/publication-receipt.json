@@ -42,5 +42,18 @@
   },
   "report_sha256": "349962ab4bfe737e6ae18ef9874990d01d114f75110e2dd4d2ba2cdf7862a461",
   "evidence_scope": "bounded samples, classification tables, stock-day vectors, identity and resource receipts",
-  "publication_receipt_scope": "records the verified artifact commit; the later commit containing this receipt does not rerun business calculations"
+  "publication_receipt_scope": "records the verified artifact commit; the later commit containing this receipt does not rerun business calculations",
+  "display_clock_audit": {
+    "verified_at_utc": "2026-10-21T18:05:21Z",
+    "source_revision": "ef349352042611d33bfc75d482bdf46203ff5ea0",
+    "stocks": 27,
+    "partial_displayed_orders": 2421,
+    "missing": 0,
+    "unequal_entry_and_display": 0,
+    "maximum_absolute_gap_seconds": 0,
+    "engine_calls": 0,
+    "certificate_sha256": "cafd1412f85767370374996f36c3555d22f7746150f9438f607b400b4865a18c",
+    "guard_sha256": "b066b855fc89d1a56f4974bb385363cf37f0b37ebd013b895d4713d90ac62705"
+  },
+  "final_report_sha256": "2c41f6d127e5e04f2d43058681280a2976b02f40f2e8b76d44abc9acb5288fc6"
 }

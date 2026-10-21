@@ -21,5 +21,7 @@
   "source_delivery_hash_verification": "passed",
   "report_guard_sha256": "96ecb4d7c6cea47c0a39b4b6c6a5f9b8e70f294c1a92f74d4091d5a34b5d60ef",
   "unit_log_sha256": "880b80d508b76c68ce4fa259e750ef1793bf177611ceba38577e219162397c77",
-  "reconstruction": "certified cache + published diagnostic scripts; bounded samples do not preserve complete order tables"
+  "reconstruction": "certified cache + published diagnostic scripts; bounded samples do not preserve complete order tables",
+  "post_clock_observed_at_utc": "2026-10-21T18:05:21Z",
+  "post_clock_task_output_bytes": 7424537
 }
