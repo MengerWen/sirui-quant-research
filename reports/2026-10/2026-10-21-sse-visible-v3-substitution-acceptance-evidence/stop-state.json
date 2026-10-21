@@ -1,0 +1,9 @@
+{
+  "status": "stopped",
+  "reason": "certified cache has unknown native order references on 302132 in factor window",
+  "new_queries": 0,
+  "new_business_runs_after_stop": 0,
+  "forbidden_modules_modified_by_this_task": false,
+  "full_market_acceptance": false,
+  "stopped_at": "2026-10-21T09:33:58.086660+00:00"
+}

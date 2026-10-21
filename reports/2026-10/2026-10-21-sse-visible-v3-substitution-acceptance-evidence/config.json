@@ -1,0 +1,51 @@
+{
+  "date": "2026-06-30",
+  "account": "wenjie",
+  "workers": 16,
+  "memory_max": "100G",
+  "native_threads": 1,
+  "replay": {
+    "fix_a": true,
+    "fix_c": true,
+    "input_quality_contract": "complete-known-contiguous-v1",
+    "post_event_hold": true,
+    "szse_cancel_classification_contract": "szse-observable-immediate-residual-v1",
+    "szse_terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+    "temporal_state_contract": "post-event-hold-grid-lag-v1",
+    "terminal_closure_contract": "same-channel-or-limit-price-v1",
+    "trade_price_source": "execution-v1",
+    "version": "szse-matching-episodes-v6"
+  },
+  "candidate_code_revision": "e71c621170eded402da30eba7399c9b85f782853",
+  "default_five_code_revision": "64038bc74fae6b56323bbb9672bd4bd1935344b4",
+  "historical_reference_revision": "1bc8b4ed8a7a43a2f13530718a0738f2b36d0a51",
+  "sources": {
+    "cancel": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-complete.json",
+      "rows": 3334155,
+      "sha256": "e82df34be70beab98573576957aa3726e609d6bfba1a850c1f9126393d234dce"
+    },
+    "order": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-complete.json",
+      "rows": 16380411,
+      "sha256": "acafb2038af4eb71b79c211d7530953d8803def41a6891fca1abf75b717365f1"
+    },
+    "trade": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-complete.json",
+      "rows": 9060485,
+      "sha256": "f42a99e3fe5f4a6825160e01efa07e262ea561f3754a8d757ab19fd4c2acf3a6"
+    }
+  },
+  "parameters": {
+    "parameter_path": "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-b086eab-r19/runtime_parameters.json",
+    "parameter_sha256": "d7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc"
+  },
+  "speed_gate": null,
+  "full_market_wall_limit": null,
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "xhigh",
+  "business_model_calls": 0,
+  "new_queries": 0,
+  "primary_engine_passes": 3,
+  "additional_integrity_passes": 4
+}

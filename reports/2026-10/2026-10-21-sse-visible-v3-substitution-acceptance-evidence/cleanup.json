@@ -1,0 +1,262 @@
+{
+  "task": "sse-visible-substitution-acceptance",
+  "target": "/tmp/wenjie-sse-acceptance-reference-1bc8b4ed",
+  "revision": "1bc8b4ed8a7a43a2f13530718a0738f2b36d0a51",
+  "status_before": "",
+  "runtime_references": [],
+  "proc_read_limits": [
+    {
+      "pid": "77727",
+      "kind": "cwd",
+      "cmd": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "error": "[Errno 13] Permission denied: '/proc/77727/cwd'"
+    },
+    {
+      "pid": "77727",
+      "kind": "maps",
+      "cmd": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "error": "[Errno 13] Permission denied: '/proc/77727/maps'"
+    },
+    {
+      "pid": "77727",
+      "kind": "fd",
+      "cmd": "/usr/lib/systemd/systemd --user --deserialize=10 ",
+      "error": "[Errno 13] Permission denied: '/proc/77727/fd/0'"
+    },
+    {
+      "pid": "77729",
+      "kind": "cwd",
+      "cmd": "(sd-pam) ",
+      "error": "[Errno 13] Permission denied: '/proc/77729/cwd'"
+    },
+    {
+      "pid": "77729",
+      "kind": "maps",
+      "cmd": "(sd-pam) ",
+      "error": "[Errno 13] Permission denied: '/proc/77729/maps'"
+    },
+    {
+      "pid": "77729",
+      "kind": "fd",
+      "cmd": "(sd-pam) ",
+      "error": "[Errno 13] Permission denied: '/proc/77729/fd'"
+    },
+    {
+      "pid": "2377974",
+      "kind": "cwd",
+      "cmd": "sshd-session: wenjie@notty               ",
+      "error": "[Errno 13] Permission denied: '/proc/2377974/cwd'"
+    },
+    {
+      "pid": "2377974",
+      "kind": "maps",
+      "cmd": "sshd-session: wenjie@notty               ",
+      "error": "[Errno 13] Permission denied: '/proc/2377974/maps'"
+    },
+    {
+      "pid": "2377974",
+      "kind": "fd",
+      "cmd": "sshd-session: wenjie@notty               ",
+      "error": "[Errno 13] Permission denied: '/proc/2377974/fd'"
+    },
+    {
+      "pid": "2377977",
+      "kind": "fd",
+      "cmd": "/usr/bin/python3.14 - ",
+      "error": "[Errno 2] No such file or directory: '/proc/2377977/fd/3'"
+    }
+  ],
+  "ancestor_of_main": true,
+  "worktree_removed": true,
+  "allocated_bytes_before": 313323520,
+  "raw_cache_parameters_environment_untouched": true,
+  "utc": "2026-10-21T09:40:02.834535+00:00",
+  "deleted_task_files": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/cache-coverage.json.gz",
+      "bytes": 3800,
+      "sha256": "fb9649a1c3e849cb7b38fb9508406d37f9057ab581c6f2966a98d19588c0a8f8",
+      "retained_copy": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/delivery/cache-coverage.json.gz",
+      "reason": "canonical copy verified"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/coverage-guard-path.txt",
+      "bytes": 147,
+      "sha256": "5854960137f7034a40ea0c464b53944b733d1767d0887ba7dc3717544ba7e61b",
+      "retained_guard": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-visible-certified-coverage_20261021T092904Z_8c607386b3334131afd4eb33fd98c196.json",
+      "retained_guard_sha256": "2832018939e745666dd73f362820fee27dcbe6a213ec929ba7ad1c9aef3970aa",
+      "reason": "guard identity retained; task pointer no longer needed"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/coverage.log",
+      "bytes": 223,
+      "sha256": "ea99d9eedf5d410f0ece34967585ed9f34dcd243ba6e996c8346dc6fe7c8d9db",
+      "reason": "completed diagnostic/log; final results and resolved column-level issue retained, no recovery consumer"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/default-five.json.gz",
+      "bytes": 48899,
+      "sha256": "bd2e419c09482c8416cd83451dc117f9cf97343220af0636d517db1fffe935af",
+      "retained_copy": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/delivery/default-five.json.gz",
+      "reason": "canonical copy verified"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/default-guard-path.txt",
+      "bytes": 154,
+      "sha256": "152d41ebac8392d2e7b6e00ac5ea2762e5827c2bdfaa849f58721dd099e58742",
+      "retained_guard": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-visible-substitution-default-five_20261021T085853Z_7500b887de8f49cda02e2ad486aab6ea.json",
+      "retained_guard_sha256": "0b6b08f43249e677de7006f41339f93934a6192db721e83c06d2051071267580",
+      "reason": "guard identity retained; task pointer no longer needed"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/default.log",
+      "bytes": 10439,
+      "sha256": "045b04a35c0fafb3c7c55fae926a9d6b9191a849eab8b5ba9761412574438b1d",
+      "reason": "completed diagnostic/log; final results and resolved column-level issue retained, no recovery consumer"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/historical-depth-trace.json.gz",
+      "bytes": 8594,
+      "sha256": "7b3579708d50a315154154f435c86838ef1f014808e1858b44470571d4840414",
+      "retained_copy": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/delivery/historical-depth-trace.json.gz",
+      "reason": "canonical copy verified"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/historical-guard-path.txt",
+      "bytes": 148,
+      "sha256": "0829c5b5a01ec0f835201d346dc70949891c99efd799d93543bb70e7636a4660",
+      "retained_guard": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-visible-historical-dm-trace_20261021T090640Z_decaf1e504db4e2cb2f6b8692090deac.json",
+      "retained_guard_sha256": "3da633171847d6ca82a788f95e797c9cd0fc3ac6cd0b6889fb9b6b5f52c5cedb",
+      "reason": "guard identity retained; task pointer no longer needed"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/historical.log",
+      "bytes": 162,
+      "sha256": "c2a7f7e970e2c480fa94d0990586e512990ae01420d8edf90f97e1556370848d",
+      "reason": "completed diagnostic/log; final results and resolved column-level issue retained, no recovery consumer"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/integrity-guard-path.txt",
+      "bytes": 149,
+      "sha256": "bed041058f4bbf68808c3d7a64ca309fe5b94ed735bcc132bc3fada6a60e982a",
+      "retained_guard": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-visible-real-cache-integrity_20261021T092115Z_51762f43081c406797128bec36064666.json",
+      "retained_guard_sha256": "5e2a77deff8e7120cd3f2cb1c676d4d02a042c7f2ddcef3f1a136669130b25b7",
+      "reason": "guard identity retained; task pointer no longer needed"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/integrity-r2-guard-path.txt",
+      "bytes": 152,
+      "sha256": "d1ac572b8de9770c1d619813d20d2bf4ee86cc11f2b28fb469faefba21d79311",
+      "retained_guard": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-visible-real-cache-integrity-r2_20261021T092622Z_9f13c1b201414a46a1ff8f8837f7e181.json",
+      "retained_guard_sha256": "2f255d58547859ff132c81cdbb61dd8d3c22c292f4699ae87161d397b70049d3",
+      "reason": "guard identity retained; task pointer no longer needed"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/integrity-r2.json.gz",
+      "bytes": 29023,
+      "sha256": "50c64889fcdc998cf9e0305f146d5ec8c31c5c33c3bebb29ddb652aa6e5618a8",
+      "retained_copy": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/delivery/integrity-r2.json.gz",
+      "reason": "canonical copy verified"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/integrity-r2.log",
+      "bytes": 264,
+      "sha256": "74530accd52cbfbe7de7e805b103707076c72c230911395687a76bbf8ceec080",
+      "reason": "completed diagnostic/log; final results and resolved column-level issue retained, no recovery consumer"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/integrity.json.gz",
+      "bytes": 7757,
+      "sha256": "8084ea656eb7710e16ebb45f40aa192e1f1259c2d9953b142b8aca8f3c2198e4",
+      "reason": "completed diagnostic/log; final results and resolved column-level issue retained, no recovery consumer"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/integrity.log",
+      "bytes": 9238,
+      "sha256": "ffb23b2753c645134d174a3674418dbefc1a8a623cd57247698dd35551cf5aa5",
+      "reason": "completed diagnostic/log; final results and resolved column-level issue retained, no recovery consumer"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/tests-guard-path.txt",
+      "bytes": 150,
+      "sha256": "ea09b4e7e892830e8876a450dbc1746045b28475a5ca631fdb4bc9236bae1422",
+      "retained_guard": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-visible-public-contract-tests_20261021T091101Z_38712008a8874a80b1abd899411516de.json",
+      "retained_guard_sha256": "54fec144b08e328a5e6b9018f51afe6fecad3e5cda625a1d65bf62bab3845a4c",
+      "reason": "guard identity retained; task pointer no longer needed"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/tests-r2-guard-path.txt",
+      "bytes": 153,
+      "sha256": "87c7aaaa74f07a0de29b3db380bd83ccdecde3d327c2093238222fd8fe2385ec",
+      "retained_guard": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-visible-public-contract-tests-r2_20261021T091210Z_dd0026752a46425d82033ba595592dcc.json",
+      "retained_guard_sha256": "41683fc53295a0e58cd786b9e8a017bf9de9f31c8745251161b81d67aa54a963",
+      "reason": "guard identity retained; task pointer no longer needed"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/tests-r2.log",
+      "bytes": 304,
+      "sha256": "5b87db9eb2680659c40dbd353300200c108f03c4c99e4e5ceac5c778bc85add8",
+      "reason": "completed diagnostic/log; final results and resolved column-level issue retained, no recovery consumer"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/tests-r3-guard-path.txt",
+      "bytes": 153,
+      "sha256": "c2c5a9ff40c76ecb36b10fdbad88c83b66df18f5ab4b7dca4dacb984b07839c7",
+      "retained_guard": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-visible-public-contract-tests-r3_20261021T092033Z_e365b75df3cd4647bf0ebf28fbf74092.json",
+      "retained_guard_sha256": "1894128c0bc83643afe6fc8becc2059fc983c6c5224a6a3d5f46ea4216d4f31f",
+      "reason": "guard identity retained; task pointer no longer needed"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/tests-r3.log",
+      "bytes": 1324,
+      "sha256": "809769221cdd38a9887ff95fa2be0bceb19977f59238c3eb692ddb7e65e2f71b",
+      "reason": "completed diagnostic/log; final results and resolved column-level issue retained, no recovery consumer"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/tests-r4-guard-path.txt",
+      "bytes": 153,
+      "sha256": "9751f6c13dd1a990d50493099ac33cef7c0f09a4927c80445d6f7e639a619c54",
+      "retained_guard": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-visible-public-contract-tests-r4_20261021T092517Z_3437c6b23cf54862934a6e37dd17e103.json",
+      "retained_guard_sha256": "543c9717be33f65e5c58a37162350865f385e845317b2e8ad225e1983cbfe956",
+      "reason": "guard identity retained; task pointer no longer needed"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/tests-r4.log",
+      "bytes": 1324,
+      "sha256": "10984c3c305cb54e666507a1035a6fd2fe5e9be06351e49f5c35350af378568d",
+      "retained_copy": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/delivery/tests-r4.log",
+      "reason": "canonical copy verified"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/tests.log",
+      "bytes": 3522,
+      "sha256": "a070e64f82ed3e9d6fa7f43f262081620e399acc74e88e6df601c922f3db38fd",
+      "reason": "completed diagnostic/log; final results and resolved column-level issue retained, no recovery consumer"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/trace-guard-path.txt",
+      "bytes": 146,
+      "sha256": "726c9244bc33b02ee232769b6a96a7754728f6f5a72555b030480d7f71adb3b2",
+      "retained_guard": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-visible-four-member-trace_20261021T091230Z_9f4f145ff11a49d6b71d91a618e02bed.json",
+      "retained_guard_sha256": "6eb435279aac03ac82151f2063459d5928ef5fa44df4c236174e432ffbbe8b7c",
+      "reason": "guard identity retained; task pointer no longer needed"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/trace.json.gz",
+      "bytes": 18794,
+      "sha256": "b0e6d3d67e3506e99c4f9597f75919193e7694c76fa12494d5158d9cb629b231",
+      "reason": "completed diagnostic/log; final results and resolved column-level issue retained, no recovery consumer"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-20261021/trace.log",
+      "bytes": 7643,
+      "sha256": "790348adb1742c8a44f2cd70fc7414b5b67693b5d218956cd519804bb02696e1",
+      "reason": "completed diagnostic/log; final results and resolved column-level issue retained, no recovery consumer"
+    }
+  ],
+  "deleted_logical_bytes": 152815,
+  "remaining_root_entries": [
+    "delivery"
+  ],
+  "completed_at": "2026-10-21T09:40:49.384832+00:00"
+}

@@ -1,0 +1,13 @@
+file,baseline_line,call,disposition,baseline_revision,code_revision
+因子/algobench/src/algobench/formal_bbo_matching.py,922,"visibility.bbo_profiles(arrays, positions, params, aggressive, retreat, self._action_prestate)",已删除：由公开输入或显式选项接管,dac44001,e71c621170eded402da30eba7399c9b85f782853
+因子/algobench/src/algobench/formal_contexts.py,518,"visibility.order_contexts(order_ids, prestates, values, coverage, column, tick, marketability_scale)",已删除：由公开输入或显式选项接管,dac44001,e71c621170eded402da30eba7399c9b85f782853
+因子/algobench/src/algobench/formal_engine.py,4336,"self.visibility.mechanisms(self.aggregation_context.order_id, self.proxy_scores, self.proxy_observable)",已删除：由公开输入或显式选项接管,dac44001,e71c621170eded402da30eba7399c9b85f782853
+因子/algobench/src/algobench/formal_engine.py,3253,visibility.prestate(value),已删除：由公开输入或显式选项接管,dac44001,e71c621170eded402da30eba7399c9b85f782853
+因子/algobench/src/algobench/formal_engine.py,3595,visibility.canonical(self.canonical_events.frame),已删除：由公开输入或显式选项接管,dac44001,e71c621170eded402da30eba7399c9b85f782853
+因子/algobench/src/algobench/formal_engine.py,4108,"self.visibility.score(member, self.params, lambda: self.registration.scorer(self.artifacts, self.params))",已删除：由公开输入或显式选项接管,dac44001,e71c621170eded402da30eba7399c9b85f782853
+因子/algobench/src/algobench/formal_scorers.py,355,"visibility.display_marketability(lifecycle, artifacts.order_prestate, params.theta_marketability_ticks, _raw_units_per_tick(artifacts))",已删除：由公开输入或显式选项接管,dac44001,e71c621170eded402da30eba7399c9b85f782853
+因子/algobench/src/algobench/formal_scorers.py,1485,"visibility.escalation_scores(chain_artifact, marketability_by_order, params)",已删除：由公开输入或显式选项接管,dac44001,e71c621170eded402da30eba7399c9b85f782853
+因子/algobench/src/algobench/formal_scorers.py,5963,"visibility.classic_profiles(profiles, context, arguments)",已删除：由公开输入或显式选项接管,dac44001,e71c621170eded402da30eba7399c9b85f782853
+因子/algobench/src/algobench/visible_response_execution.py,24,"self.policy.classic_profiles(profiles, self.context, kwargs)",已删除：由公开输入或显式选项接管,dac44001,e71c621170eded402da30eba7399c9b85f782853
+因子/algobench/src/algobench/visible_stream_execution.py,52,"policy.scope_for(logic, params)",已删除：由公开输入或显式选项接管,dac44001,e71c621170eded402da30eba7399c9b85f782853
+因子/algobench/src/algobench/visible_stream_execution.py,101,self.policy.prepare_pairs({name: view.array(name) for name in view.column_names}),已删除：由公开输入或显式选项接管,dac44001,e71c621170eded402da30eba7399c9b85f782853

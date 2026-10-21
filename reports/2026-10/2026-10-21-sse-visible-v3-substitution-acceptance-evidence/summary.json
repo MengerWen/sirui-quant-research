@@ -1,0 +1,146 @@
+{
+  "status": "stopped_certified_cache_unusable",
+  "stop_code": "302132",
+  "cache": [
+    {
+      "code": "302132",
+      "plan": {
+        "unknown_trade_references": 4
+      },
+      "positive_published_quantity": 0,
+      "public_orders": 0,
+      "raw_data_saved": false,
+      "source_order_types": {
+        "L": 956
+      },
+      "source_rows": {
+        "cancel": 9,
+        "order": 956,
+        "trade": 78
+      },
+      "unknown_ask_legs": 0,
+      "unknown_bid_legs": 4,
+      "unknown_trade_rows": 4,
+      "unknown_trade_rows_in_window": 4,
+      "window_trade_rows": 5
+    }
+  ],
+  "W1": {
+    "reference352_five_passed": true,
+    "scope344_comparisons": 1720,
+    "scope344_all_bitwise_equal": true,
+    "candidate_sha": "64038bc74fae6b56323bbb9672bd4bd1935344b4",
+    "latest_candidate_five_recheck_completed": false
+  },
+  "W3": {
+    "codes": [
+      "300577"
+    ],
+    "columns": 86,
+    "px_passed": true,
+    "act_passed": true,
+    "representative30_completed": false
+  },
+  "W4": {
+    "old300577_reproduced": true,
+    "current_changed_columns": {
+      "px": 52,
+      "act": 52
+    },
+    "stock28_completed": false
+  },
+  "W5": {
+    "full_market_acceptance": false,
+    "integrity_stock_count": 1,
+    "public_input_tables_equal": true,
+    "engine_executions": 7,
+    "assembled352_vector_equal": true,
+    "rerun_engine_phase_columns": 332,
+    "DM_columns_reused": 20,
+    "DM_dynamic_recomputed": false
+  },
+  "tests": {
+    "passed": 114,
+    "warnings": 2,
+    "code_revision": "e71c621170eded402da30eba7399c9b85f782853"
+  },
+  "resource_usage": {
+    "default": {
+      "average_effective_cores": 1.1460526923887528,
+      "cpu_system_seconds": 137.175579,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 504.728149,
+      "cpu_user_seconds": 367.55257,
+      "io_read_bytes": 26660864,
+      "io_read_operations": 19376,
+      "io_write_bytes": 30578895,
+      "io_write_operations": 266,
+      "memory_current_end_bytes": 596234240,
+      "memory_peak_bytes": 25317171200,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 440.4057093989104
+    },
+    "historical": {
+      "average_effective_cores": 0.8782897293345514,
+      "cpu_system_seconds": 11.033801,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 77.920621,
+      "cpu_user_seconds": 66.886819,
+      "io_read_bytes": 262144,
+      "io_read_operations": 12284,
+      "io_write_bytes": 52942,
+      "io_write_operations": 572,
+      "memory_current_end_bytes": 567844864,
+      "memory_peak_bytes": 15632023552,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 88.71858385391533
+    },
+    "tests-r4": {
+      "average_effective_cores": 0.6052960149267083,
+      "cpu_system_seconds": 1.477927,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 19.821523,
+      "cpu_user_seconds": 18.343595,
+      "io_read_bytes": 4169728,
+      "io_read_operations": 55885,
+      "io_write_bytes": 4563664,
+      "io_write_operations": 3155,
+      "memory_current_end_bytes": 15904768,
+      "memory_peak_bytes": 479170560,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 32.74682553857565
+    },
+    "integrity-r2": {
+      "average_effective_cores": 0.7675209781639971,
+      "cpu_system_seconds": 77.970765,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 106.12053,
+      "cpu_user_seconds": 28.149766,
+      "io_read_bytes": 21151744,
+      "io_read_operations": 12950,
+      "io_write_bytes": 2848030,
+      "io_write_operations": 102,
+      "memory_current_end_bytes": 304672768,
+      "memory_peak_bytes": 15367102464,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 138.26401234511286
+    },
+    "coverage": {
+      "average_effective_cores": 0.2460867491017485,
+      "cpu_system_seconds": 0.157491,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 1.434868,
+      "cpu_user_seconds": 1.277376,
+      "io_read_bytes": 9805824,
+      "io_read_operations": 6324,
+      "io_write_bytes": 8149,
+      "io_write_operations": 9,
+      "memory_current_end_bytes": 32079872,
+      "memory_peak_bytes": 318021632,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 5.830740603618324
+    }
+  },
+  "full_market_metrics": null,
+  "raw_data_exported": false
+}

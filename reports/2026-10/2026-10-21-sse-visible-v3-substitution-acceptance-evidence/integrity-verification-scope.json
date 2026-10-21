@@ -1,0 +1,11 @@
+{
+  "stock": "300577",
+  "code_revision": "e71c621170eded402da30eba7399c9b85f782853",
+  "engine_runs": 7,
+  "engine_phase_columns_rerun": 332,
+  "DM_columns_reused": 20,
+  "DM_dynamic_recomputed": false,
+  "public_event_lifecycle_prestate_and_poststate_tables_bitwise_equal": true,
+  "assembled352_vector_equal": true,
+  "full_market_acceptance": false
+}

@@ -1,0 +1,11 @@
+{
+  "code_revision": "e71c621170eded402da30eba7399c9b85f782853",
+  "shared_modules_scanned": 127,
+  "branch_count": 74,
+  "removed_v3_calls": 12,
+  "scope": "all top-level formal_*.py / visible_*.py plus algorithm_purpose_factors.py and sse_visible_input.py; If/IfExp and active_policy calls",
+  "v3_activation": "RuntimeError; explicit FactorInput required",
+  "default_context": "ContextVar default None",
+  "active_policy_calls": 26,
+  "pruning_constructors": 4
+}
