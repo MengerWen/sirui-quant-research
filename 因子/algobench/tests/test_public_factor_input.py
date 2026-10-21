@@ -61,6 +61,27 @@ def test_public_substitution_erases_two_distinct_hidden_encodings():
     assert replay.lifecycle.ord_type.tolist() == ['U','M']
 
 
+def test_public_post_state_overwrites_trade_leg_order_price_references():
+    from algobench.event_prestate import _PostStateFrame
+    events, replay, facts = public_fixture()
+    post = replay.event_prestate.copy()
+    trade = post.iloc[[1]].copy()
+    trade['event_leg'] = 'trade_bid'
+    trade['seq'] = 3
+    trade['price_tick'] = 100100.
+    post = pd.concat([post, trade], ignore_index=True)
+    for price in (0., -987654321.):
+        changed = post.copy()
+        pure = changed.action_order_id.eq(2)
+        changed.loc[pure, 'amount_reference_price_tick_pre'] = price
+        changed.loc[pure, 'effective_price_tick_pre'] = price
+        replay.event_prestate.attrs['szse_post_state_frame'] = _PostStateFrame(changed)
+        public = substitute_public_input(events, replay, facts, variant='px')
+        actual = public.event_prestate.attrs['szse_post_state_frame'].frame
+        assert actual.loc[actual.action_order_id.eq(2), 'amount_reference_price_tick_pre'].eq(100100.).all()
+        assert actual.loc[actual.action_order_id.eq(2), 'effective_price_tick_pre'].eq(100100.).all()
+
+
 def test_display_qualification_is_in_pair_parameters_before_reduction():
     params = ScoreParameters(theta_wall_seconds=1.,theta_events=10.,registered_logic='frontkeep')
     options = FactorInputOptions(public_order_behavior=True,response_variant='act',union_a=True)

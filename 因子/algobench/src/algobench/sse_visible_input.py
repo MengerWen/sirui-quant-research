@@ -81,7 +81,7 @@ def substitute_public_input(events, replay, facts, *, variant):
         for name in ('price_tick','effective_price_tick_pre','amount_reference_price_tick_pre'):
             if name in post:
                 post[name] = post[name].astype(float)
-                selected = known_post
+                selected = known_post.copy()
                 if name == 'price_tick':
                     selected &= ~post.event_leg.astype(str).str.startswith('trade')
                 post.loc[selected,name] = post.loc[selected,'action_order_id'].map(prices).to_numpy(float)

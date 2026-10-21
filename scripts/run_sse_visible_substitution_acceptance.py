@@ -71,14 +71,22 @@ def compare_public_tables(left, right):
         a, b = getattr(left, name), getattr(right, name)
         aa, bb = a.copy(deep=False), b.copy(deep=False)
         aa.attrs, bb.attrs = {}, {}
-        pd.testing.assert_frame_equal(aa, bb, check_exact=True)
+        try:
+            pd.testing.assert_frame_equal(aa, bb, check_exact=True)
+        except AssertionError:
+            different = [c for c in aa if c not in bb or not aa[c].equals(bb[c])]
+            raise AssertionError('公开输入不一致: '+name+'; columns='+str(different)) from None
         ah, bh = a.attrs.get('szse_post_state_frame'), b.attrs.get('szse_post_state_frame')
         if (ah is None) != (bh is None):
             raise AssertionError('公开后态持有者不一致')
         if ah is not None:
             aa, bb = ah.frame.copy(deep=False), bh.frame.copy(deep=False)
             aa.attrs, bb.attrs = {}, {}
-            pd.testing.assert_frame_equal(aa, bb, check_exact=True)
+            try:
+                pd.testing.assert_frame_equal(aa, bb, check_exact=True)
+            except AssertionError:
+                different = [c for c in aa if c not in bb or not aa[c].equals(bb[c])]
+                raise AssertionError('公开后态输入不一致; columns='+str(different)) from None
 
 
 def branch_reductions(stack, facts, rows):
