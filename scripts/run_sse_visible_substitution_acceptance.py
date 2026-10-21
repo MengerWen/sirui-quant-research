@@ -22,10 +22,12 @@ import pandas as pd
 
 import run_sse_visible_substitution as source
 from algobench.audits.visible_factors import read_receipt, save_receipt
+from sse_visible_acceptance_diagnostics import UnavailableStockDay, validate_stock_day, queue_residual_only
 
 common = source.common
 REFERENCE = Path('/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-20261021/delivery/reference.json.gz')
 INTEGRITY = False
+QUEUE = False
 
 
 def hidden_mutation(raw, events, replay, facts, encoding):
@@ -161,8 +163,14 @@ def visible_worker(code):
     try:
         import algobench.formal_engine as module
         from algobench.sse_visible_input import substitute_public_input
+        from algobench.depth_match_panel import project_depth_match_events
+        from algobench.depth_match_factors import aggregate_depth_match
         raw, events, plan, facts, baselines = source.stock_inputs(code)
-        native_depth, public_depth, depth = common.depth_projection(events, facts, plan)
+        validate_stock_day(raw, events, plan, source.REPLAY, common.DAY)
+        book_projection = project_depth_match_events(events, replay_plan=plan)
+        native_depth, native_diag = aggregate_depth_match(book_projection)
+        public_depth, public_diag = common.public_depth_projection(book_projection, events, facts)
+        depth = dict(native=native_diag, visible=public_diag)
         original_replay = module.build_formal_event_replay
         cached = []
 
@@ -172,9 +180,14 @@ def visible_worker(code):
             return cached[0]
 
         outputs, timing, unions, trace, audits = {}, {}, {}, {}, {}
+        queue_rows = []
         with patch.object(module, 'build_formal_event_replay', replay):
             values, native_capture, timing['native'], _, _ = measured_evaluate(code, events, baselines, plan)
             outputs['native'] = common.aligned_values({**values, **native_depth}).tolist()
+            if QUEUE:
+                with queue_residual_only(facts, queue_rows):
+                    values, _, timing['native_residual'], _, _ = measured_evaluate(code, events, baselines, plan)
+                outputs['native_residual'] = common.aligned_values({**values, **native_depth}).tolist()
             for variant in ('px', 'act'):
                 before = time.process_time()
                 public = substitute_public_input(events, cached[0], facts, variant=variant)
@@ -197,19 +210,25 @@ def visible_worker(code):
                         changed_events, changed_replay = hidden_mutation(raw, events, cached[0], facts, encoding)
                         changed = substitute_public_input(changed_events, changed_replay, facts, variant=variant)
                         compare_public_tables(public, changed)
+                        dm_cpu = time.process_time()
+                        changed_depth, _ = common.public_depth_projection(book_projection, changed.events, facts)
+                        dm_seconds = time.process_time()-dm_cpu
                         changed_values, _, changed_timing, _, _ = measured_evaluate(code,
                             changed.events, baselines, None, factor_input=changed)
                         compared = common.differences(outputs[variant],
-                            common.aligned_values({**changed_values, **public_depth}), bitwise=True)
+                            common.aligned_values({**changed_values, **changed_depth}), bitwise=True)
                         if not compared['passed']:
                             raise AssertionError('隐藏字段扰动改变输出: '+str(compared))
                         audits[variant].append(dict(encoding=encoding, input_tables_bitwise_equal=True,
-                            output_columns=compared, timing=changed_timing))
+                            output_columns=compared, timing=changed_timing,
+                            dm_recomputed_columns=len(changed_depth), dm_cpu_seconds=dm_seconds))
                         del changed, changed_replay, changed_events
                 del public, capture
         result = dict(code=code, status='completed', values=outputs, timing=timing,
             union=unions, trace=trace, audits=audits, depth=depth, public_orders=len(facts),
-            pure_orders=int((~facts.has_add).sum()))
+            pure_orders=int((~facts.has_add).sum()), queue_events=queue_rows)
+    except UnavailableStockDay as error:
+        result = dict(code=code, status='unavailable', reason=str(error), availability=error.evidence)
     except Exception as error:
         result = dict(code=code, status='error', error=str(error), traceback=traceback.format_exc())
     result.update(cpu_seconds=time.process_time()-cpu, wall_seconds=time.perf_counter()-started)
@@ -221,11 +240,14 @@ def native_worker(code):
     try:
         from algobench.depth_match_panel import project_depth_match_events
         from algobench.depth_match_factors import aggregate_depth_match
-        _, events, plan, _, baselines = source.stock_inputs(code)
+        raw, events, plan, _, baselines = source.stock_inputs(code)
+        validate_stock_day(raw, events, plan, source.REPLAY, common.DAY)
         depth, diagnostics = aggregate_depth_match(project_depth_match_events(events, replay_plan=plan))
         values, _, timing = common.evaluate(events, baselines, plan)
         result = dict(code=code, status='completed', values={**values, **depth},
                       timing=timing, depth=diagnostics)
+    except UnavailableStockDay as error:
+        result = dict(code=code, status='unavailable', reason=str(error), availability=error.evidence)
     except Exception as error:
         result = dict(code=code, status='error', error=str(error), traceback=traceback.format_exc())
     result.update(cpu_seconds=time.process_time()-cpu, wall_seconds=time.perf_counter()-started)
@@ -233,15 +255,17 @@ def native_worker(code):
 
 
 def main():
-    global INTEGRITY
+    global INTEGRITY, QUEUE
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--workers', type=int, choices=(4, 8, 16), default=16)
     parser.add_argument('--mode', choices=('default', 'sample', 'full'), default='default')
     parser.add_argument('--codes', nargs='+')
     parser.add_argument('--integrity', action='store_true')
+    parser.add_argument('--queue', action='store_true')
     args = parser.parse_args()
     INTEGRITY = args.integrity or args.mode == 'full'
+    QUEUE = args.queue or args.mode == 'full'
     if os.name != 'posix' or os.environ.get('USER') != 'wenjie':
         parser.error('只能在 wenjie 执行')
     started = time.perf_counter()
@@ -258,6 +282,9 @@ def main():
     scope = json.loads((common.ROOT/'因子/algobench/configs/open5m_corrected_344_scope_v1.json').read_text())
     columns344 = [row['original_column']+('__side_'+row['source'][7:]
                   if row['source'].startswith('cancel_') else '') for row in scope['features']]
+    depth_reference = read_receipt(common.ROOT/'reports/2026-10/2026-10-21-sse-visible-v3-substitution-acceptance-evidence/historical-depth-trace.json.gz')
+    if depth_reference['identity']['code_revision'] != reference['identity']['code_revision']:
+        raise ValueError('补充 DM 参考版本不同')
     read_seconds = time.perf_counter()-started
     records = []
     compute = time.perf_counter()
@@ -265,6 +292,8 @@ def main():
     codes = (list(source.NATIVE_CODES) if args.mode == 'default' else
              common.sample_codes(available) if args.mode == 'sample' else list(available))
     codes = args.codes or codes
+    if args.mode == 'sample' and not args.codes:
+        codes = list(dict.fromkeys([*codes, *[c for c,v in legacy_values(reference).items() if 'px' in v]]))
     ranked = source.population(available).set_index('code').N
     codes = sorted(codes, key=lambda c: (-int(ranked[c]), c))
     class12 = common.INVENTORY.loc[common.INVENTORY.recommended_class.isin([1, 2]), 'column'].tolist()
@@ -282,7 +311,14 @@ def main():
                 record['reference_comparison'] = common.differences(golden[record['code']],
                     common.aligned_values(values), bitwise=True)
                 record['scope344_values'] = {c: values[c] for c in columns344}
-                record['status'] = ('passed' if record['reference_comparison']['passed'] else 'needs_repair')
+                reference_values = dict(zip(common.COLUMNS,golden[record['code']]))
+                reference_values.update(depth_reference['depth'][record['code']])
+                left = np.array([reference_values[c] for c in columns344],float)
+                right = np.array([values[c] for c in columns344],float)
+                equal = (left.view(np.uint64)==right.view(np.uint64)) | (np.isnan(left)&np.isnan(right))
+                record['scope344_comparison'] = dict(passed=bool(equal.all()),
+                    changed_columns=[c for c,ok in zip(columns344,equal) if not ok], compared_columns=len(columns344))
+                record['status'] = ('passed' if record['reference_comparison']['passed'] and equal.all() else 'needs_repair')
                 record['values'] = common.aligned_values(values).tolist()
             elif record['status'] == 'completed':
                 record['class12'] = {}
@@ -302,17 +338,24 @@ def main():
             records.append(record)
             print(json.dumps({k: v for k, v in record.items()
                   if k in ('code', 'status', 'error', 'traceback', 'cpu_seconds', 'wall_seconds', 'class12')}, ensure_ascii=False), flush=True)
-            receipt = dict(schema='sse-visible-substitution-default-acceptance-v1', identity=identity,
+            receipt = dict(schema='sse-visible-substitution-acceptance-r2-v1', identity=identity,
                 reference_path=str(REFERENCE), reference_revision=reference['identity']['code_revision'],
                 reference_columns=len(common.COLUMNS), scope344_columns=columns344,
                 scope344_without_saved_reference=sorted(set(columns344)-set(common.COLUMNS)),
                 records=records, workers=args.workers, read_seconds=read_seconds,
                 mode=args.mode, selected_codes=codes, class12_columns=class12,
                 compute_seconds=time.perf_counter()-compute, wall_seconds=time.perf_counter()-started,
-                new_queries=0, persisted_raw_rows=0, persisted_order_scores=0)
-            if len(records) % 32 == 0 or record['status'] == 'error' or len(records) == len(codes):
+                new_queries=0, persisted_raw_rows=0, persisted_order_scores=0,
+                integrity=INTEGRITY, queue_sensitivity=QUEUE, population=len(codes),
+                available_count=sum(r['status'] in ('passed','completed') for r in records),
+                unavailable=[{k:r[k] for k in ('code','reason','availability')} for r in records if r['status']=='unavailable'])
+            if len(records) % 128 == 0 or record['status'] in ('error','unavailable','needs_repair') or len(records) == len(codes):
                 save_receipt(args.output, receipt)
-    return 0 if all(r['status'] in ('passed', 'completed') for r in records) else 2
+    return 0 if all(r['status'] in ('passed', 'completed', 'unavailable') for r in records) else 2
+
+
+def legacy_values(reference):
+    return {r['code']:r.get('values',{}) for r in reference['records']}
 
 
 if __name__ == '__main__':

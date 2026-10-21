@@ -74,6 +74,14 @@ def depth_projection(events, facts, plan):
     from algobench.depth_match_panel import project_depth_match_events
     from algobench.depth_match_factors import aggregate_depth_match
     original = project_depth_match_events(events, replay_plan=plan)
+    native, native_diag = aggregate_depth_match(original)
+    public, public_diag = public_depth_projection(original, events, facts)
+    return native, public, dict(native=native_diag, visible=public_diag)
+
+
+def public_depth_projection(original, events, facts):
+    """固定原生盘口证据，重新构造公开 DM 订单投影并归约。"""
+    from algobench.depth_match_factors import aggregate_depth_match
     visible = original.copy()
     if len(visible):
         ids = visible.order_key.str.rsplit(':', n=1).str[-1].astype('int64')
@@ -107,9 +115,8 @@ def depth_projection(events, facts, plan):
             delay = pd.Timestamp(cancels.ts.max())-row.last_initial_time
             excess[position] = int(pd.Timedelta(0) <= delay <= pd.Timedelta(milliseconds=100))
         visible['excess_cancel'] = excess
-    native, native_diag = aggregate_depth_match(original)
     public, public_diag = aggregate_depth_match(visible)
-    return native, public, dict(native=native_diag, visible=public_diag)
+    return public, public_diag
 
 
 def evaluate(events, baselines, plan, *, policy=None, factor_input=None):
@@ -200,6 +207,8 @@ def compare_union(reference, visible):
         if member in EXCLUDED_MEMBERS:
             without[:, position] = 0.
     positive = reference_matrix.max(axis=1) > 0.
+    old_member = np.where(positive,reference_matrix.argmax(axis=1),-1)
+    reduced_member = np.where(without.max(axis=1)>0.,without.argmax(axis=1),-1)
     family_members = {}
     for family, groups in FORMAL_FAMILY_GROUPS.items():
         names = tuple(name for group in groups for name in group.members)
@@ -210,12 +219,21 @@ def compare_union(reference, visible):
         active = (before.max(axis=1)>0.) | (after.max(axis=1)>0.)
         old_winner = np.where(before.max(axis=1)>0.,before.argmax(axis=1),-1)
         new_winner = np.where(after.max(axis=1)>0.,after.argmax(axis=1),-1)
-        family_members[family] = dict(eligible=int(active.sum()),changed=int(np.count_nonzero(active & (old_winner!=new_winner))))
+        excluded = before.copy()
+        for position,name in enumerate(names):
+            if name in EXCLUDED_MEMBERS:
+                excluded[:,position] = 0.
+        exclusion_winner = np.where(excluded.max(axis=1)>0.,excluded.argmax(axis=1),-1)
+        native_active = before.max(axis=1)>0.
+        family_members[family] = dict(eligible=int(active.sum()),changed=int(np.count_nonzero(active & (old_winner!=new_winner))),
+            exclusion_eligible=int(native_active.sum()),
+            exclusion_changed=int(np.count_nonzero(native_active & (old_winner!=exclusion_winner))))
     return dict(orders=int(valid.sum()), order_correlation=correlation(old, new), family_member_winners=family_members,
         moments=dict(n=len(old),x=float(old.sum()),y=float(new.sum()),xx=float(old@old),yy=float(new@new),xy=float(old@new)),
         family_winner_changed=int(family_changes.sum()),
         union_changed=int(np.count_nonzero(~np.isclose(old,new,rtol=1e-10,atol=1e-12))),
-        exclusion_winner_changed=int(np.count_nonzero(positive & (reference_matrix.argmax(axis=1) != without.argmax(axis=1)))))
+        exclusion_eligible=int(positive.sum()),
+        exclusion_winner_changed=int(np.count_nonzero(positive & (old_member != reduced_member))))
 
 
 def worker(code):
