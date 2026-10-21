@@ -1,0 +1,281 @@
+{
+  "schema_version": "kernel-daily-latency-diagnosis-v1",
+  "stock_day_aggregates": [
+    {
+      "date": "2024-03-01",
+      "signed_seconds": 74.29393272288144,
+      "stocks": 2844,
+      "candidate_edge_count": 13373495,
+      "stage_cpu_seconds": {
+        "candidate_build": 118.01061538399654,
+        "fragment_write": 7.085358966003582,
+        "input_identity": 6.285290190997216,
+        "kernel_startup": 0.0,
+        "normalization": 140.39780988499888,
+        "stock_day_reduce": 6.169553673998962
+      },
+      "stage_wall_seconds": {
+        "candidate_build": 118.79283795319498,
+        "fragment_write": 7.140463666990399,
+        "input_identity": 6.404229389503598,
+        "kernel_startup": 0.0,
+        "normalization": 141.39536567404866,
+        "stock_day_reduce": 6.235404960811138
+      },
+      "scalar_totals": {
+        "candidate_edge_count": 13373495.0,
+        "child_cpu_seconds": 0.0,
+        "context_event_count": 2078285.0,
+        "evidence_event_count": 13066012.0,
+        "raw_event_count": 15144297.0
+      },
+      "metric_keys": [
+        "candidate_edge_count",
+        "child_cpu_seconds",
+        "compute_process_shards",
+        "context_event_count",
+        "engine_phase_wall_seconds",
+        "evidence_event_count",
+        "output_bytes",
+        "peak_rss_bytes",
+        "raw_event_count",
+        "stage_cpu_seconds",
+        "stage_wall_seconds"
+      ]
+    },
+    {
+      "date": "2024-07-09",
+      "signed_seconds": 44.084177654236555,
+      "stocks": 2847,
+      "candidate_edge_count": 8155569,
+      "stage_cpu_seconds": {
+        "candidate_build": 94.68957351502013,
+        "fragment_write": 5.627254606983115,
+        "input_identity": 5.972642389989687,
+        "kernel_startup": 0.0,
+        "normalization": 120.3772621220005,
+        "stock_day_reduce": 6.237525137004013
+      },
+      "stage_wall_seconds": {
+        "candidate_build": 95.3410592675209,
+        "fragment_write": 5.671074165031314,
+        "input_identity": 6.057377817109227,
+        "kernel_startup": 0.0,
+        "normalization": 121.24638001434505,
+        "stock_day_reduce": 6.290218010544777
+      },
+      "scalar_totals": {
+        "candidate_edge_count": 8155569.0,
+        "child_cpu_seconds": 0.0,
+        "context_event_count": 1133498.0,
+        "evidence_event_count": 8817888.0,
+        "raw_event_count": 9951386.0
+      },
+      "metric_keys": [
+        "candidate_edge_count",
+        "child_cpu_seconds",
+        "compute_process_shards",
+        "context_event_count",
+        "engine_phase_wall_seconds",
+        "evidence_event_count",
+        "output_bytes",
+        "peak_rss_bytes",
+        "raw_event_count",
+        "stage_cpu_seconds",
+        "stage_wall_seconds"
+      ]
+    },
+    {
+      "date": "2024-07-10",
+      "signed_seconds": 57.34001430682838,
+      "stocks": 2848,
+      "candidate_edge_count": 11956346,
+      "stage_cpu_seconds": {
+        "candidate_build": 99.78988924303894,
+        "fragment_write": 6.383407387962507,
+        "input_identity": 5.967867253004897,
+        "kernel_startup": 0.0,
+        "normalization": 125.85204347100262,
+        "stock_day_reduce": 6.155405266988964
+      },
+      "stage_wall_seconds": {
+        "candidate_build": 100.4396670460701,
+        "fragment_write": 6.436537701636553,
+        "input_identity": 6.078255662694573,
+        "kernel_startup": 0.0,
+        "normalization": 126.76423316821456,
+        "stock_day_reduce": 6.226475108414888
+      },
+      "scalar_totals": {
+        "candidate_edge_count": 11956346.0,
+        "child_cpu_seconds": 0.0,
+        "context_event_count": 1492619.0,
+        "evidence_event_count": 10508661.0,
+        "raw_event_count": 12001280.0
+      },
+      "metric_keys": [
+        "candidate_edge_count",
+        "child_cpu_seconds",
+        "compute_process_shards",
+        "context_event_count",
+        "engine_phase_wall_seconds",
+        "evidence_event_count",
+        "output_bytes",
+        "peak_rss_bytes",
+        "raw_event_count",
+        "stage_cpu_seconds",
+        "stage_wall_seconds"
+      ]
+    },
+    {
+      "date": "2024-07-11",
+      "signed_seconds": 62.94364269822836,
+      "stocks": 2848,
+      "candidate_edge_count": 12042992,
+      "stage_cpu_seconds": {
+        "candidate_build": 110.9170783809891,
+        "fragment_write": 7.074659890011844,
+        "input_identity": 6.055580407005436,
+        "kernel_startup": 0.0,
+        "normalization": 132.76579841799503,
+        "stock_day_reduce": 6.160575856007654
+      },
+      "stage_wall_seconds": {
+        "candidate_build": 111.72709230333567,
+        "fragment_write": 7.12199404463172,
+        "input_identity": 6.170617716386914,
+        "kernel_startup": 0.0,
+        "normalization": 133.7051078863442,
+        "stock_day_reduce": 6.230292592197657
+      },
+      "scalar_totals": {
+        "candidate_edge_count": 12042992.0,
+        "child_cpu_seconds": 0.0,
+        "context_event_count": 1680638.0,
+        "evidence_event_count": 11897333.0,
+        "raw_event_count": 13577971.0
+      },
+      "metric_keys": [
+        "candidate_edge_count",
+        "child_cpu_seconds",
+        "compute_process_shards",
+        "context_event_count",
+        "engine_phase_wall_seconds",
+        "evidence_event_count",
+        "output_bytes",
+        "peak_rss_bytes",
+        "raw_event_count",
+        "stage_cpu_seconds",
+        "stage_wall_seconds"
+      ]
+    },
+    {
+      "date": "2024-07-12",
+      "signed_seconds": 66.95528231561184,
+      "stocks": 2847,
+      "candidate_edge_count": 10758908,
+      "stage_cpu_seconds": {
+        "candidate_build": 103.50827322999521,
+        "fragment_write": 6.382684777982831,
+        "input_identity": 6.036809283006733,
+        "kernel_startup": 0.0,
+        "normalization": 130.02865638299227,
+        "stock_day_reduce": 6.180981210996379
+      },
+      "stage_wall_seconds": {
+        "candidate_build": 104.22129842825234,
+        "fragment_write": 6.426170457154512,
+        "input_identity": 6.140523171052337,
+        "kernel_startup": 0.0,
+        "normalization": 130.91021906211972,
+        "stock_day_reduce": 6.230790324509144
+      },
+      "scalar_totals": {
+        "candidate_edge_count": 10758908.0,
+        "child_cpu_seconds": 0.0,
+        "context_event_count": 1683075.0,
+        "evidence_event_count": 10757290.0,
+        "raw_event_count": 12440365.0
+      },
+      "metric_keys": [
+        "candidate_edge_count",
+        "child_cpu_seconds",
+        "compute_process_shards",
+        "context_event_count",
+        "engine_phase_wall_seconds",
+        "evidence_event_count",
+        "output_bytes",
+        "peak_rss_bytes",
+        "raw_event_count",
+        "stage_cpu_seconds",
+        "stage_wall_seconds"
+      ]
+    }
+  ],
+  "query_telemetry": {
+    "path": "/tmp/wangly-corrected344-20261021/kernel-601-v6-p75-60s-r01/3ea0e5bf6b008bc434738e0c/performance/query_telemetry.jsonl",
+    "bytes": 464072,
+    "daily": {
+      "2024-03-01": {
+        "rows": 15144297.0,
+        "read_rows": 16144348.0,
+        "query_count": 50.0,
+        "elapsed_seconds": 50.20715010352433,
+        "sql_lock_wait_seconds": 0.037492766976356506,
+        "sql_first_byte_seconds": 10.736955381929874,
+        "transfer_after_first_byte_seconds": 34.34745744429529,
+        "parse_seconds": 1.146303292363882,
+        "grouping_seconds": 3.327636383473873,
+        "drain_seconds": 45.47674915380776
+      },
+      "2024-07-09": {
+        "rows": 9951386.0,
+        "read_rows": 9951386.0,
+        "query_count": 33.0,
+        "elapsed_seconds": 24.9925324190408,
+        "sql_lock_wait_seconds": 0.024245847016572952,
+        "sql_first_byte_seconds": 1.7674975097179413,
+        "transfer_after_first_byte_seconds": 19.247176667675376,
+        "parse_seconds": 1.2736556641757488,
+        "grouping_seconds": 2.3034814205020666,
+        "drain_seconds": 21.260806689038873
+      },
+      "2024-07-10": {
+        "rows": 12001280.0,
+        "read_rows": 12001280.0,
+        "query_count": 39.0,
+        "elapsed_seconds": 33.74242368154228,
+        "sql_lock_wait_seconds": 0.03295639343559742,
+        "sql_first_byte_seconds": 3.6947161965072155,
+        "transfer_after_first_byte_seconds": 25.90962485410273,
+        "parse_seconds": 0.8219155669212341,
+        "grouping_seconds": 2.7717934790998697,
+        "drain_seconds": 29.954708272591233
+      },
+      "2024-07-11": {
+        "rows": 13577971.0,
+        "read_rows": 13577971.0,
+        "query_count": 39.0,
+        "elapsed_seconds": 38.006823716685176,
+        "sql_lock_wait_seconds": 0.02577747032046318,
+        "sql_first_byte_seconds": 2.2956512104719877,
+        "transfer_after_first_byte_seconds": 30.223210256546736,
+        "parse_seconds": 2.4038198441267014,
+        "grouping_seconds": 2.5736151318997145,
+        "drain_seconds": 32.83475340530276
+      },
+      "2024-07-12": {
+        "rows": 12440365.0,
+        "read_rows": 12440365.0,
+        "query_count": 39.0,
+        "elapsed_seconds": 39.84098878502846,
+        "sql_lock_wait_seconds": 0.02666826732456684,
+        "sql_first_byte_seconds": 3.0301722697913647,
+        "transfer_after_first_byte_seconds": 32.74231914803386,
+        "parse_seconds": 1.1116081550717354,
+        "grouping_seconds": 2.485236171633005,
+        "drain_seconds": 36.06235242076218
+      }
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "schema_version": "kernel-receipt-directory-ownership-v1",
+  "directory_marker": {
+    "captured_at_utc": "2026-10-21T12:15:13.715308+00:00",
+    "operation": "create-owned-directory-marker",
+    "directory": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-p75-60s-r01/completed_dates",
+    "before": {
+      "uid": 0,
+      "gid": 0,
+      "mode": 16872
+    },
+    "marker": {
+      "key": "outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-p75-60s-r01/completed_dates/",
+      "bytes": 0,
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "modified": "Wed, 21 Oct 2026 12:15:13 GMT",
+      "uid": "1007",
+      "mode": "16832"
+    },
+    "immutable_receipt_hashes": {
+      "2024-01-02": "7ca533c93f781320cf6432e3a47a79ed218544cb804e1adabfc1877fd172dde2",
+      "2026-04-22": "04e3b1262d175763d718a8e48445a3eb91422b7dfbf2a2ec6db4e5d4da0d1ad5",
+      "2024-06-28": "67fb97b08610e4c55e5bc3d198e8ada003965a6ab63903a2684e82c497c72139"
+    },
+    "running_revision": "64bbcf065c7b10a46267d5d9c5d5ffcef2cd71ff",
+    "scientific_code_sha256": "67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d",
+    "mounted_count_after": 0,
+    "mounted_stat_after": {
+      "uid": 0,
+      "gid": 0,
+      "mode": 16872
+    }
+  },
+  "mounted_directory_verification": {
+    "captured_at_utc": "2026-10-21T13:07:39.970698+00:00",
+    "pid": 2153975,
+    "directory": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-p75-60s-r01/completed_dates",
+    "uid": 1007,
+    "gid": 1008,
+    "mode": 16832,
+    "completed_at_start": 181,
+    "mounted_receipts": 181,
+    "seconds": 31.08275067433715,
+    "proofs": [
+      {
+        "date": "2024-01-02",
+        "sha256": "7ca533c93f781320cf6432e3a47a79ed218544cb804e1adabfc1877fd172dde2",
+        "mounted_and_native_equal": true
+      },
+      {
+        "date": "2026-04-22",
+        "sha256": "04e3b1262d175763d718a8e48445a3eb91422b7dfbf2a2ec6db4e5d4da0d1ad5",
+        "mounted_and_native_equal": true
+      },
+      {
+        "date": "2024-09-27",
+        "sha256": "2dc49bed1ca9596f5639a5f4571cf68f5a8d418e3dd56c46a3cb2c7611ac30a5",
+        "mounted_and_native_equal": true
+      }
+    ]
+  }
+}

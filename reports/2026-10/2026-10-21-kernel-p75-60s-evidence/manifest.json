@@ -14,6 +14,11 @@
       "sha256": "2c6976d57ae33ef940a67a1bfe6dc5b136cde49701a8432407c0d1b53b006223"
     },
     {
+      "path": "daily-latency-diagnosis.json",
+      "bytes": 9349,
+      "sha256": "cff1966ec48604269603636a9eaf6f8bddb212b583d61184a079ca63409f6180"
+    },
+    {
       "path": "formal-runtime.json",
       "bytes": 8366,
       "sha256": "07000b30f2bfd7122d7de77afb4dd2f3906fa96d7bc6f767f37ddbe71cd1bb94"
@@ -32,6 +37,11 @@
       "path": "model-audit.json",
       "bytes": 580,
       "sha256": "4e5f81c9c5d642cee7db5b4ec2aa91627dbf6bbdbd2e8fb7aa4bb06a905ab47f"
+    },
+    {
+      "path": "monitor-20261021T130448Z.json",
+      "bytes": 170948,
+      "sha256": "44d6ed12813b5921dcea7671b583b97d90cc84c7853e04722b39060da0c57d10"
     },
     {
       "path": "p75-r13.json",
@@ -57,6 +67,11 @@
       "path": "published-evidence-check.json",
       "bytes": 40,
       "sha256": "8cff9218ffbeebc85024717b66e902681b899d02ce177838cf0767ce3eba45a0"
+    },
+    {
+      "path": "receipt-directory-ownership.json",
+      "bytes": 2267,
+      "sha256": "7741a514b91d355727d21544c9ce8bfc1169454498582b5597f6d5791d2f3c6e"
     },
     {
       "path": "same-input-closure.json",
