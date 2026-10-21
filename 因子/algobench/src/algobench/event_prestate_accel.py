@@ -616,11 +616,18 @@ def _prepare_episodes(events, order_ids, prices, options, plan, *, cutoff=None):
     validate_replay_plan(options, plan, events=events)
     sequence = events.seq.to_numpy(np.int64)
     opening_time = pd.Timestamp("09:30:00").time()
-    for oid, classification in plan.classifications.items():
+    identities = tuple(plan.classifications)
+    try:
+        slots = np.searchsorted(order_ids, np.asarray(identities, dtype=np.int64))
+    except (TypeError, ValueError, OverflowError):
+        slots = None
+    for ordinal, (oid, classification) in enumerate(plan.classifications.items()):
         order = plan.orders[oid]
-        if pd.Timestamp(order.data_time).time() < opening_time:
+        stamp = order.data_time
+        before_open = (stamp.hour < 9 or stamp.hour == 9 and stamp.minute < 30) if isinstance(stamp, pd.Timestamp) else pd.Timestamp(stamp).time() < opening_time
+        if before_open:
             continue
-        slot = int(np.searchsorted(order_ids, oid))
+        slot = int(slots[ordinal] if slots is not None else np.searchsorted(order_ids, oid))
         if slot >= len(order_ids) or int(order_ids[slot]) != oid:
             raise ValueError("replay plan order identity differs from events")
         if order.ord_type == "L" and int(order.initial_quantity) > 0:
