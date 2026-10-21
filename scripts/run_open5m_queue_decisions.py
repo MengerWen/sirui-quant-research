@@ -539,5 +539,16 @@ def summarize(receipt,reference,output):
         raise AssertionError('reference mismatches: '+str(len(diffs)))
 
 
+def summarize_saved(output,hot):
+    """Reconcile saved vectors without constructing any engine or replay."""
+    global HOT
+    HOT = Path(hot)
+    receipt = previous.read_acceptance_receipt(Path(output)/'full.json.gz')
+    common.COLUMNS = tuple(receipt['identity']['columns'])
+    common.INVENTORY = pd.read_csv(common.ROOT/'reports/2026-10/2026-10-20-sse-factor-logic-tiers-v2-columns.csv')
+    reference = {row['code']:row for row in local_reference()['records']}
+    summarize(receipt,reference,Path(output))
+
+
 if __name__=='__main__':
     raise SystemExit(main())

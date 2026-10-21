@@ -43,6 +43,10 @@ def test_public_residual_does_not_read_native_evidence():
 def test_registration_and_p03_have_new_scientific_identity():
     assert column_definition('f43_qdformal_c__side_buy') == 'resting-residual-queue-v2'
     assert column_definition('f43_qd_eventmatch_c__side_buy') is None
+    assert column_definition('f43_qdformal_eventmatch_c__side_buy') is None
+    assert column_definition('f66_algo_ofi8_align_eventmatch_c__side_buy') is None
+    assert column_definition('f110_taker_buy_pressure__side_sell') is None
+    assert column_definition('f135_algo_max_runup_strength__side_buy') == 'resting-residual-queue-v2'
     assert column_definition('f54_algo_union_strength__side_buy') == 'resting-residual-queue-v2'
     assert depth_match_contract()['denominator'] == 'v6_executed_or_displayed_orders'
     assert depth_match_contract(historical=True)['denominator'] == 'all_valid_deduplicated_new_orders'
