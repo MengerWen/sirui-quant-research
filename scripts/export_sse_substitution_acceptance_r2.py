@@ -176,7 +176,7 @@ def export(root,receipt_path,output):
         raise ValueError('交付压缩包超过64 MiB')
     print(json.dumps(dict(delivery=str(output),archive=str(archive),bytes=archive.stat().st_size,
         sha256=sha(archive),full_market_acceptance=summary['full_market_acceptance'],
-        specification_correctness=summary.get('specification_correctness',summary['full_market_acceptance'])),flush=True)
+        specification_correctness=summary.get('specification_correctness',summary['full_market_acceptance']))),flush=True)
 
 
 def main():
