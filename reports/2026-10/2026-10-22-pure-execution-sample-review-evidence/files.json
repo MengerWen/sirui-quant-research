@@ -90,6 +90,11 @@
     "sha256": "483c5fb8800fcf71637be076927426890e08aaa4aa23ca6ac3fb01a534c91f9e"
   },
   {
+    "name": "publication-receipt.json",
+    "bytes": 1881,
+    "sha256": "d20c88fb7743be0aa32443819617ea49abd501808e334ceacd5c70ac4b360c79"
+  },
+  {
     "name": "report-generation-guard.json",
     "bytes": 6201,
     "sha256": "96ecb4d7c6cea47c0a39b4b6c6a5f9b8e70f294c1a92f74d4091d5a34b5d60ef"

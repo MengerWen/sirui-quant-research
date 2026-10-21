@@ -1,0 +1,46 @@
+{
+  "verified_at_utc": "2026-10-21T17:58:36Z",
+  "repository": "MengerWen/sirui-quant-research",
+  "branch": "main",
+  "artifact_commit": "7cbcec06a8412e817fec3373483572ae72247765",
+  "local_commit": {
+    "status": "verified",
+    "commit": "7cbcec06a8412e817fec3373483572ae72247765",
+    "scope": "diagnostic scripts, report, and bounded evidence only",
+    "unrelated_changes": "preserved and excluded"
+  },
+  "github_push": {
+    "status": "verified",
+    "remote_ref": "refs/heads/main",
+    "remote_commit": "7cbcec06a8412e817fec3373483572ae72247765",
+    "method": "git ls-remote after push"
+  },
+  "wenjie_sync": {
+    "status": "verified",
+    "head": "7cbcec06a8412e817fec3373483572ae72247765",
+    "method": "clean main, fast-forward, HEAD equality, sha256sum readback",
+    "verified_artifacts": 44
+  },
+  "business_run": {
+    "status": "completed",
+    "account": "wenjie",
+    "date": "2026-06-30",
+    "replay": "szse-matching-episodes-v6",
+    "stocks": 27,
+    "engine_runs": 81,
+    "bitwise_values": 28512,
+    "bitwise_all_passed": true,
+    "retreat_reconstruction_mismatch": 0,
+    "retained_26_stock_revision": "9f060b7d35de92c0794e6a1fd8c86ac567430116",
+    "completed_002407_revision": "fce967a8804059d738d4055b6d79f766ba087aad",
+    "enrichment_revision": "bd7eda4dbf4f7bea50c894b0a83dcfe75ede71e5",
+    "report_revision": "948e10f0e3e298402689a90820ff71fb6f9a9602",
+    "doris_queries": 0,
+    "factor_definitions_changed": false,
+    "engine_algorithms_changed": false,
+    "unit_tests_passed": 3
+  },
+  "report_sha256": "349962ab4bfe737e6ae18ef9874990d01d114f75110e2dd4d2ba2cdf7862a461",
+  "evidence_scope": "bounded samples, classification tables, stock-day vectors, identity and resource receipts",
+  "publication_receipt_scope": "records the verified artifact commit; the later commit containing this receipt does not rerun business calculations"
+}
