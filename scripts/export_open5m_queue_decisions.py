@@ -13,6 +13,7 @@ import pandas as pd
 import run_sse_visible_substitution_acceptance as previous
 from algobench.audits.server_inputs import ROOT, write, sha
 from algobench.sse_visible_v3 import registration_rows
+from summarize_sse_substitution_acceptance_r2 import metrics, exact_equal
 
 
 def manifest_from_pointer(path):
@@ -29,6 +30,32 @@ def export(root):
     records = receipt['records']
     delivery = root/'delivery'
     delivery.mkdir(exist_ok=True)
+    cached_reference = Path('/tmp/wenjie-open5m-queue-20261021/r2-reference')
+    old_header = previous.read_receipt(cached_reference/'full.json.gz')
+    old = {}
+    for item in old_header['record_shards']:
+        path = cached_reference/item['path']
+        if sha(path)!=item['sha256']:
+            raise ValueError('reference shard hash mismatch during export')
+        for row in previous.read_receipt(path)['records']:
+            if row['status']=='completed':
+                old[row['code']] = row['values']
+    columns = receipt['identity']['columns']
+    codes = [row['code'] for row in records]
+    native_changes = [dict(column=column,**metrics(
+        [old[row['code']]['native'][pos] for row in records],
+        [row['values']['native'][pos] for row in records],codes)) for pos,column in enumerate(columns)]
+    pd.DataFrame(native_changes).to_csv(delivery/'native-reference-comparisons.csv',index=False)
+    stable_f16 = []
+    for pos,column in enumerate(columns):
+        if column.startswith(('f16_priorityworse_','f16_priceprio_')):
+            for variant in ('px','act'):
+                equal = exact_equal([old[row['code']][variant][pos] for row in records],
+                    [row['values'][variant][pos] for row in records])
+                stable_f16.append(dict(column=column,variant=variant,compared=len(equal),changed=int((~equal).sum())))
+    write(delivery/'f16-stable-components.json',dict(checks=stable_f16,passed=all(row['changed']==0 for row in stable_f16)))
+    if not all(row['changed']==0 for row in stable_f16):
+        raise ValueError('f16 unchanged component differs from saved r2 output')
     for name in ('source-comparisons.csv','szse-definition-identities.csv','mismatches.csv',
                  'f16-attribution.csv','native-immediate-contributions.csv','p03.json','summary.json','resources.json'):
         shutil.copyfile(market/name,delivery/name)
@@ -43,6 +70,8 @@ def export(root):
     with patch.object(versions,'version_manifest',lambda rows:rows):
         historical_registry = load_count_proxy_registry(registry_path)
     identities = pd.read_csv(market/'szse-definition-identities.csv')
+    native_change_lookup = pd.DataFrame(native_changes).set_index('column')
+    identities['actual_changed_stock_days'] = identities.column.map(native_change_lookup.bitwise_changed_stock_days)
     identities['historical_registry_hash'] = [depth_match_registry_hash(depth_match_contract(historical=True))
         if c.startswith('dm') else historical_registry.registry_hash for c in identities.column]
     identities['current_registry_hash'] = [depth_match_registry_hash()
@@ -75,6 +104,8 @@ def export(root):
     current['full_market_acceptance'] = True
     current['W5_status'] = 'native_v6_economic_domain_86_columns_bitwise_equal'
     current['native_definition'] = [r['affected_definition'] for r in selected]
+    current['native_definition_changed_stock_days'] = current.source_column.map(native_change_lookup.bitwise_changed_stock_days)
+    current['native_definition_changed_share'] = current.source_column.map(native_change_lookup.bitwise_changed_share)
     current['native_default_cross_sha_check'] = 'full_market_saved_r2_vectors_residual_queue_and_economic_dm'
     current['native_default_definition_commit'] = '442d132265af2e4d2cf642b6b5123f87f9b0ca35'
     current['current_hidden_field_validation'] = 'three_stocks_two_encodings_A_impacts_and_B_real_candidate_primitives'
@@ -102,6 +133,14 @@ def export(root):
     first = max(samples[0]['wall'],end-300.)
     cpu_start = np.interp(first,[r['wall'] for r in samples],[r['cpu_seconds'] for r in samples])
     tail_cores = (samples[-1]['cpu_seconds']-cpu_start)/(end-first)
+    attempts = []
+    for path in sorted(root.glob('market*-guard-pointer.txt')):
+        document = manifest_from_pointer(path)
+        attempts.append(dict(pointer=path.name,exit_code=document.get('exit_code'),
+            resource_usage=document.get('resource_usage'),scope=document.get('scope')))
+    successful = [row for row in attempts if row['exit_code']==0]
+    if not successful:
+        raise ValueError('successful market guard receipt is required')
     write(delivery/'performance.json',dict(
         script_wall_seconds=receipt['wall_seconds'],pool_wall_seconds=receipt['compute_seconds'],
         pool_cpu_seconds=samples[-1]['cpu_seconds']-samples[0]['cpu_seconds'],
@@ -113,8 +152,13 @@ def export(root):
         tail_samples=[r for r in samples if r['wall']>=first],
         first_16_engine_tasks=sorted(tasks,key=lambda r:r['task_start'])[:16],
         stock_000725=[r for r in tasks if r['code']=='000725'],
-        guard=manifest_from_pointer(root/'market-run-guard-pointer.txt')))
+        successful_guard=successful[-1],attempts=attempts,
+        all_market_scope_cpu_seconds=sum(row['resource_usage']['cpu_usage_seconds'] for row in attempts if row['resource_usage']),
+        all_market_scope_wall_seconds=sum(row['resource_usage']['wall_seconds'] for row in attempts if row['resource_usage'])))
     write(delivery/'execution.json',dict(identity=receipt['identity'],engine_runs=receipt['engine_runs'],
+        execution_revisions={revision:sum(r.get('execution_revisions',{}).get(variant)==revision
+            for r in records for variant in ('native','px','act')) for revision in
+            sorted({revision for r in records for revision in r.get('execution_revisions',{}).values()})},
         source_receipt=str(market/'full.json.gz'),source_sha256=sha(market/'full.json.gz'),
         new_doris_queries=0,parameters_refitted=False,production_started=False,raw_rows_exported=0,
         original_replay_files_modified=False,event_prestate_files_modified=False))
