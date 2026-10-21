@@ -2046,6 +2046,58 @@ def _publish_large_file(source: Path, target: Path) -> None:
         raise IOError(f"published file size mismatch: {target}")
 
 
+def run_calibration_scheduler(
+    scheduler, plans, *, output_root: Path, hot_root: Path, on_day_complete
+):
+    """Spool worker telemetry locally; publish closed files with verified object IO."""
+    if _object_publication_for(output_root) is None:
+        return scheduler.run(
+            plans,
+            manifest_path=output_root / "scheduler_manifest.jsonl",
+            progress_path=output_root / "scheduler_progress.jsonl",
+            progress_hot_path=hot_root / "scheduler" / "scheduler_progress.jsonl",
+            progress_checkpoint_interval_seconds=300.0,
+            on_day_complete=on_day_complete,
+        )
+
+    spool = hot_root / "scheduler"
+    spool.mkdir(parents=True, exist_ok=True)
+    manifest = spool / "scheduler_manifest.jsonl"
+    progress = spool / "scheduler_progress.jsonl"
+    failures = spool / "scheduler_manifest.failures.jsonl"
+
+    def publish_evidence():
+        for source in (manifest, progress, failures):
+            if source.is_file():
+                _publish_large_file(source, output_root / source.name)
+
+    try:
+        result = scheduler.run(
+            plans,
+            manifest_path=manifest,
+            failure_path=failures,
+            progress_path=progress,
+            progress_hot_path=progress,
+            on_day_complete=on_day_complete,
+        )
+        result = replace(
+            result,
+            failure_jsonl_path=str(output_root / failures.name),
+            progress_jsonl_path=str(output_root / progress.name),
+            progress_hot_jsonl_path=str(progress),
+            progress_checkpoint_path="",
+        )
+        result.write_manifest(manifest)
+    except BaseException:
+        try:
+            publish_evidence()
+        except Exception as error:
+            print(f"scheduler evidence retained at {spool}: {error}", file=sys.stderr)
+        raise
+    publish_evidence()
+    return result
+
+
 def _deterministic_tar_info(archive: tarfile.TarFile, path: Path, arcname: str) -> tarfile.TarInfo:
     info = archive.gettarinfo(str(path), arcname=arcname)
     info.mtime = 0
@@ -2646,12 +2698,11 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
         if date_complete_observer is not None:
             date_complete_observer(day, tuple(completed_dates))
 
-    scheduler.run(
+    run_calibration_scheduler(
+        scheduler,
         plans,
-        manifest_path=output_root / "scheduler_manifest.jsonl",
-        progress_path=output_root / "scheduler_progress.jsonl",
-        progress_hot_path=hot_root / "scheduler" / "scheduler_progress.jsonl",
-        progress_checkpoint_interval_seconds=300.0,
+        output_root=output_root,
+        hot_root=hot_root,
         on_day_complete=on_day_complete,
     )
     if set(completed_dates) != set(selected_dates):
