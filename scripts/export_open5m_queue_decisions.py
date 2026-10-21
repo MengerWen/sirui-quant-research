@@ -1,0 +1,130 @@
+"""Export aggregate acceptance evidence and update existing per-column CSV metadata."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import shutil
+from unittest.mock import patch
+
+import numpy as np
+import pandas as pd
+
+import run_sse_visible_substitution_acceptance as previous
+from algobench.audits.server_inputs import ROOT, write, sha
+from algobench.sse_visible_v3 import registration_rows
+
+
+def manifest_from_pointer(path):
+    text = path.read_text().strip()
+    return json.loads(text) if text.startswith('{') else json.loads(Path(text).read_text())
+
+
+def export(root):
+    market = root/'market'
+    receipt = previous.read_acceptance_receipt(market/'full.json.gz')
+    summary = json.loads((market/'summary.json').read_text())
+    if summary['reference_mismatches']:
+        raise ValueError('unresolved reference mismatches')
+    records = receipt['records']
+    delivery = root/'delivery'
+    delivery.mkdir(exist_ok=True)
+    for name in ('source-comparisons.csv','szse-definition-identities.csv','mismatches.csv',
+                 'f16-attribution.csv','native-immediate-contributions.csv','p03.json','summary.json','resources.json'):
+        shutil.copyfile(market/name,delivery/name)
+    comparisons = pd.read_csv(market/'source-comparisons.csv').set_index(['column','variant'])
+    inventory = pd.read_csv(ROOT/'reports/2026-10/2026-10-20-sse-factor-logic-tiers-v2-columns.csv')
+    registrations = pd.DataFrame(registration_rows(inventory)).set_index('column')
+    from algobench.formal_preregister_loader import load_count_proxy_registry
+    from algobench.depth_match_registry import depth_match_contract, depth_match_registry_hash
+    from algobench import formal_definition_versions as versions
+    registry_path = ROOT/'PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml'
+    native_registry = load_count_proxy_registry(registry_path)
+    with patch.object(versions,'version_manifest',lambda rows:rows):
+        historical_registry = load_count_proxy_registry(registry_path)
+    identities = pd.read_csv(market/'szse-definition-identities.csv')
+    identities['historical_registry_hash'] = [depth_match_registry_hash(depth_match_contract(historical=True))
+        if c.startswith('dm') else historical_registry.registry_hash for c in identities.column]
+    identities['current_registry_hash'] = [depth_match_registry_hash()
+        if c.startswith('dm') else native_registry.registry_hash for c in identities.column]
+    identities['historical_registered_column_identity'] = identities.historical_registry_hash+':'+identities.column
+    identities['current_registered_column_identity'] = identities.current_registry_hash+':'+identities.column
+    identities.to_csv(delivery/'szse-definition-identities.csv',index=False)
+    write(delivery/'registry.json',dict(native_historical=historical_registry.registry_hash,
+        native_default=native_registry.registry_hash,dm_historical=depth_match_registry_hash(depth_match_contract(historical=True)),
+        dm_default=depth_match_registry_hash(),changed_native_manifest_rows=[dict(r) for r in native_registry.manifest
+            if r.get('definition_version')],disabled_dm_columns=['dm03_price_room_buy','dm03_price_room_sell',
+                'dm04_price_cap_buy','dm04_price_cap_sell']))
+    current = pd.read_csv(ROOT/'reports/2026-10/2026-10-21-sse-visible-v3-columns.csv')
+    if set(current.column)!=set(registrations.index):
+        raise ValueError('registered column set differs')
+    for field in ('registration_identity','definition_sha256','definition_json'):
+        current[field] = current.column.map(registrations[field])
+    selected = [comparisons.loc[(r.source_column,r.version if r.version in ('px','act') else 'px')]
+                for r in current.itertuples(index=False)]
+    for field,target in (('p99','original_p99'),('maximum','original_maximum'),('maximum_code','original_maximum_code'),
+        ('bitwise_changed_share','original_affected_share'),('rank_correlation','cross_section_rank_correlation'),
+        ('missing_changes','original_missing_changes')):
+        current[target] = [r[field] for r in selected]
+    current['tested_stock_days'] = len(records)
+    current['candidate_code_revision'] = receipt['identity']['code_revision']
+    current['acceptance_report'] = '2026-10-21-open5m-queue-f16-dm-decisions-r2.md'
+    current['original_class12_all_equal'] = True
+    current['full_market_acceptance'] = True
+    current['W5_status'] = 'native_v6_economic_domain_86_columns_bitwise_equal'
+    current['native_definition'] = [r['affected_definition'] for r in selected]
+    current['native_default_cross_sha_check'] = 'full_market_saved_r2_vectors_residual_queue_and_economic_dm'
+    current['native_default_definition_commit'] = '442d132265af2e4d2cf642b6b5123f87f9b0ca35'
+    current['current_hidden_field_validation'] = 'three_stocks_two_encodings_A_impacts_and_B_real_candidate_primitives'
+    current['production_parameter_admission'] = 'new_p03_structural_contract_required_R19_definition_acceptance_only'
+    current['bounded_error_annotation'] = np.where(current.category.isin((1,2)),
+        '与深市新默认在全市场逐位一致；DM使用v6经济订单域','独立公开定义；差异按源列及候选证据披露')
+    current.to_csv(delivery/'columns.csv',index=False)
+    rules = pd.read_csv(ROOT/'reports/2026-10/2026-10-21-sse-visible-v3-substitution-rules.csv')
+    rules['validation_state'] = np.where(rules.logical_factor.isin(('dm03','dm04')),
+        'disabled_by_contract','queue_residual_f16_immediate_and_economic_dm_accepted')
+    rules['tested_stock_days'] = len(records)
+    rules['candidate_code_revision'] = receipt['identity']['code_revision']
+    rules.to_csv(delivery/'substitution-rules.csv',index=False)
+    tasks = []
+    for row in records:
+        for variant,data in row['timing'].items():
+            tasks.append(dict(code=row['code'],variant=variant,task_start=data['engine_started'],
+                task_finish=data['engine_finished'],task_cpu_seconds=data['cpu_seconds'],
+                task_wall_seconds=data['wall_seconds'],engine_cpu_seconds=data['timing']['cpu_seconds'],
+                engine_wall_seconds=data['timing']['wall_seconds']))
+    pd.DataFrame(tasks).sort_values('task_start').to_csv(delivery/'engine-timing.csv',index=False)
+    pd.DataFrame(receipt['prepared']).to_csv(delivery/'input-preparation.csv',index=False)
+    samples = receipt['cpu_samples']
+    end = samples[-1]['wall']
+    first = max(samples[0]['wall'],end-300.)
+    cpu_start = np.interp(first,[r['wall'] for r in samples],[r['cpu_seconds'] for r in samples])
+    tail_cores = (samples[-1]['cpu_seconds']-cpu_start)/(end-first)
+    write(delivery/'performance.json',dict(
+        script_wall_seconds=receipt['wall_seconds'],pool_wall_seconds=receipt['compute_seconds'],
+        pool_cpu_seconds=samples[-1]['cpu_seconds']-samples[0]['cpu_seconds'],
+        pool_average_cores=(samples[-1]['cpu_seconds']-samples[0]['cpu_seconds'])/(end-samples[0]['wall']),
+        total_engine_cpu_seconds=sum(r['engine_cpu_seconds'] for r in tasks),
+        total_task_cpu_seconds=sum(r['task_cpu_seconds'] for r in tasks),
+        total_preparation_cpu_seconds=sum(r['cpu_seconds'] for r in receipt['prepared']),
+        tail_window_seconds=end-first,tail_average_cores=tail_cores,tail_cpu_utilization=tail_cores/16,
+        tail_samples=[r for r in samples if r['wall']>=first],
+        first_16_engine_tasks=sorted(tasks,key=lambda r:r['task_start'])[:16],
+        stock_000725=[r for r in tasks if r['code']=='000725'],
+        guard=manifest_from_pointer(root/'market-run-guard-pointer.txt')))
+    write(delivery/'execution.json',dict(identity=receipt['identity'],engine_runs=receipt['engine_runs'],
+        source_receipt=str(market/'full.json.gz'),source_sha256=sha(market/'full.json.gz'),
+        new_doris_queries=0,parameters_refitted=False,production_started=False,raw_rows_exported=0,
+        original_replay_files_modified=False,event_prestate_files_modified=False))
+    files = [dict(path=p.name,bytes=p.stat().st_size,sha256=sha(p)) for p in sorted(delivery.iterdir()) if p.is_file()]
+    write(delivery/'manifest.json',dict(files=files,bytes=sum(r['bytes'] for r in files)))
+    for row in files:
+        if sha(delivery/row['path'])!=row['sha256']:
+            raise ValueError('delivery readback failed')
+    print(json.dumps(dict(files=len(files),bytes=sum(r['bytes'] for r in files),summary=summary),ensure_ascii=False))
+
+
+if __name__=='__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root',type=Path,required=True)
+    export(parser.parse_args().root)
