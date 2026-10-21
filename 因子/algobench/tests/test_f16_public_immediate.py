@@ -12,7 +12,7 @@ from algobench.formal_structural_calibration import build_f16_priority_primitive
 @pytest.mark.parametrize('component,displayed', [('queueimp_same',False),('frontkeep',False),
     ('priceprio',False),('priorityworse',True)])
 def test_f16_public_display_eligibility(component, displayed):
-    params = replace(ScoreParameters(), registered_logic=component)
+    params = replace(ScoreParameters(theta_wall_seconds=1., theta_events=10.), registered_logic=component)
     assert parameters_for_input(params, 'queue_priority_component',
         FactorInputOptions(public_order_behavior=True, response_variant='px')).display_only is displayed
 
