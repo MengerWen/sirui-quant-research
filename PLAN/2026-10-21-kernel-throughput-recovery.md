@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python、pandas、Numba、cProfile、pytest、DailyScheduler、ObjectPublication、guard。
 
-函数级复用决定：`Campaign.check_storage` 继续调用 `Objects.page/account`，对可恢复只读传输/服务错误至多三次；权限、内容、预算和科学异常直接失败。其他数据库 SQL 不加重试。`Campaign.collect` 保留业务异常原文，guard 原因单列。`profile_open5m_calibration_stock` 面向结构/F40、依赖冻结参数并生成结构材料，不能用于六核准备；因此扩展已有 `benchmark_open5m_kernel_shards.prepare_context/run` 输出函数累计时间，沿用现有输入身份和原生取数，仅记录函数名及计数，不保存输入。旧/新 `CalibrationStockDayConsumer` 共用候选和层次归约，重点核对新增 ReplayPlan/visible 准备；回放热循环优先复用公共数组或编译能力，先剖析后修改，不平行创建状态机。
+函数级复用决定：`Campaign.check_storage` 调用既有 `Objects.head/account`，按日期收据约束的唯一产物路径及字节核账，对可恢复只读传输/服务错误至多三次；权限、内容、预算和科学异常直接失败。其他数据库 SQL 不加重试。`Campaign.collect` 保留业务异常原文，guard 原因单列。`profile_open5m_calibration_stock` 面向结构/F40、依赖冻结参数并生成结构材料，不能用于六核准备；因此扩展已有 `benchmark_open5m_kernel_shards.prepare_context/run` 输出函数累计时间，沿用现有输入身份和原生取数，仅记录函数名及计数，不保存输入。旧/新 `CalibrationStockDayConsumer` 共用候选和层次归约，重点核对新增 ReplayPlan/visible 准备；回放热循环优先复用公共数组或编译能力，先剖析后修改，不平行创建状态机。
 
 步骤：
 1. 故障复现：对容量请求暂时超时、权限错误、重试耗尽和收尾错误保留补测试；看见失败后小范围修复，验证、独立提交推送。
@@ -25,3 +25,5 @@
 单日取数后16核模式可以对照64 GiB工作估计，其他模式仍至多32 GiB；排队和运行中的股票共同计入预算，单日原始输入、解释器与IPC另留余量，总scope100 GiB硬限制不变。对照实测无超额且充分统计、候选指纹相同后才选择长跑配置。
 
 跨日调度复用既有 `DailyScheduler._run_streaming_plans` 的持久进程池和历史六核 runner 的单次全期入口；`Campaign.run` 直接调用该入口，通过逐日签收观察函数核对同一科学身份的收据、保存耗时并执行原容量检查。查询仍逐日、单日物化，不跨日重叠。公共调度器增加显式日期失败即停选项，正确盘口六核启用，确保某日取数或消费者失败后不再加载下一日。进程退出、容量请求失败及 guard 外部收尾仍沿用现有终态路径。日间隔包含取数、计算和发布；导入签收日的间隔单独识别，不能作为冷计算速度。
+
+容量合同 `signed-date-artifact-heads-v1` 复用现有日期收据的 summary/date-median 路径、字节数和内容身份，只读 HEAD 核对两个数据对象及收据对象。每日期至多16 MiB，601日合计至多9.40 GiB；固定控制与全期归约产物留4 GiB，包含已核对输出白名单及控制目录的热镜像，总计至多13.40 GiB，小于16 GiB持久预算。热暂存8 GiB、账户配额检查和80 GiB账户余量继续执行。输出前缀属于本任务唯一运行，收据路径严格限定在该前缀；只允许无候选归档合同。签收观察先保存完成事实，再执行空间核账，保证读取故障不覆盖已发布日期。

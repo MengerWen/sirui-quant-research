@@ -22,6 +22,13 @@ from run_open5m_kernel_calibration_szse_history import (
 
 
 MOUNT = Path('/home/wangly/hdd-store')
+DATE_PUBLICATION_LIMIT = 16 * 1024**2
+NONDATE_PUBLICATION_LIMIT = 4 * 1024**3
+NONDATE_OUTPUTS = ('RESEARCH_MANIFEST.json', 'SOURCE_UNIVERSE.parquet', 'progress.json',
+    'scheduler_manifest.jsonl', 'scheduler_manifest.failures.jsonl', 'scheduler_progress.jsonl',
+    'scheduler_progress.checkpoint.json', 'performance/query_telemetry.jsonl',
+    'SELECTED_RUN_COMPLETE.json', 'date_medians.parquet', 'FROZEN_KERNEL_SCALE_BUNDLE.json',
+    'OPEN5M_KERNEL_CALIBRATION_RESULT.json')
 
 
 class Campaign:
@@ -30,6 +37,7 @@ class Campaign:
         self.publication = ObjectPublication(str(MOUNT), 'sirui-wangly/wangly', native_control_reads=True)
         self.hot = args.control_hot
         self.hot.mkdir(parents=True, exist_ok=True)
+        self.date_publications = {}
         self.progress = dict(status='starting', terminal=False, revision=args.expected_revision,
             completed_dates=[], completed_date_count=0, expected_date_count=601, selected_date_count=601,
             output_root=str(args.output_root), control_root=str(args.control_root))
@@ -80,20 +88,45 @@ class Campaign:
                 print(json.dumps(dict(storage_read_retry=attempt, status=error.status, code=error.code)), flush=True)
                 time.sleep(attempt)
 
+    def account_date_publication(self, objects, day, receipt, receipt_sha256):
+        """按日期收据核对唯一产物及字节数，不枚举对象前缀。"""
+        if receipt.get('candidate_retention_policy') != 'none' or receipt.get('archive_retained'):
+            raise ValueError('campaign publication accounting requires summary-only receipts')
+        root = self.args.output_root
+        total = 0
+        for name, subdir in (('summary', 'stock_day_medians'), ('date_median', 'date_medians')):
+            path = root/subdir/('date='+day+'.parquet')
+            if str(path) != receipt.get(name+'_path'):
+                raise ValueError('date publication path differs from its canonical receipt')
+            observed = self.storage_read(objects.head, path.relative_to(MOUNT).as_posix())
+            if observed['bytes'] != receipt[name+'_bytes']:
+                raise ValueError('date publication byte count differs from its signed receipt')
+            total += observed['bytes']
+        path = root/('completed_dates/date='+day+'.json')
+        total += self.storage_read(objects.head, path.relative_to(MOUNT).as_posix())['bytes']
+        if total > DATE_PUBLICATION_LIMIT:
+            raise RuntimeError('date publication exceeds its storage budget')
+        value = dict(bytes=total, receipt_sha256=receipt_sha256)
+        if day in self.date_publications and self.date_publications[day] != value:
+            raise ValueError('accounted date publication identity changed')
+        self.date_publications[day] = value
+
     def check_storage(self, objects, *, check_account):
-        size = 0
-        for root in (self.args.output_root, self.args.control_root):
-            prefix = root.relative_to(MOUNT).as_posix()+'/'
-            token = None
-            for _ in range(40):
-                page = self.storage_read(objects.page, prefix, token=token)
-                size += sum(row['bytes'] for row in page['rows'])
-                if page['complete']:
-                    break
-                token = page['next_token']
+        size = sum(value['bytes'] for value in self.date_publications.values())
+        nondate_size = 0
+        for name in NONDATE_OUTPUTS:
+            try:
+                value = self.storage_read(objects.head,
+                    (self.args.output_root/name).relative_to(MOUNT).as_posix())
+            except StorageError as error:
+                if error.status != 404:
+                    raise
             else:
-                raise RuntimeError('campaign inventory exceeded bounded pages')
+                nondate_size += value['bytes']
+        if nondate_size > NONDATE_PUBLICATION_LIMIT:
+            raise RuntimeError('campaign control and reduction storage budget requires review')
         hot_size = 0
+        control_hot_size = 0
         for root in (self.hot, self.args.work_hot):
             if root.exists():
                 for path in root.rglob('*'):
@@ -101,13 +134,19 @@ class Campaign:
                         raise RuntimeError('unexpected symlink in campaign hot root')
                     if path.is_file():
                         hot_size += path.stat().st_size
-        if size+256*1024**2 > 16*1024**3 or hot_size > 8*1024**3:
+                        if root == self.hot:
+                            control_hot_size += path.stat().st_size
+        if nondate_size+control_hot_size > NONDATE_PUBLICATION_LIMIT:
+            raise RuntimeError('campaign control and reduction storage budget requires review')
+        if size+NONDATE_PUBLICATION_LIMIT > 16*1024**3 or hot_size > 8*1024**3:
             raise RuntimeError('campaign storage budget requires review')
         if check_account:
             account = self.storage_read(objects.account)
             if account['size']+80*1024**3 >= account['details']['quota']['quota']:
                 raise RuntimeError('account storage admission requires review')
-        self.progress.update(persistent_bytes=size, hot_bytes=hot_size)
+        self.progress.update(persistent_bytes=size+nondate_size+control_hot_size,
+            persistent_budget_bound_bytes=size+NONDATE_PUBLICATION_LIMIT,
+            storage_accounting='signed-date-artifact-heads-v1', hot_bytes=hot_size)
 
     def run(self):
         started = time.monotonic()
@@ -155,6 +194,7 @@ class Campaign:
                     elapsed_wall_seconds=now-started)
                 print(json.dumps(dict(date=day, completed_date_count=len(completed_dates),
                     signed_date_interval_seconds=interval)), flush=True)
+                self.account_date_publication(objects, day, receipt, sha)
                 capacity_check()
 
             capacity_check()

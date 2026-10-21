@@ -133,17 +133,18 @@ def test_capacity_reads_have_bounded_transport_recovery(tmp_path, monkeypatch, s
     campaign.hot = tmp_path/'hot'
     campaign.args = SimpleNamespace(output_root=tmp_path/'output', control_root=tmp_path/'control', work_hot=tmp_path/'work')
     campaign.progress = {}
+    campaign.date_publications = {}
     calls = []
     class Objects:
-        def page(self, prefix, *, token):
-            calls.append((prefix, token))
+        def head(self, key):
+            calls.append(key)
             raise StorageError(status, 'TimeoutError' if status == 0 else 'ServiceUnavailable')
     with pytest.raises(StorageError):
         campaign.check_storage(Objects(), check_account=False)
     assert len(calls) == expected_calls
 
 
-def test_capacity_retry_keeps_page_token_and_counts_only_successful_page(tmp_path, monkeypatch):
+def test_capacity_accounts_known_objects_when_directory_listing_is_unavailable(tmp_path, monkeypatch):
     import run_open5m_kernel_campaign as module
     from cleanup_wangly_s3 import StorageError
     monkeypatch.setattr(module, 'MOUNT', tmp_path)
@@ -152,18 +153,67 @@ def test_capacity_retry_keeps_page_token_and_counts_only_successful_page(tmp_pat
     campaign.hot = tmp_path/'hot'
     campaign.args = SimpleNamespace(output_root=tmp_path/'output', control_root=tmp_path/'control', work_hot=tmp_path/'work')
     campaign.progress = {}
+    campaign.date_publications = {'2024-01-02': dict(bytes=19, receipt_sha256='a'*64)}
     calls = []
     class Objects:
-        def page(self, prefix, *, token):
-            calls.append((prefix, token))
-            if prefix == 'output/' and token is None:
-                return dict(rows=[dict(bytes=5)], complete=False, next_token='page2')
-            if prefix == 'output/' and len(calls) == 2:
+        def page(self, *args, **kwargs):
+            raise AssertionError('directory listing is unavailable')
+        def head(self, key):
+            calls.append(key)
+            if len(calls) == 1:
                 raise StorageError(0, 'TimeoutError')
-            return dict(rows=[dict(bytes=7)], complete=True, next_token=None)
+            if key == 'output/RESEARCH_MANIFEST.json':
+                return dict(bytes=5)
+            raise StorageError(404, 'NoSuchKey')
     campaign.check_storage(Objects(), check_account=False)
-    assert calls == [('output/', None), ('output/', 'page2'), ('output/', 'page2'), ('control/', None)]
-    assert campaign.progress['persistent_bytes'] == 19
+    assert calls[:2] == ['output/RESEARCH_MANIFEST.json']*2
+    assert campaign.progress['persistent_bytes'] == 24
+    assert campaign.progress['persistent_budget_bound_bytes'] == 19+module.NONDATE_PUBLICATION_LIMIT
+    assert campaign.progress['storage_retry_count'] == 1
+
+
+@pytest.mark.parametrize('mismatch', [None, 'size', 'path', 'archive', 'oversize', 'missing'])
+def test_date_publication_accounting_binds_signed_artifact_paths_and_sizes(tmp_path, monkeypatch, mismatch):
+    import run_open5m_kernel_campaign as module
+    from cleanup_wangly_s3 import StorageError
+    monkeypatch.setattr(module, 'MOUNT', tmp_path)
+    campaign = module.Campaign.__new__(module.Campaign)
+    campaign.args = SimpleNamespace(output_root=tmp_path/'output')
+    campaign.date_publications = {};campaign.progress = {}
+    day = '2024-01-02'
+    receipt = dict(candidate_retention_policy='none', archive_retained=False,
+        summary_path=str(tmp_path/'output/stock_day_medians/date=2024-01-02.parquet'), summary_bytes=5,
+        date_median_path=str(tmp_path/'output/date_medians/date=2024-01-02.parquet'), date_median_bytes=7)
+    if mismatch == 'path':receipt['summary_path'] = str(tmp_path/'other/summary.parquet')
+    if mismatch == 'archive':receipt['archive_retained'] = True
+    if mismatch == 'oversize':receipt['summary_bytes'] = module.DATE_PUBLICATION_LIMIT+1
+    class Objects:
+        def head(self, key):
+            if mismatch == 'missing':raise StorageError(404, 'NoSuchKey')
+            return dict(bytes=(9 if mismatch == 'size' else
+                receipt['summary_bytes'] if 'stock_day_medians' in key else
+                7 if '/date_medians/' in key else 3))
+    if mismatch:
+        with pytest.raises((ValueError, RuntimeError)):
+            campaign.account_date_publication(Objects(), day, receipt, 'a'*64)
+        assert not campaign.date_publications
+    else:
+        campaign.account_date_publication(Objects(), day, receipt, 'a'*64)
+        campaign.account_date_publication(Objects(), day, receipt, 'a'*64)
+        assert campaign.date_publications == {day: dict(bytes=15, receipt_sha256='a'*64)}
+
+
+def test_publication_accounting_enforces_nondaily_output_budget(tmp_path, monkeypatch):
+    import run_open5m_kernel_campaign as module
+    monkeypatch.setattr(module, 'MOUNT', tmp_path)
+    campaign = module.Campaign.__new__(module.Campaign)
+    campaign.args = SimpleNamespace(output_root=tmp_path/'output', work_hot=tmp_path/'work')
+    campaign.hot = tmp_path/'hot';campaign.date_publications = {};campaign.progress = {}
+    class Objects:
+        def head(self, key):
+            return dict(bytes=module.NONDATE_PUBLICATION_LIMIT+1)
+    with pytest.raises(RuntimeError, match='storage budget'):
+        campaign.check_storage(Objects(), check_account=False)
 
 
 def test_collector_preserves_specific_business_error(tmp_path, monkeypatch):
@@ -183,7 +233,7 @@ def test_collector_preserves_specific_business_error(tmp_path, monkeypatch):
     assert captured['guard_termination_reason'] == 'command_nonzero_exit'
 
 
-@pytest.mark.parametrize('failure', [None, 'business', 'capacity'])
+@pytest.mark.parametrize('failure', [None, 'business', 'capacity', 'publication-head'])
 def test_campaign_uses_one_full_period_runner_and_preserves_signed_dates(tmp_path, monkeypatch, failure):
     from datetime import date, timedelta
     import run_open5m_kernel_campaign as module
@@ -214,6 +264,10 @@ def test_campaign_uses_one_full_period_runner_and_preserves_signed_dates(tmp_pat
         if failure == 'capacity' and checks[-1] == 2:
             raise RuntimeError('capacity read exhausted')
     campaign.check_storage = check
+    def account(*args):
+        if failure == 'publication-head' and campaign.progress['completed_date_count'] == 2:
+            raise RuntimeError('object head unavailable')
+    campaign.account_date_publication = account
     runs = []
     def business(args, *, date_complete_observer):
         runs.append(args)
