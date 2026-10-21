@@ -86,6 +86,7 @@ def summarize(receipt,output):
     registrations=registration_rows(inventory)
     registered_lookup={(r['source_column'],r['version']):r for r in registrations}
     metadata=inventory.set_index('column')
+    saved=run.legacy_values(run.read_receipt(run.REFERENCE))
     source_rows,strata,queue_rows=[],[],[]
     source_stats={}
     for position,column in enumerate(columns):
@@ -126,6 +127,7 @@ def summarize(receipt,output):
     branches=defaultdict(lambda:dict(total_score=0.,pure_score=0.,orders=0,pure_orders=0))
     queues=defaultdict(lambda:dict(events=0,strength=0.))
     legacy=[]
+    legacy_summary=[]
     timing=[]
     for record in records:
         board='chinext' if record['code'].startswith('30') else 'main'
@@ -141,10 +143,20 @@ def summarize(receipt,output):
                     branches[key]['pure_orders']+=row.get('pure_orders',row.get('pure_rows',0))
             changed=record.get('legacy_comparison',{}).get(variant,{}).get('changed_columns',[])
             roots=sorted({member(c) for c in changed if number(c)<54})
+            if variant in saved.get(record['code'],{}):
+                legacy_summary.append(dict(code=record['code'],version=variant,compared_columns=len(columns),
+                    changed_columns=len(changed),root_members=','.join(roots),
+                    missing_changes=record['legacy_comparison'][variant]['missing_changes']))
             for column in changed:
                 reason,detail,spec=attribution(column,[r for r in roots if not r.startswith('f51_')])
+                position=columns.index(column)
+                old_value=saved[record['code']][variant][position]
+                new_value=record['values'][variant][position]
                 legacy.append(dict(code=record['code'],version=variant,column=column,
                     root_members=','.join(roots),attribution=reason,reason=detail,specification=spec,
+                    specification_card=str(metadata.loc[column,'row_id']),reference_value=old_value,candidate_value=new_value,
+                    reference_float_hex=float(old_value).hex() if old_value is not None else None,
+                    candidate_float_hex=float(new_value).hex() if new_value is not None else None,
                     reviewed=reason!='待核对'))
         for row in record['queue_events']:
             for name in ('events','strength'):
@@ -177,6 +189,7 @@ def summarize(receipt,output):
     for filename,rows in (('source-comparisons.csv',source_rows),('board-side-comparisons.csv',strata),
             ('columns.csv',columns_rows),('response-branch-contributions.csv',branch_rows),('queue-impact-events.csv',queue_events),
             ('queue-impact-column-comparisons.csv',queue_rows),('legacy-differences.csv',legacy),('engine-timing.csv',timing),
+            ('legacy-summary.csv',legacy_summary),
             ('unavailable-stock-days.csv',receipt.get('unavailable',[]))):
         pd.DataFrame(rows).to_csv(output/filename,index=False)
     write(output/'summary.json',summary)

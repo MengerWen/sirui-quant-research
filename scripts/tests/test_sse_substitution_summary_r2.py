@@ -27,3 +27,16 @@ def test_union_exclusion_changes_use_positive_member_denominator():
 
 def test_attribution_never_auto_approves_an_unidentified_root():
     assert attribution('f40_iceberg_c__side_buy',[])[0]=='待核对'
+
+
+def test_family_winner_distinguishes_no_evidence_from_a_positive_l_family():
+    from run_sse_visible_v3_acceptance import compare_union
+    from algobench.formal_consensus import FORMAL_SCORER_MEMBER_ORDER
+    reference=dict(ids=np.array([1]),union=np.array([0.]),families=np.zeros((1,4)),
+        scores={name:np.zeros(1) for name in FORMAL_SCORER_MEMBER_ORDER})
+    visible=dict(ids=np.array([1]),union=np.array([1.]),families=np.array([[1.,0.,0.,0.]]),
+        scores={name:np.zeros(1) for name in FORMAL_SCORER_MEMBER_ORDER})
+    visible['scores']['f03_curg_hybrid_c'][:]=1.
+    result=compare_union(reference,visible)
+    assert result['family_winner_changed']==1
+    assert result['family_winner_eligible']==1

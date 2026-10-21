@@ -195,8 +195,13 @@ def correlation(a, b):
 def compare_union(reference, visible):
     index = pd.Index(reference['ids']).get_indexer(visible['ids'])
     valid = index >= 0
+    if not valid.all():
+        raise ValueError('公开 union 订单无法与原生订单完整对齐')
     old, new = reference['union'][index[valid]], visible['union'][valid]
-    family_changes = np.argmax(reference['families'][index[valid]], axis=1) != np.argmax(visible['families'][valid], axis=1)
+    before_families, after_families = reference['families'][index[valid]], visible['families'][valid]
+    before_winner = np.where(before_families.max(axis=1)>0.,before_families.argmax(axis=1),-1)
+    after_winner = np.where(after_families.max(axis=1)>0.,after_families.argmax(axis=1),-1)
+    family_changes = before_winner != after_winner
     from algobench.formal_consensus import FORMAL_SCORER_MEMBER_ORDER, FORMAL_FAMILY_GROUPS
     members = FORMAL_SCORER_MEMBER_ORDER
     from algobench.sse_visible_v3 import EXCLUDED_MEMBERS
@@ -231,6 +236,7 @@ def compare_union(reference, visible):
     return dict(orders=int(valid.sum()), order_correlation=correlation(old, new), family_member_winners=family_members,
         moments=dict(n=len(old),x=float(old.sum()),y=float(new.sum()),xx=float(old@old),yy=float(new@new),xy=float(old@new)),
         family_winner_changed=int(family_changes.sum()),
+        family_winner_eligible=int(((before_winner>=0)|(after_winner>=0)).sum()),
         union_changed=int(np.count_nonzero(~np.isclose(old,new,rtol=1e-10,atol=1e-12))),
         exclusion_eligible=int(positive.sum()),
         exclusion_winner_changed=int(np.count_nonzero(positive & (old_member != reduced_member))))
