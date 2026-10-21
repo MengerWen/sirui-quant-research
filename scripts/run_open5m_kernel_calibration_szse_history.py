@@ -515,8 +515,8 @@ def resolve_calibration_hot_root(
 ) -> Path:
     """Resolve stable local storage for high-frequency stock-day state."""
 
-    persistent_output = Path(output_root).expanduser().resolve()
-    persistent_scratch = Path(scratch_root).expanduser().resolve()
+    persistent_output = _artifact_path(output_root)
+    persistent_scratch = _artifact_path(scratch_root)
     environment = os.environ.get("SIRUI_CALIBRATION_HOT_ROOT", "").strip()
     base = Path(
         configured
@@ -2053,6 +2053,11 @@ def _publish_large_file(source: Path, target: Path) -> None:
         raise IOError(f"published file size mismatch: {target}")
 
 
+def append_calibration_query_telemetry(item, *, output_root: Path, hot_root: Path):
+    root = hot_root if _object_publication_for(output_root) is not None else output_root
+    return append_query_telemetry(item, output_root=root)
+
+
 def run_calibration_scheduler(
     scheduler, plans, *, output_root: Path, hot_root: Path, on_day_complete
 ):
@@ -2077,6 +2082,9 @@ def run_calibration_scheduler(
         for source in (manifest, progress, failures):
             if source.is_file():
                 _publish_large_file(source, output_root / source.name)
+        telemetry = hot_root / "performance" / "query_telemetry.jsonl"
+        if telemetry.is_file():
+            _publish_large_file(telemetry, output_root / "performance" / telemetry.name)
 
     try:
         result = scheduler.run(
@@ -2559,7 +2567,7 @@ def _run(args: argparse.Namespace, *, date_complete_observer=None) -> int:
             "peak_rss_bytes": item.peak_rss_bytes,
         }
         telemetry.append(payload)
-        append_query_telemetry(item, output_root=output_root)
+        append_calibration_query_telemetry(item, output_root=output_root, hot_root=hot_root)
 
     completed_dates: list[str] = []
     completed_markers: list[dict[str, object]] = []
