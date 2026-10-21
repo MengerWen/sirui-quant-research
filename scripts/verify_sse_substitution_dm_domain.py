@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import replace
 import json
@@ -60,6 +61,12 @@ def main():
             case['domain_aligned_class12_passed']=same([case['matched_native'][c] for c in dm],[case['public'][c] for c in dm])
             case['original_class12_changed']=record['class12']
             case['specification']='2026-10-20-sse-factor-logic-tiers-v2.md:264 同一Z/R、Qv、t0经济参考；dm08公开经济邻接域'
+            examples=case.pop('removed_examples')
+            case.pop('removed_order_ids')
+            case['removed_sample_categories']=dict(Counter(
+                'type='+r['source_type']+';initial='+str(r['classification']['initial_quantity'])+
+                ';remainder='+str(r['classification']['published_remainder']) for r in examples))
+            case['removed_sample_count']=len(examples)
             rows.append(case)
             print(json.dumps(dict(code=case['code'],removed=case['removed_orders'],passed=case['domain_aligned_class12_passed'])),flush=True)
     missing=[c for c,r in records.items() if any(r['class12'].values()) and c not in {r['code'] for r in rows}]
