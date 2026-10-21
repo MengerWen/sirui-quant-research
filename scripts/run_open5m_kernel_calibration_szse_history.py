@@ -2006,7 +2006,7 @@ def _current_revision(explicit: str | None) -> str:
     return value
 
 
-def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> int:
+def _atomic_write_parquet(frame: pd.DataFrame, path: Path, *, with_identity=False) -> int | tuple[int, str]:
     publication = _object_publication_for(path)
     if publication is None:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -2020,11 +2020,12 @@ def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> int:
         size = temporary.stat().st_size
         if publication is None:
             os.replace(temporary, path)
+            digest = sha256_file(path) if with_identity else None
         else:
-            _publish_object_file(temporary, path, object_publication=publication, prepare_parent=False)
+            digest = _publish_object_file(temporary, path, object_publication=publication, prepare_parent=False)
     finally:
         temporary.unlink(missing_ok=True)
-    return size
+    return (size, digest) if with_identity else size
 
 
 def _date_median_frame(source: pd.DataFrame, day: str) -> pd.DataFrame:
@@ -2078,12 +2079,14 @@ def run_calibration_scheduler(
     failures = spool / "scheduler_manifest.failures.jsonl"
 
     def publish_evidence():
-        for source in (manifest, failures):
-            if source.is_file():
-                _publish_large_file(source, output_root / source.name)
+        files = [(source, output_root / source.name) for source in (manifest, failures) if source.is_file()]
         telemetry = hot_root / "performance" / "query_telemetry.jsonl"
         if telemetry.is_file():
-            _publish_large_file(telemetry, output_root / "performance" / telemetry.name)
+            files.append((telemetry, output_root / "performance" / telemetry.name))
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            futures = [pool.submit(_publish_large_file, source, target) for source, target in files]
+            for future in futures:
+                future.result()
 
     try:
         result = scheduler.run(
@@ -2300,8 +2303,12 @@ def publish_completed_date(
     summary_frame = pd.DataFrame(rows).sort_values(["date", "code"]).reset_index(drop=True)
     summary_path = persistent_output / "stock_day_medians" / f"date={date}.parquet"
     date_median_path = persistent_output / "date_medians" / f"date={date}.parquet"
-    summary_bytes = _atomic_write_parquet(summary_frame, summary_path)
-    date_median_bytes = _atomic_write_parquet(_date_median_frame(summary_frame, date), date_median_path)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        summary_future = pool.submit(_atomic_write_parquet, summary_frame, summary_path, with_identity=True)
+        median_future = pool.submit(_atomic_write_parquet, _date_median_frame(summary_frame, date),
+            date_median_path, with_identity=True)
+        summary_bytes, summary_sha256 = summary_future.result()
+        date_median_bytes, date_median_sha256 = median_future.result()
 
     archive_path: Path | None = None
     archive_sha256: str | None = None
@@ -2359,10 +2366,10 @@ def publish_completed_date(
         ),
         "candidate_fragment_bytes": int(summary_frame["fragment_bytes"].sum()),
         "summary_path": str(summary_path),
-        "summary_sha256": sha256_file(summary_path),
+        "summary_sha256": summary_sha256,
         "summary_bytes": summary_bytes,
         "date_median_path": str(date_median_path),
-        "date_median_sha256": sha256_file(date_median_path),
+        "date_median_sha256": date_median_sha256,
         "date_median_bytes": date_median_bytes,
         "archive_retained": retain_candidate_archive,
         "archive_path": str(archive_path) if archive_path is not None else None,

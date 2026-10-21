@@ -33,7 +33,7 @@ def test_scheduler_keeps_changing_files_local_and_publishes_closed_evidence(tmp_
     if fail:
         with pytest.raises(ValueError,match='input failed'):
             kernel.run_calibration_scheduler(Scheduler(),[],output_root=output,hot_root=hot,on_day_complete=lambda *a:None)
-        assert calls==['scheduler_manifest.failures.jsonl', 'query_telemetry.jsonl']
+        assert set(calls)=={'scheduler_manifest.failures.jsonl', 'query_telemetry.jsonl'}
     else:
         result=kernel.run_calibration_scheduler(Scheduler(),[],output_root=output,hot_root=hot,on_day_complete=lambda *a:None)
         assert result.progress_jsonl_path==''

@@ -52,3 +52,17 @@ def test_native_readback_failure_keeps_source_uncommitted(tmp_path, monkeypatch)
     with pytest.raises(ValueError, match='readback mismatch'):
         kernel._publish_large_file(source,target)
     assert source.read_bytes()==b'complete-data' and not target.exists()
+
+
+def test_parquet_identity_reuses_the_verified_publication_hash(tmp_path, monkeypatch):
+    target = tmp_path/'remote'/'result.parquet'
+    payloads = []
+    monkeypatch.setattr(kernel, '_object_publication_for', lambda path: object())
+    def publish(source, destination, **kwargs):
+        assert destination == target
+        payloads.append(source.read_bytes())
+        return hashlib.sha256(payloads[-1]).hexdigest()
+    monkeypatch.setattr(kernel, '_publish_object_file', publish)
+    monkeypatch.setattr(kernel, 'sha256_file', lambda path: pytest.fail('verified object must not be downloaded twice'))
+    size, digest = kernel._atomic_write_parquet(pd.DataFrame({'x': [1, 2]}), target, with_identity=True)
+    assert (size, digest) == (len(payloads[0]), hashlib.sha256(payloads[0]).hexdigest())
