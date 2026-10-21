@@ -1,0 +1,263 @@
+{
+  "current_certified_cache_rejections": [
+    {
+      "date": "2026-06-30",
+      "code": "302132",
+      "trade_rows": 4,
+      "first_time": "2026-06-30 09:30:00.520000",
+      "last_time": "2026-06-30 09:30:00.520000"
+    }
+  ],
+  "full_day_existing_materials": [
+    {
+      "date": "2026-06-30",
+      "code": "302132",
+      "unknown_references": 806,
+      "status": "rejected",
+      "source": "/home/wenjie/src/sirui-quant-research/reports/2026-10/2026-10-19-native-replay-entry-migration-evidence/real-full-day-certificate.json",
+      "source_sha256": "d1dacf8c828e1f9bcff2c7c1baf1828cb8dcc4f9305007e5ef4b2656a5cc3d8a"
+    }
+  ],
+  "full_day_materials_records": 14,
+  "historical_diagnosis_coverage": [
+    {
+      "date": "2025-04-02",
+      "records": 53,
+      "reference_rejections": []
+    },
+    {
+      "date": "2024-12-30",
+      "records": 45,
+      "reference_rejections": []
+    }
+  ],
+  "campaign_receipt": {
+    "source": "/home/wenjie/src/sirui-quant-research/reports/2026-10/2026-10-21-kernel-throughput-recovery-evidence/paused-business-progress.json",
+    "sha256": "17477e1056fc9cd5cfd631358c822b4151ccc869eb97085f006d287f82d7694d",
+    "completed_dates": 40,
+    "expected_dates": 601,
+    "revision": "f11761af82e4f84feb83feddfe613e5cb736942f",
+    "status": "paused"
+  },
+  "latest_campaign_receipt": {
+    "source": "/home/wenjie/src/sirui-quant-research/reports/2026-10/2026-10-21-kernel-p75-60s-evidence/formal-runtime.json",
+    "sha256": "07000b30f2bfd7122d7de77afb4dd2f3906fa96d7bc6f767f37ddbe71cd1bb94",
+    "document": {
+      "captured_at_utc": "2026-10-21T10:49:43.378396+00:00",
+      "server_revision": "64bbcf065c7b10a46267d5d9c5d5ffcef2cd71ff",
+      "launch": {
+        "revision": "64bbcf065c7b10a46267d5d9c5d5ffcef2cd71ff",
+        "scientific_code_sha256": "67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d",
+        "interpreter": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "started_utc": "2026-10-21T10:43:34Z",
+        "performance_admission": {
+          "date": "2026-04-22",
+          "whole_command_seconds": 58.15353499818593,
+          "measured_revision": "7e7c48e8c8dced00171451bf28a43d201ad2965c",
+          "scientific_code_sha256": "67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d",
+          "proof_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/p75-60s-admission-r01/admission.json",
+          "proof_sha256": "b9635e0fc61050c78073f302611d3906fc29849daeb79e77f457381def809d4b"
+        },
+        "guard_pid": 1704010,
+        "guard_start_ticks": "838798418",
+        "collector_pid": 1704011,
+        "control_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-p75-60s-control-r01",
+        "output_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-p75-60s-r01",
+        "hot_control": "/tmp/wangly-corrected344-20261021/kernel-601-v6-p75-60s-control-r01",
+        "guard_command": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "scripts/run_guarded.py",
+          "--name",
+          "corrected344-kernel601-p75-60s-r01",
+          "--memory-max",
+          "100G",
+          "--cpu-quota",
+          "1600%",
+          "--manifest-out",
+          "/tmp/wangly-corrected344-20261021/kernel-601-v6-p75-60s-control-r01/guard.path",
+          "--log",
+          "/tmp/wangly-corrected344-20261021/kernel-601-v6-p75-60s-control-r01/business.log",
+          "--lock-name",
+          "heavy_task",
+          "--watchdog-timeout",
+          "600",
+          "--watchdog-cpu-progress",
+          "--watchdog-path",
+          "/tmp/wangly-corrected344-20261021/kernel-601-v6-p75-60s-control-r01/progress.json",
+          "--",
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "scripts/run_open5m_kernel_campaign.py",
+          "--expected-revision",
+          "64bbcf065c7b10a46267d5d9c5d5ffcef2cd71ff",
+          "--config",
+          "/home/wangly/src/sirui-quant-research/\u56e0\u5b50/algobench/configs/formal_kernel_calibration_open5m_corrected_344_v1.yaml",
+          "--output-root",
+          "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-p75-60s-r01",
+          "--control-root",
+          "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-p75-60s-control-r01",
+          "--control-hot",
+          "/tmp/wangly-corrected344-20261021/kernel-601-v6-p75-60s-control-r01",
+          "--work-hot",
+          "/tmp/wangly-corrected344-20261021/kernel-601-v6-p75-60s-r01",
+          "--scratch-root",
+          "/home/wangly/hdd-store/scratch/sirui/corrected344-20261021/kernel-601-v6-p75-60s-r01",
+          "--reference-root",
+          "/home/wangly/hdd-store/outputs/sirui/algobench",
+          "--performance-admission",
+          "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/p75-60s-admission-r01/admission.json",
+          "--mode",
+          "run"
+        ],
+        "collector_command": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "scripts/run_open5m_kernel_campaign.py",
+          "--expected-revision",
+          "64bbcf065c7b10a46267d5d9c5d5ffcef2cd71ff",
+          "--config",
+          "/home/wangly/src/sirui-quant-research/\u56e0\u5b50/algobench/configs/formal_kernel_calibration_open5m_corrected_344_v1.yaml",
+          "--output-root",
+          "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-p75-60s-r01",
+          "--control-root",
+          "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-p75-60s-control-r01",
+          "--control-hot",
+          "/tmp/wangly-corrected344-20261021/kernel-601-v6-p75-60s-control-r01",
+          "--work-hot",
+          "/tmp/wangly-corrected344-20261021/kernel-601-v6-p75-60s-r01",
+          "--scratch-root",
+          "/home/wangly/hdd-store/scratch/sirui/corrected344-20261021/kernel-601-v6-p75-60s-r01",
+          "--reference-root",
+          "/home/wangly/hdd-store/outputs/sirui/algobench",
+          "--performance-admission",
+          "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/p75-60s-admission-r01/admission.json",
+          "--mode",
+          "collect",
+          "--guard-pid",
+          "1704010",
+          "--guard-start-ticks",
+          "838798418",
+          "--guard-path",
+          "/tmp/wangly-corrected344-20261021/kernel-601-v6-p75-60s-control-r01/guard.path"
+        ],
+        "imported_current_contract_dates": [
+          "2026-04-22"
+        ],
+        "old_40_preserved": true,
+        "old_contract_reused": false,
+        "scheduled_codex_monitor": false,
+        "guard_global_lock_root": "/home/wangly/hdd-store/scratch/sirui"
+      },
+      "progress": {
+        "completed_date_count": 9,
+        "completed_dates": [
+          "2026-04-22",
+          "2024-01-02",
+          "2024-01-03",
+          "2024-01-04",
+          "2024-01-05",
+          "2024-01-08",
+          "2024-01-09",
+          "2024-01-10",
+          "2024-01-11"
+        ],
+        "control_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-p75-60s-control-r01",
+        "date": "2024-01-11",
+        "elapsed_wall_seconds": 360.5250488650054,
+        "expected_date_count": 601,
+        "hot_bytes": 2085693,
+        "latest_date_reused": false,
+        "latest_signed_date_interval_seconds": 29.97644503135234,
+        "output_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-p75-60s-r01",
+        "persistent_budget_bound_bytes": 4310563727,
+        "persistent_bytes": 19462108,
+        "revision": "64bbcf065c7b10a46267d5d9c5d5ffcef2cd71ff",
+        "scientific_code_sha256": "67468d675043760b1bb41da09c72fd6e43a5f4937f9f055959d1fcf35653805d",
+        "selected_date_count": 601,
+        "status": "running",
+        "storage_accounting": "signed-date-artifact-heads-v1",
+        "terminal": false
+      },
+      "latest_dates": [
+        {
+          "date": "2024-01-10",
+          "receipt_sha256": "5f9609a696837adc788a6991f5094e4c199fcc5a914d574c5f83e1c280f24913",
+          "stock_day_count": 2839,
+          "candidate_edge_count": 14347565,
+          "components_full_hash_verified": true
+        },
+        {
+          "date": "2024-01-11",
+          "receipt_sha256": "f312e79d865375447159b3606f621e1c7df6c68cf214dad88d119bb456973007",
+          "stock_day_count": 2840,
+          "candidate_edge_count": 13209966,
+          "components_full_hash_verified": true
+        }
+      ],
+      "processes": {
+        "guard_pid": true,
+        "collector_pid": true
+      },
+      "scope_unit": "guard-corrected344-kernel601-p75-60s-r01-ac3b4dee.scope",
+      "scope_limits": {
+        "cpu.max": "1600000 100000",
+        "memory.max": "107374182400",
+        "memory.swap.max": "0",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      },
+      "old_40": {
+        "status": "paused",
+        "completed_date_count": 40,
+        "terminal": true
+      },
+      "signed_date_events": [
+        {
+          "date": "2026-04-22",
+          "completed_date_count": 1,
+          "signed_date_interval_seconds": null
+        },
+        {
+          "date": "2024-01-02",
+          "completed_date_count": 2,
+          "signed_date_interval_seconds": 37.12112217117101
+        },
+        {
+          "date": "2024-01-03",
+          "completed_date_count": 3,
+          "signed_date_interval_seconds": 37.41435700841248
+        },
+        {
+          "date": "2024-01-04",
+          "completed_date_count": 4,
+          "signed_date_interval_seconds": 40.141239437274635
+        },
+        {
+          "date": "2024-01-05",
+          "completed_date_count": 5,
+          "signed_date_interval_seconds": 39.64019969198853
+        },
+        {
+          "date": "2024-01-08",
+          "completed_date_count": 6,
+          "signed_date_interval_seconds": 43.19286678079516
+        },
+        {
+          "date": "2024-01-09",
+          "completed_date_count": 7,
+          "signed_date_interval_seconds": 33.844530645757914
+        },
+        {
+          "date": "2024-01-10",
+          "completed_date_count": 8,
+          "signed_date_interval_seconds": 32.58324354607612
+        },
+        {
+          "date": "2024-01-11",
+          "completed_date_count": 9,
+          "signed_date_interval_seconds": 29.97644503135234
+        }
+      ],
+      "collector_log": ""
+    }
+  },
+  "complete_601_stock_day_rejection_inventory_available": false,
+  "coverage_limit": "\u539f40\u65e5\u6682\u505c\u56de\u6267\u53ca\u65b0\u6b63\u5f0f\u4efb\u52a1\u56de\u6267\u53ea\u8bc1\u660e\u6240\u8bb0\u65e5\u671f\uff1b\u5f53\u524d\u53ef\u8bfb\u6750\u6599\u672a\u5305\u542b601\u65e5\u9010\u80a1\u62d2\u7edd\u5168\u6e05\u5355\uff0c\u4e0d\u80fd\u628a\u672a\u8986\u76d6\u65e5\u8bb0\u4e3a\u96f6\u3002\u672a\u8fde\u63a5wangly\uff0c\u672a\u91cd\u65b0\u53d6\u6570\u3002"
+}

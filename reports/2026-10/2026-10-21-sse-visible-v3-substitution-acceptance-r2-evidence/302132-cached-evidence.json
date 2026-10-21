@@ -1,0 +1,243 @@
+{
+  "date": "2026-06-30",
+  "code": "302132",
+  "cache_rows": {
+    "order": 956,
+    "trade": 78,
+    "cancel": 9
+  },
+  "window_missing_trade_records": [
+    {
+      "seq": 789676,
+      "channel_no": 2013,
+      "code": "302132",
+      "qty": 100,
+      "price": 56.94,
+      "data_time": "2026-06-30 09:30:00.520000",
+      "received_time": "2026-06-30 09:30:08.580034",
+      "side": "S",
+      "bid_id": 736649,
+      "ask_id": 789675
+    },
+    {
+      "seq": 789677,
+      "channel_no": 2013,
+      "code": "302132",
+      "qty": 300,
+      "price": 56.94,
+      "data_time": "2026-06-30 09:30:00.520000",
+      "received_time": "2026-06-30 09:30:08.580035",
+      "side": "S",
+      "bid_id": 737041,
+      "ask_id": 789675
+    },
+    {
+      "seq": 789778,
+      "channel_no": 2013,
+      "code": "302132",
+      "qty": 100,
+      "price": 56.94,
+      "data_time": "2026-06-30 09:30:00.520000",
+      "received_time": "2026-06-30 09:30:08.580143",
+      "side": "S",
+      "bid_id": 737867,
+      "ask_id": 789777
+    },
+    {
+      "seq": 789779,
+      "channel_no": 2013,
+      "code": "302132",
+      "qty": 100,
+      "price": 56.93,
+      "data_time": "2026-06-30 09:30:00.520000",
+      "received_time": "2026-06-30 09:30:08.580144",
+      "side": "S",
+      "bid_id": 754388,
+      "ask_id": 789777
+    }
+  ],
+  "missing_order_ids": [
+    736649,
+    737041,
+    737867,
+    754388
+  ],
+  "same_channel_neighbors": [
+    {
+      "order_id": 736649,
+      "channel": 2013,
+      "sequence_present": 0,
+      "sequence_codes": [],
+      "previous": [
+        {
+          "code": "000062",
+          "channel_no": 2013,
+          "seq": 736647,
+          "data_time": "2026-06-30 09:30:00.290000",
+          "table": "order"
+        },
+        {
+          "code": "300349",
+          "channel_no": 2013,
+          "seq": 736648,
+          "data_time": "2026-06-30 09:30:00.290000",
+          "table": "order"
+        }
+      ],
+      "following": [
+        {
+          "code": "002080",
+          "channel_no": 2013,
+          "seq": 736650,
+          "data_time": "2026-06-30 09:30:00.290000",
+          "table": "order"
+        },
+        {
+          "code": "002080",
+          "channel_no": 2013,
+          "seq": 736651,
+          "data_time": "2026-06-30 09:30:00.290000",
+          "table": "trade"
+        }
+      ]
+    },
+    {
+      "order_id": 737041,
+      "channel": 2013,
+      "sequence_present": 0,
+      "sequence_codes": [],
+      "previous": [
+        {
+          "code": "002407",
+          "channel_no": 2013,
+          "seq": 737039,
+          "data_time": "2026-06-30 09:30:00.290000",
+          "table": "trade"
+        },
+        {
+          "code": "002960",
+          "channel_no": 2013,
+          "seq": 737040,
+          "data_time": "2026-06-30 09:30:00.290000",
+          "table": "order"
+        }
+      ],
+      "following": [
+        {
+          "code": "002739",
+          "channel_no": 2013,
+          "seq": 737042,
+          "data_time": "2026-06-30 09:30:00.290000",
+          "table": "order"
+        },
+        {
+          "code": "000062",
+          "channel_no": 2013,
+          "seq": 737043,
+          "data_time": "2026-06-30 09:30:00.290000",
+          "table": "order"
+        }
+      ]
+    },
+    {
+      "order_id": 737867,
+      "channel": 2013,
+      "sequence_present": 0,
+      "sequence_codes": [],
+      "previous": [
+        {
+          "code": "002146",
+          "channel_no": 2013,
+          "seq": 737865,
+          "data_time": "2026-06-30 09:30:00.290000",
+          "table": "order"
+        },
+        {
+          "code": "002146",
+          "channel_no": 2013,
+          "seq": 737866,
+          "data_time": "2026-06-30 09:30:00.290000",
+          "table": "trade"
+        }
+      ],
+      "following": [
+        {
+          "code": "000823",
+          "channel_no": 2013,
+          "seq": 737868,
+          "data_time": "2026-06-30 09:30:00.290000",
+          "table": "order"
+        },
+        {
+          "code": "000823",
+          "channel_no": 2013,
+          "seq": 737869,
+          "data_time": "2026-06-30 09:30:00.290000",
+          "table": "trade"
+        }
+      ]
+    },
+    {
+      "order_id": 754388,
+      "channel": 2013,
+      "sequence_present": 0,
+      "sequence_codes": [],
+      "previous": [
+        {
+          "code": "002080",
+          "channel_no": 2013,
+          "seq": 754386,
+          "data_time": "2026-06-30 09:30:00.350000",
+          "table": "trade"
+        },
+        {
+          "code": "000021",
+          "channel_no": 2013,
+          "seq": 754387,
+          "data_time": "2026-06-30 09:30:00.350000",
+          "table": "order"
+        }
+      ],
+      "following": [
+        {
+          "code": "300293",
+          "channel_no": 2013,
+          "seq": 754389,
+          "data_time": "2026-06-30 09:30:00.350000",
+          "table": "order"
+        },
+        {
+          "code": "002920",
+          "channel_no": 2013,
+          "seq": 754390,
+          "data_time": "2026-06-30 09:30:00.350000",
+          "table": "order"
+        }
+      ]
+    }
+  ],
+  "existing_cache_reference_rejections": [
+    {
+      "date": "2026-06-30",
+      "code": "302132",
+      "trade_rows": 4,
+      "first_time": "2026-06-30 09:30:00.520000",
+      "last_time": "2026-06-30 09:30:00.520000"
+    }
+  ],
+  "source_manifests": {
+    "order": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/order-complete.json",
+      "sha256": "acafb2038af4eb71b79c211d7530953d8803def41a6891fca1abf75b717365f1"
+    },
+    "trade": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/trade-complete.json",
+      "sha256": "f42a99e3fe5f4a6825160e01efa07e262ea561f3754a8d757ab19fd4c2acf3a6"
+    },
+    "cancel": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-reconstructed-seq-20261010/szse-input/cancel-complete.json",
+      "sha256": "e82df34be70beab98573576957aa3726e609d6bfba1a850c1f9126393d234dce"
+    }
+  },
+  "cached_sequence_gaps_are_interleaved_securities": true
+}

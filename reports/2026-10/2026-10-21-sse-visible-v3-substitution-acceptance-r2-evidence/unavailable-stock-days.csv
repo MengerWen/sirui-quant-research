@@ -1,0 +1,2 @@
+availability,code,reason
+"{'first_time': '2026-06-30 09:30:00.520000', 'last_time': '2026-06-30 09:30:00.520000', 'missing_order_ids': [736649, 737041, 737867, 754388], 'missing_trade_rows': 4, 'missing_trade_rows_in_window': 4, 'plan': {'unknown_trade_references': 4}, 'source_rows': {'cancel': 9, 'order': 956, 'trade': 78}}",302132,corrected replay has unknown order references

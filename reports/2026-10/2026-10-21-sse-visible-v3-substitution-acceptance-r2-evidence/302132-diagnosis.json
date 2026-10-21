@@ -1,0 +1,291 @@
+{
+  "date": "2026-06-30",
+  "code": "302132",
+  "missing_order_ids": [
+    736649,
+    737041,
+    737867,
+    754388
+  ],
+  "daily": {
+    "302132:order": {
+      "rows": 18895,
+      "before_0935_rows": 956,
+      "sequence": [
+        {
+          "channel": 2013,
+          "rows": 18895,
+          "unique_sequences": 18895,
+          "first": 1393,
+          "last": 58235649,
+          "gap_intervals": 17565,
+          "absent_sequence_positions": 58215362,
+          "duplicates": 0
+        }
+      ],
+      "cache_rows": 956,
+      "opening_equals_cache": true
+    },
+    "302132:trade": {
+      "rows": 11933,
+      "before_0935_rows": 78,
+      "sequence": [
+        {
+          "channel": 2013,
+          "rows": 11933,
+          "unique_sequences": 11933,
+          "first": 583093,
+          "last": 58365838,
+          "gap_intervals": 7500,
+          "absent_sequence_positions": 57770813,
+          "duplicates": 0
+        }
+      ],
+      "cache_rows": 78,
+      "opening_equals_cache": true
+    },
+    "302132:cancel": {
+      "rows": 4624,
+      "before_0935_rows": 9,
+      "sequence": [
+        {
+          "channel": 2013,
+          "rows": 4624,
+          "unique_sequences": 4624,
+          "first": 227166,
+          "last": 58060770,
+          "gap_intervals": 3916,
+          "absent_sequence_positions": 57828981,
+          "duplicates": 0
+        }
+      ],
+      "cache_rows": 9,
+      "opening_equals_cache": true
+    },
+    "300114:order": {
+      "rows": 0,
+      "before_0935_rows": 0,
+      "sequence": [],
+      "cache_rows": 0,
+      "opening_equals_cache": true
+    },
+    "300114:trade": {
+      "rows": 0,
+      "before_0935_rows": 0,
+      "sequence": [],
+      "cache_rows": 0,
+      "opening_equals_cache": true
+    },
+    "300114:cancel": {
+      "rows": 0,
+      "before_0935_rows": 0,
+      "sequence": [],
+      "cache_rows": 0,
+      "opening_equals_cache": true
+    }
+  },
+  "snapshots": {
+    "302132": {
+      "rows": 4876,
+      "exact_timestamp_matches": 111,
+      "first_mismatch": "2026-06-30 09:30:00.000",
+      "final_snapshot_volume": 7918872.0,
+      "final_trade_volume": 3896551,
+      "final_snapshot_count": 23360.0,
+      "final_trade_count": 11933,
+      "half_hour": [
+        {
+          "time": "2026-06-30 08:00:00",
+          "snapshots": 30,
+          "volume_diff_min": 0.0,
+          "volume_diff_max": 0.0,
+          "count_diff_min": 0.0,
+          "count_diff_max": 0.0
+        },
+        {
+          "time": "2026-06-30 08:30:00",
+          "snapshots": 30,
+          "volume_diff_min": 0.0,
+          "volume_diff_max": 0.0,
+          "count_diff_min": 0.0,
+          "count_diff_max": 0.0
+        },
+        {
+          "time": "2026-06-30 09:00:00",
+          "snapshots": 51,
+          "volume_diff_min": 0.0,
+          "volume_diff_max": 0.0,
+          "count_diff_min": 0.0,
+          "count_diff_max": 0.0
+        },
+        {
+          "time": "2026-06-30 09:30:00",
+          "snapshots": 600,
+          "volume_diff_min": 34600.0,
+          "volume_diff_max": 2338208.0,
+          "count_diff_min": 42.0,
+          "count_diff_max": 6700.0
+        },
+        {
+          "time": "2026-06-30 10:00:00",
+          "snapshots": 596,
+          "volume_diff_min": 2338408.0,
+          "volume_diff_max": 3199708.0,
+          "count_diff_min": 6702.0,
+          "count_diff_max": 9114.0
+        },
+        {
+          "time": "2026-06-30 10:30:00",
+          "snapshots": 576,
+          "volume_diff_min": 3202708.0,
+          "volume_diff_max": 3850321.0,
+          "count_diff_min": 9117.0,
+          "count_diff_max": 10848.0
+        },
+        {
+          "time": "2026-06-30 11:00:00",
+          "snapshots": 571,
+          "volume_diff_min": 3851021.0,
+          "volume_diff_max": 4046221.0,
+          "count_diff_min": 10850.0,
+          "count_diff_max": 11445.0
+        },
+        {
+          "time": "2026-06-30 11:30:00",
+          "snapshots": 30,
+          "volume_diff_min": 4022321.0,
+          "volume_diff_max": 4022321.0,
+          "count_diff_min": 11427.0,
+          "count_diff_max": 11427.0
+        },
+        {
+          "time": "2026-06-30 12:00:00",
+          "snapshots": 30,
+          "volume_diff_min": 4022321.0,
+          "volume_diff_max": 4022321.0,
+          "count_diff_min": 11427.0,
+          "count_diff_max": 11427.0
+        },
+        {
+          "time": "2026-06-30 12:30:00",
+          "snapshots": 30,
+          "volume_diff_min": 4022321.0,
+          "volume_diff_max": 4022321.0,
+          "count_diff_min": 11427.0,
+          "count_diff_max": 11427.0
+        },
+        {
+          "time": "2026-06-30 13:00:00",
+          "snapshots": 572,
+          "volume_diff_min": 4022321.0,
+          "volume_diff_max": 4046521.0,
+          "count_diff_min": 11427.0,
+          "count_diff_max": 11446.0
+        },
+        {
+          "time": "2026-06-30 13:30:00",
+          "snapshots": 577,
+          "volume_diff_min": 4022321.0,
+          "volume_diff_max": 4049921.0,
+          "count_diff_min": 11427.0,
+          "count_diff_max": 11503.0
+        },
+        {
+          "time": "2026-06-30 14:00:00",
+          "snapshots": 590,
+          "volume_diff_min": 4022321.0,
+          "volume_diff_max": 4043621.0,
+          "count_diff_min": 11427.0,
+          "count_diff_max": 11449.0
+        },
+        {
+          "time": "2026-06-30 14:30:00",
+          "snapshots": 560,
+          "volume_diff_min": 4022321.0,
+          "volume_diff_max": 4183080.0,
+          "count_diff_min": 11427.0,
+          "count_diff_max": 11563.0
+        },
+        {
+          "time": "2026-06-30 15:00:00",
+          "snapshots": 30,
+          "volume_diff_min": 4022321.0,
+          "volume_diff_max": 4022321.0,
+          "count_diff_min": 11427.0,
+          "count_diff_max": 11427.0
+        },
+        {
+          "time": "2026-06-30 15:30:00",
+          "snapshots": 3,
+          "volume_diff_min": 4022321.0,
+          "volume_diff_max": 4022321.0,
+          "count_diff_min": 11427.0,
+          "count_diff_max": 11427.0
+        }
+      ],
+      "snapshot_volume_occurs_in_trade_cumulative": 265
+    },
+    "300114": {
+      "rows": 0
+    }
+  },
+  "instruments": [
+    {
+      "code": "302132",
+      "name": "NULL",
+      "exchange": "XSHE",
+      "status": "Active",
+      "listed_date": "2010-08-27",
+      "de_listed_date": "NULL"
+    }
+  ],
+  "lookup_ranges": [
+    [
+      "000000",
+      "000414"
+    ],
+    [
+      "000415",
+      "002044"
+    ],
+    [
+      "002045",
+      "002578"
+    ],
+    [
+      "002579",
+      "300048"
+    ],
+    [
+      "300049",
+      "300588"
+    ],
+    [
+      "300589",
+      "301127"
+    ],
+    [
+      "301128",
+      "999999"
+    ]
+  ],
+  "lookup_covers_all_security_codes": true,
+  "status": "completed",
+  "query_count": 21,
+  "raw_rows_exported": 0,
+  "diagnostic_subset_only": true,
+  "lookup_matches": 30,
+  "lookup_by_channel": {
+    "2011": 2,
+    "2015": 4,
+    "2014": 4,
+    "2012": 3,
+    "5": 4,
+    "1": 3,
+    "3": 3,
+    "6": 3,
+    "2": 2,
+    "4": 2
+  },
+  "lookup_original_channel_matches": 0
+}

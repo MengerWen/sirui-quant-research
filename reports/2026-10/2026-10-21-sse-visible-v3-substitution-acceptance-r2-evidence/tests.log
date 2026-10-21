@@ -1,0 +1,14 @@
+Running as unit: guard-sse-v3-r2-certified-tests-0717f8da.scope; invocation ID: 1e0baa37ed6a4295b601a4e896d6024a
+........................................................................ [ 55%]
+.........................................................                [100%]
+=============================== warnings summary ===============================
+tests/test_formal_impacts.py::test_liquidity_projection_keeps_input_validation[ts]
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:280: UserWarning: Could not infer format, so each element will be parsed individually, falling back to `dateutil`. To ensure parsing is consistent and as-expected, please specify a format.
+    "shock_ts": repeat(pd.to_datetime(before["ts"], errors="raise").to_numpy()),
+
+tests/test_formal_impacts.py::test_liquidity_projection_keeps_input_validation[ts]
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:243: UserWarning: Could not infer format, so each element will be parsed individually, falling back to `dateutil`. To ensure parsing is consistent and as-expected, please specify a format.
+    pd.to_datetime(before["ts"], errors="raise")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+129 passed, 2 warnings in 8.10s

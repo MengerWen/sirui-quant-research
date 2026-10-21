@@ -1,0 +1,28 @@
+{
+  "at": "2026-10-21T12:37:18.283661+00:00",
+  "root": "/home/wenjie/hdd-store/outputs/sirui/sse-visible-substitution-acceptance-r2-20261021",
+  "canonical_receipt_sha256": "8174191bef582f9894c1192992a3ac54b2ff13f232ed8fcd825498158e1f777b",
+  "canonical_shards_verified": 46,
+  "delivery_files_verified": 35,
+  "expired_removed": [
+    "default-start.json.gz",
+    "integrity-sample.json.gz",
+    "pilot.json.gz",
+    "pilot-final.json.gz",
+    "dm-case-000620.json",
+    "delivery.tar.gz",
+    "summary",
+    "pilot-summary"
+  ],
+  "diagnostic_worktree_removed": true,
+  "diagnostic_worktree_precleanup_bytes": 294915333,
+  "final_worktrees": "worktree /home/wenjie/src/sirui-quant-research\nHEAD c0ae35034e89f55c7ffc74db41ab7e819c137a2c\nbranch refs/heads/main\n\n",
+  "active_task_scopes": [],
+  "retained_raw_cache_untouched": true,
+  "retained_parameters_untouched": true,
+  "retained_source": "full.json.gz and full-parts; pilot-certified resume proof; final default; dm-domain; delivery and w9",
+  "recovery": "完整向量可用固定代码重新汇总；过期探针可由认证缓存重算，不保证恢复压缩包原字节",
+  "bytes_before_closeout": 64313632,
+  "measurement": "logical regular-file bytes; not physical S3 freed capacity",
+  "review_by": "2026-11-21"
+}

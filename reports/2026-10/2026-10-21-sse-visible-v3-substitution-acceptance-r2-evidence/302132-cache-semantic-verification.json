@@ -1,0 +1,33 @@
+{
+  "date": "2026-06-30",
+  "code": "302132",
+  "records": [
+    {
+      "table": "order",
+      "cache_rows": 956,
+      "doris_rows": 956,
+      "semantic_equal": true,
+      "cache_canonical_sha256": "7f0952c055d53844ad2f5feb63d7697500d406e235d6ebc7fde8f0c8ff237097",
+      "doris_canonical_sha256": "7f0952c055d53844ad2f5feb63d7697500d406e235d6ebc7fde8f0c8ff237097"
+    },
+    {
+      "table": "trade",
+      "cache_rows": 78,
+      "doris_rows": 78,
+      "semantic_equal": true,
+      "cache_canonical_sha256": "71ff7e3df8e7c9d57bb7d1b37e0357006ea0906db5e65dc37e708878507bc91e",
+      "doris_canonical_sha256": "71ff7e3df8e7c9d57bb7d1b37e0357006ea0906db5e65dc37e708878507bc91e"
+    },
+    {
+      "table": "cancel",
+      "cache_rows": 9,
+      "doris_rows": 9,
+      "semantic_equal": true,
+      "cache_canonical_sha256": "ac33679219ff03940734f2ecde0041a26c5136a41313687bf04b9597e81d1d94",
+      "doris_canonical_sha256": "ac33679219ff03940734f2ecde0041a26c5136a41313687bf04b9597e81d1d94"
+    }
+  ],
+  "total_query_count": 21,
+  "raw_rows_persisted": 0,
+  "comparison": "\u65f6\u95f4\u6233\u8f6c\u7eb3\u79d2\u3001\u6570\u503c\u7edf\u4e00\u7cbe\u5ea6\u3001\u5b57\u7b26\u4e32\u53bb\u5916\u90e8\u7a7a\u683c\u540e\u7a33\u5b9a\u6392\u5e8f\uff1b\u4fdd\u7559\u5168\u90e8\u5b57\u6bb5\u53ca\u91cd\u590d\u884c"
+}

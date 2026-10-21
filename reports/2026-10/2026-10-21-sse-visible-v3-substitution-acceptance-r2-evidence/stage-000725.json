@@ -1,0 +1,2152 @@
+{
+  "timing": {
+    "act": {
+      "adapter_cpu_seconds": 1.5921849559999828,
+      "cpu_seconds": 262.55540912100014,
+      "phases": {
+        "aggregation_total": 7.961561044678092,
+        "baseline_validation": 6.025098264217377e-05,
+        "event_prestate_build": 0.0,
+        "event_replay_shadow_fused": 0.0,
+        "event_replay_shadow_legacy": 0.0,
+        "event_replay_total": 0.0,
+        "event_window_prepare": 0.6476927567273378,
+        "lifecycle_build": 0.0,
+        "market_impacts_build": 1.6810959745198488,
+        "pair_arrow_encode": 0.4037265758961439,
+        "pair_calibration_derive": 0.0,
+        "pair_calibration_hash": 0.0,
+        "pair_calibration_reduce": 0.0,
+        "pair_dispatch_remainder": 0.00738169439136982,
+        "pair_dispatch_total": 137.35921509750187,
+        "pair_fingerprint": 0.0,
+        "pair_overlap_lookup": 0.4636095706373453,
+        "pair_parquet_consume": 0.0,
+        "pair_parquet_write": 0.0,
+        "pair_prepare": 1.1078163664788008,
+        "pair_score_derive": 133.6715608984232,
+        "pair_score_reduce": 2.613117614760995,
+        "pair_sink_finish": 23.117418624460697,
+        "pair_stream_prepare": 1.1078163664788008,
+        "pair_summary_consume": 1.0671548899263144,
+        "pair_window_enumeration": 2.168522108346224,
+        "scorer_total": 81.4329694788903,
+        "shared_artifact_build_total": 171.77660692483187,
+        "shared_artifact_unattributed": 4.827509850263596,
+        "shared_exactness_identity": 0.0
+      },
+      "sampled_stacks": [
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run_stock_day",
+          "line": 2074,
+          "samples": 2479
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal/artifacts.py",
+          "function": "get",
+          "line": 89,
+          "samples": 1672
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "build_shared_artifacts",
+          "line": 1857,
+          "samples": 1663
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "_build_artifacts",
+          "line": 3836,
+          "samples": 1663
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run",
+          "line": 3659,
+          "samples": 1663
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal/artifacts.py",
+          "function": "build",
+          "line": 99,
+          "samples": 1657
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "_build_graph",
+          "line": 3510,
+          "samples": 1657
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run",
+          "line": 3146,
+          "samples": 1657
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "_produce_pair_candidate_source",
+          "line": 1313,
+          "samples": 1611
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "build_pairs",
+          "line": 3473,
+          "samples": 1611
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "consume_view",
+          "line": 421,
+          "samples": 1373
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "consume_candidate_batch",
+          "line": 1132,
+          "samples": 1373
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "produce_pair_candidate_stream",
+          "line": 1199,
+          "samples": 1373
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+          "function": "consume_view",
+          "line": 2236,
+          "samples": 1319
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+          "function": "_consume_response_sources",
+          "line": 2547,
+          "samples": 1235
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "consume",
+          "line": 1125,
+          "samples": 1220
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_grouped",
+          "line": 1141,
+          "samples": 1199
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_actions",
+          "line": 1186,
+          "samples": 993
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "append_event_ranges",
+          "line": 482,
+          "samples": 785
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run",
+          "line": 3665,
+          "samples": 743
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scoring_workspace.py",
+          "function": "scorer_output",
+          "line": 252,
+          "samples": 738
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "_score_specifications",
+          "line": 4146,
+          "samples": 738
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "compute_scorer_output",
+          "line": 4143,
+          "samples": 734
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scoring_workspace.py",
+          "function": "get_or_compute",
+          "line": 285,
+          "samples": 667
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "<lambda>",
+          "line": 1797,
+          "samples": 540
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "_score_f40_staged_paths",
+          "line": 1798,
+          "samples": 540
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "score_iceberg_like_replenishment",
+          "line": 1849,
+          "samples": 540
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+          "function": "<lambda>",
+          "line": 395,
+          "samples": 526
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+          "function": "_match_f40_sources_with_resources",
+          "line": 426,
+          "samples": 526
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+          "function": "match_f40_sources",
+          "line": 390,
+          "samples": 526
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "_compute_f40_path_score",
+          "line": 1812,
+          "samples": 526
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "match_streamed_f40",
+          "line": 326,
+          "samples": 525
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+          "function": "_match_f40_sources",
+          "line": 464,
+          "samples": 525
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "solve_component",
+          "line": 450,
+          "samples": 223
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "_match_streamed_f40",
+          "line": 467,
+          "samples": 223
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "_solve_component",
+          "line": 306,
+          "samples": 221
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_sparse_assignment.py",
+          "function": "rectangular_sparse_assignment",
+          "line": 165,
+          "samples": 220
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "finish",
+          "line": 465,
+          "samples": 185
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "produce_pair_candidate_stream",
+          "line": 1280,
+          "samples": 185
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "finish",
+          "line": 1399,
+          "samples": 177
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+          "function": "finish",
+          "line": 2584,
+          "samples": 177
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "match",
+          "line": 563,
+          "samples": 164
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "_f40_weighted_blocks",
+          "line": 699,
+          "samples": 162
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "build_f40_candidates",
+          "line": 847,
+          "samples": 162
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "__call__",
+          "line": 150,
+          "samples": 151
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "_match_streamed_f40",
+          "line": 362,
+          "samples": 151
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_candidates.py",
+          "function": "linear_candidate_blocks",
+          "line": 93,
+          "samples": 150
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "append_event_ranges",
+          "line": 481,
+          "samples": 148
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "__call__",
+          "line": 155,
+          "samples": 147
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "_match_streamed_f40",
+          "line": 411,
+          "samples": 147
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_reserve",
+          "line": 420,
+          "samples": 120
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_positive_numeric_pairs",
+          "line": 83,
+          "samples": 115
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+          "function": "evaluate",
+          "line": 5507,
+          "samples": 86
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+          "function": "_consume_response_sources",
+          "line": 2548,
+          "samples": 84
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_actions",
+          "line": 1157,
+          "samples": 77
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run",
+          "line": 3668,
+          "samples": 68
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_actions",
+          "line": 1146,
+          "samples": 57
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "append_event_ranges",
+          "line": 458,
+          "samples": 56
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_weighted_action_windows",
+          "line": 1196,
+          "samples": 43
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+          "function": "_evaluate_signature_frame",
+          "line": 5701,
+          "samples": 40
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "build_f40_candidates",
+          "line": 855,
+          "samples": 40
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "build_f40_candidates",
+          "line": 856,
+          "samples": 40
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "_solve_matching_codes",
+          "line": 1022,
+          "samples": 39
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_actions",
+          "line": 1162,
+          "samples": 35
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_positive_numeric_pairs",
+          "line": 76,
+          "samples": 31
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "_solve_matching_codes",
+          "line": 1019,
+          "samples": 31
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "_chain_artifact",
+          "line": 2597,
+          "samples": 28
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_reserve",
+          "line": 425,
+          "samples": 26
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "_solve_matching_codes",
+          "line": 991,
+          "samples": 24
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "produce_pair_candidate_stream",
+          "line": 1185,
+          "samples": 23
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+          "function": "_evaluate_signature_frame",
+          "line": 5721,
+          "samples": 23
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "_solve_matching_component_codes",
+          "line": 961,
+          "samples": 23
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "build_f40_candidates",
+          "line": 873,
+          "samples": 23
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_grouped",
+          "line": 1137,
+          "samples": 21
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+          "function": "_response_time_kernel_hybrid_exact_array",
+          "line": 2645,
+          "samples": 21
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "build",
+          "line": 2782,
+          "samples": 21
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "_aggressive_cluster_artifact",
+          "line": 2796,
+          "samples": 21
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "score_aggressive_burst",
+          "line": 1251,
+          "samples": 21
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "score_aggressive_escalation_run",
+          "line": 1482,
+          "samples": 21
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "build_pairs",
+          "line": 3439,
+          "samples": 20
+        }
+      ],
+      "scorers": {
+        "aggregation": 0.1954090427607298,
+        "chain": 3.333042912185192,
+        "cluster": 2.25053801946342,
+        "local_best": 0.0,
+        "other_scorer": 66.97561272978783,
+        "pair_batch_read": 0.0,
+        "pair_column_derive": 0.0,
+        "pair_score": 0.0,
+        "proxy_context": 4.33104850538075,
+        "proxy_purpose": 1.5109093692153692,
+        "proxy_reduction": 0.6165290102362633,
+        "response": 1.5070585943758488,
+        "response_query": 0.9099364001303911,
+        "response_template_action_table": 0.26319184713065624,
+        "response_template_bank": 5.0867417603731155,
+        "response_template_event_table": 1.1068472154438496
+      },
+      "wall_seconds": 262.3151482157409
+    },
+    "native": {
+      "cpu_seconds": 272.380037073,
+      "phases": {
+        "aggregation_total": 11.072737343609333,
+        "baseline_validation": 5.107186734676361e-05,
+        "event_prestate_build": 5.318023329600692,
+        "event_replay_shadow_fused": 0.0,
+        "event_replay_shadow_legacy": 0.0,
+        "event_replay_total": 8.961852234788239,
+        "event_window_prepare": 0.6657559471204877,
+        "lifecycle_build": 3.643828905187547,
+        "market_impacts_build": 1.3351068114861846,
+        "pair_arrow_encode": 0.4032970778644085,
+        "pair_calibration_derive": 0.0,
+        "pair_calibration_hash": 0.0,
+        "pair_calibration_reduce": 0.0,
+        "pair_dispatch_remainder": 0.025289040058851242,
+        "pair_dispatch_total": 110.34159626439214,
+        "pair_fingerprint": 0.0,
+        "pair_overlap_lookup": 0.4600453581660986,
+        "pair_parquet_consume": 0.0,
+        "pair_parquet_write": 0.0,
+        "pair_prepare": 1.0595825798809528,
+        "pair_score_derive": 106.80952413473278,
+        "pair_score_reduce": 2.4496679846197367,
+        "pair_sink_finish": 45.78683926165104,
+        "pair_stream_prepare": 1.0595825798809528,
+        "pair_summary_consume": 1.0571151049807668,
+        "pair_window_enumeration": 2.152022127993405,
+        "scorer_total": 84.58917726948857,
+        "shared_artifact_build_total": 175.56844432931393,
+        "shared_artifact_unattributed": 4.402346665970981,
+        "shared_exactness_identity": 0.0
+      },
+      "sampled_stacks": [
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run_stock_day",
+          "line": 2074,
+          "samples": 2554
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal/artifacts.py",
+          "function": "get",
+          "line": 89,
+          "samples": 1661
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "build_shared_artifacts",
+          "line": 1857,
+          "samples": 1656
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "_build_artifacts",
+          "line": 3836,
+          "samples": 1656
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run",
+          "line": 3659,
+          "samples": 1656
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal/artifacts.py",
+          "function": "build",
+          "line": 99,
+          "samples": 1649
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "_build_graph",
+          "line": 3510,
+          "samples": 1649
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run",
+          "line": 3146,
+          "samples": 1649
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "_produce_pair_candidate_source",
+          "line": 1313,
+          "samples": 1531
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "build_pairs",
+          "line": 3473,
+          "samples": 1531
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "produce_pair_candidate_stream",
+          "line": 1199,
+          "samples": 1103
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "consume_view",
+          "line": 421,
+          "samples": 1102
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "consume_candidate_batch",
+          "line": 1132,
+          "samples": 1102
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+          "function": "consume_view",
+          "line": 2236,
+          "samples": 1054
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+          "function": "_consume_response_sources",
+          "line": 2547,
+          "samples": 975
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "consume",
+          "line": 1125,
+          "samples": 964
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_grouped",
+          "line": 1141,
+          "samples": 945
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run",
+          "line": 3665,
+          "samples": 802
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scoring_workspace.py",
+          "function": "scorer_output",
+          "line": 252,
+          "samples": 796
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "_score_specifications",
+          "line": 4146,
+          "samples": 796
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "compute_scorer_output",
+          "line": 4143,
+          "samples": 794
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scoring_workspace.py",
+          "function": "get_or_compute",
+          "line": 285,
+          "samples": 778
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_actions",
+          "line": 1186,
+          "samples": 667
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "<lambda>",
+          "line": 1797,
+          "samples": 637
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "_score_f40_staged_paths",
+          "line": 1798,
+          "samples": 637
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "score_iceberg_like_replenishment",
+          "line": 1849,
+          "samples": 637
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+          "function": "<lambda>",
+          "line": 395,
+          "samples": 622
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+          "function": "_match_f40_sources_with_resources",
+          "line": 426,
+          "samples": 622
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+          "function": "match_f40_sources",
+          "line": 390,
+          "samples": 622
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "_compute_f40_path_score",
+          "line": 1812,
+          "samples": 622
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "match_streamed_f40",
+          "line": 326,
+          "samples": 621
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+          "function": "_match_f40_sources",
+          "line": 464,
+          "samples": 621
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "append_event_ranges",
+          "line": 482,
+          "samples": 571
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "finish",
+          "line": 465,
+          "samples": 377
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "produce_pair_candidate_stream",
+          "line": 1280,
+          "samples": 377
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+          "function": "finish",
+          "line": 2584,
+          "samples": 375
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "finish",
+          "line": 1399,
+          "samples": 374
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "match",
+          "line": 563,
+          "samples": 348
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "__call__",
+          "line": 150,
+          "samples": 231
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "_match_streamed_f40",
+          "line": 362,
+          "samples": 231
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "__call__",
+          "line": 155,
+          "samples": 228
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "_match_streamed_f40",
+          "line": 411,
+          "samples": 228
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "_f40_weighted_blocks",
+          "line": 699,
+          "samples": 224
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "build_f40_candidates",
+          "line": 847,
+          "samples": 224
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_positive_numeric_pairs",
+          "line": 83,
+          "samples": 220
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_candidates.py",
+          "function": "linear_candidate_blocks",
+          "line": 93,
+          "samples": 209
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "_match_streamed_f40",
+          "line": 467,
+          "samples": 161
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "solve_component",
+          "line": 450,
+          "samples": 160
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "_solve_component",
+          "line": 306,
+          "samples": 158
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_sparse_assignment.py",
+          "function": "rectangular_sparse_assignment",
+          "line": 165,
+          "samples": 157
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_actions",
+          "line": 1191,
+          "samples": 102
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "append_ranges",
+          "line": 438,
+          "samples": 99
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run",
+          "line": 3668,
+          "samples": 92
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+          "function": "evaluate",
+          "line": 5507,
+          "samples": 80
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+          "function": "_consume_response_sources",
+          "line": 2548,
+          "samples": 79
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_event_replay.py",
+          "function": "build_formal_event_replay",
+          "line": 66,
+          "samples": 77
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "shared_replay",
+          "line": 3252,
+          "samples": 77
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "build_prestate",
+          "line": 3273,
+          "samples": 77
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "_solve_matching_codes",
+          "line": 1022,
+          "samples": 69
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "build_f40_candidates",
+          "line": 855,
+          "samples": 68
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_positive_numeric_pairs",
+          "line": 75,
+          "samples": 65
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "build_f40_candidates",
+          "line": 856,
+          "samples": 65
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_actions",
+          "line": 1146,
+          "samples": 62
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_positive_numeric_pairs",
+          "line": 76,
+          "samples": 62
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "append_event_ranges",
+          "line": 481,
+          "samples": 60
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_actions",
+          "line": 1157,
+          "samples": 60
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "_solve_matching_codes",
+          "line": 1019,
+          "samples": 58
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_event_replay.py",
+          "function": "_build_fused",
+          "line": 182,
+          "samples": 51
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "_solve_matching_codes",
+          "line": 1016,
+          "samples": 50
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/event_prestate.py",
+          "function": "build_event_prestate",
+          "line": 590,
+          "samples": 48
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "build_f40_candidates",
+          "line": 873,
+          "samples": 46
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_actions",
+          "line": 1162,
+          "samples": 44
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+          "function": "_evaluate_signature_frame",
+          "line": 5701,
+          "samples": 43
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_reserve",
+          "line": 424,
+          "samples": 38
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_weighted_action_windows",
+          "line": 1196,
+          "samples": 34
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "endpoints",
+          "line": 352,
+          "samples": 33
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "append_event_ranges",
+          "line": 458,
+          "samples": 32
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "build_f40_candidates",
+          "line": 857,
+          "samples": 32
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "<lambda>",
+          "line": 4297,
+          "samples": 32
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "_reduce_outputs",
+          "line": 4289,
+          "samples": 32
+        }
+      ],
+      "scorers": {
+        "aggregation": 0.18198876455426216,
+        "chain": 1.967259218916297,
+        "cluster": 2.1755171064287424,
+        "local_best": 0.0,
+        "other_scorer": 71.48812821879983,
+        "pair_batch_read": 0.0,
+        "pair_column_derive": 0.0,
+        "pair_score": 0.0,
+        "proxy_context": 7.327155144885182,
+        "proxy_purpose": 1.4650320019572973,
+        "proxy_reduction": 0.6749839540570974,
+        "response": 1.4117500241845846,
+        "response_query": 0.895979018881917,
+        "response_template_action_table": 0.30291656218469143,
+        "response_template_bank": 5.145876042544842,
+        "response_template_event_table": 1.2017510775476694
+      },
+      "wall_seconds": 272.23041890747845
+    },
+    "native_residual": {
+      "cpu_seconds": 255.55442385699996,
+      "phases": {
+        "aggregation_total": 7.996057553216815,
+        "baseline_validation": 7.57221132516861e-05,
+        "event_prestate_build": 5.318023329600692,
+        "event_replay_shadow_fused": 0.0,
+        "event_replay_shadow_legacy": 0.0,
+        "event_replay_total": 8.961852234788239,
+        "event_window_prepare": 0.6675247773528099,
+        "lifecycle_build": 3.643828905187547,
+        "market_impacts_build": 1.8116969782859087,
+        "pair_arrow_encode": 0.4028441980481148,
+        "pair_calibration_derive": 0.0,
+        "pair_calibration_hash": 0.0,
+        "pair_calibration_reduce": 0.0,
+        "pair_dispatch_remainder": 0.007180042564868927,
+        "pair_dispatch_total": 121.15411369688809,
+        "pair_fingerprint": 0.0,
+        "pair_overlap_lookup": 0.4657388236373663,
+        "pair_parquet_consume": 0.0,
+        "pair_parquet_write": 0.0,
+        "pair_prepare": 1.0906075406819582,
+        "pair_score_derive": 117.65064547024667,
+        "pair_score_reduce": 2.4514445699751377,
+        "pair_sink_finish": 29.391916727647185,
+        "pair_stream_prepare": 1.0906075406819582,
+        "pair_summary_consume": 1.04484361410141,
+        "pair_window_enumeration": 2.143097836524248,
+        "scorer_total": 84.56088747084141,
+        "shared_artifact_build_total": 161.84178726375103,
+        "shared_artifact_unattributed": 0.0,
+        "shared_exactness_identity": 0.0
+      },
+      "sampled_stacks": [
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run_stock_day",
+          "line": 2074,
+          "samples": 2431
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal/artifacts.py",
+          "function": "get",
+          "line": 89,
+          "samples": 1566
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "build_shared_artifacts",
+          "line": 1857,
+          "samples": 1556
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "_build_artifacts",
+          "line": 3836,
+          "samples": 1556
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run",
+          "line": 3659,
+          "samples": 1556
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal/artifacts.py",
+          "function": "build",
+          "line": 99,
+          "samples": 1549
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "_build_graph",
+          "line": 3510,
+          "samples": 1549
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run",
+          "line": 3146,
+          "samples": 1549
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "_produce_pair_candidate_source",
+          "line": 1313,
+          "samples": 1502
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "build_pairs",
+          "line": 3473,
+          "samples": 1502
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "produce_pair_candidate_stream",
+          "line": 1199,
+          "samples": 1215
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "consume_view",
+          "line": 421,
+          "samples": 1211
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "consume_candidate_batch",
+          "line": 1132,
+          "samples": 1211
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+          "function": "consume_view",
+          "line": 2236,
+          "samples": 1162
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+          "function": "_consume_response_sources",
+          "line": 2547,
+          "samples": 1082
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "consume",
+          "line": 1125,
+          "samples": 1074
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_grouped",
+          "line": 1141,
+          "samples": 1053
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run",
+          "line": 3665,
+          "samples": 802
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "compute_scorer_output",
+          "line": 4143,
+          "samples": 796
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scoring_workspace.py",
+          "function": "scorer_output",
+          "line": 252,
+          "samples": 796
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "_score_specifications",
+          "line": 4146,
+          "samples": 796
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scoring_workspace.py",
+          "function": "get_or_compute",
+          "line": 285,
+          "samples": 758
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_actions",
+          "line": 1186,
+          "samples": 751
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "<lambda>",
+          "line": 1797,
+          "samples": 634
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "_score_f40_staged_paths",
+          "line": 1798,
+          "samples": 634
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "score_iceberg_like_replenishment",
+          "line": 1849,
+          "samples": 634
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "match_streamed_f40",
+          "line": 326,
+          "samples": 619
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+          "function": "_match_f40_sources",
+          "line": 464,
+          "samples": 619
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+          "function": "<lambda>",
+          "line": 395,
+          "samples": 619
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+          "function": "_match_f40_sources_with_resources",
+          "line": 426,
+          "samples": 619
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+          "function": "match_f40_sources",
+          "line": 390,
+          "samples": 619
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "_compute_f40_path_score",
+          "line": 1812,
+          "samples": 619
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "append_event_ranges",
+          "line": 482,
+          "samples": 594
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "finish",
+          "line": 465,
+          "samples": 240
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "produce_pair_candidate_stream",
+          "line": 1280,
+          "samples": 240
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "finish",
+          "line": 1399,
+          "samples": 237
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+          "function": "finish",
+          "line": 2584,
+          "samples": 237
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "__call__",
+          "line": 150,
+          "samples": 230
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "_match_streamed_f40",
+          "line": 362,
+          "samples": 230
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "_f40_weighted_blocks",
+          "line": 699,
+          "samples": 228
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "build_f40_candidates",
+          "line": 847,
+          "samples": 228
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "__call__",
+          "line": 155,
+          "samples": 226
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "_match_streamed_f40",
+          "line": 411,
+          "samples": 226
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_candidates.py",
+          "function": "linear_candidate_blocks",
+          "line": 93,
+          "samples": 208
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "match",
+          "line": 563,
+          "samples": 195
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "_match_streamed_f40",
+          "line": 467,
+          "samples": 160
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "solve_component",
+          "line": 450,
+          "samples": 159
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "_solve_component",
+          "line": 306,
+          "samples": 157
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_sparse_assignment.py",
+          "function": "rectangular_sparse_assignment",
+          "line": 165,
+          "samples": 156
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "append_event_ranges",
+          "line": 481,
+          "samples": 120
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_actions",
+          "line": 1191,
+          "samples": 90
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "append_ranges",
+          "line": 438,
+          "samples": 89
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_positive_numeric_pairs",
+          "line": 83,
+          "samples": 85
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+          "function": "evaluate",
+          "line": 5507,
+          "samples": 81
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+          "function": "_consume_response_sources",
+          "line": 2548,
+          "samples": 80
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_actions",
+          "line": 1146,
+          "samples": 70
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run",
+          "line": 3668,
+          "samples": 68
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "build_f40_candidates",
+          "line": 856,
+          "samples": 66
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_actions",
+          "line": 1157,
+          "samples": 65
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "build_f40_candidates",
+          "line": 855,
+          "samples": 62
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_reserve",
+          "line": 424,
+          "samples": 54
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_positive_numeric_pairs",
+          "line": 75,
+          "samples": 54
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "build_f40_candidates",
+          "line": 873,
+          "samples": 52
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_positive_numeric_pairs",
+          "line": 76,
+          "samples": 50
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_reserve",
+          "line": 420,
+          "samples": 45
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_actions",
+          "line": 1162,
+          "samples": 44
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+          "function": "_evaluate_signature_frame",
+          "line": 5701,
+          "samples": 41
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "match",
+          "line": 545,
+          "samples": 40
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_weighted_action_windows",
+          "line": 1196,
+          "samples": 38
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "append_event_ranges",
+          "line": 458,
+          "samples": 34
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "_solve_matching_codes",
+          "line": 1022,
+          "samples": 31
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "endpoints",
+          "line": 352,
+          "samples": 31
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "count",
+          "line": 358,
+          "samples": 27
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "collect",
+          "line": 148,
+          "samples": 27
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "build_f40_candidates",
+          "line": 857,
+          "samples": 25
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "fill",
+          "line": 408,
+          "samples": 23
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+          "function": "_evaluate_signature_frame",
+          "line": 5721,
+          "samples": 22
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_reserve",
+          "line": 425,
+          "samples": 21
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "build",
+          "line": 2782,
+          "samples": 21
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "_aggressive_cluster_artifact",
+          "line": 2796,
+          "samples": 21
+        }
+      ],
+      "scorers": {
+        "aggregation": 0.18828939646482468,
+        "chain": 2.000507703050971,
+        "cluster": 2.318751350045204,
+        "local_best": 0.0,
+        "other_scorer": 71.37836178578436,
+        "pair_batch_read": 0.0,
+        "pair_column_derive": 0.0,
+        "pair_score": 0.0,
+        "proxy_context": 4.317018888890743,
+        "proxy_purpose": 1.4756304658949375,
+        "proxy_reduction": 0.6746948584914207,
+        "response": 1.443016279488802,
+        "response_query": 1.041196459904313,
+        "response_template_action_table": 0.27353259921073914,
+        "response_template_bank": 5.00974596850574,
+        "response_template_event_table": 1.0957753248512745
+      },
+      "wall_seconds": 255.42687708884478
+    },
+    "px": {
+      "adapter_cpu_seconds": 1.5731710109999995,
+      "cpu_seconds": 281.381373982,
+      "phases": {
+        "aggregation_total": 8.145237786695361,
+        "baseline_validation": 5.5439770221710205e-05,
+        "event_prestate_build": 0.0,
+        "event_replay_shadow_fused": 0.0,
+        "event_replay_shadow_legacy": 0.0,
+        "event_replay_total": 0.0,
+        "event_window_prepare": 0.6211353875696659,
+        "lifecycle_build": 0.0,
+        "market_impacts_build": 1.5060670729726553,
+        "pair_arrow_encode": 0.3989406507462263,
+        "pair_calibration_derive": 0.0,
+        "pair_calibration_hash": 0.0,
+        "pair_calibration_reduce": 0.0,
+        "pair_dispatch_remainder": 0.007355835288763046,
+        "pair_dispatch_total": 154.92962695099413,
+        "pair_fingerprint": 0.0,
+        "pair_overlap_lookup": 0.4605226069688797,
+        "pair_parquet_consume": 0.0,
+        "pair_parquet_write": 0.0,
+        "pair_prepare": 1.1209622863680124,
+        "pair_score_derive": 151.2408579736948,
+        "pair_score_reduce": 2.633275108411908,
+        "pair_sink_finish": 23.92769420519471,
+        "pair_stream_prepare": 1.1209622863680124,
+        "pair_summary_consume": 1.0481380335986614,
+        "pair_window_enumeration": 2.1545249801129103,
+        "scorer_total": 81.75239127129316,
+        "shared_artifact_build_total": 190.1862450428307,
+        "shared_artifact_unattributed": 5.06677090190351,
+        "shared_exactness_identity": 0.0
+      },
+      "sampled_stacks": [
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run_stock_day",
+          "line": 2074,
+          "samples": 2686
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal/artifacts.py",
+          "function": "get",
+          "line": 89,
+          "samples": 1859
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "build_shared_artifacts",
+          "line": 1857,
+          "samples": 1849
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "_build_artifacts",
+          "line": 3836,
+          "samples": 1849
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run",
+          "line": 3659,
+          "samples": 1849
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal/artifacts.py",
+          "function": "build",
+          "line": 99,
+          "samples": 1844
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "_build_graph",
+          "line": 3510,
+          "samples": 1844
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run",
+          "line": 3146,
+          "samples": 1844
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "_produce_pair_candidate_source",
+          "line": 1313,
+          "samples": 1796
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "build_pairs",
+          "line": 3473,
+          "samples": 1796
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "produce_pair_candidate_stream",
+          "line": 1199,
+          "samples": 1546
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "consume_view",
+          "line": 421,
+          "samples": 1545
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "consume_candidate_batch",
+          "line": 1132,
+          "samples": 1545
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+          "function": "consume_view",
+          "line": 2236,
+          "samples": 1492
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+          "function": "_consume_response_sources",
+          "line": 2547,
+          "samples": 1411
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "consume",
+          "line": 1125,
+          "samples": 1398
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_grouped",
+          "line": 1141,
+          "samples": 1373
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_actions",
+          "line": 1186,
+          "samples": 1179
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "append_event_ranges",
+          "line": 482,
+          "samples": 826
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run",
+          "line": 3665,
+          "samples": 762
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scoring_workspace.py",
+          "function": "scorer_output",
+          "line": 252,
+          "samples": 757
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "_score_specifications",
+          "line": 4146,
+          "samples": 757
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "compute_scorer_output",
+          "line": 4143,
+          "samples": 755
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scoring_workspace.py",
+          "function": "get_or_compute",
+          "line": 285,
+          "samples": 670
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "<lambda>",
+          "line": 1797,
+          "samples": 542
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "_score_f40_staged_paths",
+          "line": 1798,
+          "samples": 542
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "score_iceberg_like_replenishment",
+          "line": 1849,
+          "samples": 542
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "match_streamed_f40",
+          "line": 326,
+          "samples": 527
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+          "function": "_match_f40_sources",
+          "line": 464,
+          "samples": 527
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+          "function": "<lambda>",
+          "line": 395,
+          "samples": 527
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+          "function": "_match_f40_sources_with_resources",
+          "line": 426,
+          "samples": 527
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+          "function": "match_f40_sources",
+          "line": 390,
+          "samples": 527
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "_compute_f40_path_score",
+          "line": 1812,
+          "samples": 527
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "append_event_ranges",
+          "line": 481,
+          "samples": 303
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "solve_component",
+          "line": 450,
+          "samples": 222
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "_match_streamed_f40",
+          "line": 467,
+          "samples": 222
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "_solve_component",
+          "line": 306,
+          "samples": 221
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_sparse_assignment.py",
+          "function": "rectangular_sparse_assignment",
+          "line": 165,
+          "samples": 219
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_reserve",
+          "line": 420,
+          "samples": 197
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "finish",
+          "line": 465,
+          "samples": 196
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "produce_pair_candidate_stream",
+          "line": 1280,
+          "samples": 196
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "finish",
+          "line": 1399,
+          "samples": 188
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+          "function": "finish",
+          "line": 2584,
+          "samples": 188
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "match",
+          "line": 563,
+          "samples": 174
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "__call__",
+          "line": 150,
+          "samples": 154
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "_match_streamed_f40",
+          "line": 362,
+          "samples": 154
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "_f40_weighted_blocks",
+          "line": 699,
+          "samples": 153
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "build_f40_candidates",
+          "line": 847,
+          "samples": 153
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "__call__",
+          "line": 155,
+          "samples": 148
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "_match_streamed_f40",
+          "line": 411,
+          "samples": 148
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_candidates.py",
+          "function": "linear_candidate_blocks",
+          "line": 93,
+          "samples": 140
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_positive_numeric_pairs",
+          "line": 83,
+          "samples": 113
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+          "function": "evaluate",
+          "line": 5507,
+          "samples": 82
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+          "function": "_consume_response_sources",
+          "line": 2548,
+          "samples": 81
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_reserve",
+          "line": 424,
+          "samples": 78
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "run",
+          "line": 3668,
+          "samples": 70
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_actions",
+          "line": 1146,
+          "samples": 64
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_actions",
+          "line": 1157,
+          "samples": 59
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "append_event_ranges",
+          "line": 458,
+          "samples": 43
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_actions",
+          "line": 1162,
+          "samples": 42
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+          "function": "_evaluate_signature_frame",
+          "line": 5701,
+          "samples": 41
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_weighted_action_windows",
+          "line": 1196,
+          "samples": 39
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "build_f40_candidates",
+          "line": 855,
+          "samples": 39
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "_solve_matching_codes",
+          "line": 1022,
+          "samples": 37
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "build_f40_candidates",
+          "line": 873,
+          "samples": 37
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "build_f40_candidates",
+          "line": 856,
+          "samples": 37
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "score_aggressive_escalation_run",
+          "line": 1482,
+          "samples": 34
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_positive_numeric_pairs",
+          "line": 75,
+          "samples": 32
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_reserve",
+          "line": 425,
+          "samples": 29
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+          "function": "endpoints",
+          "line": 352,
+          "samples": 29
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_positive_numeric_pairs",
+          "line": 76,
+          "samples": 27
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+          "function": "_chain_artifact",
+          "line": 2597,
+          "samples": 27
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+          "function": "produce_pair_candidate_stream",
+          "line": 1185,
+          "samples": 25
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "_solve_matching_codes",
+          "line": 991,
+          "samples": 23
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "_consume_grouped",
+          "line": 1137,
+          "samples": 22
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "_solve_matching_component_codes",
+          "line": 961,
+          "samples": 22
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+          "function": "_solve_matching_codes",
+          "line": 1019,
+          "samples": 22
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "<genexpr>",
+          "line": 855,
+          "samples": 21
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+          "function": "prepare_support",
+          "line": 855,
+          "samples": 21
+        },
+        {
+          "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+          "function": "build_pairs",
+          "line": 3439,
+          "samples": 20
+        }
+      ],
+      "scorers": {
+        "aggregation": 0.18305332772433758,
+        "chain": 3.480423279106617,
+        "cluster": 2.20526216737926,
+        "local_best": 0.0,
+        "other_scorer": 66.6285270191729,
+        "pair_batch_read": 0.0,
+        "pair_column_derive": 0.0,
+        "pair_score": 0.0,
+        "proxy_context": 4.408927835524082,
+        "proxy_purpose": 1.5429624542593956,
+        "proxy_reduction": 0.6542182005941868,
+        "response": 1.7725628316402435,
+        "response_query": 1.0383349508047104,
+        "response_template_action_table": 0.26507736556231976,
+        "response_template_bank": 5.212203416973352,
+        "response_template_event_table": 1.1500002406537533
+      },
+      "wall_seconds": 281.24767402000725
+    }
+  },
+  "cpu_seconds": 2574.7381740389997,
+  "wall_seconds": 2573.413428267464
+}

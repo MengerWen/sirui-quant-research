@@ -1,0 +1,24 @@
+{
+  "session_id": "01a15dea-36c1-7813-8a84-57469b86698f",
+  "required_model": "gpt-6.1-sol",
+  "required_effort": "xhigh",
+  "observed_contexts": [
+    {
+      "effort": "xhigh",
+      "model": "gpt-6.1-sol",
+      "timestamp": "2026-10-21T10:04:42.792Z"
+    },
+    {
+      "effort": "xhigh",
+      "model": "gpt-6.1-sol",
+      "timestamp": "2026-10-21T11:58:58.543Z"
+    }
+  ],
+  "configured_model": "gpt-6.1-sol",
+  "configured_effort": "xhigh",
+  "review_model": "gpt-6.1-sol",
+  "business_model_calls": 0,
+  "subagents_spawned": 0,
+  "review_model_calls": 0,
+  "auxiliary_control_scope": "应用内部上下文压缩及检索辅助不提供本会话逐调用覆盖接口；只证明可见配置与主会话实际记录，未称为强制白名单。"
+}

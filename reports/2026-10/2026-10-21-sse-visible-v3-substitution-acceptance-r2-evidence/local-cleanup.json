@@ -1,0 +1,33 @@
+{
+  "recovery": "Superseded probes may be recomputed from certified cache and committed code; archive content retained in extracted delivery, exact archive byte recovery not guaranteed",
+  "force_used": false,
+  "superseding_evidence": "35-file server delivery verified by size and SHA256; canonical market vectors retained on wenjie",
+  "verified_absent": true,
+  "other_task_files_touched": false,
+  "deleted": [
+    {
+      "path": "reports/2026-10/2026-10-21-sse-visible-v3-substitution-acceptance-r2-evidence/default-start.json.gz",
+      "bytes": 49054
+    },
+    {
+      "path": "reports/2026-10/2026-10-21-sse-visible-v3-substitution-acceptance-r2-evidence/integrity-sample.json.gz",
+      "bytes": 30362
+    },
+    {
+      "path": "reports/2026-10/2026-10-21-sse-visible-v3-substitution-acceptance-r2-evidence/pilot-summary.json",
+      "bytes": 46608
+    },
+    {
+      "path": "reports/2026-10/2026-10-21-sse-visible-v3-substitution-acceptance-r2-evidence/pilot-legacy-summary.csv",
+      "bytes": 5609
+    },
+    {
+      "path": "reports/2026-10/2026-10-21-sse-visible-v3-substitution-acceptance-r2-evidence/pilot-legacy-differences.csv",
+      "bytes": 2333325
+    },
+    {
+      "path": ".artifacts/sse-visible-r2-delivery-20261021.tar.gz",
+      "bytes": 5033943
+    }
+  ]
+}
