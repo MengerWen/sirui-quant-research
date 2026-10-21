@@ -64,8 +64,8 @@
     },
     {
       "path": "hook-audit-summary.json",
-      "bytes": 478,
-      "sha256": "c6768b08f5dc2fe3e687d9e446de100094ebacce4e8550096b4c8bf5d08ec1c8"
+      "bytes": 467,
+      "sha256": "125c7b2e630d8120105e558c9137b91dc406a25c82e06942df3d9eb40901668e"
     },
     {
       "path": "hook-audit.csv",
@@ -84,8 +84,8 @@
     },
     {
       "path": "integrity-verification-scope.json",
-      "bytes": 366,
-      "sha256": "00d2efcc0e22ba11a7a7d116b74e41ca6009e6187037d553bbfcd6fb94cbad9f"
+      "bytes": 355,
+      "sha256": "419d66d2de6fddd8a1415680f8fbe76666610a217bdbc23cecc8ac473adfe67a"
     },
     {
       "path": "legacy-300577-comparison.csv",
@@ -94,8 +94,8 @@
     },
     {
       "path": "model-audit.json",
-      "bytes": 673,
-      "sha256": "f7e901543d74ddc40aa8aa8b68b127b69f25be1d7744784e464b54cc780a2e0e"
+      "bytes": 646,
+      "sha256": "adad7cc3123b455795113685a3bdc10ae0c2d0939f051e9f9f27cabfa9fb88ce"
     },
     {
       "path": "pruning-entry-points.csv",
@@ -124,8 +124,8 @@
     },
     {
       "path": "summary.json",
-      "bytes": 4369,
-      "sha256": "3fd5ea2ef8f815e6262481aba241f8d72727fdaeadc2e1958c62bee5a9377982"
+      "bytes": 4223,
+      "sha256": "325ecb3d75ebf280c915987be9e6c346c09d27fd1aaf21aa7b4a38c0ac745fcb"
     },
     {
       "path": "tests-r4-guard.json",
@@ -143,5 +143,5 @@
       "sha256": "7ac59bea328947f901feaeed00cf971b3b574d767632cd9d2b2ef77aef3d9dd7"
     }
   ],
-  "total_bytes": 1145539
+  "total_bytes": 1145344
 }
