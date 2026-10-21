@@ -121,3 +121,63 @@ def test_campaign_uses_the_canonical_string_mount_for_native_object_reads(tmp_pa
     campaign = module.Campaign(SimpleNamespace(control_hot=tmp_path, expected_revision='a'*40,
         output_root=tmp_path/'business', control_root=tmp_path/'control'))
     assert campaign.progress['selected_date_count'] == 601
+
+
+@pytest.mark.parametrize('status,expected_calls', [(0, 3), (503, 3), (403, 1)])
+def test_capacity_reads_have_bounded_transport_recovery(tmp_path, monkeypatch, status, expected_calls):
+    import run_open5m_kernel_campaign as module
+    from cleanup_wangly_s3 import StorageError
+    monkeypatch.setattr(module, 'MOUNT', tmp_path)
+    monkeypatch.setattr(module.time, 'sleep', lambda seconds: None)
+    campaign = module.Campaign.__new__(module.Campaign)
+    campaign.hot = tmp_path/'hot'
+    campaign.args = SimpleNamespace(output_root=tmp_path/'output', control_root=tmp_path/'control', work_hot=tmp_path/'work')
+    campaign.progress = {}
+    calls = []
+    class Objects:
+        def page(self, prefix, *, token):
+            calls.append((prefix, token))
+            raise StorageError(status, 'TimeoutError' if status == 0 else 'ServiceUnavailable')
+    with pytest.raises(StorageError):
+        campaign.check_storage(Objects(), check_account=False)
+    assert len(calls) == expected_calls
+
+
+def test_capacity_retry_keeps_page_token_and_counts_only_successful_page(tmp_path, monkeypatch):
+    import run_open5m_kernel_campaign as module
+    from cleanup_wangly_s3 import StorageError
+    monkeypatch.setattr(module, 'MOUNT', tmp_path)
+    monkeypatch.setattr(module.time, 'sleep', lambda seconds: None)
+    campaign = module.Campaign.__new__(module.Campaign)
+    campaign.hot = tmp_path/'hot'
+    campaign.args = SimpleNamespace(output_root=tmp_path/'output', control_root=tmp_path/'control', work_hot=tmp_path/'work')
+    campaign.progress = {}
+    calls = []
+    class Objects:
+        def page(self, prefix, *, token):
+            calls.append((prefix, token))
+            if prefix == 'output/' and token is None:
+                return dict(rows=[dict(bytes=5)], complete=False, next_token='page2')
+            if prefix == 'output/' and len(calls) == 2:
+                raise StorageError(0, 'TimeoutError')
+            return dict(rows=[dict(bytes=7)], complete=True, next_token=None)
+    campaign.check_storage(Objects(), check_account=False)
+    assert calls == [('output/', None), ('output/', 'page2'), ('output/', 'page2'), ('control/', None)]
+    assert campaign.progress['persistent_bytes'] == 19
+
+
+def test_collector_preserves_specific_business_error(tmp_path, monkeypatch):
+    import run_open5m_kernel_campaign as module
+    old = dict(status='failed', terminal=True, exit_code=1, error='StorageError: capacity listing timed out',
+        completed_dates=['2024-01-26'], completed_date_count=1)
+    (tmp_path/'progress.json').write_text(json.dumps(old))
+    manifest = tmp_path/'guard.json';manifest.write_text(json.dumps(dict(exit_code=1, termination_reason='command_nonzero_exit')))
+    pointer = tmp_path/'guard.path';pointer.write_text(str(manifest))
+    campaign = module.Campaign.__new__(module.Campaign)
+    campaign.hot = tmp_path;campaign.progress = dict(old);campaign.publication = None
+    campaign.args = SimpleNamespace(guard_pid=999999999, guard_start_ticks='0', guard_path=pointer, control_root=tmp_path/'control')
+    captured = {};campaign.update = lambda **fields: captured.update(fields);campaign.save = lambda *args: None
+    monkeypatch.setattr(module, 'publish_file', lambda *args, **kwargs: None)
+    assert campaign.collect() == 0
+    assert captured['error'] == old['error']
+    assert captured['guard_termination_reason'] == 'command_nonzero_exit'

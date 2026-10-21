@@ -14,7 +14,7 @@ import time
 import _bootstrap  # noqa: F401
 from algobench.artifact_io import ObjectPublication, publish_file
 from algobench.formal_calibration_lineage import scientific_code_identity
-from cleanup_wangly_s3 import Objects
+from cleanup_wangly_s3 import Objects, StorageError
 from run_open5m_kernel_calibration_szse_history import (
     atomic_write_json, calibration_termination_signal, load_history_dates, terminal_progress_payload,
 )
@@ -65,13 +65,25 @@ class Campaign:
                 command.extend(['--reuse-compatible-revision', revision])
         return command
 
+    def storage_read(self, operation, *args, **kwargs):
+        """仅重试有界只读容量请求；权限与数据契约错误立即传播。"""
+        for attempt in range(1, 4):
+            try:
+                return operation(*args, **kwargs)
+            except StorageError as error:
+                if error.status not in (0, 408, 429, 500, 502, 503, 504) or attempt == 3:
+                    raise
+                self.progress['storage_retry_count'] = self.progress.get('storage_retry_count', 0)+1
+                print(json.dumps(dict(storage_read_retry=attempt, status=error.status, code=error.code)), flush=True)
+                time.sleep(attempt)
+
     def check_storage(self, objects, *, check_account):
         size = 0
         for root in (self.args.output_root, self.args.control_root):
             prefix = root.relative_to(MOUNT).as_posix()+'/'
             token = None
             for _ in range(40):
-                page = objects.page(prefix, token=token)
+                page = self.storage_read(objects.page, prefix, token=token)
                 size += sum(row['bytes'] for row in page['rows'])
                 if page['complete']:
                     break
@@ -89,7 +101,7 @@ class Campaign:
         if size+256*1024**2 > 16*1024**3 or hot_size > 8*1024**3:
             raise RuntimeError('campaign storage budget requires review')
         if check_account:
-            account = objects.account()
+            account = self.storage_read(objects.account)
             if account['size']+80*1024**3 >= account['details']['quota']['quota']:
                 raise RuntimeError('account storage admission requires review')
         self.progress.update(persistent_bytes=size, hot_bytes=hot_size)
@@ -179,7 +191,7 @@ class Campaign:
         code = guard_code or (0 if self.progress.get('terminal') else 1)
         status = self.progress.get('status') if code == 0 and self.progress.get('terminal') else None
         final = terminal_progress_payload(self.progress, exit_code=code, status=status,
-            error=manifest.get('termination_reason') if code else None)
+            error=(self.progress.get('error') or manifest.get('termination_reason')) if code else None)
         final.update(guard_exit_code=guard_code, guard_manifest_available=source is not None,
             guard_resource_usage=manifest.get('resource_usage'),
             guard_termination_reason=manifest.get('termination_reason'))
