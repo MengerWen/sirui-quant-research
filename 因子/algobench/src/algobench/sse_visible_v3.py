@@ -58,6 +58,10 @@ def registration_rows(columns):
                 payload['scientific_definition'] = changed
             if source['column'].startswith(('f16_queueimp_same_', 'f16_frontkeep_')):
                 payload['same_price_definition'] = 'pX_equals_old_price_immediate_ahead_zero_v2'
+                payload['construction'] = ('同价比较用新单公开价格（无挂单时为最深成交价pX）；'
+                    '即时完成新单前排量为0；queueimp_same与frontkeep不要求新单挂出，沿用各自原评分公式。')
+            if source['column'].startswith('f105_'):
+                payload['same_price_upstream'] = 'f16_pX_equals_old_price_immediate_ahead_zero_v2'
             definition = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
             digest = hashlib.sha256(definition.encode()).hexdigest()
             suffix = '' if version == 'shared' else '_'+version
