@@ -1,0 +1,229 @@
+{
+  "available": 2888,
+  "unavailable": [],
+  "reference_mismatches": 0,
+  "class12_columns": 86,
+  "union": {
+    "px": {
+      "orders": 14079004,
+      "correlation": 0.9127681310407225,
+      "family_winner_changed": 2458758,
+      "family_winner_changed_share": 0.1746400526628162
+    },
+    "act": {
+      "orders": 14079004,
+      "correlation": 0.9125219777371567,
+      "family_winner_changed": 2463776,
+      "family_winner_changed_share": 0.17499646992074155
+    }
+  },
+  "wall_seconds": 1048.5674401652068,
+  "engine_runs": 8664,
+  "definition_counts": {
+    "resting-residual-queue-v2": 144,
+    "v6-economic-order-domain-v2": 20
+  },
+  "three_stock_integrity": {
+    "000001": {
+      "act": [
+        {
+          "kind": "A_all_market_impact_columns",
+          "passed": true,
+          "rows": 20086
+        },
+        {
+          "kind": "A_all_market_impact_columns",
+          "passed": true,
+          "rows": 20086
+        },
+        {
+          "candidates": 949,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        },
+        {
+          "candidates": 949,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        },
+        {
+          "candidates": 914,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        },
+        {
+          "candidates": 914,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        }
+      ],
+      "native": [],
+      "px": [
+        {
+          "kind": "A_all_market_impact_columns",
+          "passed": true,
+          "rows": 20086
+        },
+        {
+          "kind": "A_all_market_impact_columns",
+          "passed": true,
+          "rows": 20086
+        },
+        {
+          "candidates": 949,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        },
+        {
+          "candidates": 949,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        },
+        {
+          "candidates": 914,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        },
+        {
+          "candidates": 914,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        }
+      ]
+    },
+    "000725": {
+      "act": [
+        {
+          "kind": "A_all_market_impact_columns",
+          "passed": true,
+          "rows": 1313112
+        },
+        {
+          "kind": "A_all_market_impact_columns",
+          "passed": true,
+          "rows": 1313112
+        },
+        {
+          "candidates": 41479,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        },
+        {
+          "candidates": 41479,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        },
+        {
+          "candidates": 41446,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        },
+        {
+          "candidates": 41446,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        }
+      ],
+      "native": [],
+      "px": [
+        {
+          "kind": "A_all_market_impact_columns",
+          "passed": true,
+          "rows": 1313112
+        },
+        {
+          "kind": "A_all_market_impact_columns",
+          "passed": true,
+          "rows": 1313112
+        },
+        {
+          "candidates": 41479,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        },
+        {
+          "candidates": 41479,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        },
+        {
+          "candidates": 41446,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        },
+        {
+          "candidates": 41446,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        }
+      ]
+    },
+    "300577": {
+      "act": [
+        {
+          "kind": "A_all_market_impact_columns",
+          "passed": true,
+          "rows": 1666
+        },
+        {
+          "kind": "A_all_market_impact_columns",
+          "passed": true,
+          "rows": 1666
+        },
+        {
+          "candidates": 91,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        },
+        {
+          "candidates": 91,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        },
+        {
+          "candidates": 81,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        },
+        {
+          "candidates": 81,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        }
+      ],
+      "native": [],
+      "px": [
+        {
+          "kind": "A_all_market_impact_columns",
+          "passed": true,
+          "rows": 1666
+        },
+        {
+          "kind": "A_all_market_impact_columns",
+          "passed": true,
+          "rows": 1666
+        },
+        {
+          "candidates": 91,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        },
+        {
+          "candidates": 91,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        },
+        {
+          "candidates": 81,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        },
+        {
+          "candidates": 81,
+          "kind": "f16_real_candidate_primitives",
+          "passed": true
+        }
+      ]
+    }
+  }
+}

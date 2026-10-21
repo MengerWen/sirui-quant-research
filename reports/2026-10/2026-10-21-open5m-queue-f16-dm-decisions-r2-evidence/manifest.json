@@ -1,0 +1,90 @@
+{
+  "files": [
+    {
+      "path": "columns.csv",
+      "bytes": 1840762,
+      "sha256": "a3a80a1d6bc22eedf21a57ebe1fd94a6a08c1c4db14889eae254b2d501a4a850"
+    },
+    {
+      "path": "engine-timing.csv",
+      "bytes": 1070271,
+      "sha256": "0063c9e55284e13f43c51be018111f391bc46475264528e6be3ca405dc85dedc"
+    },
+    {
+      "path": "execution.json",
+      "bytes": 32426,
+      "sha256": "e1ed237f0fa53f9a9f2b297afd1c396a77e500e545c019b46cf6d590fbd45ea3"
+    },
+    {
+      "path": "f16-attribution.csv",
+      "bytes": 856,
+      "sha256": "46d6923266fafb0403207e7786d49d8657fb67f13afc5fb7b2692c5e9af14c2b"
+    },
+    {
+      "path": "f16-stable-components.json",
+      "bytes": 1303,
+      "sha256": "e7a8d6a5a1ecf6dd3e30935537084146085e6fb65d6052cab678b17c680c3f9c"
+    },
+    {
+      "path": "input-preparation.csv",
+      "bytes": 1380787,
+      "sha256": "76132a9aec8f0f2440a74cc686546be8d903082991a9a9175e9a507f8bfa45c9"
+    },
+    {
+      "path": "mismatches.csv",
+      "bytes": 34,
+      "sha256": "8b2c2ee185510486aac1321e81d457033ea24d1775194eabe93321ec14d9a589"
+    },
+    {
+      "path": "native-immediate-contributions.csv",
+      "bytes": 3107,
+      "sha256": "acb871a52d401fae6b9e7ce823cecc58a1f621d9409b5d48c3cc9c0e5019c5c2"
+    },
+    {
+      "path": "native-reference-comparisons.csv",
+      "bytes": 82160,
+      "sha256": "f31436860e6b6393636c0b5b1829d81cd9120cda2b76a38968eccbf95f346517"
+    },
+    {
+      "path": "p03.json",
+      "bytes": 1211,
+      "sha256": "4d71b6f9e1478057d999ae61c2d252552dec7a42554f1b6cea3d9f2907bde7f5"
+    },
+    {
+      "path": "performance.json",
+      "bytes": 32583,
+      "sha256": "54c16315394bc71de9158503ed5511f5fb16a08b50d1c55bf75d34259f6b36ad"
+    },
+    {
+      "path": "registry.json",
+      "bytes": 85816,
+      "sha256": "ae6d6e1974f13dfa9f4bd6f372eeee34af9b6d30820b009d700841f95c6e3071"
+    },
+    {
+      "path": "resources.json",
+      "bytes": 2398391,
+      "sha256": "5c935cb27cbe534f3b57c722a093aeb14e98a39db2b2fb8a64c5364cdcc00218"
+    },
+    {
+      "path": "source-comparisons.csv",
+      "bytes": 197248,
+      "sha256": "86e486623c70142de5e7b607db5d0d0d547fd4bcf35f0b08373062781ed0737a"
+    },
+    {
+      "path": "substitution-rules.csv",
+      "bytes": 1066163,
+      "sha256": "2d98977480401e2b835059cfd57cffb43a60b091ec57a2a8da83e2420bc26fb5"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 5419,
+      "sha256": "a0196ae904ad2018e9a72e764974dcf078a06dcd6bf184421bcf1d838fa47932"
+    },
+    {
+      "path": "szse-definition-identities.csv",
+      "bytes": 103415,
+      "sha256": "675f17a4103f4fd1315ea904ac8bd96e9082214ae98d65bf2d648a83596e5b53"
+    }
+  ],
+  "bytes": 8301952
+}

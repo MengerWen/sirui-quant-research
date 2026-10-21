@@ -1,0 +1,256 @@
+{
+  "clock_rule": "task offsets are comparable only within one execution_revision",
+  "first_16_by_revision": {
+    "a3c152b7da16dad7d3baeadfd091e734495b8f31": [
+      {
+        "code": "300390",
+        "variant": "act",
+        "execution_revision": "a3c152b7da16dad7d3baeadfd091e734495b8f31",
+        "task_start": 48.256212025880814,
+        "task_finish": 68.62725307419896
+      },
+      {
+        "code": "300390",
+        "variant": "native",
+        "execution_revision": "a3c152b7da16dad7d3baeadfd091e734495b8f31",
+        "task_start": 48.646098516881466,
+        "task_finish": 67.80551472306252
+      },
+      {
+        "code": "300390",
+        "variant": "px",
+        "execution_revision": "a3c152b7da16dad7d3baeadfd091e734495b8f31",
+        "task_start": 50.22575383633375,
+        "task_finish": 70.62235512956977
+      },
+      {
+        "code": "300476",
+        "variant": "px",
+        "execution_revision": "a3c152b7da16dad7d3baeadfd091e734495b8f31",
+        "task_start": 50.40407916717231,
+        "task_finish": 67.69804153218865
+      },
+      {
+        "code": "300476",
+        "variant": "native",
+        "execution_revision": "a3c152b7da16dad7d3baeadfd091e734495b8f31",
+        "task_start": 50.68752806447446,
+        "task_finish": 67.77103429473937
+      },
+      {
+        "code": "300476",
+        "variant": "act",
+        "execution_revision": "a3c152b7da16dad7d3baeadfd091e734495b8f31",
+        "task_start": 50.95950439572334,
+        "task_finish": 69.21250417642295
+      },
+      {
+        "code": "300346",
+        "variant": "px",
+        "execution_revision": "a3c152b7da16dad7d3baeadfd091e734495b8f31",
+        "task_start": 51.323877554386854,
+        "task_finish": 66.80919655971229
+      },
+      {
+        "code": "300346",
+        "variant": "native",
+        "execution_revision": "a3c152b7da16dad7d3baeadfd091e734495b8f31",
+        "task_start": 51.67926601693034,
+        "task_finish": 66.24527088925242
+      },
+      {
+        "code": "300346",
+        "variant": "act",
+        "execution_revision": "a3c152b7da16dad7d3baeadfd091e734495b8f31",
+        "task_start": 51.865852078422904,
+        "task_finish": 67.47453428432345
+      },
+      {
+        "code": "002475",
+        "variant": "px",
+        "execution_revision": "a3c152b7da16dad7d3baeadfd091e734495b8f31",
+        "task_start": 55.4274095967412,
+        "task_finish": 71.57067700847983
+      },
+      {
+        "code": "002475",
+        "variant": "native",
+        "execution_revision": "a3c152b7da16dad7d3baeadfd091e734495b8f31",
+        "task_start": 55.93637940660119,
+        "task_finish": 70.33889424242079
+      },
+      {
+        "code": "002475",
+        "variant": "act",
+        "execution_revision": "a3c152b7da16dad7d3baeadfd091e734495b8f31",
+        "task_start": 59.685536429286,
+        "task_finish": 75.4165236838162
+      },
+      {
+        "code": "000988",
+        "variant": "px",
+        "execution_revision": "a3c152b7da16dad7d3baeadfd091e734495b8f31",
+        "task_start": 59.729328440502286,
+        "task_finish": 81.9357842002064
+      },
+      {
+        "code": "000988",
+        "variant": "act",
+        "execution_revision": "a3c152b7da16dad7d3baeadfd091e734495b8f31",
+        "task_start": 66.35327560268342,
+        "task_finish": 88.232481604442
+      },
+      {
+        "code": "000988",
+        "variant": "native",
+        "execution_revision": "a3c152b7da16dad7d3baeadfd091e734495b8f31",
+        "task_start": 66.93179346248507,
+        "task_finish": 87.50059008039534
+      },
+      {
+        "code": "300285",
+        "variant": "px",
+        "execution_revision": "a3c152b7da16dad7d3baeadfd091e734495b8f31",
+        "task_start": 67.58746996708214,
+        "task_finish": 87.50762832909822
+      }
+    ],
+    "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a": [
+      {
+        "code": "300083",
+        "variant": "act",
+        "execution_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+        "task_start": 39.56354667246342,
+        "task_finish": 44.7647249083966
+      },
+      {
+        "code": "300083",
+        "variant": "native",
+        "execution_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+        "task_start": 39.59701748751104,
+        "task_finish": 44.3939948361367
+      },
+      {
+        "code": "300083",
+        "variant": "px",
+        "execution_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+        "task_start": 39.67221500352025,
+        "task_finish": 45.337147030979395
+      },
+      {
+        "code": "301307",
+        "variant": "px",
+        "execution_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+        "task_start": 39.78850298933685,
+        "task_finish": 45.662543734535575
+      },
+      {
+        "code": "300014",
+        "variant": "px",
+        "execution_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+        "task_start": 39.79874216578901,
+        "task_finish": 45.4983046669513
+      },
+      {
+        "code": "300014",
+        "variant": "act",
+        "execution_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+        "task_start": 39.88626190088689,
+        "task_finish": 45.596951108425856
+      },
+      {
+        "code": "300014",
+        "variant": "native",
+        "execution_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+        "task_start": 39.93227003701031,
+        "task_finish": 45.111354352906346
+      },
+      {
+        "code": "300260",
+        "variant": "act",
+        "execution_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+        "task_start": 40.01690142042935,
+        "task_finish": 45.92437897063792
+      },
+      {
+        "code": "300260",
+        "variant": "native",
+        "execution_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+        "task_start": 40.06066314317286,
+        "task_finish": 46.01181477122009
+      },
+      {
+        "code": "300260",
+        "variant": "px",
+        "execution_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+        "task_start": 40.27791132777929,
+        "task_finish": 46.067581033334136
+      },
+      {
+        "code": "301165",
+        "variant": "act",
+        "execution_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+        "task_start": 41.4677423723042,
+        "task_finish": 47.49084437079728
+      },
+      {
+        "code": "301165",
+        "variant": "px",
+        "execution_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+        "task_start": 42.037429148331285,
+        "task_finish": 47.31804022565484
+      },
+      {
+        "code": "301165",
+        "variant": "native",
+        "execution_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+        "task_start": 42.06639854609966,
+        "task_finish": 47.100508995354176
+      },
+      {
+        "code": "002167",
+        "variant": "native",
+        "execution_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+        "task_start": 43.07800634764135,
+        "task_finish": 48.28518154844642
+      },
+      {
+        "code": "002167",
+        "variant": "px",
+        "execution_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+        "task_start": 44.64017962478101,
+        "task_finish": 49.75755466893315
+      },
+      {
+        "code": "002167",
+        "variant": "act",
+        "execution_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+        "task_start": 45.00860306248069,
+        "task_finish": 50.04581582732499
+      }
+    ]
+  },
+  "stock_000725": [
+    {
+      "code": "000725",
+      "variant": "act",
+      "execution_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+      "task_start": 101.97295752726495,
+      "task_finish": 793.4527322929353
+    },
+    {
+      "code": "000725",
+      "variant": "native",
+      "execution_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+      "task_start": 101.80460922978818,
+      "task_finish": 690.0110360234976
+    },
+    {
+      "code": "000725",
+      "variant": "px",
+      "execution_revision": "bd2f6d54c494e5bfd6e6b2420b0c4fa9b83c822a",
+      "task_start": 101.80436930432916,
+      "task_finish": 791.6151477266103
+    }
+  ]
+}

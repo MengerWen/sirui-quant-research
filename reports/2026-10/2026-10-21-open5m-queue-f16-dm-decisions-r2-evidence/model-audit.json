@@ -1,0 +1,28 @@
+{
+  "task": "open5m-queue-f16-dm-decisions",
+  "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\21\\rollout-2026-10-21T21-23-28-01a15ea1-8c7b-78b0-a9fd-5edfba7a2c30.jsonl",
+  "actual_turns": [
+    {
+      "timestamp": "2026-10-21T13:23:32.187Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "source_line_sha256": "313fb759612ba7ca09ec16036bf7db0fdc4e7218c74b4ebe99ae79191c764598"
+    }
+  ],
+  "config_fields": [
+    "plan_mode_reasoning_effort = \"xhigh\"",
+    "review_model = \"gpt-6.1-sol\"",
+    "model = \"gpt-6.1-sol\"",
+    "model_reasoning_effort = \"xhigh\"",
+    "consolidation_model = \"gpt-6.1-sol\"",
+    "extract_model = \"gpt-6.1-sol\"",
+    "generate_memories = false",
+    "use_memories = false",
+    "default_subagent_reasoning_effort = \"xhigh\"",
+    "default_subagent_model = \"gpt-6.1-sol\""
+  ],
+  "subagent_calls": 0,
+  "business_model_calls": 0,
+  "uncontrolled_auxiliary_scope": "应用内部未提供逐调用模型覆盖和审计的辅助入口不在本主会话证据的证明范围内",
+  "checked_utc": "2026-10-21T14:34:33.6172617+00:00"
+}

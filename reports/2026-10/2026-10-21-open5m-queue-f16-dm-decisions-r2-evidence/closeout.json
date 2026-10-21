@@ -1,0 +1,16 @@
+{
+  "checked_at_utc": "2026-10-21T15:08:55.333648+00:00",
+  "deleted_root": "/tmp/wenjie-open5m-queue-20261021",
+  "deleted_files": 2998,
+  "deleted_logical_bytes": 649683054,
+  "deletion_command": "rm -r -- /tmp/wenjie-open5m-queue-20261021",
+  "hot_absent": true,
+  "canonical_header_rechecked": true,
+  "delivery_files_rechecked": 17,
+  "certified_source_pages_preverified": 60,
+  "active_task_scopes": [],
+  "retained_result_files": 106,
+  "retained_result_logical_bytes": 39850779,
+  "review_by": "2026-11-21",
+  "no_task_worktree_created": true
+}

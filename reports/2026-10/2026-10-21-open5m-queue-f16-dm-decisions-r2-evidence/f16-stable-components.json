@@ -1,0 +1,53 @@
+{
+  "checks": [
+    {
+      "column": "f16_priceprio_c__side_buy__den_all_orders__win_0930_0935",
+      "variant": "px",
+      "compared": 2888,
+      "changed": 0
+    },
+    {
+      "column": "f16_priceprio_c__side_buy__den_all_orders__win_0930_0935",
+      "variant": "act",
+      "compared": 2888,
+      "changed": 0
+    },
+    {
+      "column": "f16_priceprio_c__side_sell__den_all_orders__win_0930_0935",
+      "variant": "px",
+      "compared": 2888,
+      "changed": 0
+    },
+    {
+      "column": "f16_priceprio_c__side_sell__den_all_orders__win_0930_0935",
+      "variant": "act",
+      "compared": 2888,
+      "changed": 0
+    },
+    {
+      "column": "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935",
+      "variant": "px",
+      "compared": 2888,
+      "changed": 0
+    },
+    {
+      "column": "f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935",
+      "variant": "act",
+      "compared": 2888,
+      "changed": 0
+    },
+    {
+      "column": "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935",
+      "variant": "px",
+      "compared": 2888,
+      "changed": 0
+    },
+    {
+      "column": "f16_priorityworse_c__side_sell__den_all_orders__win_0930_0935",
+      "variant": "act",
+      "compared": 2888,
+      "changed": 0
+    }
+  ],
+  "passed": true
+}

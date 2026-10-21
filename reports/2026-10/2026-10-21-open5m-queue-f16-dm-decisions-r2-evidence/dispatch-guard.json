@@ -1,0 +1,229 @@
+{
+  "argv": [
+    "python",
+    "scripts/export_open5m_queue_decisions.py",
+    "--root",
+    "/home/wenjie/hdd-store/outputs/sirui/open5m-queue-f16-dm-20261021",
+    "--clock-index"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 8.006163096055388,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "python",
+      "scripts/export_open5m_queue_decisions.py",
+      "--root",
+      "/home/wenjie/hdd-store/outputs/sirui/open5m-queue-f16-dm-20261021",
+      "--clock-index"
+    ],
+    "end_epoch": 1792595861.036991,
+    "exit_code": 0,
+    "raw_wall_seconds": 8.006078593432903,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1792595853.030911
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-10-21T15:17:46.010294Z",
+  "exit_code": 0,
+  "git_revision": "ec898efe13ab23aadde71c4ef85a0033452cf25b",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "queue-dispatch-evidence",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 23010648,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 23010648,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 27970494464
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.00 avg60=0.00 avg300=0.02 total=19143141052\nfull avg10=0.00 avg60=0.00 avg300=0.02 total=18962980154",
+    "start": "some avg10=0.00 avg60=0.00 avg300=0.02 total=19143138292\nfull avg10=0.00 avg60=0.00 avg300=0.02 total=18962977450"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.1282121330832834,
+    "cpu_system_seconds": 0.20251,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 1.981897,
+    "cpu_user_seconds": 1.779387,
+    "io_read_bytes": 10584064,
+    "io_read_operations": 6490,
+    "io_write_bytes": 1556588,
+    "io_write_operations": 21,
+    "memory_current_end_bytes": 45121536,
+    "memory_peak_bytes": 444956672,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 15.457952007651329
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 444956672,
+  "scope_unit": "guard-queue-dispatch-evidence-dc3876fa.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-10-21T15:17:26.692567Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 15.457952007651329,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-10-21T08:57:00+08:00",
+        "missing_started": "2026-10-21T08:52:00+08:00",
+        "thaw": "2026-10-21T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/run/user/1005/sirui-trading-events/guard-queue-dispatch-evidence-dc3876fa.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.000243,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 60.0,
+    "cpu_progress": {
+      "enabled": false,
+      "last_observed_delta_usec": null,
+      "marks": 0,
+      "min_delta_usec": null,
+      "usage_baseline_usec": null
+    },
+    "enabled": true,
+    "idle_seconds": 4.814232336357236,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-10-21T15:17:40.858448Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 7200.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}
