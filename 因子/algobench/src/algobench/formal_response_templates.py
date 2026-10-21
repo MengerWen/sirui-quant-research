@@ -1228,8 +1228,8 @@ def _build_response_action_table_reference(lifecycle, order_prestate, pair_edges
                 "new_effective_price": new_price,
                 "new_qty_ahead": (0.0 if public else None) if visible_pure else (_finite_number(getattr(new_pre, "qty_ahead_pre", None)) if new_pre is not None else None),
                 "opponent_bbo_action_pre": opponent_bbo,
-                    "new_is_market": (str(getattr(new, "ord_type", "")).upper() in ("M", "V")
-                        or (public and new.visible_initial_quantity > 0)),
+                "new_is_market": (visible_pure if public else
+                    str(getattr(new, "ord_type", "")).upper() in ("M", "V")),
             }
         )
     if encoded_only:

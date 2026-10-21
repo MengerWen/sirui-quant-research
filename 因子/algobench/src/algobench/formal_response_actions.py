@@ -201,6 +201,7 @@ def encoded_response_actions(lifecycle, prestate, edges, *, theta_wall_seconds, 
     if public:
         visible_pure = ~lifecycle.visible_has_add.to_numpy(bool)[new_position]
         market |= lifecycle.visible_initial_quantity.to_numpy(np.int64)[new_position] > 0
+    target_market = visible_pure if public else market
     if not public:
         directed[visible_pure] = 0.0
     ahead[visible_pure] = 0.0 if public else np.nan
@@ -227,7 +228,7 @@ def encoded_response_actions(lifecycle, prestate, edges, *, theta_wall_seconds, 
         np.concatenate((np.asarray(sequences, dtype=np.int64), edge_seq)),
         np.concatenate((np.asarray(timestamps, dtype=np.int64), edge_ts)), is_replace,
         numeric_tail(features[0], 1.), submit[old_all], terminal[old_all], prices[old_all],
-        numeric_tail(prices[new_position]), numeric_tail(ahead), np.concatenate((np.zeros(n_cancel, dtype=bool), market)),
+        numeric_tail(prices[new_position]), numeric_tail(ahead), np.concatenate((np.zeros(n_cancel, dtype=bool), target_market)),
         numeric_tail(features[1]), numeric_tail(features[3]), np.concatenate((np.asarray(shrinks), features[4]))),
         audit_columns={"pair_wall_seconds": numeric_tail(wall), "pair_event_distance": numeric_tail(event_gap),
             "replacement_quantity": numeric_tail(quantity), "remaining_quantity": numeric_tail(remaining),
