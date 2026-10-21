@@ -1,0 +1,248 @@
+{
+  "status": "admitted-awaiting-user-runtime-report",
+  "revision": "0802e5d6c56474f6c83c46b2da4a4aa9c33d6b2b",
+  "qualified_revision": "1dbb62fe5f3c8169d65531c3c48c4562f138363c",
+  "scientific_code_sha256": "bee5ad85249cf119a7055f26e45aec8ea31aaa525046be46d9bbc5c4f6b54250",
+  "interpreter": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+  "created_utc": "2026-10-21T03:40:03Z",
+  "full_history_started": false,
+  "dates": 601,
+  "old_v5_dates_to_recompute": 29,
+  "complete_days": {
+    "ordinary": {
+      "date": "2025-04-02",
+      "expected_stocks": 2863,
+      "no_data_count": 5,
+      "receipt_sha256": "7754768b3c16c0d9722b15ee9af58158637ae870b66929e67cd946aa300b6122",
+      "wall_seconds": 131.6547808609903,
+      "resources": {
+        "average_effective_cores": 6.503730249257591,
+        "cpu_system_seconds": 46.240595,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 876.650449,
+        "cpu_user_seconds": 830.409854,
+        "io_read_bytes": 1671168,
+        "io_read_operations": 663360,
+        "io_write_bytes": 18114912,
+        "io_write_operations": 1932318,
+        "memory_current_end_bytes": 28872704,
+        "memory_peak_bytes": 5760921600,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 134.79194483812898
+      },
+      "guard_sha256": "bdb6092d42589c88c39b354244c6a2b5139d9e883e4d93220d827ff39d528a80",
+      "immediate_residual_orders": 250,
+      "stage_cpu_seconds": {
+        "candidate_build": 308.677467151001,
+        "date_reduce": 0.35455575699999997,
+        "fragment_write": 9.31499113899989,
+        "input_identity": 6.818845482999727,
+        "normalization": 466.43654307599957,
+        "stock_day_reduce": 7.018544914999921
+      },
+      "stage_wall_seconds": {
+        "candidate_build": 308.78297854959965,
+        "date_reduce": 3.278144502080977,
+        "doris_read": 11.90031370986253,
+        "fragment_write": 9.318460831418633,
+        "input_identity": 6.829504800960422,
+        "normalization": 466.65698048472404,
+        "stock_day_reduce": 7.017885334789753
+      }
+    },
+    "pressure": {
+      "date": "2024-12-30",
+      "expected_stocks": 2848,
+      "no_data_count": 11,
+      "receipt_sha256": "ce802a0722ade317e6e4c70b305986c736b78574c6dc6917ac070a617589aec3",
+      "wall_seconds": 213.09405843075365,
+      "resources": {
+        "average_effective_cores": 6.549453241312589,
+        "cpu_system_seconds": 89.575574,
+        "cpu_throttled_seconds": 2.559485,
+        "cpu_usage_seconds": 1418.039661,
+        "cpu_user_seconds": 1328.464087,
+        "io_read_bytes": 15544320,
+        "io_read_operations": 989401,
+        "io_write_bytes": 18034420,
+        "io_write_operations": 2256775,
+        "memory_current_end_bytes": 32460800,
+        "memory_peak_bytes": 30720335872,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 216.51267804391682
+      },
+      "guard_sha256": "aca34efafbb4be7bf21cfdc4a53add4a85efa6482ebc490c99e232f596a8ee97",
+      "immediate_residual_orders": 335,
+      "stage_cpu_seconds": {
+        "candidate_build": 738.7335676400023,
+        "date_reduce": 0.3694051150000064,
+        "fragment_write": 10.883359992999445,
+        "input_identity": 7.037898762999839,
+        "normalization": 533.5817050939994,
+        "stock_day_reduce": 6.857994141999966
+      },
+      "stage_wall_seconds": {
+        "candidate_build": 395.43134565651417,
+        "date_reduce": 7.85827815067023,
+        "doris_read": 16.977739362046123,
+        "fragment_write": 10.886330699548125,
+        "input_identity": 7.046179965138435,
+        "normalization": 535.818430381827,
+        "stock_day_reduce": 6.85586731787771
+      }
+    },
+    "failure": {
+      "date": "2024-02-08",
+      "expected_stocks": 2843,
+      "no_data_count": 4,
+      "receipt_sha256": "590479b0fee8864726cfa5ff517f66a0b8f9222f9ac19d65a8ca3152959cc0f1",
+      "wall_seconds": 152.86662168148905,
+      "resources": {
+        "average_effective_cores": 6.252623381859778,
+        "cpu_system_seconds": 41.86245,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 987.050116,
+        "cpu_user_seconds": 945.187665,
+        "io_read_bytes": 1634304,
+        "io_read_operations": 757980,
+        "io_write_bytes": 18017358,
+        "io_write_operations": 2000523,
+        "memory_current_end_bytes": 25300992,
+        "memory_peak_bytes": 6707802112,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 157.86175749264657
+      },
+      "guard_sha256": "fd14b61e2dd48106d7454faf8df3e755350b86d514ad04ec75c6da1ab7e8507f",
+      "immediate_residual_orders": 691,
+      "stage_cpu_seconds": {
+        "candidate_build": 353.9822095670007,
+        "date_reduce": 0.30618289099999885,
+        "fragment_write": 10.27487576099929,
+        "input_identity": 7.16996076300039,
+        "normalization": 525.525016438,
+        "stock_day_reduce": 7.283342385999893
+      },
+      "stage_wall_seconds": {
+        "candidate_build": 354.1278148619458,
+        "date_reduce": 7.610420764423907,
+        "doris_read": 14.24280666001141,
+        "fragment_write": 10.289005108177662,
+        "input_identity": 7.178331382572651,
+        "normalization": 525.7295521143824,
+        "stock_day_reduce": 7.28164638299495
+      }
+    }
+  },
+  "benchmark_16": {
+    "average_effective_cores": 15.075073318103719,
+    "cpu_system_seconds": 25.655819,
+    "cpu_throttled_seconds": 0.104358,
+    "cpu_usage_seconds": 387.877413,
+    "cpu_user_seconds": 362.221595,
+    "io_read_bytes": null,
+    "io_read_operations": null,
+    "io_write_bytes": null,
+    "io_write_operations": null,
+    "memory_current_end_bytes": 3487367168,
+    "memory_peak_bytes": 26226536448,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 25.72971983719617
+  },
+  "benchmark_candidates_per_second": 26928634.761050057,
+  "benchmark_sha256": "c5f79d7ca12c2cc710d03c80e872e4bc9be6d419e98dae4d105f5fcc1475e7c5",
+  "resume_sha256": "c344c4ae0eeb07d8c7edaa71284855ec37c75360306558ce5c2303b7223c1ddc",
+  "cost_model": {
+    "kind": "nonnegative two-anchor engineering model",
+    "confidence_interval": false,
+    "historical_load_proxy": true,
+    "per_day_fixed_seconds": 12.0,
+    "seconds_per_event": 8.006168268092993e-06,
+    "seconds_per_candidate": 5.654411956903424e-08,
+    "historical_raw_event_count": 10414283503,
+    "historical_candidate_count": 23727442201,
+    "nominal_seconds": 91932.15344552363,
+    "slow_seconds": 137898.23016828543,
+    "slow_factor": 1.5,
+    "launch_and_finalize_allowance_seconds": 1803,
+    "trading_freeze_wait_not_included": true,
+    "third_day_actual_seconds": 152.86662168148905,
+    "third_day_predicted_seconds": 145.83008534848307
+  },
+  "budget": {
+    "persistent_added_bytes": 17179869184,
+    "hot_added_bytes": 8589934592,
+    "system_added_bytes": 52428800,
+    "uncertainty_reserve_bytes": 68719476736
+  },
+  "bucket": {
+    "name": "wangly",
+    "size": 139322867218,
+    "objects": 206511,
+    "objectHistogram": {
+      "BETWEEN_1024B_AND_1_MB": 87629,
+      "BETWEEN_1024_B_AND_64_KB": 61373,
+      "BETWEEN_10_MB_AND_64_MB": 2357,
+      "BETWEEN_128_MB_AND_512_MB": 36,
+      "BETWEEN_1_MB_AND_10_MB": 17420,
+      "BETWEEN_256_KB_AND_512_KB": 2163,
+      "BETWEEN_512_KB_AND_1_MB": 9439,
+      "BETWEEN_64_KB_AND_256_KB": 14654,
+      "BETWEEN_64_MB_AND_128_MB": 98,
+      "GREATER_THAN_512_MB": 3,
+      "LESS_THAN_1024_B": 98968
+    },
+    "objectsVersionsHistogram": {
+      "BETWEEN_1000_AND_10000": 0,
+      "BETWEEN_100_AND_1000": 0,
+      "BETWEEN_10_AND_100": 0,
+      "BETWEEN_2_AND_10": 0,
+      "GREATER_THAN_10000": 0,
+      "SINGLE_VERSION": 0,
+      "UNVERSIONED": 206511
+    },
+    "details": {
+      "versioning": false,
+      "versioningSuspended": false,
+      "locking": false,
+      "replication": false,
+      "tags": null,
+      "quota": {
+        "quota": 500000000000,
+        "size": 0,
+        "rate": 0,
+        "requests": 0,
+        "quotatype": "hard"
+      }
+    },
+    "prefixUsage": {
+      ".venvs": 5701454722,
+      ".venvs/": 0,
+      "_write_test": 0,
+      "build_snapshot_100ms.py": 16623,
+      "home": 0,
+      "home/": 0,
+      "outputs": 133603605460,
+      "outputs/": 0,
+      "read_day_parquet.py": 5896,
+      "scratch": 17784517,
+      "scratch/": 0
+    },
+    "created": "2026-07-13T10:39:32.326832512Z",
+    "access": {
+      "read": true,
+      "write": true
+    }
+  },
+  "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 4571356  10000000 10000000           94664       0       0        \n",
+  "tmp": "Filesystem      Size  Used Avail Use% Mounted on\ntmpfs           376G  152G  225G  41% /tmp\n",
+  "storage_probe": {
+    "mount_write": true,
+    "mount_readback": true,
+    "native_readback": true,
+    "conditional_delete": true,
+    "native_absent": true,
+    "mount_absent": true,
+    "sha256": "bbe2965b0151432bc4c34e8a96fb2ac7b28a2ce28f900df09b5fee870cf06351",
+    "bytes": 62
+  }
+}

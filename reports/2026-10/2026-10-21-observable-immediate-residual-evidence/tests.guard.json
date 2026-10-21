@@ -1,0 +1,263 @@
+{
+  "argv": [
+    "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "-m",
+    "pytest",
+    "scripts/tests/test_szse_observable_immediate_residual.py",
+    "scripts/tests/test_szse_limit_terminal_closure.py",
+    "scripts/tests/test_szse_rule_supported_cancel.py",
+    "scripts/tests/test_open5m_replay_rejections.py",
+    "scripts/tests/test_kernel_calibration_terminal_progress.py",
+    "scripts/tests/test_channel_closed_calibration_inputs.py",
+    "scripts/tests/test_native_replay_defaults.py",
+    "scripts/tests/test_szse_replay_production.py",
+    "因子/algobench/tests/test_formal_calibration_scope_344.py",
+    "因子/algobench/tests/test_formal_calibration_active_groups.py",
+    "因子/algobench/tests/test_formal_structural_binding.py",
+    "因子/algobench/tests/test_open5m_kernel_calibration_history.py",
+    "因子/algobench/tests/test_depth_match_event_contract.py",
+    "-q",
+    "--tb=short",
+    "-p",
+    "no:cacheprovider",
+    "--basetemp",
+    "/tmp/wangly-corrected344-20261021/v6-qualification-r02/pytest"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 25.404766319319606,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "-m",
+      "pytest",
+      "scripts/tests/test_szse_observable_immediate_residual.py",
+      "scripts/tests/test_szse_limit_terminal_closure.py",
+      "scripts/tests/test_szse_rule_supported_cancel.py",
+      "scripts/tests/test_open5m_replay_rejections.py",
+      "scripts/tests/test_kernel_calibration_terminal_progress.py",
+      "scripts/tests/test_channel_closed_calibration_inputs.py",
+      "scripts/tests/test_native_replay_defaults.py",
+      "scripts/tests/test_szse_replay_production.py",
+      "因子/algobench/tests/test_formal_calibration_scope_344.py",
+      "因子/algobench/tests/test_formal_calibration_active_groups.py",
+      "因子/algobench/tests/test_formal_structural_binding.py",
+      "因子/algobench/tests/test_open5m_kernel_calibration_history.py",
+      "因子/algobench/tests/test_depth_match_event_contract.py",
+      "-q",
+      "--tb=short",
+      "-p",
+      "no:cacheprovider",
+      "--basetemp",
+      "/tmp/wangly-corrected344-20261021/v6-qualification-r02/pytest"
+    ],
+    "end_epoch": 1792552869.2398863,
+    "exit_code": 0,
+    "raw_wall_seconds": 25.404753079637885,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1792552843.8351316
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-10-21T03:21:09.486602Z",
+  "exit_code": 0,
+  "git_revision": "1dbb62fe5f3c8169d65531c3c48c4562f138363c",
+  "guard_error": null,
+  "hostname": "dataserver-2",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "corr344-v6-tests",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+    "peak_bytes": 7806992384
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.00 avg60=0.78 avg300=1.24 total=53467702203\nfull avg10=0.00 avg60=0.78 avg300=1.24 total=53139705092",
+    "start": "some avg10=0.02 avg60=1.21 avg300=1.36 total=53467660434\nfull avg10=0.02 avg60=1.21 avg300=1.36 total=53139663327"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.9934560944065816,
+    "cpu_system_seconds": 0.265934,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 25.383299,
+    "cpu_user_seconds": 25.117364,
+    "io_read_bytes": 11329536,
+    "io_read_operations": 16448,
+    "io_write_bytes": 0,
+    "io_write_operations": 9383,
+    "memory_current_end_bytes": 43835392,
+    "memory_peak_bytes": 290902016,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 25.550499053671956
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 290902016,
+  "scope_unit": "guard-corr344-v6-tests-569bbcaa.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-10-21T03:20:43.720629Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 25.550499053671956,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-10-21T08:57:00+08:00",
+        "missing_started": "2026-10-21T08:52:00+08:00",
+        "thaw": "2026-10-21T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/run/user/1007/sirui-trading-events/guard-corr344-v6-tests-569bbcaa.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.000185,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 60.0,
+    "cpu_progress": {
+      "enabled": true,
+      "last_observed_delta_usec": 0,
+      "marks": 0,
+      "min_delta_usec": 1000000,
+      "usage_baseline_usec": 29219
+    },
+    "enabled": true,
+    "idle_seconds": 0.5496850376948714,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-10-21T03:21:08.923899Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 600.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

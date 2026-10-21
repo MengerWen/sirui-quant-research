@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "revision": "0802e5d6c56474f6c83c46b2da4a4aa9c33d6b2b",
+  "raw_rows_persisted": false,
+  "sql_queries": 0,
+  "fixture": "synthetic child self SIGKILL before business progress exists",
+  "guard_pid": 359858,
+  "collector_exit_code": 0,
+  "guard_exit_code": 137,
+  "control_progress_sha256": "5581b0ba27cbacbfb6c249d1f1312eb8a17bd698edd1aa5561084086268e8708",
+  "business_progress_sha256": "5581b0ba27cbacbfb6c249d1f1312eb8a17bd698edd1aa5561084086268e8708",
+  "control_status": "failed",
+  "business_status": "failed",
+  "completed_date_count": 0,
+  "created_utc": "2026-10-21T03:36:38Z"
+}

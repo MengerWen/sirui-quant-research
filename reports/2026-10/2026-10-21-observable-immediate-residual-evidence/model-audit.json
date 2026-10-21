@@ -1,0 +1,17 @@
+{
+  "checked_at_utc": "2026-10-21T03:46:10.810222+00:00",
+  "session_source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\21\\rollout-2026-10-21T09-54-16-01a15c2a-9267-7cf3-ae65-2931279808e6.jsonl",
+  "latest_turn_context": {
+    "timestamp": "2026-10-21T03:38:35.017Z",
+    "model": "gpt-6.1-sol",
+    "effort": "xhigh"
+  },
+  "controlled_model_calls_in_task": 0,
+  "subagents_created": 0,
+  "scheduled_monitor_created": false,
+  "config_model_settings": [
+    "model = \"gpt-6.1-sol\"",
+    "model_reasoning_effort = \"xhigh\""
+  ],
+  "boundary": "Observed primary-turn runtime and user configuration; no claim that uncontrollable app helper calls are whitelisted."
+}

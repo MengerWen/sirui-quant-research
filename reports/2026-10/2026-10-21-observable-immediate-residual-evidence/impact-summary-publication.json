@@ -1,0 +1,23 @@
+{
+  "created_utc": "2026-10-21T03:44:42Z",
+  "records": [
+    {
+      "attempt": "r01",
+      "source_sha256": "cd65f04d649d79a143ee0b24244cf88b876dce75df6cce86874577afd3b9844c",
+      "summary_sha256": "8259bcacc2b3ee99e6439c8c20f6dfbf2856b2499316ae6ce9e3c1327daf5b73",
+      "summary": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/v6-qualification-r01/impact-summary.json",
+      "omitted_identifier_count": 3,
+      "source_removed": true,
+      "scientific_statistics_changed": false
+    },
+    {
+      "attempt": "r02",
+      "source_sha256": "3845346b15c137df54499fa917e3e2ad8effd1b515610fc2d99e1436aad69cb6",
+      "summary_sha256": "857328e736ca42c884b2457e06722869d975326b2b0f9695554ac572f8265679",
+      "summary": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/v6-qualification-r02/impact-summary.json",
+      "omitted_identifier_count": 3,
+      "source_removed": true,
+      "scientific_statistics_changed": false
+    }
+  ]
+}

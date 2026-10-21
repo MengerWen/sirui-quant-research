@@ -1,0 +1,139 @@
+{
+  "date": "2024-02-08",
+  "root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-failure-v6-r02",
+  "receipt": {
+    "archive_bytes": 0,
+    "archive_path": null,
+    "archive_retained": false,
+    "archive_sha256": null,
+    "calibration_lineage": {
+      "cancel_classification_contract": "szse-observable-immediate-residual-v1",
+      "evidence_window": "[09:30:00,09:35:00)",
+      "feature_scope_identity": {
+        "content_sha256": "fec3279a3b98e2db66602d77b2f89093b97a40665dae7cf698383e9b2cf51a18",
+        "dependency_inventory_sha256": "698b3b57d5ebde7e4172ecd34aea42a5455e5d419d2260f0797713ba91759c2c",
+        "feature_manifest_sha256": "be00f59304680b34ee6f37d8dad608fd9a241c20585a61638317e1eadd714e99"
+      },
+      "immediate_residual_orders": 691,
+      "immediate_residual_removed_quantity": 6470647,
+      "no_evidence_codes": [
+        "002002",
+        "002089",
+        "002740",
+        "302132"
+      ],
+      "observed_worker_count": 2839,
+      "replay_options": {
+        "fix_a": true,
+        "fix_c": true,
+        "input_quality_contract": "native-market-specific-v1",
+        "market_contracts": {
+          "XSHE": "szse-matching-episodes-v6",
+          "XSHG": "sse-native-resting-v1"
+        },
+        "post_event_hold": true,
+        "szse_cancel_classification_contract": "szse-observable-immediate-residual-v1",
+        "szse_terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+        "temporal_state_contract": "post-event-hold-grid-lag-v1",
+        "terminal_closure_contract": "same-channel-or-limit-price-v1",
+        "trade_price_source": "execution-v1",
+        "version": "native-corrected-v1"
+      },
+      "resolved_replay_options": {
+        "fix_a": true,
+        "fix_c": true,
+        "input_quality_contract": "complete-known-contiguous-v1",
+        "post_event_hold": true,
+        "szse_cancel_classification_contract": "szse-observable-immediate-residual-v1",
+        "szse_terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+        "temporal_state_contract": "post-event-hold-grid-lag-v1",
+        "terminal_closure_contract": "same-channel-or-limit-price-v1",
+        "trade_price_source": "execution-v1",
+        "version": "szse-matching-episodes-v6"
+      },
+      "scientific_code_sha256": "bee5ad85249cf119a7055f26e45aec8ea31aaa525046be46d9bbc5c4f6b54250",
+      "terminal_price_closed": 63,
+      "terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+      "trade_price_source": "execution-v1",
+      "worker_codes_sha256": "4eb482e5088913628ba3944e25ea0485d8488eb2e64d27f6572d3e287635dc8d",
+      "worker_count": 2843,
+      "worker_lineage_sha256": "b2d59061f7ffc4c2d979e15ef91bd338f40c3c4b4c469014f3b13b8d6568dd14"
+    },
+    "candidate_columns": [
+      "date",
+      "code",
+      "cancel_order_id",
+      "cancel_seq",
+      "cancel_ts",
+      "replacement_order_id",
+      "replacement_submit_seq",
+      "replacement_submit_ts",
+      "sequence_mode",
+      "price_gate_lane",
+      "abs_delta_t_seconds",
+      "abs_delta_event_count",
+      "quantity_distance_fraction",
+      "ordinary_price_distance_ticks",
+      "bbo_distance_ticks",
+      "special_marketability_tick_gap"
+    ],
+    "candidate_edge_count": 15228193,
+    "candidate_fingerprint_manifest_sha256": "746a262802014e74a3a2e66da647236be7d8c0853511329607450bfca585403e",
+    "candidate_fragment_bytes": 8790556,
+    "candidate_retention_policy": "none",
+    "completed_at": "2026-10-21T03:29:39.010719+00:00",
+    "config_hash": "84527b84a765b03aedb902c30823fa49e3a6cd6a0b283c928d4c1605787f9581",
+    "date": "2024-02-08",
+    "date_median_bytes": 10916,
+    "date_median_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-failure-v6-r02/date_medians/date=2024-02-08.parquet",
+    "date_median_sha256": "77979450e275549315f6280b28bc173cb740e9bc14fd559cc4dff8c29198f1e8",
+    "revision": "1dbb62fe5f3c8169d65531c3c48c4562f138363c",
+    "schema_version": "open5m-kernel-calibration-date-v2",
+    "source_universe_sha256": "fd74e152f8b85cba7f6750644d3beeb8b0db9d7739575e27c5d21a70fd0fcf1a",
+    "status": "complete",
+    "stock_day_count": 2843,
+    "summary_bytes": 1939349,
+    "summary_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-failure-v6-r02/stock_day_medians/date=2024-02-08.parquet",
+    "summary_sha256": "5bf37109945b2811ce3ca7ecdf25290d10eb240bf080e03009dcf4f457835cc8"
+  },
+  "receipt_sha256": "590479b0fee8864726cfa5ff517f66a0b8f9222f9ac19d65a8ca3152959cc0f1",
+  "progress": {
+    "completed_date_count": 1,
+    "completed_dates": [
+      "2024-02-08"
+    ],
+    "end_to_end_wall_seconds": 152.86662168148905,
+    "exit_code": 0,
+    "finished_at": "2026-10-21T03:29:50.534128+00:00",
+    "schema_version": "open5m-kernel-calibration-progress-v1",
+    "selected_date_count": 1,
+    "stage_cpu_seconds": {
+      "candidate_build": 353.9822095670007,
+      "date_reduce": 0.30618289099999885,
+      "fragment_write": 10.27487576099929,
+      "input_identity": 7.16996076300039,
+      "normalization": 525.525016438,
+      "stock_day_reduce": 7.283342385999893
+    },
+    "stage_wall_seconds": {
+      "candidate_build": 354.1278148619458,
+      "date_reduce": 7.610420764423907,
+      "doris_read": 14.24280666001141,
+      "fragment_write": 10.289005108177662,
+      "input_identity": 7.178331382572651,
+      "normalization": 525.7295521143824,
+      "stock_day_reduce": 7.28164638299495
+    },
+    "status": "complete",
+    "terminal": true,
+    "updated_at": "2026-10-21T03:29:50.534128+00:00",
+    "workload": {
+      "candidate_edge_count": 15228193,
+      "output_bytes": 68950787,
+      "peak_rss_bytes": 6664204288,
+      "raw_event_count": 16608322,
+      "stock_day_count": 2843
+    }
+  },
+  "progress_sha256": "147bd59150a55e3ec7578d1a92dba915bb9600d68ccc0c97ad890be40774a647"
+}

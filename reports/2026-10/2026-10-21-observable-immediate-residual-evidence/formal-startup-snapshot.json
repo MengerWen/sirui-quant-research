@@ -1,0 +1,90 @@
+{
+  "created_utc": "2026-10-21T03:48:44Z",
+  "revision": "0802e5d6c56474f6c83c46b2da4a4aa9c33d6b2b",
+  "control": {
+    "completed_date_count": 5,
+    "completed_dates": [
+      "2025-04-02",
+      "2024-12-30",
+      "2024-02-08",
+      "2024-01-02",
+      "2024-01-03"
+    ],
+    "control_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-control-r01",
+    "date": "2024-01-04",
+    "elapsed_wall_seconds": 345.0617386214435,
+    "expected_date_count": 601,
+    "hot_bytes": 48644,
+    "index": 5,
+    "output_root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-601-v6-r01",
+    "persistent_bytes": 16732889,
+    "revision": "0802e5d6c56474f6c83c46b2da4a4aa9c33d6b2b",
+    "scientific_code_sha256": "bee5ad85249cf119a7055f26e45aec8ea31aaa525046be46d9bbc5c4f6b54250",
+    "selected_date_count": 601,
+    "status": "running",
+    "terminal": false
+  },
+  "control_sha256": "295fb07330a13e18d3efb4280201d9b44adf969677361a1eacc2b93de00a3b48",
+  "business": {
+    "completed_date_count": 1,
+    "completed_dates": [
+      "2024-01-03"
+    ],
+    "end_to_end_wall_seconds": 126.75514665711671,
+    "exit_code": 0,
+    "finished_at": "2026-10-21T03:47:15.596759+00:00",
+    "schema_version": "open5m-kernel-calibration-progress-v1",
+    "selected_date_count": 1,
+    "stage_cpu_seconds": {
+      "candidate_build": 282.18880909700016,
+      "date_reduce": 0.3144397639999994,
+      "fragment_write": 9.167954918999863,
+      "input_identity": 6.716189392999826,
+      "normalization": 423.94791287200064,
+      "stock_day_reduce": 7.04129137899976
+    },
+    "stage_wall_seconds": {
+      "candidate_build": 282.2410585610196,
+      "date_reduce": 8.593175035901368,
+      "doris_read": 15.877326669171453,
+      "fragment_write": 9.169756263494492,
+      "input_identity": 6.72184341493994,
+      "normalization": 424.0511237401515,
+      "stock_day_reduce": 7.038943459279835
+    },
+    "status": "complete",
+    "terminal": true,
+    "updated_at": "2026-10-21T03:47:15.596759+00:00",
+    "workload": {
+      "candidate_edge_count": 13575678,
+      "output_bytes": 68846876,
+      "peak_rss_bytes": 5192945664,
+      "raw_event_count": 13029862,
+      "stock_day_count": 2839
+    }
+  },
+  "processes": {
+    "guard_pid": {
+      "pid": 365774,
+      "alive": true,
+      "stat": "365774 (python) S 1 365774 365774 0 -1 4194304 4089 1796 0 0 57 33 0 1 20 0 3 0 836266725 184139776 5439 18446744073709551615 4333568 8024065 140724095881984 0 0 0 0 16781312 16387 0 0 0 17 42 0 0 0 0 0 11038136 11672456 773296128 140724095885476 140724095887251 140724095887251 140724095889330 0\n"
+    },
+    "collector_pid": {
+      "pid": 365775,
+      "alive": true,
+      "stat": "365775 (python) S 1 365775 365775 0 -1 4194304 36094 0 0 0 58 5 0 0 20 0 2 0 836266725 688136192 62696 18446744073709551615 4333568 8024065 140735243733936 0 0 0 0 16781312 16386 0 0 0 17 77 0 0 0 0 0 11038136 11672456 881233920 140735243739657 140735243741075 140735243741075 140735243743154 0\n"
+    }
+  },
+  "resources": {
+    "guard-corrected344-kernel601-v6-r01-137910c0.scope": "ActiveState=active\nFreezerState=running\nControlGroup=/user.slice/user-1007.slice/user@1007.service/app.slice/guard-corrected344-kernel601-v6-r01-137910c0.scope\nMemoryCurrent=5118509056\nMemoryPeak=5947219968\nCPUUsageNSec=1986664786000\nCPUQuotaPerSecUSec=16s\nMemoryMax=107374182400\n"
+  },
+  "timers": [
+    "Thu 2026-10-22 08:50:00 CST 21h -                                 - trading-freeze-guard-corrected344-kernel601-v6-r01-137910c0.timer trading-freeze-guard-corrected344-kernel601-v6-r01-137910c0.service",
+    "Thu 2026-10-22 09:35:00 CST 21h -                                 - trading-thaw-guard-corrected344-kernel601-v6-r01-137910c0.timer   trading-thaw-guard-corrected344-kernel601-v6-r01-137910c0.service"
+  ],
+  "logs": {
+    "guard-launch.log": "Running as unit: guard-corrected344-kernel601-v6-r01-137910c0.scope; invocation ID: 6d29576d653c42d3b7377946b7cffbe1\n{\"date\": \"2025-04-02\", \"completed_date_count\": 1}\n{\"date\": \"2024-12-30\", \"completed_date_count\": 2}\n{\"date\": \"2024-02-08\", \"completed_date_count\": 3}\n{\"date\": \"2024-01-02\", \"completed_date_count\": 4}\n{\"date\": \"2024-01-03\", \"completed_date_count\": 5}\n",
+    "collector.log": "",
+    "business.log": "Running as unit: guard-corrected344-kernel601-v6-r01-137910c0.scope; invocation ID: 6d29576d653c42d3b7377946b7cffbe1\n{\"date\": \"2025-04-02\", \"completed_date_count\": 1}\n{\"date\": \"2024-12-30\", \"completed_date_count\": 2}\n{\"date\": \"2024-02-08\", \"completed_date_count\": 3}\n{\"date\": \"2024-01-02\", \"completed_date_count\": 4}\n{\"date\": \"2024-01-03\", \"completed_date_count\": 5}\n"
+  }
+}

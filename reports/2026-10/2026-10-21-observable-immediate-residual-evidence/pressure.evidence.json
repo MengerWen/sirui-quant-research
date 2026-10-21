@@ -1,0 +1,146 @@
+{
+  "date": "2024-12-30",
+  "root": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-pressure-v6-r02",
+  "receipt": {
+    "archive_bytes": 0,
+    "archive_path": null,
+    "archive_retained": false,
+    "archive_sha256": null,
+    "calibration_lineage": {
+      "cancel_classification_contract": "szse-observable-immediate-residual-v1",
+      "evidence_window": "[09:30:00,09:35:00)",
+      "feature_scope_identity": {
+        "content_sha256": "fec3279a3b98e2db66602d77b2f89093b97a40665dae7cf698383e9b2cf51a18",
+        "dependency_inventory_sha256": "698b3b57d5ebde7e4172ecd34aea42a5455e5d419d2260f0797713ba91759c2c",
+        "feature_manifest_sha256": "be00f59304680b34ee6f37d8dad608fd9a241c20585a61638317e1eadd714e99"
+      },
+      "immediate_residual_orders": 335,
+      "immediate_residual_removed_quantity": 2316400,
+      "no_evidence_codes": [
+        "000016",
+        "000421",
+        "000777",
+        "002217",
+        "002252",
+        "002309",
+        "002379",
+        "002494",
+        "002656",
+        "300807",
+        "302132"
+      ],
+      "observed_worker_count": 2837,
+      "replay_options": {
+        "fix_a": true,
+        "fix_c": true,
+        "input_quality_contract": "native-market-specific-v1",
+        "market_contracts": {
+          "XSHE": "szse-matching-episodes-v6",
+          "XSHG": "sse-native-resting-v1"
+        },
+        "post_event_hold": true,
+        "szse_cancel_classification_contract": "szse-observable-immediate-residual-v1",
+        "szse_terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+        "temporal_state_contract": "post-event-hold-grid-lag-v1",
+        "terminal_closure_contract": "same-channel-or-limit-price-v1",
+        "trade_price_source": "execution-v1",
+        "version": "native-corrected-v1"
+      },
+      "resolved_replay_options": {
+        "fix_a": true,
+        "fix_c": true,
+        "input_quality_contract": "complete-known-contiguous-v1",
+        "post_event_hold": true,
+        "szse_cancel_classification_contract": "szse-observable-immediate-residual-v1",
+        "szse_terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+        "temporal_state_contract": "post-event-hold-grid-lag-v1",
+        "terminal_closure_contract": "same-channel-or-limit-price-v1",
+        "trade_price_source": "execution-v1",
+        "version": "szse-matching-episodes-v6"
+      },
+      "scientific_code_sha256": "bee5ad85249cf119a7055f26e45aec8ea31aaa525046be46d9bbc5c4f6b54250",
+      "terminal_price_closed": 45,
+      "terminal_price_closure_contract": "szse-limit-terminal-price-v1",
+      "trade_price_source": "execution-v1",
+      "worker_codes_sha256": "44eec78b7786a5feaf84bab5b19dae61f9b5d785c9b37392146afa3e0d254a8b",
+      "worker_count": 2848,
+      "worker_lineage_sha256": "84bdc66f42e28296643a375800a2a7840252b368bf1cd696e52d2875dcb8cb0d"
+    },
+    "candidate_columns": [
+      "date",
+      "code",
+      "cancel_order_id",
+      "cancel_seq",
+      "cancel_ts",
+      "replacement_order_id",
+      "replacement_submit_seq",
+      "replacement_submit_ts",
+      "sequence_mode",
+      "price_gate_lane",
+      "abs_delta_t_seconds",
+      "abs_delta_event_count",
+      "quantity_distance_fraction",
+      "ordinary_price_distance_ticks",
+      "bbo_distance_ticks",
+      "special_marketability_tick_gap"
+    ],
+    "candidate_edge_count": 709615102,
+    "candidate_fingerprint_manifest_sha256": "34728d786db13f0152fa17418106ef18b5e288882251a9a968cd2b5803bd99b7",
+    "candidate_fragment_bytes": 8806016,
+    "candidate_retention_policy": "none",
+    "completed_at": "2026-10-21T03:26:59.549001+00:00",
+    "config_hash": "84527b84a765b03aedb902c30823fa49e3a6cd6a0b283c928d4c1605787f9581",
+    "date": "2024-12-30",
+    "date_median_bytes": 10916,
+    "date_median_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-pressure-v6-r02/date_medians/date=2024-12-30.parquet",
+    "date_median_sha256": "7ce2f19b5c3ef809ab2e1a17edada42b541325228a447d632fc8cc95e7eec715",
+    "revision": "1dbb62fe5f3c8169d65531c3c48c4562f138363c",
+    "schema_version": "open5m-kernel-calibration-date-v2",
+    "source_universe_sha256": "8000ca760afd6e31b3c2635e37ccaaf860ee7c9fb722f2188117f574c00ba042",
+    "status": "complete",
+    "stock_day_count": 2848,
+    "summary_bytes": 1940711,
+    "summary_path": "/home/wangly/hdd-store/outputs/sirui/corrected-replay-344-recalibration-20261020/kernel-complete-pressure-v6-r02/stock_day_medians/date=2024-12-30.parquet",
+    "summary_sha256": "750be2ce8f6028ad52d5668cd307b77ccbcca9ecad921d737e90d04fc5b055ca"
+  },
+  "receipt_sha256": "ce802a0722ade317e6e4c70b305986c736b78574c6dc6917ac070a617589aec3",
+  "progress": {
+    "completed_date_count": 1,
+    "completed_dates": [
+      "2024-12-30"
+    ],
+    "end_to_end_wall_seconds": 213.09405843075365,
+    "exit_code": 0,
+    "finished_at": "2026-10-21T03:27:10.900315+00:00",
+    "schema_version": "open5m-kernel-calibration-progress-v1",
+    "selected_date_count": 1,
+    "stage_cpu_seconds": {
+      "candidate_build": 738.7335676400023,
+      "date_reduce": 0.3694051150000064,
+      "fragment_write": 10.883359992999445,
+      "input_identity": 7.037898762999839,
+      "normalization": 533.5817050939994,
+      "stock_day_reduce": 6.857994141999966
+    },
+    "stage_wall_seconds": {
+      "candidate_build": 395.43134565651417,
+      "date_reduce": 7.85827815067023,
+      "doris_read": 16.977739362046123,
+      "fragment_write": 10.886330699548125,
+      "input_identity": 7.046179965138435,
+      "normalization": 535.818430381827,
+      "stock_day_reduce": 6.85586731787771
+    },
+    "status": "complete",
+    "terminal": true,
+    "updated_at": "2026-10-21T03:27:10.900315+00:00",
+    "workload": {
+      "candidate_edge_count": 709615102,
+      "output_bytes": 69103786,
+      "peak_rss_bytes": 7558909952,
+      "raw_event_count": 20105685,
+      "stock_day_count": 2848
+    }
+  },
+  "progress_sha256": "d52aa94b758a5451e9a876775c4f972512224d108f6c573b082ec63ea1542c73"
+}
