@@ -2218,17 +2218,27 @@ def publish_completed_date(
     return receipt
 
 
+def validate_corrected_calibration_resources(args):
+    """混合取数与单日纯计算分别准入，整个进程树仍由100G guard限额。"""
+    if (args.candidate_retention != CANDIDATE_RETENTION_NONE or args.extract_workers != 1
+            or args.parser_threads != 4 or not 1 <= args.compute_workers <= 12
+            or not 1 <= args.materialized_day_limit <= 2 or args.compute_memory_bytes_per_input_row <= 0):
+        raise ValueError("corrected calibration requires sufficient statistics, parser4 and at most twelve mixed-stage workers")
+    after = getattr(args, 'compute_workers_after_extraction', None)
+    if after is not None and (args.materialized_day_limit != 1 or not args.compute_workers <= after <= 16):
+        raise ValueError('pure compute phase requires a single materialized day and at most sixteen workers')
+    memory_ceiling = 64 if after == 16 and args.materialized_day_limit == 1 else 32
+    if not 1 <= args.compute_memory_budget_gib <= memory_ceiling:
+        raise ValueError('compute memory estimate exceeds the mixed or pure phase memory budget')
+    if args.large_stock_shards > 1 and (args.materialized_day_limit != 1 or args.compute_memory_bytes_per_input_row < 26000):
+        raise ValueError('大股票分片要求单日顺序调度和至少26000字节每行的计算预留')
+
+
 def _run(args: argparse.Namespace) -> int:
     run_started = time.perf_counter()
     config = load_full_period_calibration_config(args.config)
     if config.provenance is not None:
-        if (args.candidate_retention != CANDIDATE_RETENTION_NONE or args.extract_workers != 1
-                or args.parser_threads != 4 or not 1 <= args.compute_workers <= 12
-                or not 1 <= args.materialized_day_limit <= 2
-                or not 1 <= args.compute_memory_budget_gib <= 32 or args.compute_memory_bytes_per_input_row <= 0):
-            raise ValueError("corrected calibration requires sufficient statistics, parser4 and at most twelve single-thread workers")
-        if args.large_stock_shards > 1 and (args.materialized_day_limit != 1 or args.compute_memory_bytes_per_input_row < 26000):
-            raise ValueError('大股票分片要求单日顺序调度和至少26000字节每行的计算预留')
+        validate_corrected_calibration_resources(args)
     elif args.large_stock_shards != 1:
         raise ValueError('显式大股票分片只用于本次修正合同')
     full_dates = load_history_dates(args.reference_root)

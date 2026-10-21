@@ -148,3 +148,21 @@ def test_input_identity_binds_native_sequence_order_and_ignores_transport_index(
         changed = original.order.copy()
         changed.loc[changed.index[0], column] += 1
         assert input_frames_identity(original) != input_frames_identity(replace(original, order=changed))
+
+
+@pytest.mark.parametrize('after,memory,days,workers,accepted', [
+    (None, 32, 1, 12, True), (16, 64, 1, 12, True),
+    (None, 64, 1, 12, False), (16, 64, 2, 12, False),
+    (16, 65, 1, 12, False), (16, 64, 1, 13, False),
+    (12, 64, 1, 12, False)])
+def test_calibration_memory_admission_requires_single_day_pure_phase(after, memory, days, workers, accepted):
+    from types import SimpleNamespace
+    from run_open5m_kernel_calibration_szse_history import validate_corrected_calibration_resources
+    args = SimpleNamespace(candidate_retention='none', extract_workers=1, parser_threads=4,
+        compute_workers=workers, materialized_day_limit=days, compute_memory_bytes_per_input_row=26000,
+        compute_workers_after_extraction=after, compute_memory_budget_gib=memory, large_stock_shards=16)
+    if accepted:
+        validate_corrected_calibration_resources(args)
+    else:
+        with pytest.raises(ValueError):
+            validate_corrected_calibration_resources(args)
