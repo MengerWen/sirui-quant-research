@@ -77,7 +77,7 @@ def test_public_f40_requires_displayed_orders_before_global_matching():
     orders['visible_has_add'] = [True, True, True, False]
     artifacts = SimpleNamespace(lifecycle=orders, canonical_events=None, pair_stock_context=None,
         date='2026-04-22', code='000001',
-        quote_tick_metadata=SimpleNamespace(raw_units_per_tick=1),
+        quote_tick_metadata=SimpleNamespace(date='2026-04-22', code='000001', raw_units_per_tick=1),
         input_options=FactorInputOptions(),
         structural_parameters={'bundle': {'parameter_groups': {
             'f40_matching_gates': {'values': {'episode_wall_seconds': .3, 'episode_event_gate': 10,
