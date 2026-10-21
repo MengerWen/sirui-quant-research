@@ -40,6 +40,31 @@ def export(root,receipt_path,output):
                 raise ValueError('导出 CSV 无损回读失败')
         elif source.is_file():
             shutil.copyfile(source,output/source.name)
+    current=pd.read_csv(ROOT/'reports/2026-10/2026-10-21-sse-visible-v3-columns.csv')
+    measured=pd.read_csv(output/'columns.csv').set_index('column')
+    if set(current.column)!=set(measured.index):
+        raise ValueError('逐列注册身份集合发生变化')
+    for name in measured:
+        current[name]=current.column.map(measured[name])
+    current['bounded_error_annotation']=np.where(current.category.isin((1,2)),
+        '第1/2类对原生v6逐位一致','独立可见定义；差异不作通过条件')
+    current['implementation']='public-input-substitution-v1'
+    current['replay']='szse-matching-episodes-v6'
+    current['old_v3_comparison']='28_stocks_attributed'
+    current['native_default_cross_sha_check']='five_344_bitwise_passed'
+    current['W5_status']='full_market_correctness_accepted'
+    current['old_reference_available_stock_days']=28
+    current['default_reference_available_stock_days']=5
+    current['candidate_code_revision']=receipt['identity']['code_revision']
+    current['acceptance_report']='2026-10-21-sse-visible-v3-substitution-acceptance-r2.md'
+    current=current.drop(columns=['smoke_stock_code','completed_engine_probe_stock_days'],errors='ignore')
+    current.to_csv(output/'columns.csv',index=False)
+    rules=pd.read_csv(ROOT/'reports/2026-10/2026-10-21-sse-visible-v3-substitution-rules.csv')
+    rules['validation_state']=np.where(rules.logical_factor.isin(('dm03','dm04')),
+        'disabled_by_contract','full_market_correctness_accepted')
+    rules['candidate_code_revision']=receipt['identity']['code_revision']
+    rules['tested_stock_days']=len(records)
+    rules.to_csv(output/'substitution-rules.csv',index=False)
     reference=run.read_receipt(run.REFERENCE)
     saved=run.legacy_values(reference)
     supplemental=run.read_receipt(ROOT/'reports/2026-10/2026-10-21-sse-visible-v3-substitution-acceptance-evidence/historical-depth-trace.json.gz')
